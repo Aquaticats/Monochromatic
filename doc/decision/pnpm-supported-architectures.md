@@ -3,11 +3,11 @@
 ## Context
 
 We use pnpm with `pnpm install --frozen-lockfile` in CI (GitHub Actions,
- Docker).
+Docker).
 Several dependencies ship native binaries via `optionalDependencies` that declare
 `os`,
- `cpu`,
- and `libc` constraints:
+`cpu`,
+and `libc` constraints:
 
 - `@rolldown/binding`
 - `@oxlint/binding` and `@oxlint-tsgolint`
@@ -19,10 +19,10 @@ Several dependencies ship native binaries via `optionalDependencies` that declar
 
 By default pnpm records in `pnpm-lock.yaml` only the optional-dependency variants
 that match the host running `pnpm install`.
- A developer on macOS (darwin-arm64)
+A developer on macOS (darwin-arm64)
 who commits the lockfile produces a file that lacks the `linux-x64-gnu` entries.
 When CI on `ubuntu-latest` later runs `pnpm install --frozen-lockfile`,
- pnpm
+pnpm
 cannot find the required platform binary in the lockfile and the install fails
 with an outdated-lockfile or missing-package error.
 
@@ -46,20 +46,20 @@ actually use across the team and CI:
 
 This forces pnpm to write every matching optional-dependency variant into the
 lockfile,
- making it portable from any developer machine to CI without
+making it portable from any developer machine to CI without
 regeneration.
 
 ## Tradeoff
 
 The pnpm virtual store (`node_modules/.pnpm`) contains native binaries for
 platforms other than the current host.
- On a typical linux-x64 machine this
+On a typical linux-x64 machine this
 adds roughly **900 MB** of unused artifacts (e.g. darwin-arm64,
- musl,
+musl,
 win32 variants).
- The actual `node_modules` symlinks still point only to the
+The actual `node_modules` symlinks still point only to the
 host-matching binary,
- so runtime behaviour is unaffected.
+so runtime behaviour is unaffected.
 
 ## Alternatives considered
 
@@ -67,9 +67,9 @@ host-matching binary,
 
 We could remove the workspace-level key and pass `--os=linux --cpu=x64`
 only in CI.
- This would shrink local `.pnpm` stores but requires every CI
+This would shrink local `.pnpm` stores but requires every CI
 pipeline and Dockerfile to remember the flags,
- and local lockfile
+and local lockfile
 generation would still be platform-specific.
 
 **Deferred.
@@ -79,7 +79,7 @@ automatically without downloading them to the local store.
 ### 2. Generate lockfile from CI
 
 Have CI commit the lockfile after running `pnpm install` on Linux.
- This
+This
 would make the lockfile linux-centric and macOS developers would have to
 avoid running `pnpm install` locally without `--no-frozen-lockfile`.
 
@@ -90,7 +90,7 @@ and commit the lockfile.
 ### 3. Remove `supportedArchitectures` entirely
 
 This is the pnpm default.
- It would mean every developer's local lockfile is
+It would mean every developer's local lockfile is
 host-specific and CI would break whenever a native-dependency package is
 added or updated.
 

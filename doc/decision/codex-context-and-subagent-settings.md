@@ -1,9 +1,9 @@
 # Codex context and subagent settings
 
 Status:
- accepted.
+accepted.
 Date:
- 2026-09-06.
+2026-09-06.
 
 ## Scope
 

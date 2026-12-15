@@ -5,37 +5,37 @@ Records technology decisions for the 2D vector design engine
 Future sessions consult this before re-proposing rejected paths.
 
 This document is appended to,
- not rewritten.
+not rewritten.
 When a downstream choice forces re-evaluation of an earlier one,
 mark the earlier decision superseded;
- do not delete it.
+do not delete it.
 
 ## Context
 
 OSS license required for the project itself.
 Performance target:
- 1M-node documents without stuttering.
+1M-node documents without stuttering.
 "Node" means smallest unit (a `<span>a</span>`-sized atom).
 Native desktop only,
- no browser,
- no webview.
+no browser,
+no webview.
 
 The 1M target is a hard requirement,
- confirmed by the user.
+confirmed by the user.
 Real design files have nested components rather than 1M independent visible nodes,
 but the rated case is 1M visible at the user's stated p99 frame-time budget.
 
 ### Frame-time budget
 
 Stuttering means 99th-percentile frame time,
- not 60 fps average.
+not 60 fps average.
 Concrete budget:
- **p99 frame time ≤ 16.67 ms (60 fps)** on the hardware floor.
+**p99 frame time ≤ 16.67 ms (60 fps)** on the hardware floor.
 
 ### Hardware floor
 
 The development machine,
- taken as the slowest acceptable target
+taken as the slowest acceptable target
 (designers working in 1M-node files are assumed to have similar or better hardware):
 
 - AMD Ryzen 7 8700F (8 cores / 16 threads,
@@ -49,7 +49,7 @@ The development machine,
 ### Memory budget (back-of-envelope)
 
 Numbers from rough calculation,
- to be verified in phase 0:
+to be verified in phase 0:
 
 - Bevy ECS:
    1M entities × ~250 bytes/entity (Transform 64 B + GlobalTransform 64 B
@@ -77,23 +77,23 @@ Numbers from rough calculation,
    ~500 MB VRAM.
 
 Totals:
- ~1.8 GB RAM,
- ~4 GB VRAM working set under 8 GB cap.
+~1.8 GB RAM,
+~4 GB VRAM working set under 8 GB cap.
 Headroom for the OS,
- the browser the user has open,
- and the document's actual asset weight.
+the browser the user has open,
+and the document's actual asset weight.
 
 ### Engine scope
 
 Render plus pan/zoom plus select-to-inspect.
 No editing,
- no persistence,
- no collaboration in this phase.
+no persistence,
+no collaboration in this phase.
 
 ## D1. Distribution model: true native binary
 
 Picked:
- standalone Rust binary using winit for the window.
+standalone Rust binary using winit for the window.
 
 Rejected:
 
@@ -159,11 +159,11 @@ Rejected:
 ## D2. Implementation language: Rust
 
 Picked:
- Rust for both the engine and the application binary.
+Rust for both the engine and the application binary.
 
 C and C++ are excluded categorically as project source languages.
 The user's stated reason:
- too hard to read and write.
+too hard to read and write.
 Even with the dum-dum-non-ts skill convention
 (labeled comment blocks plus TypeScript pseudocode above each concept),
 the cognitive load is unworkable.
@@ -173,15 +173,15 @@ Using Rust libraries that wrap C or C++ as a transitive dependency is fine;
 the project source remains Rust.
 
 Acknowledged residual cost:
- debugging GPU driver issues (wgpu's Vulkan backend,
+debugging GPU driver issues (wgpu's Vulkan backend,
 Mesa RADV) or font-rendering issues (skrifa's font crates) may require reading
 C or C++ source even without modifying it.
 Mitigation:
- file upstream bugs rather than patch locally;
- use wgpu's debug layers
+file upstream bugs rather than patch locally;
+use wgpu's debug layers
 and validation to isolate issues before descending into the underlying driver.
 This cost does not overturn D2;
- flagging it so future sessions notice.
+flagging it so future sessions notice.
 
 Rejected:
 
@@ -242,11 +242,11 @@ Rejected:
 ## D3. GPU abstraction: wgpu
 
 Picked:
- wgpu,
- with backend selection delegated to wgpu's runtime
+wgpu,
+with backend selection delegated to wgpu's runtime
 (Vulkan on Linux via Mesa RADV;
- Metal on macOS;
- DX12 on Windows).
+Metal on macOS;
+DX12 on Windows).
 
 This is the GPU-abstraction layer.
 The renderer library that sits on top of wgpu is decided in D10.
@@ -255,15 +255,15 @@ The renderer library that sits on top of wgpu is decided in D10.
 
 wgpu's Vulkan backend has had historical edge cases on Mesa RADV,
 and the RX 7600 (Navi 33,
- RDNA 3) is a mid-range GPU where compute-shader
+RDNA 3) is a mid-range GPU where compute-shader
 support could surface driver issues that high-end Navi cards do not.
 Phase 0a (see Phase 0 plan below) includes a wgpu smoke test
 (triangle,
- indirect draw,
- simple compute shader) on the target GPU
+indirect draw,
+simple compute shader) on the target GPU
 before any architectural commitment.
 Cheap;
- catches driver-level blockers early.
+catches driver-level blockers early.
 
 Rejected:
 
@@ -313,7 +313,7 @@ Rejected:
 ## D4. Game engine: Bevy
 
 Picked:
- Bevy (Rust ECS plus wgpu game engine).
+Bevy (Rust ECS plus wgpu game engine).
 The user's framing was "develop as if developing a game,
 "
 which makes a real engine the right starting point rather than first-principles.
@@ -442,7 +442,7 @@ Rejected:
 ## D5. Data layout: Bevy ECS for all 1M nodes (deferred pending phase 0)
 
 **Status:
- deferred until phase 0 measurement.
+deferred until phase 0 measurement.
 **
 This decision rests on a bound asserted by D6 that has not yet been validated;
 see "Why deferred" below.
@@ -450,13 +450,13 @@ The provisional pick stands as the working assumption,
 not a final commitment.
 
 Provisional pick:
- All 1M nodes as Bevy ECS entities,
+All 1M nodes as Bevy ECS entities,
 with a small set of archetypes
 (rect / path / text / image,
- each carrying Transform + GlobalTransform + Aabb +
+each carrying Transform + GlobalTransform + Aabb +
 NodeKind + StyleHandle plus its kind-specific component).
 At small N (~4 archetypes),
- Bevy's archetype tables give
+Bevy's archetype tables give
 struct-of-arrays layout per archetype with O(1) per-system table lookup.
 
 ### Why deferred
@@ -464,29 +464,29 @@ struct-of-arrays layout per archetype with O(1) per-system table lookup.
 The earlier rationale for rejecting hand-rolled SoA storage cited
 "the tile-cheat architecture bounds the per-frame inner-loop entity count to 3,600
 (48 px LOD threshold against a 4K viewport:
- 3840 × 2160 / 48 / 48).
+3840 × 2160 / 48 / 48).
 "
 
 That arithmetic is wrong:
- 3,600 is the number of non-overlapping 48 px tiles
+3,600 is the number of non-overlapping 48 px tiles
 that fit in a 4K viewport,
- not the number of entities.
+not the number of entities.
 Real design files contain overlap (groups,
- nested frames,
- dense regions,
- layers),
+nested frames,
+dense regions,
+layers),
 so the live-entity count above the 48 px threshold is open-ended above 3,600.
 At a comfortable zoom in a dense document,
- live-entity count could be tens of thousands.
+live-entity count could be tens of thousands.
 
 The SoA-vs-ECS perf trade-off depends on the actual live-entity count,
 which is not yet measured.
 Phase 0b (Bevy port;
- see Phase 0 plan) measures it.
+see Phase 0 plan) measures it.
 If live-entity count stays in the low thousands,
- ECS is fine.
+ECS is fine.
 If it climbs into tens of thousands or higher,
- SoA may win on inner-loop iteration speed.
+SoA may win on inner-loop iteration speed.
 
 This decision also depends on D6 being valid;
 if phase 0a invalidates the tile pyramid thesis,
@@ -526,24 +526,24 @@ Rejected provisionally (pending phase 0 measurement):
 ## D6. Zoom-out cheat: tile pyramid plus LOD threshold (deferred pending phase 0)
 
 **Status:
- deferred until phase 0a measurement.
+deferred until phase 0a measurement.
 **
 The architecture is the rendering thesis;
 phase 0a (bare wgpu,
- no Bevy) measures whether 1M visible at 60 fps p99
+no Bevy) measures whether 1M visible at 60 fps p99
 is reachable without this complexity.
 If it is,
- this decision collapses entirely.
+this decision collapses entirely.
 If it is not,
- the tile-pyramid + LOD-threshold approach is the working design.
+the tile-pyramid + LOD-threshold approach is the working design.
 
 Provisional pick:
 At any zoom,
- render only nodes whose screen-space bounding box is at least
+render only nodes whose screen-space bounding box is at least
 48 px on either axis as live geometry.
 Nodes smaller than that get rendered into pre-built tile-pyramid raster textures
 (256x256,
- multiple zoom levels in mipmap-like hierarchy)
+multiple zoom levels in mipmap-like hierarchy)
 that compose under the live foreground.
 
 ### 48 px threshold: justification and tunability
@@ -555,11 +555,11 @@ a node smaller than 48 px on screen is not directly clickable in our UX,
 so live-rendering it spends compute on something the user cannot single-target anyway.
 
 The threshold is a design parameter,
- not a settled rule.
+not a settled rule.
 Phase 0 measurement may show that
 per-node rendering cost stays cheap up to a much smaller threshold
 (say 16 px),
- in which case the threshold can drop and live-rendered fidelity rises;
+in which case the threshold can drop and live-rendered fidelity rises;
 or that it crosses zero at a higher threshold (say 96 px),
 in which case the tile pyramid covers more.
 Defer the final value until phase 0 produces real numbers.
@@ -567,8 +567,8 @@ Defer the final value until phase 0 produces real numbers.
 ### Tile pyramid lifecycle (gap-fill from review)
 
 The earlier draft did not address tile build,
- invalidation,
- or zoom transitions.
+invalidation,
+or zoom transitions.
 The intended design:
 
 - **Build at load**:
@@ -617,22 +617,22 @@ The intended design:
 Two reasons.
 
 First,
- the architecture's complexity is justified only by 1M visible at 60 fps p99.
+the architecture's complexity is justified only by 1M visible at 60 fps p99.
 If phase 0a shows that a simpler architecture
 (viewport cull plus instanced rendering,
- no tile pyramid)
+no tile pyramid)
 clears the bar on the target hardware,
- the entire D6 disappears.
+the entire D6 disappears.
 The user picked "1M as hard requirement" but did not commit to the tile pyramid
 specifically;
- the architecture is shaped by the target,
- not picked.
+the architecture is shaped by the target,
+not picked.
 
 Second,
- every other architectural decision (D5,
- D10) depends on D6 being correct.
+every other architectural decision (D5,
+D10) depends on D6 being correct.
 Validating D6 first lets the others stand on measurement,
- not theory.
+not theory.
 
 Rejected (these stand even if D6 itself stands or falls):
 
@@ -662,7 +662,7 @@ Rejected (these stand even if D6 itself stands or falls):
 ## D7. Document foundation: greenfield
 
 Picked:
- Build the engine and document model from scratch within the monorepo,
+Build the engine and document model from scratch within the monorepo,
 under a new package category named in D9.
 
 Rejected:
@@ -800,13 +800,13 @@ Rejected:
 ## D8. Engine scope: render plus pan/zoom plus select-to-inspect
 
 Picked:
- Engine done means the user can see a 1M-node document,
+Engine done means the user can see a 1M-node document,
 navigate it fluidly,
 and click a node to view its component data in a side panel.
 No editing,
- no marquee,
- no save/load,
- no collaboration.
+no marquee,
+no save/load,
+no collaboration.
 
 Rejected for v1:
 
@@ -842,7 +842,7 @@ Rejected for v1:
 ## D9. Package category name: `vector-design`
 
 Picked:
- `package/vector-design/` as the category,
+`package/vector-design/` as the category,
 with `engine/` and `app/` as subpackages
 (parallels `package/figma/{kiwi,penpot}` in pattern).
 
@@ -872,8 +872,8 @@ Rejected:
 ## D10. Path and text rendering library inside Bevy: deferred to phase 0
 
 Picked:
- deferred.
- Phase 0 includes a benchmark of Vello against
+deferred.
+Phase 0 includes a benchmark of Vello against
 hand-rolled SDF / tessellation pipelines on top of Bevy's render graph.
 
 The candidates:
@@ -882,10 +882,10 @@ The candidates:
 
 GPU compute-centric 2D vector renderer using wgpu directly.
 Designed for paths,
- gradients,
- text,
- clipping;
- uses prefix-sum algorithms on
+gradients,
+text,
+clipping;
+uses prefix-sum algorithms on
 compute shaders to parallelize work that tessellation-based renderers
 hand to the CPU.
 Used in production as the rendering backend for Linebender's Xilem GUI toolkit.
@@ -931,12 +931,12 @@ Weaknesses (also from the README):
 ### Hand-rolled on Bevy plus wgpu
 
 Custom render plugins for paths,
- MSDF text,
- and tile pyramid.
+MSDF text,
+and tile pyramid.
 Path rendering via lyon (CPU tessellation) plus custom SDF fragment shaders.
 Text via swash for shaping,
- MSDF atlas,
- custom fragment shaders.
+MSDF atlas,
+custom fragment shaders.
 
 Strengths:
 
@@ -983,19 +983,19 @@ Split into criteria that test what each layer is responsible for:
     not benchmark.
 
 If 1 plus 2 plus 3 pass,
- adopt Vello and shrink phases 2 and 3 of the
+adopt Vello and shrink phases 2 and 3 of the
 implementation plan.
 If any fail,
- fall back to hand-rolled pipelines.
+fall back to hand-rolled pipelines.
 
 ### Compounding pre-1.0 risk
 
 Bevy is pre-1.0 (D4) and Vello is alpha (this decision).
 Their version compatibility is mediated by bevy_vello,
- a third upstream project.
+a third upstream project.
 A breaking change in Bevy's render-graph API can break bevy_vello until upstream
 catches up;
- a breaking change in Vello can do the same.
+a breaking change in Vello can do the same.
 The probability of at least one blocking version-skew event during a multi-month
 development cycle is meaningful.
 
@@ -1030,10 +1030,10 @@ Mitigation strategy:
 ## D11. Hit-testing strategy
 
 Picked:
- A CPU-side BVH (bounding volume hierarchy) over the document's nodes,
+A CPU-side BVH (bounding volume hierarchy) over the document's nodes,
 maintained independently of the render path.
 Click resolution flows:
- screen coordinate → camera inverse → document coordinate
+screen coordinate → camera inverse → document coordinate
 → BVH query → candidate set → AABB filter → per-pixel test for vector accuracy
 (via a color-picker framebuffer when needed).
 
@@ -1077,14 +1077,14 @@ Rejected:
 ## Phase 0 plan (hybrid: bare wgpu first, then port to Bevy)
 
 The user's directive:
- build the cheapest possible proof first,
+build the cheapest possible proof first,
 then layer on architectural commitments only after measurement.
 
 ### Phase 0a: bare wgpu rendering thesis (3 to 5 days)
 
 No Bevy.
- No ECS.
- No Vello.
+No ECS.
+No Vello.
 Just `wgpu` plus `winit` plus a hand-written render loop.
 
 Build:
@@ -1145,7 +1145,7 @@ Take whatever architecture phase 0a settled on and port to Bevy:
 ### Decision gates after phase 0
 
 After phase 0 measures,
- the deferred decisions become real:
+the deferred decisions become real:
 
 - D5 stands or moves to hand-rolled SoA based on inner-loop count measurement.
 - D6 stands or collapses based on phase 0a step 2 result.

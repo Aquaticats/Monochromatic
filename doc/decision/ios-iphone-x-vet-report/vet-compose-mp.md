@@ -7,13 +7,13 @@
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
 source audits against the three iOS platform walls plus the kopia/music-player functional
 requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where
 run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
+live in `device-gate-results.md`;
+the cross-cutting decision is in
 `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
@@ -67,79 +67,79 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- no-jit-needed
+no-jit-needed
 
 Kotlin/Native is an LLVM-based AOT toolchain that emits a self-contained native binary requiring no VM,
- JIT,
- or interpreter at runtime.
- JetBrains explicitly markets it for iOS where VMs are 'not desirable or possible'.
- App logic executes as ordinary signed ARM64 machine code in the app process,
- so no W^X/executable-memory (DENY_EXECMEM-style) entitlement is needed;
- nothing in app code requests dynamic-codesign/JIT pages.
- This is the opposite of the NativeScript-on-Android execmem failure:
- there is no bytecode interpreter or JIT in the app process.
- The in-repo iOS targets compile to a static framework (isStatic=true,
- iosArm64),
- confirming device builds are fully ahead-of-time-native.
+JIT,
+or interpreter at runtime.
+JetBrains explicitly markets it for iOS where VMs are 'not desirable or possible'.
+App logic executes as ordinary signed ARM64 machine code in the app process,
+so no W^X/executable-memory (DENY_EXECMEM-style) entitlement is needed;
+nothing in app code requests dynamic-codesign/JIT pages.
+This is the opposite of the NativeScript-on-Android execmem failure:
+there is no bytecode interpreter or JIT in the app process.
+The in-repo iOS targets compile to a static framework (isStatic=true,
+iosArm64),
+confirming device builds are fully ahead-of-time-native.
 
 Source:
- kotlinlang.
+kotlinlang.
 org/docs/native-overview.
 html (LLVM backend;
- 'native binaries that can run without a virtual machine';
- designed for iOS);
- /tmp/agent/compose-mp-audit/examples/interop/ios-uikit-in-compose/shared/build.
+'native binaries that can run without a virtual machine';
+designed for iOS);
+/tmp/agent/compose-mp-audit/examples/interop/ios-uikit-in-compose/shared/build.
 gradle.
 kts (iosArm64(),
- iosSimulatorArm64(),
- framework { isStatic = true })
+iosSimulatorArm64(),
+framework { isStatic = true })
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Kotlin/Native cinterop.
- A C static archive (.
+Kotlin/Native cinterop.
+A C static archive (.
 a) plus a C header is bound via a .
 def file using the staticLibraries + libraryPaths properties (the archive is embedded into the produced .
 klib and linked automatically);
- extra linker flags go through linkerOpts.
- A Go static lib (go build -buildmode=c-archive / gomobile producing libkopia.
+extra linker flags go through linkerOpts.
+A Go static lib (go build -buildmode=c-archive / gomobile producing libkopia.
 a + .
 h) or a Rust staticlib (crate-type=["staticlib"] producing libcore.
 a + a cbindgen header) is exactly this shape,
- so kopia and the music-player Rust core both link and are callable as ordinary functions from Kotlin app code.
- The repo already shows Kotlin/Native calling native Apple frameworks directly through the same cinterop machinery:
- kotlinx.
+so kopia and the music-player Rust core both link and are callable as ordinary functions from Kotlin app code.
+The repo already shows Kotlin/Native calling native Apple frameworks directly through the same cinterop machinery:
+kotlinx.
 cinterop.
 *,
- platform.
+platform.
 AVFoundation.
 *,
- platform.
+platform.
 UIKit.
 *,
- platform.
+platform.
 CoreLocation.
 *,
- platform.
+platform.
 darwin.
 NSObject,
- @ObjCAction.
- Mechanism = Kotlin/Native cinterop static-library linking (no exec of a bundled binary;
- satisfies wall 1).
+@ObjCAction.
+Mechanism = Kotlin/Native cinterop static-library linking (no exec of a bundled binary;
+satisfies wall 1).
 
 Source:
- kotlinlang.
+kotlinlang.
 org/docs/native-definition-file.
 html (staticLibraries = libfoo.
 a;
- libraryPaths;
- 'includes the library binary in the klib ... the library is linked automatically';
- linkerOpts);
- /tmp/agent/compose-mp-audit/examples/imageviewer/shared/src/iosMain/kotlin/example/imageviewer/view/CameraView.
+libraryPaths;
+'includes the library binary in the klib ... the library is linked automatically';
+linkerOpts);
+/tmp/agent/compose-mp-audit/examples/imageviewer/shared/src/iosMain/kotlin/example/imageviewer/view/CameraView.
 ios.
 kt (kotlinx.
 cinterop + platform.
@@ -151,29 +151,29 @@ NSObject used directly)
 ## Wall 3: background execution
 
 Compose MP provides no background machinery itself;
- it is supplied by Kotlin/Native's bundled Apple platform bindings plus Ktor.
- The HTTPS client uses ktor-client-darwin,
- which is backed by NSURLSession;
- a background-configured NSURLSession (and BGProcessingTask / BGAppRefreshTask via the platform.
+it is supplied by Kotlin/Native's bundled Apple platform bindings plus Ktor.
+The HTTPS client uses ktor-client-darwin,
+which is backed by NSURLSession;
+a background-configured NSURLSession (and BGProcessingTask / BGAppRefreshTask via the platform.
 BackgroundTasks cinterop bindings) is reachable from Kotlin the same way platform.
 AVFoundation / platform.
 Foundation are.
- So the multi-hour kopia snapshot must be restructured around background URLSession exactly like a native Swift app:
- it cannot run as an unbounded foreground service.
- This is a re-architecture constraint,
- not a framework gap.
- The in-app HTTP server kopia targets must run while the app is foreground/has background time,
- since iOS will suspend the process;
- the snapshot has to be chunked across background-transfer windows.
+So the multi-hour kopia snapshot must be restructured around background URLSession exactly like a native Swift app:
+it cannot run as an unbounded foreground service.
+This is a re-architecture constraint,
+not a framework gap.
+The in-app HTTP server kopia targets must run while the app is foreground/has background time,
+since iOS will suspend the process;
+the snapshot has to be chunked across background-transfer windows.
 
 Source:
- ktor.
+ktor.
 io/docs/client-engines.
 html (Darwin engine 'uses NSURLSession under the hood' for iOS);
- Kotlin/Native platform bindings expose Foundation/NSURLSession and BackgroundTasks via cinterop (kotlinlang.
+Kotlin/Native platform bindings expose Foundation/NSURLSession and BackgroundTasks via cinterop (kotlinlang.
 org/docs/native-c-interop.
 html);
- /tmp/agent/compose-mp-audit/examples/imageviewer/shared/src/iosMain/kotlin/example/imageviewer/view/CameraView.
+/tmp/agent/compose-mp-audit/examples/imageviewer/shared/src/iosMain/kotlin/example/imageviewer/view/CameraView.
 ios.
 kt (platform.
 Foundation.
@@ -182,93 +182,93 @@ Foundation.
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- partial
+partial
 
 Mechanism:
- Not provided by Compose MP.
- The candidate is Ktor's CIO server (embeddedServer(CIO)),
- a pure-Kotlin coroutine HTTP server bound to localhost that kopia would target as its S3/HTTP endpoint.
- Ktor's native-server docs list CIO as the only native engine
- and enumerate macOS/Linux/Windows native targets explicitly,
- NOT iosArm64;
- HTTPS without a reverse proxy is unsupported on native.
- A plain-HTTP localhost listener for kopia's S3 target is plausible
- but iOS-device support of the CIO server engine is unproven from the docs
- and is the single thing most needing on-device confirmation.
- Alternative:
- implement the localhost endpoint as part of the linked kopia/Rust static lib (a C/Go/Rust HTTP listener),
- sidestepping Ktor server entirely.
+Not provided by Compose MP.
+The candidate is Ktor's CIO server (embeddedServer(CIO)),
+a pure-Kotlin coroutine HTTP server bound to localhost that kopia would target as its S3/HTTP endpoint.
+Ktor's native-server docs list CIO as the only native engine
+and enumerate macOS/Linux/Windows native targets explicitly,
+NOT iosArm64;
+HTTPS without a reverse proxy is unsupported on native.
+A plain-HTTP localhost listener for kopia's S3 target is plausible
+but iOS-device support of the CIO server engine is unproven from the docs
+and is the single thing most needing on-device confirmation.
+Alternative:
+implement the localhost endpoint as part of the linked kopia/Rust static lib (a C/Go/Rust HTTP listener),
+sidestepping Ktor server entirely.
 
 Source:
- ktor.
+ktor.
 io/docs/server-native.
 html (CIO only;
- lists macOS/Linux/Windows native,
- not iOS;
- no HTTPS on native)
+lists macOS/Linux/Windows native,
+not iOS;
+no HTTPS on native)
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- ktor-client-darwin on Kotlin/Native:
- HttpClient(Darwin) backed by NSURLSession,
- giving TLS,
- streaming bodies,
- and access to background-URLSession configuration for pCloud uploads/downloads.
- CIO client is also available on native as a fallback.
- Either is called from Kotlin app code;
- no extra runtime needed.
+ktor-client-darwin on Kotlin/Native:
+HttpClient(Darwin) backed by NSURLSession,
+giving TLS,
+streaming bodies,
+and access to background-URLSession configuration for pCloud uploads/downloads.
+CIO client is also available on native as a fallback.
+Either is called from Kotlin app code;
+no extra runtime needed.
 
 Source:
- ktor.
+ktor.
 io/docs/client-engines.
 html (Darwin engine uses NSURLSession on iOS/macOS/tvOS/watchOS;
- CIO available on Native)
+CIO available on Native)
 
 ## Audio (music-player port)
 
 Decode:
- Not provided by Compose MP (UI-only framework).
- Decode comes from the existing Rust core:
- symphonia 0.6 + libopus,
- linked as a Rust staticlib via cinterop,
- OR via Kotlin/Native platform bindings to AVFoundation/AudioToolbox.
- The Rust path needs no rewrite.
+Not provided by Compose MP (UI-only framework).
+Decode comes from the existing Rust core:
+symphonia 0.6 + libopus,
+linked as a Rust staticlib via cinterop,
+OR via Kotlin/Native platform bindings to AVFoundation/AudioToolbox.
+The Rust path needs no rewrite.
 
 Output:
- Low-latency output via the existing cpal 0.18 backend,
- which has an iOS/CoreAudio (AudioQueue/AudioUnit) implementation,
- reached through the linked Rust static lib.
- Alternatively a thin Kotlin/Native wrapper over platform.
+Low-latency output via the existing cpal 0.18 backend,
+which has an iOS/CoreAudio (AudioQueue/AudioUnit) implementation,
+reached through the linked Rust static lib.
+Alternatively a thin Kotlin/Native wrapper over platform.
 AVFoundation.
 AVAudioEngine / platform.
 AudioToolbox using the bundled Apple bindings.
- Compose only drives the UI (queue,
- pagination,
- controls);
- it never touches the audio path.
+Compose only drives the UI (queue,
+pagination,
+controls);
+it never touches the audio path.
 
 Rust core reuse:
- REUSE via FFI,
- no rewrite.
- The Rust symphonia+cpal core is exposed over a C ABI (cbindgen header + crate-type=staticlib -> libcore.
+REUSE via FFI,
+no rewrite.
+The Rust symphonia+cpal core is exposed over a C ABI (cbindgen header + crate-type=staticlib -> libcore.
 a) and linked through cinterop staticLibraries/linkerOpts exactly like kopia (wall 1).
- Because cpal already has a working iOS/CoreAudio backend,
- the true-peak normalization,
- on-disk peak cache,
- folder-scanned queue,
- two-axis pagination,
- and session persistence stay in Rust unchanged.
- AVAudioEngine is only needed if you choose NOT to reuse cpal;
- it is not forced.
- Compose MP imposes no audio model,
- so the AOT-native runtime can host the Rust core directly.
+Because cpal already has a working iOS/CoreAudio backend,
+the true-peak normalization,
+on-disk peak cache,
+folder-scanned queue,
+two-axis pagination,
+and session persistence stay in Rust unchanged.
+AVAudioEngine is only needed if you choose NOT to reuse cpal;
+it is not forced.
+Compose MP imposes no audio model,
+so the AOT-native runtime can host the Rust core directly.
 
 Source:
- /tmp/agent/compose-mp-audit/examples/imageviewer/shared/src/iosMain/kotlin/example/imageviewer/view/CameraView.
+/tmp/agent/compose-mp-audit/examples/imageviewer/shared/src/iosMain/kotlin/example/imageviewer/view/CameraView.
 ios.
 kt (platform.
 AVFoundation.
@@ -282,37 +282,37 @@ a);
 ## Gate probe and toolchain
 
 Minimal app:
- a Kotlin Multiplatform module with iosArm64() target,
- the Compose Multiplatform plugin,
- and framework { isStatic = true },
- rendering one ComposeUIViewController with a Compose button.
- Link a tiny Rust staticlib (crate-type=staticlib,
- one exported extern \"C\" fn add(a,
+a Kotlin Multiplatform module with iosArm64() target,
+the Compose Multiplatform plugin,
+and framework { isStatic = true },
+rendering one ComposeUIViewController with a Compose button.
+Link a tiny Rust staticlib (crate-type=staticlib,
+one exported extern \"C\" fn add(a,
 b) plus a cbindgen header) via a cinterop .
 def using staticLibraries/libraryPaths,
- and also add HttpClient(Darwin) doing one HTTPS GET to a public URL.
- On-device signal (real iPhone,
- not simulator):
- the app launches,
- the Compose UI renders and is interactive (Skiko/Metal),
- tapping the button calls the Rust function and shows its result (proves wall 1 static-lib FFI + AOT execution with no
- JIT entitlement),
- and the HTTPS GET returns 200 (proves the Darwin/NSURLSession client).
- Decisive refutation would be:
- link failure of the Rust .
+and also add HttpClient(Darwin) doing one HTTPS GET to a public URL.
+On-device signal (real iPhone,
+not simulator):
+the app launches,
+the Compose UI renders and is interactive (Skiko/Metal),
+tapping the button calls the Rust function and shows its result (proves wall 1 static-lib FFI + AOT execution with no
+JIT entitlement),
+and the HTTPS GET returns 200 (proves the Darwin/NSURLSession client).
+Decisive refutation would be:
+link failure of the Rust .
 a,
- a runtime crash demanding executable memory,
- or the framework refusing to run AOT on iosArm64 (none expected).
- Stretch probe for the one soft spot:
- start embeddedServer(CIO) bound to 127.0.0.1 inside the app and curl it from within the app on device,
- to confirm the in-app HTTP server for kopia works on iosArm64.
+a runtime crash demanding executable memory,
+or the framework refusing to run AOT on iosArm64 (none expected).
+Stretch probe for the one soft spot:
+start embeddedServer(CIO) bound to 127.0.0.1 inside the app and curl it from within the app on device,
+to confirm the in-app HTTP server for kopia works on iosArm64.
 
 Toolchain:
- macOS with Xcode (+ Command Line Tools) for the iOS SDK,
- codesigning,
- and on-device deploy;
- JDK 17+;
- Kotlin + Gradle with the Kotlin Multiplatform and Compose Multiplatform plugins (Kotlin/Native downloads its own LLVM
+macOS with Xcode (+ Command Line Tools) for the iOS SDK,
+codesigning,
+and on-device deploy;
+JDK 17+;
+Kotlin + Gradle with the Kotlin Multiplatform and Compose Multiplatform plugins (Kotlin/Native downloads its own LLVM
  + iOS toolchain on first build);
  a Rust toolchain with the aarch64-apple-ios target (rustup target add aarch64-apple-ios)
  and cbindgen for the music-player core;

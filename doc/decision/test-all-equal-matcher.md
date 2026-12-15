@@ -3,18 +3,18 @@
 ## Status
 
 Accepted,
- 2026-06-11.
- Tracking issue:
- [#251][issue].
+2026-06-11.
+Tracking issue:
+[#251][issue].
 
 ## Context
 
 The `find*Root` finders in `package/fs-path/core`
 (`findMiseMonorepoRoot`,
- `findGitRepoRoot`,
- `findPnpmWorkspaceRoot`,
+`findGitRepoRoot`,
+`findPnpmWorkspaceRoot`,
 their `*Cached` variants,
- and the sibling `find*PackageRoot` family)
+and the sibling `find*PackageRoot` family)
 have tests asserting several values resolve to one directory.
 These were written as transitive `toBe` chains:
 
@@ -24,7 +24,7 @@ expect(gitRoot,).toBe(pnpmRoot,);
 ```
 
 The chain is correct (`toBe` is `===`,
- which is transitive) but noisy to read
+which is transitive) but noisy to read
 and fiddly to extend.
 A sweep of all 466 `*.test.ts` files found the pattern in three files,
 concentrated in the two `fs-path` root-finder tests plus one incidental case in
@@ -47,18 +47,18 @@ implemented as a chai plugin in `src/expect-matchers-collection.ts`:
    predicate holds for every element.
 
 Each anchors on the first element;
- since strict and deep equality are both
+since strict and deep equality are both
 transitive,
- "every element equals the first" is exactly "all mutually equal".
+"every element equals the first" is exactly "all mutually equal".
 The plugin uses chai's `this.assert`,
- so `.not` negates correctly and failures
+so `.not` negates correctly and failures
 carry chai's value diff.
 `toAllBe`/`toAllEqual` throw on a non-array actual or fewer than two values;
 `toSatisfyAll` passes vacuously on an empty array,
- mirroring `Array.prototype.every`.
+mirroring `Array.prototype.every`.
 
 This was the `A + B`,
- strict-and-deep option from the issue's flavor question.
+strict-and-deep option from the issue's flavor question.
 
 ## Alternatives considered
 

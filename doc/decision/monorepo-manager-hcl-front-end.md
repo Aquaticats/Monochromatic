@@ -9,9 +9,9 @@ the user chose "Patched `hcl-edit`" for the front end
 and "Allow,
 mark evaluations uncacheable for stuff that used them,
 and warn user with detailed messages."
- for functions with unpredictable results.
+for functions with unpredictable results.
 Every decision here applies to meow 0.x only (user,
- 2026-09-17).
+2026-09-17).
 Vets:
 [`tech-meow-hcl-front-end-vet-2026-09-17.md`](../audit/tech-meow-hcl-front-end-vet-2026-09-17.md)
 and

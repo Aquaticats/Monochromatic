@@ -189,117 +189,117 @@ From lines 43960 to 43964 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  the staging re-check (and its round if it finds something),
-  the question round.
-  The owner,
-  asked
-  in the question tool at 2026-11-19T19:49:44-05:00 whether to put the three designs' questions now or after these second
-  re-checks,
-  answered "Wait for re-checks (Recommended)":
-  they go in one question-tool round once all three re-checks
-  pass,
-  or after one more quick round if a re-check finds something (each first re-check had found the questions
-  themselves wrong:
-  a false premise under staging's Q2,
-  lines deciding the owner's choices in the start probe,
-  an
+the staging re-check (and its round if it finds something),
+the question round.
+The owner,
+asked
+in the question tool at 2026-11-19T19:49:44-05:00 whether to put the three designs' questions now or after these second
+re-checks,
+answered "Wait for re-checks (Recommended)":
+they go in one question-tool round once all three re-checks
+pass,
+or after one more quick round if a re-check finds something (each first re-check had found the questions
+themselves wrong:
+a false premise under staging's Q2,
+lines deciding the owner's choices in the start probe,
+an
 
 From lines 1798 to 1846 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  H1 and H2 weighed after the two research documents landed (read whole,
-  review lines 19 to 206):
-  both accepted.
-  H1's
-  location is decided,
-  its fill is the clones document's item 7 sequence,
-  its descriptor attach is measured in item 3;
-  its VM gates 1 (the path-mount control),
-  3 (a rename loop over many mounts),
-  6 (a path swapped before unmount) and 7
-  (a user namespace attaching the clone,
-  `FS_USERNS_MOUNT`) stay open.
-  H2's dataset and path are the owner's answer A,
-  its pnpm consequence is measured;
-  still owed are the checkout dataset's own boot mount (an entry the account can
-  replace while unmounted:
-  `chattr +i` or `mountpoint=legacy` with the descriptor attach) and a rule for nested
-  datasets such as `zpcachyos/nosnap/vm-builder-output` under the checkout.
-  Corrections of 2026-11-18 from the Sonnet
-  gate review of the proposal (`~/temp/agent/zfs-worktree-design-proposal-gate-review-2026-11-18/review.md`
-  (scratch,
-  deleted on 2026-11-27;
-  what this record uses from it is stated here),
-  check B):
-  item 7's sequence never ran end to end (the probe snapshotted before registering and mounted with `mount -t zfs`;
-  dated note in the clones document);
-  gate 5's setuid half is open too (only a device open was refused);
-  the review's
-  H1 sentence about detecting a renamed slot after attach is answered by the clones document (the attach reached the
-  old inode),
-  its H2 point 4 is wrong (`vm-builder-output` sits under `zpcachyos/nosnap`,
-  nested by path only),
-  and its
-  H2 point 5 is wrong for `virtualStoreType: global` (zero payload bytes in the checkout).
-  The owner then added `AGENTS.md` rule `WTU` (d507a55f0e) and
-  the wrapper refusal for later (issue 6313),
-  and asked for three digs,
-  all GPT 6.2 Sol through Pi,
-  **going since
-  2026-11-18T19:46:28-05:00,
-  19:47:23 and 19:47:48 in this order**:
-  the search for an earlier `AGENTS.md` worktree-place rule (unit
-  `pi-agents-md-worktree-place-rule-search-1`,
-  read-only in the main checkout,
-  report
-  `~/temp/agent/agents-md-worktree-place-rule-search-2026-11-18/report.md`);
-  whether clones under
-  `.claude/worktrees` conflict with ZFS (unit `pi-zfs-clones-under-the-checkout-research-1`,
-  worktree
-  `.claude/worktrees/zfs-clones-under-the-checkout-research`,
-  doc
-  `doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md`,
-  VM probes;
-  it ended `model-error` after 77 turns at
-  2026-11-18T20:03:08-05:00 on OpenAI's filter,
-  "This content was flagged for possible cybersecurity risk",
-  right after
-  reading its own log of the planted-link probes;
-  its VM probes had all run,
-  with results in
-  `~/temp/agent/zfs-nested-checkout-mounts-2026-11-18-scratch/keep/`
-  (scratch,
-  deleted on 2026-11-27;
-  not kept),
-  no guest left and nothing committed;
-  resumed from
-  its session to write the document,
-  unit `pi-zfs-clones-under-the-checkout-research-2`,
-  run folder `run-2`,
-  with the
-  path-safety section asked as requirements rather than probe steps;
-  main's driver refuses `--idle-seconds=0` until the
-  idle branch lands,
-  so it runs with 1;
-  then moved to DeepSeek by rule `RKD`,
-  recorded under the dig's landing below);
-  and pnpm and other tools with the
-  checkout as its own dataset (unit `pi-checkout-dataset-and-pnpm-research-1`,
-  worktree
-  `.claude/worktrees/checkout-dataset-and-pnpm-research`,
-  doc `doc/planning/cli-git-zfs-checkout-dataset-and-pnpm.md`;
-  it may leave a measurement folder under `~/.cache` that it must delete).
-  **Next:**
-  read the three,
-  weigh the review,
-  fold everything into the proposal with a writer run,
-  then a Sonnet gate review of the folded proposal (rule `LHZ`:
-  a design put to the owner is a gate),
-  then the owner's acceptance through the question tool;
-  the checkout-as-dataset
-  choice waits for the pnpm answer (owner:
-  "I'm not sure yet").
+H1 and H2 weighed after the two research documents landed (read whole,
+review lines 19 to 206):
+both accepted.
+H1's
+location is decided,
+its fill is the clones document's item 7 sequence,
+its descriptor attach is measured in item 3;
+its VM gates 1 (the path-mount control),
+3 (a rename loop over many mounts),
+6 (a path swapped before unmount) and 7
+(a user namespace attaching the clone,
+`FS_USERNS_MOUNT`) stay open.
+H2's dataset and path are the owner's answer A,
+its pnpm consequence is measured;
+still owed are the checkout dataset's own boot mount (an entry the account can
+replace while unmounted:
+`chattr +i` or `mountpoint=legacy` with the descriptor attach) and a rule for nested
+datasets such as `zpcachyos/nosnap/vm-builder-output` under the checkout.
+Corrections of 2026-11-18 from the Sonnet
+gate review of the proposal (`~/temp/agent/zfs-worktree-design-proposal-gate-review-2026-11-18/review.md`
+(scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here),
+check B):
+item 7's sequence never ran end to end (the probe snapshotted before registering and mounted with `mount -t zfs`;
+dated note in the clones document);
+gate 5's setuid half is open too (only a device open was refused);
+the review's
+H1 sentence about detecting a renamed slot after attach is answered by the clones document (the attach reached the
+old inode),
+its H2 point 4 is wrong (`vm-builder-output` sits under `zpcachyos/nosnap`,
+nested by path only),
+and its
+H2 point 5 is wrong for `virtualStoreType: global` (zero payload bytes in the checkout).
+The owner then added `AGENTS.md` rule `WTU` (d507a55f0e) and
+the wrapper refusal for later (issue 6313),
+and asked for three digs,
+all GPT 6.2 Sol through Pi,
+**going since
+2026-11-18T19:46:28-05:00,
+19:47:23 and 19:47:48 in this order**:
+the search for an earlier `AGENTS.md` worktree-place rule (unit
+`pi-agents-md-worktree-place-rule-search-1`,
+read-only in the main checkout,
+report
+`~/temp/agent/agents-md-worktree-place-rule-search-2026-11-18/report.md`);
+whether clones under
+`.claude/worktrees` conflict with ZFS (unit `pi-zfs-clones-under-the-checkout-research-1`,
+worktree
+`.claude/worktrees/zfs-clones-under-the-checkout-research`,
+doc
+`doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md`,
+VM probes;
+it ended `model-error` after 77 turns at
+2026-11-18T20:03:08-05:00 on OpenAI's filter,
+"This content was flagged for possible cybersecurity risk",
+right after
+reading its own log of the planted-link probes;
+its VM probes had all run,
+with results in
+`~/temp/agent/zfs-nested-checkout-mounts-2026-11-18-scratch/keep/`
+(scratch,
+deleted on 2026-11-27;
+not kept),
+no guest left and nothing committed;
+resumed from
+its session to write the document,
+unit `pi-zfs-clones-under-the-checkout-research-2`,
+run folder `run-2`,
+with the
+path-safety section asked as requirements rather than probe steps;
+main's driver refuses `--idle-seconds=0` until the
+idle branch lands,
+so it runs with 1;
+then moved to DeepSeek by rule `RKD`,
+recorded under the dig's landing below);
+and pnpm and other tools with the
+checkout as its own dataset (unit `pi-checkout-dataset-and-pnpm-research-1`,
+worktree
+`.claude/worktrees/checkout-dataset-and-pnpm-research`,
+doc `doc/planning/cli-git-zfs-checkout-dataset-and-pnpm.md`;
+it may leave a measurement folder under `~/.cache` that it must delete).
+**Next:**
+read the three,
+weigh the review,
+fold everything into the proposal with a writer run,
+then a Sonnet gate review of the folded proposal (rule `LHZ`:
+a design put to the owner is a gate),
+then the owner's acceptance through the question tool;
+the checkout-as-dataset
+choice waits for the pnpm answer (owner:
+"I'm not sure yet").
 - **Two of the three ZFS digs landed in main:**
   `doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md`
   (merge of `docs/planning-zfs-clones-mounted-under-the-checkout`,

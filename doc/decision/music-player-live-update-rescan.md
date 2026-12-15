@@ -1,19 +1,19 @@
 # music-player: Live updating is one rescan-and-diff projection
 
 Status:
- decisions accepted;
- implementation not yet started.
- Date:
- 2026-06-13.
+decisions accepted;
+implementation not yet started.
+Date:
+2026-06-13.
 Applies to both `package/music-player/desktop-app` and `package/music-player/android-app`.
 
 ## Context
 
 The app should keep its Queue in sync with on-disk changes to the Source Root while running,
- and repair the
+and repair the
 session at launch.
 An incremental approach (splice each create/remove/rename event into the Queue) was considered first,
- chosen to
+chosen to
 preserve the precomputed shuffle order.
 That justification disappeared once shuffle moved to just-in-time with no precomputed order
 (see `music-player-jit-shuffle.md`).
@@ -21,12 +21,12 @@ That justification disappeared once shuffle moved to just-in-time with no precom
 ## Decision
 
 There is one projection everywhere:
- **Queue = a debounced scan of the Source Root,
- diffed against the current
+**Queue = a debounced scan of the Source Root,
+diffed against the current
 Queue to preserve the Selected Track by path (by content URI on Android)**.
 The same scan-and-diff serves launch/restore,
- the desktop live watcher,
- and the Android resume refresh.
+the desktop live watcher,
+and the Android resume refresh.
 
 - Desktop watches the Source Root with the `notify` crate and a short debounce
   (`notify-debouncer-mini` suffices;

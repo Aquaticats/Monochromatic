@@ -3,50 +3,50 @@
 ## Status
 
 Accepted.
- Plan:
- `~/.claude/plans/setup-fuzzing-for-forbidden-strings-merged.md`.
+Plan:
+`~/.claude/plans/setup-fuzzing-for-forbidden-strings-merged.md`.
 
 ## Context
 
 `package/forbidden-strings/cli` is a deny-list scanner that mixes a custom
 regex prefix extractor,
- Aho-Corasick gates,
- a hybrid `regex` + `resharp`
+Aho-Corasick gates,
+a hybrid `regex` + `resharp`
 engine dispatcher,
- and rayon-parallel scans.
- The recent regression history
+and rayon-parallel scans.
+The recent regression history
 (`e49d8694`,
- `e100659f`,
- `9b41fca0`,
- `1463c59b`,
- `0479371a`,
- `4289cdb3`)
+`e100659f`,
+`9b41fca0`,
+`1463c59b`,
+`0479371a`,
+`4289cdb3`)
 shows that the bug class is "the extractor or dispatcher constructs a
 gate that drops legitimate matches" rather than "the fast path is too
 slow".
- Random-input testing has missed every one of those bugs;
- what we
+Random-input testing has missed every one of those bugs;
+what we
 need is coverage-guided fuzzing that walks structural branches in the
 extractor and engine dispatcher.
 
 Update (#386,
- engine swap):
- the extractor,
- Aho-Corasick gates,
- and hybrid dispatcher above were deleted in the #385 teardown;
- the scanner now runs on the in-house `forbidden-regex` engine.
- The scanner-level fuzz suite was retargeted onto the surviving surfaces:
- the literal-to-verbose-dialect escaper (`fuzz_literal_roundtrip`),
- the strict two-form rule loader (`fuzz_ruleset_scan_invariants`),
- and the columnless `PATH:LINE rule=N` scan output (`fuzz_scan_format`).
- The three removed-machinery targets (aho-corasick gate soundness,
- residual shards,
- engine dispatch) and the regex-syntax-walker target were removed with the
+engine swap):
+the extractor,
+Aho-Corasick gates,
+and hybrid dispatcher above were deleted in the #385 teardown;
+the scanner now runs on the in-house `forbidden-regex` engine.
+The scanner-level fuzz suite was retargeted onto the surviving surfaces:
+the literal-to-verbose-dialect escaper (`fuzz_literal_roundtrip`),
+the strict two-form rule loader (`fuzz_ruleset_scan_invariants`),
+and the columnless `PATH:LINE rule=N` scan output (`fuzz_scan_format`).
+The three removed-machinery targets (aho-corasick gate soundness,
+residual shards,
+engine dispatch) and the regex-syntax-walker target were removed with the
 code they fuzzed,
- as was the test-literal seeder.
- Engine-level fuzzing (the `RegexSet` compile,
- serialize,
- and `line_matches`
+as was the test-literal seeder.
+Engine-level fuzzing (the `RegexSet` compile,
+serialize,
+and `line_matches`
 paths) moved to the engine's own sidecar at
 `package/forbidden-strings/core.fuzz` and is not duplicated here.
 
@@ -54,16 +54,16 @@ paths) moved to the engine's own sidecar at
 
 Use `cargo-fuzz` (libFuzzer backend) as the primary fuzzer for this
 package.
- Pin `cargo-fuzz` and a nightly Rust toolchain via mise (root
+Pin `cargo-fuzz` and a nightly Rust toolchain via mise (root
 `mise.no-env.toml`).
 Express the fuzz surface through a `fuzz_api` module behind a Cargo
 `fuzzing` feature;
- do not widen the production `pub` surface.
+do not widen the production `pub` surface.
 
 CI integration is deferred.
- Targets are exercised locally and on demand
+Targets are exercised locally and on demand
 only,
- inside a bounded container.
+inside a bounded container.
 
 ## Rejected alternatives
 
@@ -110,32 +110,32 @@ only,
 
 Fuzz reproducers and panic messages never echo raw bytes from the
 content slice or the rule source.
- Every reproducer field is one of:
+Every reproducer field is one of:
 
 - input length in bytes;
 - a SHA-256 hex digest of the input (the `redacted_fingerprint` helper);
 - a one-line label naming the invariant that failed.
 
 The columnless output contract makes redaction structural:
- a finding is exactly `PATH:LINE rule=N`,
- interpolating only the fixed path and two integers,
- so no rule byte or content byte can reach it.
+a finding is exactly `PATH:LINE rule=N`,
+interpolating only the fixed path and two integers,
+so no rule byte or content byte can reach it.
 
 Seed corpora are hand-curated (there is no automated seeder anymore).
- Contents must never contain a raw secret-shaped string,
- because the tracked `seed/` files are scanned by the repo commit gate;
- use the crate's byte-escape convention if a fixture ever needs one.
- The local deny-list (`forbidden-strings.local.txt` and its append sibling)
+Contents must never contain a raw secret-shaped string,
+because the tracked `seed/` files are scanned by the repo commit gate;
+use the crate's byte-escape convention if a fixture ever needs one.
+The local deny-list (`forbidden-strings.local.txt` and its append sibling)
 must never enter a seed,
- the dictionary,
- or a reproducer.
+the dictionary,
+or a reproducer.
 
 ## CI integration
 
 Deferred to a later plan.
- The Done criteria for this work do **not**
+The Done criteria for this work do **not**
 include CI wiring.
- Reasons:
+Reasons:
 
 - libFuzzer + nightly Rust both need extra build steps that change
   cache shape on GitHub Actions;
@@ -148,9 +148,9 @@ include CI wiring.
 
 The follow-up CI plan should pick a Rust + LLVM container image,
 decide a fuzz-time budget per target,
- and add a separate workflow file
+and add a separate workflow file
 (do not piggyback onto `.github/workflows/forbidden-strings.yml`,
- which
+which
 runs on every push and would balloon the per-push cost).
 Note 2026-12-06T15:34:00-05:00:
 that file was deleted this day,

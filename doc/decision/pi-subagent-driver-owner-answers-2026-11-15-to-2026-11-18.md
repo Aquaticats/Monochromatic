@@ -69,9 +69,9 @@ From lines 46064 to 46064 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  The owner's earlier answer for a thin review ("Restart once by itself ON A DIFFERENT MODEL",
-  "The other of the pair;
-  Sonnet while Qwen is dry") has no other model left to go to while Sonnet is the only reviewer:
+The owner's earlier answer for a thin review ("Restart once by itself ON A DIFFERENT MODEL",
+"The other of the pair;
+Sonnet while Qwen is dry") has no other model left to go to while Sonnet is the only reviewer:
 
 From lines 46078 to 46079 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

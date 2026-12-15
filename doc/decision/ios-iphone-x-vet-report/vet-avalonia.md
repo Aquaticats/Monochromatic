@@ -7,13 +7,13 @@
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
 source audits against the three iOS platform walls plus the kopia/music-player functional
 requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where
 run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
+live in `device-gate-results.md`;
+the cross-cutting decision is in
 `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
@@ -66,24 +66,24 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- no-jit-needed
+no-jit-needed
 
 Apple forbids dynamically generated code on device,
- so .
+so .
 NET-for-iOS uses Mono full-AOT to produce a native ARM64 binary;
- no W^X/executable-memory violation.
- Microsoft docs:
- 'there is a security restriction on iOS,
- set by Apple,
- which disallows the execution of dynamically generated code on a device...
- iOS and Mac Catalyst apps use an Ahead of Time (AOT) compiler to compile the managed code.
+no W^X/executable-memory violation.
+Microsoft docs:
+'there is a security restriction on iOS,
+set by Apple,
+which disallows the execution of dynamically generated code on a device...
+iOS and Mac Catalyst apps use an Ahead of Time (AOT) compiler to compile the managed code.
 ' A JIT attempt under aot-only mode throws System.
 ExecutionEngineException 'Attempting to JIT compile method while running in aot-only mode'.
- An optional Mono INTERPRETER (UseInterpreter/MtouchInterpreter) covers Reflection.
+An optional Mono INTERPRETER (UseInterpreter/MtouchInterpreter) covers Reflection.
 Emit-style dynamic-codegen needs WITHOUT JIT (it interprets bytecode,
- satisfying iOS execmem rules) at a speed cost.
- Avalonia inherits this unchanged as a normal app head;
- nothing in its iOS backend needs JIT.
+satisfying iOS execmem rules) at a speed cost.
+Avalonia inherits this unchanged as a normal app head;
+nothing in its iOS backend needs JIT.
 
 Source:
  Microsoft Learn <https://learn.microsoft.com/en-us/dotnet/maui/macios/interpreter> (AOT-required + no-JIT statements;
@@ -97,27 +97,27 @@ cs (AvaloniaAppDelegate<TApp> :
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
- P/Invoke (DllImport / LibraryImport) plus the ObjCRuntime/Foundation Objective-C bindings.
- A Go gomobile c-archive or Rust staticlib is added to the app project as a NativeReference / native lib and called
- from C# via [DllImport("__Internal")] extern declarations against its exported C ABI
- (with delegate* unmanaged<> callbacks).
- This native-link-and-call path is already proven in-tree:
- Avalonia links the native SkiaSharp (libSkiaSharp C/C++) and HarfBuzzSharp libraries
- and drives Apple's Metal framework through bound native types (IMTLDevice/IMTLCommandQueue),
- and CoreFoundation/libc via DllImport.
- So kopia-as-Go-c-archive or a Rust staticlib is callable via the identical P/Invoke mechanism.
+P/Invoke (DllImport / LibraryImport) plus the ObjCRuntime/Foundation Objective-C bindings.
+A Go gomobile c-archive or Rust staticlib is added to the app project as a NativeReference / native lib and called
+from C# via [DllImport("__Internal")] extern declarations against its exported C ABI
+(with delegate* unmanaged<> callbacks).
+This native-link-and-call path is already proven in-tree:
+Avalonia links the native SkiaSharp (libSkiaSharp C/C++) and HarfBuzzSharp libraries
+and drives Apple's Metal framework through bound native types (IMTLDevice/IMTLCommandQueue),
+and CoreFoundation/libc via DllImport.
+So kopia-as-Go-c-archive or a Rust staticlib is callable via the identical P/Invoke mechanism.
 
 Source:
- /tmp/agent/avalonia-audit/src/iOS/Avalonia.
+/tmp/agent/avalonia-audit/src/iOS/Avalonia.
 iOS/Interop.
 cs (DllImport against CoreFoundation/libc with delegate* unmanaged callbacks);
- /tmp/agent/avalonia-audit/src/iOS/Avalonia.
+/tmp/agent/avalonia-audit/src/iOS/Avalonia.
 iOS/Metal/MetalDevice.
 cs (Metal IMTLDevice/IMTLCommandQueue bindings);
- /tmp/agent/avalonia-audit/build/SkiaSharp.
+/tmp/agent/avalonia-audit/build/SkiaSharp.
 props + Directory.
 Packages.
 props:
@@ -126,60 +126,60 @@ props:
 ## Wall 3: background execution
 
 Avalonia provides no background-task abstraction;
- its iOS backend only observes UIApplication.
+its iOS backend only observes UIApplication.
 DidEnterBackground to pause the CADisplayLink render loop (DisplayLinkTimer.
 cs / AvaloniaAppDelegate.
 cs).
- Background transfer is done with the platform APIs the .
+Background transfer is done with the platform APIs the .
 NET-for-iOS bindings expose directly from app code:
- Foundation.
+Foundation.
 NSUrlSessionConfiguration.
 CreateBackgroundSessionConfiguration(...) for background URLSession,
- and BGTaskScheduler/BGProcessingTaskRequest (BackgroundTasks namespace) bound in Microsoft.
+and BGTaskScheduler/BGProcessingTaskRequest (BackgroundTasks namespace) bound in Microsoft.
 iOS.
 dll.
- A multi-hour kopia snapshot is NOT expressible as a long-running foreground task;
- it must be restructured around background URLSession chunked uploads + BGProcessingTask (short,
- idle/charging) windows,
- identical to every other iOS candidate.
+A multi-hour kopia snapshot is NOT expressible as a long-running foreground task;
+it must be restructured around background URLSession chunked uploads + BGProcessingTask (short,
+idle/charging) windows,
+identical to every other iOS candidate.
 
 Source:
- /tmp/agent/avalonia-audit/src/iOS/Avalonia.
+/tmp/agent/avalonia-audit/src/iOS/Avalonia.
 iOS/DisplayLinkTimer.
 cs (ObserveDidEnterBackground pauses render link);
- /tmp/agent/avalonia-audit/src/iOS/Avalonia.
+/tmp/agent/avalonia-audit/src/iOS/Avalonia.
 iOS/AvaloniaAppDelegate.
 cs (DidEnterBackground observer);
- Microsoft.
+Microsoft.
 iOS binding
 <https://learn.microsoft.com/en-us/dotnet/api/foundation.nsurlsessionconfiguration.backgroundsessionconfiguration>
 (Assembly Microsoft.
 iOS.
 dll,
- namespace Foundation)
+namespace Foundation)
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Avalonia adds no constraint here;
- an in-process HTTP/S3 endpoint kopia targets is a plain .
+Avalonia adds no constraint here;
+an in-process HTTP/S3 endpoint kopia targets is a plain .
 NET listener running in the AOT-compiled managed process.
- Either System.
+Either System.
 Net.
 HttpListener / a Kestrel-style socket server,
- or (cleaner on iOS) a CFNetwork/NSURLSession-backed loopback listener via the bound Foundation/CoreFoundation APIs.
- No exec of a bundled binary is involved,
- so wall 1's no-exec rule is not triggered:
- the server is in-process managed code on 127.0.0.1.
+or (cleaner on iOS) a CFNetwork/NSURLSession-backed loopback listener via the bound Foundation/CoreFoundation APIs.
+No exec of a bundled binary is involved,
+so wall 1's no-exec rule is not triggered:
+the server is in-process managed code on 127.0.0.1.
 
 Source:
- /tmp/agent/avalonia-audit/src/iOS/Avalonia.
+/tmp/agent/avalonia-audit/src/iOS/Avalonia.
 iOS/Interop.
 cs (CoreFoundation/CFRunLoop + libc dispatch bindings available to app code);
- .
+.
 NET BCL System.
 Net sockets ship in the Microsoft.
 iOS runtime (general .
@@ -188,66 +188,66 @@ NET-for-iOS capability)
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Streaming HTTPS to pCloud uses .
+Streaming HTTPS to pCloud uses .
 NET System.
 Net.
 Http.
 HttpClient,
- which on iOS is backed by NSUrlSessionHandler (Apple's CFNetwork/TLS stack) by default in the Microsoft.
+which on iOS is backed by NSUrlSessionHandler (Apple's CFNetwork/TLS stack) by default in the Microsoft.
 iOS runtime;
- streaming upload/download via request/response content streams and,
- for resilience,
- NSUrlSession background tasks.
- Fully usable from Avalonia app code;
- Avalonia imposes nothing.
+streaming upload/download via request/response content streams and,
+for resilience,
+NSUrlSession background tasks.
+Fully usable from Avalonia app code;
+Avalonia imposes nothing.
 
 Source:
  <https://learn.microsoft.com/en-us/dotnet/api/foundation.nsurlsessionconfiguration.backgroundsessionconfiguration>
- (NSUrlSession in Microsoft.
+(NSUrlSession in Microsoft.
 iOS.
 dll,
- the HttpClient backing handler on iOS);
- .
+the HttpClient backing handler on iOS);
+.
 NET-for-iOS HttpClient/NSUrlSessionHandler default
 
 ## Audio (music-player port)
 
 Decode:
- Avalonia has ZERO audio code (repo-wide search for AVAudio/CoreAudio/AudioUnit/opus/symphonia in src/ returns nothing;
- only Android haptic-sound + keycode hits).
- Decoding is entirely out-of-scope for the framework,
- so the existing Rust symphonia 0.6 + libopus decoder is reused as-is,
- linked as a Rust staticlib and called via P/Invoke (same mechanism as wall 1).
+Avalonia has ZERO audio code (repo-wide search for AVAudio/CoreAudio/AudioUnit/opus/symphonia in src/ returns nothing;
+only Android haptic-sound + keycode hits).
+Decoding is entirely out-of-scope for the framework,
+so the existing Rust symphonia 0.6 + libopus decoder is reused as-is,
+linked as a Rust staticlib and called via P/Invoke (same mechanism as wall 1).
 
 Output:
- No Avalonia audio output path exists.
- Output is whatever the linked Rust core uses:
- cpal 0.18 has a CoreAudio (AudioUnit) backend for Apple targets,
- so cpal drives low-latency output directly from the Rust core.
- If cpal's iOS backend proves insufficient,
- the alternative is AVAudioEngine via the Microsoft.
+No Avalonia audio output path exists.
+Output is whatever the linked Rust core uses:
+cpal 0.18 has a CoreAudio (AudioUnit) backend for Apple targets,
+so cpal drives low-latency output directly from the Rust core.
+If cpal's iOS backend proves insufficient,
+the alternative is AVAudioEngine via the Microsoft.
 iOS AVFoundation bindings,
- but that is a fallback,
- not a requirement.
+but that is a fallback,
+not a requirement.
 
 Rust core reuse:
- REUSED via FFI.
- Because Avalonia provides no audio at all and the runtime is full-AOT C#
- that links native libraries via P/Invoke (proven by SkiaSharp/HarfBuzz/Metal in-tree),
- the symphonia+cpal Rust core links as a staticlib and is called over its C ABI.
- Nothing forces a rewrite onto AVAudioEngine;
- cpal already targets CoreAudio on Apple.
- The only iOS-specific work is AVAudioSession category/activation (route + interruptions),
- which is a thin AVFoundation call,
- not a decoder/output rewrite.
+REUSED via FFI.
+Because Avalonia provides no audio at all and the runtime is full-AOT C#
+that links native libraries via P/Invoke (proven by SkiaSharp/HarfBuzz/Metal in-tree),
+the symphonia+cpal Rust core links as a staticlib and is called over its C ABI.
+Nothing forces a rewrite onto AVAudioEngine;
+cpal already targets CoreAudio on Apple.
+The only iOS-specific work is AVAudioSession category/activation (route + interruptions),
+which is a thin AVFoundation call,
+not a decoder/output rewrite.
 
 Source:
- repo-wide null search
- (rg -i 'avaudio|coreaudio|audiounit|symphonia|opus' over /tmp/agent/avalonia-audit/src returned no audio engine);
- P/Invoke proof /tmp/agent/avalonia-audit/src/iOS/Avalonia.
+repo-wide null search
+(rg -i 'avaudio|coreaudio|audiounit|symphonia|opus' over /tmp/agent/avalonia-audit/src returned no audio engine);
+P/Invoke proof /tmp/agent/avalonia-audit/src/iOS/Avalonia.
 iOS/Interop.
 cs and SkiaSharp native link build/SkiaSharp.
 props
@@ -275,15 +275,15 @@ while running in aot-only mode' in device console (proves full-AOT executes app 
  any aot-only JIT exception or a linker failure resolving the staticlib symbol.
 
 Toolchain:
- macOS + Xcode (iOS SDK,
- simctl,
- codesign,
- device provisioning);
- .
+macOS + Xcode (iOS SDK,
+simctl,
+codesign,
+device provisioning);
+.
 NET 9/10 SDK with the `ios` workload (`dotnet workload install ios`);
- Rust with the `aarch64-apple-ios` target (or Go with gomobile for the kopia c-archive) to build the staticlib;
- a paid Apple Developer signing identity + provisioning profile for the iPhone X
- (matching the existing CLI codesign path in this repo's runbook).
+Rust with the `aarch64-apple-ios` target (or Go with gomobile for the kopia c-archive) to build the staticlib;
+a paid Apple Developer signing identity + provisioning profile for the iPhone X
+(matching the existing CLI codesign path in this repo's runbook).
 
 ## Supporting-stack vets this framework drags in
 

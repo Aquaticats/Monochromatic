@@ -3,24 +3,24 @@
 ## Status
 
 Accepted 2026-10-29 by the owner,
- resolving the design of [issue #1800](https://github.com/Aquaticat/Monochromatic/issues/1800).
+resolving the design of [issue #1800](https://github.com/Aquaticat/Monochromatic/issues/1800).
 Evidence,
- probes,
- rejected alternatives,
- and the pnpm feature map are in `doc/planning/rust-dependency-catalog.md`.
+probes,
+rejected alternatives,
+and the pnpm feature map are in `doc/planning/rust-dependency-catalog.md`.
 Complements `.out-of-scope/cargo-workspace.md` and `doc/planning/cargo-toml-file-enforcer.md`.
 
 ## Context
 
 Every Rust crate is its own Cargo workspace root,
- so Cargo's `[workspace.dependencies]` cannot span them,
- and Cargo has no cross-root inheritance (rust-lang/cargo#5042 and #15435 are open without a design).
+so Cargo's `[workspace.dependencies]` cannot span them,
+and Cargo has no cross-root inheritance (rust-lang/cargo#5042 and #15435 are open without a design).
 No tool was found that syncs one catalog across independent roots.
 The JS side already runs pnpm catalogs (`catalogMode: strict`),
- `catalog:tighten`,
- `minimumReleaseAge`,
- and `trustPolicy: no-downgrade`;
- the Rust catalog follows what pnpm offers.
+`catalog:tighten`,
+`minimumReleaseAge`,
+and `trustPolicy: no-downgrade`;
+the Rust catalog follows what pnpm offers.
 
 ## Decision
 

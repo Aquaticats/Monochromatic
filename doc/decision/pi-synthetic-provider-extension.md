@@ -9,11 +9,11 @@ Synthetic (synthetic.
 new) as a model provider in the Pi coding agent.
 
 Status:
- candidate selected (@benvargas/pi-synthetic-provider);
- installed,
+candidate selected (@benvargas/pi-synthetic-provider);
+installed,
 replacing the previously installed @aliou/pi-synthetic.
 Date:
- 2026-06-18.
+2026-06-18.
 
 ## Context-fork answers
 
@@ -64,24 +64,24 @@ Date:
 Synthetic (synthetic.
 new) is an OpenAI-compatible inference API for open-source
 models,
- positioned as privacy-focused (zero-data-retention web search API,
+positioned as privacy-focused (zero-data-retention web search API,
 zero-telemetry Octofriend assistant).
- It is a native provider for OpenCode,
+It is a native provider for OpenCode,
 Crush,
- GitHub Copilot,
- Claude Code,
- and Xcode Intelligence,
- so ecosystem
+GitHub Copilot,
+Claude Code,
+and Xcode Intelligence,
+so ecosystem
 adoption is broad.
 
 Corporate transparency is low:
- no clear public record of ownership,
- funding,
+no clear public record of ownership,
+funding,
 outage history,
- or a status page was found.
- This is a shared dependency for all
+or a status page was found.
+This is a shared dependency for all
 three extensions and does not differentiate them,
- but it means every choice
+but it means every choice
 here carries an opaque-upstream risk that should be re-checked if Synthetic
 changes ownership or terms.
 
@@ -89,51 +89,51 @@ changes ownership or terms.
 
 Use `@benvargas/pi-synthetic-provider` (v1.1.14) as the Synthetic provider
 extension,
- replacing `@aliou/pi-synthetic`.
+replacing `@aliou/pi-synthetic`.
 
 Both aliou and benvargas are clean,
- tested,
- actively maintained,
- and
+tested,
+actively maintained,
+and
 source-audited.
- They differ on feature scope and on how hard the code is for a
+They differ on feature scope and on how hard the code is for a
 human to verify.
- Because the user does not use the features that distinguish
+Because the user does not use the features that distinguish
 aliou (web search,
- quota warnings,
- usage status,
- sub-bar integration),
- aliou's
+quota warnings,
+usage status,
+sub-bar integration),
+aliou's
 larger surface buys nothing for this user while benvargas's dynamic-discovery
 design covers every model the user has enabled.
- benvargas is the leaner,
+benvargas is the leaner,
 zero-runtime-dependency,
- single-extension package a human can read top to bottom
+single-extension package a human can read top to bottom
 and fully verify;
- aliou is roughly 2.3x the code with a runtime-dependency and
+aliou is roughly 2.3x the code with a runtime-dependency and
 event-bus architecture the user would have to trust without benefit.
 Auditability is the deciding axis (see that section).
 
 The swap has been performed:
- `npm:@aliou/pi-synthetic` removed,
+`npm:@aliou/pi-synthetic` removed,
 `npm:@benvargas/pi-synthetic-provider` installed in `~/.pi/agent/settings.json`
 (version 1.1.14 resolved in `~/.pi/agent/npm/node_modules`).
- All five of the
+All five of the
 user's `enabledModels` (`syn:large:text`,
- `syn:large:vision`,
+`syn:large:vision`,
 `hf:zai-org/GLM-5.1`,
- `hf:moonshotai/Kimi-K2.6`,
- `hf:MiniMaxAI/MiniMax-M3`) are
+`hf:moonshotai/Kimi-K2.6`,
+`hf:MiniMaxAI/MiniMax-M3`) are
 confirmed `always_on=true` with `tools=true` on the live Synthetic `/models`
 endpoint,
- so benvargas's dynamic fetch surfaces every one.
+so benvargas's dynamic fetch surfaces every one.
 
 ## Auditability
 
 benvargas is easier for a human to audit than aliou.
- This is the axis that
+This is the axis that
 flipped the selection,
- so the evidence is recorded here rather than inferred.
+so the evidence is recorded here rather than inferred.
 
 - Code volume:
    benvargas 1,172 non-test lines across 9 files;
@@ -201,13 +201,13 @@ flipped the selection,
 
 aliou is better documented for an auditor (76 tests including a live-API drift
 test,
- an `AGENTS.md` describing the architecture).
- Tests and structure docs aid
+an `AGENTS.md` describing the architecture).
+Tests and structure docs aid
 intent once read;
- they do not make less code faster to finish reading.
- For
+they do not make less code faster to finish reading.
+For
 human auditability,
- benvargas ranks above aliou.
+benvargas ranks above aliou.
 
 ## Candidate audit
 
@@ -274,17 +274,17 @@ Source audit (1,172 non-test lines across 9 TypeScript files):
   three.
 
 Features (middle tier):
- provider with dynamic discovery,
- per-token cost
+provider with dynamic discovery,
+per-token cost
 tracking parsed from the API,
- `/synthetic-models` and `/synthetic-quota`
+`/synthetic-models` and `/synthetic-quota`
 commands,
- and hybrid/enhanced quota-system detection.
- No web search tool,
- no
+and hybrid/enhanced quota-system detection.
+No web search tool,
+no
 live usage status bar,
- no quota warnings,
- no sub-bar integration.
+no quota warnings,
+no sub-bar integration.
 
 ### @aliou/pi-synthetic (v0.18.4) - rejected
 
@@ -374,28 +374,28 @@ Source audit (2,718 non-test lines across 16 TypeScript files):
   both the author's own utility packages) plus 3 peers.
 
 Features (richest of the three):
- provider with curated per-model
+provider with curated per-model
 `thinkingLevelMap`,
- proxied-model filtering,
- and rotation-stable `syn:*`
+proxied-model filtering,
+and rotation-stable `syn:*`
 aliases;
- zero-data-retention `synthetic_web_search` tool;
- `/synthetic:quotas`
+zero-data-retention `synthetic_web_search` tool;
+`/synthetic:quotas`
 command;
- live footer usage status;
- quota warnings with severity cooldowns;
+live footer usage status;
+quota warnings with severity cooldowns;
 sub-bar integration;
- `/synthetic:settings` config command.
- Each feature is
+`/synthetic:settings` config command.
+Each feature is
 individually toggleable via `pi config`.
 
 ### @aarvay/pi-synthetic-provider (v1.0.1) - rejected
 
 No clonable repository.
- Declared `repository` field points to
+Declared `repository` field points to
 `github.com/aarvay/pi-packs`,
- which returns 404.
- Audited from the published
+which returns 404.
+Audited from the published
 npm tarball extracted to `/tmp/agent/aarvay-tar/package`.
 
 Maintenance:
@@ -437,77 +437,77 @@ Source audit (single 287-line `index.ts`):
   is a one-shot publish with no track record.
 
 Features (minimal):
- provider with dynamic discovery,
- hardcoded fallback,
- and
+provider with dynamic discovery,
+hardcoded fallback,
+and
 context-overflow normalization.
- No quota,
- no commands,
- no web search.
+No quota,
+no commands,
+no web search.
 
 ## Rejected alternatives
 
 ### @aliou/pi-synthetic
 
 Pros:
- richest feature set,
- highest downloads (1,976/month),
- fastest release
+richest feature set,
+highest downloads (1,976/month),
+fastest release
 cadence (50 versions),
- a live-API drift test,
- an author who writes the
+a live-API drift test,
+an author who writes the
 canonical Pi custom-provider docs,
- CI green,
- well-tested (76 tests).
+CI green,
+well-tested (76 tests).
 
 Rejection reason:
- the features that distinguish it (web search tool,
- live
+the features that distinguish it (web search tool,
+live
 usage status,
- quota warnings,
- sub-bar integration) are not used by this user,
+quota warnings,
+sub-bar integration) are not used by this user,
 so its 2.3x larger code surface and its two same-author runtime dependencies
 buy nothing while raising the trust burden the user carries.
- Its event-bus
+Its event-bus
 architecture and spread security-critical code are harder for a human to verify
 than benvargas's flat single-extension layout.
- The one genuine advantage,
- the
+The one genuine advantage,
+the
 curated per-model `thinkingLevelMap` and rotation-stable `syn:*` aliases,
- is
+is
 not load-bearing here:
- benvargas fetches models dynamically from the API and
+benvargas fetches models dynamically from the API and
 all the user's `enabledModels` are `always_on`.
- When features go unused,
+When features go unused,
 auditability should decide,
- and it favors benvargas.
+and it favors benvargas.
 
 ### @aarvay/pi-synthetic-provider
 
 Pros:
- the smallest code footprint of the three (287 lines,
- single file),
- zero
+the smallest code footprint of the three (287 lines,
+single file),
+zero
 runtime dependencies,
- and the code itself is competently written with
+and the code itself is competently written with
 sensible bounds (fetch timeout,
- strict parsing,
- bounded regex).
+strict parsing,
+bounded regex).
 
 Rejection reason:
- no public source repository (declared repo returns 404),
- no
+no public source repository (declared repo returns 404),
+no
 CI,
- no tests,
- a single npm version,
- no maintainer track record in the Pi
+no tests,
+a single npm version,
+no maintainer track record in the Pi
 ecosystem,
- and no path to file issues or receive updates.
- A tarball-only audit
+and no path to file issues or receive updates.
+A tarball-only audit
 can confirm today's code is benign but cannot verify provenance or guarantee
 any future update.
- For a package that executes inside the coding agent,
- that
+For a package that executes inside the coding agent,
+that
 is disqualifying regardless of code quality.
 
 ## Follow-up required

@@ -7,13 +7,13 @@
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
 source audits against the three iOS platform walls plus the kopia/music-player functional
 requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where
 run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
+live in `device-gate-results.md`;
+the cross-cutting decision is in
 `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
@@ -80,215 +80,215 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- wkwebview-jit
+wkwebview-jit
 
 App logic is JavaScript and genuinely relies on a JIT,
- but it runs only inside the out-of-process WebKit content process of WKWebView,
- which is the one process Apple grants the dynamic-codesigning (JIT) entitlement to.
- Cordova's own app-process code is pure native Objective-C/Swift (AOT-compiled),
- and ships no in-process JavaScriptCore,
- Mono,
- V8,
- or bytecode interpreter (grep for JavaScriptCore|JSContext|JSValue|evaluateScript across CordovaLib
- and cordova-js-src returned zero hits).
- So the app process never needs W^X-violating executable memory;
- the only JIT lives in the sanctioned out-of-process WebKit,
- exactly like Capacitor.
- This is the iOS-legal path,
- not the NativeScript/DENY_EXECMEM failure mode.
+but it runs only inside the out-of-process WebKit content process of WKWebView,
+which is the one process Apple grants the dynamic-codesigning (JIT) entitlement to.
+Cordova's own app-process code is pure native Objective-C/Swift (AOT-compiled),
+and ships no in-process JavaScriptCore,
+Mono,
+V8,
+or bytecode interpreter (grep for JavaScriptCore|JSContext|JSValue|evaluateScript across CordovaLib
+and cordova-js-src returned zero hits).
+So the app process never needs W^X-violating executable memory;
+the only JIT lives in the sanctioned out-of-process WebKit,
+exactly like Capacitor.
+This is the iOS-legal path,
+not the NativeScript/DENY_EXECMEM failure mode.
 
 Source:
- /tmp/agent/cordova-audit/CordovaLib/Classes/Private/Plugins/CDVWebViewEngine/CDVWebViewEngine.
+/tmp/agent/cordova-audit/CordovaLib/Classes/Private/Plugins/CDVWebViewEngine/CDVWebViewEngine.
 m (lines 29,217,490 the WKScriptMessageHandler bridge);
- /tmp/agent/cordova-audit/cordova-js-src/exec.
+/tmp/agent/cordova-audit/cordova-js-src/exec.
 js line 113 (postMessage transport);
- zero matches for grep -rln 'JavaScriptCore|JSContext|JSValue|evaluateScript' CordovaLib/ cordova-js-src/
+zero matches for grep -rln 'JavaScriptCore|JSContext|JSValue|evaluateScript' CordovaLib/ cordova-js-src/
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
- A Cordova plugin includes native Objective-C/Swift source plus a static library or .
+A Cordova plugin includes native Objective-C/Swift source plus a static library or .
 xcframework.
- plugin.
+plugin.
 xml framework tags add a custom framework/static lib to the generated Xcode project with link:
 true,
- embed,
- and sign (pluginHandlers.
+embed,
+and sign (pluginHandlers.
 js lines 96-145,
- opt {customFramework:
+opt {customFramework:
 true,
- embed,
- link,
- sign:
+embed,
+link,
+sign:
 true} at line 142);
- the podspec tag (line 155) lets the plugin pull a CocoaPods dependency,
- and SwiftPackage.
+the podspec tag (line 155) lets the plugin pull a CocoaPods dependency,
+and SwiftPackage.
 js adds SPM support.
- The native plugin therefore links a Go gomobile c-archive .
+The native plugin therefore links a Go gomobile c-archive .
 xcframework or a Rust staticlib exactly like any native iOS app,
- and exposes it to app JS by declaring a CDVPlugin method that the bridge invokes via objc_msgSend (CDVCommandQueue.
+and exposes it to app JS by declaring a CDVPlugin method that the bridge invokes via objc_msgSend (CDVCommandQueue.
 m line 188),
- returning results through CDVPluginResult/evaluateJavaScript.
- kopia as a linked static lib called via FFI from a native plugin is fully expressible;
- it is plugin-authored native code,
- not a Cordova built-in.
+returning results through CDVPluginResult/evaluateJavaScript.
+kopia as a linked static lib called via FFI from a native plugin is fully expressible;
+it is plugin-authored native code,
+not a Cordova built-in.
 
 Source:
- /tmp/agent/cordova-audit/lib/plugman/pluginHandlers.
+/tmp/agent/cordova-audit/lib/plugman/pluginHandlers.
 js lines 96-145,155 (framework/customFramework/link/embed/sign + podspec);
- /tmp/agent/cordova-audit/lib/SwiftPackage.
+/tmp/agent/cordova-audit/lib/SwiftPackage.
 js (SPM);
- /tmp/agent/cordova-audit/CordovaLib/Classes/Public/CDVCommandQueue.
+/tmp/agent/cordova-audit/CordovaLib/Classes/Public/CDVCommandQueue.
 m line 188 (objc_msgSend dispatch into the CDVPlugin);
- /tmp/agent/cordova-audit/Cordova.
+/tmp/agent/cordova-audit/Cordova.
 podspec and Package.
 swift (CordovaLib itself is a normal native lib)
 
 ## Wall 3: background execution
 
 Cordova-ios core ships NO background-transfer machinery.
- grep across CordovaLib/,
- templates/,
- lib/ for
- BGTaskScheduler|BGProcessingTask|UIBackgroundModes|beginBackgroundTask|backgroundSessionConfiguration|backgroundFetch
- returned zero matches (exit 1),
- and the project template `Info.plist` (templates/project/App/`App-Info.plist`) declares no UIBackgroundModes.
- Background work is therefore per-plugin native code,
- identical to a plain native iOS app:
- a plugin would create a background URLSessionConfiguration for pCloud uploads
- and schedule BGProcessingTask for idle/charging windows,
- adding UIBackgroundModes / BGTaskSchedulerPermittedIdentifiers via the plugin's config-file edits to the generated
- `Info.plist`.
- The multi-hour kopia snapshot must be restructured around background URLSession + BGProcessingTask just as on any iOS
- framework;
- Cordova neither helps nor hinders this beyond giving the plugin a normal native surface to write it.
+grep across CordovaLib/,
+templates/,
+lib/ for
+BGTaskScheduler|BGProcessingTask|UIBackgroundModes|beginBackgroundTask|backgroundSessionConfiguration|backgroundFetch
+returned zero matches (exit 1),
+and the project template `Info.plist` (templates/project/App/`App-Info.plist`) declares no UIBackgroundModes.
+Background work is therefore per-plugin native code,
+identical to a plain native iOS app:
+a plugin would create a background URLSessionConfiguration for pCloud uploads
+and schedule BGProcessingTask for idle/charging windows,
+adding UIBackgroundModes / BGTaskSchedulerPermittedIdentifiers via the plugin's config-file edits to the generated
+`Info.plist`.
+The multi-hour kopia snapshot must be restructured around background URLSession + BGProcessingTask just as on any iOS
+framework;
+Cordova neither helps nor hinders this beyond giving the plugin a normal native surface to write it.
 
 Source:
- empty grep (BGTaskScheduler|BGProcessingTask|UIBackgroundModes|beginBackgroundTask|backgroundSessionConfiguration over
- /tmp/agent/cordova-audit/CordovaLib /tmp/agent/cordova-audit/templates /tmp/agent/cordova-audit/lib,
- exit 1);
- /tmp/agent/cordova-audit/templates/project/App/`App-Info.plist` (no UIBackgroundModes);
- plugin native mechanism per lib/plugman/pluginHandlers.
+empty grep (BGTaskScheduler|BGProcessingTask|UIBackgroundModes|beginBackgroundTask|backgroundSessionConfiguration over
+/tmp/agent/cordova-audit/CordovaLib /tmp/agent/cordova-audit/templates /tmp/agent/cordova-audit/lib,
+exit 1);
+/tmp/agent/cordova-audit/templates/project/App/`App-Info.plist` (no UIBackgroundModes);
+plugin native mechanism per lib/plugman/pluginHandlers.
 js
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- partial
+partial
 
 Mechanism:
- Not provided by Cordova core as a real listening socket.
- Cordova's CDVURLSchemeHandler (CDVURLSchemeHandler.
+Not provided by Cordova core as a real listening socket.
+Cordova's CDVURLSchemeHandler (CDVURLSchemeHandler.
 m) serves the app's web assets by intercepting WKWebView requests for the app:
 //localhost custom scheme in-process via WKURLSchemeHandler;
- it is an in-WebView request interceptor,
- NOT a TCP listener,
- so kopia (a separate native process/lib) cannot POST to it as an S3/HTTP endpoint.
- A real loopback HTTP/S3 endpoint that kopia targets must be a native plugin embedding GCDWebServer or an Apple Network.
+it is an in-WebView request interceptor,
+NOT a TCP listener,
+so kopia (a separate native process/lib) cannot POST to it as an S3/HTTP endpoint.
+A real loopback HTTP/S3 endpoint that kopia targets must be a native plugin embedding GCDWebServer or an Apple Network.
 framework nw_listener,
- added through the plugin's podspec tag (pluginHandlers.
+added through the plugin's podspec tag (pluginHandlers.
 js line 155) or framework tag.
- Feasible as ordinary native code,
- but it is plugin-authored,
- not a Cordova built-in.
+Feasible as ordinary native code,
+but it is plugin-authored,
+not a Cordova built-in.
 
 Source:
- /tmp/agent/cordova-audit/CordovaLib/Classes/Private/Plugins/CDVWebViewEngine/CDVURLSchemeHandler.
+/tmp/agent/cordova-audit/CordovaLib/Classes/Private/Plugins/CDVWebViewEngine/CDVURLSchemeHandler.
 m (WKURLSchemeHandler asset interception,
- not a TCP socket);
- /tmp/agent/cordova-audit/lib/plugman/pluginHandlers.
+not a TCP socket);
+/tmp/agent/cordova-audit/lib/plugman/pluginHandlers.
 js line 155 (podspec tag to add a server pod)
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- A native plugin uses NSURLSession (including background URLSessionConfiguration for resumable/streamed uploads to
- pCloud),
- exposed to JS over the CDVPlugin bridge;
- or the linked Rust core can drive its own HTTPS client (e.g. reqwest) from the static lib.
- ATS applies;
- HTTPS streaming to pCloud is ordinary native networking.
- Not a Cordova built-in,
- but trivially plugin-authored.
+A native plugin uses NSURLSession (including background URLSessionConfiguration for resumable/streamed uploads to
+pCloud),
+exposed to JS over the CDVPlugin bridge;
+or the linked Rust core can drive its own HTTPS client (e.g. reqwest) from the static lib.
+ATS applies;
+HTTPS streaming to pCloud is ordinary native networking.
+Not a Cordova built-in,
+but trivially plugin-authored.
 
 Source:
- /tmp/agent/cordova-audit/lib/plugman/pluginHandlers.
+/tmp/agent/cordova-audit/lib/plugman/pluginHandlers.
 js (native source/framework plugin mechanism);
- /tmp/agent/cordova-audit/CordovaLib/Classes/Public/CDVCommandQueue.
+/tmp/agent/cordova-audit/CordovaLib/Classes/Public/CDVCommandQueue.
 m line 188 (bridge to native)
 
 ## Audio (music-player port)
 
 Decode:
- Reuse the existing Rust core.
- A native plugin links the Rust staticlib so symphonia 0.6 (all features) + libopus decode runs unchanged via FFI;
- no rewrite of decode logic.
+Reuse the existing Rust core.
+A native plugin links the Rust staticlib so symphonia 0.6 (all features) + libopus decode runs unchanged via FFI;
+no rewrite of decode logic.
 
 Output:
- cpal 0.18 has an iOS/CoreAudio backend,
- so audio output is driven by the same Rust core through cpal -> CoreAudio.
- A thin native plugin must still own the iOS-only audio glue that Rust cannot express:
- AVAudioSession category/activation,
- the UIBackgroundModes 'audio' entry for background playback,
- and MPNowPlayingInfoCenter / MPRemoteCommandCenter for lock-screen controls.
- CoreAudio low-latency output is reachable from cpal;
- AVAudioEngine is not required for the decode/output path.
+cpal 0.18 has an iOS/CoreAudio backend,
+so audio output is driven by the same Rust core through cpal -> CoreAudio.
+A thin native plugin must still own the iOS-only audio glue that Rust cannot express:
+AVAudioSession category/activation,
+the UIBackgroundModes 'audio' entry for background playback,
+and MPNowPlayingInfoCenter / MPRemoteCommandCenter for lock-screen controls.
+CoreAudio low-latency output is reachable from cpal;
+AVAudioEngine is not required for the decode/output path.
 
 Rust core reuse:
- Yes,
- reusable via FFI.
- The symphonia + cpal core links into a Cordova native plugin as a static library exactly as wall 1 (pluginHandlers.
+Yes,
+reusable via FFI.
+The symphonia + cpal core links into a Cordova native plugin as a static library exactly as wall 1 (pluginHandlers.
 js framework/customFramework + podspec).
- Audio decode and CoreAudio output are NOT rewritten on AVAudioEngine;
- only the iOS session/now-playing/background-mode shell is new native code.
- The Slint UI itself would be replaced by the WKWebView web UI (Cordova is a web UI shell),
- so only the Rust audio/decode/normalization core is reused,
- fronted by the WebView for the queue/pagination/session UI.
+Audio decode and CoreAudio output are NOT rewritten on AVAudioEngine;
+only the iOS session/now-playing/background-mode shell is new native code.
+The Slint UI itself would be replaced by the WKWebView web UI (Cordova is a web UI shell),
+so only the Rust audio/decode/normalization core is reused,
+fronted by the WebView for the queue/pagination/session UI.
 
 Source:
- /tmp/agent/cordova-audit/lib/plugman/pluginHandlers.
+/tmp/agent/cordova-audit/lib/plugman/pluginHandlers.
 js lines 96-145 (framework/customFramework/link to embed the Rust staticlib);
- cpal iOS/CoreAudio backend granted by task;
- AVAudioSession/MPNowPlaying glue is plugin-authored native code per CDVPlugin model (CDVCommandQueue.
+cpal iOS/CoreAudio backend granted by task;
+AVAudioSession/MPNowPlaying glue is plugin-authored native code per CDVPlugin model (CDVCommandQueue.
 m line 188)
 
 ## Gate probe and toolchain
 
 Minimal app:
- `cordova create gate && cordova platform add ios`,
- then add one native plugin that links a tiny Rust staticlib (a single exported `extern \"C\" fn add(a,b)->i64`)
- packaged as an .
+`cordova create gate && cordova platform add ios`,
+then add one native plugin that links a tiny Rust staticlib (a single exported `extern \"C\" fn add(a,b)->i64`)
+packaged as an .
 xcframework via plugin.
 xml's framework tag (customFramework:
 true),
- and a CDVPlugin method that calls it over the exec bridge and returns the result to JS.
- Build + install on the iPhone X with the established CLI signing path.
- On-device signal that confirms viability:
- the app launches,
- the WebView page calls cordova.
+and a CDVPlugin method that calls it over the exec bridge and returns the result to JS.
+Build + install on the iPhone X with the established CLI signing path.
+On-device signal that confirms viability:
+the app launches,
+the WebView page calls cordova.
 exec(...) into the plugin,
- the plugin invokes the Rust symbol,
- and the device shows the FFI-computed value rendered in the WebView (proves wall 1 link+call works
- and wall 2 is satisfied because JS runs in WebKit while native AOT code does the FFI).
- A failure would be a link error at build time or an EXC_BAD_ACCESS/codesign-execmem crash on call,
- neither of which is expected given the standard native link path.
- Because it needs the physical iPhone X + CLI signing,
- it is buildable but the confirming signal is on-device.
+the plugin invokes the Rust symbol,
+and the device shows the FFI-computed value rendered in the WebView (proves wall 1 link+call works
+and wall 2 is satisfied because JS runs in WebKit while native AOT code does the FFI).
+A failure would be a link error at build time or an EXC_BAD_ACCESS/codesign-execmem crash on call,
+neither of which is expected given the standard native link path.
+Because it needs the physical iPhone X + CLI signing,
+it is buildable but the confirming signal is on-device.
 
 Toolchain:
- macOS with Xcode (+ Command Line Tools),
- Node.
+macOS with Xcode (+ Command Line Tools),
+Node.
 js + npm with the cordova CLI (`npm i -g cordova`),
- CocoaPods (`pod`) and/or Swift Package Manager (bundled with Xcode),
- and the Rust iOS targets (`rustup target add aarch64-apple-ios`) plus cargo to build the staticlib/.
+CocoaPods (`pod`) and/or Swift Package Manager (bundled with Xcode),
+and the Rust iOS targets (`rustup target add aarch64-apple-ios`) plus cargo to build the staticlib/.
 xcframework (or Go + gomobile for a Go c-archive).
- ios-deploy or devicectl for on-device install.
+ios-deploy or devicectl for on-device install.
 
 ## Supporting-stack vets this framework drags in
 

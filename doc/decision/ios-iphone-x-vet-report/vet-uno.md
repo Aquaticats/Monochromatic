@@ -7,13 +7,13 @@
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
 source audits against the three iOS platform walls plus the kopia/music-player functional
 requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where
 run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
+live in `device-gate-results.md`;
+the cross-cutting decision is in
 `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
@@ -82,41 +82,41 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- no-jit-needed
+no-jit-needed
 
 Uno's app code is Mono full-AOT compiled to native machine code on the device,
- so no JIT and no executable/writable memory is needed for managed code in a release build.
- The interpreter (which would be the slow fallback) is gated to debug-only (Optimize !
+so no JIT and no executable/writable memory is needed for managed code in a release build.
+The interpreter (which would be the slow fallback) is gated to debug-only (Optimize !
 = true) in src/Uno.
 Sdk/targets/Uno.
 SingleProject.
 iOS.
 targets:
 4;
- device/Release uses full AOT.
- dotnet/runtime's Mono AOT design doc states the platform reason:
- 'Some platforms like the iphone prohibit JITted code,
- using technical and/or legal means,
+device/Release uses full AOT.
+dotnet/runtime's Mono AOT design doc states the platform reason:
+'Some platforms like the iphone prohibit JITted code,
+using technical and/or legal means,
 ' which is exactly why full AOT (aot-only) is mandatory and used.
- This clears the iOS no-W^X / no-execmem wall the same way MAUI and Avalonia do.
+This clears the iOS no-W^X / no-execmem wall the same way MAUI and Avalonia do.
 
 Source:
- src/Uno.
+src/Uno.
 Sdk/targets/Uno.
 SingleProject.
 iOS.
 targets:
 4 (UseInterpreter debug-only);
- src/targetframework-override.
+src/targetframework-override.
 props:
 15-16 (net9.0-ios18.0 / net10.0-ios26.0 TFM = Microsoft.
 iOS workload);
- dotnet/runtime doc/design/mono/web/`aot.md` ('iphone prohibit JITted code ... full AOT')
+dotnet/runtime doc/design/mono/web/`aot.md` ('iphone prohibit JITted code ... full AOT')
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
  P/Invoke against a statically-linked native library via [DllImport("__Internal")],
@@ -135,194 +135,194 @@ cs (10+ imports starting line 448).
  This is the kopia-as-linked-static-lib requirement satisfied with no exec of a bundled binary.
 
 Source:
- src/Uno.
+src/Uno.
 UI/UI/Xaml/Documents/UnicodeText.
 ICU.
 skia.
 cs:
 448-475 ([DllImport("__Internal")] static-link P/Invoke);
- src/Uno.
+src/Uno.
 UI.
 Runtime.
 Skia.
 AppleUIKit/UI/Xaml/Controls/TextBox/NativeTextSelection.
 cs:
 16 (objc_msgSend P/Invoke);
- Microsoft.
+Microsoft.
 iOS native-references doc + dotnet/docs `pinvoke.md`
 
 ## Wall 3: background execution
 
 Uno provides NO iOS background-transfer abstraction.
- The framework only surfaces the WinRT BackgroundTask shape,
- and on Apple it is unimplemented (src/Uno.
+The framework only surfaces the WinRT BackgroundTask shape,
+and on Apple it is unimplemented (src/Uno.
 UWP/ApplicationModel/Background has only Android/shared stubs;
- generated WinRT BackgroundTask types throw NotImplemented).
- There is no BGTaskScheduler,
- BGProcessingTask,
- or background-URLSession wiring in the Uno source.
- So a multi-hour kopia snapshot cannot run as a long-lived background job;
- it must be restructured by the app directly on the .
+generated WinRT BackgroundTask types throw NotImplemented).
+There is no BGTaskScheduler,
+BGProcessingTask,
+or background-URLSession wiring in the Uno source.
+So a multi-hour kopia snapshot cannot run as a long-lived background job;
+it must be restructured by the app directly on the .
 NET-for-iOS Foundation bindings:
- NSUrlSession with a background NSUrlSessionConfiguration for transfers,
- and BGProcessingTaskRequest (short,
- OS-scheduled,
- idle/charging) registered via the iOS BGTaskScheduler binding.
- NSUrlSessionHandler even exposes BypassBackgroundSessionCheck,
- confirming background-session awareness in the binding layer.
- All of this is done by P/Invoke/binding to native iOS APIs,
- not via any Uno helper.
+NSUrlSession with a background NSUrlSessionConfiguration for transfers,
+and BGProcessingTaskRequest (short,
+OS-scheduled,
+idle/charging) registered via the iOS BGTaskScheduler binding.
+NSUrlSessionHandler even exposes BypassBackgroundSessionCheck,
+confirming background-session awareness in the binding layer.
+All of this is done by P/Invoke/binding to native iOS APIs,
+not via any Uno helper.
 
 Source:
- src/Uno.
+src/Uno.
 UWP/ApplicationModel/Background/ (Android-only / generated-throwing WinRT stubs,
- no iOS impl);
- Microsoft.
+no iOS impl);
+Microsoft.
 iOS Foundation.
 NSUrlSessionHandler doc (BypassBackgroundSessionCheck property);
- no BGTask/URLSession references found in Uno src (rg over src/ returned none)
+no BGTask/URLSession references found in Uno src (rg over src/ returned none)
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Not an Uno feature;
- provided by the .
+Not an Uno feature;
+provided by the .
 NET BCL on the .
 NET-for-iOS runtime.
- A managed in-process listener (System.
+A managed in-process listener (System.
 Net.
 Sockets.
 TcpListener / Socket,
- or ASP.
+or ASP.
 NET Core Kestrel hosted in-process on 127.0.0.1) runs as ordinary AOT-compiled managed code with no JIT,
- so kopia's local S3/HTTP target endpoint can be hosted in-app.
- This must be vetted as a supporting-stack item (build a tiny AOT iOS app that binds a localhost TcpListener
-  and serves a request) since it is not exercised by Uno's own source.
- Verdict 'yes' on mechanism;
- exact in-process socket binding to be confirmed on device.
+so kopia's local S3/HTTP target endpoint can be hosted in-app.
+This must be vetted as a supporting-stack item (build a tiny AOT iOS app that binds a localhost TcpListener
+and serves a request) since it is not exercised by Uno's own source.
+Verdict 'yes' on mechanism;
+exact in-process socket binding to be confirmed on device.
 
 Source:
- dotnet/docs `pinvoke.md` + .
+dotnet/docs `pinvoke.md` + .
 NET BCL System.
 Net.
 Sockets (BCL,
- runs under Mono full-AOT confirmed by src/Uno.
+runs under Mono full-AOT confirmed by src/Uno.
 Sdk/targets/Uno.
 SingleProject.
 iOS.
 targets:
 4);
- not present in Uno repo,
- so flagged as supporting-stack vet
+not present in Uno repo,
+so flagged as supporting-stack vet
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- BCL HttpClient on .
+BCL HttpClient on .
 NET-for-iOS routes through NSUrlSessionHandler (a HttpMessageHandler subclass that wraps native NSURLSession),
- the default handler on Microsoft.
+the default handler on Microsoft.
 iOS.
- It supports streaming request/response content,
- client certs,
- TLS (SslProtocols),
- and background-session configuration,
- so a streaming HTTPS client to pCloud is straightforward.
- Available to Uno app code with no Uno-specific glue.
+It supports streaming request/response content,
+client certs,
+TLS (SslProtocols),
+and background-session configuration,
+so a streaming HTTPS client to pCloud is straightforward.
+Available to Uno app code with no Uno-specific glue.
 
 Source:
- Microsoft.
+Microsoft.
 iOS Foundation.
 NSUrlSessionHandler API doc (public class NSUrlSessionHandler :
- System.
+System.
 Net.
 Http.
 HttpMessageHandler;
- SendAsync,
- ClientCertificates,
- SslProtocols,
- BypassBackgroundSessionCheck)
+SendAsync,
+ClientCertificates,
+SslProtocols,
+BypassBackgroundSessionCheck)
 
 ## Audio (music-player port)
 
 Decode:
- Reuse the existing Rust core:
- symphonia 0.6 (all features) + libopus run as a linked Rust staticlib called from C# via P/Invoke,
- exactly the wall-1 [DllImport("__Internal")] static-link mechanism Uno already uses for ICU.
- No managed audio decode needed;
- Uno is only the UI layer.
+Reuse the existing Rust core:
+symphonia 0.6 (all features) + libopus run as a linked Rust staticlib called from C# via P/Invoke,
+exactly the wall-1 [DllImport("__Internal")] static-link mechanism Uno already uses for ICU.
+No managed audio decode needed;
+Uno is only the UI layer.
 
 Output:
- cpal 0.18 has an iOS/CoreAudio (AudioUnit) backend;
- low-latency output runs on a native realtime audio thread via AudioUnit render callbacks,
- which are native code with no managed code in the realtime path and no JIT,
- so it is compatible with the iOS no-execmem rule.
- Output stays in the Rust core,
- driven through cpal,
- not through Uno or AVFoundation.
+cpal 0.18 has an iOS/CoreAudio (AudioUnit) backend;
+low-latency output runs on a native realtime audio thread via AudioUnit render callbacks,
+which are native code with no managed code in the realtime path and no JIT,
+so it is compatible with the iOS no-execmem rule.
+Output stays in the Rust core,
+driven through cpal,
+not through Uno or AVFoundation.
 
 Rust core reuse:
- REUSE via FFI,
- not rewrite on AVAudioEngine.
- The symphonia+cpal Rust core links as a static library and is called from Uno's C# app code
-  by the same P/Invoke __Internal static-link path that satisfies wall 1 for kopia;
- cpal's existing iOS/CoreAudio backend drives output.
- Consistency check:
- if a Go/Rust kopia staticlib links (wall 1 = yes),
- the symphonia+cpal staticlib links by the identical mechanism,
- so audio is not rewritten on AVAudioEngine.
- AVAudioEngine/AVFoundation would only enter the picture if you adopted Uno's built-in MediaPlayerElement,
- which this player does not.
+REUSE via FFI,
+not rewrite on AVAudioEngine.
+The symphonia+cpal Rust core links as a static library and is called from Uno's C# app code
+by the same P/Invoke __Internal static-link path that satisfies wall 1 for kopia;
+cpal's existing iOS/CoreAudio backend drives output.
+Consistency check:
+if a Go/Rust kopia staticlib links (wall 1 = yes),
+the symphonia+cpal staticlib links by the identical mechanism,
+so audio is not rewritten on AVAudioEngine.
+AVAudioEngine/AVFoundation would only enter the picture if you adopted Uno's built-in MediaPlayerElement,
+which this player does not.
 
 Source:
- src/Uno.
+src/Uno.
 UI/UI/Xaml/Documents/UnicodeText.
 ICU.
 skia.
 cs:
 448 ([DllImport("__Internal")] static-link P/Invoke,
- the identical mechanism for a symphonia+cpal staticlib);
- cpal CoreAudio backend (given).
- Note:
- Uno's own MediaPlayerElement uses AVFoundation/AudioToolbox (src/Uno.
+the identical mechanism for a symphonia+cpal staticlib);
+cpal CoreAudio backend (given).
+Note:
+Uno's own MediaPlayerElement uses AVFoundation/AudioToolbox (src/Uno.
 UWP/Media/Playback/MediaPlayer.
 Apple.
 cs),
- but app B does NOT use it.
+but app B does NOT use it.
 
 ## Gate probe and toolchain
 
 Build ONE minimal Uno AppleUIKit-head app in Release (full AOT) that exercises both surviving walls at once:
- (1) renders a frame through the Skia/Metal head (UnoSKMetalView -> proves the UI runtime AOT-executes on device),
- and (2) shows a XAML label whose text comes from a P/Invoke call into a linked Go or Rust static lib (a tiny .
+(1) renders a frame through the Skia/Metal head (UnoSKMetalView -> proves the UI runtime AOT-executes on device),
+and (2) shows a XAML label whose text comes from a P/Invoke call into a linked Go or Rust static lib (a tiny .
 a / c-archive .
 xcframework added as <NativeReference Kind=\"Static\"> and called via [DllImport(\"__Internal\")]).
- On-device signal on the iPhone X:
- the app launches at all (proves the Mono AOT image runs
-  with no execmem/JIT fault) AND the label shows the exact value returned
-  by the native FFI function (proves wall 1 static linking,
- and therefore that symphonia+cpal reuse is mechanically real).
- iPhone X (arm64,
- max iOS 16.7) clears Uno's 14.2 minimum deployment target,
- so no deployment-target blocker.
+On-device signal on the iPhone X:
+the app launches at all (proves the Mono AOT image runs
+with no execmem/JIT fault) AND the label shows the exact value returned
+by the native FFI function (proves wall 1 static linking,
+and therefore that symphonia+cpal reuse is mechanically real).
+iPhone X (arm64,
+max iOS 16.7) clears Uno's 14.2 minimum deployment target,
+so no deployment-target blocker.
 
 Toolchain:
- macOS with Xcode + Apple command-line tools (Apple build/sign tooling is Mac-only).
- .
+macOS with Xcode + Apple command-line tools (Apple build/sign tooling is Mac-only).
+.
 NET SDK (net9 or net10) with the Microsoft.
 iOS workload (`dotnet workload install ios` plus the Uno workload,
- or `dotnet workload install uno`).
- The Uno.
+or `dotnet workload install uno`).
+The Uno.
 Sdk / Uno templates (`dotnet new install Uno.Templates`).
- For the gate's native lib:
- Rust with the aarch64-apple-ios target (and cargo to build a staticlib) or Go with gomobile to emit a c-archive .
+For the gate's native lib:
+Rust with the aarch64-apple-ios target (and cargo to build a staticlib) or Go with gomobile to emit a c-archive .
 xcframework.
- A provisioning profile + signing identity for on-device install (iPhone X).
+A provisioning profile + signing identity for on-device install (iPhone X).
 
 ## Supporting-stack vets this framework drags in
 

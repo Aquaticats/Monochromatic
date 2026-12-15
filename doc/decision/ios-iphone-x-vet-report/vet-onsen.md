@@ -7,13 +7,13 @@
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
 source audits against the three iOS platform walls plus the kopia/music-player functional
 requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where
 run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
+live in `device-gate-results.md`;
+the cross-cutting decision is in
 `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
@@ -76,185 +76,185 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- wkwebview-jit
+wkwebview-jit
 
 Onsen UI sidesteps wall 2 because it is a DOM/Web-Components UI layer:
- its app code is JavaScript executed by JavaScriptCore inside the out-of-process WKWebView WebContent process,
- which is the one process iOS grants the JIT/dynamic-codesigning entitlement to.
- The third-party app process itself never needs executable memory;
- it runs AOT-native plugins only.
- There is no managed/scripted runtime in the app process to AOT-compile or interpret.
- This is the inverse of the NativeScript-on-Android DENY_EXECMEM failure:
- Onsen never asks the app process for execmem.
+its app code is JavaScript executed by JavaScriptCore inside the out-of-process WKWebView WebContent process,
+which is the one process iOS grants the JIT/dynamic-codesigning entitlement to.
+The third-party app process itself never needs executable memory;
+it runs AOT-native plugins only.
+There is no managed/scripted runtime in the app process to AOT-compile or interpret.
+This is the inverse of the NativeScript-on-Android DENY_EXECMEM failure:
+Onsen never asks the app process for execmem.
 
 Source:
- App-code-is-JS-in-WebView:
- onsenui/esm/ons/platform.
+App-code-is-JS-in-WebView:
+onsenui/esm/ons/platform.
 js (DOM-only APIs,
- window.
+window.
 cordova detection at line 83) + onsenui/`package.json` (rollup UMD/ESM,
- no native artifact).
- iOS JIT-entitlement-restricted-to-WKWebView-WebContent:
- Apple docs <https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.cs.allow-jit>
- (on iOS the JIT entitlement is functional only for WebKit's out-of-process content renderer;
- third-party app processes cannot allocate executable memory)
- and WebKit JavaScriptCore JIT tiers <https://webkit.org/blog/10300/speculation-in-javascriptcore/>
+no native artifact).
+iOS JIT-entitlement-restricted-to-WKWebView-WebContent:
+Apple docs <https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.cs.allow-jit>
+(on iOS the JIT entitlement is functional only for WebKit's out-of-process content renderer;
+third-party app processes cannot allocate executable memory)
+and WebKit JavaScriptCore JIT tiers <https://webkit.org/blog/10300/speculation-in-javascriptcore/>
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- partial
+partial
 
 Mechanism:
- Indirect,
- substrate-provided.
- Onsen UI itself has ZERO FFI capability (repo-wide grep for .
+Indirect,
+substrate-provided.
+Onsen UI itself has ZERO FFI capability (repo-wide grep for .
 framework/xcframework/staticlib/dart:
 ffi/gomobile/JSI/TurboModule/cinterop returns nothing).
- kopia as a Go gomobile c-archive .
+kopia as a Go gomobile c-archive .
 xcframework or a Rust staticlib must be linked into a Capacitor/Cordova NATIVE plugin (Swift/ObjC),
- which links the static lib at the Xcode/CocoaPods/SwiftPM level
- and is exposed to the JS UI via the WKWebView message bridge (window.
+which links the static lib at the Xcode/CocoaPods/SwiftPM level
+and is exposed to the JS UI via the WKWebView message bridge (window.
 cordova / Capacitor.
 Plugins).
- JS app code calls the plugin by serialized messages;
- it cannot do C ABI FFI directly.
- Bulk data (e.g. the S3/HTTP bytes kopia needs) crosses the bridge as JSON/base64,
- which is the performance wrinkle.
- So linking+calling a Go/Rust static lib is feasible via the substrate plugin layer,
- not via Onsen.
+JS app code calls the plugin by serialized messages;
+it cannot do C ABI FFI directly.
+Bulk data (e.g. the S3/HTTP bytes kopia needs) crosses the bridge as JSON/base64,
+which is the performance wrinkle.
+So linking+calling a Go/Rust static lib is feasible via the substrate plugin layer,
+not via Onsen.
 
 Source:
- Zero-FFI in Onsen:
- repo-wide rg over /tmp/agent/onsen-audit-20260612 (excluding node_modules) for native/FFI tokens returned empty.
- Substrate dependency:
- onsenui/esm/ons/platform.
+Zero-FFI in Onsen:
+repo-wide rg over /tmp/agent/onsen-audit-20260612 (excluding node_modules) for native/FFI tokens returned empty.
+Substrate dependency:
+onsenui/esm/ons/platform.
 js:
 83 (window.
 cordova),
- official guide <https://onsen.io/v2/guide/hybrid/cordova.html> (Onsen provides no native code;
- all native via Cordova plugins).
+official guide <https://onsen.io/v2/guide/hybrid/cordova.html> (Onsen provides no native code;
+all native via Cordova plugins).
 
 ## Wall 3: background execution
 
 Onsen UI contributes nothing to background execution;
- it is foreground DOM only.
- The background-transfer story is entirely the substrate's:
- a Capacitor/Cordova native plugin wrapping background URLSession for uploads/downloads and BGProcessingTask (short,
- idle/charging) for deferred work.
- A multi-hour kopia snapshot is NOT expressible as a long-running foreground service on iOS
- and must be restructured around background URLSession chunked transfer driven from the native plugin,
- with the WebView UI showing progress when foregrounded.
- No Onsen API touches this.
+it is foreground DOM only.
+The background-transfer story is entirely the substrate's:
+a Capacitor/Cordova native plugin wrapping background URLSession for uploads/downloads and BGProcessingTask (short,
+idle/charging) for deferred work.
+A multi-hour kopia snapshot is NOT expressible as a long-running foreground service on iOS
+and must be restructured around background URLSession chunked transfer driven from the native plugin,
+with the WebView UI showing progress when foregrounded.
+No Onsen API touches this.
 
 Source:
- Onsen core has no background/service code (rg over onsenui/esm found only foreground DOM/event APIs;
- platform.
+Onsen core has no background/service code (rg over onsenui/esm found only foreground DOM/event APIs;
+platform.
 js is detection-only).
- Background capability is a native-plugin/substrate concern per <https://onsen.io/v2/guide/hybrid/cordova.html>.
+Background capability is a native-plugin/substrate concern per <https://onsen.io/v2/guide/hybrid/cordova.html>.
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Not via Onsen (UI layer has no networking/server code).
- An in-app local HTTP/S3 endpoint for kopia to target is provided by a Capacitor/Cordova native plugin wrapping a
- native server (e.g. a GCDWebServer-style Swift/ObjC HTTP server) bound to 127.0.0.1.
- The Onsen DOM UI only triggers start/stop and shows status over the WKWebView bridge.
+Not via Onsen (UI layer has no networking/server code).
+An in-app local HTTP/S3 endpoint for kopia to target is provided by a Capacitor/Cordova native plugin wrapping a
+native server (e.g. a GCDWebServer-style Swift/ObjC HTTP server) bound to 127.0.0.1.
+The Onsen DOM UI only triggers start/stop and shows status over the WKWebView bridge.
 
 Source:
- Onsen has no server code (rg over onsenui/esm:
- only DOM/component modules).
- Substrate/plugin responsibility per <https://onsen.io/v2/guide/hybrid/cordova.html>
+Onsen has no server code (rg over onsenui/esm:
+only DOM/component modules).
+Substrate/plugin responsibility per <https://onsen.io/v2/guide/hybrid/cordova.html>
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- From the WebView,
- fetch/XHR/WebSocket reach pCloud over HTTPS,
- but in-process WKWebView streaming/upload of large bodies is awkward and memory-bound.
- The robust path is a native plugin using URLSession (foreground + background) for streaming HTTPS to pCloud;
- Onsen UI only orchestrates via the bridge.
- Onsen provides no HTTP client of its own.
+From the WebView,
+fetch/XHR/WebSocket reach pCloud over HTTPS,
+but in-process WKWebView streaming/upload of large bodies is awkward and memory-bound.
+The robust path is a native plugin using URLSession (foreground + background) for streaming HTTPS to pCloud;
+Onsen UI only orchestrates via the bridge.
+Onsen provides no HTTP client of its own.
 
 Source:
- Onsen core has no HTTP-client module (rg over onsenui/esm).
- URLSession/background transfer is substrate/native-plugin territory per <https://onsen.io/v2/guide/hybrid/cordova.html>
+Onsen core has no HTTP-client module (rg over onsenui/esm).
+URLSession/background transfer is substrate/native-plugin territory per <https://onsen.io/v2/guide/hybrid/cordova.html>
 
 ## Audio (music-player port)
 
 Decode:
- symphonia 0.6 (all features) + libopus decode is pure Rust
- and runs unchanged as an AOT-compiled native static lib inside a Capacitor/Cordova plugin;
- no DOM/Onsen involvement.
- Web Audio decode in the WebView is NOT needed and would not cover symphonia's format range.
+symphonia 0.6 (all features) + libopus decode is pure Rust
+and runs unchanged as an AOT-compiled native static lib inside a Capacitor/Cordova plugin;
+no DOM/Onsen involvement.
+Web Audio decode in the WebView is NOT needed and would not cover symphonia's format range.
 
 Output:
- cpal 0.18 has an iOS backend over CoreAudio/AudioUnit,
- so low-latency output is driven natively from the Rust core;
- AVAudioEngine rewrite is NOT required.
- The audio path never passes through Onsen/WKWebView;
- only play/pause/seek UI events cross the bridge.
+cpal 0.18 has an iOS backend over CoreAudio/AudioUnit,
+so low-latency output is driven natively from the Rust core;
+AVAudioEngine rewrite is NOT required.
+The audio path never passes through Onsen/WKWebView;
+only play/pause/seek UI events cross the bridge.
 
 Rust core reuse:
- REUSABLE via FFI,
- no AVAudioEngine rewrite.
- The existing Rust symphonia+cpal core (decode,
- true-peak normalization with on-disk peak cache,
- queue/pagination,
- session persistence) compiles to a Rust staticlib,
- links into a native iOS plugin,
- and outputs through cpal's CoreAudio backend.
- What CANNOT be reused:
- the Slint UI (winit + femtovg/software renderer) has no place in a WebView app
- and must be fully rewritten as Onsen DOM components;
- Onsen drives only the player chrome and sends control messages to the Rust core over the bridge.
+REUSABLE via FFI,
+no AVAudioEngine rewrite.
+The existing Rust symphonia+cpal core (decode,
+true-peak normalization with on-disk peak cache,
+queue/pagination,
+session persistence) compiles to a Rust staticlib,
+links into a native iOS plugin,
+and outputs through cpal's CoreAudio backend.
+What CANNOT be reused:
+the Slint UI (winit + femtovg/software renderer) has no place in a WebView app
+and must be fully rewritten as Onsen DOM components;
+Onsen drives only the player chrome and sends control messages to the Rust core over the bridge.
 
 Source:
- Onsen has zero audio/AVAudioEngine/CoreAudio references (repo-wide rg empty).
- cpal iOS/CoreAudio backend and symphonia pure-Rust decode are properties of the Rust crates,
- reused behind the substrate plugin,
- not provided by Onsen.
+Onsen has zero audio/AVAudioEngine/CoreAudio references (repo-wide rg empty).
+cpal iOS/CoreAudio backend and symphonia pure-Rust decode are properties of the Rust crates,
+reused behind the substrate plugin,
+not provided by Onsen.
 
 ## Gate probe and toolchain
 
 Minimal app:
- a Capacitor (or Cordova) iOS shell whose WKWebView loads a single page importing onsenui (js/onsenui.
+a Capacitor (or Cordova) iOS shell whose WKWebView loads a single page importing onsenui (js/onsenui.
 min.
 js + css/onsenui.
 `min.css`) with a couple of components,
- e.g. ons-navigator with two ons-page screens,
- an ons-button,
- and an ons-list.
- Build,
- codesign,
- install on the iPhone X.
- On-device signal that confirms viability:
- the Onsen DOM renders with the iOS (flat) auto-styling,
- tapping the button performs the ons-navigator pushPage transition smoothly at 60fps,
- and touch/scroll respond inside the WKWebView
- with no console errors (inspect via Safari Web Inspector attached to the device).
- This proves the UI layer works;
- it does NOT exercise walls 1/2/3,
- which belong to the substrate vet.
+e.g. ons-navigator with two ons-page screens,
+an ons-button,
+and an ons-list.
+Build,
+codesign,
+install on the iPhone X.
+On-device signal that confirms viability:
+the Onsen DOM renders with the iOS (flat) auto-styling,
+tapping the button performs the ons-navigator pushPage transition smoothly at 60fps,
+and touch/scroll respond inside the WKWebView
+with no console errors (inspect via Safari Web Inspector attached to the device).
+This proves the UI layer works;
+it does NOT exercise walls 1/2/3,
+which belong to the substrate vet.
 
 Toolchain:
- macOS with Xcode (+ Command Line Tools) and an iOS Simulator/device toolchain;
- Node.
+macOS with Xcode (+ Command Line Tools) and an iOS Simulator/device toolchain;
+Node.
 js + npm to fetch the onsenui package;
- the substrate CLI (Capacitor:
- @capacitor/core + @capacitor/cli + @capacitor/ios,
- OR Cordova CLI) to generate and build the iOS WKWebView shell;
- CocoaPods (Capacitor/Cordova plugin deps).
- For the later supporting-stack vets:
- Go toolchain + gomobile (kopia c-archive) or the Rust toolchain
- with aarch64-apple-ios target (Rust staticlib for kopia and for the music-player core),
- plus cargo-lipo/xcframework tooling.
+the substrate CLI (Capacitor:
+@capacitor/core + @capacitor/cli + @capacitor/ios,
+OR Cordova CLI) to generate and build the iOS WKWebView shell;
+CocoaPods (Capacitor/Cordova plugin deps).
+For the later supporting-stack vets:
+Go toolchain + gomobile (kopia c-archive) or the Rust toolchain
+with aarch64-apple-ios target (Rust staticlib for kopia and for the music-player core),
+plus cargo-lipo/xcframework tooling.
 
 ## Supporting-stack vets this framework drags in
 

@@ -7,13 +7,13 @@
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
 source audits against the three iOS platform walls plus the kopia/music-player functional
 requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where
 run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
+live in `device-gate-results.md`;
+the cross-cutting decision is in
 `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
@@ -67,39 +67,39 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- no-jit-needed
+no-jit-needed
 
 On an iOS device MAUI never JITs.
- runtime.
+runtime.
 m sets mono_jit_set_aot_mode(MONO_AOT_MODE_FULL) for device Release (lines 348-356)
 and MONO_AOT_MODE_INTERP_ONLY for the interpreter path (line 347,
- MAUI Debug default).
- The mtouch error doc states plainly:
- 'the JIT remains the only option available on the simulator,
- while AOT and interpreter are for devices only' (`mtouch-errors.md`:
+MAUI Debug default).
+The mtouch error doc states plainly:
+'the JIT remains the only option available on the simulator,
+while AOT and interpreter are for devices only' (`mtouch-errors.md`:
 966).
- So app code runs as native AOT machine code (Release) or via the statically-linked Mono interpreter (Debug);
- no W^X/executable-memory entitlement is needed.
- This is the iOS twin of the Android DENY_EXECMEM test,
- and MAUI passes it:
- full-AOT is the default Release shape.
- The interpreter is a real bytecode interpreter (not codegen),
- so even Debug needs no JIT entitlement.
+So app code runs as native AOT machine code (Release) or via the statically-linked Mono interpreter (Debug);
+no W^X/executable-memory entitlement is needed.
+This is the iOS twin of the Android DENY_EXECMEM test,
+and MAUI passes it:
+full-AOT is the default Release shape.
+The interpreter is a real bytecode interpreter (not codegen),
+so even Debug needs no JIT entitlement.
 
 Source:
- /tmp/agent/dotnet-runtime-audit-20260612/src/tasks/AppleAppBuilder/Templates/runtime.
+/tmp/agent/dotnet-runtime-audit-20260612/src/tasks/AppleAppBuilder/Templates/runtime.
 m:
 344-359 (mono_jit_set_aot_mode FULL / INTERP_ONLY / INTERP);
- /tmp/agent/dotnet-macios-audit-20260612/docs/website/`mtouch-errors.md`:
+/tmp/agent/dotnet-macios-audit-20260612/docs/website/`mtouch-errors.md`:
 963-966;
- doc/building-apps/`build-properties.md`:
+doc/building-apps/`build-properties.md`:
 965-998 (MtouchInterpreter,
- MAUI Debug=UseInterpreter)
+MAUI Debug=UseInterpreter)
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
  P/Invoke to a statically-linked Rust staticlib (.
@@ -132,177 +132,177 @@ cs:
 a needs only NativeReference + DllImport.
 
 Source:
- /tmp/agent/dotnet-macios-audit-20260612/docs/building-apps/`build-items.md`:
+/tmp/agent/dotnet-macios-audit-20260612/docs/building-apps/`build-items.md`:
 215-220 and 252-255 (NativeReference / LinkerArgument libCustom.
 a);
- doc/website/`binding_types_reference_guide.md`:
+doc/website/`binding_types_reference_guide.md`:
 1392 (__Internal for static libs);
- /tmp/agent/dotnet-runtime-audit-20260612/src/tasks/AppleAppBuilder/Templates/runtime.
+/tmp/agent/dotnet-runtime-audit-20260612/src/tasks/AppleAppBuilder/Templates/runtime.
 m:
 237-239,349 (pinvoke_override);
- src/Foundation/NSObject2.
+src/Foundation/NSObject2.
 cs:
 442 ([DllImport("__Internal")] in practice)
 
 ## Wall 3: background execution
 
 Use background URLSession + BGTaskScheduler,
- both bound in macios.
- NSUrlSessionConfiguration.
+both bound in macios.
+NSUrlSessionConfiguration.
 CreateBackgroundSessionConfiguration (src/Foundation/NSUrlSessionConfiguration.
 cs:
 55) gives OS-managed background uploads/downloads that survive app suspension -- the only durable transfer channel on
 iOS.
- BGTaskScheduler / BGProcessingTaskRequest are bound (src/backgroundtasks.
+BGTaskScheduler / BGProcessingTaskRequest are bound (src/backgroundtasks.
 cs:
 27,84,117) for short idle/charging maintenance windows.
- There is NO long-running foreground-service equivalent:
- a multi-hour kopia snapshot cannot run as a single in-process job
- and must be restructured into discrete chunks driven by background URLSession transfers plus BGProcessingTask wake-ups,
- exactly as on every other iOS candidate.
- This is a platform constraint MAUI inherits,
- not a MAUI limitation;
- MAUI exposes the right APIs to express the restructured design.
+There is NO long-running foreground-service equivalent:
+a multi-hour kopia snapshot cannot run as a single in-process job
+and must be restructured into discrete chunks driven by background URLSession transfers plus BGProcessingTask wake-ups,
+exactly as on every other iOS candidate.
+This is a platform constraint MAUI inherits,
+not a MAUI limitation;
+MAUI exposes the right APIs to express the restructured design.
 
 Source:
- /tmp/agent/dotnet-macios-audit-20260612/src/Foundation/NSUrlSessionConfiguration.
+/tmp/agent/dotnet-macios-audit-20260612/src/Foundation/NSUrlSessionConfiguration.
 cs:
 46-57 (CreateBackgroundSessionConfiguration);
- src/backgroundtasks.
+src/backgroundtasks.
 cs:
 27,84,117 (BGProcessingTaskRequest/BGTaskScheduler);
- src/BackgroundTasks/Enums.
+src/BackgroundTasks/Enums.
 cs:
 17 (BGTaskSchedulerErrorDomain)
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- System.
+System.
 Net.
 HttpListener ships in the .
 NET-for-iOS BCL (referenced from the macios build profile),
- so an in-process HTTP/S3 endpoint that kopia targets can run as pure managed code -- no binary exec needed,
- sidestepping wall 1 for the server itself.
- The macios docs even show HttpListener listening-and-responding inside an app.
- Full System.
+so an in-process HTTP/S3 endpoint that kopia targets can run as pure managed code -- no binary exec needed,
+sidestepping wall 1 for the server itself.
+The macios docs even show HttpListener listening-and-responding inside an app.
+Full System.
 Net.
 Sockets is also present,
- so Kestrel/raw-socket servers work too.
+so Kestrel/raw-socket servers work too.
 
 Source:
- /tmp/agent/dotnet-macios-audit-20260612/src/Makefile:
+/tmp/agent/dotnet-macios-audit-20260612/src/Makefile:
 37 (/r:
 .../System.
 Net.
 HttpListener.
 dll in the iOS BCL);
- doc/api/JavaScriptCore/JSContext.
+doc/api/JavaScriptCore/JSContext.
 xml:
 195-199 (new HttpListener() used to listen and respond in-app)
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- HttpClient on iOS is backed by NSUrlSessionHandler :
- HttpMessageHandler (the default handler),
- which wraps NSURLSession and supports streaming request/response bodies and a TLS trust-override callback.
- This gives a streaming HTTPS client to pCloud without bundling OpenSSL.
- For background uploads it composes with the background-URLSession config above.
+HttpClient on iOS is backed by NSUrlSessionHandler :
+HttpMessageHandler (the default handler),
+which wraps NSURLSession and supports streaming request/response bodies and a TLS trust-override callback.
+This gives a streaming HTTPS client to pCloud without bundling OpenSSL.
+For background uploads it composes with the background-URLSession config above.
 
 Source:
- /tmp/agent/dotnet-macios-audit-20260612/src/Foundation/NSUrlSessionHandler.
+/tmp/agent/dotnet-macios-audit-20260612/src/Foundation/NSUrlSessionHandler.
 cs:
 112 (public partial class NSUrlSessionHandler :
- HttpMessageHandler);
- :
+HttpMessageHandler);
+:
 58 (NSUrlSessionHandlerTrustOverrideForUrlCallback)
 
 ## Audio (music-player port)
 
 Decode:
- Reuse the existing Rust core.
- symphonia 0.6 + libopus are pure-Rust/C decoders compiled into the linked staticlib;
- they run unchanged behind P/Invoke.
- No managed AudioToolbox decode path is needed (though AudioToolbox/AudioConverter bindings exist if wanted).
+Reuse the existing Rust core.
+symphonia 0.6 + libopus are pure-Rust/C decoders compiled into the linked staticlib;
+they run unchanged behind P/Invoke.
+No managed AudioToolbox decode path is needed (though AudioToolbox/AudioConverter bindings exist if wanted).
 
 Output:
- cpal 0.18 has an iOS/CoreAudio backend that talks to AudioUnit/AudioToolbox via the C ABI directly from inside the
- Rust lib.
- It does NOT route through the .
+cpal 0.18 has an iOS/CoreAudio backend that talks to AudioUnit/AudioToolbox via the C ABI directly from inside the
+Rust lib.
+It does NOT route through the .
 NET layer,
- so low-latency output works natively.
- macios also binds the same primitives (AudioUnit AURenderCallback at src/AudioUnit/AUGraph.
+so low-latency output works natively.
+macios also binds the same primitives (AudioUnit AURenderCallback at src/AudioUnit/AUGraph.
 cs:
 480-487,
- AVAudioEngine at src/avfoundation.
+AVAudioEngine at src/avfoundation.
 cs:
 1110) if you ever drive audio from C# instead.
 
 Rust core reuse:
- REUSABLE via FFI -- no AVAudioEngine rewrite required.
- Because audio is owned by the linked Rust staticlib (wall 1),
- symphonia+cpal run entirely inside that lib and cpal's existing CoreAudio (AudioUnit) backend drives output;
- MAUI/.
+REUSABLE via FFI -- no AVAudioEngine rewrite required.
+Because audio is owned by the linked Rust staticlib (wall 1),
+symphonia+cpal run entirely inside that lib and cpal's existing CoreAudio (AudioUnit) backend drives output;
+MAUI/.
 NET only needs to start/stop and pass control via [DllImport("__Internal")].
- AVAudioEngine is bound and available as an alternative,
- but rewriting onto it is optional,
- not forced.
- The true-peak normalization,
- on-disk peak cache,
- paginated queue,
- and session persistence are all Rust-side logic that ports as-is;
- only Slint's winit/femtovg UI must be replaced by MAUI views (or the Rust core kept headless behind a MAUI shell).
+AVAudioEngine is bound and available as an alternative,
+but rewriting onto it is optional,
+not forced.
+The true-peak normalization,
+on-disk peak cache,
+paginated queue,
+and session persistence are all Rust-side logic that ports as-is;
+only Slint's winit/femtovg UI must be replaced by MAUI views (or the Rust core kept headless behind a MAUI shell).
 
 Source:
- cpal CoreAudio backend (upstream,
- audio owned by Rust lib via wall-1 FFI);
- /tmp/agent/dotnet-macios-audit-20260612/src/AudioUnit/AUGraph.
+cpal CoreAudio backend (upstream,
+audio owned by Rust lib via wall-1 FFI);
+/tmp/agent/dotnet-macios-audit-20260612/src/AudioUnit/AUGraph.
 cs:
 480-487 (AURenderCallback bound);
- src/avfoundation.
+src/avfoundation.
 cs:
 1104-1110 (AVAudioEngine bound)
 
 ## Gate probe and toolchain
 
 Minimal app:
- a MAUI iOS app (or a thinner .
+a MAUI iOS app (or a thinner .
 NET-for-iOS app to isolate the runtime) that links a tiny Rust staticlib exposing extern \"C\" fn rust_add(a,
 b)->i32 (and a second symbol that spawns a thread + writes a file),
- referenced via @(NativeReference)/LinkerArgument,
- called from C# via [DllImport(\"__Internal\")].
- Build in RELEASE for a real device (MtouchInterpreter off,
- so MONO_AOT_MODE_FULL) AND in Debug (interpreter).
- On-device signal that confirms viability:
- (1) app launches and a label shows the value returned by rust_add (proves the Rust .
+referenced via @(NativeReference)/LinkerArgument,
+called from C# via [DllImport(\"__Internal\")].
+Build in RELEASE for a real device (MtouchInterpreter off,
+so MONO_AOT_MODE_FULL) AND in Debug (interpreter).
+On-device signal that confirms viability:
+(1) app launches and a label shows the value returned by rust_add (proves the Rust .
 a was statically linked and called via P/Invoke under full-AOT,
- wall 1 + wall 2 together);
- (2) os_log shows neither 'INTERP Enabled' nor any JIT/codesign-execmem crash in Release (proves full-AOT,
- no executable-memory entitlement);
- (3) System.
+wall 1 + wall 2 together);
+(2) os_log shows neither 'INTERP Enabled' nor any JIT/codesign-execmem crash in Release (proves full-AOT,
+no executable-memory entitlement);
+(3) System.
 Net.
 HttpListener binds a localhost port and returns a 200 to an in-app HttpClient GET (proves in-app server + HTTPS client).
- Refutation signal:
- an EXC_BAD_ACCESS/codesigning kill at the DllImport call,
- or a trimming/AOT crash,
- or HttpListener throwing PlatformNotSupported.
+Refutation signal:
+an EXC_BAD_ACCESS/codesigning kill at the DllImport call,
+or a trimming/AOT crash,
+or HttpListener throwing PlatformNotSupported.
 
 Toolchain:
- macOS with Xcode (+ iOS SDK and a provisioning profile / dev cert).
- .
+macOS with Xcode (+ iOS SDK and a provisioning profile / dev cert).
+.
 NET SDK 9+ with the iOS workload:
- dotnet workload install ios (and maui-ios for the MAUI templates).
- Rust with the aarch64-apple-ios target (rustup target add aarch64-apple-ios) to produce the staticlib,
- or Go with gomobile for a c-archive.
- No JIT entitlement is required (full-AOT/interpreter).
- NativeAOT is NOT used for MAUI.
+dotnet workload install ios (and maui-ios for the MAUI templates).
+Rust with the aarch64-apple-ios target (rustup target add aarch64-apple-ios) to produce the staticlib,
+or Go with gomobile for a c-archive.
+No JIT entitlement is required (full-AOT/interpreter).
+NativeAOT is NOT used for MAUI.
 
 ## Supporting-stack vets this framework drags in
 

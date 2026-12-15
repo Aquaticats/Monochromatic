@@ -2,9 +2,9 @@
 
 Decision record for whether Claude Code may use the general-purpose (catch-all) Agent subagent.
 Decision:
- lifted on 2026-06-12.
+lifted on 2026-06-12.
 General-purpose subagents are allowed,
- as a peer to `spawn-claude` child sessions.
+as a peer to `spawn-claude` child sessions.
 The supervision restriction (interactive sessions with a human watching the Claude Code UI) was removed on 2026-10-29:
 the user reported that Claude Code updates fixed most of the problems behind it,
 so the `CLAUDE.md` preamble no longer carries a subagent rule.
@@ -23,16 +23,16 @@ The repo previously blocked general-purpose Agent subagents at three layers:
   "
 
 Specialized subagents (Explore,
- Plan,
- and peers,
- selected by a named `subagent_type`)
+Plan,
+and peers,
+selected by a named `subagent_type`)
 were never banned;
- only the catch-all type was.
+only the catch-all type was.
 
 ## Why the ban existed
 
 The "bugs" were never written down anywhere;
- this reconstruction comes from the people who set the ban:
+this reconstruction comes from the people who set the ban:
 
 - The parent agent is blind to how many and which subagents are running,
   and Claude Code provides no tool for the agent to enumerate them.
@@ -48,14 +48,14 @@ The "bugs" were never written down anywhere;
 
 The Claude Code UI now lets a human navigate to a running subagent session,
 see how many are running,
- and message them directly.
+and message them directly.
 This does not fix the agent-side blindness and does not make `SendMessage` work;
 it moves the observe-and-steer role to the human.
 With a human supervising in the UI,
- general-purpose subagents are no riskier than
+general-purpose subagents are no riskier than
 `spawn-claude` child sessions,
- and they forward results reliably,
- which `spawn-claude` does not.
+and they forward results reliably,
+which `spawn-claude` does not.
 
 ## Scope and boundary
 

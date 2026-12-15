@@ -112,9 +112,9 @@ From lines 46135 to 46135 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  By the owner's "keep the masking work narrow" these are not answered one by one:
-  the ways through go on the limits page,
-  and the page's false sentences and the stray files are one small correction for the author.
+By the owner's "keep the masking work narrow" these are not answered one by one:
+the ways through go on the limits page,
+and the page's false sentences and the stray files are one small correction for the author.
 
 From lines 46319 to 46319 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -192,7 +192,7 @@ From lines 46642 to 46642 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  "Keep waiting for masking".
+"Keep waiting for masking".
 
 From lines 15205 to 15212 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -211,12 +211,12 @@ From lines 46083 to 46083 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Asked at about 10:23 how to rotate,
-  with the qualification of round twenty in the question itself (a run going at the rotation does not know the new values) and four courses (let the going runs end first,
-  stop them,
-  rotate with them going,
-  not now),
-  the owner answered **"Not now"**.
+Asked at about 10:23 how to rotate,
+with the qualification of round twenty in the question itself (a run going at the rotation does not know the new values) and four courses (let the going runs end first,
+stop them,
+rotate with them going,
+not now),
+the owner answered **"Not now"**.
 
 From lines 49352 to 49363 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

@@ -30,11 +30,11 @@ Its consumers in `module-test`,
 and `dev-script-watch-restart` keep working through workspace links;
 `module-test` stays blocked on the private `module-fs-path` until that package gets the same treatment.
 `module-fs-path` followed on 2026-09-07 (`doc/planning/module-fs-path-release.md`),
- after a platform split that mirrors the logger's;
+after a platform split that mirrors the logger's;
 `module-test` then waits on `module-async-time`,
- `module-caught-value`,
- `module-const`,
- and `module-numeric-format`.
+`module-caught-value`,
+`module-const`,
+and `module-numeric-format`.
 
 ### Versioning and publishing tool: changesets
 
@@ -116,7 +116,7 @@ which matches the state of the contract.
 
 `npm-release.yml` used to run on every push to `main`.
 With a changeset pending,
- every run regenerated the `changeset-release/main` branch
+every run regenerated the `changeset-release/main` branch
 and force-pushed one fresh `chore(*): version packages` commit
 onto the open Version Packages pull request,
 and GitHub mailed the owner a push notification each time:
@@ -125,18 +125,18 @@ The owner ruled one run per commit unsustainable.
 
 The `push` trigger is now filtered to the paths that can change what the flow does:
 `.changeset/**` (a new or consumed changeset opens,
- updates,
- or closes the Version Packages pull request),
+updates,
+or closes the Version Packages pull request),
 `**/package.json` and `**/CHANGELOG.md` (what a merged Version Packages pull request edits,
- so publishing still triggers),
+so publishing still triggers),
 and the workflow file itself.
 `workflow_dispatch` stays for a manual run.
 Accepted consequence:
 the Version Packages branch is no longer rebased on every unrelated `main` commit;
 the action rebases it on its next relevant run,
 and the branch only ever touches manifests,
- changelogs,
- and changeset files.
+changelogs,
+and changeset files.
 
 ### Releases run through `npm-publish.yml` (2026-10-29)
 

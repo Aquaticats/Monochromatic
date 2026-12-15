@@ -5,73 +5,73 @@
 > Use `~/temp/agent` for current work.
 
 Date:
- 2026-06-07
+2026-06-07
 Vetted commit:
- `7a350986e3231a7b81cbfcc6e3c185327033422b` (default branch `master`,
- committed 2026-06-03)
+`7a350986e3231a7b81cbfcc6e3c185327033422b` (default branch `master`,
+committed 2026-06-03)
 Latest stable release:
- 5.3.2 (2025-11-18),
- resolved from Maven Central as `com.squareup.okhttp3:okhttp:5.3.2`
+5.3.2 (2025-11-18),
+resolved from Maven Central as `com.squareup.okhttp3:okhttp:5.3.2`
 Clone:
- `/tmp/agent/okhttp-vet` (`gh repo clone square/okhttp ... --depth 1`)
+`/tmp/agent/okhttp-vet` (`gh repo clone square/okhttp ... --depth 1`)
 License:
- Apache-2.0 (`LICENSE.txt`),
- open-source default satisfied.
+Apache-2.0 (`LICENSE.txt`),
+open-source default satisfied.
 
 ## Verdict (read first)
 
 OkHttp is a technically excellent,
- mature,
- actively maintained JVM HTTP client,
- and full
+mature,
+actively maintained JVM HTTP client,
+and full
 verification passed (real HTTPS GET returned HTTP 200,
- 528-byte body).
- However it is a
+528-byte body).
+However it is a
 Java/Kotlin library that runs only on the JVM.
- The Monochromatic monorepo has no JVM
+The Monochromatic monorepo has no JVM
 runtime consumer:
- every package is TypeScript/Bun,
- Rust,
- or Zig.
- The only `.kt`/`.gradle`
+every package is TypeScript/Bun,
+Rust,
+or Zig.
+The only `.kt`/`.gradle`
 files in the tree are inside a vendored zig-cache imgui example,
- and the one `intellij-plugin`
+and the one `intellij-plugin`
 package (`islands-black`) is a static theme `.jar` built with TypeScript tooling,
- with no
+with no
 Kotlin/Java source and no HTTP need.
 
 Conclusion:
- REJECT for adoption in this repo on constraint-fit grounds.
- The library is sound;
+REJECT for adoption in this repo on constraint-fit grounds.
+The library is sound;
 there is simply no integration point.
- If a JVM service is ever added to this repo,
- OkHttp is a
+If a JVM service is ever added to this repo,
+OkHttp is a
 strong default choice.
- For the current TS/Bun stack the right HTTP layer is the platform `fetch`
+For the current TS/Bun stack the right HTTP layer is the platform `fetch`
 or `undici`,
- not a JVM client.
+not a JVM client.
 
 ## 1. Full verification (required gate): PASS
 
 Environment:
- bounded podman container,
- image `docker.io/library/eclipse-temurin:21-jdk`,
+bounded podman container,
+image `docker.io/library/eclipse-temurin:21-jdk`,
 `--memory=6g --cpus=4`,
- network bridge.
- Build artifacts and Gradle home placed on disk under
+network bridge.
+Build artifacts and Gradle home placed on disk under
 `/var/tmp` (not tmpfs):
- project `/var/tmp/okhttp-verify`,
- `GRADLE_USER_HOME=/var/tmp/gradle-home`,
+project `/var/tmp/okhttp-verify`,
+`GRADLE_USER_HOME=/var/tmp/gradle-home`,
 `TMPDIR=/var/tmp/okhttp-verify-build`.
 
 Project:
- tiny Gradle (Kotlin DSL) app,
- Kotlin `kotlin("jvm") 2.2.20`,
- single dependency
+tiny Gradle (Kotlin DSL) app,
+Kotlin `kotlin("jvm") 2.2.20`,
+single dependency
 `com.squareup.okhttp3:okhttp:5.3.2` from `mavenCentral()`.
- `Main.kt` performs a real HTTPS GET
+`Main.kt` performs a real HTTPS GET
 to `https://example.com`,
- then asserts `code == 200` and non-empty body via `check(...)`.
+then asserts `code == 200` and non-empty body via `check(...)`.
 
 Exact run command (host):
 
@@ -105,50 +105,50 @@ BUILD SUCCESSFUL in 24s
 ```
 
 Gradle 9.5.1 (wrapper) downloaded and ran;
- Kotlin 2.2.20 compiled the app;
- OkHttp 5.3.2 + Okio
+Kotlin 2.2.20 compiled the app;
+OkHttp 5.3.2 + Okio
 3.16.4 + kotlin-stdlib resolved from Maven Central.
- The integration boundary (compile against the
+The integration boundary (compile against the
 published artifact,
- then make a live TLS request) was crossed successfully.
- Not disqualified.
+then make a live TLS request) was crossed successfully.
+Not disqualified.
 
 ## 2. Source audit
 
 Core module size:
- 148 Kotlin source files,
- ~33,716 lines in `okhttp/src/{commonJvmAndroid,jvmMain}`.
+148 Kotlin source files,
+~33,716 lines in `okhttp/src/{commonJvmAndroid,jvmMain}`.
 Largest files are `HttpUrl.kt` (1816),
- `OkHttpClient.kt` (1394),
- `internal/cache/DiskLruCache.kt`
+`OkHttpClient.kt` (1394),
+`internal/cache/DiskLruCache.kt`
 (1121),
- `internal/http2/Http2Connection.kt` (1046).
- Sizes are large but cohesive per concern.
+`internal/http2/Http2Connection.kt` (1046).
+Sizes are large but cohesive per concern.
 
 Request execution path:
- `internal/connection/RealCall.kt:208` `getResponseWithInterceptorChain()`
+`internal/connection/RealCall.kt:208` `getResponseWithInterceptorChain()`
 builds the canonical interceptor stack (RealCall.
 kt:
 211-219):
- user interceptors,
+user interceptors,
 `RetryAndFollowUpInterceptor`,
- `BridgeInterceptor`,
- `CacheInterceptor`,
- `ConnectInterceptor`,
+`BridgeInterceptor`,
+`CacheInterceptor`,
+`ConnectInterceptor`,
 network interceptors,
- `CallServerInterceptor`.
- `execute()` (RealCall.
+`CallServerInterceptor`.
+`execute()` (RealCall.
 kt:
 180) guards single-use with
 `compareAndSet`,
- enters a timeout,
- and uses a `finally` to notify the dispatcher.
+enters a timeout,
+and uses a `finally` to notify the dispatcher.
 
 Connection/TLS path:
- `internal/connection/ConnectPlan.kt`.
- `connectTlsEtc()` (line 158) selects the
+`internal/connection/ConnectPlan.kt`.
+`connectTlsEtc()` (line 158) selects the
 SSL socket factory and connection spec;
- `connectTls()` (line 340) is the security-critical core and
+`connectTls()` (line 340) is the security-critical core and
 is correctly fail-closed:
 
 - forces the handshake (`sslSocket.startHandshake()`,
@@ -163,76 +163,76 @@ is correctly fail-closed:
    lines 408-412).
 
 Error-handling shape:
- throw-based with typed exceptions (`SSLPeerUnverifiedException`,
- `IOException`,
+throw-based with typed exceptions (`SSLPeerUnverifiedException`,
+`IOException`,
 `RouteException`),
- `@Throws` annotations,
- and `finally`/`closeQuietly` cleanup.
- No silent swallowing
+`@Throws` annotations,
+and `finally`/`closeQuietly` cleanup.
+No silent swallowing
 observed in the audited paths.
- This matches the repo's own PP4 throw-over-null preference.
+This matches the repo's own PP4 throw-over-null preference.
 
 Transitive dependencies (parity-relevant):
- only two runtime deps,
- declared `api` in
+only two runtime deps,
+declared `api` in
 `okhttp/build.gradle.kts:98-99`:
- `com.squareup.okio` (Okio,
- same maintainers) and `kotlin-stdlib`.
+`com.squareup.okio` (Okio,
+same maintainers) and `kotlin-stdlib`.
 Confirmed by the resolved jars in the verify build cache:
- `okhttp-jvm-5.3.2.jar`,
- `okio-jvm-3.16.4.jar`.
+`okhttp-jvm-5.3.2.jar`,
+`okio-jvm-3.16.4.jar`.
 A very lean dependency surface.
 
 ### Tests and CI
 
 Test footprint:
- 202 test source files repo-wide;
- 142 under the core `okhttp/src` module.
- Named
+202 test source files repo-wide;
+142 under the core `okhttp/src` module.
+Named
 suites cover the security- and protocol-critical surface directly:
- `CertificatePinnerTest`,
+`CertificatePinnerTest`,
 `CertificatePinnerChainValidationTest`,
- `CertificateChainCleanerTest`,
- `HandshakeTest`,
+`CertificateChainCleanerTest`,
+`HandshakeTest`,
 `CallHandshakeTest`,
- `ClientAuthTest`,
- `ConnectionReuseTest`,
- `ConnectionCoalescingTest`,
+`ClientAuthTest`,
+`ConnectionReuseTest`,
+`ConnectionCoalescingTest`,
 `ConnectionPoolTest`,
- `FastFallbackTest`,
- `CacheTest`/`CacheCorruptionTest`,
- `DiskLruCacheTest`,
+`FastFallbackTest`,
+`CacheTest`/`CacheCorruptionTest`,
+`DiskLruCacheTest`,
 plus HTTP/2,
- WebSocket,
- cookies,
- and per-provider suites (`ConscryptTest`,
- `CorrettoTest`,
+WebSocket,
+cookies,
+and per-provider suites (`ConscryptTest`,
+`CorrettoTest`,
 `BouncyCastleTest`).
 
 CI (`.github/workflows/build.yml`):
- GitHub Actions.
- Test matrix runs `./gradlew test allTests`
+GitHub Actions.
+Test matrix runs `./gradlew test allTests`
 across JDK 8,
- 11,
- 17,
- 21;
- a separate `openjdk8alpn` job;
- a `providers` matrix (openjsse,
+11,
+17,
+21;
+a separate `openjdk8alpn` job;
+a `providers` matrix (openjsse,
 bouncycastle,
- corretto,
- conscrypt);
- a GraalVM native-image `check`;
- Gradle wrapper validation and
+corretto,
+conscrypt);
+a GraalVM native-image `check`;
+Gradle wrapper validation and
 Renovate config validation;
- JUnit reports published.
- `containers.yml`,
- `docs.yml`,
- `publish.yml`
+JUnit reports published.
+`containers.yml`,
+`docs.yml`,
+`publish.yml`
 round out container conformance,
- docs,
- and Maven Central publishing.
- This is broad,
- security-aware CI.
+docs,
+and Maven Central publishing.
+This is broad,
+security-aware CI.
 
 ### Fuzzing / property / mutation testing
 
@@ -257,23 +257,23 @@ round out container conformance,
    NOT found.
 
 Net:
- strong example-based unit/integration coverage plus WebSocket conformance fuzzing;
- no
+strong example-based unit/integration coverage plus WebSocket conformance fuzzing;
+no
 property-based,
- mutation,
- or general code-fuzz harness committed to this repo.
- Reported as a gap,
+mutation,
+or general code-fuzz harness committed to this repo.
+Reported as a gap,
 not a disqualifier.
 
 ### Security posture signals
 
 `BUG-BOUNTY.md` points to an active Bugcrowd program (Block open source).
- Recent issue triage shows
+Recent issue triage shows
 maintainers reasoning explicitly about security boundaries (CRLF via `addUnsafeNonAscii`,
- gzip-bomb
+gzip-bomb
 resource policy,
- WebSocket masking,
- TLS) and rejecting low-quality bulk-scanner reports with cited
+WebSocket masking,
+TLS) and rejecting low-quality bulk-scanner reports with cited
 RFCs and prior policy threads.
 
 ## 3. Maintenance signals
@@ -322,17 +322,17 @@ RFCs and prior policy threads.
    #9440 ~13 days.
 
 State:
- actively released,
- responsive maintainers,
- large but triaged backlog.
- Healthy.
+actively released,
+responsive maintainers,
+large but triaged backlog.
+Healthy.
 
 ## 4. Alternatives (with concrete rejection reasons)
 
 Note:
- all three are JVM HTTP clients and therefore share OkHttp's fatal mismatch with this TS/Bun
+all three are JVM HTTP clients and therefore share OkHttp's fatal mismatch with this TS/Bun
 repo.
- Reasons below are the technical reasons one would reject each relative to OkHttp on the JVM.
+Reasons below are the technical reasons one would reject each relative to OkHttp on the JVM.
 
 - Ktor client:
    Kotlin-first,
@@ -364,7 +364,7 @@ repo.
    choosing Retrofit still pulls OkHttp underneath.
 
 For the actual repo (TypeScript/Bun),
- the relevant HTTP options are the platform `fetch`/`undici`,
+the relevant HTTP options are the platform `fetch`/`undici`,
 which are the correct layer here and make any JVM client moot.
 
 ## Quality-check summary

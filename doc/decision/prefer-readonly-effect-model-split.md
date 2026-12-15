@@ -1,46 +1,46 @@
 # Split receiver-structure from reachable-user-code in the readonly effect model
 
 Status:
- accepted,
- implemented and measured.
+accepted,
+implemented and measured.
 
 Decided:
- 2026-07-27.
+2026-07-27.
 
 Amends:
- `doc/audit/tech-prefer-readonly-native-effect-analysis-vet-2026-07-22.md`.
+`doc/audit/tech-prefer-readonly-native-effect-analysis-vet-2026-07-22.md`.
 
 Evidence:
- `doc/troubleshooting/oxlint-prefer-readonly-intrinsic-regression.md`.
+`doc/troubleshooting/oxlint-prefer-readonly-intrinsic-regression.md`.
 
 ## Problem
 
 `prefer-readonly-parameter-type/prefer-readonly-parameter-types` reports 1,661 findings across the workspace,
 almost all on ordinary ECMAScript intrinsics.
- `package/caught-value/core` is 38 lines whose only calls are
+`package/caught-value/core` is 38 lines whose only calls are
 `Error.isError` and `String`,
- and it reports two.
+and it reports two.
 
 The audit requires that an unresolved effect be derived,
- contained by a verified isolation boundary,
+contained by a verified isolation boundary,
 or reported as opaque.
- Intrinsics can be neither derived nor isolated,
- so they are reported as opaque.
+Intrinsics can be neither derived nor isolated,
+so they are reported as opaque.
 The commit that recognised this,
- `32a06a75b`,
- exempted only the rule's own directory,
+`32a06a75b`,
+exempted only the rule's own directory,
 though its stated reason applies to every package.
 
 A recognizer that reads TypeScript's read-only collection views was built and reverted.
 It is not that the recognizer was wrong;
- it is that the summary has nowhere to put its conclusion.
+it is that the summary has nowhere to put its conclusion.
 
 ## Root cause in the model
 
 `MutableEffectSummary` carries three dimensions per parameter:
- `mutated`,
- `invoked`,
- `opaque`.
+`mutated`,
+`invoked`,
+`opaque`.
 A single `opaque` bit answers two different questions at once:
 
 - Does the callee mutate the structure passed in?
@@ -48,48 +48,48 @@ A single `opaque` bit answers two different questions at once:
 
 For `blocks.filter(predicate)` where `blocks: readonly Block[]` the sound answers differ.
 The first is no,
- provably.
- The second is yes,
- and the interesting part is exactly what that user code does.
+provably.
+The second is yes,
+and the interesting part is exactly what that user code does.
 Collapsing both into one bit forces the analyzer to report the parameter as wholly unusable,
 which is why idiomatic code that the rule itself pushes toward,
- `readonly T[]` plus `filter`,
+`readonly T[]` plus `filter`,
 produces findings no code change can satisfy.
 
 ## Decision
 
 Split the question into two claims.
- A receiver is clean only when both are discharged.
+A receiver is clean only when both are discharged.
 
 ### Claim A, receiver structure
 
 Does the member mutate the collection or object identity passed as the receiver?
 
 Discharged by membership of a default-library `Readonly*` interface,
- proved through the semantic project
+proved through the semantic project
 with `isSourceFileDefaultLibrary`.
- TypeScript declares a read-only view beside each mutable collection and
+TypeScript declares a read-only view beside each mutable collection and
 places on it exactly the operations that remain available once the holder may not mutate the value.
 Membership is therefore upstream's own assertion,
- read off the resolved declaration.
+read off the resolved declaration.
 
 Verified against TypeScript 7.0.2:
- `ReadonlyArray`,
- `ReadonlyMap`,
- `ReadonlySet` and `ReadonlySetLike` are the
+`ReadonlyArray`,
+`ReadonlyMap`,
+`ReadonlySet` and `ReadonlySetLike` are the
 whole matching set,
- and none declares a mutator.
- The prefix is upstream's convention,
- so no member list is
+and none declares a mutator.
+The prefix is upstream's convention,
+so no member list is
 authored here and a view added later is covered without an edit.
 
 ### Claim B, reachable user code
 
 What user code can this call run,
- and what does it do to values reachable from the receiver?
+and what does it do to values reachable from the receiver?
 
 Discharged only by analysis,
- never by assumption:
+never by assumption:
 
 - When the caller supplies the observing function,
    that function is owned source with its own summary.
@@ -169,23 +169,23 @@ Discharged only by analysis,
 ### Mechanism for claim B
 
 The existing propagation machinery cannot carry this relation,
- so the split adds one.
+so the split adds one.
 
 `propagateEffects` skips any edge whose callee has no summary
 (`effect-fixed-point-propagation.ts`,
- the `calleeSummary === undefined` guard),
- and a default-library member
+the `calleeSummary === undefined` guard),
+and a default-library member
 never has one.
- `CallbackRelation` is also the wrong shape:
- it maps a callee's own parameter to a callback
+`CallbackRelation` is also the wrong shape:
+it maps a callee's own parameter to a callback
 that callee invokes,
- which `propagateCallbackRelations` then resolves in the caller.
- The relation needed here
+which `propagateCallbackRelations` then resolves in the caller.
+The relation needed here
 runs from the receiver's *elements* to a callback the caller passes directly,
- with no owned callee anywhere.
+with no owned callee anywhere.
 
 So the caller's summary gains `elementApplications`,
- recorded when a call satisfies claim A:
+recorded when a call satisfies claim A:
 
 ```ts
 export type ElementApplication = {
@@ -196,46 +196,46 @@ export type ElementApplication = {
 ```
 
 Its propagation step runs per summary rather than per call edge,
- resolves `callbackKey` against `summaries`,
+resolves `callbackKey` against `summaries`,
 and writes into the existing dimensions:
- a callback mutating any element parameter marks the receiver
+a callback mutating any element parameter marks the receiver
 `mutated`,
- and one leaving any element parameter opaque marks the receiver `opaque` and carries the
+and one leaving any element parameter opaque marks the receiver `opaque` and carries the
 provenance.
- This mirrors `propagateCallbackRelations` exactly,
- which is the precedent for element mutation
+This mirrors `propagateCallbackRelations` exactly,
+which is the precedent for element mutation
 surfacing as `mutated` rather than `opaque`.
 
 Because it writes only to dimensions that already exist,
- `EFFECT_DIMENSION_COUNT` stays at three and the
+`EFFECT_DIMENSION_COUNT` stays at three and the
 fixed-point bit budget remains a correct termination bound.
- The field is JSON-safe,
- so serialization is
+The field is JSON-safe,
+so serialization is
 mechanical;
- a cache written before this change lacks the field,
- fails structural validation,
- and is
+a cache written before this change lacks the field,
+fails structural validation,
+and is
 recomputed,
- which is the fail-closed outcome.
+which is the fail-closed outcome.
 
 That rebuild was measured rather than assumed.
- Two consecutive `mise run lint:oxlint` runs over the same 2,694
+Two consecutive `mise run lint:oxlint` runs over the same 2,694
 files took 547.8 seconds and then 196.0 seconds,
- against an 11 MB cache directory written before the change.
+against an 11 MB cache directory written before the change.
 The first run paid to recompute every summary the new field invalidated;
- the second reused them.
+the second reused them.
 
 ## Soundness defect, found 2026-07-27 after landing, since repaired
 
 `map`,
- `filter`,
- `slice`,
- `concat` and `flat` are discharged unsoundly by this decision.
- They construct their
+`filter`,
+`slice`,
+`concat` and `flat` are discharged unsoundly by this decision.
+They construct their
 result through `ArraySpeciesCreate`,
- which reads `constructor[Symbol.species]` and calls whatever it returns.
+which reads `constructor[Symbol.species]` and calls whatever it returns.
 That is a second user-code channel this decision does not account for,
- and it receives the receiver's own
+and it receives the receiver's own
 elements.
 
 Measured in Node against a subclass whose `Symbol.species` returns a hostile constructor backing the result
@@ -255,24 +255,24 @@ with a `Proxy`:
    and consult no species getter.
 
 So an owned,
- effect-free observer is not sufficient to discharge a member that constructs a collection result.
+effect-free observer is not sufficient to discharge a member that constructs a collection result.
 Claim B is discharged on the observer alone,
- and the species channel bypasses it entirely.
+and the species channel bypasses it entirely.
 
 Species use is not derivable from the declaration:
- `toReversed`,
- `with` and `toSpliced` return new arrays
+`toReversed`,
+`with` and `toSpliced` return new arrays
 without consulting species,
- while `slice`,
- `concat`,
- `flat`,
- `map` and `filter` do.
- The return type therefore
+while `slice`,
+`concat`,
+`flat`,
+`map` and `filter` do.
+The return type therefore
 cannot distinguish them,
- which also rules out the shape-based inference rejected earlier in this document.
+which also rules out the shape-based inference rejected earlier in this document.
 
 Both repairs below were applied together,
- in
+in
 `effect-readonly-view-application.ts`:
 
 - Discharge only members whose return type is not a collection.
@@ -304,31 +304,31 @@ Both repairs below were applied together,
   elements regardless of any observer.
 
 The gate reads the call's instantiated result type:
- a result holding any type that can carry mutable state
+a result holding any type that can carry mutable state
 leaves the call underived.
- A result of `void`,
- `boolean`,
- a primitive,
- or an element union builds no collection
+A result of `void`,
+`boolean`,
+a primitive,
+or an element union builds no collection
 at all and passes.
- This over-restricts `sort`,
- which returns the receiver itself,
- and a `reduce` accumulating
+This over-restricts `sort`,
+which returns the receiver itself,
+and a `reduce` accumulating
 into an array,
- which never constructs;
- neither is distinguishable from a species-consuming member here,
- and
+which never constructs;
+neither is distinguishable from a species-consuming member here,
+and
 both fail closed.
 
 `objectArraySortCallbackEffect` returns to `opaque: [0]` and pins the gate:
- disabling it makes the fixture
+disabling it makes the fixture
 clean again.
- `readonly-catalog-free-invalid.ts` moves from 18 diagnostics to 19,
- recovering a finding the
+`readonly-catalog-free-invalid.ts` moves from 18 diagnostics to 19,
+recovering a finding the
 unsound discharge had removed.
 
 Reproduction,
- run with `node`:
+run with `node`:
 
 ```js
 // doc/decision/prefer-readonly-effect-model-split.md, species channel probe
@@ -360,13 +360,13 @@ probe('forEach', (a,) => a.forEach(() => {},),);
 ```
 
 Prints `true` for `map identity` and `filter`,
- `false` for `map primitive` and `forEach`.
+`false` for `map primitive` and `forEach`.
 
 The gate this section installs is superseded in direction as of 2026-08-06.
 It reads the result's type shape,
- which refuses a `map` whose owned callback allocates every object it
+which refuses a `map` whose owned callback allocates every object it
 returns,
- a case no rewrite resolves and the one issue #414 reports.
+a case no rewrite resolves and the one issue #414 reports.
 `doc/decision/prefer-readonly-result-provenance.md` records the replacement and the measurement.
 The semantics stated here stand until that lands.
 
@@ -374,88 +374,88 @@ The semantics stated here stand until that lands.
 
 The four removals recorded in `doc/planning/replace-prefer-readonly-parameter-types.md` all stand:
 handwritten catalogs,
- `@mutates` as a discharge mechanism,
- static plain-data exemptions,
+`@mutates` as a discharge mechanism,
+static plain-data exemptions,
 and bodyless host authorities.
- Nothing here trusts a member list or a hand-authored effect.
+Nothing here trusts a member list or a hand-authored effect.
 
 Fail-closed remains the default.
- The split adds one derivable discharge path and one derivable propagation
+The split adds one derivable discharge path and one derivable propagation
 path;
- every case that cannot use them reports exactly as it does now.
+every case that cannot use them reports exactly as it does now.
 
 ## Consequences, measured
 
 `mise run lint:oxlint` over 2,694 files reports 1,364 findings for this rule after the change,
- against 1,661
+against 1,661
 recorded before it.
 
 That pair is not a matched before-and-after and must not be quoted as a 297-finding improvement.
- The workspace
+The workspace
 moved between the two runs:
- concurrent work added the `test-import` plugin,
- itself now reporting 697 findings,
+concurrent work added the `test-import` plugin,
+itself now reporting 697 findings,
 along with the test files it lints.
- Establishing a matched baseline would mean reverting the rule in the shared
+Establishing a matched baseline would mean reverting the rule in the shared
 worktree while another session is working in it,
- which is not worth the disruption for a figure the decision
+which is not worth the disruption for a figure the decision
 does not gate on.
 
 The per-member counts fall the same way,
- and for the same reason cannot be read as a clean delta:
- a finding
+and for the same reason cannot be read as a clean delta:
+a finding
 lists every unresolved cause for one parameter,
- so discharging one cause removes the whole finding only when
+so discharging one cause removes the whole finding only when
 every other cause clears too,
- and the remaining causes stop being counted with it.
+and the remaining causes stop being counted with it.
 
 What is verified directly is the mechanism,
- on real workspace code rather than fixtures.
- At
+on real workspace code rather than fixtures.
+At
 `package/toml-edit/core/src/emit-value.ts:437` two `map` calls sit in one expression.
- The outer
+The outer
 `body.map(...)`,
- whose receiver is `readonly TOMLKeyValue[]` and resolves to `ReadonlyArray.map`,
- no longer
+whose receiver is `readonly TOMLKeyValue[]` and resolves to `ReadonlyArray.map`,
+no longer
 appears as a cause.
- The inner `kv.key.keys.map(...)`,
- whose receiver is the mutable
+The inner `kv.key.keys.map(...)`,
+whose receiver is the mutable
 `(TOMLBare | TOMLQuoted)[]` and resolves to `Array.map`,
- is the sole cause the diagnostic still names.
- Every
+is the sole cause the diagnostic still names.
+Every
 other surviving `map` cause sampled resolves to `Array` on a mutable receiver,
- including
+including
 `Readonly<{ ... }>[]`,
- which is a mutable array of readonly objects and correctly discharges nothing.
+which is a mutable array of readonly objects and correctly discharges nothing.
 
 Argument-side findings are untouched by design.
- `String`,
- `Object.entries`,
- `JSON.stringify` and
+`String`,
+`Object.entries`,
+`JSON.stringify` and
 `Error.isError` can each invoke getters,
- proxy traps or `toJSON`,
- so those findings are the rule being
+proxy traps or `toJSON`,
+so those findings are the rule being
 correct.
- `package/caught-value/core` still reports its two,
- unchanged,
- and served as the control.
+`package/caught-value/core` still reports its two,
+unchanged,
+and served as the control.
 
 Reaching zero is not the goal and would indicate the guarantee had been abandoned.
 
 ## Acceptance
 
 Every position rule above carries a fixture that fails when that rule alone is dropped,
- verified by mutating
+verified by mutating
 the matcher and observing the expected failure rather than by assuming coverage:
 `reduceElementParameterEffect` for element-at-1,
- `forEachWholeArrayEffect` for the receiver position,
+`forEachWholeArrayEffect` for the receiver position,
 `readonlyMapCallbackEffect` for type arguments past the first and for a view other than `ReadonlyArray`,
- and
+and
 `referencedObserverEffect` for a by-reference observer.
- All four expect `mutated: [0]`.
+All four expect `mutated: [0]`.
 
 The audited fixtures decide correctness,
- and all must keep their current expectations:
+and all must keep their current expectations:
 
 - `arrayCallbackSemanticEffect` keeps reporting an effect on parameter 0,
    but the dimension changes from
@@ -506,50 +506,50 @@ The audited fixtures decide correctness,
 - `readonly-catalog-free-invalid.ts` keeps 21.
 
 `applyCargoPlan` in `workspace-source-effect.unit.test.ts` keeps `opaque: [0]`,
- and its test needs no edit.
+and its test needs no edit.
 This retracts a third drafting error,
- which expected it to go clean.
+which expected it to go clean.
 
 The measured provenance names exactly one surviving cause,
 `plan.enforcements.reduce [package/file-enforcer/core/src/cargo/apply-plan.ts:154]`.
- Its sibling
+Its sibling
 `plan.blocks.filter(...)` discharged as predicted.
- The difference is `reduce`'s second argument:
- the seed
+The difference is `reduce`'s second argument:
+the seed
 `original` carries mutable state,
- and a non-observer argument carrying state leaves the call underived,
+and a non-observer argument carrying state leaves the call underived,
 because the element-flow relation describes element and receiver positions and says nothing about how a seed
 flows into the accumulator.
- Confirmed on an isolated fixture where the same fold discharges with a primitive
+Confirmed on an isolated fixture where the same fold discharges with a primitive
 seed and stays opaque with an object seed.
 
 Discharging it would require deriving accumulator flow as well,
- which is a larger generalization of the
+which is a larger generalization of the
 signature-reading step than this decision authorizes.
- It stays out of scope and remains a known conservative
+It stays out of scope and remains a known conservative
 gap alongside `get`,
- `has`,
- `slice` and `at`.
+`has`,
+`slice` and `at`.
 
 Performance must not regress.
- The 10-second cold-run figure in
+The 10-second cold-run figure in
 `doc/troubleshooting/oxlint-prefer-readonly-incremental-cache.md` is that incident's open acceptance target,
 not a gate this change inherits:
- the same document measures the cold run at 62.9 seconds and the warm run at
+the same document measures the cold run at 62.9 seconds and the warm run at
 1.0 seconds.
- Measured here before any edit,
- `//package/config/oxlint:lint:oxlint` runs warm in 923
+Measured here before any edit,
+`//package/config/oxlint:lint:oxlint` runs warm in 923
 milliseconds over 14 files with no findings,
- and `//package/caught-value/core:lint:oxlint` reports two
+and `//package/caught-value/core:lint:oxlint` reports two
 errors in 1.2 seconds.
- Those are the numbers this change is held to;
- closing the cold-path gap remains the
+Those are the numbers this change is held to;
+closing the cold-path gap remains the
 other incident's work.
 
 Measured after the change:
- `//package/config/oxlint:lint:oxlint` runs warm in 1.0 seconds over the same 14
+`//package/config/oxlint:lint:oxlint` runs warm in 1.0 seconds over the same 14
 files with no findings,
- and `//package/caught-value/core:lint:oxlint` still reports two errors,
- in 739
+and `//package/caught-value/core:lint:oxlint` still reports two errors,
+in 739
 milliseconds.
- No regression.
+No regression.

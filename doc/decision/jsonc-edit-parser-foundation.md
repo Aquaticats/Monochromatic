@@ -8,24 +8,24 @@ Accepted,
 ## Context
 
 `package/jsonc-edit/core-ts` is the comment-preserving JSONC read,
- edit,
- and write
+edit,
+and write
 package,
- split out of the paused `package-paused/module/es` taxonomy and shaped after
+split out of the paused `package-paused/module/es` taxonomy and shaped after
 its sibling `package/toml-edit/core`.
 The goal is full edit parity with `toml-edit`:
- a free-function edit API over an immutable
+a free-function edit API over an immutable
 state,
- with a serializer.
+with a serializer.
 
 The open question was the parser foundation:
 keep the hand-written JSONC parser that already lives in `module-es`,
- or adopt an
+or adopt an
 off-the-shelf parser the way `toml-edit` wraps `toml-eslint-parser`.
 A `/choosing-technology` survey cloned,
- source-read,
- built,
- and functionally tested every
+source-read,
+built,
+and functionally tested every
 serious candidate.
 
 The hand-written parser exists for reasons no surveyed library satisfies:
@@ -54,11 +54,11 @@ The hand-written parser exists for reasons no surveyed library satisfies:
 ## Decision
 
 Keep the hand-written parser (as a clean rewrite,
- since the original is in disrepair) and
+since the original is in disrepair) and
 build the serializer and free-function edit API on top of it.
 The write model is canonical rebuild from the structured tree with comments as first-class
 data,
- not byte-identical splice;
+not byte-identical splice;
 this matches the parser's position-discarding design and exceeds `toml-edit` by making
 comments queryable and editable rather than merely preserved.
 
@@ -86,7 +86,7 @@ comments queryable and editable rather than merely preserved.
 
 Each library fails at least one reason-for-existence above.
 Versions and behaviors below were confirmed by cloning and running each candidate,
- not from
+not from
 documentation alone.
 
 - `jsonc-eslint-parser` (ota-meshi,
@@ -164,8 +164,8 @@ documentation alone.
 
 The Rust port work in `doc/planning/jsonc-edit-rust-port.md` confirmed two defects that the
 fast-path caused,
- and the user's port requirements (Q6,
- Q8) make both unsupported behavior:
+and the user's port requirements (Q6,
+Q8) make both unsupported behavior:
 
 - An unedited number lost its source spelling on clean input,
   because `JSON.parse` keeps only
@@ -180,16 +180,16 @@ fast-path caused,
   Q8 requires the supported behavior to be shared by both implementations.
 
 A direct measurement of the maintained bundle recorded both,
- and the fix removes the shortcut
+and the fix removes the shortcut
 rather than special-casing it:
- any spelling check cheap enough to keep the shortcut would cost as much as the structural
+any spelling check cheap enough to keep the shortcut would cost as much as the structural
 parse it avoids.
 
 Measured cost,
- from `mise run //package/jsonc-edit/core-ts.bench:bench` (300 entries,
- 3000
+from `mise run //package/jsonc-edit/core-ts.bench:bench` (300 entries,
+3000
 iterations,
- one run before and one after on the same machine):
+one run before and one after on the same machine):
 
 - Clean input:
   11055 ops/s before,
@@ -203,28 +203,28 @@ iterations,
   two comparisons.
 
 The clean-input regression is accepted:
- correctness of unedited spelling and of the nesting
+correctness of unedited spelling and of the nesting
 limit outranks the shortcut,
- and the structured parser stays level with microsoft
+and the structured parser stays level with microsoft
 `jsonc-parser` on clean input while remaining several times faster than
 `jsonc-eslint-parser`.
 Single-run samples bound nothing smaller than their run-to-run spread;
- the commented-input
+the commented-input
 movement between the two runs (about 8 percent) is a rough indication of that spread,
- and the
+and the
 clean-input change is far larger than it.
 
 Guards added with the amendment,
- each shown failing before the fix and passing after:
- clean number spelling through `jsoncStringify`,
- clean depth 512 accepted and 513 rejected,
- a
+each shown failing before the fix and passing after:
+clean number spelling through `jsoncStringify`,
+clean depth 512 accepted and 513 rejected,
+a
 later-line comma in arrays and objects,
- comment ownership around a later-line comma,
- CR and
+comment ownership around a later-line comma,
+CR and
 CRLF line-comment termination,
- and a multi-line value comment keeping its owner across
+and a multi-line value comment keeping its owner across
 emission and reparse.
 The package unit suite (58 assertions groups),
- the conformance corpus and the fuzz property
+the conformance corpus and the fuzz property
 suites pass after the change.

@@ -3,23 +3,23 @@
 ## Context
 
 `@monochromatic-dev/kv-store-memoize` ships two wrappers,
- `memoize` (`src/memoize.ts`)
+`memoize` (`src/memoize.ts`)
 and `memoizeAsync` (`src/memoize-async.ts`).
 They share structure:
- destructuring the function and key derivation,
+destructuring the function and key derivation,
 creating a default per-instance LRU store with a random `storeId`,
 building the cache key,
- the get-then-compute-then-set core,
+the get-then-compute-then-set core,
 and attaching the cache-management surface to the returned callable.
 
 An architecture review proposed extracting that shared assembly into one internal helper
 parameterized over the store primitives,
- with sync and async as thin adapters.
+with sync and async as thin adapters.
 We considered it and decided against merging;
- the two stay parallel.
+the two stay parallel.
 
 The reasons a future explorer needs,
- so this is not re-suggested:
+so this is not re-suggested:
 
 - It matches the deliberate split already in the substrate.
   `@monochromatic-dev/kv-store-core` maintains separate `Store` and `SyncStore`

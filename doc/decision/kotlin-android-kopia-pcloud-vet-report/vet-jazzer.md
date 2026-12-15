@@ -5,28 +5,28 @@
 > Use `~/temp/agent` for current work.
 
 Date:
- 2026-06-07.
- Standard:
- choosing-technology,
- FULL-VERIFICATION.
+2026-06-07.
+Standard:
+choosing-technology,
+FULL-VERIFICATION.
 Context:
- replacement for the disqualified kotlinx.
+replacement for the disqualified kotlinx.
 fuzz;
- target is a Kotlin/JVM Android app,
+target is a Kotlin/JVM Android app,
 fuzzing pure JVM business logic in CI (no device,
- container only).
+container only).
 
 ## Verdict
 
 Recommended as the JVM fuzzing pick.
- It is the only candidate surveyed that is a true
+It is the only candidate surveyed that is a true
 coverage-guided fuzzer for the JVM,
- it resolves cleanly from Maven Central,
- and it passed
+it resolves cleanly from Maven Central,
+and it passed
 full container verification (built a Gradle/Kotlin project,
- ran a bounded fuzz session,
+ran a bounded fuzz session,
 found the planted crash,
- and emitted a reproducer).
+and emitted a reproducer).
 
 ## 1. Source audit (clone: /tmp/agent/jazzer-vet, main @ 50a0e8f2, committed 2026-03-06)
 
@@ -85,24 +85,24 @@ FuzzedDataProvider:
    AutoCloseable.
 
 Agent install:
- `src/main/java/com/code_intelligence/jazzer/agent/AgentInstaller.java` uses
+`src/main/java/com/code_intelligence/jazzer/agent/AgentInstaller.java` uses
 `net.bytebuddy.agent.ByteBuddyAgent.install()` (runtime self-attach).
- On JDK 21 self-attach is
+On JDK 21 self-attach is
 blocked by default,
- so the consuming project must pass `-Djdk.attach.allowAttachSelf=true`
+so the consuming project must pass `-Djdk.attach.allowAttachSelf=true`
 (handled in the verification build below).
- Apache-2.0;
- all source headers "Code Intelligence GmbH".
+Apache-2.0;
+all source headers "Code Intelligence GmbH".
 
 Tests/CI present:
- extensive `tests/` and `examples/junit/` (e.g. `ThrowingFuzzTest`,
+extensive `tests/` and `examples/junit/` (e.g. `ThrowingFuzzTest`,
 `ValueProfileFuzzTest`,
- `MutatorFuzzTest`,
- lifecycle tests),
- Bazel build,
- a `selffuzz/` module
+`MutatorFuzzTest`,
+lifecycle tests),
+Bazel build,
+a `selffuzz/` module
 (Jazzer fuzzing itself).
- Mutation/fuzz evidence is the product itself plus self-fuzz harnesses.
+Mutation/fuzz evidence is the product itself plus self-fuzz harnesses.
 
 ## 2. Maven Central availability (the kotlinx.fuzz blocker was a dead artifact host)
 
@@ -184,33 +184,33 @@ org:
    not abandoned.
 
 Android nuance (important,
- not a blocker):
- issue #1053 and the paused-Android statement (#939)
+not a blocker):
+issue #1053 and the paused-Android statement (#939)
 refer to running Jazzer's instrumentation ON Android Runtime (ART/Dalvik).
- The use case here is
+The use case here is
 fuzzing pure Kotlin/JVM logic on a desktop/CI JVM via JUnit5,
- which is the mainline,
- fully
+which is the mainline,
+fully
 supported and verified path.
- On-device Android fuzzing is not needed.
+On-device Android fuzzing is not needed.
 
 ## 4. FULL VERIFICATION (bounded fuzz in a podman container -- crash FOUND)
 
 Project:
- `/var/tmp/jazzer-verify` (Gradle 8.10.2 Kotlin,
- jazzer-junit 0.30.0).
- The fuzz target is
+`/var/tmp/jazzer-verify` (Gradle 8.10.2 Kotlin,
+jazzer-junit 0.30.0).
+The fuzz target is
 `S3KeyParser.parse` (src/main/kotlin/com/example/S3KeyParser.
 kt),
- an S3-style `<bucket>/<key>?bytes=<a>-<b>`
+an S3-style `<bucket>/<key>?bytes=<a>-<b>`
 parser.
- Malformed input raises `IllegalArgumentException` (caught/expected);
- the planted bug is an
+Malformed input raises `IllegalArgumentException` (caught/expected);
+the planted bug is an
 unguarded `IllegalStateException("path traversal in key: ...")` when the key contains `..`
 (S3KeyParser.
 kt:
 46).
- One `@FuzzTest(maxDuration = "60s")` taking a `FuzzedDataProvider`
+One `@FuzzTest(maxDuration = "60s")` taking a `FuzzedDataProvider`
 (src/test/kotlin/com/example/S3KeyParserFuzzTest.
 kt) catches the expected exception and lets the
 planted one escape.
@@ -225,24 +225,24 @@ podman run --rm --memory=6g --cpus=4 \
 ```
 
 `run-in-container.sh` downloads Gradle 8.10.2 (build on the /var/tmp mount,
- not tmpfs),
- then runs
+not tmpfs),
+then runs
 `JAZZER_FUZZ=1 gradle --no-daemon test`.
- The test JVM gets
+The test JVM gets
 `-Djdk.attach.allowAttachSelf=true -XX:+EnableDynamicAgentLoading` (build.
 gradle.
 kts) for
 ByteBuddy self-attach on JDK 21.
 
 Result (full log:
- /var/tmp/jazzer-verify/full-run.
+/var/tmp/jazzer-verify/full-run.
 log):
- Jazzer loaded its hooks
+Jazzer loaded its hooks
 (843 TraceCmp + sanitizers),
- instrumented `com.example.S3KeyParser`,
- and fuzzed from an empty
+instrumented `com.example.S3KeyParser`,
+and fuzzed from an empty
 corpus.
- Key output:
+Key output:
 
 ```text
 #2     INITED cov: 8 ft: 8 corp: 1/1b ...
@@ -264,19 +264,19 @@ BUILD FAILED in 43s
 ```
 
 Crash found in 6307 runs (<1s of fuzzing;
- 43s total incl.
- compile).
- Reproducer emitted:
+43s total incl.
+compile).
+Reproducer emitted:
 `/work/crash-10ae6353e04fe1b2ff245f596f619468aef85b60` (49 bytes,
- the crashing input,
- also Base64).
+the crashing input,
+also Base64).
 The failing test points exactly at the planted bug.
- Coverage guidance worked:
- it discovered the
+Coverage guidance worked:
+it discovered the
 `?bytes=` delimiter and the `..` token via compare hooks rather than blind luck.
- The reproducer
+The reproducer
 doubles as a regression test (re-run without JAZZER_FUZZ replays it).
- This is full pass:
+This is full pass:
 build + run + integration boundary (JUnit failure + reproducer file) all exercised.
 
 ## 5. Alternatives (with concrete rejection reasons)
@@ -323,7 +323,7 @@ build + run + integration boundary (JUnit failure + reproducer file) all exercis
 
 Both jqwik and Kotest are useful alongside Jazzer (property assertions on the same code) but
 neither is a coverage-guided fuzzer,
- which is the stated requirement.
+which is the stated requirement.
 
 ## Artifacts
 

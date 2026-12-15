@@ -7,14 +7,14 @@
 Desk audit of the existing compositors that could host one Slint/winit/femtovg dmabuf GPU client.
 Findings are from reading cloned source (ephemeral clones under `/tmp/agent/`) plus package and GitHub/GitLab
 API metadata.
- No compositor was launched for this audit.
+No compositor was launched for this audit.
 
 Fit ranking for this fixture:
- cage > weston > sway > gamescope.
+cage > weston > sway > gamescope.
 All four are rejected for the fixture itself because none is `mise`-installable (see the decision doc);
- this
+this
 audit records why cage is the technical best-fit and why gamescope is a risky fit,
- for the rejected-alternatives
+for the rejected-alternatives
 record.
 
 ## cage (cage-kiosk/cage, wlroots 0.20)
@@ -199,7 +199,7 @@ record.
 ## gamescope (ValveSoftware/gamescope, Vulkan single-app nested compositor)
 
 Host has 3.16.19;
- upstream latest tag 3.16.24.
+upstream latest tag 3.16.24.
 
 - Single-app,
    fullscreen,

@@ -9,43 +9,43 @@ following the completed vet at
 ## What was adopted
 
 The tail-format sectioned rule file:
- a single hand-edited file whose
+a single hand-edited file whose
 syntax is what `tail --verbose -n +1` over per-rule files would produce.
 A constrained `==> name <==` header line opens each rule section;
- the
+the
 section body is the rule,
- read by the always-verbose engine directly
+read by the always-verbose engine directly
 (multi-line,
- first-column `#` comments).
- Authors "pretend to be tail"
+first-column `#` comments).
+Authors "pretend to be tail"
 when editing.
- Normative spec:
+Normative spec:
 `doc/planning/forbidden-strings-tail-rule-format.md`.
 
 ## Ranking and rejected alternatives
 
 Weights:
- parser auditability 5 (maintainer-chosen governing axis),
- all
+parser auditability 5 (maintainer-chosen governing axis),
+all
 other criteria 1.
- Final:
- tail-format 81.8;
- block form 79.5 (rejected:
+Final:
+tail-format 81.8;
+block form 79.5 (rejected:
 no rule-naming slot,
- leaving the rule-identity drift problem open);
+leaving the rule-identity drift problem open);
 NestedText subset 75.0 (rejected:
- its boundary-immunity and ergonomics
+its boundary-immunity and ergonomics
 wins are the axes the maintainer declined to prioritize);
- TOML 54.5
+TOML 54.5
 (rejected:
- roughly 16700-line parsing path plus winnow with an open
+roughly 16700-line parsing path plus winnow with an open
 soundness report,
- toml-rs/toml#1175,
- at a commit gate).
- Full evidence,
+toml-rs/toml#1175,
+at a commit gate).
+Full evidence,
 hard gates,
- validation,
- and sensitivity live in the vet report.
+validation,
+and sensitivity live in the vet report.
 
 ## Conditions carried from the vet
 
@@ -76,32 +76,32 @@ hard gates,
 
 The scanner's rule loader (`package/forbidden-strings/cli/src/rule/`)
 gains the sectioned parser with format autodetection:
- a file whose
+a file whose
 first significant line is a strict header parses as tail-format;
 otherwise the legacy line-based format applies during the transition.
 Sequencing is binary-before-data-files:
- (1) parser lands and a release
+(1) parser lands and a release
 ships;
- (2) the local gate and CI move to the released binary;
- (3) the
+(2) the local gate and CI move to the released binary;
+(3) the
 three live rule files convert to tail-format;
- legacy-format removal is
+legacy-format removal is
 a later decision.
- An old binary reading a tail-format file misparses
+An old binary reading a tail-format file misparses
 headers as bare literals (a lone `/`-like hazard),
- which is why data
+which is why data
 files never convert first.
 
 ## Exit and rollback
 
 Before step 3 of the migration,
- rollback is deleting the new parser
+rollback is deleting the new parser
 path;
- the data files are untouched.
- After conversion,
- rollback means
+the data files are untouched.
+After conversion,
+rollback means
 converting the data files back (mechanical,
- since section bodies are
+since section bodies are
 verbatim engine patterns) and re-releasing.
 
 ## Revisit triggers

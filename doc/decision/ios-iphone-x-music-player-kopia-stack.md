@@ -1,32 +1,32 @@
 # iOS UI/app-shell stack vet for the iPhone X (music-player port and kopia-to-pCloud backup)
 
 Status:
- source audit and adversarial cite-check complete for all 16 candidates;
- device gating in
+source audit and adversarial cite-check complete for all 16 candidates;
+device gating in
 progress.
- Of 9 distinct gates,
- 2 are device-verified to render (Capacitor,
- Flutter);
- Slint is
+Of 9 distinct gates,
+2 are device-verified to render (Capacitor,
+Flutter);
+Slint is
 disqualified for this device (its iOS backend is iOS 17+,
- see below);
- 6 remain.
- Accessibility is a hard
+see below);
+6 remain.
+Accessibility is a hard
 requirement (owner-stated),
- which is decisive against Slint here.
- The UI/app-shell decision is open
+which is decisive against Slint here.
+The UI/app-shell decision is open
 (not recorded here);
- the document records the comparison and the on-device evidence.
- Date updated:
+the document records the comparison and the on-device evidence.
+Date updated:
 2026-06-12.
 
 ## Context
 
 Two apps define the requirements,
- both for the owner's iPhone X (`iPhone10,3`,
- iOS 16.7.16,
- A11,
- which
+both for the owner's iPhone X (`iPhone10,3`,
+iOS 16.7.16,
+A11,
+which
 never receives iOS 17):
 
 - The kopia-to-pCloud backup app (the same product as the Android vet,
@@ -46,34 +46,34 @@ never receives iOS 17):
    cpal output) to be ported to iOS.
 
 Hard requirements,
- owner-stated:
- accessibility (a11y) is mandatory,
- and the target is specifically the
+owner-stated:
+accessibility (a11y) is mandatory,
+and the target is specifically the
 iPhone X,
- which is A11 silicon and never receives iOS 17.
- Together these are decisive:
- a framework
+which is A11 silicon and never receives iOS 17.
+Together these are decisive:
+a framework
 whose iOS support assumes iOS 17 APIs cannot be used on this device even if it builds,
- and a11y cannot
+and a11y cannot
 be dropped to dodge an iOS-17 a11y dependency.
 
 Standard:
- choosing-technology full-verification.
- Every candidate was cloned,
- source-audited,
- and the
+choosing-technology full-verification.
+Every candidate was cloned,
+source-audited,
+and the
 load-bearing runtime claims cite a concrete source file or doc;
- survivors are built and launched on
+survivors are built and launched on
 the physical device,
- not judged from metadata.
- The repo is a TypeScript plus Rust monorepo (mise,
+not judged from metadata.
+The repo is a TypeScript plus Rust monorepo (mise,
 pnpm,
- cargo).
+cargo).
 
 ## The three iOS platform walls (every candidate inherits these)
 
 These reshape the criteria,
- and they are the iOS counterpart to the Android cross-cutting constraints:
+and they are the iOS counterpart to the Android cross-cutting constraints:
 
 1.  No exec of bundled binaries.
      The Android design (ship kopia as `jniLibs`,
@@ -111,42 +111,42 @@ These reshape the criteria,
      so the music-player can play backgrounded.
 
 The wall-2 inversion,
- stated plainly because it overturns the Android intuition:
- NativeScript's V8
+stated plainly because it overturns the Android intuition:
+NativeScript's V8
 runs unconditionally jitless on iOS (its `--jitless` is forced,
- the inverse of the Android
+the inverse of the Android
 DENY_EXECMEM death);
- React Native's Hermes is a no-JIT ahead-of-time bytecode interpreter;
- Lynx's
+React Native's Hermes is a no-JIT ahead-of-time bytecode interpreter;
+Lynx's
 PrimJS ships precompiled AArch64;
- Qt's V4 falls back to its bytecode interpreter;
- Flutter and the .
+Qt's V4 falls back to its bytecode interpreter;
+Flutter and the .
 NET
 trio AOT-compile.
- WKWebView's JIT is the sanctioned out-of-process one.
- So no candidate is pruned on
+WKWebView's JIT is the sanctioned out-of-process one.
+So no candidate is pruned on
 source evidence alone;
- the standard is on-device.
+the standard is on-device.
 
 ## Decisive result: run on the real device
 
 The 16 frameworks collapse to nine distinct device gates (shared substrate and toolchain).
- Three are now
+Three are now
 device-verified to render (Capacitor,
- Flutter,
- and the whole .
+Flutter,
+and the whole .
 NET trio),
- Slint is disqualified,
- and the
+Slint is disqualified,
+and the
 rest remain.
- Two owner directives (2026-06-12) revise the order:
- defer the six WKWebView frameworks to
+Two owner directives (2026-06-12) revise the order:
+defer the six WKWebView frameworks to
 the very end,
- and append Dioxus,
- SnapKit,
- UIKit,
- and SwiftUI just before that web block.
- Gate status:
+and append Dioxus,
+SnapKit,
+UIKit,
+and SwiftUI just before that web block.
+Gate status:
 
 - Slint (rank 1):
    FAIL,
@@ -253,12 +253,12 @@ the very end,
    Quasar UI-render notes on the proven Capacitor/WKWebView substrate).
 
 Every gate used one signing path:
- a forced bundle id (`dev.monochromatic.iosvet.hellodevice`) plus the
+a forced bundle id (`dev.monochromatic.iosvet.hellodevice`) plus the
 vet keychain,
- with no `-allowProvisioningUpdates`.
- The signing proof and the render-vs-launch
+with no `-allowProvisioningUpdates`.
+The signing proof and the render-vs-launch
 verification method (`idevicedebug -d run` plus `idevicescreenshot`,
- since `ios-deploy --justlaunch`
+since `ios-deploy --justlaunch`
 reports success before any UI draws) are in `ios-iphone-x-vet-report/device-gate-results.md`.
 
 ## Candidate frameworks
@@ -266,290 +266,290 @@ reports success before any UI draws) are in `ios-iphone-x-vet-report/device-gate
 ### Slint plus Rust (native, the incumbent): DISQUALIFIED for this device
 
 Does not run on the iPhone X.
- The app builds (one cargo-built `aarch64-apple-ios` binary,
- winit plus
+The app builds (one cargo-built `aarch64-apple-ios` binary,
+winit plus
 Skia/Metal) and the process launches,
- but it crashes before rendering because Slint's iOS support
+but it crashes before rendering because Slint's iOS support
 assumes iOS 17 in two independent places,
- both verified on the device:
- the a11y backend `accesskit_ios`
+both verified on the device:
+the a11y backend `accesskit_ios`
 references four iOS-17 symbols unconditionally (dyld load failure),
- and Slint's own winit iOS backend
+and Slint's own winit iOS backend
 reads dark/light mode through the iOS-17 `UITrait` API (runtime panic).
- The iPhone X is A11 and caps at
+The iPhone X is A11 and caps at
 iOS 16.7.
- a11y is a hard requirement,
- so the first wall cannot be dodged by dropping a11y,
- and the
+a11y is a hard requirement,
+so the first wall cannot be dodged by dropping a11y,
+and the
 second wall is in Slint's own code regardless of a11y.
 
 On paper Slint is the best repo fit (pure Rust,
- matching the existing Slint desktop apps;
- kopia links
+matching the existing Slint desktop apps;
+kopia links
 as a standard static archive via `build.rs` with zero bridge hops;
- the music-player's symphonia plus
+the music-player's symphonia plus
 cpal core recompiles unchanged because cpal already ships an iOS CoreAudio backend at
 `src/host/coreaudio/ios/mod.rs`;
- it is the only candidate that is not a full UI rewrite).
- None of that
+it is the only candidate that is not a full UI rewrite).
+None of that
 applies while it cannot launch on the device.
- Reviving it requires maintaining a downported fork of
+Reviving it requires maintaining a downported fork of
 both accesskit and Slint's winit iOS backend,
- with an iOS-16 a11y fidelity loss and re-verification
+with an iOS-16 a11y fidelity loss and re-verification
 after every Slint bump,
- until upstream availability-guards these APIs (which also needs objc2 to support
+until upstream availability-guards these APIs (which also needs objc2 to support
 weak-linked statics).
- This is the iOS analog of Slint's Android disqualification (dex loading on
+This is the iOS analog of Slint's Android disqualification (dex loading on
 GrapheneOS):
- does not run on the owner's device on either platform.
+does not run on the owner's device on either platform.
 
 ### WKWebView substrate (Capacitor and Cordova shells; Ionic, Framework7, Onsen, Quasar UI layers)
 
 Runs on the device.
- App UI/logic is HTML/CSS/JS in the out-of-process WebContent process;
- the app
+App UI/logic is HTML/CSS/JS in the out-of-process WebContent process;
+the app
 process runs only AOT Swift/ObjC.
- Every load-bearing capability is delivered by a native plugin
+Every load-bearing capability is delivered by a native plugin
 (`CAPPlugin`/`CDVPlugin`) that links a Go c-archive or Rust staticlib and bridges results to the
 WebView.
 
 Pros:
- the web UI suits the repo's TypeScript strength;
- one substrate covers six candidates;
- wall 2 is
+the web UI suits the repo's TypeScript strength;
+one substrate covers six candidates;
+wall 2 is
 free (JS JITs only in the sanctioned WebContent process).
- Cons:
- a JS-to-Swift-to-Rust double bridge
+Cons:
+a JS-to-Swift-to-Rust double bridge
 for every kopia/audio call;
- the in-app S3 endpoint cannot be a WKWebView `URLSchemeHandler` (that is a
+the in-app S3 endpoint cannot be a WKWebView `URLSchemeHandler` (that is a
 request interceptor,
- not a listening socket) and must move into the linked staticlib;
- the music-player
+not a listening socket) and must move into the linked staticlib;
+the music-player
 is a full rewrite into web UI;
- high-frequency audio/queue state pays bridge-marshaling cost.
+high-frequency audio/queue state pays bridge-marshaling cost.
 
 ### Flutter (Dart AOT plus native UI)
 
 Runs on the device in Release (Dart AOT).
- kopia links via `dart:ffi` (`ffigen`);
- cpal output runs
+kopia links via `dart:ffi` (`ffigen`);
+cpal output runs
 through `RemoteIO`.
- Single managed-to-native bridge,
- lighter than the WebView double bridge.
+Single managed-to-native bridge,
+lighter than the WebView double bridge.
 
 Pros:
- mature,
- strong tooling,
- AOT on device confirmed;
- one FFI hop.
- Cons:
- full Slint-to-Flutter UI
+mature,
+strong tooling,
+AOT on device confirmed;
+one FFI hop.
+Cons:
+full Slint-to-Flutter UI
 rewrite;
- Dart mutation testing is weak (QA leans on the shared Rust core);
- background and audio still
+Dart mutation testing is weak (QA leans on the shared Rust core);
+background and audio still
 need platform-channel Swift wiring.
 
 ### Compose Multiplatform (Kotlin/Native AOT)
 
 Expected to run (Kotlin/Native LLVM-AOT static framework,
- no VM or JIT by construction).
- kopia links
+no VM or JIT by construction).
+kopia links
 via cinterop;
- `ktor-client-darwin` streams to pCloud.
+`ktor-client-darwin` streams to pCloud.
 
 Pros:
- AOT by construction;
- cinterop is a clean C-ABI link;
- same Compose model the Android vet already
+AOT by construction;
+cinterop is a clean C-ABI link;
+same Compose model the Android vet already
 favored if multi-target matters.
- Cons:
- full Slint-to-Compose rewrite;
- whether `embeddedServer(CIO)`
+Cons:
+full Slint-to-Compose rewrite;
+whether `embeddedServer(CIO)`
 binds on `iosArm64` is unproven (the in-app server likely moves into the staticlib);
- newest toolchain
+newest toolchain
 of the managed group on iOS.
 
 ### React Native (Hermes, jitless AOT bytecode)
 
 Expected to run.
- Hermes interprets ahead-of-time `.hbc` bytecode (no JIT);
- kopia links via a C++
+Hermes interprets ahead-of-time `.hbc` bytecode (no JIT);
+kopia links via a C++
 JSI/TurboModule.
- This is also the gate that proves the CocoaPods plus `.xcworkspace` path.
+This is also the gate that proves the CocoaPods plus `.xcworkspace` path.
 
 Pros:
- TypeScript-friendly;
- JSI is a zero-serialization C++ boundary;
- Hermes clears wall 2 cleanly.
+TypeScript-friendly;
+JSI is a zero-serialization C++ boundary;
+Hermes clears wall 2 cleanly.
 Cons:
- full Slint-to-React rewrite;
- the streaming pump and server belong in native/Rust,
- with RN as a
+full Slint-to-React rewrite;
+the streaming pump and server belong in native/Rust,
+with RN as a
 launcher;
- background needs native URLSession bridging.
+background needs native URLSession bridging.
 
 ### .NET trio (MAUI, Avalonia, Uno)
 
 Needs-device.
- All three ride `Microsoft.iOS` on MonoVM;
- Release is Mono full-AOT native ARM64 (no
+All three ride `Microsoft.iOS` on MonoVM;
+Release is Mono full-AOT native ARM64 (no
 JIT),
- with the interpreter as a debug-only fallback.
- kopia links via `[DllImport("__Internal")]`.
+with the interpreter as a debug-only fallback.
+kopia links via `[DllImport("__Internal")]`.
 
 Pros:
- one workload and one P/Invoke pattern covers all three;
- full-AOT clears wall 2.
- Cons:
- trimming
+one workload and one P/Invoke pattern covers all three;
+full-AOT clears wall 2.
+Cons:
+trimming
 and full-AOT safety are real risks (MAUI is not trimmer-safe;
- reflection-using deps can crash under
+reflection-using deps can crash under
 `MtouchLink=Full`);
- P/Invoke marshaling of Rust structs/callbacks/buffers under AOT is fiddly;
+P/Invoke marshaling of Rust structs/callbacks/buffers under AOT is fiddly;
 real-time audio callback threads versus the Mono GC need care;
- full UI rewrite.
+full UI rewrite.
 
 ### Qt (static, V4 interpreter): CULLED 2026-06-12
 
 Culled at the dual-target prerequisite:
- no prebuilt Qt kit ships an arm64-iphonesimulator slice (device
+no prebuilt Qt kit ships an arm64-iphonesimulator slice (device
 arm64 plus simulator x86_64 only,
- all versions),
- so Qt cannot render on the M1's native arm64 iOS 26.5
+all versions),
+so Qt cannot render on the M1's native arm64 iOS 26.5
 simulator,
- and the only arm64-sim path (a from-source build) independently breaks the no-hand-written-C++
+and the only arm64-sim path (a from-source build) independently breaks the no-hand-written-C++
 rule.
- Full reasoning in `ios-iphone-x-vet-report/device-gate-results.md`.
- The assessment below is retained
+Full reasoning in `ios-iphone-x-vet-report/device-gate-results.md`.
+The assessment below is retained
 as the pre-cull analysis;
- Qt's positions in the capability ranking are void (see the ranking note).
+Qt's positions in the capability ranking are void (see the ranking note).
 
 Needs-device,
- and gate-constrained:
- pin Qt 6.5 LTS (iOS 14+).
- Qt 6.11 sets minimum iOS 17,
- so a 6.11
+and gate-constrained:
+pin Qt 6.5 LTS (iOS 14+).
+Qt 6.11 sets minimum iOS 17,
+so a 6.11
 binary will not install on the A11 iPhone X.
- kopia links into a static Qt binary via `extern "C"`.
+kopia links into a static Qt binary via `extern "C"`.
 
 Pros:
- mature C++ with static linking;
- QtMultimedia and QTcpServer cover audio and the in-app endpoint.
+mature C++ with static linking;
+QtMultimedia and QTcpServer cover audio and the in-app endpoint.
 Cons:
- the version pin is a hard ceiling;
- QML/JS logic runs on the V4 bytecode interpreter unless moved
+the version pin is a hard ceiling;
+QML/JS logic runs on the V4 bytecode interpreter unless moved
 to C++ or qmlcachegen;
- full UI rewrite;
- heaviest native toolchain.
+full UI rewrite;
+heaviest native toolchain.
 
 ### NativeScript (jitless V8, libffi)
 
 Needs-device,
- and the most interesting wall-2 case:
- on iOS NativeScript's V8 runs jitless
+and the most interesting wall-2 case:
+on iOS NativeScript's V8 runs jitless
 unconditionally (the inverse of its Android DENY_EXECMEM death),
- and its ObjC bridge uses libffi
+and its ObjC bridge uses libffi
 static trampolines.
- kopia links via `dlsym`/libffi.
+kopia links via `dlsym`/libffi.
 
 Pros:
- native UI from TypeScript;
- the Android disqualifier does not apply on iOS.
- Cons:
- must prove the
+native UI from TypeScript;
+the Android disqualifier does not apply on iOS.
+Cons:
+must prove the
 libffi no-codegen path on signed hardware;
- interpreted-V8 CPU cost for any in-JS hot path;
- the
+interpreted-V8 CPU cost for any in-JS hot path;
+the
 streaming pump and server have no JS home (forced into the linked Rust/native code);
- full UI rewrite;
+full UI rewrite;
 thin maintenance.
 
 ### Lynx (PrimJS, native UIKit)
 
 Expected to run.
- UI renders as native UIKit (`LynxView : UIView`,
- no WKWebView);
- PrimJS ships
+UI renders as native UIKit (`LynxView : UIView`,
+no WKWebView);
+PrimJS ships
 precompiled AArch64 and fires jitless;
- kopia links via a `LynxModule` `.mm`.
+kopia links via a `LynxModule` `.mm`.
 
 Pros:
- native UIKit from a web-like authoring model;
- jitless by construction.
- Cons:
- youngest ecosystem,
+native UIKit from a web-like authoring model;
+jitless by construction.
+Cons:
+youngest ecosystem,
 device-support maturity is the open question;
- full UI rewrite;
- smallest tooling and test story.
+full UI rewrite;
+smallest tooling and test story.
 
 ## Ranking (analysis, not a recorded decision)
 
 Reconciliation note (2026-06-12):
- this capability ranking predates two later events and is kept as an
+this capability ranking predates two later events and is kept as an
 as-of-date artifact.
- (1) Qt was CULLED at the dual-target prerequisite,
- so every Qt position below is void;
+(1) Qt was CULLED at the dual-target prerequisite,
+so every Qt position below is void;
 read the line as if Qt were removed.
- (2) Four frameworks were gated after this ranking was written (Dioxus,
+(2) Four frameworks were gated after this ranking was written (Dioxus,
 SnapKit,
- UIKit,
- SwiftUI),
- all FULL PASS both legs;
- they are not placed in the capability order below.
+UIKit,
+SwiftUI),
+all FULL PASS both legs;
+they are not placed in the capability order below.
 Dioxus in particular is the top pick on the separate language-minimization axis (see "Second-pass ranking"
 below),
- and the pure-Swift trio is baseline-only there.
- The whole funnel's current device status lives in
+and the pure-Swift trio is baseline-only there.
+The whole funnel's current device status lives in
 `ios-iphone-x-vet-report/device-gate-results.md`;
- treat that and the language-axis section as authoritative
+treat that and the language-axis section as authoritative
 where they differ from the capability order here.
 
 Slint's disqualification removes the former top pick and the only no-UI-rewrite option,
- and it carries
+and it carries
 a method lesson:
- Slint was "expected-pass" on the desk audit and crashed on the device,
- so on-device
+Slint was "expected-pass" on the desk audit and crashed on the device,
+so on-device
 verification status now weighs in the ranking.
- Three candidates are now device-verified to render
+Three candidates are now device-verified to render
 (Flutter,
- the WKWebView substrate,
- and the .
+the WKWebView substrate,
+and the .
 NET trio);
- the rest are desk "expected-pass" and unconfirmed.
+the rest are desk "expected-pass" and unconfirmed.
 A11y is the separate,
- still-owed criterion:
- on-device render is confirmed for all three,
- but on-device
+still-owed criterion:
+on-device render is confirmed for all three,
+but on-device
 a11y (VoiceOver) is confirmed for none.
- a11y strength is so far argued by architecture,
- descending:
+a11y strength is so far argued by architecture,
+descending:
 WebKit-native (WKWebView) > native UIKit handlers (Flutter,
- MAUI) > self-drawn custom bridge (Avalonia,
+MAUI) > self-drawn custom bridge (Avalonia,
 Uno-Skia,
- a11y TBD).
- So "render PASS" is not "a11y cleared";
- under a11y-must,
- a stage-2 VoiceOver pass is
+a11y TBD).
+So "render PASS" is not "a11y cleared";
+under a11y-must,
+a stage-2 VoiceOver pass is
 owed on every track,
- which is exactly what disqualified Slint.
+which is exactly what disqualified Slint.
 
 Music-player port:
- with Slint disqualified,
- the port to the iPhone X is no longer a UI reuse.
- Either
+with Slint disqualified,
+the port to the iPhone X is no longer a UI reuse.
+Either
 maintain a downported Slint fork (high,
- ongoing maintenance;
- see the Slint section) or rewrite the UI
+ongoing maintenance;
+see the Slint section) or rewrite the UI
 while keeping the Rust audio core behind FFI.
- If rewriting,
- the ranking is the kopia-stack ranking below
+If rewriting,
+the ranking is the kopia-stack ranking below
 (incumbency no longer applies once the UI is rebuilt);
- the symphonia plus cpal core reuse holds on every
+the symphonia plus cpal core reuse holds on every
 track.
 
 kopia stack (and the music-player if its UI is rewritten),
- Qt now culled and removed from the order,
- the
+Qt now culled and removed from the order,
+the
 four appended frameworks not placed here (see the note above):
 Flutter > .
 NET trio (MAUI) > WKWebView (Capacitor) > Compose Multiplatform > React Native > Lynx >
@@ -661,48 +661,48 @@ Flip conditions:
    every framework's HTTP-server uncertainty disappears.
 
 The pick is a value judgment reserved to the owner;
- this document records the comparison and the device
+this document records the comparison and the device
 evidence,
- not a selection.
+not a selection.
 
 ## Second-pass ranking: minimizing non-allowed programming languages (owner directive 4)
 
 This is a re-vet of the survivors on a different axis from the capability ranking above.
- Owner directive 4
+Owner directive 4
 (2026-06-12) constrains implementation languages to Kotlin,
- TypeScript,
- and Rust,
- and asks that the chosen
+TypeScript,
+and Rust,
+and asks that the chosen
 framework and the eventual port minimize Swift and every other non-allowed programming language (Objective-C
 `.m` shims,
- C,
- C++,
- Dart,
- C#).
- Non-programming languages are exempt:
- HTML,
- CSS,
- the Vue and QML markup
+C,
+C++,
+Dart,
+C#).
+Non-programming languages are exempt:
+HTML,
+CSS,
+the Vue and QML markup
 templates,
- YAML,
- JSON,
- TOML,
- and XML do not count against a framework.
- This is a ranking axis,
- not a vet
+YAML,
+JSON,
+TOML,
+and XML do not count against a framework.
+This is a ranking axis,
+not a vet
 gate:
- every framework was still gated for completeness (18 render-verified both legs),
- but a framework
+every framework was still gated for completeness (18 render-verified both legs),
+but a framework
 whose app code is authored in an allowed language is preferred.
- The two axes point in different directions,
+The two axes point in different directions,
 which is the whole reason to record this one separately:
- the capability ranking favours Flutter and the
+the capability ranking favours Flutter and the
 .
 NET trio,
- whereas those two author the app in Dart and C# and so fall on this axis.
+whereas those two author the app in Dart and C# and so fall on this axis.
 
 Each survivor's language footprint,
- from the device gates:
+from the device gates:
 
 - Dioxus:
    app code is Rust (RSX).
@@ -851,43 +851,43 @@ Flutter > Swift trio.
    where the Swift trio is Apple-only and already baseline-only.
 
 What this reshapes.
- On directive 4 the implementation shortlist is Dioxus first (Rust,
- and uniquely
+On directive 4 the implementation shortlist is Dioxus first (Rust,
+and uniquely
 zero-boundary for the music-player's Rust core),
- then Compose Multiplatform (Kotlin) and the
+then Compose Multiplatform (Kotlin) and the
 TypeScript stacks (NativeScript,
- then the WKWebView shells),
- with React Native and Lynx one minimal shim
+then the WKWebView shells),
+with React Native and Lynx one minimal shim
 behind.
- Flutter and the .
+Flutter and the .
 NET trio,
- which lead the capability ranking,
- are demoted here because Dart and C#
+which lead the capability ranking,
+are demoted here because Dart and C#
 are non-allowed;
- they return to contention only if their capability lead (mobile and audio ecosystem
+they return to contention only if their capability lead (mobile and audio ecosystem
 maturity,
- MAUI's native a11y) proves decisive.
- That lead is now narrower,
- because the two capabilities the
+MAUI's native a11y) proves decisive.
+That lead is now narrower,
+because the two capabilities the
 capability ranking leaned on,
- the in-app HTTP/S3 server and cpal audio output,
- are both device-proven in a
+the in-app HTTP/S3 server and cpal audio output,
+are both device-proven in a
 framework-independent way (a linked Rust staticlib,
- stage-2 probes below),
- so they no longer favour any one
+stage-2 probes below),
+so they no longer favour any one
 framework.
- The owner weighs the two axes;
- this section supplies the language axis.
+The owner weighs the two axes;
+this section supplies the language axis.
 
 ## Combined ranking (analysis, not a recorded decision)
 
 Weighing both axes plus the stage-2 stack findings (2026-06-12).
- Render is not a differentiator (all 18
+Render is not a differentiator (all 18
 pass);
- the Swift trio is excluded as baseline-only (Swift is non-allowed);
- Slint and Qt are eliminated.
+the Swift trio is excluded as baseline-only (Swift is non-allowed);
+Slint and Qt are eliminated.
 This is analysis to inform the owner's pick,
- not a selection.
+not a selection.
 
 Combined order:
 Dioxus > WebKit shells (Capacitor) > Compose Multiplatform > NativeScript > React Native > Lynx >
@@ -978,14 +978,14 @@ Per-app divergence (the order is not identical for the two target apps):
 
 The synthesis estimates roughly 52 deduplicated reports because the hard parts are shared and written
 once,
- then reused across every surviving framework.
- What varies per framework is narrow:
- the
+then reused across every surviving framework.
+What varies per framework is narrow:
+the
 FFI-bridge marshaling vet,
- the UI re-author (every candidate now rewrites the Slint UI,
- since Slint is
+the UI re-author (every candidate now rewrites the Slint UI,
+since Slint is
 disqualified on this device),
- and the framework-specific in-process UI-test and e2e harness.
+and the framework-specific in-process UI-test and e2e harness.
 
 - Shared Rust/Go core (identical on every track):
    the music-player symphonia plus cpal core (decode,
@@ -1163,9 +1163,9 @@ disqualified on this device),
 ## Accessibility (VoiceOver) posture and the owner-owed on-device sweep
 
 Accessibility is an owner hard rule and the exact criterion that disqualified Slint,
- so it is tracked
+so it is tracked
 separately from render.
- Two distinct a11y questions must not be conflated:
+Two distinct a11y questions must not be conflated:
 
 - Crash-survival (does the framework's a11y code run on iOS 16.7,
    or does it reference an iOS-17 API and die
@@ -1196,8 +1196,8 @@ separately from render.
   documented and enumerated here rather than faked.
 
 Posture by survivor,
- descending native-ness (this predicts fidelity,
- it does not confirm it):
+descending native-ness (this predicts fidelity,
+it does not confirm it):
 
 - WebKit-native (VoiceOver reads the web ARIA tree,
    mature,
@@ -1257,42 +1257,42 @@ Posture by survivor,
    load-bearing question.
 
 The owner-owed sweep,
- then,
- is:
- enable VoiceOver on the iPhone X and run each surviving gate,
- confirming the
+then,
+is:
+enable VoiceOver on the iPhone X and run each surviving gate,
+confirming the
 controls are spoken with correct labels and roles.
- It is low-risk for the WebKit-native and native-UIKit
+It is low-risk for the WebKit-native and native-UIKit
 groups (a confirmation) and load-bearing for the self-drawn group (Compose,
- Avalonia,
- Uno-Skia),
- which is
+Avalonia,
+Uno-Skia),
+which is
 where a render PASS could still hide an a11y gap.
- This is the one vetting dimension that cannot be closed
+This is the one vetting dimension that cannot be closed
 autonomously;
- everything it depends on (no iOS-17 a11y death,
- the framework renders on 16.7) is already
+everything it depends on (no iOS-17 a11y death,
+the framework renders on 16.7) is already
 device-confirmed.
- The headless half is also now captured:
- the UI-automation vet
+The headless half is also now captured:
+the UI-automation vet
 (`ios-iphone-x-vet-report/vet-ui-automation.md`) dumped each representative's accessibility tree,
- which
+which
 records what VoiceOver would read (labels,
- roles,
- traits) minus the audible speech and focus-order check,
- so
+roles,
+traits) minus the audible speech and focus-order check,
+so
 the remaining owner work is the speech-and-focus confirmation,
- not a from-scratch a11y audit.
+not a from-scratch a11y audit.
 
 ## Stage 2 status (supporting stacks)
 
 Stage 2 is the per-survivor supporting-stack vet.
- The two capabilities the synthesis flagged as genuinely
+The two capabilities the synthesis flagged as genuinely
 uncertain are now device-proven (framework-independently,
- via a linked Rust staticlib on the iPhone X),
- which
+via a linked Rust staticlib on the iPhone X),
+which
 de-risks the kopia and music-player apps on every track at once.
- Status by capability:
+Status by capability:
 
 - In-app HTTP/S3 server:
    PROVEN on device (`device-gate-results.md`,
@@ -1396,32 +1396,32 @@ de-risks the kopia and music-player apps on every track at once.
    run once the framework is chosen.
 
 So the stage-2 conclusion:
- the Rust-core capabilities that were genuinely in doubt for these two apps on this
+the Rust-core capabilities that were genuinely in doubt for these two apps on this
 device (an in-app loopback server socket,
- CoreAudio output,
- and ring's TLS crypto) all run on the iPhone X
+CoreAudio output,
+and ring's TLS crypto) all run on the iPhone X
 from one linked staticlib;
- what remains is integration and restructuring on proven foundations (the kopia Go
+what remains is integration and restructuring on proven foundations (the kopia Go
 c-archive,
- a live TLS handshake and pCloud transfer,
- background `URLSession`),
- plus the owner-owed VoiceOver
+a live TLS handshake and pCloud transfer,
+background `URLSession`),
+plus the owner-owed VoiceOver
 sweep above.
 
 ## Evidence
 
 Sixteen per-framework source audits were run on 2026-06-12 by a parallel fan-out,
- each cite-checking
+each cite-checking
 its load-bearing wall claims against a concrete source,
- followed by an adversarial cite-check and a
+followed by an adversarial cite-check and a
 synthesis.
 
 The evidence paths spelled `ios-iphone-x-vet-reports/` when this record was updated on 2026-06-12.
 The folder became `ios-iphone-x-vet-report/` on 2026-07-15 (`bd19d57e20`),
 so the `ios-iphone-x-vet-reports/` spelling no longer resolves.
 
- The raw per-framework reports (verbatim structured output,
- not lint-conformed) and the
+The raw per-framework reports (verbatim structured output,
+not lint-conformed) and the
 on-device gate results are persisted alongside this doc under `ios-iphone-x-vet-report/`:
 
 - On-device gates:
@@ -1463,24 +1463,24 @@ on-device gate results are persisted alongside this doc under `ios-iphone-x-vet-
    `vet-qt.md`.
 
 The testing-infrastructure axis (unit,
- property,
- fuzz,
- mutation,
- black-box e2e) has since been run to Android
+property,
+fuzz,
+mutation,
+black-box e2e) has since been run to Android
 depth across the ecosystems the top survivors use,
- recorded in `vet-test-frameworks.md` and
+recorded in `vet-test-frameworks.md` and
 `vet-ui-automation.md`.
- The remaining deeper supporting-stack vets (kopia packaging,
- HTTPS streaming on the live
+The remaining deeper supporting-stack vets (kopia packaging,
+HTTPS streaming on the live
 network,
- background and audio restructuring,
- and the per-framework FFI bridge plus in-process UI-test harnesses)
+background and audio restructuring,
+and the per-framework FFI bridge plus in-process UI-test harnesses)
 are stage 2 and per-track;
- the inventory is enumerated per framework inside each `vet-*.md`.
+the inventory is enumerated per framework inside each `vet-*.md`.
 
 ## Out of scope (owner-decided)
 
 Running kopia on iOS,
- the pCloud native API,
- and whether the custom S3 gateway is necessary are
+the pCloud native API,
+and whether the custom S3 gateway is necessary are
 product and architecture decisions made by the owner and are not assessed here.

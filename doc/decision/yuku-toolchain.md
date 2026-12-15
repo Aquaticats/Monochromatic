@@ -2,8 +2,8 @@
 
 Adopted 2026-07-22 on the maintainer's direct instruction
 ("Do #2,
- #3,
- #4",
+#3,
+#4",
 "I approve using everything under yuku-*.
 Own as little code ourselves as possible"),
 which waived the full `choosing-technology` vetting workflow;
@@ -66,8 +66,8 @@ parser family across the repo beats per-package parser diversity.
 
 Reverse the three adoption commits
 (mutation-test swap,
- git-policy swap,
- cli-unused-export addition),
+git-policy swap,
+cli-unused-export addition),
 restore the oxc/acorn catalog entries,
 and drop the yuku audited-call catalogue;
 no other component depends on yuku directly.

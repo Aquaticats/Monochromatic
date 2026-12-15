@@ -13,7 +13,7 @@ in a separate non-shadowing kind" for per-user tasks,
 and "Switch,
 default on everywhere" for automated runs.
 Every decision here applies to meow 0.x only (user,
- 2026-09-17).
+2026-09-17).
 Design:
 "Per-user configuration" in
 [`doc/planning/monorepo-manager-from-scratch-design.md`](../planning/monorepo-manager-from-scratch-design.md).

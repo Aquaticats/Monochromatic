@@ -6,21 +6,21 @@
 
 Decision record for which Pi extension to use for web search and page fetching
 in the Pi coding agent,
- replacing the currently installed `@aliou/pi-linkup`.
+replacing the currently installed `@aliou/pi-linkup`.
 
 Status:
- no third-party package satisfies the hard constraints;
- decision is to
+no third-party package satisfies the hard constraints;
+decision is to
 write our own lean Linkup-only extension.
- Build deferred at the user's request;
+Build deferred at the user's request;
 when implemented,
- the extension will live as a package in this monorepo under
+the extension will live as a package in this monorepo under
 `package/` and install into `~/.pi/agent`.
- Build approach (fresh,
- recommended,
+Build approach (fresh,
+recommended,
 versus fork) still to be confirmed at that time.
 Date:
- 2026-06-18.
+2026-06-18.
 
 ## Context-fork answers
 
@@ -66,8 +66,8 @@ Date:
 
 The audit below establishes that every surveyed package fails hard constraint
 2,
- and several also fail constraint 1 or the leanness priority.
- The fallback
+and several also fail constraint 1 or the leanness priority.
+The fallback
 applies.
 
 ## Shared upstream risk (non-differentiating)
@@ -75,26 +75,26 @@ applies.
 Linkup (linkup.
 so) is the search backend for the chosen direction and for
 three of the four finalists.
- It is an opaque SaaS:
- no public record of
+It is an opaque SaaS:
+no public record of
 ownership,
- funding,
- outage history,
- or a status page was located.
- This is
+funding,
+outage history,
+or a status page was located.
+This is
 shared across `pi-search-hub`,
- `pi-web-providers`,
- `pi-websearch-linkup`,
- and
+`pi-web-providers`,
+`pi-websearch-linkup`,
+and
 `@aliou/pi-linkup`,
- so it does not differentiate them,
- but it is a real
+so it does not differentiate them,
+but it is a real
 dependency risk to re-check if Linkup changes ownership or terms.
 
 ## Decision
 
 Write our own lean Linkup-only extension.
- No surveyed package satisfies both
+No surveyed package satisfies both
 hard constraints.
 
 Hard-constraint matrix (citations in the per-candidate audit below):
@@ -124,39 +124,39 @@ Hard-constraint matrix (citations in the per-candidate audit below):
    no blocklist (C2 fails).
 
 Recommended build:
- a fresh,
- single-purpose extension with `web_search` and
+a fresh,
+single-purpose extension with `web_search` and
 `web_fetch` tools only (no `web_answer`),
- a global blocklist read from config
+a global blocklist read from config
 and applied to every result and every fetch,
- zero runtime dependencies (the
+zero runtime dependencies (the
 `typebox` peer only),
- targeting the `@earendil-works/pi-coding-agent` 0.79.
+targeting the `@earendil-works/pi-coding-agent` 0.79.
 x
 harness.
- The Linkup HTTP surface is two endpoints (`POST /v1/search`,
+The Linkup HTTP surface is two endpoints (`POST /v1/search`,
 `POST /v1/fetch`),
- so reuse savings from forking are small relative to the
+so reuse savings from forking are small relative to the
 audit surface a fresh build removes.
 
 Alternative build:
- fork `@aliou/pi-linkup`,
- drop the `web-answer` extension
+fork `@aliou/pi-linkup`,
+drop the `web-answer` extension
 from the package manifest,
- and add the blocklist.
- This reuses the tested
+and add the blocklist.
+This reuses the tested
 `LinkupClient` (see the incumbent audit) but inherits the `@aliou/pi-utils-ui`
 same-author runtime dependency and 1486 lines of code the user would still
 carry and trust.
- Confirm fresh versus fork before implementing (see
+Confirm fresh versus fork before implementing (see
 Follow-up).
 
 ## Auditability
 
 The user prioritizes lean and auditable,
- and "write our own" was the stated
+and "write our own" was the stated
 fallback,
- so the auditability comparison informed both the rejection of the
+so the auditability comparison informed both the rejection of the
 feature-rich candidate and the shape of the replacement.
 
 - Code volume.
@@ -413,10 +413,10 @@ Source audit (31458 lines across 66 TypeScript files):
 ### pi-websearch-linkup (v0.2.3)
 
 No public repository.
- Audited from the published npm tarballs extracted to
+Audited from the published npm tarballs extracted to
 `/tmp/agent/ws-linkup-extract` (the `pi-websearch-linkup` wrapper) and
 `/tmp/agent/ws-core-extract` (its only dependency,
- `pi-websearch-core`).
+`pi-websearch-core`).
 
 Maintenance:
 - `pi-websearch-linkup`:
@@ -563,82 +563,82 @@ Source audit (1486 lines across 17 TypeScript files):
 ### pi-search-hub
 
 Pros:
- lean-ish runtime dependencies (`typebox`,
- `wreq-js`),
- correct harness
+lean-ish runtime dependencies (`typebox`,
+`wreq-js`),
+correct harness
 namespace,
- no webanswer tool,
- healthy maintenance (16 releases,
- responsive
+no webanswer tool,
+healthy maintenance (16 releases,
+responsive
 issue handling,
- nine test files including an SSRF guard),
- Linkup available as
+nine test files including an SSRF guard),
+Linkup available as
 one backend.
 
 Rejection reason:
- hard constraint 2.
- `SearchConfig` has no blocklist field and
+hard constraint 2.
+`SearchConfig` has no blocklist field and
 `web_search` does no host filtering (`extensions/types.ts`,
 `extensions/search-hub.ts`),
- so there is no way to keep
+so there is no way to keep
 `badwikipedia.invalid` out of results.
- It also carries 17 backends and 7896
+It also carries 17 backends and 7896
 lines the user does not need for a Linkup-only setup.
 
 ### pi-web-providers
 
 Pros:
- the only candidate that satisfies hard constraint 1 cleanly,
- because its
+the only candidate that satisfies hard constraint 1 cleanly,
+because its
 `tools` mapping can turn `web_answer` off entirely;
- best maintained;
- MIT;
+best maintained;
+MIT;
 Linkup supported with per-call `excludeDomains`.
 
 Rejection reason:
- hard constraint 2.
- Domain exclusion is per-call only
+hard constraint 2.
+Domain exclusion is per-call only
 (`src/providers/linkup.ts:372-376`,
- `src/config.ts` `parseSearchSettings`
+`src/config.ts` `parseSearchSettings`
 rejects unknown `settings.search` keys),
- so there is no global always-active
+so there is no global always-active
 blocklist.
- It also fails the leanness priority:
- 31458 lines and twelve vendor
+It also fails the leanness priority:
+31458 lines and twelve vendor
 SDK runtime dependencies,
- with the most complex architecture of the set.
+with the most complex architecture of the set.
 
 ### pi-websearch-linkup
 
 Pros:
- leanest Linkup-only surface,
- no webanswer,
- single `web_search` tool.
+leanest Linkup-only surface,
+no webanswer,
+single `web_search` tool.
 
 Rejection reason:
- hard constraint 2 (the Linkup provider sends no domain
+hard constraint 2 (the Linkup provider sends no domain
 filter and there is no config),
- compounded by a tarball-only audit with no
+compounded by a tarball-only audit with no
 public repository and peer dependencies on the wrong (`@mariozechner`)
 namespace.
- For a package that executes inside the coding agent,
- tarball-only
+For a package that executes inside the coding agent,
+tarball-only
 provenance is disqualifying regardless of code quality.
 
 ### @aliou/pi-linkup (incumbent)
 
 Pros:
- lean (1486 lines),
- correct namespace,
- clean and tested `LinkupClient`,
+lean (1486 lines),
+correct namespace,
+clean and tested `LinkupClient`,
 active maintenance.
 
 Rejection reason:
- hard constraint 1 (ships the webanswer the user dislikes with
+hard constraint 1 (ships the webanswer the user dislikes with
 no per-tool disable) and hard constraint 2 (no blocklist).
- This is the package
+This is the package
 being replaced;
- the audit confirms neither gap is fixable in configuration
+the audit confirms neither gap is fixable in configuration
 alone.
 
 ## Follow-up required

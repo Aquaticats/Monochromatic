@@ -5,58 +5,58 @@
 > Use `~/temp/agent` for current work.
 
 Vet date:
- 2026-06-07.
+2026-06-07.
 Scope:
- the external,
- out-of-process "Playwright for native Android" layer.
+the external,
+out-of-process "Playwright for native Android" layer.
 A driver that launches the installed app on a real device and drives it (taps,
- reads UI
+reads UI
 state,
- asserts) from outside the app process.
+asserts) from outside the app process.
 In-process Compose testing (createAndroidComposeRule / Espresso) is a separate category,
 discussed only where it changes the recommendation.
 
 Device under test:
- Pixel 6 (oriole),
- GrapheneOS,
- Android 16 (API 36),
- arm64-v8a,
- over adb.
+Pixel 6 (oriole),
+GrapheneOS,
+Android 16 (API 36),
+arm64-v8a,
+over adb.
 Shared device:
- every adb interaction was wrapped in `flock /tmp/agent/adb-phone.lock -c "..."`.
+every adb interaction was wrapped in `flock /tmp/agent/adb-phone.lock -c "..."`.
 Host build env:
- isolated `ANDROID_HOME=/var/tmp/android-vet/sdk` (android-35,
- build-tools 35.0.0),
+isolated `ANDROID_HOME=/var/tmp/android-vet/sdk` (android-35,
+build-tools 35.0.0),
 Temurin JDK 17 for Gradle,
- Temurin JDK 21 for Maestro,
- Node 26.3.0.
+Temurin JDK 21 for Maestro,
+Node 26.3.0.
 
 ## Verdict up front
 
 Both Maestro and Appium+uiautomator2 actually work,
- end-to-end,
- on this GrapheneOS device,
+end-to-end,
+on this GrapheneOS device,
 driving a real native Compose app to "Count:
- 2".
+2".
 For this repo (which uses Playwright for web),
- Maestro is the right Playwright peer for
+Maestro is the right Playwright peer for
 native Jetpack Compose:
- declarative flows,
- one self-contained binary,
- zero device residue,
+declarative flows,
+one self-contained binary,
+zero device residue,
 and it matched the Compose `testTag` by bare resource-id with no locator gymnastics.
 Appium is the heavier,
- more programmable W3C/Selenium-family alternative and is the better
+more programmable W3C/Selenium-family alternative and is the better
 fit only when you need the WebDriver protocol,
- a non-JS client,
- or a shared web+mobile Selenium grid.
+a non-JS client,
+or a shared web+mobile Selenium grid.
 UiAutomator (androidx.
 test.
 uiautomator) is not a peer:
- it is the on-device primitive that both
+it is the on-device primitive that both
 Maestro and Appium are built on,
- and it runs in-process as an instrumentation test,
- not as an
+and it runs in-process as an instrumentation test,
+not as an
 external driver.
 
 ## 1. Ecosystem audit and versions
@@ -140,11 +140,11 @@ external driver.
 ### Compose addressability (the crux for any black-box tool)
 
 Compose has no Android `View` per widget,
- so black-box tools only see what Compose projects into the
+so black-box tools only see what Compose projects into the
 accessibility tree.
- The counter app set `Modifier.semantics { testTagsAsResourceId = true }` at the
+The counter app set `Modifier.semantics { testTagsAsResourceId = true }` at the
 root plus per-node `Modifier.testTag(...)` and `contentDescription`.
- The Appium page-source dump
+The Appium page-source dump
 proved the projection:
 
 ```xml
@@ -154,25 +154,25 @@ proved the projection:
 ```
 
 So `testTag` -> `resource-id` (raw string,
- NO `package:id/` prefix) and `contentDescription` ->
+NO `package:id/` prefix) and `contentDescription` ->
 `content-desc`.
- Both are addressable.
- Without `testTagsAsResourceId` the testTag is invisible to
+Both are addressable.
+Without `testTagsAsResourceId` the testTag is invisible to
 black-box tools;
- you would be left with on-screen text and contentDescription only.
+you would be left with on-screen text and contentDescription only.
 
 Gotcha found and documented during verification:
- Appium's `using:"id"` strategy auto-qualifies a bare
+Appium's `using:"id"` strategy auto-qualifies a bare
 id to `currentPackage:id/value`,
- so `id=counter_text` returned "no such element" against Compose's
+so `id=counter_text` returned "no such element" against Compose's
 unprefixed resource-id.
- The working Appium locators were `-android uiautomator`
+The working Appium locators were `-android uiautomator`
 `new UiSelector().resourceId("counter_text")` and `accessibility id` (contentDescription).
 Maestro's `id:` matched the bare resource-id directly.
- Net:
- testTagsAsResourceId is necessary but
+Net:
+testTagsAsResourceId is necessary but
 Appium needs the UiSelector/xpath/accessibility-id route,
- not the plain `id` locator.
+not the plain `id` locator.
 
 ### Licenses
 
@@ -237,18 +237,18 @@ All three are clean open-source;
   No fuzzing or mutation testing.
 
 Both ecosystems are healthy and responsive;
- neither is a maintenance risk.
+neither is a maintenance risk.
 
 ## 3. Full verification (commands + output)
 
 ### 3.0 Build + install the native Compose counter app
 
 Project at `/var/tmp/android-e2e-vet` (AGP 8.7.3,
- Kotlin 2.0.21,
- compose-bom 2024.12.01,
+Kotlin 2.0.21,
+compose-bom 2024.12.01,
 Gradle 8.11.1,
- compileSdk 35).
- applicationId `dev.monochromatic.androide2evet`.
+compileSdk 35).
+applicationId `dev.monochromatic.androide2evet`.
 
 ```txt
 $ gradle --no-daemon :app:assembleDebug
@@ -294,18 +294,18 @@ Assert that "Count: 2" is visible... COMPLETED
 ```
 
 Maestro installed its UiAutomator instrumentation server,
- drove the app,
- and uninstalled the server
+drove the app,
+and uninstalled the server
 afterward (no residue).
- It resolved the button by the Compose testTag (`id: increment_button`) directly.
+It resolved the button by the Compose testTag (`id: increment_button`) directly.
 
 ### 3.b Appium + uiautomator2 (PASS)
 
 Server:
- `appium server --port 4723 --log-timestamp` (loaded uiautomator2@7.6.0,
- /status ready).
+`appium server --port 4723 --log-timestamp` (loaded uiautomator2@7.6.0,
+/status ready).
 Client `/var/tmp/appium-vet/drive-counter.mjs` (Node fetch,
- raw W3C protocol).
+raw W3C protocol).
 
 Command + output:
 
@@ -324,12 +324,12 @@ session deleted
 
 Found the button by `-android uiautomator` resourceId for tap #1 and by accessibility-id
 (contentDescription) for tap #2;
- read the counter by resource-id and accessibility-id.
+read the counter by resource-id and accessibility-id.
 
 ### GrapheneOS friction
 
 None blocking.
- The two specific worries did not materialize:
+The two specific worries did not materialize:
 
 - Dynamic code loading (DCL):
    GrapheneOS's "restrict dynamic code loading" hardening targets an app
@@ -350,12 +350,12 @@ None blocking.
 
 The only adb-side action either tool took beyond install was Appium adding its packages to the Doze
 whitelist via `dumpsys deviceidle whitelist`,
- which succeeded and was reversed by uninstalling them.
+which succeeded and was reversed by uninstalling them.
 If a project shipped a real app that itself needs network during the test,
- you would have to grant
+you would have to grant
 that app INTERNET on GrapheneOS,
- but that is the app's permission,
- not the test driver's.
+but that is the app's permission,
+not the test driver's.
 
 ## 4. Comparison and when to prefer each
 
@@ -413,29 +413,29 @@ that app INTERNET on GrapheneOS,
 
 Prefer in-process createAndroidComposeRule / Espresso (the separate category) when you want to assert
 on Compose semantics directly (`onNodeWithTag`,
- merged semantics,
- state),
- get millisecond feedback,
+merged semantics,
+state),
+get millisecond feedback,
 control time/clock,
- and stay hermetic;
- it sees the real semantics tree,
- not a lossy accessibility
+and stay hermetic;
+it sees the real semantics tree,
+not a lossy accessibility
 projection,
- and needs no `testTagsAsResourceId`.
- Prefer black-box (Maestro/Appium) for true E2E:
+and needs no `testTagsAsResourceId`.
+Prefer black-box (Maestro/Appium) for true E2E:
 multi-app flows,
- permission dialogs,
- deep links,
- push,
- exercising the actually-installed release
+permission dialogs,
+deep links,
+push,
+exercising the actually-installed release
 artifact,
- cross-framework apps (Compose + Views + WebView),
- and device-cloud runs.
- They are
+cross-framework apps (Compose + Views + WebView),
+and device-cloud runs.
+They are
 complementary layers,
- not competitors;
- createAndroidComposeRule is the unit/component layer,
- Maestro
+not competitors;
+createAndroidComposeRule is the unit/component layer,
+Maestro
 or Appium is the system layer.
 
 ### Two alternatives rejected as the external Playwright peer, with reasons

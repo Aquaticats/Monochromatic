@@ -1,23 +1,23 @@
 # Nested Wayland session: empirical spike results
 
 On-host measurements taken to settle the difficulty and technology questions for issue #272,
- on the owner's
+on the owner's
 Bazzite host (KDE Plasma,
- AMD Radeon RX 7600 / radeonsi,
- Mesa 26.1,
- Wayland session `wayland-0`).
+AMD Radeon RX 7600 / radeonsi,
+Mesa 26.1,
+Wayland session `wayland-0`).
 These are the evidence layer the desk audits cannot produce:
- what the real app and a real compositor actually
+what the real app and a real compositor actually
 do on the hardware,
- not what the source implies.
+not what the source implies.
 
 ## The app presents through dmabuf, not SHM (decisive)
 
 Ran the prebuilt `package/music-player/desktop-app/target/release/music-player` against the fixtures folder in
 the host's real GPU session with `WAYLAND_DEBUG=1` and `SLINT_BACKEND=` (winit + femtovg),
- isolating XDG dirs,
+isolating XDG dirs,
 loaded paused.
- Counting the protocol dump:
+Counting the protocol dump:
 
 - Buffer-provider globals the client bound:
    `wl_shm` and `zwp_linux_dmabuf_v1`.
@@ -29,15 +29,15 @@ loaded paused.
    present (v4 feedback).
 
 Conclusion:
- the GPU/winit render path presents through `zwp_linux_dmabuf_v1` with v4 modifier feedback and
+the GPU/winit render path presents through `zwp_linux_dmabuf_v1` with v4 modifier feedback and
 never uses SHM.
- A fixture that exercises the real GPU path must import dmabuf and run a GLES renderer.
+A fixture that exercises the real GPU path must import dmabuf and run a GLES renderer.
 An SHM-only compositor cannot host this app's GPU path.
 
 ## cage hosts the GPU app end to end (turnkey validation)
 
 Ran `cage -- music-player fixtures` nested in KDE for several seconds,
- paused.
+paused.
 cage's wlroots brought up its GLES2 renderer on the real GPU and hosted the app to completion:
 
 - `render/egl.c`:
@@ -57,7 +57,7 @@ cage's wlroots brought up its GLES2 renderer on the real GPU and hosted the app 
   functional failure.
 
 Conclusion:
- cage does the hard dmabuf-GPU-compositor part with zero new code.
+cage does the hard dmabuf-GPU-compositor part with zero new code.
 It is not selected only because it is not `mise`-installable (see the decision doc).
 
 ## smallvil is SHM-only and needs dev packages to build here
@@ -65,74 +65,74 @@ It is not selected only because it is not `mise`-installable (see the decision d
 Built Smithay's `smallvil` example (authorized).
 It compiled but failed at the final link with `rust-lld: error: unable to find library -lxkbcommon`:
 a source build on this host needs `libxkbcommon-devel` (and the wayland and EGL headers),
- the same class of
+the same class of
 dev-package friction the niri troubleshooting doc records,
- though far smaller than niri's set.
+though far smaller than niri's set.
 This is moot given the project builds Rust binaries in containers.
 
 Reading `smallvil/src/state.rs` confirmed it wires only compositor,
- xdg-shell,
- shm,
- output,
- data-device,
- and
+xdg-shell,
+shm,
+output,
+data-device,
+and
 seat state,
- with no `DmabufState`.
+with no `DmabufState`.
 So smallvil is SHM-only and could not host the app's GPU dmabuf path even if it linked.
 A Smithay fixture must add the dmabuf import and GLES renderer that `anvil` already demonstrates.
 
 ## Host tooling inventory (relevant to the compose-existing option)
 
 Present:
- cage 0.3.0,
- gamescope 3.16.19 with gamescopectl,
- kwin_wayland,
- ydotool,
- wlr-randr,
- spectacle,
+cage 0.3.0,
+gamescope 3.16.19 with gamescopectl,
+kwin_wayland,
+ydotool,
+wlr-randr,
+spectacle,
 eglinfo,
- wayland-info,
- glxinfo,
- vulkaninfo,
- podman,
- rpm-ostree,
- flatpak,
- distrobox.
+wayland-info,
+glxinfo,
+vulkaninfo,
+podman,
+rpm-ostree,
+flatpak,
+distrobox.
 Absent:
- sway,
- weston,
- grim,
- slurp,
- wtype,
- wf-recorder,
- wl-screenrec.
+sway,
+weston,
+grim,
+slurp,
+wtype,
+wf-recorder,
+wl-screenrec.
 GPU render node `/dev/dri/renderD128` present;
- runtime libs libEGL,
- libGLESv2,
- libgbm,
- libwayland-client,
+runtime libs libEGL,
+libGLESv2,
+libgbm,
+libwayland-client,
 libwayland-server,
- libxkbcommon all present.
+libxkbcommon all present.
 
 ## mise-installability check
 
 `mise backends ls` includes `aqua`,
- `cargo`,
- `ubi`,
- `github`,
- `http`,
- and the distro bootstrap.
+`cargo`,
+`ubi`,
+`github`,
+`http`,
+and the distro bootstrap.
 `mise registry` contains no entry for cage,
- gamescope,
- sway,
- weston,
- grim,
- wtype,
- ydotool,
- wf-recorder,
- or
+gamescope,
+sway,
+weston,
+grim,
+wtype,
+ydotool,
+wf-recorder,
+or
 wl-screenrec.
 `gh release list` shows cage and sway ship only source tarballs and signatures,
- and gamescope publishes no
+and gamescope publishes no
 releases.
 So no turnkey compositor or companion tool is `mise`-installable without the distro package manager.

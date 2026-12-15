@@ -182,11 +182,11 @@ From lines 49602 to 49606 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Owner (2026-11-02T21:58:07-05:00):
-  "This is expected and fine,
-  the correct answer is to release again combining all the
-  changes."
-  So merge gated work as it passes and dispatch again with everything combined.
+Owner (2026-11-02T21:58:07-05:00):
+"This is expected and fine,
+the correct answer is to release again combining all the
+changes."
+So merge gated work as it passes and dispatch again with everything combined.
 
 From lines 49645 to 49656 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

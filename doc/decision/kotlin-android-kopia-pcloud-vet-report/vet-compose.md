@@ -5,10 +5,10 @@
 > Use `~/temp/agent` for current work.
 
 Date:
- 2026-06-07
+2026-06-07
 Standard:
- choosing-technology skill,
- FULL-VERIFICATION (clone + source-audit + build + run on real targets).
+choosing-technology skill,
+FULL-VERIFICATION (clone + source-audit + build + run on real targets).
 Verdict summary at the bottom.
 
 ## What was vetted
@@ -24,7 +24,7 @@ Verdict summary at the bottom.
 ## 1. Source audit
 
 Clones (shallow,
- depth 1):
+depth 1):
 
 - `/tmp/agent/compose-mp-vet` -> JetBrains/compose-multiplatform
 - `/tmp/agent/compose-mp-core` -> JetBrains/compose-multiplatform-core
@@ -33,23 +33,23 @@ Clones (shallow,
 ### Repo structure and relation to Google androidx.compose
 
 `compose-multiplatform` is the distribution/tooling repo:
- Gradle plugin (`gradle-plugins/`),
+Gradle plugin (`gradle-plugins/`),
 components (`components/resources`,
- navigation),
- examples,
- tutorials,
- CI helpers.
+navigation),
+examples,
+tutorials,
+CI helpers.
 The README at `compose/README.md` states development happens in `compose-multiplatform-core`,
 "There Compose Multiplatform team and contributors adopt Jetpack Compose for iOS,
- Desktop and Web targets.
+Desktop and Web targets.
 "
 
 `compose-multiplatform-core` is a fork of AOSP androidx.
- Every source file carries
+Every source file carries
 `Copyright <year> The Android Open Source Project` and Apache-2.0 headers
 (e.g. `compose/ui/ui-test/src/commonMain/kotlin/androidx/compose/ui/test/ComposeUiTest.kt:1`).
 Packages are `androidx.compose.*`.
- So Compose Multiplatform IS Google's Jetpack Compose,
+So Compose Multiplatform IS Google's Jetpack Compose,
 with JetBrains adding non-Android targets (Desktop/iOS/Web/native) on top of Skiko/Skia.
 
 ### runComposeUiTest entry points (cited)
@@ -77,48 +77,48 @@ Multiplatform expect/actual:
 
 The `ComposeUiTest` interface (`ComposeUiTest.kt:117`) extends `SemanticsNodeInteractionsProvider`
 and exposes `mainClock` (MainTestClock),
- `runOnIdle`,
- `runOnUiThread`,
- `waitForIdle`
+`runOnIdle`,
+`runOnUiThread`,
+`waitForIdle`
 for deterministic synchronization.
- `assertExists` is a MEMBER of `SemanticsNodeInteraction`
+`assertExists` is a MEMBER of `SemanticsNodeInteraction`
 (`SemanticsNodeInteraction.kt:124`);
- `assertIsDisplayed`/`onNodeWithText` are top-level extensions
+`assertIsDisplayed`/`onNodeWithText` are top-level extensions
 (`Assertions.kt:32`,
- Finders).
+Finders).
 
 Important API-evolution finding:
- in the latest source (jb-main / 1.12-alpha) the classic
+in the latest source (jb-main / 1.12-alpha) the classic
 `runComposeUiTest` is `@Deprecated(WARNING)` in favor of
 `androidx.compose.ui.test.v2.runComposeUiTest` (v2 uses StandardTestDispatcher to better match
 production coroutine behavior).
- Both exist;
- classic still works.
- Migration guide referenced in the deprecation message.
+Both exist;
+classic still works.
+Migration guide referenced in the deprecation message.
 
 ### Supported targets
 
 `compose/ui/ui-test/src` source sets:
- `androidMain`,
- `desktopMain`,
- `iosMain`,
- `macosMain`,
+`androidMain`,
+`desktopMain`,
+`iosMain`,
+`macosMain`,
 `jsMain`,
- `wasmJsMain`,
- `nativeMain`,
- `skikoMain`,
- plus test source sets
+`wasmJsMain`,
+`nativeMain`,
+`skikoMain`,
+plus test source sets
 `skikoTest`,
- `desktopTest`,
- `androidDeviceTest`,
- `androidHostTest`,
- `webTest`.
+`desktopTest`,
+`androidDeviceTest`,
+`androidHostTest`,
+`webTest`.
 So UI testing is wired for Android (device + Robolectric host),
- Desktop JVM,
- iOS,
- macOS,
- JS,
- Wasm.
+Desktop JVM,
+iOS,
+macOS,
+JS,
+Wasm.
 
 ### Tests, CI, fuzzing
 
@@ -153,9 +153,9 @@ So UI testing is wired for Android (device + Robolectric host),
 ### Licensing
 
 Apache-2.0 throughout (both repos;
- `LICENSE.txt`,
- AOSP file headers).
- Clean for repo use.
+`LICENSE.txt`,
+AOSP file headers).
+Clean for repo use.
 
 ## 2. Maintenance signals (via gh)
 
@@ -221,23 +221,23 @@ Apache-2.0 throughout (both repos;
 ## 3. Full verification
 
 Toolchain installed on host:
- Temurin JDK 17 + JDK 21 (via mise),
- Android cmdline-tools 11076708,
+Temurin JDK 17 + JDK 21 (via mise),
+Android cmdline-tools 11076708,
 platform-android-34/36,
- build-tools 34.0.0/36.0.0.
- Heavy builds on /var/tmp (not tmpfs).
+build-tools 34.0.0/36.0.0.
+Heavy builds on /var/tmp (not tmpfs).
 Device:
- Pixel 6 (oriole),
- Android 16 / API 36,
- connected via adb.
+Pixel 6 (oriole),
+Android 16 / API 36,
+connected via adb.
 
 ### 3a. App scaffold
 
 Based on JetBrains/compose-multiplatform-template (3 modules:
- shared / androidApp / desktopApp / iosApp).
+shared / androidApp / desktopApp / iosApp).
 `shared/src/commonMain/kotlin/App.kt` rewritten to a button + counter:
 Text("Count:
- N") + Button("Increment") incrementing remembered state.
+N") + Button("Increment") incrementing remembered state.
 
 ### 3a-bis. Version finding (why "latest" matters here)
 
@@ -254,10 +254,10 @@ Two findings:
   => The official template is ~2.5 years stale and predates the very API under test.
 
 Rebuilt against the current JetBrains stack:
- Kotlin 2.3.20 / Compose 1.11.1 / AGP 9.2.1 / Gradle 9.5.0,
+Kotlin 2.3.20 / Compose 1.11.1 / AGP 9.2.1 / Gradle 9.5.0,
 JDK 21 to run (compile target Java 17),
- compileSdk/targetSdk 36,
- minSdk 24.
+compileSdk/targetSdk 36,
+minSdk 24.
 
 ### 3a-ter. AGP 9 migration finding (real friction)
 
@@ -271,18 +271,18 @@ kotlin.
 multiplatform' plugin
 since AGP 9.0.
 " The official template uses exactly that broken combo.
- The documented bypass
+The documented bypass
 (`android.builtInKotlin=false`,
- `android.newDsl=false`) got past the hard stop but then crashed on the
+`android.newDsl=false`) got past the hard stop but then crashed on the
 template's legacy `android { sourceSets[...] }` DSL (ClassCastException DefaultAndroidLibrarySourceSet).
 Proper fix (what JetBrains' own current examples do):
- migrate the shared module to
+migrate the shared module to
 `com.android.kotlin.multiplatform.library` (android config inside `kotlin { android { ... } }`,
- no `androidTarget()`),
+no `androidTarget()`),
 and make androidApp a plain `com.android.application` (AGP-9 built-in Kotlin) consuming `:shared`.
 Did that migration.
- This is surmountable but is real adoption friction:
- the public template is broken on
+This is surmountable but is real adoption friction:
+the public template is broken on
 the latest AGP and there is no one-line escape.
 
 ### 3b. Desktop JVM + runComposeUiTest  -- PASS
@@ -302,10 +302,10 @@ class AppDesktopTest {
 }
 ```
 Dependency:
- `compose.uiTest` accessor (exists in 1.11.1) + `compose.desktop.currentOs`.
+`compose.uiTest` accessor (exists in 1.11.1) + `compose.desktop.currentOs`.
 Note:
- `assertExists` is a member of SemanticsNodeInteraction (no import);
- importing it as top-level fails to compile.
+`assertExists` is a member of SemanticsNodeInteraction (no import);
+importing it as top-level fails to compile.
 
 Command:
 ```text
@@ -324,7 +324,7 @@ JUnit XML (`shared/build/test-results/desktopTest/TEST-AppDesktopTest.xml`):
 </testsuite>
 ```
 Ran headless via Skiko offscreen Surface (no Xvfb needed;
- DISPLAY was present but the runner does not use it).
+DISPLAY was present but the runner does not use it).
 
 ### 3c. Android on Pixel 6 (oriole, Android 16 / API 36)  -- PASS
 
@@ -335,9 +335,9 @@ Build:
 APK: androidApp/build/outputs/apk/debug/androidApp-debug.apk (9.4 MB)
 ```
 (Note:
- build prints noisy `KMP Dependencies Resolution Failure` diagnostics from the multiplatform
+build prints noisy `KMP Dependencies Resolution Failure` diagnostics from the multiplatform
 plugin during metadata resolution;
- assembleDebug still succeeds and produces the APK.
+assembleDebug still succeeds and produces the APK.
 )
 
 Install + launch + confirm running (from HOST adb):
@@ -350,23 +350,23 @@ adb -s 1C171FDF600KWW shell pidof com.myapplication.MyApplication  -> 19472 (run
 ```
 
 On-device functional check (renders as ComposeView;
- semantics exposed to uiautomator):
+semantics exposed to uiautomator):
 ```text
 uiautomator dump -> text="Count: 0"; clickable Increment button at center ~ (540,130)
 adb shell input tap 540 130 -> text="Count: 1"
 adb shell input tap 540 130 -> text="Count: 2"
 ```
 So the counter increments on the real phone,
- not just in the desktop test.
+not just in the desktop test.
 
 Edge-to-edge / camera-cutout fix (found during on-device review):
- targetSdk 36 on Android 16 forces
+targetSdk 36 on Android 16 forces
 edge-to-edge,
- so the unmodified app drew "Count:
- 0" at y=0,
- under the status bar / punch-hole
+so the unmodified app drew "Count:
+0" at y=0,
+under the status bar / punch-hole
 (bounds [439,0][641,77]).
- Fix:
+Fix:
 - shared `App.kt`:
    root Column gets `Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)`
   (multiplatform foundation API;
@@ -385,15 +385,15 @@ After fix:
 bars visible with dark icons.
 
 Instrumented on-device runComposeUiTest:
- NOT run (optional).
- The desktop runComposeUiTest already exercises
+NOT run (optional).
+The desktop runComposeUiTest already exercises
 the same multiplatform API;
- an Android instrumented variant (`androidInstrumentedTest` + connectedAndroidTest)
+an Android instrumented variant (`androidInstrumentedTest` + connectedAndroidTest)
 adds source-set wiring under the new KMP library plugin and was out of scope once the API was proven on desktop
 and the app was proven on-device.
 
 Cleanup:
- app uninstalled from the phone after verification (see end).
+app uninstalled from the phone after verification (see end).
 
 ## 4. Alternatives
 
@@ -452,14 +452,14 @@ Cleanup:
    so adopting Compose MP loses nothing on Android while keeping the other targets.
 
 Ranking (for a shared phone+desktop UI in this repo):
- Compose Multiplatform > Flutter > native Jetpack
+Compose Multiplatform > Flutter > native Jetpack
 Compose > Slint > React Native.
- Compose MP wins on Kotlin-native + shared-code + the strongest in-process
+Compose MP wins on Kotlin-native + shared-code + the strongest in-process
 test harness;
- Flutter is the closest true-cross-platform rival but costs a new language;
- native Compose is
+Flutter is the closest true-cross-platform rival but costs a new language;
+native Compose is
 a strict subset of targets;
- Slint is desktop-strong but mobile-weak and untestable at semantics level;
+Slint is desktop-strong but mobile-weak and untestable at semantics level;
 React Native's desktop weakness is disqualifying for this repo's desktop focus.
 
 ### runComposeUiTest alternatives
@@ -499,19 +499,19 @@ React Native's desktop weakness is disqualifying for this repo's desktop focus.
    multiplatform entry point and is the right default for shared/commonTest.
 
 Ranking (for testing shared composables):
- runComposeUiTest > Maestro > Espresso.
- runComposeUiTest is the
+runComposeUiTest > Maestro > Espresso.
+runComposeUiTest is the
 only option that runs the same test across all targets,
- offscreen and deterministically;
- Maestro adds value
+offscreen and deterministically;
+Maestro adds value
 only as a separate E2E layer;
- Espresso is Android-only and subsumed.
+Espresso is Android-only and subsumed.
 
 ## Friction log (every obstacle hit, in order)
 
 The technologies work,
- but they produced roughly as much grief as value.
- Full list:
+but they produced roughly as much grief as value.
+Full list:
 
 1. Split repos:
     `compose-multiplatform` does NOT contain the runtime/ui-test source;
@@ -602,12 +602,12 @@ What worked well (the value side):
 ## Verdict
 
 Both work.
- Neither is "toast".
- But adoption cost is real and roughly equal to the payoff right now.
+Neither is "toast".
+But adoption cost is real and roughly equal to the payoff right now.
 
 Compose Multiplatform:
- VIABLE,
- recommend WITH CAVEATS.
+VIABLE,
+recommend WITH CAVEATS.
 - Verified on both integration boundaries on the latest stack (Kotlin 2.3.20 / Compose 1.11.1 / AGP 9.2.1
   / Gradle 9.5.0):
    desktop JVM UI test green AND a debug APK running on a physical Pixel 6 (Android 16).
@@ -631,8 +631,8 @@ Compose Multiplatform:
   specifically when one Kotlin UI must span phone + desktop (+ iOS/web).
 
 runComposeUiTest:
- VIABLE,
- recommend.
+VIABLE,
+recommend.
 - The API itself was the least painful component:
    clean multiplatform surface,
    offscreen desktop execution
@@ -649,7 +649,7 @@ runComposeUiTest:
    device proved the app).
 
 Artifacts:
- app under `/var/tmp/compose-vet/app`;
- logs under `/var/tmp/compose-vet/*.log`;
+app under `/var/tmp/compose-vet/app`;
+logs under `/var/tmp/compose-vet/*.log`;
 screenshots `/var/tmp/compose-vet/screen-{initial,fixed,bars}.png`;
 desktop JUnit XML `/var/tmp/compose-vet/app/shared/build/test-results/desktopTest/`.

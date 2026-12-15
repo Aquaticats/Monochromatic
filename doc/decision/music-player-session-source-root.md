@@ -1,34 +1,34 @@
 # music-player: Session stores the Source Root, not a materialized Queue
 
 Status:
- decisions accepted;
- implementation not yet started.
- Date:
- 2026-06-13.
+decisions accepted;
+implementation not yet started.
+Date:
+2026-06-13.
 Applies to both `package/music-player/desktop-app` and `package/music-player/android-app`.
 
 ## Context
 
 The Session used to persist the entire Queue as a frozen list of track paths,
- plus cursor,
- position,
- and
+plus cursor,
+position,
+and
 settings.
 On restore it pruned whatever had vanished (`prune_unplayable` on desktop,
- `pruneUnplayable` on Android).
+`pruneUnplayable` on Android).
 The saved list and the on-disk reality drift apart over time,
- and pruning is a band-aid over that drift.
+and pruning is a band-aid over that drift.
 
 ## Decision
 
 The Session persists the **Source Root** (the opened directory) and the optional **Selected Track**,
- plus playback
+plus playback
 settings (volume,
- shuffle mode,
- repeat-track) and the Selected Track's resume position.
+shuffle mode,
+repeat-track) and the Selected Track's resume position.
 It does not persist the Queue.
 On launch the Source Root is re-scanned to rebuild a fresh Queue,
- and the Selected Track is re-selected by path
+and the Selected Track is re-selected by path
 (by content URI on Android) if it is still present.
 
 Supporting choices:

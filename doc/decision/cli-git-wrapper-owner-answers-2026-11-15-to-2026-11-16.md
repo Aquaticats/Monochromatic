@@ -189,16 +189,16 @@ From lines 46243 to 46243 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Its six findings are all `main`'s too:
-  a reflog line whose time is 0 read as a surviving name;
-  a detached `HEAD` in a reftable repository naming nothing to the guard;
-  a reflog line older than `git gc` keeps counted as a surviving name;
-  the state of a stopped `git notes merge` unguarded;
-  a commit made while real Git's own cleanliness check runs lost;
-  and,
-  a stated limit,
-  an ignored folder going with the worktree by the decision "Delete as ignored".
-  These are follow-up work on `main`.
+Its six findings are all `main`'s too:
+a reflog line whose time is 0 read as a surviving name;
+a detached `HEAD` in a reftable repository naming nothing to the guard;
+a reflog line older than `git gc` keeps counted as a surviving name;
+the state of a stopped `git notes merge` unguarded;
+a commit made while real Git's own cleanliness check runs lost;
+and,
+a stated limit,
+an ignored folder going with the worktree by the decision "Delete as ignored".
+These are follow-up work on `main`.
 
 From lines 46291 to 46291 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -218,46 +218,46 @@ From lines 46355 to 46355 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  **Asked through the question tool,
-  the owner answered "No wait on the add"** (under "Owner decisions in force"):
-  the mechanism stands,
-  the two rare losses become a stated limit on the package's page,
-  and the sibling branch that waits is not merged.
+**Asked through the question tool,
+the owner answered "No wait on the add"** (under "Owner decisions in force"):
+the mechanism stands,
+the two rare losses become a stated limit on the package's page,
+and the sibling branch that waits is not merged.
 
 From lines 46393 to 46393 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  It brings two,
-  both low:
-  the tip keeps a dead holder `main` released when the number was reused and a part cannot be read (three situations),
-  and a variant never constructed off Linux that would fail Clippy there.
-  The first is the shape the owner decided on 2026-11-16 ("A:
-  stays,
-  command says how"),
-  so the brief asks only for the second half of that decision to be shown:
-  that past the patience a person is told which record,
-  whose,
-  how old,
-  and the exact `rm -- <path>`.
+It brings two,
+both low:
+the tip keeps a dead holder `main` released when the number was reused and a part cannot be read (three situations),
+and a variant never constructed off Linux that would fail Clippy there.
+The first is the shape the owner decided on 2026-11-16 ("A:
+stays,
+command says how"),
+so the brief asks only for the second half of that decision to be shown:
+that past the patience a person is told which record,
+whose,
+how old,
+and the exact `rm -- <path>`.
 
 From lines 46424 to 46424 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  How the brief reads the owner's "A:
-  stays,
-  command says how" ("past it the command stops or prints words naming the record,
-  the owner,
-  its age and the exact `rm -- <path>`"):
-  the words reach the person where no switch hides them,
-  on every surface;
-  and stop or print is settled command by command,
-  a stop only where going on beside the record could lose or mix a person's work,
-  since commits should never fail.
-  A `git status` that exits 2 over a record it only reads is the case the author is told to look at first;
-  a case it cannot settle keeps the stop and is named as open.
-  **That reading is this session's and is open to the owner's veto.**
+How the brief reads the owner's "A:
+stays,
+command says how" ("past it the command stops or prints words naming the record,
+the owner,
+its age and the exact `rm -- <path>`"):
+the words reach the person where no switch hides them,
+on every surface;
+and stop or print is settled command by command,
+a stop only where going on beside the record could lose or mix a person's work,
+since commits should never fail.
+A `git status` that exits 2 over a record it only reads is the case the author is told to look at first;
+a case it cannot settle keeps the stop and is named as open.
+**That reading is this session's and is open to the owner's veto.**
 
 From lines 46430 to 46430 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -272,33 +272,33 @@ From lines 46444 to 46444 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  A fresh run is queued first (17:27:10;
-  name `landed-removal-passes-every-control-main-passes-shell-aliases-forwarded-unread-and-three-removal-names-settled`,
-  a new branch of that name from `915ef30e09`).
-  The alias reading goes,
-  by the decision "Forward them unguarded".
-  For the three names it establishes what real Git does when the name is left to it;
-  `main`'s controls stand unless leaving the name to Git is shown to lose work.
-  Then a short review of its delta and pass 59.
+A fresh run is queued first (17:27:10;
+name `landed-removal-passes-every-control-main-passes-shell-aliases-forwarded-unread-and-three-removal-names-settled`,
+a new branch of that name from `915ef30e09`).
+The alias reading goes,
+by the decision "Forward them unguarded".
+For the three names it establishes what real Git does when the name is left to it;
+`main`'s controls stand unless leaving the name to Git is shown to lose work.
+Then a short review of its delta and pass 59.
 
 From lines 46492 to 46492 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  **The copy-owner author's fourth run,
-  whole at `eaacf58e50` (branch `fix/git-policy-cli-copy-owner-and-transaction-owner-spelled-another-way-are-never-taken-for-gone`;
-  changed modules 1,609 of 1,609,
-  binary controls 48 of 48):**
-  by the owner's "Per command",
-  a young record no longer stops `worktree add` (both adds exit 0,
-  where the younger exited 2);
-  the telling moved off the warning channel to the notices step,
-  so it survives `MONOCHROMATIC_WARN=false`;
-  the platform-refusal arms have seam controls that fail with the arm taken out;
-  a copy whose owner record is no token is kept and named;
-  the printed command is run in a control for a path with a space,
-  both quotes and a newline;
-  the claim's words name the stage the `rm` leaves and its own `rm --recursive`.
+**The copy-owner author's fourth run,
+whole at `eaacf58e50` (branch `fix/git-policy-cli-copy-owner-and-transaction-owner-spelled-another-way-are-never-taken-for-gone`;
+changed modules 1,609 of 1,609,
+binary controls 48 of 48):**
+by the owner's "Per command",
+a young record no longer stops `worktree add` (both adds exit 0,
+where the younger exited 2);
+the telling moved off the warning channel to the notices step,
+so it survives `MONOCHROMATIC_WARN=false`;
+the platform-refusal arms have seam controls that fail with the arm taken out;
+a copy whose owner record is no token is kept and named;
+the printed command is run in a control for a path with a space,
+both quotes and a newline;
+the claim's words name the stage the `rm` leaves and its own `rm --recursive`.
 
 From lines 46509 to 46509 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

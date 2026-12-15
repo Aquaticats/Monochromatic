@@ -23,11 +23,11 @@ replacement survey.
   diagnostics from `@microsoft/tsdoc`.
 
 The dependency is dev-tooling only,
- but direct dependencies still need to satisfy the repo's bar for
+but direct dependencies still need to satisfy the repo's bar for
 install weight,
- maintenance responsiveness,
- public API fit,
- and replacement cost.
+maintenance responsiveness,
+public API fit,
+and replacement cost.
 
 ## Evidence
 
@@ -51,7 +51,7 @@ Measured with `npm view @microsoft/tsdoc@0.16.0` and `npm pack @microsoft/tsdoc@
 - Removing all source maps from the unpacked package leaves 961,318 bytes.
 
 The package is not large because of transitive dependencies.
- It is large because the published
+It is large because the published
 artifact includes dual unminified builds plus inline-source source maps.
 
 ### Source scope
@@ -66,22 +66,22 @@ Measured against non-test source under `tsdoc/src`:
 - `src/beta/DeclarationReference.ts` is 43,467 bytes and 1,514 lines.
 
 This is a full syntax-preserving parser,
- AST model,
- diagnostics catalog,
- emitter support,
- and beta
+AST model,
+diagnostics catalog,
+emitter support,
+and beta
 declaration-reference parser.
- That is broader than this repo's current need for tag names,
- param and
+That is broader than this repo's current need for tag names,
+param and
 return blocks,
- empty-description checks,
- and malformed inline-tag diagnostics.
+empty-description checks,
+and malformed inline-tag diagnostics.
 
 ### Maintenance responsiveness
 
 Measured with `gh issue list`,
- `gh issue view`,
- `gh api repos/microsoft/tsdoc/issues/<n>/events`,
+`gh issue view`,
+`gh api repos/microsoft/tsdoc/issues/<n>/events`,
 and `gh pr list` on 2026-06-04:
 
 - Open issues:
@@ -106,14 +106,14 @@ and `gh pr list` on 2026-06-04:
    2 of 4.
 
 Recent PR activity shows the project is not abandoned:
- maintainers merged publishing,
- dependency,
+maintainers merged publishing,
+dependency,
 CODEOWNERS,
- and ESLint compatibility PRs in 2025 to 2026.
- The issue tracker still shows weak recent
+and ESLint compatibility PRs in 2025 to 2026.
+The issue tracker still shows weak recent
 public support.
- Treat the package as active releases with weak public issue responsiveness,
- not as a
+Treat the package as active releases with weak public issue responsiveness,
+not as a
 responsive direct-dependency candidate.
 
 ### Replacement survey
@@ -145,7 +145,7 @@ Measured install totals in throwaway packages:
 
 No surveyed package is a direct replacement for authoritative TSDoc parser diagnostics.
 That does not rehabilitate `@microsoft/tsdoc` as a good direct dependency;
- it means replacing it
+it means replacing it
 requires either dropping parser-backed diagnostics or owning a narrow adapter.
 
 ## Decision

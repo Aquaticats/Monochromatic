@@ -12,15 +12,15 @@ From lines 46132 to 46132 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Seven further things,
-  none of them a new write:
-  by the diff of `a-session-file-this-run-may-rewrite.ts`,
-  `main` rewrites at rest any session file Pi names,
-  and the branch only its own copy,
-  the file the caller named,
-  or a file born after the run started.
-  So the branch narrows,
-  which is what the owner's "Merge when shown to narrow" asks.
+Seven further things,
+none of them a new write:
+by the diff of `a-session-file-this-run-may-rewrite.ts`,
+`main` rewrites at rest any session file Pi names,
+and the branch only its own copy,
+the file the caller named,
+or a file born after the run started.
+So the branch narrows,
+which is what the owner's "Merge when shown to narrow" asks.
 
 From lines 46503 to 46507 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

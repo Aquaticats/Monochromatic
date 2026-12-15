@@ -59,4 +59,4 @@ From lines 19318 to 19318 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  "Keep as plain text (Recommended)".
+"Keep as plain text (Recommended)".

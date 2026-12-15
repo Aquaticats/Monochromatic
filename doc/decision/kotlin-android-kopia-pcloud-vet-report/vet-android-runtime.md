@@ -5,23 +5,23 @@
 > Use `~/temp/agent` for current work.
 
 Scope:
- vet three runtime constituents for a Kotlin/Jetpack-Compose Android app that runs
+vet three runtime constituents for a Kotlin/Jetpack-Compose Android app that runs
 kopia and backs up to pCloud.
- FULL-VERIFICATION standard (choosing-technology skill):
- every
+FULL-VERIFICATION standard (choosing-technology skill):
+every
 finalist built,
- run on a real device,
- and exercised at the integration boundary.
+run on a real device,
+and exercised at the integration boundary.
 
 Date:
- 2026-06-07.
- Verification device:
- Pixel 6 (oriole),
- GrapheneOS,
- Android 16 (API 36),
+2026-06-07.
+Verification device:
+Pixel 6 (oriole),
+GrapheneOS,
+Android 16 (API 36),
 security patch 2026-06-01,
- connected via adb (shared,
- every interaction flock-guarded on
+connected via adb (shared,
+every interaction flock-guarded on
 `/tmp/agent/adb-phone.lock`).
 
 ## Toolchain (isolated, off tmpfs)
@@ -103,7 +103,7 @@ security patch 2026-06-01,
 ## Android 15+ dataSync foreground-service time cap (critical for long backups)
 
 Source:
- developer.
+developer.
 android.
 com foreground-service timeouts and Android 15 behavior changes.
 
@@ -133,17 +133,17 @@ com foreground-service timeouts and Android 15 behavior changes.
   user-initiated data transfer (UIDT) jobs for long transfers.
 
 Implication for kopia -> pCloud:
- a single dataSync FGS cannot back up more than 6 hours of
+a single dataSync FGS cannot back up more than 6 hours of
 work per 24h while the app stays backgrounded.
- Large first-time snapshots will exceed that.
+Large first-time snapshots will exceed that.
 Design consequences:
- (a) make backups chunked and resumable so any 6h window makes forward
+(a) make backups chunked and resumable so any 6h window makes forward
 progress and `onTimeout` can checkpoint then stop cleanly;
- (b) prefer a user-initiated data
+(b) prefer a user-initiated data
 transfer job for the bulk upload path (the Android-15-sanctioned long-transfer API);
- (c) the
+(c) the
 foreground-reset escape hatch (user opens the app) is a UX crutch,
- not a backup strategy.
+not a backup strategy.
 
 ## Maintenance signals (gh)
 
@@ -173,7 +173,7 @@ Retrofit (square/retrofit):
    No abandonment signal.
 
 WorkManager (androidx,
- work-runtime):
+work-runtime):
 - Part of the androidx/androidx AOSP monorepo (Apache-2.0,
    not archived,
    pushed 2026-06-06).
@@ -206,19 +206,19 @@ WorkManager (androidx,
 ## FULL VERIFICATION on the Pixel 6 (commands + output)
 
 Build:
- `gradle :app:assembleDebug` -> BUILD SUCCESSFUL,
- `app-debug.apk` 10,743,688 bytes.
+`gradle :app:assembleDebug` -> BUILD SUCCESSFUL,
+`app-debug.apk` 10,743,688 bytes.
 
 ### 3a. Retrofit typed API against a live endpoint
 
 Typed interface `JsonPlaceholderApi.todo(@Path id): Todo` (kotlinx.
 serialization data class),
 baseUrl `https://jsonplaceholder.typicode.com/`.
- INTERNET granted (GrapheneOS per-app),
- launched
+INTERNET granted (GrapheneOS per-app),
+launched
 the retrofit action,
- read logcat,
- revoked INTERNET.
+read logcat,
+revoked INTERNET.
 
 Commands:
 ```text
@@ -229,29 +229,29 @@ adb shell pm revoke dev.vet.androidruntime.probe0607 android.permission.INTERNET
 ```
 
 Output (parsed response asserted,
- id == 1):
+id == 1):
 ```text
 RETROFIT_OK id=1 userId=1 completed=false title=delectus aut autem
 ```
 INTERNET state after revoke:
- `granted=false`.
+`granted=false`.
 
 Result:
- PASS.
- Retrofit 3.0.0 + OkHttp 4.12.0 + kotlinx.
+PASS.
+Retrofit 3.0.0 + OkHttp 4.12.0 + kotlinx.
 serialization converter performed a real
 HTTPS GET on the device and deserialized JSON into the typed model.
 
 ### 3b. WorkManager Worker -> dataSync Foreground Service, persists in background
 
 Button/intent enqueues a `OneTimeWorkRequest<BackupWorker>`;
- the Worker calls
+the Worker calls
 `startForegroundService(BackupForegroundService)`;
- the service calls
+the service calls
 `ServiceCompat.startForeground(..., FOREGROUND_SERVICE_TYPE_DATA_SYNC)` with an ongoing
 notification and writes progress for ~30s,
- then self-stops.
- App was sent to background with HOME
+then self-stops.
+App was sent to background with HOME
 after the FGS started.
 
 Commands:
@@ -270,10 +270,10 @@ dumpsys while app was in the FOREGROUND:
   createTime=-3s611ms
 ```
 After `KEYCODE_HOME` (focus moved to `app.lawnchair.../LawnchairLauncher`),
- dumpsys while
+dumpsys while
 BACKGROUNDED showed the SAME record still `isForeground=true types=0x00000001`
 (0x1 = FOREGROUND_SERVICE_TYPE_DATA_SYNC),
- notification flags now `ONGOING_EVENT|NO_CLEAR`.
+notification flags now `ONGOING_EVENT|NO_CLEAR`.
 
 Ordered lifecycle log (progress steps 5..30 ran after the app was backgrounded):
 ```text
@@ -286,26 +286,26 @@ FGS_COMPLETE wrote /data/user/0/dev.vet.androidruntime.probe0607/files/backup_pr
 FGS_DESTROYED
 ```
 Service record after completion:
- `(nothing)`.
- Progress file content:
- `progress=30/30`.
+`(nothing)`.
+Progress file content:
+`progress=30/30`.
 
 Result:
- PASS.
- WorkManager started a dataSync FGS that kept running and making progress for ~25s
+PASS.
+WorkManager started a dataSync FGS that kept running and making progress for ~25s
 while the app was in the background,
- then cleanly self-stopped.
- The service also overrides
+then cleanly self-stopped.
+The service also overrides
 `onTimeout(startId, fgsType)` to stopSelf,
- the correct handling for the 6h cap.
+the correct handling for the 6h cap.
 
 ### 3c. Compose instrumented UI test on device (connectedDebugAndroidTest)
 
 `createAndroidComposeRule<MainActivity>()`;
- clicks the Increment button via
+clicks the Increment button via
 `onNodeWithText("Increment").performClick()` and asserts the counter via
 `onNodeWithText("Count: 1").assertIsDisplayed()` (and Count:
- 2).
+2).
 
 First run FAILED with a real environment incompatibility:
 ```text
@@ -313,16 +313,16 @@ java.lang.NoSuchMethodException: android.hardware.input.InputManager.getInstance
   at androidx.test.espresso.Espresso.onIdle
 ```
 Root cause:
- compose-bom 2024.12.01 drags in espresso-core 3.5.0,
- which reflectively calls
+compose-bom 2024.12.01 drags in espresso-core 3.5.0,
+which reflectively calls
 `InputManager.getInstance()`,
- a method removed in Android 15/16.
- Fix (not a Robolectric
+a method removed in Android 15/16.
+Fix (not a Robolectric
 fallback):
- force the androidx.
+force the androidx.
 test stack to espresso-core 3.7.0 / runner 1.7.0 / core 1.7.0
 (monitor 1.8.0).
- Re-run:
+Re-run:
 ```text
 > Task :app:connectedDebugAndroidTest
 Starting 1 tests on Pixel 6 - 16
@@ -336,19 +336,19 @@ JUnit XML:
 ```
 
 Result:
- PASS on the real device.
- Note the on-device caveat:
- the androidx.
+PASS on the real device.
+Note the on-device caveat:
+the androidx.
 test stack must be
 pinned to >= 3.7.0 / 1.7.0 on Android 15/16,
- otherwise the older Espresso transitively pulled by
+otherwise the older Espresso transitively pulled by
 the Compose BOM crashes during input/idle sync.
 
 Cleanup:
- connectedDebugAndroidTest auto-uninstalls the app and test APKs;
- final
+connectedDebugAndroidTest auto-uninstalls the app and test APKs;
+final
 `pm list packages` shows no residual `dev.vet.androidruntime` records,
- no leftover service,
+no leftover service,
 INTERNET left revoked.
 
 ## Alternatives and rejection reasons

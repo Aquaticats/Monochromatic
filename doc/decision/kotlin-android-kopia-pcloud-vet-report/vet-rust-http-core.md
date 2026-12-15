@@ -5,41 +5,41 @@
 > Use `~/temp/agent` for current work.
 
 Scope:
- the local async HTTP server kopia targets (axum,
- on hyper/tower/tokio) plus the
+the local async HTTP server kopia targets (axum,
+on hyper/tower/tokio) plus the
 async HTTPS client to the pCloud native API (reqwest),
- both with streaming bodies and no
+both with streaming bodies and no
 full-object buffering.
- This core serves both the Slint+Rust and the Tauri v2 stacks.
+This core serves both the Slint+Rust and the Tauri v2 stacks.
 
 Standard:
- choosing-technology skill,
- full-verification.
- No device;
- bounded podman container only.
+choosing-technology skill,
+full-verification.
+No device;
+bounded podman container only.
 Date:
- 2026-06-07.
- Host:
- Fedora (kernel 7.0.
+2026-06-07.
+Host:
+Fedora (kernel 7.0.
 x),
- SELinux enforcing,
- podman 5.8.2.
+SELinux enforcing,
+podman 5.8.2.
 
 ## Verdict
 
 Adopt axum (server) + reqwest (client) over hyper/tower/tokio.
- Both publish on crates.
+Both publish on crates.
 io,
 are actively maintained,
- and demonstrably stream a 256 MiB object end to end with a peak
+and demonstrably stream a 256 MiB object end to end with a peak
 process RSS of about 8.2 MiB (about 31x smaller than the object).
- No alternative offers the
+No alternative offers the
 streaming capability without a concrete regression (see rejections).
 
 ## 1. Source and ecosystem audit
 
 Clones (shallow,
- `gh repo clone ... -- --depth 1`):
+`gh repo clone ... -- --depth 1`):
 
 - `/tmp/agent/axum-vet` from tokio-rs/axum
 - `/tmp/agent/reqwest-vet` from seanmonstar/reqwest
@@ -47,7 +47,7 @@ Clones (shallow,
 ### hyper / tower / tokio relationship
 
 axum is a thin routing and extractor layer over the same primitives reqwest uses,
- not a
+not a
 parallel stack:
 
 - `axum-vet/axum/Cargo.toml`:
@@ -74,9 +74,9 @@ parallel stack:
 
 Both sides share hyper 1.
 x + http-body 1.0 + tokio,
- so bodies are the same `http_body::Body`
+so bodies are the same `http_body::Body`
 abstraction on both the server and client edges.
- That is why the streaming types compose.
+That is why the streaming types compose.
 
 ### Streaming APIs (cited)
 
@@ -177,50 +177,50 @@ Client (reqwest):
 ## 2. Maintenance signals (gh)
 
 axum (tokio-rs/axum):
- 26,176 stars,
- not archived,
- last push 2026-06-05.
- Releases on a regular
+26,176 stars,
+not archived,
+last push 2026-06-05.
+Releases on a regular
 cadence (axum 0.8.9,
- axum-extra 0.12.6,
- axum-macros 0.5.1 all 2026-04-14).
- Recent merged PRs
+axum-extra 0.12.6,
+axum-macros 0.5.1 all 2026-04-14).
+Recent merged PRs
 through 2026-06-05.
- Open issues sampled show COLLABORATOR engagement (yanns,
- mladedav) and
+Open issues sampled show COLLABORATOR engagement (yanns,
+mladedav) and
 CONTRIBUTOR design discussion on feature requests;
- issues get triaged and linked to PRs.
+issues get triaged and linked to PRs.
 State:
- active releases with responsive,
- triaged backlog.
+active releases with responsive,
+triaged backlog.
 
 reqwest (seanmonstar/reqwest):
- 11,654 stars,
- not archived,
- last push 2026-05-25.
- Monthly
+11,654 stars,
+not archived,
+last push 2026-05-25.
+Monthly
 release cadence (0.13.4 2026-05-25,
- 0.13.3 2026-04-27,
- 0.13.2 2026-03-16).
- Owner seanmonstar
+0.13.3 2026-04-27,
+0.13.2 2026-03-16).
+Owner seanmonstar
 personally answers and triages issues (samples dated 2026-05-13,
- 2026-03-13,
- 2026-03-11) and
+2026-03-13,
+2026-03-11) and
 authors release/maintenance PRs.
- State:
- responsive single-owner maintenance with steady releases.
+State:
+responsive single-owner maintenance with steady releases.
 
 Both are healthy.
- Neither shows abandonment signals.
+Neither shows abandonment signals.
 
 ## 3. Full verification: streaming round-trip (256 MiB)
 
 Project at `/tmp/agent/streamtest` (`Cargo.toml`,
- `src/main.rs`).
- One process runs both the
+`src/main.rs`).
+One process runs both the
 axum server and the reqwest client so that a single peak-RSS number covers both directions:
 if either side buffered the object,
- RSS would exceed 256 MiB.
+RSS would exceed 256 MiB.
 
 - Server `PUT /obj`:
    `body.into_data_stream()` then write each frame to `/var/tmp/obj.bin`
@@ -239,8 +239,8 @@ if either side buffered the object,
   received bytes.
 
 Build command (bounded container,
- build on /var/tmp overlay,
- not tmpfs):
+build on /var/tmp overlay,
+not tmpfs):
 
 ```bash
 podman run --rm --memory=6g --cpus=4 \
@@ -254,7 +254,7 @@ podman run --rm --memory=6g --cpus=4 \
 ```
 
 Measurement command and output (fresh container;
- GNU time):
+GNU time):
 
 ```bash
 podman run --rm --memory=6g --cpus=4 \
@@ -306,12 +306,12 @@ Result interpretation:
   per-process `/usr/bin/time -v` RSS of 8.2 MiB is the authoritative streaming number.
 
 Note on TLS:
- the round-trip used HTTP over loopback to isolate the streaming mechanism.
- HTTPS
+the round-trip used HTTP over loopback to isolate the streaming mechanism.
+HTTPS
 to pCloud is the same `Body`/stream path with a TLS backend feature enabled;
- reqwest provides
+reqwest provides
 pure-Rust TLS via `hyper-rustls`/`tokio-rustls` (`reqwest-vet/Cargo.toml:141-143`),
- so no C
+so no C
 dependency is required for the production HTTPS client.
 
 ## 4. Alternatives with rejection reasons

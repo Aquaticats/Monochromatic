@@ -7,13 +7,13 @@
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
 source audits against the three iOS platform walls plus the kopia/music-player functional
 requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where
 run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
+live in `device-gate-results.md`;
+the cross-cutting decision is in
 `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
@@ -86,134 +86,134 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- no-jit-needed
+no-jit-needed
 
 React Native does not need JIT or executable memory on iOS.
- The default engine Hermes is a pure bytecode INTERPRETER over AHEAD-OF-TIME compiled bytecode:
- hermesc compiles JS to .
+The default engine Hermes is a pure bytecode INTERPRETER over AHEAD-OF-TIME compiled bytecode:
+hermesc compiles JS to .
 hbc at build time (hermes.
 dev docs:
- 'compile JavaScript to Hermes Bytecode during build time'),
- and the device VM deserializes-and-interprets it (Hermes `Design.md`).
- This is the iOS twin of Flutter Dart-AOT and is exactly why RN defaults to Hermes (reactnative.
+'compile JavaScript to Hermes Bytecode during build time'),
+and the device VM deserializes-and-interprets it (Hermes `Design.md`).
+This is the iOS twin of Flutter Dart-AOT and is exactly why RN defaults to Hermes (reactnative.
 dev/docs/hermes:
- 'Hermes is used by default by React Native').
- The fallback engine JSC also runs without JIT in-process on iOS:
- only WKWebView (out-of-process) carries the dynamic-codesigning entitlement that mmap checks before granting MAP_JIT,
- so in-app JSC drops to its interpreter.
- No W^X/execmem entitlement is required for app-process code.
- Wall-2 PASS.
+'Hermes is used by default by React Native').
+The fallback engine JSC also runs without JIT in-process on iOS:
+only WKWebView (out-of-process) carries the dynamic-codesigning entitlement that mmap checks before granting MAP_JIT,
+so in-app JSC drops to its interpreter.
+No W^X/execmem entitlement is required for app-process code.
+Wall-2 PASS.
 
 Source:
- Hermes `Design.md` (github.
+Hermes `Design.md` (github.
 com/facebook/hermes doc/`Design.md`,
- 'deserialize the bytecode ... and interpret it');
- hermes-engine.
+'deserialize the bytecode ... and interpret it');
+hermes-engine.
 podspec vendored hermesvm.
 framework + hermesc bytecode build
 (/tmp/agent/react-native-audit-20260612/packages/react-native/sdks/hermes-engine/hermes-engine.
 podspec lines 50-80,127-165);
- reactnative.
+reactnative.
 dev/docs/hermes (Hermes default,
- .
+.
 hbc at build time);
- JSC in-process JIT-disabled per Apple MAP_JIT/dynamic-codesigning gating (saagarjha.
+JSC in-process JIT-disabled per Apple MAP_JIT/dynamic-codesigning gating (saagarjha.
 com/blog/2020/02/23 jailed-JIT-on-iOS;
- HN 40726948)
+HN 40726948)
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
- A Go gomobile c-archive .
+A Go gomobile c-archive .
 xcframework or a Rust staticlib (crate-type=staticlib,
- cbindgen header) is linked into the iOS app and called via the TurboModule/JSI native-module bridge.
- JSI is a pure C++ interface (React-jsi pod):
- a TurboModule is a C++ jsi:
+cbindgen header) is linked into the iOS app and called via the TurboModule/JSI native-module bridge.
+JSI is a pure C++ interface (React-jsi pod):
+a TurboModule is a C++ jsi:
 :
 HostObject (ReactCommon/react/nativemodule/core/ReactCommon/TurboModule.
 h:
- 'class JSI_EXPORT TurboModule :
- public jsi:
+'class JSI_EXPORT TurboModule :
+public jsi:
 :
 HostObject'),
- and on iOS the concrete bridge is ObjCTurboModule (a C++ class subclassing TurboModule) plus the RCTTurboModule ObjC
- protocol,
- compiled as ObjC++ .
+and on iOS the concrete bridge is ObjCTurboModule (a C++ class subclassing TurboModule) plus the RCTTurboModule ObjC
+protocol,
+compiled as ObjC++ .
 mm (React-NativeModulesApple.
 podspec source_files 'ReactCommon/**/*.
 {mm,
 cpp,
 h}',
- depends on React-jsi).
- So app code paths are:
- (1) link the static .
+depends on React-jsi).
+So app code paths are:
+(1) link the static .
 a/.
 xcframework into the Xcode target,
- (2) declare extern C functions from the Rust/Go header,
- (3) call them directly from the C++/ObjC++ TurboModule body,
- (4) marshal results to jsi:
+(2) declare extern C functions from the Rust/Go header,
+(3) call them directly from the C++/ObjC++ TurboModule body,
+(4) marshal results to jsi:
 :
 Value back to JS.
- No serialization bridge.
- This is the same C++-link-then-call pattern Kotlin/cinterop and dart:
+No serialization bridge.
+This is the same C++-link-then-call pattern Kotlin/cinterop and dart:
 ffi use,
- exposed here as JSI/TurboModule.
+exposed here as JSI/TurboModule.
 
 Source:
- /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/
- ReactCommon/TurboModule.
+/tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/
+ReactCommon/TurboModule.
 h:
 46 (TurboModule :
- jsi:
+jsi:
 :
 HostObject);
- ReactCommon/react/nativemodule/core/platform/ios/
- ReactCommon/RCTTurboModule.
+ReactCommon/react/nativemodule/core/platform/ios/
+ReactCommon/RCTTurboModule.
 h:
 52 (ObjCTurboModule :
- public TurboModule) and :
+public TurboModule) and :
 191 (@protocol RCTTurboModule);
- ReactCommon/react/nativemodule/core/platform/ios/React-NativeModulesApple.
+ReactCommon/react/nativemodule/core/platform/ios/React-NativeModulesApple.
 podspec (source_files .
 mm/.
 cpp,
- dependency React-jsi)
+dependency React-jsi)
 
 ## Wall 3: background execution
 
 Same iOS constraints every candidate inherits;
- no foreground-service equivalent.
- RN core exposes no long-running background primitive,
- so a multi-hour kopia snapshot must be restructured around iOS background URLSession
- (resumable background uploads survive app suspension) and BGProcessingTask (short,
- idle/charging windows,
- ~30s practical execution).
- These are reached through a native (TurboModule) wrapper since core RN does not bind them;
- the community already does this (react-native-background-upload bridges NSURLSession background uploads;
- react-native-background-actions).
- kopia's snapshot pipeline cannot run as an unbounded foreground task;
- it must be chunked so transfer is handed to background URLSession and resumed across BGProcessingTask wakeups,
- exactly as on the Kotlin/Android stack but with even tighter iOS budgets.
+no foreground-service equivalent.
+RN core exposes no long-running background primitive,
+so a multi-hour kopia snapshot must be restructured around iOS background URLSession
+(resumable background uploads survive app suspension) and BGProcessingTask (short,
+idle/charging windows,
+~30s practical execution).
+These are reached through a native (TurboModule) wrapper since core RN does not bind them;
+the community already does this (react-native-background-upload bridges NSURLSession background uploads;
+react-native-background-actions).
+kopia's snapshot pipeline cannot run as an unbounded foreground task;
+it must be chunked so transfer is handed to background URLSession and resumed across BGProcessingTask wakeups,
+exactly as on the Kotlin/Android stack but with even tighter iOS budgets.
 
 Source:
- reactnative.
+reactnative.
 dev native-module pattern (no core background API;
- bridged via TurboModule);
- community NSURLSession bridges:
- github.
+bridged via TurboModule);
+community NSURLSession bridges:
+github.
 com/Vydia/react-native-background-upload,
- npmjs.
+npmjs.
 com/package/react-native-background-actions;
- Apple BGProcessingTask / background URLSession constraints (72technologies.
+Apple BGProcessingTask / background URLSession constraints (72technologies.
 com/blog/react-native-background-tasks-ios-android-2026)
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- yes
+yes
 
 Mechanism:
  An in-app local HTTP/S3 endpoint that kopia targets is not in RN core but is straightforward:
@@ -227,119 +227,119 @@ Mechanism:
  Loopback servers are permitted in-app on iOS.
 
 Source:
- /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/platform/ios/
- ReactCommon/RCTTurboModule.
+/tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/platform/ios/
+ReactCommon/RCTTurboModule.
 h (ObjCTurboModule bridge for native server module);
- same JSI link mechanism as wall1 (TurboModule.
+same JSI link mechanism as wall1 (TurboModule.
 h:
 46)
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Two routes,
- both linked-native (no exec).
- (1) Reuse the Go/Rust static lib's own HTTPS client (Go net/http,
- or Rust reqwest/hyper with rustls) to stream to pCloud,
- driven from the TurboModule,
- keeping streaming/backpressure inside native code.
- (2) For transfers that must survive backgrounding,
- hand the upload to iOS background URLSession via a thin TurboModule wrapper.
- RN's own JS fetch (whatwg-fetch polyfill over the native networking module) is fine for control-plane calls
- but is not the right tool for multi-GB streaming;
- the streaming body belongs in the linked native client or background URLSession.
+Two routes,
+both linked-native (no exec).
+(1) Reuse the Go/Rust static lib's own HTTPS client (Go net/http,
+or Rust reqwest/hyper with rustls) to stream to pCloud,
+driven from the TurboModule,
+keeping streaming/backpressure inside native code.
+(2) For transfers that must survive backgrounding,
+hand the upload to iOS background URLSession via a thin TurboModule wrapper.
+RN's own JS fetch (whatwg-fetch polyfill over the native networking module) is fine for control-plane calls
+but is not the right tool for multi-GB streaming;
+the streaming body belongs in the linked native client or background URLSession.
 
 Source:
- reactnative.
+reactnative.
 dev native-module/TurboModule bridging (RCTTurboModule.
 h ObjCTurboModule);
- Apple background URLSession for resumable uploads (72technologies.
+Apple background URLSession for resumable uploads (72technologies.
 com/blog/react-native-background-tasks-ios-android-2026);
- RN core networking is a native module,
- not a streaming uploader
+RN core networking is a native module,
+not a streaming uploader
 
 ## Audio (music-player port)
 
 Decode:
- symphonia 0.6 (+ libopus) reused as-is inside the linked Rust static lib;
- React Native core ships NO audio decoder (repo audio grep over React/ and Libraries/ finds only RCTVibration.
+symphonia 0.6 (+ libopus) reused as-is inside the linked Rust static lib;
+React Native core ships NO audio decoder (repo audio grep over React/ and Libraries/ finds only RCTVibration.
 mm using AudioToolbox for haptics,
- not playback).
+not playback).
 
 Output:
- cpal 0.18,
- which has an iOS/CoreAudio (AudioUnit/RemoteIO) backend,
- reused as-is for low-latency output;
- a small AVAudioSession TurboModule activates the playback audio category (unavoidable iOS glue on any framework).
- True-peak normalization,
- peak cache,
- queue/pagination,
- and session persistence stay in the Rust core.
+cpal 0.18,
+which has an iOS/CoreAudio (AudioUnit/RemoteIO) backend,
+reused as-is for low-latency output;
+a small AVAudioSession TurboModule activates the playback audio category (unavoidable iOS glue on any framework).
+True-peak normalization,
+peak cache,
+queue/pagination,
+and session persistence stay in the Rust core.
 
 Rust core reuse:
- REUSED via FFI,
- not rewritten on AVAudioEngine.
- The entire symphonia+cpal core compiles to a Rust staticlib and is called from a C++/ObjC++ TurboModule (jsi:
+REUSED via FFI,
+not rewritten on AVAudioEngine.
+The entire symphonia+cpal core compiles to a Rust staticlib and is called from a C++/ObjC++ TurboModule (jsi:
 :
 HostObject) exactly as in wall 1;
- cpal already routes to CoreAudio on Apple targets,
- so the audio engine itself needs no rewrite.
- React Native contributes only the React/UIKit UI shell,
- JS-driven via JSI,
- plus the thin AVAudioSession activation module.
- This is the strongest reuse story among the walls:
- the music-player Rust core ports essentially unchanged behind a TurboModule.
+cpal already routes to CoreAudio on Apple targets,
+so the audio engine itself needs no rewrite.
+React Native contributes only the React/UIKit UI shell,
+JS-driven via JSI,
+plus the thin AVAudioSession activation module.
+This is the strongest reuse story among the walls:
+the music-player Rust core ports essentially unchanged behind a TurboModule.
 
 Source:
- Audio absence in core:
- rg over /tmp/agent/react-native-audit-20260612/packages/react-native/React
- and Libraries (only Libraries/Vibration/RCTVibration.
+Audio absence in core:
+rg over /tmp/agent/react-native-audit-20260612/packages/react-native/React
+and Libraries (only Libraries/Vibration/RCTVibration.
 mm).
- FFI path:
- TurboModule.
+FFI path:
+TurboModule.
 h:
 46 (jsi:
 :
 HostObject) + RCTTurboModule.
 h:
 52 (ObjCTurboModule).
- cpal CoreAudio backend:
- cpal crate src/host/coreaudio (Apple target) per cpal docs.
+cpal CoreAudio backend:
+cpal crate src/host/coreaudio (Apple target) per cpal docs.
 
 ## Gate probe and toolchain
 
 Minimal app:
- `npx @react-native-community/cli init GateProbe` (New Architecture + Hermes default),
- add ONE C++ TurboModule that links a tiny Rust staticlib exporting `extern "C" int rust_add(int,int)`
- (built for aarch64-apple-ios via cargo + lipo/xcframework),
- call it from a button,
- and render the returned value.
- Build for a real iPhone (Release,
- Hermes) and launch on-device.
- Exact on-device signals confirming viability:
- (1) the app launches and `global.HermesInternal` is truthy (proves Hermes AOT-bytecode interpreter is the live engine,
- wall-2 pass);
- (2) tapping the button shows the value computed by the linked Rust staticlib
- (proves wall-1 static-lib link + JSI/TurboModule FFI works on device);
- (3) no dynamic-codesigning/JIT entitlement is present
- and no EXC_BAD_ACCESS/codesign-kill occurs (proves no executable memory is needed).
- Refutes viability if the Rust symbol fails to link/codesign,
- or if the app is killed for an execmem/JIT violation.
+`npx @react-native-community/cli init GateProbe` (New Architecture + Hermes default),
+add ONE C++ TurboModule that links a tiny Rust staticlib exporting `extern "C" int rust_add(int,int)`
+(built for aarch64-apple-ios via cargo + lipo/xcframework),
+call it from a button,
+and render the returned value.
+Build for a real iPhone (Release,
+Hermes) and launch on-device.
+Exact on-device signals confirming viability:
+(1) the app launches and `global.HermesInternal` is truthy (proves Hermes AOT-bytecode interpreter is the live engine,
+wall-2 pass);
+(2) tapping the button shows the value computed by the linked Rust staticlib
+(proves wall-1 static-lib link + JSI/TurboModule FFI works on device);
+(3) no dynamic-codesigning/JIT entitlement is present
+and no EXC_BAD_ACCESS/codesign-kill occurs (proves no executable memory is needed).
+Refutes viability if the Rust symbol fails to link/codesign,
+or if the app is killed for an execmem/JIT violation.
 
 Toolchain:
- macOS with Xcode + iOS SDK and a provisioning profile/dev cert (device build);
- Node.
+macOS with Xcode + iOS SDK and a provisioning profile/dev cert (device build);
+Node.
 js + npm/yarn and the React Native community CLI;
- CocoaPods (Ruby) for pod install;
- Watchman (recommended) and Metro bundler;
- the Rust toolchain with the aarch64-apple-ios target (`rustup target add aarch64-apple-ios`) plus cargo + cbindgen
- and lipo/xcodebuild -create-xcframework to package the staticlib (or Go + gomobile for a c-archive .
+CocoaPods (Ruby) for pod install;
+Watchman (recommended) and Metro bundler;
+the Rust toolchain with the aarch64-apple-ios target (`rustup target add aarch64-apple-ios`) plus cargo + cbindgen
+and lipo/xcodebuild -create-xcframework to package the staticlib (or Go + gomobile for a c-archive .
 xcframework).
- hermesc runs on the Mac at build time (no extra install;
- bundled via hermes-engine pod / hermes-compiler npm).
+hermesc runs on the Mac at build time (no extra install;
+bundled via hermes-engine pod / hermes-compiler npm).
 
 ## Supporting-stack vets this framework drags in
 
@@ -500,14 +500,14 @@ which will improve your app's startup speed on device") actually lives on reactn
     not a fabrication.
 
 NOTE:
- The RN repo itself contains NO JIT-entitlement handling code
- (grep for useJIT/MAP_JIT/allow-jit/dynamic-codesigning returned zero hits in package/react-native).
- That is expected (it is OS-level behavior),
- and the audit correctly sources that sub-claim to external Apple/saagarjha references rather than the repo.
+The RN repo itself contains NO JIT-entitlement handling code
+(grep for useJIT/MAP_JIT/allow-jit/dynamic-codesigning returned zero hits in package/react-native).
+That is expected (it is OS-level behavior),
+and the audit correctly sources that sub-claim to external Apple/saagarjha references rather than the repo.
 
 The HN corroborating citation (id 40726948) could not be fetched (HTTP 429 rate-limit),
- but it is secondary;
- the primary saagarjha source and Apple entitlement docs already confirm the JSC-JIT-gating claim.
+but it is secondary;
+the primary saagarjha source and Apple entitlement docs already confirm the JSC-JIT-gating claim.
 - Sources checked:
    /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/
    ReactCommon/TurboModule.

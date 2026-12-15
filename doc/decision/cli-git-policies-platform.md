@@ -692,7 +692,7 @@ Conflicts remain in temporary state and exit `2`.
 
 A commit normalizer may also add a tracked path the commit did not select
 (owner decision 2026-09-15,
- recorded in `doc/decision/private-npm-registry.md`):
+recorded in `doc/decision/private-npm-registry.md`):
 policies read current-state tracked files through `trackedFiles`,
 and a patch naming one outside the candidate set adds it.
 The path must be unchanged in the real index,
@@ -841,7 +841,7 @@ It is the first repo plugin migration and proves the minimal finding path.
 on direct check,
 and on direct fix
 (owner decision 2026-09-15:
- `git cli-git fix` applies the ripple `git cli-git check` reports).
+`git cli-git fix` applies the ripple `git cli-git check` reports).
 Before forwarding it reports only for `commit`,
 because `git add` cannot apply the ripple and would refuse a hand bump.
 When a workspace manifest's `version` differs from `HEAD`,
@@ -913,22 +913,22 @@ Exact exclusion families are:
 
 Commit fixing first changes only exact would-be-committed blobs.
 After a successful commit,
- a selected final-newline path whose original staged bytes and worktree bytes matched exactly
+a selected final-newline path whose original staged bytes and worktree bytes matched exactly
 receives the settled blob in its worktree copy,
- subject to a fresh ordinary-file,
- mode,
- and byte check.
+subject to a fresh ordinary-file,
+mode,
+and byte check.
 Partially staged paths and unrelated staged paths remain byte-identical.
 Worktree edits detected before replacement are kept and reported;
 filesystem writers that ignore cli-git's index lock can still race the final pathname replacement.
 If normalization removes every selected tree difference from `HEAD`,
- the wrapper reconciles eligible worktree copies and
+the wrapper reconciles eligible worktree copies and
 the selected index entries,
- reports that no commit was created,
- and does not create an empty commit.
+reports that no commit was created,
+and does not create an empty commit.
 This does not change explicit `--allow-empty`,
- amend,
- or sequencer semantics.
+amend,
+or sequencer semantics.
 The implementation must cover hk's duplicate-separator partial-staging regression.
 Direct fix replaces the old `hk fix --all --step final-newline --no-stage` capability without touching the index.
 

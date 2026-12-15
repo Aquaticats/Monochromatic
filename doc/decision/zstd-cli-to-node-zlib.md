@@ -33,41 +33,41 @@ Two places in the workspace shell out to the external `zstd` command-line tool:
   `package/page-weight/cli/src/size.ts` (`wireSize`) and exist for precompressed serving.
 
 Both depend on the `zstd` binary being installed,
- which the workspace declares as a mise tool
+which the workspace declares as a mise tool
 (`"github:facebook/zstd" = "latest"` in `mise.toml` and `mise.no-env.toml`).
 
 Node 22.15+ and Bun 1.3+ ship native Zstandard support directly in `node:zlib`
 (`zstdCompressSync`,
- `zstdDecompressSync`,
- `zstdCompress`,
- `zstdDecompress`,
- and the streaming
+`zstdDecompressSync`,
+`zstdCompress`,
+`zstdDecompress`,
+and the streaming
 `createZstd*` constructors).
- The workspace runs Bun 1.3.14 and Node 26.3.0,
- both of which expose
+The workspace runs Bun 1.3.14 and Node 26.3.0,
+both of which expose
 the full API.
- Replacing the subprocess and the external tool dependency with the platform built-in
+Replacing the subprocess and the external tool dependency with the platform built-in
 removes a tool from the install set,
- removes the temp-file dance and the undeclared optional
+removes the temp-file dance and the undeclared optional
 dependency in the Figma parser,
- and makes the compression step a normal in-process build script.
+and makes the compression step a normal in-process build script.
 
 The decompression swap is mechanically trivial and is treated as an independent change.
- The
+The
 compression swap raises real choices (compression level,
- threading model,
- which `.zst` to keep),
+threading model,
+which `.zst` to keep),
 because the CLI flags being replaced (`--adapt`,
- `-T0`,
- `--exclude-compressed`) have no one-to-one
+`-T0`,
+`--exclude-compressed`) have no one-to-one
 `node:zlib` equivalent.
- Those choices were settled by benchmarking,
- documented in full below.
+Those choices were settled by benchmarking,
+documented in full below.
 
 This document records the decision and the complete evidence behind it.
- It does not itself land the
+It does not itself land the
 change;
- the code edits await go-ahead.
+the code edits await go-ahead.
 
 ## Decision
 
@@ -168,23 +168,23 @@ change;
     which is generic and harmless).
 
 The decompression change (1) is unconditionally safe.
- The compression change (2) is the one the
+The compression change (2) is the one the
 benchmark exists to justify.
 
 ## Head-to-head: the current task versus the proposal
 
 The single most decision-relevant measurement,
- framed for the **Node** target (the workspace is
+framed for the **Node** target (the workspace is
 after the Bun-to-Node migration.
- Real `dist/` text assets (138 files,
- 1,257,418 bytes raw),
- full wall time
+Real `dist/` text assets (138 files,
+1,257,418 bytes raw),
+full wall time
 including process startup and file writes,
- output dir cleared before each run.
- Times are mean +/-
+output dir cleared before each run.
+Times are mean +/-
 stddev.
- The key comparison is at *matched* compression (level 19),
- since the current `--adapt`
+The key comparison is at *matched* compression (level 19),
+since the current `--adapt`
 command's speed comes entirely from it choosing a weak level.
 
 <table>
@@ -236,8 +236,8 @@ Reading this table:
 ## Environment
 
 All measurements were taken on one machine.
- Numbers are specific to it;
- see caveats.
+Numbers are specific to it;
+see caveats.
 
 <table>
   <tbody>
@@ -257,24 +257,24 @@ so btrfs transparent compression does not interfere</td></tr>
 </table>
 
 The SSD path is encrypted (LUKS) and copy-on-write (btrfs).
- Writing many small `.zst` files there
+Writing many small `.zst` files there
 costs real metadata,
- CoW,
- and encryption work that tmpfs does not incur.
- Running on both backends
+CoW,
+and encryption work that tmpfs does not incur.
+Running on both backends
 isolates compute cost (tmpfs) from realistic build cost (SSD,
- where the real `dist/` lives).
+where the real `dist/` lives).
 
 The `node:zlib` advanced-parameter constants are identical across Bun and Node:
 `ZSTD_c_compressionLevel = 100`,
- `ZSTD_c_windowLog = 101`,
- `ZSTD_c_enableLongDistanceMatching = 160`,
+`ZSTD_c_windowLog = 101`,
+`ZSTD_c_enableLongDistanceMatching = 160`,
 `ZSTD_c_nbWorkers = 400`,
- `ZSTD_c_contentSizeFlag = 200`,
- `ZSTD_c_checksumFlag = 201`.
- Neither
+`ZSTD_c_contentSizeFlag = 200`,
+`ZSTD_c_checksumFlag = 201`.
+Neither
 runtime exposes a `ZSTD_VERSION` constant,
- so the libzstd version was characterized empirically by
+so the libzstd version was characterized empirically by
 comparing output bytes (see correctness).
 
 ## Methodology
@@ -282,9 +282,9 @@ comparing output bytes (see correctness).
 ### Datasets
 
 Four datasets,
- generated deterministically (seeded PRNG) so the tmpfs and SSD copies are
+generated deterministically (seeded PRNG) so the tmpfs and SSD copies are
 byte-identical.
- Per-file content verified identical across backends by path-sorted SHA-256.
+Per-file content verified identical across backends by path-sorted SHA-256.
 
 <table>
   <thead><tr><th>Dataset</th><th>Files</th><th>Raw bytes</th><th>Purpose</th></tr></thead>
@@ -303,7 +303,7 @@ worst-case compress time and the keep-if-smaller guard</td></tr>
 ### Engines and the threading vocabulary
 
 "Threading" means different mechanisms for different engines;
- the benchmark separates them
+the benchmark separates them
 deliberately because they behave very differently.
 
 - **zstd CLI,
@@ -352,18 +352,18 @@ deliberately because they behave very differently.
    splitting a single file.
 
 Bun does not honor `UV_THREADPOOL_SIZE` (verified:
- 4,
- 8,
- 16 are indistinguishable);
- it uses its own
+4,
+8,
+16 are indistinguishable);
+it uses its own
 pool.
- Node does honor it,
- and the async-parallel Node runs set it to match the concurrency.
+Node does honor it,
+and the async-parallel Node runs set it to match the concurrency.
 
 The async/sequential candidate is `compress-worker.ts` (run under both `bun` and `node`);
- the chosen
+the chosen
 Node engine is `compress-node-wt.ts` (worker_threads).
- Both are reproduced below and use only
+Both are reproduced below and use only
 `node:` APIs so the bun-vs-node comparison is fair.
 
 ### Measurement
@@ -395,15 +395,15 @@ Node engine is `compress-node-wt.ts` (worker_threads).
 All compression used `--no-check` / `ZSTD_c_checksumFlag = 0` (zstd's default is already no
 checksum) and `--no-content-size` / `ZSTD_c_contentSizeFlag = 0` to match the current task's frame
 options.
- Ultra levels (20 to 22) require `--ultra` on the CLI;
- `node:zlib` reaches them directly via
+Ultra levels (20 to 22) require `--ultra` on the CLI;
+`node:zlib` reaches them directly via
 the level parameter.
 
 ## Correctness and engine equivalence
 
 Before any timing,
- the engines were checked for byte-level agreement.
- These are the load-bearing
+the engines were checked for byte-level agreement.
+These are the load-bearing
 correctness facts for the swap.
 
 - **Bun and Node produce byte-identical output at every level on every dataset.
@@ -435,16 +435,16 @@ correctness facts for the swap.
   bare CLI invocation.
 
 The decompression direction is symmetric:
- a frame produced by the system CLI decodes correctly under
+a frame produced by the system CLI decodes correctly under
 Bun's `zstdDecompressSync`,
- and a frame produced by `node:zlib` decodes correctly under the CLI.
+and a frame produced by `node:zlib` decodes correctly under the CLI.
 
 ## Ratio results
 
 ### real (1,257,418 bytes raw)
 
 All 138 files compress smaller at every level,
- so "kept if smaller" equals the compressed total here.
+so "kept if smaller" equals the compressed total here.
 
 <table>
   <thead><tr><th>Level</th><th>Compressed bytes</th><th>Ratio</th><th>Level</th><th>Compressed bytes</th><th>Ratio</th></tr></thead>
@@ -467,16 +467,16 @@ All 138 files compress smaller at every level,
 </table>
 
 The curve drops steeply through level 6,
- flattens after level 12,
- and is essentially flat from level
+flattens after level 12,
+and is essentially flat from level
 16 onward.
- Level 15 (375,774) is within 1,048 bytes (0.08 percentage points) of level 19 (374,726).
+Level 15 (375,774) is within 1,048 bytes (0.08 percentage points) of level 19 (374,726).
 Negative ("fast") levels trade a lot of ratio for speed and are not useful for precompressed,
 served-many-times assets.
- Note that the committed `dist/.zst` baseline of 404,644 bytes equals level
+Note that the committed `dist/.zst` baseline of 404,644 bytes equals level
 3,
- but that figure came from a prior `--adapt` run and is environment-specific,
- not a fixed property
+but that figure came from a prior `--adapt` run and is environment-specific,
+not a fixed property
 of `--adapt`.
 
 ### many (5,791,137 bytes raw, 2,000 files)
@@ -495,16 +495,16 @@ of `--adapt`.
 </table>
 
 Same shape:
- a knee around level 12 to 16,
- flat thereafter.
+a knee around level 12 to 16,
+flat thereafter.
 
 ### large (33,554,432 bytes raw, 1 file) and long-distance matching
 
 The large file is repeated blog text,
- so it is hugely compressible.
- This dataset is where
+so it is hugely compressible.
+This dataset is where
 long-distance matching (LDM) can matter,
- because LDM needs a large window over a large input.
+because LDM needs a large window over a large input.
 
 <table>
   <thead><tr><th>Level</th><th>No LDM bytes</th><th>No LDM ratio</th><th>LDM bytes</th><th>LDM ratio</th></tr></thead>
@@ -520,26 +520,26 @@ long-distance matching (LDM) can matter,
 </table>
 
 LDM dramatically helps *low* levels on a large redundant file (level 1:
- 14.95% to 0.57%) but is
+14.95% to 0.57%) but is
 neutral or slightly worse at high levels (whose windows are already large),
- and it does nothing for
+and it does nothing for
 small files.
- Since the ssg assets are small per-file,
- LDM is irrelevant to the decision;
- it is
+Since the ssg assets are small per-file,
+LDM is irrelevant to the decision;
+it is
 measured here only to rule it out.
 
 ### incompressible (8,388,608 bytes raw, 1 file)
 
 At every level the compressed output is 8,388,806 bytes,
- which is 198 bytes *larger* than the raw
+which is 198 bytes *larger* than the raw
 input (zstd frame overhead on already-random data).
- The keep-if-smaller policy therefore keeps the
+The keep-if-smaller policy therefore keeps the
 raw 8,388,608 bytes and writes no `.zst`.
- This is the concrete justification for keep-if-smaller:
+This is the concrete justification for keep-if-smaller:
 without it,
- the build would emit `.zst` companions that are larger than their sources,
- which
+the build would emit `.zst` companions that are larger than their sources,
+which
 `wireSize` would then report as the (inflated) wire size.
 
 ## Timing results
@@ -547,19 +547,19 @@ without it,
 ### Experiment A: level sweep on real, per engine
 
 Mean wall time in milliseconds,
- real dataset,
- output cleared before each run.
- This experiment
+real dataset,
+output cleared before each run.
+This experiment
 predates the Bun-removal constraint,
- so it sweeps `bun-par` and `node-par` (async);
- the chosen Node
+so it sweeps `bun-par` and `node-par` (async);
+the chosen Node
 worker_threads engine is benchmarked separately in the Node parallelism section.
- `cli-rec-T0` is the
+`cli-rec-T0` is the
 current style,
- `node-par` (async) is shown to be pathological,
- and `node-seq` is the Node sequential
+`node-par` (async) is shown to be pathological,
+and `node-seq` is the Node sequential
 baseline that worker_threads improves on.
- Bun numbers are reference only.
+Bun numbers are reference only.
 
 tmpfs backend:
 
@@ -609,10 +609,10 @@ SSD backend:
 </table>
 
 Rows marked `*` had a large standard deviation (a transient outlier run);
- see caveats.
- The SSD table
+see caveats.
+The SSD table
 is abridged to representative levels;
- the full 22-level SSD data was collected and matches the tmpfs
+the full 22-level SSD data was collected and matches the tmpfs
 shape offset by roughly 10 to 20 ms of I/O.
 
 What this shows:
@@ -640,13 +640,13 @@ What this shows:
 ### Experiment B: threading scaling at level 19
 
 Mean ms,
- level 19,
- varying the thread/concurrency count.
- This isolates how each parallelism
+level 19,
+varying the thread/concurrency count.
+This isolates how each parallelism
 mechanism scales.
 
 real dataset,
- tmpfs:
+tmpfs:
 
 <table>
   <thead><tr><th>Threads</th><th>bun-par</th><th>cli-rec (in-frame)</th><th>cli-xargs (cross-file procs)</th><th>node-par</th></tr></thead>
@@ -658,7 +658,7 @@ real dataset,
 </table>
 
 real dataset,
- SSD:
+SSD:
 
 <table>
   <thead><tr><th>Threads</th><th>bun-par</th><th>cli-rec (in-frame)</th><th>cli-xargs (cross-file procs)</th><th>node-par</th></tr></thead>
@@ -670,7 +670,7 @@ real dataset,
 </table>
 
 many dataset (2,000 files),
- tmpfs:
+tmpfs:
 
 <table>
   <thead><tr><th>Threads</th><th>bun-par</th><th>cli-xargs (cross-file procs)</th><th>node-par</th></tr></thead>
@@ -682,7 +682,7 @@ many dataset (2,000 files),
 </table>
 
 many dataset (2,000 files),
- SSD:
+SSD:
 
 <table>
   <thead><tr><th>Threads</th><th>bun-par</th><th>cli-xargs (cross-file procs)</th><th>node-par</th></tr></thead>
@@ -722,7 +722,7 @@ What this shows:
 ### Experiment C: in-frame multithreading on the 32 MiB file
 
 Does the CLI's `-T<n>` (and `node:zlib`'s `nbWorkers`) help when the file is actually large?
- Mean ms,
+Mean ms,
 single 32 MiB file.
 
 <table>
@@ -736,14 +736,14 @@ single 32 MiB file.
 </table>
 
 Even on a 32 MiB file,
- in-frame MT gives only a mild speedup at level 12 (1.26x for the CLI) and
+in-frame MT gives only a mild speedup at level 12 (1.26x for the CLI) and
 essentially nothing at level 19 (the window already spans most of the file,
- so there is little to
+so there is little to
 parallelize).
- This confirms that in-frame MT is not a useful lever for the ssg workload,
- whose files
+This confirms that in-frame MT is not a useful lever for the ssg workload,
+whose files
 are three orders of magnitude smaller.
- SSD numbers match within noise.
+SSD numbers match within noise.
 
 ### Experiment D: long-distance matching wall time (32 MiB file)
 
@@ -761,16 +761,16 @@ are three orders of magnitude smaller.
 
 LDM is both faster and far smaller at level 1 on a large redundant file (it finds the long-range
 repeats cheaply),
- but it is pure overhead at level 19 (slower,
- same size).
- Irrelevant for small ssg
+but it is pure overhead at level 19 (slower,
+same size).
+Irrelevant for small ssg
 assets;
- measured to rule out.
+measured to rule out.
 
 ### Experiment E: incompressible worst case and keep-if-smaller cost
 
 8 MiB random file,
- level 19.
+level 19.
 
 <table>
   <thead><tr><th>Config</th><th>tmpfs</th><th>SSD</th></tr></thead>
@@ -782,33 +782,33 @@ assets;
 </table>
 
 Incompressible data is the slowest per byte (no early exit;
- ~0.8 to 0.9 s for 8 MiB).
- The
+~0.8 to 0.9 s for 8 MiB).
+The
 keep-if-smaller check costs ~10 ms (under 1%) and,
- more importantly,
- prevents writing a `.zst` that
+more importantly,
+prevents writing a `.zst` that
 is larger than its source.
- In the real build this branch is only reached for the rare text file that
+In the real build this branch is only reached for the rare text file that
 fails to compress;
- the common incompressible assets (images,
- fonts) are skipped by extension before
+the common incompressible assets (images,
+fonts) are skipped by extension before
 any compression is attempted.
 
 ## Node parallelism: worker_threads is the best optimized implementation
 
 Because the workspace has migrated off Bun,
- the parallel engine must work well under Node,
- and Node's
+the parallel engine must work well under Node,
+and Node's
 async `zstdCompress` does not (see the pathology section).
- The fast Node path is to shard files
+The fast Node path is to shard files
 across `node:worker_threads`,
- each worker running synchronous `zstdCompressSync`.
- This avoids Node's
+each worker running synchronous `zstdCompressSync`.
+This avoids Node's
 async zlib per-call overhead entirely and uses real OS threads.
- The worker_threads compressor was
+The worker_threads compressor was
 validated for correctness (138 files,
- all decode to the exact originals,
- total 374,726 bytes = level
+all decode to the exact originals,
+total 374,726 bytes = level
 19).
 
 Node engines compared at level 19 (mean ms):
@@ -826,17 +826,17 @@ Node engines compared at level 19 (mean ms):
 
 worker_threads with 8 workers is ~1.5x faster than sequential on the 138-file real set and ~3.1x
 faster on the 2,000-file set,
- which matters as the blog grows.
+which matters as the blog grows.
 
 A full worker-count sweep (1 to 32 workers) on the real set at level 19 shows the optimum is a
 **plateau,
- not a single point**:
- workers 4,
- 8,
- and 10 are statistically tied,
- and performance
+not a single point**:
+workers 4,
+8,
+and 10 are statistically tied,
+and performance
 degrades steadily above ~12 as extra V8 isolates cost more than they return (zstd is CPU-bound,
- so
+so
 SMT past the 8 physical cores gives little).
 
 <table>
@@ -848,47 +848,47 @@ SMT past the 8 physical cores gives little).
 </table>
 
 (* the W2 tmpfs cell had an outlier run,
- stddev +/- 406 ms;
- treat it as noise.
+stddev +/- 406 ms;
+treat it as noise.
 ) The practical rule is
 **workers in the 4 to 10 range,
- around the physical-core count (8 here);
- never oversubscribe past
+around the physical-core count (8 here);
+never oversubscribe past
 ~12**.
- A naive `os.availableParallelism()` returns 16 on this chip,
- which is already ~25% past the
+A naive `os.availableParallelism()` returns 16 on this chip,
+which is already ~25% past the
 optimum,
- so the implementation should cap at roughly the physical-core count rather than use the
+so the implementation should cap at roughly the physical-core count rather than use the
 logical count directly.
- There is also a fixed worker-spawn floor of roughly 120 ms (V8 isolate
+There is also a fixed worker-spawn floor of roughly 120 ms (V8 isolate
 startup),
- which is why worker_threads helps at high levels and on large file counts but not at
+which is why worker_threads helps at high levels and on large file counts but not at
 trivial levels,
- where sequential or the CLI's lower startup wins.
+where sequential or the CLI's lower startup wins.
 
 The SSD `many` numbers are omitted from the table because parallel writers contending on btrfs
 copy-on-write plus LUKS encryption produced very high variance there (stddev up to +/- 458 ms across
 worker counts);
- the tmpfs `many` numbers isolate the compute scaling cleanly.
+the tmpfs `many` numbers isolate the compute scaling cleanly.
 
 worker_threads level curve (real,
- tmpfs,
- 8 workers):
- level 12 = 130.4 ms,
- level 15 = 136.5 ms,
- level
+tmpfs,
+8 workers):
+level 12 = 130.4 ms,
+level 15 = 136.5 ms,
+level
 19 = 169.1 ms,
- level 22 = 177.2 ms. Flatter than the sequential curve (the per-file work overlaps
+level 22 = 177.2 ms. Flatter than the sequential curve (the per-file work overlaps
 across workers),
- and level 15 saves ~33 ms over level 19 for 0.08 ratio points.
+and level 15 saves ~33 ms over level 19 for 0.08 ratio points.
 
 ## The Node async parallel pathology (observation, mechanism not isolated)
 
 Node's async `zstdCompress` driven by `Promise.all` is anomalously slow in this benchmark,
- and the
+and the
 cause was not isolated.
- Reporting the observation,
- not a mechanism:
+Reporting the observation,
+not a mechanism:
 
 - At level 19 on the 138-file `real` set it takes ~1.0 second,
    versus Bun's 72 ms (about 14x slower)
@@ -908,15 +908,15 @@ cause was not isolated.
 
 A plausible-sounding memory-pressure story was considered and rejected because the concurrency-1
 data contradicts it.
- The honest characterization is that Node's async zstd dispatch carries a large
+The honest characterization is that Node's async zstd dispatch carries a large
 per-call overhead here that compounds at high levels,
- but the benchmark did not instrument the
+but the benchmark did not instrument the
 runtime to prove the mechanism.
- It does not affect the decision:
- the build runs under Node,
- where the
+It does not affect the decision:
+the build runs under Node,
+where the
 synchronous worker path avoids the async overhead measured here.
- It is documented so a future reader does not
+It is documented so a future reader does not
 "optimize" the build by switching it to Node async parallel.
 
 ## Caveats and threats to validity
@@ -982,41 +982,41 @@ synchronous worker path avoids the async overhead measured here.
 ## Which precompressed extensions still benefit from zstd
 
 The compressor skips a blocklist of already-compressed extensions without reading them.
- The blocklist
+The blocklist
 is purely an optimization:
- keep-if-smaller (write `.zst` only when strictly smaller) is the real
+keep-if-smaller (write `.zst` only when strictly smaller) is the real
 safety net,
- so the only cost of a wrong "skip" is a missed saving,
- and the only cost of a wrong
+so the only cost of a wrong "skip" is a missed saving,
+and the only cost of a wrong
 "compress" is wasted CPU.
- The question is therefore empirical:
- which "already compressed" formats does
+The question is therefore empirical:
+which "already compressed" formats does
 a level-19 zstd pass still shrink on real content?
 
 ### Methodology
 
 Representative real content,
- not synthetic tones (a pure sine compresses pathologically and would
+not synthetic tones (a pure sine compresses pathologically and would
 mislead).
- Three frames,
- a 20-second audio clip at three timestamps,
- and a 6-second video clip were
+Three frames,
+a 20-second audio clip at three timestamps,
+and a 6-second video clip were
 taken from a 1920x816 AV1 cartoon (`ffmpeg`),
- plus this site's own `dist/` assets.
- Each frame was
+plus this site's own `dist/` assets.
+Each frame was
 re-encoded to every image format (`cwebp`,
- `magick`,
- `ffmpeg` with `libjxl` / `libaom-av1`);
- the audio
+`magick`,
+`ffmpeg` with `libjxl` / `libaom-av1`);
+the audio
 clips to every audio codec;
- the video clip to h264 / vp9.
- Every output was compressed with the exact
+the video clip to h264 / vp9.
+Every output was compressed with the exact
 production settings (level 19,
- content-size off,
- checksum off) and compared to its source size.
- Audio
+content-size off,
+checksum off) and compared to its source size.
+Audio
 codecs were measured across three independent clips;
- the spread was within 0.3 points.
+the spread was within 0.3 points.
 
 ### Results
 
@@ -1040,28 +1040,28 @@ photos do not)</td><td>remove (compress)</td></tr>
 </table>
 
 `woff`,
- `gz`,
- and `br` were not sampled (no source on hand) and are kept on first principles:
- WOFF
+`gz`,
+and `br` were not sampled (no source on hand) and are kept on first principles:
+WOFF
 stores deflate-compressed font tables (like woff2's brotli),
- and gzip / brotli are compression formats
+and gzip / brotli are compression formats
 by definition.
- `zst` is always skipped so a `.zst` is never recompressed.
+`zst` is always skipped so a `.zst` is never recompressed.
 
 Removing png / jpg / jpeg / ogg / aac / m4a from the blocklist raised this site's compressed count
 from 176 to 185 files and total savings from 1.18 MB to 1.28 MB,
- with every produced `.zst` still
+with every produced `.zst` still
 round-tripping to its source.
 
 ## Proposed implementation
 
 Not yet applied.
- Sketch for when it is.
+Sketch for when it is.
 
 ### Figma decompression
 
 In `package/figma/kiwi/src/index.ts`,
- `decompressZstd` collapses to:
+`decompressZstd` collapses to:
 
 ```ts
 async function decompressZstd(data: Uint8Array,): Promise<Uint8Array> {
@@ -1073,40 +1073,40 @@ async function decompressZstd(data: Uint8Array,): Promise<Uint8Array> {
 ```
 
 It stays `async` to preserve the public call contract,
- mirroring the `inflateRawSync` schema decode
+mirroring the `inflateRawSync` schema decode
 already in the same function.
- Remove `nano-spawn` from `package/figma/kiwi/package.json`
+Remove `nano-spawn` from `package/figma/kiwi/package.json`
 (its only use was the removed fallback).
- Verify with the package's existing integration test,
- which
+Verify with the package's existing integration test,
+which
 decodes real `.fig` / `.deck` / `.jam` files (`bun package/figma/kiwi/src/index.unit.test.ts`).
 
 ### ssg compression
 
 Add `package/ssg/aquati.cat/src/build/compress.ts` beside `postprocess.ts`,
- and change the
+and change the
 `build:compress` task from the `zstd` shell command to `node src/build/compress.ts` (Node,
- since Bun
+since Bun
 is being removed).
- The script:
- on the main thread,
- walk `dist/`,
- skip known-incompressible extensions
+The script:
+on the main thread,
+walk `dist/`,
+skip known-incompressible extensions
 without reading them,
- shard the remaining files across `node:worker_threads` (worker count = physical
+shard the remaining files across `node:worker_threads` (worker count = physical
 cores,
- roughly 8;
- cap below the logical count),
- and in each worker compress with synchronous
+roughly 8;
+cap below the logical count),
+and in each worker compress with synchronous
 `zstdCompressSync` at level 19 (`ZSTD_c_contentSizeFlag = 0`),
- writing `<file>.zst` only when strictly
+writing `<file>.zst` only when strictly
 smaller than the source.
- The core engine is exactly the `compress-node-wt.ts` used in this benchmark
+The core engine is exactly the `compress-node-wt.ts` used in this benchmark
 (reproduced below),
- adapted into the package's logging and module conventions.
- If the worker_threads
+adapted into the package's logging and module conventions.
+If the worker_threads
 machinery is judged not worth its complexity for the current `dist/` size,
- the sequential
+the sequential
 `zstdCompressSync` fallback is a one-file change away and costs ~75 ms more on today's `dist/` (but
 ~3x more as the file count grows).
 
@@ -1117,14 +1117,14 @@ Remove `"github:facebook/zstd" = "latest"` from `mise.toml` and `mise.no-env.tom
 ## Reproduction
 
 The benchmark scripts were scratch artifacts under `/tmp/agent/zbench/` (ephemeral,
- RAM-backed) and
+RAM-backed) and
 a throwaway SSD data dir under `/var/home/user/.cache/agent-zstd-bench/`.
- The two load-bearing units
+The two load-bearing units
 are reproduced here in full so the measurement can be rebuilt.
 
 `compress-node-wt.ts`,
- the chosen Node engine (worker_threads + synchronous zstd;
- run under `node`):
+the chosen Node engine (worker_threads + synchronous zstd;
+run under `node`):
 
 ```ts
 import { Worker, isMainThread, workerData, parentPort, } from 'node:worker_threads';
@@ -1172,7 +1172,7 @@ else {
 ```
 
 `compress-worker.ts`,
- the cross-runtime sequential/async unit used to measure the sequential and
+the cross-runtime sequential/async unit used to measure the sequential and
 (rejected) async paths under both `bun` and `node`:
 
 ```ts
@@ -1229,19 +1229,19 @@ else {
 ```
 
 The full suite consisted of:
- `prep.ts` (deterministic dataset generation on both backends),
+`prep.ts` (deterministic dataset generation on both backends),
 `ratio.ts` (in-memory level sweep under bun and node,
- plus a CLI cross-check),
- and `time-matrix.ts`
+plus a CLI cross-check),
+and `time-matrix.ts`
 (the hyperfine orchestrator implementing experiments A through F over both backends,
- clearing the
+clearing the
 output dir before each run).
- Re-running requires only `hyperfine`,
- `zstd`,
- `bun`,
- and `node` at the
+Re-running requires only `hyperfine`,
+`zstd`,
+`bun`,
+and `node` at the
 versions in the environment table;
- the datasets rebuild deterministically from the ssg `dist/`.
+the datasets rebuild deterministically from the ssg `dist/`.
 
 To reproduce the headline comparison directly:
 

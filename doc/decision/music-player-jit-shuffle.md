@@ -1,35 +1,35 @@
 # music-player: Just-in-time shuffle without a precomputed order
 
 Status:
- decisions accepted;
- implementation not yet started.
- Date:
- 2026-06-13.
+decisions accepted;
+implementation not yet started.
+Date:
+2026-06-13.
 Applies to both `package/music-player/desktop-app` and `package/music-player/android-app`.
 
 ## Context
 
 The Queue materialized a shuffled permutation (`order: Vec<usize>`) up front.
 Any live change to the Queue then had to patch that permutation (insert a new track somewhere,
- remap indices on
+remap indices on
 removal),
- which is bookkeeping that exists only because the order is precomputed.
+which is bookkeeping that exists only because the order is precomputed.
 
 ## Decision
 
 Shuffle picks a track just in time rather than building a permutation.
 It is **without replacement,
- built as you go**:
- each cycle plays every track in the current scope once in random
+built as you go**:
+each cycle plays every track in the current scope once in random
 order,
- the played set grows as tracks play,
- and exhausting the scope starts a fresh cycle (the existing
+the played set grows as tracks play,
+and exhausting the scope starts a fresh cycle (the existing
 scope-loops behavior).
 The play history this produces is `prev`'s back-stack,
- and for `next` after `prev` it acts as a back/forward
+and for `next` after `prev` it acts as a back/forward
 cursor (you retrace forward before drawing new random picks).
 The seedable PRNG is kept,
- so shuffle remains deterministic under test.
+so shuffle remains deterministic under test.
 
 ## Consequences
 

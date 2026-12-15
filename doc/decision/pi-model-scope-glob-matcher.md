@@ -8,12 +8,12 @@
 
 `package/pi-shared/model-selection/src/scope-patterns.ts` resolves pi model-scope glob patterns against in-memory
 model slugs and bare model ids.
- Advisor consumes that shared package through
+Advisor consumes that shared package through
 `package/pi-plugin/advisor/package.json`,
- which previously also declared an unused direct matcher dependency.
+which previously also declared an unused direct matcher dependency.
 
 The matcher must handle string matching only.
- It must not traverse the filesystem or add directory-expansion
+It must not traverse the filesystem or add directory-expansion
 semantics to model selection.
 
 ## Decision
@@ -22,10 +22,10 @@ Use `zeptomatch` directly in `package/pi-shared/model-selection` and remove dire
 pi package manifests.
 
 `zeptomatch` fits because it is an in-memory glob matcher with TypeScript declarations,
- MIT licensing,
- and a catalogued
+MIT licensing,
+and a catalogued
 transitive presence through `tiny-readdir-glob`.
- Source audit on 2026-06-04:
+Source audit on 2026-06-04:
 
 - `/tmp/agent/zeptomatch-20260604/package.json` declares runtime dependencies on `grammex` and `graphmatch`.
 - `/tmp/agent/zeptomatch-20260604/src/index.ts` exposes `zeptomatch(glob, path, options)` and
@@ -41,9 +41,9 @@ transitive presence through `tiny-readdir-glob`.
    and no special dot-file handling.
 
 Because `zeptomatch` has no `nocase` option,
- the shared model-selection code lowercases both the pattern and candidate
+the shared model-selection code lowercases both the pattern and candidate
 before matching.
- The scoped model surface is intentionally case-insensitive for provider/model slug matching.
+The scoped model surface is intentionally case-insensitive for provider/model slug matching.
 
 ## Alternatives
 
@@ -90,11 +90,11 @@ before matching.
       wrong abstraction for model selection because it traverses directories through `tiny-readdir` before matching.
 
 Ranking:
- 1 > 2 > 3 > 4.
- Zeptomatch beats Picomatch because shipped types avoid another ambient module.
- Picomatch beats
+1 > 2 > 3 > 4.
+Zeptomatch beats Picomatch because shipped types avoid another ambient module.
+Picomatch beats
 an in-repo matcher because existing glob implementations carry more edge-case coverage.
- An in-repo matcher beats
+An in-repo matcher beats
 `tiny-readdir-glob` because it would at least keep model selection in-memory.
 
 ## Consequences

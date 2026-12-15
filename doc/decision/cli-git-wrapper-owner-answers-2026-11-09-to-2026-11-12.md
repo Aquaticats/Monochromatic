@@ -109,19 +109,19 @@ From lines 34002 to 34016 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  The owner answered the moved-path-note question on 2026-11-10T08:08:51-05:00,
-  "Yes,
-  notes only (Recommended)",
-  for the twelve issues that question named (4365,
-  5929,
-  6201,
-  3279,
-  5926,
-  5788,
-  3191,
-  3275,
-  5765,
-  5766,
-  6101 and 4357):
-  the note adds a line beside a stale path and changes no decision.
-  Issues 4408 and 3258 were not among them.
+The owner answered the moved-path-note question on 2026-11-10T08:08:51-05:00,
+"Yes,
+notes only (Recommended)",
+for the twelve issues that question named (4365,
+5929,
+6201,
+3279,
+5926,
+5788,
+3191,
+3275,
+5765,
+5766,
+6101 and 4357):
+the note adds a line beside a stale path and changes no decision.
+Issues 4408 and 3258 were not among them.

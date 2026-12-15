@@ -51,8 +51,8 @@ From lines 46421 to 46421 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Deployment still needs:
-  this tip reviewed,
-  and the privileged tests run in a VM against it (owner:
-  "In a VM,
-  none on the host").
+Deployment still needs:
+this tip reviewed,
+and the privileged tests run in a VM against it (owner:
+"In a VM,
+none on the host").

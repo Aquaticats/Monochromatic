@@ -42,28 +42,28 @@ From lines 47522 to 47530 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Owner answer (question tool,
-  2026-11-04):
-  "Keep built,
-  state limit (Recommended)"
-  (keep release,
-  recheck and exit;
-  the helper count is bounded only by the commits that arrive during those milliseconds,
-  overriding the reviewer's limit;
-  the plain launch bugs still get fixed).
+Owner answer (question tool,
+2026-11-04):
+"Keep built,
+state limit (Recommended)"
+(keep release,
+recheck and exit;
+the helper count is bounded only by the commits that arrive during those milliseconds,
+overriding the reviewer's limit;
+the plain launch bugs still get fixed).
 
 From lines 47611 to 47618 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Owner answers (question tool,
-  2026-11-04):
-  state document "Checked format (Recommended)";
-  launch route "Systemd unit + fallback (Recommended)" (lifts the "manager-started route,
-  until built" exclusion);
-  cutover fence "New lock name (Recommended)".
-  The notice-text question waits for drafted example texts;
-  step 1 (the real state document) is the next build.
+Owner answers (question tool,
+2026-11-04):
+state document "Checked format (Recommended)";
+launch route "Systemd unit + fallback (Recommended)" (lifts the "manager-started route,
+until built" exclusion);
+cutover fence "New lock name (Recommended)".
+The notice-text question waits for drafted example texts;
+step 1 (the real state document) is the next build.
 
 From lines 47732 to 47738 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -226,9 +226,9 @@ From lines 46955 to 46957 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Owner answer (question tool,
-  2026-11-04) on the open pick:
-  "Own format only (Recommended)"
+Owner answer (question tool,
+2026-11-04) on the open pick:
+"Own format only (Recommended)"
 
 From lines 48994 to 48994 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

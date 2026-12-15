@@ -7,24 +7,24 @@
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
 source audits against the three iOS platform walls plus the kopia/music-player functional
 requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where
 run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
+live in `device-gate-results.md`;
+the cross-cutting decision is in
 `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Device-gate result: DISQUALIFIED (overrides this audit's expected-pass)
 
 This source audit concluded expected-pass.
- The on-device gate disproves it.
- The Slint `energy-monitor`
+The on-device gate disproves it.
+The Slint `energy-monitor`
 demo builds and the process launches,
- but it crashes before rendering on iOS 16.7 because Slint's iOS
+but it crashes before rendering on iOS 16.7 because Slint's iOS
 support is iOS 17+ in two independent places,
- both verified on the device:
+both verified on the device:
 
 - `accesskit_ios` (the a11y backend,
    a hard requirement) references four iOS-17 symbols unconditionally:
@@ -40,10 +40,10 @@ support is iOS 17+ in two independent places,
   `class UITraitUserInterfaceStyle could not be found`.
 
 The iPhone X (A11) never gets iOS 17,
- and a11y cannot be dropped,
- so Slint is disqualified for this
+and a11y cannot be dropped,
+so Slint is disqualified for this
 device.
- Reviving it needs a maintained downport fork of both accesskit and Slint's winit iOS backend.
+Reviving it needs a maintained downport fork of both accesskit and Slint's winit iOS backend.
 See `device-gate-results.md` for the full evidence.
 
 ## Verdict
@@ -106,165 +106,165 @@ See `device-gate-results.md` for the full evidence.
 ## Wall 2: JIT / executable memory
 
 Verdict:
- no-jit-needed
+no-jit-needed
 
 App code executes as AOT-compiled native ARM64.
- The whole app,
- including Slint's runtime and the AOT-compiled .
+The whole app,
+including Slint's runtime and the AOT-compiled .
 slint UI,
- is one cargo-built Rust executable (build_for_ios_with_cargo.
+is one cargo-built Rust executable (build_for_ios_with_cargo.
 bash:
 57 `cargo build --target aarch64-apple-ios --bin`).
- No interpreter or JIT runs in-process:
- there is no managed runtime to AOT-mitigate.
- The .
+No interpreter or JIT runs in-process:
+there is no managed runtime to AOT-mitigate.
+The .
 slint UI is compiled to Rust at host build time by slint-build (music-player `Cargo.toml`:
 143 slint-build git pin),
- so there is no runtime codegen path.
- This sails past the W^X/DENY_EXECMEM wall that disqualifies scripted runtimes.
+so there is no runtime codegen path.
+This sails past the W^X/DENY_EXECMEM wall that disqualifies scripted runtimes.
 
 Source:
- /tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
+/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
 bash:
 57 and /tmp/agent/slint-audit-20260612/tools/viewer/`main.rs`:
 153 (fn main -> component.
 run());
- UI AOT via slint-build (package/music-player/desktop-app/`Cargo.toml`:
+UI AOT via slint-build (package/music-player/desktop-app/`Cargo.toml`:
 143)
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
- This is a standard Rust-on-iOS FFI capability,
- not a Slint feature,
- and the single-native-binary model is exactly what makes it clean.
- Because the app IS a cargo-built Rust executable with no managed boundary,
- a Go gomobile c-archive (.
+This is a standard Rust-on-iOS FFI capability,
+not a Slint feature,
+and the single-native-binary model is exactly what makes it clean.
+Because the app IS a cargo-built Rust executable with no managed boundary,
+a Go gomobile c-archive (.
 a/.
 xcframework) or a Rust staticlib is linked the ordinary way:
- `build.rs` emits `cargo:rustc-link-search` + `cargo:rustc-link-lib=static=kopia`,
- app code declares `extern "C"` signatures and calls them directly.
- kopia as a LINKED static lib (wall 1) is satisfied by linking its gomobile c-archive into the Rust binary.
- The kopia-Go-runtime-on-iOS specifics (gomobile c-archive init,
- goroutine scheduler under iOS) belong to kopia's own vet,
- not Slint's;
- Slint neither provides nor blocks the link step.
+`build.rs` emits `cargo:rustc-link-search` + `cargo:rustc-link-lib=static=kopia`,
+app code declares `extern "C"` signatures and calls them directly.
+kopia as a LINKED static lib (wall 1) is satisfied by linking its gomobile c-archive into the Rust binary.
+The kopia-Go-runtime-on-iOS specifics (gomobile c-archive init,
+goroutine scheduler under iOS) belong to kopia's own vet,
+not Slint's;
+Slint neither provides nor blocks the link step.
 
 Source:
- /tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
+/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
 bash:
 57 (the app is `cargo build --target aarch64-apple-ios --bin`,
- a native binary into which any static archive links via standard Rust FFI)
+a native binary into which any static archive links via standard Rust FFI)
 
 ## Wall 3: background execution
 
 Slint provides NO background-execution abstraction;
- the foreground UI event loop is all it owns.
- Background transfer is app-level work done from Rust.
- The winit iOS backend already links objc2-foundation
- with NSRunLoop/NSOperation/NSNotification features (internal/backends/winit/`Cargo.toml`:
+the foreground UI event loop is all it owns.
+Background transfer is app-level work done from Rust.
+The winit iOS backend already links objc2-foundation
+with NSRunLoop/NSOperation/NSNotification features (internal/backends/winit/`Cargo.toml`:
 132),
- so the app can reach NSURLSession background configurations
- and BGTaskScheduler either directly via objc2/objc2-foundation bindings from Rust
- or through a thin Swift/ObjC shim added to the XcodeGen project.
- The iOS wall stands unchanged:
- a multi-hour kopia snapshot is NOT expressible as a foreground service;
- it must be restructured around background URLSession uploads and short BGProcessingTask windows.
- That restructuring is identical work regardless of UI framework and is not eased or worsened by Slint.
+so the app can reach NSURLSession background configurations
+and BGTaskScheduler either directly via objc2/objc2-foundation bindings from Rust
+or through a thin Swift/ObjC shim added to the XcodeGen project.
+The iOS wall stands unchanged:
+a multi-hour kopia snapshot is NOT expressible as a foreground service;
+it must be restructured around background URLSession uploads and short BGProcessingTask windows.
+That restructuring is identical work regardless of UI framework and is not eased or worsened by Slint.
 
 Source:
- /tmp/agent/slint-audit-20260612/internal/backends/winit/`Cargo.toml`:
+/tmp/agent/slint-audit-20260612/internal/backends/winit/`Cargo.toml`:
 132 (objc2-foundation with NSRunLoop/NSOperation linked;
- background APIs reachable via objc2,
- but no Slint-provided background mechanism)
+background APIs reachable via objc2,
+but no Slint-provided background mechanism)
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- App-level Rust capability,
- not Slint-provided.
- Because the app is a native Rust binary,
- an in-process HTTP server crate (tiny_http / hyper / axum)
- that builds for aarch64-apple-ios listens on 127.0.0.1 as the S3/HTTP endpoint kopia targets.
- iOS permits in-process loopback listeners (no entitlement needed for localhost).
- Feasibility is a property of the chosen Rust crate compiling for the iOS target,
- confirmed by the fact that arbitrary Rust crates compile into the same `cargo build --target aarch64-apple-ios` binary;
- verify the specific server crate cross-compiles cleanly.
+App-level Rust capability,
+not Slint-provided.
+Because the app is a native Rust binary,
+an in-process HTTP server crate (tiny_http / hyper / axum)
+that builds for aarch64-apple-ios listens on 127.0.0.1 as the S3/HTTP endpoint kopia targets.
+iOS permits in-process loopback listeners (no entitlement needed for localhost).
+Feasibility is a property of the chosen Rust crate compiling for the iOS target,
+confirmed by the fact that arbitrary Rust crates compile into the same `cargo build --target aarch64-apple-ios` binary;
+verify the specific server crate cross-compiles cleanly.
 
 Source:
- /tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
+/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
 bash:
 57 (native cargo iOS binary hosts arbitrary Rust crates;
- HTTP-server feasibility is a Rust-crate property,
- scope to that crate's vet)
+HTTP-server feasibility is a Rust-crate property,
+scope to that crate's vet)
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- App-level Rust capability.
- A streaming HTTPS client to pCloud uses reqwest+rustls (or hyper) compiled for aarch64-apple-ios;
- rustls avoids OpenSSL cross-compile pain and is the common iOS-Rust choice.
- Slint imposes nothing here;
- the constraint is that the client crate builds for the iOS target and
- that long uploads move to a background URLSession (wall 3).
- Confirm the streaming/chunked-upload crate cross-compiles for aarch64-apple-ios in the supporting-stack vet.
+App-level Rust capability.
+A streaming HTTPS client to pCloud uses reqwest+rustls (or hyper) compiled for aarch64-apple-ios;
+rustls avoids OpenSSL cross-compile pain and is the common iOS-Rust choice.
+Slint imposes nothing here;
+the constraint is that the client crate builds for the iOS target and
+that long uploads move to a background URLSession (wall 3).
+Confirm the streaming/chunked-upload crate cross-compiles for aarch64-apple-ios in the supporting-stack vet.
 
 Source:
- /tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
+/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
 bash:
 57 (native Rust binary;
- HTTPS-client feasibility is a Rust-crate/TLS-backend property)
+HTTPS-client feasibility is a Rust-crate/TLS-backend property)
 
 ## Audio (music-player port)
 
 Decode:
- symphonia 0.6 (all features) decodes unchanged:
- it is pure-Rust and compiles into the same aarch64-apple-ios binary.
- libopus via opusic-sys/audiopus is a bundled C lib cross-compiled by cc for the iOS target like any other C dep.
- No decode path needs rewriting.
+symphonia 0.6 (all features) decodes unchanged:
+it is pure-Rust and compiles into the same aarch64-apple-ios binary.
+libopus via opusic-sys/audiopus is a bundled C lib cross-compiled by cc for the iOS target like any other C dep.
+No decode path needs rewriting.
 
 Output:
- Low-latency output via cpal's dedicated CoreAudio iOS backend.
- cpal lists aarch64-apple-ios as a supported target and gates a CoreAudio host on cfg(any(target_os="ios",
- target_os="tvos")),
- with the iOS-specific submodule at src/host/coreaudio/ios/`mod.rs` (it drives AudioUnit/AVAudioSession internally).
- The OS audio engine sample-rate-converts to the hardware clock,
- matching the existing desktop CoreAudio path.
+Low-latency output via cpal's dedicated CoreAudio iOS backend.
+cpal lists aarch64-apple-ios as a supported target and gates a CoreAudio host on cfg(any(target_os="ios",
+target_os="tvos")),
+with the iOS-specific submodule at src/host/coreaudio/ios/`mod.rs` (it drives AudioUnit/AVAudioSession internally).
+The OS audio engine sample-rate-converts to the hardware clock,
+matching the existing desktop CoreAudio path.
 
 Rust core reuse:
- REUSED via FFI-free single-binary,
- NOT rewritten on AVAudioEngine.
- The existing music-player Rust core (symphonia + cpal in src/`output_cpal.rs`) already targets CoreAudio on Apple via
- cpal's macOS host;
- on iOS cpal selects its iOS CoreAudio host automatically under the same cfg(not(target_os="linux")) dependency table
- the package already uses (music-player `Cargo.toml`:
+REUSED via FFI-free single-binary,
+NOT rewritten on AVAudioEngine.
+The existing music-player Rust core (symphonia + cpal in src/`output_cpal.rs`) already targets CoreAudio on Apple via
+cpal's macOS host;
+on iOS cpal selects its iOS CoreAudio host automatically under the same cfg(not(target_os="linux")) dependency table
+the package already uses (music-player `Cargo.toml`:
 111 cpal=0.18).
- The core compiles into the Slint iOS binary directly:
- no separate FFI bridge,
- no AVAudioEngine rewrite.
- The developer does NOT reimplement output on AVAudioEngine;
- cpal's iOS backend already wraps AudioUnit/AVAudioSession.
- Caveat:
- cpal's iOS host has narrower device/format support than macOS
- and needs AVAudioSession category/activation set up (often a small objc2 or Swift shim);
- verify on device.
+The core compiles into the Slint iOS binary directly:
+no separate FFI bridge,
+no AVAudioEngine rewrite.
+The developer does NOT reimplement output on AVAudioEngine;
+cpal's iOS backend already wraps AudioUnit/AVAudioSession.
+Caveat:
+cpal's iOS host has narrower device/format support than macOS
+and needs AVAudioSession category/activation set up (often a small objc2 or Swift shim);
+verify on device.
 
 Source:
- /tmp/agent/cpal-audit-20260612/src/host/coreaudio/ios/`mod.rs` and `Cargo.toml`:
+/tmp/agent/cpal-audit-20260612/src/host/coreaudio/ios/`mod.rs` and `Cargo.toml`:
 160 (cfg(any(target_os="ios",
 target_os="tvos")) coreaudio deps) and `Cargo.toml`:
 234 (aarch64-apple-ios listed target);
- reuse path:
- /var/home/user/Monochromatic/package/music-player/desktop-app/src/`output_cpal.rs` + `Cargo.toml`:
+reuse path:
+/var/home/user/Monochromatic/package/music-player/desktop-app/src/`output_cpal.rs` + `Cargo.toml`:
 111
 
 ## Gate probe and toolchain
@@ -274,37 +274,37 @@ xcarchive/.
 ipa for dev.
 slint.
 slint-viewer on TestFlight;
- doc/astro mobile/ios.
+doc/astro mobile/ios.
 mdx walks the XcodeGen + cargo aarch64-apple-ios flow),
- so bare UI-on-device is near-certain.
- The discriminating gate,
- exercising UI + wall-1 + audio together:
- start from slint-rust-template,
- build for the device with `cargo build --target aarch64-apple-ios` wrapped by the documented build_for_ios_with_cargo.
+so bare UI-on-device is near-certain.
+The discriminating gate,
+exercising UI + wall-1 + audio together:
+start from slint-rust-template,
+build for the device with `cargo build --target aarch64-apple-ios` wrapped by the documented build_for_ios_with_cargo.
 bash + XcodeGen project,
- then (a) link one trivial `extern \"C\"` function
- from a Go gomobile c-archive (or a Rust staticlib) via `build.rs` `rustc-link-lib=static`,
- call it from Rust,
- and render the returned value in the Slint UI,
- and (b) play a cpal CoreAudio sine wave.
- On-device signal:
- app installs and launches on the iPhone,
- the Slint UI renders the value returned from the linked static lib,
- and the device emits the tone.
- That single run confirms AOT-native execution (no JIT crash),
- static-lib FFI linking (wall 1),
- and CoreAudio output reuse.
+then (a) link one trivial `extern \"C\"` function
+from a Go gomobile c-archive (or a Rust staticlib) via `build.rs` `rustc-link-lib=static`,
+call it from Rust,
+and render the returned value in the Slint UI,
+and (b) play a cpal CoreAudio sine wave.
+On-device signal:
+app installs and launches on the iPhone,
+the Slint UI renders the value returned from the linked static lib,
+and the device emits the tone.
+That single run confirms AOT-native execution (no JIT crash),
+static-lib FFI linking (wall 1),
+and CoreAudio output reuse.
 
 Toolchain:
- macOS with Xcode (full,
- for device archive + codesign),
- XcodeGen (brew install xcodegen),
- Rust via rustup with `rustup target add aarch64-apple-ios aarch64-apple-ios-sim`,
- rsvg-convert (only for the viewer's app-icon render step),
- and an Apple Developer team + Apple Distribution cert + App Store provisioning profile for signing/upload.
- For the music-player port:
- a C cross-compiler (Xcode's clang) for libopus via cc,
- and (for the gate) gomobile if linking kopia's Go c-archive.
+macOS with Xcode (full,
+for device archive + codesign),
+XcodeGen (brew install xcodegen),
+Rust via rustup with `rustup target add aarch64-apple-ios aarch64-apple-ios-sim`,
+rsvg-convert (only for the viewer's app-icon render step),
+and an Apple Developer team + Apple Distribution cert + App Store provisioning profile for signing/upload.
+For the music-player port:
+a C cross-compiler (Xcode's clang) for libopus via cc,
+and (for the gate) gomobile if linking kopia's Go c-archive.
 
 ## Supporting-stack vets this framework drags in
 

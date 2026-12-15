@@ -12,8 +12,8 @@ From lines 44831 to 44831 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  provider-given reset ("according to weather"),
-  and uses Neuralwatt's published `flex_floor` for the flex member.
+provider-given reset ("according to weather"),
+and uses Neuralwatt's published `flex_floor` for the flex member.
 
 From lines 44852 to 44856 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

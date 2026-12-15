@@ -4,24 +4,24 @@
 
 Accepted 2026-09-14.
 Owner-authorized during the grilling recorded in `doc/planning/private-npm-registry.md`,
- which keeps the measured facts,
- rejected options,
- and the order in which answers changed.
+which keeps the measured facts,
+rejected options,
+and the order in which answers changed.
 Extends `doc/decision/npm-publishing.md`;
- public npmjs releases through changesets are unchanged.
+public npmjs releases through changesets are unchanged.
 
 ## Context
 
 Another owner project,
- `Aquaticat/labwc-config`,
- needs `oxlint-plugin-tsdoc`,
- `config-typescript`,
- and `module-or-throw`,
- which the owner judges below public-release quality.
+`Aquaticat/labwc-config`,
+needs `oxlint-plugin-tsdoc`,
+`config-typescript`,
+and `module-or-throw`,
+which the owner judges below public-release quality.
 The owner widened the goal to every workspace package.
 On 2026-09-14 the workspace held 154 packages under `package/`,
- 120 of them `"private": true`,
- and only `module-logger` and `module-fs-path` release to npmjs.
+120 of them `"private": true`,
+and only `module-logger` and `module-fs-path` release to npmjs.
 
 ## Decisions
 
@@ -62,16 +62,16 @@ On 2026-09-14 the workspace held 154 packages under `package/`,
 ```
 
 Moved 2026-10-21:
- the route is `@monochromatic-dev:registry=https://pnpr.c.aquati.cat/npm/~monochromatic-dev/`
- from the `0.1.0-alpha.16` base,
- which mounts npm under `/npm`
- (`doc/troubleshooting/pnpr-base-move.md`);
- the block above records the `0.1.0-alpha.11` root surface.
+the route is `@monochromatic-dev:registry=https://pnpr.c.aquati.cat/npm/~monochromatic-dev/`
+from the `0.1.0-alpha.16` base,
+which mounts npm under `/npm`
+(`doc/troubleshooting/pnpr-base-move.md`);
+the block above records the `0.1.0-alpha.11` root surface.
 
 Through this route,
- npmjs-only versions and `@monochromatic-dev/mcp-nvim` are not installable.
+npmjs-only versions and `@monochromatic-dev/mcp-nvim` are not installable.
 pnpm 11 and later delay fresh versions by `minimumReleaseAge`,
- so consumers add `@monochromatic-dev/*` to `minimumReleaseAgeExclude`.
+so consumers add `@monochromatic-dev/*` to `minimumReleaseAgeExclude`.
 
 ### Published set
 
@@ -255,8 +255,8 @@ pnpm 11 and later delay fresh versions by `minimumReleaseAge`,
 ### Packaging fix
 
 `oxlint-plugin-tsdoc` moves its bundled workspace packages,
- `oxlint-plugin-shared` and `ownership-marker-foreign-borrowed`,
- to `devDependencies`.
+`oxlint-plugin-shared` and `ownership-marker-foreign-borrowed`,
+to `devDependencies`.
 
 ### Verification
 

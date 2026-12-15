@@ -4,7 +4,7 @@
 
 Accepted 2026-09-16 by the user,
 answering "Do you accept the all-Rust stack for meow 0.x (Rust approved for this tool,
- file-enforcer rewritten in Rust)?"
+file-enforcer rewritten in Rust)?"
 with "Accept all-Rust".
 `meow` is a placeholder name.
 Every decision here applies to meow 0.x and won't necessarily apply to 1.x or later
@@ -125,7 +125,7 @@ and the root `mise.toml` is no longer generated.
 
 Decided the same day and recorded in the design:
 the configuration language no longer needs to be Turing-complete and may be (user,
- 2026-09-17),
+2026-09-17),
 and the tool warns clearly when the CPU lacks required capabilities.
 Content hashing used `gxhash` until collision findings on 2026-09-17;
 its replacement is XXH3-128 from `twox-hash` 2.1.4,

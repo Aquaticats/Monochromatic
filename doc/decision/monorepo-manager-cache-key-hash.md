@@ -6,7 +6,7 @@ Accepted 2026-09-17,
 after the brief on the re-run vet and the m1 measurement:
 the user answered "Accept twox-hash".
 Every decision here applies to meow 0.x only (user,
- 2026-09-17).
+2026-09-17).
 Vet:
 [`tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md`](../audit/tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md),
 which supersedes the first pass in

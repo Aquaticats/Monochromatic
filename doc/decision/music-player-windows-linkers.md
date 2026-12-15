@@ -1,36 +1,36 @@
 # music-player: Windows builds link with MSVC link.exe, plus a GNU build, and Linux and macOS keep their linkers
 
 Status:
- Accepted.
+Accepted.
 Decided:
- 2026-10-14 by the maintainer.
+2026-10-14 by the maintainer.
 Verified on GitHub's Windows runners:
- 2026-10-15.
+2026-10-15.
 Applies to `package/music-player/desktop-app`.
 
 ## Context
 
 The maintainer reported that `lld-link.exe` "bugs out on Win" and asked for `mold` to be tried,
 with the condition
- "If mold works everywhere we'll switch to it everywhere."
+"If mold works everywhere we'll switch to it everywhere."
 `.cargo/config.toml` had pinned `linker = "lld-link.exe"` for `x86_64-pc-windows-msvc`
- since commit 9e14dc3383 (2026-06-08,
+since commit 9e14dc3383 (2026-06-08,
 "build on Windows via cpal/WASAPI"),
 which records no reason.
 The release workflow branch recorded a concrete defect of that pin in commit 24b1c54f03:
- an x86_64 exe built with `+crt-static` and linked by `lld-link.exe` still imports the dynamic C runtime
- (`VCRUNTIME140.dll`,
+an x86_64 exe built with `+crt-static` and linked by `lld-link.exe` still imports the dynamic C runtime
+(`VCRUNTIME140.dll`,
 `api-ms-win-crt-*`),
 while Visual Studio's `link.exe` links it statically.
- The release workflow first worked around that with `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=link.exe`
- (removed on 2026-10-15,
- see "Instructions for the release workflow").
+The release workflow first worked around that with `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=link.exe`
+(removed on 2026-10-15,
+see "Instructions for the release workflow").
 
 ## The mold question
 
 `mold` does not produce Windows executables,
 so the condition "works everywhere" fails on Windows and `mold` is not
- adopted.
+adopted.
 
 - The upstream README (`rui314/mold`,
   default branch at commit c522789231c9) line 17:
@@ -105,7 +105,7 @@ so the condition "works everywhere" fails on Windows and `mold` is not
 ## Evidence
 
 All of this ran on GitHub-hosted runners with `.github/workflows/music-player-windows.yml`
- (jobs `msvc-x64` on `windows-2025`,
+(jobs `msvc-x64` on `windows-2025`,
 `msvc-arm64` on `windows-11-arm`,
 `gnu-x64-ucrt64` on `windows-2025`).
 That workflow moved into the `test-windows` job of `.github/workflows/music-player-release.yml` on 2026-10-22.
@@ -170,9 +170,9 @@ MINGW64 imported only `msvcrt.dll` (GNU ld 2.47) and UCRT64 imported
 only `api-ms-win-crt-*` DLLs (GNU ld 2.46),
 both read from the PE inspection step of run 38670823208.
 Rust documents `msvcrt` as the default C library of `x86_64-pc-windows-gnu`
- (`src/doc/rustc/src/platform-support/windows-gnu.md`),
+(`src/doc/rustc/src/platform-support/windows-gnu.md`),
 so UCRT64 is outside the documented default,
- but it passed every test and imports only `api-ms-win-crt-*` DLLs and Windows system DLLs.
+but it passed every test and imports only `api-ms-win-crt-*` DLLs and Windows system DLLs.
 MSYS2 deprecated its MINGW64 environment on 2026-03-15 (no new packages;
 UCRT64 or CLANG64 recommended).
 The Linux cross build uses Fedora's mingw64 packages,
@@ -180,10 +180,10 @@ and its exe imports `msvcrt.dll`.
 (Since 2026-10-29 the cross image is CachyOS,
 whose mingw-w64 packages default to UCRT:
 the cross-built test executable
- imports `api-ms-win-crt-*` DLLs,
+imports `api-ms-win-crt-*` DLLs,
 as the release asset does,
 read with `x86_64-w64-mingw32-objdump -p` in the image.
- The sentence below describes the Fedora image.)
+The sentence below describes the Fedora image.)
 So the Wine proof and the CI build use different C runtimes for the same target;
 the release asset below uses UCRT64.
 
@@ -214,8 +214,8 @@ the release asset below uses UCRT64.
 
 Each job caches the cargo registry index and downloaded crates,
 the git database and the package `target` directory,
- with `actions/cache` pinned to the SHA the repository already uses (`27d5ce7f107fe9357f9df03efb73ab90386fccae`,
- restore and save halves separately).
+with `actions/cache` pinned to the SHA the repository already uses (`27d5ce7f107fe9357f9df03efb73ab90386fccae`,
+restore and save halves separately).
 
 - Key:
   `mp-win-v1-<runner OS>-<arch>-<job>-<target>-<toolchain>-<hash of both Cargo.lock files>`.
@@ -312,11 +312,11 @@ Measured on the branch (the temporary branch trigger is removed):
 
 `.github/workflows/music-player-release.yml` is owned by the release work and was not edited here.
 Done on 2026-10-15 on branch `feat/music-player-release-gnu` (the export is removed,
- and the GNU asset
- `music-player-<version>-windows-x64-gnu.exe` is built);
- the list below is the original instruction,
- and
- `doc/decision/music-player-releases.md` records what was built.
+and the GNU asset
+`music-player-<version>-windows-x64-gnu.exe` is built);
+the list below is the original instruction,
+and
+`doc/decision/music-player-releases.md` records what was built.
 
 - Remove the `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=link.exe` export and its comment about `.cargo/config.toml`
   pinning `lld-link.exe`:

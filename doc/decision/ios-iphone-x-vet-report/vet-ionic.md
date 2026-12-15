@@ -7,13 +7,13 @@
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
 source audits against the three iOS platform walls plus the kopia/music-player functional
 requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where
 run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
+live in `device-gate-results.md`;
+the cross-cutting decision is in
 `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
@@ -68,189 +68,189 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- wkwebview-jit
+wkwebview-jit
 
 Ionic app code (JS) runs inside WKWebView,
- the one out-of-process surface Apple grants the dynamic-codesigning / com.
+the one out-of-process surface Apple grants the dynamic-codesigning / com.
 apple.
 developer.
 cs.
 allow-jit entitlement.
- WebKit's ExecutableAllocator gates JIT on exactly these entitlements:
- jitEnabled = jitEnabled && (processHasEntitlement("dynamic-codesigning") || processHasEntitlement("com.
+WebKit's ExecutableAllocator gates JIT on exactly these entitlements:
+jitEnabled = jitEnabled && (processHasEntitlement("dynamic-codesigning") || processHasEntitlement("com.
 apple.
 developer.
 cs.
 allow-jit"));
- arbitrary app processes cannot allocate W^X/JIT memory,
- only the WebContent process can.
- Ionic never compiles or interprets app code in the app process,
- so wall 2 is satisfied by architecture:
- the JS engine that does need execmem is the very WKWebView Apple sanctions.
- No managed/AOT step is required and no interpreter fallback is needed.
+arbitrary app processes cannot allocate W^X/JIT memory,
+only the WebContent process can.
+Ionic never compiles or interprets app code in the app process,
+so wall 2 is satisfied by architecture:
+the JS engine that does need execmem is the very WKWebView Apple sanctions.
+No managed/AOT step is required and no interpreter fallback is needed.
 
 Source:
- WebKit Source/JavaScriptCore/jit/ExecutableAllocator.
+WebKit Source/JavaScriptCore/jit/ExecutableAllocator.
 cpp (processHasEntitlement('dynamic-codesigning')/'com.
 apple.
 developer.
 cs.
 allow-jit' gate);
- /tmp/agent/ionic-audit-20260612/core/src/utils/`platform.ts`:
+/tmp/agent/ionic-audit-20260612/core/src/utils/`platform.ts`:
 66 and core/src/utils/native/`capacitor.ts` confirm Ionic carries no app-process runtime
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Not in Ionic itself (Ionic has zero native code;
- only window.
+Not in Ionic itself (Ionic has zero native code;
+only window.
 Capacitor touchpoint at core/src/utils/native/`capacitor.ts`).
- Linking kopia (Go gomobile c-archive .
+Linking kopia (Go gomobile c-archive .
 xcframework or Rust staticlib) is a Capacitor-shell job:
- you author a Capacitor iOS plugin (Swift/ObjC class extending CAPPlugin + CAPBridgedPlugin) that links the static lib
- and calls its C ABI;
- native plugin code runs IN the app process while JS runs in WKWebView.
- JS reaches it via the Promise bridge:
- a CAPPluginMethod registered in pluginMethods,
- invoked through a CAPPluginCall,
- returning via call.
+you author a Capacitor iOS plugin (Swift/ObjC class extending CAPPlugin + CAPBridgedPlugin) that links the static lib
+and calls its C ABI;
+native plugin code runs IN the app process while JS runs in WKWebView.
+JS reaches it via the Promise bridge:
+a CAPPluginMethod registered in pluginMethods,
+invoked through a CAPPluginCall,
+returning via call.
 resolve()/call.
 reject().
- So the FFI path is JS -> Capacitor bridge -> Swift/ObjC plugin -> C/Go/Rust staticlib.
- This is the SAME native-substrate capability Capacitor/Cordova provide;
- Ionic adds nothing and blocks nothing at this wall.
+So the FFI path is JS -> Capacitor bridge -> Swift/ObjC plugin -> C/Go/Rust staticlib.
+This is the SAME native-substrate capability Capacitor/Cordova provide;
+Ionic adds nothing and blocks nothing at this wall.
 
 Source:
  <https://capacitorjs.com/docs/plugins/ios> (CAPPlugin/CAPBridgedPlugin,
- pluginMethods array of CAPPluginMethod,
- CAPPluginCall,
- call.
+pluginMethods array of CAPPluginMethod,
+CAPPluginCall,
+call.
 resolve();
- plugin runs in app process while JS runs in WKWebView);
- /tmp/agent/ionic-audit-20260612/core/src/utils/native/`capacitor.ts` (Ionic's only native bridge is window.
+plugin runs in app process while JS runs in WKWebView);
+/tmp/agent/ionic-audit-20260612/core/src/utils/native/`capacitor.ts` (Ionic's only native bridge is window.
 Capacitor)
 
 ## Wall 3: background execution
 
 Inherited entirely from the Capacitor/Cordova substrate;
- Ionic has no background machinery (it is UI web components).
- A multi-hour kopia snapshot cannot run as a foreground service.
- It must be restructured around iOS background URLSession (out-of-process,
- system-driven uploads/downloads that survive app suspension) and BGProcessingTask (short,
- opportunistic,
- idle/charging) exposed through a Capacitor plugin or a Capacitor-community background plugin.
- From the web/JS layer there is no way to hold a long-running background thread;
- the orchestration and the URLSession delegate live in native Swift in the Capacitor plugin,
- with JS only kicking off and polling status across the bridge.
+Ionic has no background machinery (it is UI web components).
+A multi-hour kopia snapshot cannot run as a foreground service.
+It must be restructured around iOS background URLSession (out-of-process,
+system-driven uploads/downloads that survive app suspension) and BGProcessingTask (short,
+opportunistic,
+idle/charging) exposed through a Capacitor plugin or a Capacitor-community background plugin.
+From the web/JS layer there is no way to hold a long-running background thread;
+the orchestration and the URLSession delegate live in native Swift in the Capacitor plugin,
+with JS only kicking off and polling status across the bridge.
 
 Source:
- /tmp/agent/ionic-audit-20260612 has no background-task code (UI-only repo,
- 0 native files);
- background is a substrate concern per <https://capacitorjs.com/docs/plugins/ios> bridging model
- and Apple background URLSession/BGTaskScheduler APIs
+/tmp/agent/ionic-audit-20260612 has no background-task code (UI-only repo,
+0 native files);
+background is a substrate concern per <https://capacitorjs.com/docs/plugins/ios> bridging model
+and Apple background URLSession/BGTaskScheduler APIs
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- partial
+partial
 
 Mechanism:
- Not from Ionic/WKWebView JS (no socket-listen API in the web layer).
- Must be a native listener started by a Capacitor plugin in the app process:
- Swift Network.
+Not from Ionic/WKWebView JS (no socket-listen API in the web layer).
+Must be a native listener started by a Capacitor plugin in the app process:
+Swift Network.
 framework / GCDWebServer,
- or the kopia repository server compiled into the linked staticlib,
- bound to loopback for kopia to target;
- JS configures it over the bridge.
+or the kopia repository server compiled into the linked staticlib,
+bound to loopback for kopia to target;
+JS configures it over the bridge.
 
 Source:
- /tmp/agent/ionic-audit-20260612/core/src/utils/native/`capacitor.ts` (only native reach is window.
+/tmp/agent/ionic-audit-20260612/core/src/utils/native/`capacitor.ts` (only native reach is window.
 Capacitor);
  <https://capacitorjs.com/docs/plugins/ios> (Swift plugin runs native code in the app process)
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Two routes,
- both substrate.
- From the web layer,
- fetch()/XMLHttpRequest in WKWebView speak HTTPS but are not ideal for large streaming/background.
- The robust route is native:
- a Capacitor plugin using URLSession (uploadTask/downloadTask with streaming bodies + background sessions) to stream to
- pCloud,
- controlled from JS via the bridge.
- Ionic adds no HTTP client of its own.
+Two routes,
+both substrate.
+From the web layer,
+fetch()/XMLHttpRequest in WKWebView speak HTTPS but are not ideal for large streaming/background.
+The robust route is native:
+a Capacitor plugin using URLSession (uploadTask/downloadTask with streaming bodies + background sessions) to stream to
+pCloud,
+controlled from JS via the bridge.
+Ionic adds no HTTP client of its own.
 
 Source:
  <https://capacitorjs.com/docs/plugins/ios> (CAPPluginCall bridge to native URLSession);
- /tmp/agent/ionic-audit-20260612 has no HTTP client code
+/tmp/agent/ionic-audit-20260612 has no HTTP client code
 
 ## Audio (music-player port)
 
 Decode:
- At the Ionic/web layer there is no audio engine (the only 'audio' match in core/src is tap-click haptics,
- not playback).
- Decoding would be Web Audio / HTMLAudioElement in WKWebView (no symphonia,
- no libopus,
- no true-peak normalization,
- no on-disk peak cache available at that layer).
- To keep symphonia 0.6 + libopus you must NOT decode in the webview;
- you wrap the Rust core in a Capacitor plugin and decode natively.
+At the Ionic/web layer there is no audio engine (the only 'audio' match in core/src is tap-click haptics,
+not playback).
+Decoding would be Web Audio / HTMLAudioElement in WKWebView (no symphonia,
+no libopus,
+no true-peak normalization,
+no on-disk peak cache available at that layer).
+To keep symphonia 0.6 + libopus you must NOT decode in the webview;
+you wrap the Rust core in a Capacitor plugin and decode natively.
 
 Output:
- Web layer outputs through WKWebView's Web Audio API (high latency,
- no CoreAudio control).
- For low-latency output you bypass the webview entirely and drive native CoreAudio/AVAudioEngine (or cpal's CoreAudio
- backend) from a Capacitor plugin in the app process.
+Web layer outputs through WKWebView's Web Audio API (high latency,
+no CoreAudio control).
+For low-latency output you bypass the webview entirely and drive native CoreAudio/AVAudioEngine (or cpal's CoreAudio
+backend) from a Capacitor plugin in the app process.
 
 Rust core reuse:
- reusable-via-FFI-in-a-Capacitor-plugin,
- NOT in the webview.
- The existing Rust symphonia + cpal core (cpal has a CoreAudio iOS backend) compiles to a static lib
- and is called from a Swift/ObjC Capacitor plugin over the C ABI;
- it runs in the app process,
- not the WKWebView.
- You do NOT have to rewrite decode on AVAudioEngine,
- but you DO have to move all audio out of Ionic's web layer into a native plugin (Ionic only paints UI).
- If you instead wanted audio inside the webview,
- the Rust core could not be reused and you would fall back to Web Audio.
- Net:
- Slint/native music-player audio reuse is a Capacitor-plugin task,
- fully outside what Ionic does.
+reusable-via-FFI-in-a-Capacitor-plugin,
+NOT in the webview.
+The existing Rust symphonia + cpal core (cpal has a CoreAudio iOS backend) compiles to a static lib
+and is called from a Swift/ObjC Capacitor plugin over the C ABI;
+it runs in the app process,
+not the WKWebView.
+You do NOT have to rewrite decode on AVAudioEngine,
+but you DO have to move all audio out of Ionic's web layer into a native plugin (Ionic only paints UI).
+If you instead wanted audio inside the webview,
+the Rust core could not be reused and you would fall back to Web Audio.
+Net:
+Slint/native music-player audio reuse is a Capacitor-plugin task,
+fully outside what Ionic does.
 
 Source:
- /tmp/agent/ionic-audit-20260612/core/src (no audio playback engine;
- tap-click/`index.ts` is haptics);
+/tmp/agent/ionic-audit-20260612/core/src (no audio playback engine;
+tap-click/`index.ts` is haptics);
  <https://capacitorjs.com/docs/plugins/ios> (native Swift plugin links C/Rust static lib,
- runs in app process);
- cpal CoreAudio (coreaudio-rs) iOS backend
+runs in app process);
+cpal CoreAudio (coreaudio-rs) iOS backend
 
 ## Gate probe and toolchain
 
 Same as gateProbe field:
- build the Ionic+Capacitor blank starter,
- npx cap add ios,
- sign and install on the iPhone X,
- confirm the WKWebView UI renders and ion-button/ion-router-outlet are interactive with no codesign/execmem crash;
- then add one trivial Capacitor plugin linking a tiny Rust/Go staticlib
- and read its return value back in JS to validate the wall-1 FFI bridge.
+build the Ionic+Capacitor blank starter,
+npx cap add ios,
+sign and install on the iPhone X,
+confirm the WKWebView UI renders and ion-button/ion-router-outlet are interactive with no codesign/execmem crash;
+then add one trivial Capacitor plugin linking a tiny Rust/Go staticlib
+and read its return value back in JS to validate the wall-1 FFI bridge.
 
 Toolchain:
- macOS with Xcode (iOS SDK,
- codesign,
- devicectl/Instruments);
- Node.
+macOS with Xcode (iOS SDK,
+codesign,
+devicectl/Instruments);
+Node.
 js + npm;
- Ionic CLI (@ionic/cli) and Capacitor CLI (npx cap);
- CocoaPods for the iOS native project.
- For the FFI probe:
- Rust with the aarch64-apple-ios target (or Go + gomobile for a Go c-archive) to produce the static lib/.
+Ionic CLI (@ionic/cli) and Capacitor CLI (npx cap);
+CocoaPods for the iOS native project.
+For the FFI probe:
+Rust with the aarch64-apple-ios target (or Go + gomobile for a Go c-archive) to produce the static lib/.
 xcframework linked by the Capacitor plugin.
 
 ## Supporting-stack vets this framework drags in

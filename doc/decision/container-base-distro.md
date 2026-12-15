@@ -3,14 +3,14 @@
 ## Decision
 
 Containers this repo builds start from the newest CachyOS image the building host's CPU can run,
- always on the `latest` tag:
- `docker.io/cachyos/cachyos-v4:latest`,
- else `docker.io/cachyos/cachyos-v3:latest`,
- else `docker.io/cachyos/cachyos:latest`.
+always on the `latest` tag:
+`docker.io/cachyos/cachyos-v4:latest`,
+else `docker.io/cachyos/cachyos-v3:latest`,
+else `docker.io/cachyos/cachyos:latest`.
 On a non-x86-64 host the container starts from Alpine instead.
 
 Each Containerfile names its base through a build argument,
- so the resolver picks the image and the file stays CPU-neutral:
+so the resolver picks the image and the file stays CPU-neutral:
 
 ```dockerfile
 # package/<category>/<project>/Containerfile
@@ -19,10 +19,10 @@ FROM ${CACHYOS_IMAGE}
 ```
 
 The resolver lives in `package/test-harness/core-matrix`
- (it already owns the mapping from distro name to container image);
- image builds pass its `--build-arg CACHYOS_IMAGE=<image>`.
+(it already owns the mapping from distro name to container image);
+image builds pass its `--build-arg CACHYOS_IMAGE=<image>`.
 Without the `CACHYOS_IMAGE` argument the plain image builds,
- which runs on every x86-64 CPU.
+which runs on every x86-64 CPU.
 
 ## Owner directives (2026-10-29)
 
@@ -73,12 +73,12 @@ Without the `CACHYOS_IMAGE` argument the plain image builds,
 ## The Alpine fallback contract
 
 A pacman-based Containerfile cannot become an Alpine one through a build argument;
- the fallback needs a separate Alpine variant of that image.
+the fallback needs a separate Alpine variant of that image.
 Variants are written only when a non-x86-64 host actually builds that image.
 Until then,
 resolving a CachyOS-only image on a non-x86-64 host throws an error that names the image
- and says it has no Alpine variant,
- instead of building something wrong.
+and says it has no Alpine variant,
+instead of building something wrong.
 
 ## Where it applies
 
@@ -92,8 +92,8 @@ resolving a CachyOS-only image on a non-x86-64 host throws an error that names t
 ### Shipped release binaries keep their glibc floor
 
 The build host's glibc sets the minimum glibc of every released Linux binary,
- and CachyOS ships the newest glibc,
- so binaries built there would not start on older distributions.
+and CachyOS ships the newest glibc,
+so binaries built there would not start on older distributions.
 The owner chose to keep each release's current floor:
 
 - Release workflows that build on GitHub runners
@@ -138,10 +138,10 @@ The owner chose to keep each release's current floor:
 ### Binaries a development image builds for the host
 
 A CachyOS-built binary needs CachyOS's glibc (2.44 on 2026-10-29) and does not start on an older host
- (a Fedora 44 host has 2.43).
+(a Fedora 44 host has 2.43).
 Where a development task builds in the container and runs the result on the host
- (music-player's `run` fallback),
- it targets glibc 2.39 with cargo-zigbuild (owner chose "Build for an older glibc",
+(music-player's `run` fallback),
+it targets glibc 2.39 with cargo-zigbuild (owner chose "Build for an older glibc",
 2026-10-29).
 
 ### Kept on purpose
@@ -168,9 +168,9 @@ Where a development task builds in the container and runs the result on the host
 ## Context
 
 The decision followed a mutation-test image rebuild whose `dnf install` step ran at about 56 KiB/s:
- this machine's public IP geolocates to Paris,
- so Fedora's metalink handed out French mirrors that served 52 KB/s,
- while a US Fedora mirror served 1.4 MB/s and Cloudflare 24 MB/s from the same host.
+this machine's public IP geolocates to Paris,
+so Fedora's metalink handed out French mirrors that served 52 KB/s,
+while a US Fedora mirror served 1.4 MB/s and Cloudflare 24 MB/s from the same host.
 
 ## Owner answer on the base image
 

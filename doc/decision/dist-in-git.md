@@ -5,15 +5,15 @@ under `package/claude-code-plugin/` to ship their built bundles inside this repo
 Future sessions consult this before re-proposing a clean-up of "dist in git" against this carve-out.
 
 This document is appended to,
- not rewritten.
+not rewritten.
 When new constraints force re-evaluation,
- mark this decision superseded;
- do not delete it.
+mark this decision superseded;
+do not delete it.
 
 ## Context
 
 The repo distributes Claude Code plugins through `.claude-plugin/marketplace.json`,
- which points consumers at
+which points consumers at
 directories such as `./package/claude-code-plugin/terminal-title`.
 Each plugin's `.claude-plugin/plugin.json` declares hooks of the form:
 
@@ -25,15 +25,15 @@ Each plugin's `.claude-plugin/plugin.json` declares hooks of the form:
 ```
 
 When a user installs the plugin,
- Claude Code copies the plugin source into a per-user cache
+Claude Code copies the plugin source into a per-user cache
 (`~/.claude/plugins/cache`,
- per the Plugins reference at
+per the Plugins reference at
 <https://code.claude.com/docs/en/plugins-reference> under "Plugin caching and file resolution") and resolves
 `${CLAUDE_PLUGIN_ROOT}` to that cache path.
 Claude Code does not automatically run `npm install`,
- `pnpm install`,
- a `prepare` script,
- or any other
+`pnpm install`,
+a `prepare` script,
+or any other
 package manager step on the cached copy.
 
 The hook `command` field accepts a full shell command in shell form
@@ -47,16 +47,16 @@ The hook `command` field accepts a full shell command in shell form
 >  or PowerShell when Git Bash isn't installed.
 
 Shell features such as environment variable expansion,
- pipes,
- `&&`,
- `;`,
- globs,
- and redirects are supported.
+pipes,
+`&&`,
+`;`,
+globs,
+and redirects are supported.
 This means the `command` field is not restricted to pointing at a pre-built artifact;
 it can also invoke a TypeScript-capable runtime against source.
 
 Claude Code also provides `${CLAUDE_PLUGIN_DATA}`,
- a persistent per-plugin directory documented at
+a persistent per-plugin directory documented at
 <https://code.claude.com/docs/en/plugins-reference> under "Persistent data directory".
 The reference includes a canonical example of a SessionStart hook that runs `npm install` into
 `${CLAUDE_PLUGIN_DATA}` when the plugin's bundled `package.json` differs from the persisted copy:
@@ -80,7 +80,7 @@ The reference includes a canonical example of a SessionStart hook that runs `npm
 
 So a no-dist-in-git plugin workflow is officially supported when (a) the plugin's dependencies are
 resolvable through a public package manager,
- or (b) the plugin can run from source through an interpreter
+or (b) the plugin can run from source through an interpreter
 the user already has on PATH.
 
 The `.gitignore` carve-out for the workspace currently looks like this:
@@ -102,8 +102,8 @@ The carve-out covers 21 files across eight plugins:
 `terminal-title`,
 and the standalone CLI bundles
 (`ccssh.js`,
- `ccsr.js`,
- `cctt.js`) that those plugins reference.
+`ccsr.js`,
+`cctt.js`) that those plugins reference.
 
 Each plugin's `package.json` (verified at e.g. `package/claude-code-plugin/terminal-title/package.json:18`)
 depends on:
@@ -126,16 +126,16 @@ Do not introduce new committed `dist/` paths outside this carve-out without amen
 
 The decision applies only to plugins distributed through `.claude-plugin/marketplace.json`.
 All other packages (libraries,
- web apps,
- dev scripts) continue to keep `dist/` out of git,
- per the default
+web apps,
+dev scripts) continue to keep `dist/` out of git,
+per the default
 `.gitignore` rule.
 
 ## Reasoning
 
 A no-dist-in-git workflow is technically available for Claude Code plugins.
 The specific blocker for this workspace is the dependency shape of its plugins,
- not the Claude Code contract.
+not the Claude Code contract.
 
 The current bundled `dist/final/node/index.mjs` files do two things that no individual move replicates
 without other costs:
@@ -150,7 +150,7 @@ without other costs:
 
 Every alternative trades one of those properties for fewer committed files.
 For an eight-plugin scope,
- the trade is not worth it (see "Rejected alternatives" below).
+the trade is not worth it (see "Rejected alternatives" below).
 
 The cost the carve-out is paying is also bounded:
 
@@ -170,7 +170,7 @@ The cost the carve-out is paying is also bounded:
 Ship `src/` only.
 Each plugin's `plugin.json` declares a SessionStart hook that runs `npm install` into `${CLAUDE_PLUGIN_DATA}`
 when `package.json` changes,
- mirroring the canonical pattern in the Claude Code plugin docs.
+mirroring the canonical pattern in the Claude Code plugin docs.
 Runtime hooks then invoke `node` against either the installed package or the source through `tsx`.
 
 Rejected because:
@@ -218,8 +218,8 @@ Rejected because:
 ### Pre-bundle to a single `.ts` file instead of `.mjs`
 
 Run `tsdown` to produce one self-contained `.ts` file per plugin,
- commit that,
- and have the hook command
+commit that,
+and have the hook command
 invoke `bun run` (or `tsx`) against the committed file.
 
 Rejected because:
@@ -231,8 +231,8 @@ Rejected because:
 ### Compile each plugin to native binaries
 
 Use `bun build --compile` to produce platform-specific binaries (linux-x64,
- macos-arm64,
- etc.) per plugin
+macos-arm64,
+etc.) per plugin
 and commit those.
 
 Rejected because:
@@ -246,8 +246,8 @@ Rejected because:
 ### Move the plugins to a separate distribution repo
 
 Split `package/claude-code-plugin/` into its own repository,
- publish dist there,
- keep this monorepo
+publish dist there,
+keep this monorepo
 free of any committed dist.
 
 Rejected because:
@@ -298,15 +298,15 @@ specific carve-out evolves.
 ## Superseded in part, 2026-07-11
 
 `doc/decision/gitignore-negations.md` retires the `.gitignore` carve-out mechanism only:
- the committed bundles move from `dist/` to a distinct tracked directory
- (one-line `outDir` override per plugin),
- so the blanket `dist/` ignore needs no re-include.
+the committed bundles move from `dist/` to a distinct tracked directory
+(one-line `outDir` override per plugin),
+so the blanket `dist/` ignore needs no re-include.
 Every constraint recorded here stands:
- Claude Code still copies plugin sources into the per-user cache without an install step,
- and built bundles stay committed.
+Claude Code still copies plugin sources into the per-user cache without an install step,
+and built bundles stay committed.
 Only their directory name changes.
 
 Implemented 2026-07-12 (issue #365):
- bundles now live in tracked `bundle/node/` per plugin,
- `plugin.json` hooks and `package.json` `bin` entries point there,
- and the carve-out lines left `.gitignore`.
+bundles now live in tracked `bundle/node/` per plugin,
+`plugin.json` hooks and `package.json` `bin` entries point there,
+and the carve-out lines left `.gitignore`.

@@ -1,27 +1,27 @@
 # music-player: the Windows executable is a GUI-subsystem program that attaches to the console of its parent
 
 Status:
- Implemented on branch `feat/music-player-windows-gui-subsystem`,
+Implemented on branch `feat/music-player-windows-gui-subsystem`,
 proven on GitHub's Windows runners.
- One tradeoff accepted by the coordinating session on 2026-10-15 under the owner's standing instruction to make
- other decisions itself,
+One tradeoff accepted by the coordinating session on 2026-10-15 under the owner's standing instruction to make
+other decisions itself,
 open to the owner's veto:
 in PowerShell,
 `music-player --version > out.txt` leaves an
- empty file (it worked with the console-subsystem build of release 0.1.3);
+empty file (it worked with the console-subsystem build of release 0.1.3);
 see "Consequences for users".
- Reason for accepting:
+Reason for accepting:
 every GUI-subsystem Windows program behaves this way in PowerShell (a probe with no console
- code gave 0 bytes),
+code gave 0 bytes),
 the working forms (`| Out-File`,
 `| Out-String`,
 `Start-Process -RedirectStandardOutput`,
 and
- `cmd.exe` redirection) are documented in the README and release notes,
+`cmd.exe` redirection) are documented in the README and release notes,
 and the alternative of a second console
- binary adds a fourth Windows file to every release for a rarely used flag.
+binary adds a fourth Windows file to every release for a rarely used flag.
 Decided:
- 2026-10-15 (the details;
+2026-10-15 (the details;
 the release agent proposed the approach after release 0.1.3).
 Applies to `package/music-player/desktop-app` and the three Windows release files.
 
@@ -168,11 +168,11 @@ and records the details.
 ## Follow-up: startup failure message
 
 Status:
- Implemented and proven on the Windows runners on branch `fix/music-player-windows-startup-errors` (2026-10-18;
+Implemented and proven on the Windows runners on branch `fix/music-player-windows-startup-errors` (2026-10-18;
 see
- "Evidence for the two follow-ups").
+"Evidence for the two follow-ups").
 Closes the gap "a double-click start that fails shows no message and logs nowhere".
- Not seen:
+Not seen:
 nobody looked at the dialog itself;
 the runners read its title and text back through Win32 calls.
 
@@ -294,9 +294,9 @@ the runners read its title and text back through Win32 calls.
 ## Follow-up: console colors
 
 Status:
- Implemented and proven on the Windows runners on branch `fix/music-player-windows-startup-errors` (2026-10-18;
+Implemented and proven on the Windows runners on branch `fix/music-player-windows-startup-errors` (2026-10-18;
 see
- "Evidence for the two follow-ups").
+"Evidence for the two follow-ups").
 Closes the gap "escape characters on `msvc-arm64`".
 
 Cause,

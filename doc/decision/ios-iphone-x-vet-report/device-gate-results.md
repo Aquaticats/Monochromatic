@@ -1,40 +1,40 @@
 # iOS framework device-gate results (iPhone X)
 
 On-device build-and-run outcomes for the funnel's stage 1,
- recorded as each framework is gated on
+recorded as each framework is gated on
 the owner's iPhone X (`iPhone10,3`,
- iOS 16.7.16,
- build 20H392,
- UDID
+iOS 16.7.16,
+build 20H392,
+UDID
 `9057e2a8c2e70162e35b9ea8bf006f736670877b`).
- This is the evidence layer the desk audits cannot
+This is the evidence layer the desk audits cannot
 produce:
- a desk audit judges from source,
- a gate judges from a signed app actually rendering its UI and
+a desk audit judges from source,
+a gate judges from a signed app actually rendering its UI and
 running on the hardware.
- Launch success alone is not a pass:
- an app can pass `ios-deploy ... run` and
+Launch success alone is not a pass:
+an app can pass `ios-deploy ... run` and
 then die at dyld load or panic before drawing a frame.
- Every PASS below is confirmed by an on-device
+Every PASS below is confirmed by an on-device
 screenshot plus a few seconds of no-crash runtime,
- not by launch success.
- Read this together with the
+not by launch success.
+Read this together with the
 per-framework `vet-<framework>.md` reports (source audit) and the synthesis at
 `doc/decision/ios-iphone-x-music-player-kopia-stack.md`.
 
 Signing and device path are established and documented separately in
 `doc/runbook/ios-iphone-x-codesign-setup.md`;
- this file records only what each framework's own
+this file records only what each framework's own
 toolchain does on top of that path.
 
 ## The gate mechanism (proven 2026-06-12)
 
 Every gate reuses one provisioned app id,
- `dev.monochromatic.iosvet.hellodevice`,
- so no gate needs
+`dev.monochromatic.iosvet.hellodevice`,
+so no gate needs
 `-allowProvisioningUpdates` (which would need the login keychain that an SSH session cannot reach).
 Each framework's generated Xcode project has its bundle id forced to that value,
- and the build is
+and the build is
 driven over `ssh m1` with three injected settings plus the vet keychain:
 
 ```sh
@@ -46,68 +46,68 @@ xcodebuild -project <App>.xcodeproj -scheme <Scheme> \
 ```
 
 Confirmed behavior:
- with the bundle id pinned to the already-provisioned app id and the team set to
+with the bundle id pinned to the already-provisioned app id and the team set to
 `HWLVAKDV4F`,
- automatic signing resolves the existing 7-day profile from disk and signs with no call
+automatic signing resolves the existing 7-day profile from disk and signs with no call
 to Apple,
- so the gate runs fully unattended over SSH.
- The codesign step uses the vet keychain
+so the gate runs fully unattended over SSH.
+The codesign step uses the vet keychain
 (`codesign --force --sign <hash> --keychain ~/ios-vet/vet.keychain-db`),
- and `ios-deploy --justlaunch`
+and `ios-deploy --justlaunch`
 installs and runs it.
- The vet keychain must be unlocked and present in the user search list for the
+The vet keychain must be unlocked and present in the user search list for the
 duration of the build (xcodebuild resolves the identity through the search list,
- not the `--keychain`
+not the `--keychain`
 flag alone);
- the search list is restored to login-only afterward.
+the search list is restored to login-only afterward.
 
 Dual-target gate criterion (owner,
- 2026-06-12):
- a framework is not a PASS until it render-verifies on
+2026-06-12):
+a framework is not a PASS until it render-verifies on
 BOTH the physical iPhone X (iosArm64,
- iOS 16.7) and the latest iOS simulator (iosSimulatorArm64,
- iOS 26.5
+iOS 16.7) and the latest iOS simulator (iosSimulatorArm64,
+iOS 26.5
 on Xcode 26.5),
- from one codebase with no device-only or simulator-only fork.
- The simulator leg is
+from one codebase with no device-only or simulator-only fork.
+The simulator leg is
 signing-free and uses `simctl`:
- `xcrun simctl boot <sim-udid>` (headless is fine,
- CoreSimulator renders
+`xcrun simctl boot <sim-udid>` (headless is fine,
+CoreSimulator renders
 offscreen),
- then `xcodebuild ... -sdk iphonesimulator -destination 'platform=iOS Simulator,id=<sim-udid>'
+then `xcodebuild ... -sdk iphonesimulator -destination 'platform=iOS Simulator,id=<sim-udid>'
 CODE_SIGNING_ALLOWED=NO build` (the same project;
- the embed phase builds the iosSimulatorArm64 slice from
+the embed phase builds the iosSimulatorArm64 slice from
 the same source),
- `xcrun simctl install <sim-udid> <App>.app`,
- `xcrun simctl launch <sim-udid>
+`xcrun simctl install <sim-udid> <App>.app`,
+`xcrun simctl launch <sim-udid>
 <bundle-id>`,
- then `xcrun simctl io <sim-udid> screenshot <path>`.
- One quirk:
- CoreSimulator cannot write a
+then `xcrun simctl io <sim-udid> screenshot <path>`.
+One quirk:
+CoreSimulator cannot write a
 screenshot to the external MacData volume (TCC denies it,
- NSPOSIXErrorDomain code 1),
- so write the PNG to
+NSPOSIXErrorDomain code 1),
+so write the PNG to
 the Mac's internal `/tmp` and `scp` it off.
- The latest simulator on this Mac is iPhone 17 Pro on iOS 26.5
+The latest simulator on this Mac is iPhone 17 Pro on iOS 26.5
 (`09D9EB9B-8036-4D23-929D-F75ADE9987FA`);
- the device UDID is
+the device UDID is
 `9057e2a8c2e70162e35b9ea8bf006f736670877b`.
- Headless-Impeller caveat:
- a framework that presents frames
+Headless-Impeller caveat:
+a framework that presents frames
 through Impeller/Metal and relies on the display link (Flutter is the proven case) may show a black
 screenshot on a `simctl`-booted simulator with no Simulator.
 app GUI,
- even while the process is alive.
- The
+even while the process is alive.
+The
 GUI Simulator.
 app (unreachable over SSH) renders it normally;
- the headless workaround is to force the
+the headless workaround is to force the
 Skia/software path (for Flutter,
- `FLTEnableImpeller=false`).
- Compose/Skiko-Metal and WKWebView capture
+`FLTEnableImpeller=false`).
+Compose/Skiko-Metal and WKWebView capture
 fine headlessly,
- so this is renderer-specific,
- not a blanket headless limit.
+so this is renderer-specific,
+not a blanket headless limit.
 
 Two mechanics that bit during setup and will bite again:
 
@@ -212,20 +212,20 @@ Two mechanics that bit during setup and will bite again:
 ### Capacitor: PASS (substrate for the WKWebView group)
 
 Status:
- device + latest-simulator confirmed (device 2026-06-12;
- simulator leg added 2026-06-12).
+device + latest-simulator confirmed (device 2026-06-12;
+simulator leg added 2026-06-12).
 
 Simulator leg (dual-target criterion):
- the same `App.xcodeproj` rebuilt with `-sdk iphonesimulator
+the same `App.xcodeproj` rebuilt with `-sdk iphonesimulator
 CODE_SIGNING_ALLOWED=NO`,
- installed and launched on iPhone 17 Pro / iOS 26.5 via `simctl`,
- rendered the
+installed and launched on iPhone 17 Pro / iOS 26.5 via `simctl`,
+rendered the
 WKWebView page ("Capacitor vet / WKWebView OK").
- One codebase,
- SDK switch only.
+One codebase,
+SDK switch only.
 
 A minimal Capacitor app (`~/ios-vet/capgate`,
- one WKWebView page) built and launched on the iPhone X.
+one WKWebView page) built and launched on the iPhone X.
 Decisive facts from the build log:
 
 - Capacitor 7 generates a plain `App.xcodeproj` driven by Swift Package Manager,
@@ -263,46 +263,46 @@ Decisive facts from the build log:
    so there is no iOS-17 wall.
 
 Because Apache Cordova,
- Ionic,
- Framework7,
- Onsen UI,
- and Quasar all render their UI inside the same
+Ionic,
+Framework7,
+Onsen UI,
+and Quasar all render their UI inside the same
 WKWebView the Capacitor (or Cordova) shell hosts,
- this PASS establishes the substrate for all of them.
+this PASS establishes the substrate for all of them.
 What remains for those is layer-specific (the JS UI library and the plugin used for the in-app HTTP
 server,
- native FFI,
- and background),
- not a fresh substrate gate.
- Cordova still warrants its own
+native FFI,
+and background),
+not a fresh substrate gate.
+Cordova still warrants its own
 substrate gate only to compare its shell against Capacitor's;
- the four UI layers do not.
+the four UI layers do not.
 
 ### Slint: FAIL, disqualified for the iPhone X (the iOS backend is iOS 17+)
 
 Status:
- device-disproven 2026-06-12.
- An earlier revision of this file recorded a Slint PASS.
- That was
+device-disproven 2026-06-12.
+An earlier revision of this file recorded a Slint PASS.
+That was
 wrong:
- it rested on `ios-deploy ... run` printing `success`,
- which only means the process was created
+it rested on `ios-deploy ... run` printing `success`,
+which only means the process was created
 under lldb.
- Held alive with `idevicedebug -d run` and screenshotted,
- the Slint `energy-monitor` demo
+Held alive with `idevicedebug -d run` and screenshotted,
+the Slint `energy-monitor` demo
 does not render;
- it crashes before drawing.
- The build itself does succeed (`cargo build --target
+it crashes before drawing.
+The build itself does succeed (`cargo build --target
 aarch64-apple-ios`,
- winit plus Skia/Metal,
- prebuilt Skia,
- about a two-minute build,
- signed via the vet
+winit plus Skia/Metal,
+prebuilt Skia,
+about a two-minute build,
+signed via the vet
 keychain reusing profile `b08f51d5...` through `xcodegen generate --spec ios-project.yml`),
- but the
+but the
 signed app does not run on iOS 16.7.
- Two independent iOS-17 hard dependencies,
- both verified on the
+Two independent iOS-17 hard dependencies,
+both verified on the
 device:
 
 - Accessibility (a11y,
@@ -336,37 +336,37 @@ device:
    not a dependency that can be swapped.
 
 So even with the accesskit fork,
- Slint panics on the iPhone X.
- Making Slint run would require forking
+Slint panics on the iPhone X.
+Making Slint run would require forking
 both accesskit and Slint's winit iOS backend,
- downporting each iOS-17 API to iOS 16,
- accepting the a11y
+downporting each iOS-17 API to iOS 16,
+accepting the a11y
 fidelity loss above,
- and re-verifying after every Slint bump,
- with no guarantee further iOS-17
+and re-verifying after every Slint bump,
+with no guarantee further iOS-17
 dependencies will not surface (this exploration found five distinct iOS-17 API uses across two crates).
 The iPhone X is A11 and never receives iOS 17.
- This is the iOS analog of Slint's Android
+This is the iOS analog of Slint's Android
 disqualification (the Android series' `vet-slint-rust.md`:
- dex loading blocked on GrapheneOS):
- best repo
+dex loading blocked on GrapheneOS):
+best repo
 fit on paper,
- does not run on the owner's device on either platform.
- Under the a11y-must rule,
- Slint is
+does not run on the owner's device on either platform.
+Under the a11y-must rule,
+Slint is
 disqualified for this device.
- Every other candidate uses native iOS accessibility (UIKit or WebKit),
+Every other candidate uses native iOS accessibility (UIKit or WebKit),
 which works on iOS 16.7 with no iOS-17 dependency,
- so none of them hit this wall.
+so none of them hit this wall.
 
 ### Flutter: PASS (Dart AOT, managed-runtime family)
 
 Status:
- device + latest-simulator confirmed (device 2026-06-12;
- simulator leg added 2026-06-12).
+device + latest-simulator confirmed (device 2026-06-12;
+simulator leg added 2026-06-12).
 
 A `flutter create` app built in Release configuration (Dart AOT) launched on the iPhone X.
- Decisive
+Decisive
 facts:
 
 - Release config compiles Dart to an AOT snapshot (`libdart_aotruntime`,
@@ -438,41 +438,41 @@ facts:
 ### .NET / Microsoft.iOS: PASS (substrate + MAUI + Avalonia + Uno all render-verified)
 
 Status:
- substrate,
- MAUI,
- Avalonia,
- and Uno all device + latest-simulator confirmed 2026-06-12.
- The whole
+substrate,
+MAUI,
+Avalonia,
+and Uno all device + latest-simulator confirmed 2026-06-12.
+The whole
 .
 NET trio renders on the iPhone X and on iPhone 17 Pro / iOS 26.5 with no iOS-17 wall.
- They differ in
+They differ in
 a11y posture by renderer (MAUI native UIKit;
- Avalonia and Uno-Skia self-drawn with their own a11y
+Avalonia and Uno-Skia self-drawn with their own a11y
 bridges);
- see the per-framework notes below.
- The simulator leg,
- including the Rust dual-triple fix it
+see the per-framework notes below.
+The simulator leg,
+including the Rust dual-triple fix it
 forced,
- is documented after the substrate FFI discussion.
+is documented after the substrate FFI discussion.
 
 The .
 NET trio (MAUI,
- Avalonia,
- Uno) shares one iOS substrate:
- the Microsoft.
+Avalonia,
+Uno) shares one iOS substrate:
+the Microsoft.
 iOS workload's Mono runtime,
 AOT-compiled for the device (iOS forbids JIT).
- This gate proves that substrate on the iPhone X with a
+This gate proves that substrate on the iPhone X with a
 minimal Microsoft.
 iOS UIKit app (`~/ios-vet/mauigate`,
- `net10.0-ios`,
- `dotnet new ios`,
- bundle id forced
+`net10.0-ios`,
+`dotnet new ios`,
+bundle id forced
 to `dev.monochromatic.iosvet.hellodevice` via `ApplicationId` plus `Info.plist`),
- built and signed over
+built and signed over
 SSH with the vet keychain reusing profile `b08f51d5...`,
- in both execution models,
- each render-verified:
+in both execution models,
+each render-verified:
 
 - Release,
    full AOT (the shipping model):
@@ -503,51 +503,51 @@ SSH with the vet keychain reusing profile `b08f51d5...`,
   clears the execmem wall on 16.7.
 
 The `720` is decisive:
- it is 6!
- computed inside a linked Rust staticlib (`rust/`,
- `crate-type =
+it is 6!
+computed inside a linked Rust staticlib (`rust/`,
+`crate-type =
 ["staticlib"]`,
- `rust_gate_answer`) through a heap `Vec` plus an iterator (not a folded constant),
- and
+`rust_gate_answer`) through a heap `Vec` plus an iterator (not a folded constant),
+and
 returned across `[DllImport("__Internal")]`.
- `nm` on the signed Mach-O shows `_rust_gate_answer` linked
+`nm` on the signed Mach-O shows `_rust_gate_answer` linked
 into the main executable at `0000000100004000 T` (a `NativeReference` with `ForceLoad`),
- so `__Internal`
+so `__Internal`
 resolves it.
- The label shows 720 only if the P/Invoke into native Rust actually ran and returned,
- which
+The label shows 720 only if the P/Invoke into native Rust actually ran and returned,
+which
 means Mono (AOT in Release,
- interpreter in Debug) called into a linked Rust `.a` on iOS 16.7 with no
+interpreter in Debug) called into a linked Rust `.a` on iOS 16.7 with no
 JIT,
- no `EXC_BAD_ACCESS`,
- and no codesign/execmem kill.
- This is the exact static-lib linkage the
+no `EXC_BAD_ACCESS`,
+and no codesign/execmem kill.
+This is the exact static-lib linkage the
 kopia-to-pCloud core (kopia as a gomobile c-archive,
- or a Rust shim) and the music-player Rust core
+or a Rust shim) and the music-player Rust core
 need:
- managed UI code calling a linked native archive over FFI.
+managed UI code calling a linked native archive over FFI.
 
 Simulator leg and the Rust dual-triple fix (dual-target criterion,
- 2026-06-12):
- all four .
+2026-06-12):
+all four .
 NET apps were
 rebuilt with `dotnet build -c Debug -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64` and run on
 iPhone 17 Pro / iOS 26.5 via `simctl`.
- The substrate (`mauigate`) exposed the central one-codebase issue
+The substrate (`mauigate`) exposed the central one-codebase issue
 for every Rust-linking framework in this vet:
- its `NativeReference` pointed at the device Rust slice
+its `NativeReference` pointed at the device Rust slice
 (`rust/target/aarch64-apple-ios/release/librustgate.a`),
- so the simulator build failed at link with `ld:
+so the simulator build failed at link with `ld:
 building for 'iOS-simulator', but linking in object file ... built for 'iOS'`.
- A device arm64 archive and
+A device arm64 archive and
 a simulator arm64 archive are the same CPU arch but different platform triples and cannot be lipo'd into
 one fat file;
- the fix is to build the Rust core for both triples and select by RID.
- The Rust core was
+the fix is to build the Rust core for both triples and select by RID.
+The Rust core was
 built for `aarch64-apple-ios-sim` (`cargo build --release --target aarch64-apple-ios-sim`,
- target already
+target already
 installed) and the csproj made RID-conditional with one property (same source,
- per-target lib):
+per-target lib):
 
 ```xml
 <RustTriple Condition="$(RuntimeIdentifier.StartsWith('iossimulator'))">aarch64-apple-ios-sim</RustTriple>
@@ -557,33 +557,33 @@ installed) and the csproj made RID-conditional with one property (same source,
 ```
 
 The device build (already passed) is unchanged because `RustTriple` defaults to `aarch64-apple-ios`.
- The
+The
 simulator substrate then rendered ".
 NET iOS gate OK / Rust FFI returns:
- 720",
- proving the Rust value
+720",
+proving the Rust value
 crosses on the simulator slice too.
- This dual-triple build is mandatory for the kopia/music-player Rust
+This dual-triple build is mandatory for the kopia/music-player Rust
 cores and for every remaining Rust-linking gate (React Native,
- NativeScript,
- Lynx,
- Qt):
- ship the Rust
+NativeScript,
+Lynx,
+Qt):
+ship the Rust
 core as both `aarch64-apple-ios` and `aarch64-apple-ios-sim` (an XCFramework packages both cleanly),
- not
+not
 a single device archive.
- Renders:
- MAUI drew its dotnet-bot/"Hello,
- World!
+Renders:
+MAUI drew its dotnet-bot/"Hello,
+World!
 "/"Click me" XAML,
- Avalonia drew
+Avalonia drew
 "Welcome to Avalonia!
 " (its SkiaSharp/Metal renderer presents frames headlessly,
- like Compose/Skiko and
+like Compose/Skiko and
 unlike Flutter's Impeller),
- and Uno drew "Hello Uno Platform!
+and Uno drew "Hello Uno Platform!
 ".
- All four are device + simulator confirmed.
+All four are device + simulator confirmed.
 
 - Signing:
    `dotnet build` auto-detected identity `1690CF17...` and profile UUID `b08f51d5...` (team
@@ -604,172 +604,172 @@ unlike Flutter's Impeller),
   of the three depends on an iOS-17 API.
 
 Scope of this PASS,
- and what it does NOT cover:
- it gates the shared Microsoft.
+and what it does NOT cover:
+it gates the shared Microsoft.
 iOS execution substrate
 (Mono AOT plus interpreter,
- native FFI,
- a native UIKit render),
- which all of MAUI,
- Avalonia,
- and Uno sit
+native FFI,
+a native UIKit render),
+which all of MAUI,
+Avalonia,
+and Uno sit
 on.
- It does NOT gate the three frameworks themselves,
- and the Capacitor analogy only goes so far.
- The
+It does NOT gate the three frameworks themselves,
+and the Capacitor analogy only goes so far.
+The
 six web frameworks run as JS/HTML inside the same WKWebView and ship no native iOS code,
- so the WKWebView
+so the WKWebView
 substrate genuinely covers them;
- MAUI,
- Avalonia,
- and Uno each ship substantial native iOS framework code
+MAUI,
+Avalonia,
+and Uno each ship substantial native iOS framework code
 (handlers/renderers,
- theme and a11y bridges,
- startup) that this bare `dotnet new ios` app never runs.
+theme and a11y bridges,
+startup) that this bare `dotnet new ios` app never runs.
 That distinction is load-bearing because of exactly where Slint failed:
- not in its substrate (winit,
+not in its substrate (winit,
 Skia,
- Metal were fine) but in its own framework code (`accesskit_ios`'s a11y symbols and
+Metal were fine) but in its own framework code (`accesskit_ios`'s a11y symbols and
 `color_scheme.rs`'s `UITraitUserInterfaceStyle`).
- A bare UIKit app would have falsely passed Slint.
- So
+A bare UIKit app would have falsely passed Slint.
+So
 each of MAUI,
- Avalonia,
- and Uno needs its own on-device render gate,
- watched specifically for the Slint
+Avalonia,
+and Uno needs its own on-device render gate,
+watched specifically for the Slint
 signature (a dyld `Symbol not found`,
- or an objc2/class-not-found panic on an iOS-17 API) before the
+or an objc2/class-not-found panic on an iOS-17 API) before the
 screenshot.
- Until those land each framework is substrate-proven but UI-unproven.
+Until those land each framework is substrate-proven but UI-unproven.
 
 MAUI itself:
- PASS (UI render-verified 2026-06-12).
- An actual `dotnet new maui` app (`~/ios-vet/mauiui`,
+PASS (UI render-verified 2026-06-12).
+An actual `dotnet new maui` app (`~/ios-vet/mauiui`,
 TFM trimmed to `net10.0-ios`,
- `ApplicationId` forced,
- Release full AOT,
- signed via the vet keychain)
+`ApplicationId` forced,
+Release full AOT,
+signed via the vet keychain)
 installed and rendered its real XAML UI on the iPhone X:
- the Shell `Home` bar,
- the dotnet-bot image,
+the Shell `Home` bar,
+the dotnet-bot image,
 "Hello,
- World!
+World!
 ",
- "Welcome to .
+"Welcome to .
 NET Multi-platform App UI",
- and a styled "Click me" button,
- all drawn
+and a styled "Click me" button,
+all drawn
 through MAUI's native UIKit handlers.
- No fresh crash report named the app,
- and the launch showed none of
+No fresh crash report named the app,
+and the launch showed none of
 the Slint signature (no dyld `Symbol not found`,
- no objc2 class-not-found).
- MAUI reads dark/light through
+no objc2 class-not-found).
+MAUI reads dark/light through
 the iOS-12-era `UITraitCollection.userInterfaceStyle` (the screenshot is in the device's dark mode),
- not
+not
 Slint's iOS-17 `UITraitUserInterfaceStyle` observer,
- which is exactly why MAUI renders on 16.7 where
+which is exactly why MAUI renders on 16.7 where
 Slint does not.
- Native UIKit handlers give native a11y.
- So MAUI is the first trio member gated as a
+Native UIKit handlers give native a11y.
+So MAUI is the first trio member gated as a
 framework,
- not just on the shared substrate.
+not just on the shared substrate.
 
 Avalonia itself:
- PASS (UI render-verified 2026-06-12).
- An actual `dotnet new avalonia.xplat` iOS head
+PASS (UI render-verified 2026-06-12).
+An actual `dotnet new avalonia.xplat` iOS head
 (`~/ios-vet/avx/avx.iOS`,
- Avalonia 12.0.4,
- `net10.0-ios`,
- CFBundleIdentifier forced,
- Release full AOT,
+Avalonia 12.0.4,
+`net10.0-ios`,
+CFBundleIdentifier forced,
+Release full AOT,
 signed via the vet keychain) installed and rendered "Welcome to Avalonia!
 " on the iPhone X,
- drawn by
+drawn by
 Avalonia's own SkiaSharp renderer on a Metal/GL layer (not native UIKit controls).
- No fresh crash report,
+No fresh crash report,
 no Slint signature.
- a11y caveat under the a11y-must rule:
- because Avalonia self-draws,
- its accessibility
+a11y caveat under the a11y-must rule:
+because Avalonia self-draws,
+its accessibility
 goes through Avalonia's own iOS `AutomationPeer`-to-`UIAccessibility` bridge,
- not native UIKit,
- so its
+not native UIKit,
+so its
 a11y fidelity (does VoiceOver actually read its controls and states?
 ) is a stage-2 question the render
 gate does not answer.
- The render and the absence of any iOS-17 wall are proven;
- the a11y depth is not.
+The render and the absence of any iOS-17 wall are proven;
+the a11y depth is not.
 
 Uno itself:
- PASS (UI render-verified 2026-06-12).
- An actual `dotnet new unoapp -preset blank` app
+PASS (UI render-verified 2026-06-12).
+An actual `dotnet new unoapp -preset blank` app
 (`~/ios-vet/unogate`,
- Uno.
+Uno.
 Sdk 6.5.
 x,
- TFM trimmed to `net10.0-ios`,
- `ApplicationId` forced,
- Release full
+TFM trimmed to `net10.0-ios`,
+`ApplicationId` forced,
+Release full
 AOT,
- signed via the vet keychain) installed and rendered "Hello Uno Platform!
+signed via the vet keychain) installed and rendered "Hello Uno Platform!
 " on the iPhone X.
- The blank
+The blank
 template defaults to `UnoFeatures: SkiaRenderer`,
- so Uno 6 self-draws on Skia like Avalonia (not native
+so Uno 6 self-draws on Skia like Avalonia (not native
 UIKit);
- the same a11y caveat applies (Uno's own automation-to-iOS bridge,
- fidelity is stage-2).
- Uno does
+the same a11y caveat applies (Uno's own automation-to-iOS bridge,
+fidelity is stage-2).
+Uno does
 also ship a native-UIKit renderer (legacy Uno.
 UI),
- which would give native a11y at the cost of the older
+which would give native a11y at the cost of the older
 rendering path;
- under the a11y-must rule that native renderer,
- not the Skia default,
- is Uno's a11y-safe
+under the a11y-must rule that native renderer,
+not the Skia default,
+is Uno's a11y-safe
 configuration and should be the one re-verified in stage 2.
- No fresh crash report,
- no Slint signature.
+No fresh crash report,
+no Slint signature.
 
 So all three frameworks are now gated as frameworks,
- not just on the shared substrate.
- Net a11y posture,
+not just on the shared substrate.
+Net a11y posture,
 which matters under the a11y-must rule:
- MAUI is strongest (native UIKit handlers,
- native a11y for free);
+MAUI is strongest (native UIKit handlers,
+native a11y for free);
 Avalonia and Uno render fine but their default (self-drawn Skia) a11y rides a custom bridge whose iOS
 fidelity is a stage-2 check,
- with Uno's native renderer as its a11y-safe fallback.
+with Uno's native renderer as its a11y-safe fallback.
 
 Hold the line on what "PASS" means here:
- render is device-confirmed for all three,
- but on-device a11y
+render is device-confirmed for all three,
+but on-device a11y
 (VoiceOver actually reading the controls) is confirmed for none.
- MAUI's native a11y is a strong
+MAUI's native a11y is a strong
 architectural inference (native UIKit handlers),
- not yet VoiceOver-tested;
- Avalonia and Uno-Skia are
+not yet VoiceOver-tested;
+Avalonia and Uno-Skia are
 render-PASS but a11y-TBD.
- "Trio PASS" means "renders on iOS 16.7,
+"Trio PASS" means "renders on iOS 16.7,
 " not "a11y cleared.
 " Under the
 a11y-must rule a11y is still owed on every track,
- and is the exact criterion that disqualified Slint,
- so
+and is the exact criterion that disqualified Slint,
+so
 no downstream summary should let a render PASS or a ranking position stand in for a11y confirmation.
- That
+That
 VoiceOver pass is a stage-2 task for every surviving framework.
 
 Toolchain notes for reproduction (Homebrew dotnet 10.0.300):
- the prior session's `dotnet workload
+the prior session's `dotnet workload
 install ios` had written only the iOS manifest,
- not the runtime/AOT packs,
- so the first device build
+not the runtime/AOT packs,
+so the first device build
 failed `NETSDK1147: workloads must be installed: ios` even though `dotnet --info` listed the workload.
 `dotnet workload restore` in the project pulled the missing packs (the `osx-arm64.Cross.ios-arm64` AOT
 cross-compiler and the `Mono.ios-arm64` device runtime).
- The Microsoft.
+The Microsoft.
 iOS project templates are also
 not registered by the workload install under Homebrew dotnet and were added with
 `dotnet new install Microsoft.iOS.Templates`.
@@ -777,13 +777,13 @@ not registered by the workload install under Homebrew dotnet and were added with
 ### Compose Multiplatform: PASS (Kotlin/Native AOT, Skiko/Metal self-renderer)
 
 Status:
- device + latest-simulator confirmed 2026-06-12,
- render screenshots captured on both.
+device + latest-simulator confirmed 2026-06-12,
+render screenshots captured on both.
 
 A Compose Multiplatform iOS app built from the JetBrains `compose-multiplatform-ios-android-template`,
 trimmed to iOS-only,
- drew a solid-fill UI with text on the iPhone X.
- Decisive facts:
+drew a solid-fill UI with text on the iPhone X.
+Decisive facts:
 
 - Version matrix matters and the template's pins are dead on arrival.
    The stock template pins Kotlin
@@ -897,21 +897,21 @@ trimmed to iOS-only,
 ### React Native: PASS render + Hermes + Rust crossing (both legs)
 
 Status:
- render + Hermes + Rust crossing + dual-target device + simulator all confirmed 2026-06-12.
- The
+render + Hermes + Rust crossing + dual-target device + simulator all confirmed 2026-06-12.
+The
 Rust-crossing half (an Objective-C `.m` shim over a C ABI,
- owner-approved deviation) landed:
- a Rust
+owner-approved deviation) landed:
+a Rust
 staticlib value (`rust_gate_answer() = 720`,
- a heap `Vec` + iterator `product`,
- the same `.a` the .
+a heap `Vec` + iterator `product`,
+the same `.a` the .
 NET
 gate used) crossed Rust -> Obj-C -> JS and rendered on both legs.
 
 A React Native 0.86.0 app (`/Volumes/MacData/ios-vet/RnGate`,
- `@react-native-community/cli init`) renders
+`@react-native-community/cli init`) renders
 on both targets from one codebase.
- Decisive facts:
+Decisive facts:
 
 - CocoaPods proven (the path Capacitor's SPM and plugin-less Flutter left unproven):
    `init` generated
@@ -1030,23 +1030,23 @@ on both targets from one codebase.
 ### NativeScript: FULL PASS (both legs), jitless V8 survives AMFI, Rust crossing with zero native code
 
 Status:
- render + dual-target + Rust crossing all confirmed 2026-06-12;
- the device leg is the load-bearing
+render + dual-target + Rust crossing all confirmed 2026-06-12;
+the device leg is the load-bearing
 test and it passes.
- Notably the Rust crossing needed no hand-written native code at all (not even the
+Notably the Rust crossing needed no hand-written native code at all (not even the
 Obj-C `.m` shim React Native required):
- a C-ABI header declaration,
- a clang modulemap,
- and one linker flag.
+a C-ABI header declaration,
+a clang modulemap,
+and one linker flag.
 
 NativeScript 9.0.6 CLI,
- `@nativescript/core ~9.0.0`,
- `@nativescript/ios` 9.0.3 runtime (V8 10.3.22),
+`@nativescript/core ~9.0.0`,
+`@nativescript/ios` 9.0.3 runtime (V8 10.3.22),
 plain-JS Core template (`ns create nsgate --js`) at `/Volumes/MacData/ios-vet/nsgate`.
- The UI is a blue
+The UI is a blue
 full-screen page (`app/main-page.xml`) whose JS view-model computes `[1..6].reduce((a,b)=>a*b,1) = 720`,
 so a rendered number proves V8 actually executed the bundle,
- not merely that the process launched.
+not merely that the process launched.
 
 - The device leg IS the gate.
    The iOS Simulator does not enforce AMFI / the W^X executable-memory
@@ -1158,28 +1158,28 @@ so a rendered number proves V8 actually executed the bundle,
 ### Lynx: FULL PASS (both legs), jitless engine survives AMFI, Rust crossing via a pure-ObjC LynxModule
 
 Status:
- render + dual-target + Rust crossing all confirmed 2026-06-12;
- the device leg is the load-bearing
+render + dual-target + Rust crossing all confirmed 2026-06-12;
+the device leg is the load-bearing
 AMFI test and it passes.
- The Rust crossing uses a pure Objective-C `LynxModule` `.m` shim (the
+The Rust crossing uses a pure Objective-C `LynxModule` `.m` shim (the
 owner-approved thin-bridge deviation),
- not a `.mm`.
+not a `.mm`.
 
 Lynx 3.8.1 (`Lynx/Framework` + `PrimJS/quickjs,napi` 3.8.0,
- CocoaPods,
- no devtool) with an
+CocoaPods,
+no devtool) with an
 `@lynx-js/rspeedy` 0.14.5 `react-ts` bundle,
- assembled as a hand-built native app (xcodegen project +
+assembled as a hand-built native app (xcodegen project +
 CocoaPods workspace) at `/Volumes/MacData/ios-vet/lynxgate`.
- `LynxView` is a genuine UIKit `UIView`
+`LynxView` is a genuine UIKit `UIView`
 subclass (header-verified `@interface LynxView : UIView`),
- not a WKWebView;
- it renders through native
+not a WKWebView;
+it renders through native
 `LynxUI` text/image/list views.
- The JS bundle computes `[1..6].reduce((a,b)=>a*b,1) = 720`,
- so a rendered
+The JS bundle computes `[1..6].reduce((a,b)=>a*b,1) = 720`,
+so a rendered
 number proves the JS engine executed the bundle,
- not merely that the process launched.
+not merely that the process launched.
 
 - The device leg IS the gate.
    The iOS Simulator does not enforce AMFI / the W^X executable-memory
@@ -1320,450 +1320,450 @@ number proves the JS engine executed the bundle,
 ### Qt: CULLED, cannot target the arm64 iOS simulator from prebuilt binaries
 
 Status:
- culled 2026-06-12 at the dual-target prerequisite,
- before any build was attempted.
- Owner rule
+culled 2026-06-12 at the dual-target prerequisite,
+before any build was attempted.
+Owner rule
 (2026-06-12):
- "if we cannot get Qt to run on the arm64 simulator,
- cull Qt.
+"if we cannot get Qt to run on the arm64 simulator,
+cull Qt.
 " Prebuilt Qt cannot,
- and the
+and the
 only escape hatch is independently blocked by the no-hand-written-C++ rule,
- so Qt is out.
+so Qt is out.
 
 The dual-target blocker (decisive,
- empirical).
- Qt's prebuilt iOS kit ships static libraries for two
+empirical).
+Qt's prebuilt iOS kit ships static libraries for two
 platform-arch slices only:
- device `arm64` (Mach-O `LC_BUILD_VERSION` platform 2,
- iphoneos) and simulator
+device `arm64` (Mach-O `LC_BUILD_VERSION` platform 2,
+iphoneos) and simulator
 `x86_64` (platform 7,
- iphonesimulator).
- There is no `arm64`-iphonesimulator slice.
- Confirmed by `lipo`
+iphonesimulator).
+There is no `arm64`-iphonesimulator slice.
+Confirmed by `lipo`
 plus `otool -l` on `libQt6Core.a` (Qt 6.5.3) and `QtCore.framework/QtCore` (Qt 6.12.0,
- newest):
- both fat
+newest):
+both fat
 binaries are `[x86_64 = sim, arm64 = device]`.
- The gap is structural and version-independent:
- two `arm64`
+The gap is structural and version-independent:
+two `arm64`
 slices (device and simulator) cannot coexist in one fat Mach-O (identical cputype plus subtype),
- which is
+which is
 the exact reason xcframeworks exist,
- and no Qt kit ships an `.xcframework` (none found anywhere in either
+and no Qt kit ships an `.xcframework` (none found anywhere in either
 kit).
- aqt exposes a single `ios` arch with no simulator variant.
- The M1's native iOS 26.5 simulator is
+aqt exposes a single `ios` arch with no simulator variant.
+The M1's native iOS 26.5 simulator is
 `arm64`,
- so it cannot link any prebuilt Qt.
+so it cannot link any prebuilt Qt.
 
 Official corroboration (the community does not conclude Qt is impossible on the simulator,
- only that the
+only that the
 native arm64 simulator is).
- Qt's own iOS docs state it verbatim:
- "The architecture of the Qt for iOS
+Qt's own iOS docs state it verbatim:
+"The architecture of the Qt for iOS
 simulator libraries is x86_64,
- which means the iOS Simulator must run under Rosetta on Apple Silicon
+which means the iOS Simulator must run under Rosetta on Apple Silicon
 Macs" (doc.
 qt.
 io/qt-6/ios.
 html).
- The tracking ticket QTBUG-101276 "Support arm64 target for builds for
+The tracking ticket QTBUG-101276 "Support arm64 target for builds for
 iOS Simulator" is Open with no fix version (created 2022,
- still updated 2026-02).
- Qt's iOS maintainer Tor
+still updated 2026-02).
+Qt's iOS maintainer Tor
 Arne Vestbø:
- "we structure our iOS libraries as fat libraries ... arm64 slice for device,
- and x86_64
+"we structure our iOS libraries as fat libraries ... arm64 slice for device,
+and x86_64
 slice for simulator ... You can't have multiple arm64 slices in a single binary ... Once we move to
 xcframeworks we can build the simulator frameworks as universal x86_64+arm64 slices.
 " The xcframework
 migration (Gerrit qt/qtbase change 515724) is still WIP and unmerged as of 2026-02.
- The owner's bar is
+The owner's bar is
 the arm64 simulator,
- which the x86_64-under-Rosetta path does not meet,
- and Rosetta is itself on a clock
+which the x86_64-under-Rosetta path does not meet,
+and Rosetta is itself on a clock
 (general-purpose Rosetta removed in macOS 28,
- fall 2027).
+fall 2027).
 
 The only path to the arm64 simulator is a from-source Qt cross-compile (stated as fact,
- not an offer):
+not an offer):
 build qtbase plus qtdeclarative for `iphonesimulator`/`arm64`,
- a multi-hour build.
- One dated Oct-2025
+a multi-hour build.
+One dated Oct-2025
 forum account confirms a qtbase arm64-sim build on M1 / macOS 26 / Qt 6.9.3,
- but no confirmed
+but no confirmed
 qtdeclarative/QML arm64-sim build account exists.
- This is disproportionate for a gate every other
+This is disproportionate for a gate every other
 framework cleared with prebuilt tooling,
- and it does not rescue Qt anyway,
- because of the second wall.
+and it does not rescue Qt anyway,
+because of the second wall.
 
 Second independent blocker:
- the no-hand-written-C++ rule.
- The only proven iOS path for a Rust-driven Qt
+the no-hand-written-C++ rule.
+The only proven iOS path for a Rust-driven Qt
 app (CXX-Qt) uses a developer-authored C++ `main.cpp`.
- The one working iOS project (simsapa-ng) and KDAB
+The one working iOS project (simsapa-ng) and KDAB
 cxx-qt issue #1250 are both device-only,
- both ride on unmerged fork patches to `qt-build-utils` (a `.prl`
+both ride on unmerged fork patches to `qt-build-utils` (a `.prl`
 path fix,
- a `parse_cflags` suffix strip,
- `flag_if_supported` to `flag`,
- lipo thinning) that no longer
+a `parse_cflags` suffix strip,
+`flag_if_supported` to `flag`,
+lipo thinning) that no longer
 apply to current upstream,
- and both create `QGuiApplication`/`QQmlApplicationEngine` in C++.
- The
+and both create `QGuiApplication`/`QQmlApplicationEngine` in C++.
+The
 Rust-`main` path that would satisfy the rule has zero iOS evidence and likely cannot emit a deployable
 bundle (`Info.plist`,
- signing,
- `UIApplicationMain` bootstrap) without Qt's CMake/Xcode integration.
- So Qt
+signing,
+`UIApplicationMain` bootstrap) without Qt's CMake/Xcode integration.
+So Qt
 fails two of the owner's hard rules at once (arm64 simulator,
- and no hand-written C/C++),
- with the device
+and no hand-written C/C++),
+with the device
 leg itself unproven except via unmerged fork code.
 
 Scope note (do not overclaim).
- No Qt gate app was built or rendered.
- Qt ships an arm64-device slice
+No Qt gate app was built or rendered.
+Qt ships an arm64-device slice
 (platform 2,
- deploys iOS 14+ on 6.5.3) and would plausibly render on the iPhone X device leg,
- but that
+deploys iOS 14+ on 6.5.3) and would plausibly render on the iPhone X device leg,
+but that
 was never built;
- Qt is culled upstream of any render,
- at the dual-target prerequisite.
- The finding is "no
+Qt is culled upstream of any render,
+at the dual-target prerequisite.
+The finding is "no
 prebuilt arm64-sim slice,
 " not "Qt fails on the device.
 " Unlike Slint (an AMFI/iOS-17-API death),
- this is
+this is
 a toolchain-packaging limit.
- The downloaded Qt 6.5.3 device and desktop kits under
+The downloaded Qt 6.5.3 device and desktop kits under
 `/Volumes/MacData/ios-vet/qt` can be removed.
 
 ### Dioxus: FULL PASS (both legs), the structural anti-Qt for dual-target
 
 Status:
- FULL PASS 2026-06-12,
- first of the owner-appended set.
- Dioxus 0.7.9 (`dx` CLI),
- render-verified on
+FULL PASS 2026-06-12,
+first of the owner-appended set.
+Dioxus 0.7.9 (`dx` CLI),
+render-verified on
 BOTH the iPhone X (iOS 16.7,
- `aarch64-apple-ios`) and the iPhone 17 Pro / iOS 26.5 simulator
+`aarch64-apple-ios`) and the iPhone 17 Pro / iOS 26.5 simulator
 (`aarch64-apple-ios-sim`) from one codebase:
- blue "Dioxus Gate / Rust:
- 720 / CROSSING OK" on each.
+blue "Dioxus Gate / Rust:
+720 / CROSSING OK" on each.
 
 Backend:
- wry/WKWebView (a webview),
- confirmed by the compiled dependency set (`tao`,
- `wry`,
- `objc2_ui_kit`,
+wry/WKWebView (a webview),
+confirmed by the compiled dependency set (`tao`,
+`wry`,
+`objc2_ui_kit`,
 `dioxus_desktop`).
- It is NOT the experimental native renderer (`dioxus-native`/Blitz/WGPU),
- which `dx` does
+It is NOT the experimental native renderer (`dioxus-native`/Blitz/WGPU),
+which `dx` does
 not default to on iOS and which ships no iOS AccessKit adapter (its dep tree carries
 `accesskit_macos`/`unix`/`windows`/`winit` only,
- no `accesskit_ios`),
- so the native path would fail
+no `accesskit_ios`),
+so the native path would fail
 VoiceOver.
- The gate deliberately stays on the webview backend,
- where accessibility is WebKit-native.
+The gate deliberately stays on the webview backend,
+where accessibility is WebKit-native.
 
 Dual-target is structurally clean,
- the exact opposite of the Qt failure.
- Dioxus is pure Rust compiled
+the exact opposite of the Qt failure.
+Dioxus is pure Rust compiled
 per-target:
- `dx bundle --ios --target aarch64-apple-ios-sim` builds the native arm64 simulator slice
+`dx bundle --ios --target aarch64-apple-ios-sim` builds the native arm64 simulator slice
 (verified `architecture: arm64`;
- installed and rendered on the booted arm64 iOS 26.5 sim),
- and `--target
+installed and rendered on the booted arm64 iOS 26.5 sim),
+and `--target
 aarch64-apple-ios` builds the device slice (arm64 iphoneos;
- the wireless `ideviceinstaller -n upgrade` to
+the wireless `ideviceinstaller -n upgrade` to
 the physical iPhone X succeeded,
- which installd permits only for an iphoneos binary).
- There is no prebuilt
+which installd permits only for an iphoneos binary).
+There is no prebuilt
 fat-binary forcing an x86_64-only simulator the way Qt's kit does;
- one codebase,
- two rustc targets,
- both
+one codebase,
+two rustc targets,
+both
 native arm64.
 
 Rust crossing is inherent,
- not an FFI shim.
- Because the UI layer itself is Rust (RSX),
- the gate computes
+not an FFI shim.
+Because the UI layer itself is Rust (RSX),
+the gate computes
 720 in Rust and renders it straight through the RSX into the WKWebView with zero hand-written native code
 and no C-ABI boundary.
- This is the cleanest crossing in the funnel (there is no foreign framework to cross
+This is the cleanest crossing in the funnel (there is no foreign framework to cross
 into;
- the framework is Rust),
- and it is why Dioxus is directly relevant to the music-player and kopia Rust
+the framework is Rust),
+and it is why Dioxus is directly relevant to the music-player and kopia Rust
 cores.
 
 Build and signing mechanism.
- `dx bundle --ios --package-types ios` emits an unsigned `.app` (verified "code
+`dx bundle --ios --package-types ios` emits an unsigned `.app` (verified "code
 object is not signed at all");
- `dx`'s own codesign and `devicectl` deploy assume a USB device,
- but the
+`dx`'s own codesign and `devicectl` deploy assume a USB device,
+but the
 iPhone X is wireless,
- so the device leg is signed by hand with the vet keychain (embed the
+so the device leg is signed by hand with the vet keychain (embed the
 `dev.monochromatic.iosvet.hellodevice` profile as `embedded.mobileprovision`,
- then `codesign --force
+then `codesign --force
 --sign` the vet identity with the profile entitlements under the keychain-search-list wrapper) and
 installed with `ideviceinstaller -n upgrade`.
- The simulator leg needs no signing (`simctl install`/`launch`).
+The simulator leg needs no signing (`simctl install`/`launch`).
 Deployment target defaults to 13.0 (`dx`),
- well under 16.7.
- No AMFI/execmem question for the app itself:
+well under 16.7.
+No AMFI/execmem question for the app itself:
 Rust is AOT,
- and the webview's JS JIT runs under WKWebView's own iOS entitlement,
- not the sandboxed app's,
+and the webview's JS JIT runs under WKWebView's own iOS entitlement,
+not the sandboxed app's,
 so there is no jitless-engine gate the way there was for the JS-runtime frameworks.
 
 a11y:
- WebKit-native (VoiceOver reads the web a11y tree),
- same class as Capacitor,
- satisfied only on the
+WebKit-native (VoiceOver reads the web a11y tree),
+same class as Capacitor,
+satisfied only on the
 webview backend;
- on-device VoiceOver confirmation is still owed under the retroactive a11y sweep.
- Watch
+on-device VoiceOver confirmation is still owed under the retroactive a11y sweep.
+Watch
 item for real apps:
- Dioxus issue #4894 (open) reports that scrolling can halt the Dioxus event loop on the
+Dioxus issue #4894 (open) reports that scrolling can halt the Dioxus event loop on the
 iOS simulator;
- the static gate did not exercise scrolling,
- so confirm scroll behaviour before relying on
+the static gate did not exercise scrolling,
+so confirm scroll behaviour before relying on
 it.
- Work dir:
- `/Volumes/MacData/ios-vet/dioxusgate` (hand-rolled minimal `dioxus = { features = ["mobile"]
+Work dir:
+`/Volumes/MacData/ios-vet/dioxusgate` (hand-rolled minimal `dioxus = { features = ["mobile"]
 }` project;
- build with `dx bundle --ios --target <triple>`).
- Toolchain installed:
- `dx` (dioxus-cli) 0.7.9.
+build with `dx bundle --ios --target <triple>`).
+Toolchain installed:
+`dx` (dioxus-cli) 0.7.9.
 
 ### SnapKit: FULL PASS (both legs), the SPM Swift-dependency signing check
 
 Status:
- FULL PASS 2026-06-12,
- second of the owner-appended set.
- SnapKit 5.
+FULL PASS 2026-06-12,
+second of the owner-appended set.
+SnapKit 5.
 x via Swift Package Manager,
 render-verified on BOTH the iPhone X (iOS 16.7) and the iPhone 17 Pro / iOS 26.5 simulator from one
 codebase (both native arm64):
- "SnapKit Gate / UIKit + SnapKit via SPM / LAYOUT OK",
- the `UIStackView`
+"SnapKit Gate / UIKit + SnapKit via SPM / LAYOUT OK",
+the `UIStackView`
 centered by SnapKit's `snp.makeConstraints` DSL.
 
 SnapKit is a pure-Swift Auto Layout constraint DSL over UIKit with no custom rendering,
- so the gate is two
+so the gate is two
 checks:
- (1) an SPM Swift dependency resolves,
- compiles,
- and links into a signable app (xcodegen `packages:`
+(1) an SPM Swift dependency resolves,
+compiles,
+and links into a signable app (xcodegen `packages:`
 pointing at SnapKit `from: 5.7.0`),
- and (2) the constraint DSL actually lays out (the centered stack is the
+and (2) the constraint DSL actually lays out (the centered stack is the
 proof;
- a resolve or link failure would not have rendered).
- Both pass.
- This is the first SPM dependency gate
+a resolve or link failure would not have rendered).
+Both pass.
+This is the first SPM dependency gate
 in the funnel;
- every prior native-glue gate used CocoaPods.
+every prior native-glue gate used CocoaPods.
 
 Build mechanism:
- a plain xcodegen UIKit app (`AppDelegate` plus window plus `ViewController`,
- no Rust).
- The
+a plain xcodegen UIKit app (`AppDelegate` plus window plus `ViewController`,
+no Rust).
+The
 device leg used the canonical runbook wrapper directly (`xcodebuild ... OTHER_CODE_SIGN_FLAGS="--keychain
 $KC"` under the keychain-search-list manipulation),
- signed inline by the vet identity (Apple Development:
+signed inline by the vet identity (Apple Development:
 little.
 plan2433,
- team `HWLVAKDV4F`),
- then `ideviceinstaller -n upgrade`;
- the simulator leg built with
+team `HWLVAKDV4F`),
+then `ideviceinstaller -n upgrade`;
+the simulator leg built with
 `CODE_SIGNING_ALLOWED=NO`.
- No Rust crossing (pure Swift).
- a11y is native UIKit (VoiceOver works through
+No Rust crossing (pure Swift).
+a11y is native UIKit (VoiceOver works through
 UIKit with no bridge);
- on-device VoiceOver confirmation owed under the retroactive sweep.
- Work dir:
+on-device VoiceOver confirmation owed under the retroactive sweep.
+Work dir:
 `/Volumes/MacData/ios-vet/snapkitgate`.
- Toolchain:
- xcodegen (already installed) plus SPM.
+Toolchain:
+xcodegen (already installed) plus SPM.
 
 ### UIKit: FULL PASS (both legs), the pure-Swift native baseline
 
 Status:
- FULL PASS 2026-06-12,
- third of the owner-appended set.
- A pure-UIKit Swift app (xcodegen,
- native
+FULL PASS 2026-06-12,
+third of the owner-appended set.
+A pure-UIKit Swift app (xcodegen,
+native
 `NSLayoutConstraint`,
- no third-party deps),
- render-verified on BOTH the iPhone X (iOS 16.7) and the iPhone
+no third-party deps),
+render-verified on BOTH the iPhone X (iOS 16.7) and the iPhone
 17 Pro / iOS 26.5 simulator from one codebase:
- "UIKit Gate / Pure UIKit,
- native a11y / RENDER OK",
- the
+"UIKit Gate / Pure UIKit,
+native a11y / RENDER OK",
+the
 stack centered with native Auto Layout anchors.
- UIKit is the iOS-forever native baseline and the substrate
+UIKit is the iOS-forever native baseline and the substrate
 every other gate's views ultimately render through,
- so it trivially passes;
- native a11y (VoiceOver through
+so it trivially passes;
+native a11y (VoiceOver through
 UIKit with no bridge).
- Same xcodegen plus runbook-wrapper build path as SnapKit,
- minus the SPM dependency.
+Same xcodegen plus runbook-wrapper build path as SnapKit,
+minus the SPM dependency.
 
 Language-rule standing (owner directive 4):
- UIKit app code is 100% Swift,
- a non-allowed language,
- so UIKit
+UIKit app code is 100% Swift,
+a non-allowed language,
+so UIKit
 is baseline-only,
- not an implementation candidate.
- Vetted to confirm the native floor renders and as the
+not an implementation candidate.
+Vetted to confirm the native floor renders and as the
 a11y reference.
- Work dir:
- `/Volumes/MacData/ios-vet/uikitgate`.
+Work dir:
+`/Volumes/MacData/ios-vet/uikitgate`.
 
 ### SwiftUI: FULL PASS (both legs), the canary's framework formally re-confirmed
 
 Status:
- FULL PASS 2026-06-12,
- fourth of the owner-appended set,
- and the formal re-confirm of the framework
+FULL PASS 2026-06-12,
+fourth of the owner-appended set,
+and the formal re-confirm of the framework
 the HelloDevice signing canary already proved.
- A SwiftUI App-lifecycle app (xcodegen,
- `@main struct ...:
+A SwiftUI App-lifecycle app (xcodegen,
+`@main struct ...:
 App`,
- no AppDelegate),
- render-verified on BOTH the iPhone X (iOS 16.7) and the iPhone 17 Pro / iOS 26.5
+no AppDelegate),
+render-verified on BOTH the iPhone X (iOS 16.7) and the iPhone 17 Pro / iOS 26.5
 simulator from one codebase:
- "SwiftUI Gate / SwiftUI,
- native a11y / RENDER OK".
- SwiftUI bridges to native
+"SwiftUI Gate / SwiftUI,
+native a11y / RENDER OK".
+SwiftUI bridges to native
 UIKit accessibility,
- so VoiceOver works with no extra work (the canary already ran it on the device).
+so VoiceOver works with no extra work (the canary already ran it on the device).
 
 Language-rule standing (owner directive 4):
- SwiftUI app code is 100% Swift,
- a non-allowed language,
- so
+SwiftUI app code is 100% Swift,
+a non-allowed language,
+so
 SwiftUI is baseline-only,
- not an implementation candidate,
- despite being the lightest native path.
- Work
+not an implementation candidate,
+despite being the lightest native path.
+Work
 dir:
- `/Volumes/MacData/ios-vet/swiftuigate`.
+`/Volumes/MacData/ios-vet/swiftuigate`.
 
 ### Cordova: FULL PASS (both legs), the second WKWebView substrate
 
 Status:
- FULL PASS 2026-06-12,
- the first of the deferred WKWebView block.
- Apache Cordova 13.0.0 CLI with
+FULL PASS 2026-06-12,
+the first of the deferred WKWebView block.
+Apache Cordova 13.0.0 CLI with
 cordova-ios 8 (Swift Package Manager,
- not CocoaPods:
- the generated `App.xcworkspace` resolves two local SPM
+not CocoaPods:
+the generated `App.xcworkspace` resolves two local SPM
 packages,
- `Cordova` and `CordovaPlugins`,
- with no Podfile),
- render-verified on BOTH the iPhone X (iOS 16.7)
+`Cordova` and `CordovaPlugins`,
+with no Podfile),
+render-verified on BOTH the iPhone X (iOS 16.7)
 and the iPhone 17 Pro / iOS 26.5 simulator from one codebase:
- blue "Cordova Gate / WKWebView OK / JS:
- 720"
+blue "Cordova Gate / WKWebView OK / JS:
+720"
 on each,
- the 720 (6!
- reduced in in-bundle page JS) rendered green only when the JavaScript actually ran,
- so
+the 720 (6!
+reduced in in-bundle page JS) rendered green only when the JavaScript actually ran,
+so
 the number proves the WKWebView executed the bundle,
- not merely that the shell launched.
+not merely that the shell launched.
 
 This is the second WKWebView substrate gate (Capacitor was the first),
- and it exists to compare Cordova's
+and it exists to compare Cordova's
 shell against Capacitor's per the owner directive.
- The comparison is now concrete:
- both host the app in a
+The comparison is now concrete:
+both host the app in a
 WKWebView with WebKit-native a11y and no iOS-17 wall,
- and on current versions both moved to SPM (cordova-ios
+and on current versions both moved to SPM (cordova-ios
 8 and Capacitor 7 each generate a plain `App.xcworkspace` with local SPM packages and no Podfile),
- so the
+so the
 historical "Cordova means CocoaPods,
- Capacitor means SPM" split no longer holds.
- Capacitor stays ahead on
+Capacitor means SPM" split no longer holds.
+Capacitor stays ahead on
 ecosystem and the native-bridge story;
- Cordova passes as a viable but more legacy alternative substrate.
+Cordova passes as a viable but more legacy alternative substrate.
 
 Build mechanism:
- `cordova create cordovagate dev.monochromatic.iosvet.hellodevice CordovaGate` pins the
+`cordova create cordovagate dev.monochromatic.iosvet.hellodevice CordovaGate` pins the
 widget id,
- which lands directly in the pbxproj `PRODUCT_BUNDLE_IDENTIFIER`;
- `cordova platform add ios`
+which lands directly in the pbxproj `PRODUCT_BUNDLE_IDENTIFIER`;
+`cordova platform add ios`
 generates the SPM workspace (scheme "App");
- `cordova prepare ios` stages `www/` into the bundle.
- Simulator
+`cordova prepare ios` stages `www/` into the bundle.
+Simulator
 leg:
- `xcodebuild -workspace platforms/ios/App.xcworkspace -scheme App -sdk iphonesimulator -destination
+`xcodebuild -workspace platforms/ios/App.xcworkspace -scheme App -sdk iphonesimulator -destination
 '...id=<sim>' CODE_SIGNING_ALLOWED=NO build`,
- then `simctl install/launch/io screenshot`.
- Device leg:
- the
+then `simctl install/launch/io screenshot`.
+Device leg:
+the
 canonical runbook keychain wrapper (`OTHER_CODE_SIGN_FLAGS="--keychain $KC"` under the search-list
 manipulation),
- signed inline by the vet identity,
- `ideviceinstaller -n upgrade`,
- held alive with
+signed inline by the vet identity,
+`ideviceinstaller -n upgrade`,
+held alive with
 `idevicedebug -n run`,
- `idevicescreenshot -n`.
- No Rust crossing here (the web shells reach native code
+`idevicescreenshot -n`.
+No Rust crossing here (the web shells reach native code
 through Cordova/Capacitor plugins,
- a stage-2 concern).
- a11y is WebKit-native (VoiceOver reads the web a11y
+a stage-2 concern).
+a11y is WebKit-native (VoiceOver reads the web a11y
 tree);
- on-device VoiceOver confirmation is owed under the retroactive sweep.
- Language standing (owner
+on-device VoiceOver confirmation is owed under the retroactive sweep.
+Language standing (owner
 directive 4):
- the app is HTML,
- CSS,
- and JavaScript (exempt markup plus a scripting runtime that TypeScript,
+the app is HTML,
+CSS,
+and JavaScript (exempt markup plus a scripting runtime that TypeScript,
 an allowed language,
- compiles to),
- so the WKWebView shells align with the allowed-language rule.
- Work dir:
+compiles to),
+so the WKWebView shells align with the allowed-language rule.
+Work dir:
 `/Volumes/MacData/ios-vet/cordovagate`.
- Toolchain:
- cordova 13.0.0 CLI (npm global).
+Toolchain:
+cordova 13.0.0 CLI (npm global).
 
 ### Ionic, Framework7, Onsen UI, Quasar: FULL PASS (both legs), the four WKWebView UI layers
 
 Status:
- FULL PASS 2026-06-12,
- the last four of the deferred WKWebView block,
- which closes the entire
+FULL PASS 2026-06-12,
+the last four of the deferred WKWebView block,
+which closes the entire
 initial framework vet.
- Each of the four UI libraries render-verified on BOTH the iPhone X (iOS 16.7) and the
+Each of the four UI libraries render-verified on BOTH the iPhone X (iOS 16.7) and the
 iPhone 17 Pro / iOS 26.5 simulator from one codebase,
- hosted in the already-proven Cordova/WKWebView shell
+hosted in the already-proven Cordova/WKWebView shell
 (the same `cordovagate` App,
- its `www/` swapped per framework,
- rebuilt for each leg),
- with each framework's
+its `www/` swapped per framework,
+rebuilt for each leg),
+with each framework's
 real npm distributable bundled in the app (not loaded from a CDN,
- so this is the shipping path),
- and each
+so this is the shipping path),
+and each
 computing 6!
- = 720 in page JavaScript,
- rendered green only when the WKWebView actually executed the bundle.
+= 720 in page JavaScript,
+rendered green only when the WKWebView actually executed the bundle.
 Versions:
- `@ionic/core` 8.8.10,
- `framework7` 9.0.5,
- `onsenui` 2.12.8,
- `quasar` 2.20.0 with `vue` 3.5.38.
+`@ionic/core` 8.8.10,
+`framework7` 9.0.5,
+`onsenui` 2.12.8,
+`quasar` 2.20.0 with `vue` 3.5.38.
 
 The render note is deliberately stronger than text-on-a-page:
- each screenshot shows the framework's own
+each screenshot shows the framework's own
 distinctive components drawing,
- not just a string,
- so a blank or unstyled page would have failed it.
+not just a string,
+so a blank or unstyled page would have failed it.
 
 - Ionic:
    the lazy ESM web components actually upgraded under Cordova's `app://localhost` custom scheme.
@@ -1800,82 +1800,82 @@ distinctive components drawing,
    the components themselves rendered correctly.
 
 These four needed no fresh substrate gate:
- they are pure web UI inside the same WKWebView that Capacitor and
+they are pure web UI inside the same WKWebView that Capacitor and
 Cordova already proved,
- so the gate is whether each component library draws in an iOS WKWebView on both
+so the gate is whether each component library draws in an iOS WKWebView on both
 targets,
- and all four do.
- a11y is WebKit-native for all (VoiceOver reads the web a11y tree,
- the same class
+and all four do.
+a11y is WebKit-native for all (VoiceOver reads the web a11y tree,
+the same class
 as Capacitor/Cordova/Dioxus),
- no iOS-17 wall;
- on-device VoiceOver confirmation is owed under the retroactive
+no iOS-17 wall;
+on-device VoiceOver confirmation is owed under the retroactive
 sweep.
- Language standing (owner directive 4):
- the app code is HTML,
- CSS,
- and JavaScript (Quasar adds a Vue
+Language standing (owner directive 4):
+the app code is HTML,
+CSS,
+and JavaScript (Quasar adds a Vue
 template,
- which compiles to JS),
- all exempt markup plus a scripting runtime that the allowed language
+which compiles to JS),
+all exempt markup plus a scripting runtime that the allowed language
 TypeScript compiles to,
- so all four align with the allowed-language rule.
- Build mechanism:
- one `cordovagate`
+so all four align with the allowed-language rule.
+Build mechanism:
+one `cordovagate`
 shell,
- `www/` replaced from `/Volumes/MacData/ios-vet/webui/<framework>/www` (real dist copied out of
+`www/` replaced from `/Volumes/MacData/ios-vet/webui/<framework>/www` (real dist copied out of
 `node_modules`),
- `cordova prepare ios`,
- sim leg `CODE_SIGNING_ALLOWED=NO`,
- device leg the runbook keychain
+`cordova prepare ios`,
+sim leg `CODE_SIGNING_ALLOWED=NO`,
+device leg the runbook keychain
 wrapper,
- `ideviceinstaller -n upgrade`,
- `idevicedebug -n run`,
- `idevicescreenshot -n`.
- Work dirs:
+`ideviceinstaller -n upgrade`,
+`idevicedebug -n run`,
+`idevicescreenshot -n`.
+Work dirs:
 `/Volumes/MacData/ios-vet/cordovagate` (shell) and `/Volumes/MacData/ios-vet/webui` (per-framework `www`).
 Toolchain:
- cordova CLI plus the four npm packages.
+cordova CLI plus the four npm packages.
 
 With these four the deferred web block is finished and every framework in the funnel has been gated:
- the
+the
 initial vet is complete.
- The full render-verified set (both legs) is Capacitor,
- the .
+The full render-verified set (both legs) is Capacitor,
+the .
 NET trio
 (substrate/MAUI/Avalonia/Uno),
- Flutter,
- Compose Multiplatform,
- React Native,
- NativeScript,
- Lynx,
- Dioxus,
+Flutter,
+Compose Multiplatform,
+React Native,
+NativeScript,
+Lynx,
+Dioxus,
 SnapKit,
- UIKit,
- SwiftUI,
- Cordova,
- Ionic,
- Framework7,
- Onsen UI,
- and Quasar;
- Slint is DISQUALIFIED (iOS-17
+UIKit,
+SwiftUI,
+Cordova,
+Ionic,
+Framework7,
+Onsen UI,
+and Quasar;
+Slint is DISQUALIFIED (iOS-17
 a11y death) and Qt is CULLED (no prebuilt arm64-simulator slice).
- What remains is not framework gating but
+What remains is not framework gating but
 the second-pass language ranking (owner directive 4),
- the survivors' supporting-stack vets (stage 2),
- and
+the survivors' supporting-stack vets (stage 2),
+and
 the on-device VoiceOver a11y sweep.
 
 ## Music-player iOS port (the Slint path is blocked on iOS 16.7)
 
 The music-player is Slint,
- so the natural port would reuse the UI.
- But Slint does not run on the
+so the natural port would reuse the UI.
+But Slint does not run on the
 owner's iPhone X (see the Slint result above:
- the iOS backend is iOS 17+ in two independent places).
- A
+the iOS backend is iOS 17+ in two independent places).
+A
 direct Slint port therefore targets iOS 17+ only and excludes this device.
- Two ways forward:
+Two ways forward:
 
 - Maintain a downported fork of Slint's iOS support:
    fork accesskit for the four a11y symbols and patch
@@ -1895,36 +1895,36 @@ direct Slint port therefore targets iOS 17+ only and excludes this device.
    The audio core ports either way and is the larger asset.
 
 The Rust core reuse holds regardless of the UI choice:
- symphonia is pure Rust;
- opus builds its bundled
+symphonia is pure Rust;
+opus builds its bundled
 libopus via cmake (cross-compiles for iOS);
- cpal has an iOS backend (RemoteIO AudioUnit with
+cpal has an iOS backend (RemoteIO AudioUnit with
 `objc2-avf-audio` AVAudioSession integration),
- and the crate's `cfg(not(target_os = "linux"))` cpal
+and the crate's `cfg(not(target_os = "linux"))` cpal
 table already includes iOS.
- Background playback is permitted (media playback,
- not arbitrary background
+Background playback is permitted (media playback,
+not arbitrary background
 execution) with `UIBackgroundModes: audio` plus an AVAudioSession playback category.
- The
+The
 `cfg(any(target_os = "linux", target_os = "macos"))` libc QoS table excludes iOS (add
 `target_os = "ios"` or drop the QoS lowering there).
- The real architecture cost is the folder-scanned
+The real architecture cost is the folder-scanned
 queue:
- the desktop "scan a folder" model does not map to the iOS sandbox,
- which needs UIDocumentPicker
+the desktop "scan a folder" model does not map to the iOS sandbox,
+which needs UIDocumentPicker
 with security-scoped bookmarks or the app's own Documents container (`UIFileSharingEnabled` plus the
 Files app);
- `rfd`'s iOS support is limited,
- so this needs a small native shim.
- True-peak normalization
+`rfd`'s iOS support is limited,
+so this needs a small native shim.
+True-peak normalization
 and the on-disk peak cache are plain sandboxed file I/O and port unchanged.
- If the Slint UI is kept via
+If the Slint UI is kept via
 the downported fork,
- it additionally needs `renderer-skia` (iOS uses Skia/Metal,
- not the pinned
+it additionally needs `renderer-skia` (iOS uses Skia/Metal,
+not the pinned
 femtovg/software),
- a Slint rev past slint-ui/slint#11741 (2026-05-15),
- and cfg-gating the explicit
+a Slint rev past slint-ui/slint#11741 (2026-05-15),
+and cfg-gating the explicit
 winit-backend construction (the Wayland `app_id` is Linux-only).
 
 ## Stage 2 supporting-stack probes
@@ -1932,35 +1932,35 @@ winit-backend construction (the Wayland `app_id` is Linux-only).
 ### In-app HTTP/S3 server in a linked Rust staticlib: FULL PASS (both legs)
 
 Status:
- FULL PASS 2026-06-12.
- This is the stage-2 probe of the one capability the synthesis flagged as
+FULL PASS 2026-06-12.
+This is the stage-2 probe of the one capability the synthesis flagged as
 genuinely uncertain across every substrate (the in-app HTTP/S3 endpoint the kopia-to-pCloud app needs):
- can
+can
 a sandboxed iOS app bind a listening socket and serve HTTP on loopback?
- On the iPhone X (iOS 16.7) it can.
+On the iPhone X (iOS 16.7) it can.
 
 The probe realizes the synthesis's recommended de-risk literally:
- the server lives inside the linked Rust
+the server lives inside the linked Rust
 staticlib,
- so the capability is framework-independent.
- Two C-ABI functions were added to the proven
+so the capability is framework-independent.
+Two C-ABI functions were added to the proven
 `mauigate` Rust `.a` (`rust/src/lib.rs`):
- `rust_server_probe` binds a `std::net::TcpListener` on
+`rust_server_probe` binds a `std::net::TcpListener` on
 `127.0.0.1:0`,
- spawns a thread that accepts one connection and writes an HTTP/1.1 200 with an S3-style
+spawns a thread that accepts one connection and writes an HTTP/1.1 200 with an S3-style
 `<ListBucketResult>` XML body,
- then connects back as a client over loopback,
- issues
+then connects back as a client over loopback,
+issues
 `GET /probe-bucket/?list-type=2`,
- and reads the response;
- `rust_string_free` releases the result string.
- No
+and reads the response;
+`rust_string_free` releases the result string.
+No
 new crates (pure `std::net`),
- so the cross-compile is identical to the proven gate.
- The .
+so the cross-compile is identical to the proven gate.
+The .
 NET substrate calls
 it over the existing `[DllImport("__Internal")]` path and renders the result,
- the screen green only when the
+the screen green only when the
 full bind/accept/serve/connect/read round-trip succeeds.
 
 - Device leg (the load-bearing test):
@@ -1998,72 +1998,72 @@ full bind/accept/serve/connect/read round-trip succeeds.
   satisfies the dual-target criterion.
 
 What this proves and what it does not.
- PROVEN:
- the framework-independent in-app server capability (a Rust
+PROVEN:
+the framework-independent in-app server capability (a Rust
 staticlib bound to loopback,
- serving HTTP,
- consumed in-process) runs on the real iPhone X,
- which is exactly
+serving HTTP,
+consumed in-process) runs on the real iPhone X,
+which is exactly
 how kopia's own repository server and client sit in one linked core.
- This retires the synthesis's single
+This retires the synthesis's single
 biggest capability risk for the kopia app,
- and it generalizes to every framework that links the staticlib
+and it generalizes to every framework that links the staticlib
 (.
 NET proven here;
- Flutter `dart:ffi`,
- Compose cinterop,
- the WebView plugins,
- NativeScript,
- Lynx,
- and
+Flutter `dart:ffi`,
+Compose cinterop,
+the WebView plugins,
+NativeScript,
+Lynx,
+and
 Dioxus all link the same kind of `.a`).
- NOT YET PROVEN (smaller,
- owed sub-checks):
- a WKWebView's WebContent
+NOT YET PROVEN (smaller,
+owed sub-checks):
+a WKWebView's WebContent
 process reaching the loopback server over `http://127.0.0.1` (an App Transport Security question,
- only
+only
 relevant if the web UI fetches the endpoint directly rather than the native/kopia client consuming it);
- the
+the
 server thread's survival when the app is backgrounded (the iOS background-execution limit,
- a restructuring
+a restructuring
 concern shared by every framework,
- see wall 3);
- and real kopia/S3 protocol fidelity beyond the shaped
+see wall 3);
+and real kopia/S3 protocol fidelity beyond the shaped
 response.
- The bind-and-serve foundation those build on is now device-confirmed.
- Work dir:
+The bind-and-serve foundation those build on is now device-confirmed.
+Work dir:
 `/Volumes/MacData/ios-vet/mauigate` (the probe is additive;
- the original gate sources are backed up as
+the original gate sources are backed up as
 `rust/src/lib.rs.orig` and `SceneDelegate.cs.orig`).
 
 ### cpal CoreAudio output in a linked Rust staticlib: FULL PASS (both legs)
 
 Status:
- FULL PASS 2026-06-12.
- The music-player's load-bearing capability is audio output,
- and its Rust core
+FULL PASS 2026-06-12.
+The music-player's load-bearing capability is audio output,
+and its Rust core
 uses cpal;
- the open question was whether cpal's iOS CoreAudio (RemoteIO AudioUnit) backend opens the output
+the open question was whether cpal's iOS CoreAudio (RemoteIO AudioUnit) backend opens the output
 device and runs on the iPhone X.
- It does.
- The same `mauigate` Rust `.a` gained `rust_audio_probe`,
- which
+It does.
+The same `mauigate` Rust `.a` gained `rust_audio_probe`,
+which
 opens the cpal default output device,
- builds an output stream whose render callback writes silence only
+builds an output stream whose render callback writes silence only
 (zeros,
- so nothing is audible:
- the owner was asleep beside the device,
- HRM),
- plays for about 600 ms,
- and
+so nothing is audible:
+the owner was asleep beside the device,
+HRM),
+plays for about 600 ms,
+and
 counts callback invocations;
- a non-zero count means CoreAudio actually pulled buffers,
- so the output path is
+a non-zero count means CoreAudio actually pulled buffers,
+so the output path is
 live,
- not merely constructed.
- The .
+not merely constructed.
+The .
 NET app activates an `AVAudioSession` (Playback category,
- the one piece of
+the one piece of
 iOS glue the synthesis predicted) before calling the probe.
 
 - Device leg (the load-bearing test):
@@ -2085,51 +2085,51 @@ iOS glue the synthesis predicted) before calling the probe.
    Dual-target satisfied.
 
 Build note:
- cpal pulls coreaudio-rs/coreaudio-sys (bindgen),
- which cross-compiled cleanly to both
+cpal pulls coreaudio-rs/coreaudio-sys (bindgen),
+which cross-compiled cleanly to both
 `aarch64-apple-ios` and `aarch64-apple-ios-sim` with no extra flags;
- the only integration step was declaring
+the only integration step was declaring
 `<Frameworks>AudioToolbox</Frameworks>` on the .
 NET `NativeReference`,
- because coreaudio-rs references
+because coreaudio-rs references
 AudioToolbox/AudioUnit C symbols the app must link (otherwise the device and sim links fail with undefined
 `_AudioUnit*` symbols).
- This is the music-player Rust-core audio path proven on the device,
- writing silence;
+This is the music-player Rust-core audio path proven on the device,
+writing silence;
 producing actual sound is a one-line amplitude change,
- deferred because the device is unattended.
- NOT yet
+deferred because the device is unattended.
+NOT yet
 exercised:
- real decoded PCM through symphonia into the cpal buffer (this probe wrote zeros),
- interruption
+real decoded PCM through symphonia into the cpal buffer (this probe wrote zeros),
+interruption
 handling,
- and background audio with `UIBackgroundModes: audio` (a separate restructuring check).
- The parts
+and background audio with `UIBackgroundModes: audio` (a separate restructuring check).
+The parts
 that were uncertain on iOS,
- the output device opening and the render callback firing,
- are device-confirmed.
+the output device opening and the render callback firing,
+are device-confirmed.
 
 ### ring crypto (rustls's iOS backend) in a linked Rust staticlib: FULL PASS (both legs)
 
 Status:
- FULL PASS 2026-06-12.
- The kopia app streams to pCloud over HTTPS,
- typically via reqwest plus rustls
+FULL PASS 2026-06-12.
+The kopia app streams to pCloud over HTTPS,
+typically via reqwest plus rustls
 in the linked Rust core.
- rustls's state machine is pure Rust (no platform risk);
- its only platform-sensitive
+rustls's state machine is pure Rust (no platform risk);
+its only platform-sensitive
 part is the crypto backend,
- ring,
- whose assembly must run on iOS arm64.
- The device is in airplane mode,
- so no
+ring,
+whose assembly must run on iOS arm64.
+The device is in airplane mode,
+so no
 live pCloud request is possible,
- but the platform-sensitive question is answerable offline:
- the same
+but the platform-sensitive question is answerable offline:
+the same
 `mauigate` Rust `.a` gained `rust_crypto_probe`,
- which runs an X25519 ephemeral key agreement (the TLS key
+which runs an X25519 ephemeral key agreement (the TLS key
 exchange) and an AES-256-GCM seal/open round-trip (the TLS bulk cipher) using ring 0.17,
- reporting success
+reporting success
 only if both complete and the AEAD recovers the plaintext.
 
 - Device leg:
@@ -2148,29 +2148,29 @@ only if both complete and the AEAD recovers the plaintext.
   iOS triples with no extra flags.
 
 This converts the outbound-HTTPS-to-pCloud item from asserted to device-proven at the crypto-core level.
- What
+What
 remains for that path is a live TLS handshake and a real pCloud request,
- both needing network (the device is
+both needing network (the device is
 offline tonight);
- the platform-sensitive crypto they depend on is confirmed.
- So all three Rust-core
+the platform-sensitive crypto they depend on is confirmed.
+So all three Rust-core
 capabilities the two apps need (an in-app loopback server,
- CoreAudio output,
- and TLS crypto) now run on the
+CoreAudio output,
+and TLS crypto) now run on the
 iPhone X from one linked staticlib,
- with one render:
- "Rust FFI:
- 720 / S3 SERVER OK / AUDIO OK / CRYPTO OK".
+with one render:
+"Rust FFI:
+720 / S3 SERVER OK / AUDIO OK / CRYPTO OK".
 
 ### Go c-archive (the kopia payload shape) on iOS: runs on device in a non-managed host
 
 Status:
- 2026-06-12.
- kopia is pure Go,
- so the kopia-to-pCloud app's payload is a Go c-archive.
- Two findings,
+2026-06-12.
+kopia is pure Go,
+so the kopia-to-pCloud app's payload is a Go c-archive.
+Two findings,
 one positive and one integration caveat,
- both device-tested:
+both device-tested:
 
 - A minimal Go c-archive (`//export GoAnswer` returning 720 through the Go runtime,
    `go build
@@ -2231,185 +2231,185 @@ one positive and one integration caveat,
    and is a point in favour of the WebKit/Rust/JS hosts for the kopia app.
 
 So the kopia payload-shape question is answered:
- a Go c-archive runs on the iPhone X,
- subject to the
+a Go c-archive runs on the iPhone X,
+subject to the
 host-runtime constraint above.
- Building actual kopia (a large Go program) as the c-archive is then an
+Building actual kopia (a large Go program) as the c-archive is then an
 integration task on this proven mechanism.
- Work dirs:
- `/Volumes/MacData/ios-vet/goprobe` (the Go archive)
+Work dirs:
+`/Volumes/MacData/ios-vet/goprobe` (the Go archive)
 and `/Volumes/MacData/ios-vet/gogate` (the Swift host that proved it on device).
 
 ## Pending gates
 
 Device-verified to render so far:
- Capacitor (rank 2,
- covers the six web frameworks,
- which genuinely
+Capacitor (rank 2,
+covers the six web frameworks,
+which genuinely
 share its WKWebView),
- Flutter (rank 4),
- the full .
+Flutter (rank 4),
+the full .
 NET trio (rank 3):
- substrate (Mono AOT and
+substrate (Mono AOT and
 interpreter,
- Rust FFI),
- MAUI,
- Avalonia,
- and Uno,
- Compose Multiplatform (rank 5,
- Kotlin/Native AOT,
+Rust FFI),
+MAUI,
+Avalonia,
+and Uno,
+Compose Multiplatform (rank 5,
+Kotlin/Native AOT,
 Skiko/Metal),
- React Native (rank 6,
- Hermes bytecode,
- native UIViews,
- Rust crossing PASS via a thin
+React Native (rank 6,
+Hermes bytecode,
+native UIViews,
+Rust crossing PASS via a thin
 Obj-C shim + dual-triple XCFramework),
- and NativeScript (rank 7,
- jitless V8 10.3.22 survives AMFI on the
+and NativeScript (rank 7,
+jitless V8 10.3.22 survives AMFI on the
 iPhone X,
- render both legs,
- Rust crossing PASS with zero hand-written native code),
- and Lynx (rank 8,
+render both legs,
+Rust crossing PASS with zero hand-written native code),
+and Lynx (rank 8,
 native UIKit `LynxView`,
- jitless PrimJS/JSC survives AMFI on the iPhone X,
- render both legs,
- Rust crossing
+jitless PrimJS/JSC survives AMFI on the iPhone X,
+render both legs,
+Rust crossing
 PASS via a pure-ObjC `LynxModule` shim),
- Dioxus (first of the owner-appended set,
- Rust UI rendering
+Dioxus (first of the owner-appended set,
+Rust UI rendering
 through wry/WKWebView,
- dual-target structurally clean because it is pure Rust per-target),
- SnapKit
+dual-target structurally clean because it is pure Rust per-target),
+SnapKit
 (second appended gate,
- pure-Swift UIKit Auto Layout DSL via SPM,
- the first SPM dependency gate),
- UIKit
+pure-Swift UIKit Auto Layout DSL via SPM,
+the first SPM dependency gate),
+UIKit
 (third appended gate,
- pure-Swift native baseline),
- and SwiftUI (fourth appended gate,
- the HelloDevice
+pure-Swift native baseline),
+and SwiftUI (fourth appended gate,
+the HelloDevice
 canary's framework formally re-confirmed),
- all render-verified,
- above.
- The pure-Swift trio
+all render-verified,
+above.
+The pure-Swift trio
 (SnapKit/UIKit/SwiftUI) is baseline-only under the allowed-language rule (owner directive 4).
- Slint (rank 1) was gated and FAILED (disqualified,
- above),
- and Qt (rank 9) was
+Slint (rank 1) was gated and FAILED (disqualified,
+above),
+and Qt (rank 9) was
 CULLED (no prebuilt arm64-simulator slice,
- and the only arm64-sim path also breaks the no-hand-written-C++
+and the only arm64-sim path also breaks the no-hand-written-C++
 rule,
- above).
+above).
 
 Dual-target status (owner directive 2026-06-12,
- see the gate mechanism):
- a PASS requires render on BOTH
+see the gate mechanism):
+a PASS requires render on BOTH
 the device and the latest simulator from one codebase.
- The retroactive sweep is complete:
- Compose
+The retroactive sweep is complete:
+Compose
 Multiplatform,
- Capacitor,
- Flutter,
- and the full .
+Capacitor,
+Flutter,
+and the full .
 NET trio (substrate,
- MAUI,
- Avalonia,
- Uno) are all
+MAUI,
+Avalonia,
+Uno) are all
 confirmed on both legs.
- Two findings the sweep produced,
- both above:
- Flutter's simulator leg needed the
+Two findings the sweep produced,
+both above:
+Flutter's simulator leg needed the
 Impeller-off headless workaround,
- and the .
+and the .
 NET Rust-FFI substrate needed the Rust core built for both
 `aarch64-apple-ios` and `aarch64-apple-ios-sim` with RID-conditional linking (mandatory for every
 remaining Rust-linking gate).
- Every remaining gate must clear both legs up front.
+Every remaining gate must clear both legs up front.
 
 Owner directives (2026-06-12):
- (1) defer the six WKWebView frameworks (the Capacitor and Cordova shells
+(1) defer the six WKWebView frameworks (the Capacitor and Cordova shells
 plus the Ionic,
- Framework7,
- Onsen,
- and Quasar UI layers) to the very end,
- after every native and managed
+Framework7,
+Onsen,
+and Quasar UI layers) to the very end,
+after every native and managed
 framework is gated;
- (2) add Dioxus,
- SnapKit,
- UIKit,
- and SwiftUI to the queue,
- positioned just before
+(2) add Dioxus,
+SnapKit,
+UIKit,
+and SwiftUI to the queue,
+positioned just before
 that deferred web block;
- (3) no C or C++ is to be written anywhere in this vet,
- including throwaway
+(3) no C or C++ is to be written anywhere in this vet,
+including throwaway
 experiments;
- (4) implementation languages are constrained to Kotlin,
- TypeScript,
- and Rust,
- and after the
+(4) implementation languages are constrained to Kotlin,
+TypeScript,
+and Rust,
+and after the
 vet completes the chosen framework and the eventual iOS port must minimize Swift and every other
 non-allowed language (Objective-C `.m` shims included).
- Directive (4) is a ranking axis on the final
+Directive (4) is a ranking axis on the final
 recommendation,
- not a vet gate:
- all frameworks are still gated for completeness,
- but app code authored in
+not a vet gate:
+all frameworks are still gated for completeness,
+but app code authored in
 an allowed language is preferred,
- so the pure-Swift UIKit/SwiftUI/SnapKit gates are baseline-only (not
+so the pure-Swift UIKit/SwiftUI/SnapKit gates are baseline-only (not
 implementation candidates),
- while Dioxus (Rust),
- Compose Multiplatform (Kotlin),
- and the TypeScript
+while Dioxus (Rust),
+Compose Multiplatform (Kotlin),
+and the TypeScript
 WebView/JS shells (Capacitor,
- React Native,
- NativeScript,
- Lynx) align.
- The thin Objective-C `.m` shims used
+React Native,
+NativeScript,
+Lynx) align.
+The thin Objective-C `.m` shims used
 for the React Native,
- NativeScript,
- and Lynx Rust crossings are non-allowed-language deviations to minimize
+NativeScript,
+and Lynx Rust crossings are non-allowed-language deviations to minimize
 too;
- Dioxus needs none (pure Rust).
- This reshapes the native-glue plans below:
- the Rust-crossing checks for React Native
+Dioxus needs none (pure Rust).
+This reshapes the native-glue plans below:
+the Rust-crossing checks for React Native
 (done,
- PASS,
- see its section:
- a legacy Obj-C `RCTBridgeModule` surfaced the Rust value even under the New
+PASS,
+see its section:
+a legacy Obj-C `RCTBridgeModule` surfaced the Rust value even under the New
 Architecture,
- so no "C++ JSI/TurboModule" was needed),
- NativeScript,
- Lynx (a `LynxModule` `.mm`),
- and Qt
+so no "C++ JSI/TurboModule" was needed),
+NativeScript,
+Lynx (a `LynxModule` `.mm`),
+and Qt
 must use Rust binding crates,
- a C-ABI boundary (Rust `extern "C"` declared in a Swift bridging header,
+a C-ABI boundary (Rust `extern "C"` declared in a Swift bridging header,
 which is an ABI declaration,
- not hand-written C/C++),
- or Swift glue,
- never a hand-authored
+not hand-written C/C++),
+or Swift glue,
+never a hand-authored
 `.c`/`.cpp`/`.mm` file.
- The
+The
 gate question stays the same (does a Rust value cross into the framework and render),
- only the FFI
+only the FFI
 mechanism is constrained.
- Objective-C clarification (owner,
- 2026-06-12):
- "no C or C++" is the
+Objective-C clarification (owner,
+2026-06-12):
+"no C or C++" is the
 language-name ban,
- so a minimal Objective-C `.m` shim is allowed purely to register or call Rust over a C
+so a minimal Objective-C `.m` shim is allowed purely to register or call Rust over a C
 ABI where a framework has no pure-Swift path (RN old-architecture modules,
- and likely NativeScript/Lynx).
+and likely NativeScript/Lynx).
 The `.m` must be a thin bridge with no application logic,
- and each use is recorded as a noted deviation;
+and each use is recorded as a noted deviation;
 `.c`,
- `.cpp`,
- and Objective-C++ `.mm` stay banned,
- and RN New-Architecture C++/JSI TurboModules are not
+`.cpp`,
+and Objective-C++ `.mm` stay banned,
+and RN New-Architecture C++/JSI TurboModules are not
 used.
- The remaining order,
- each confirmed by render (screenshot) and a few seconds of
+The remaining order,
+each confirmed by render (screenshot) and a few seconds of
 no-crash runtime,
- not by launch success alone:
+not by launch success alone:
 
 - React Native (rank 6,
    expected-pass;
@@ -2480,7 +2480,7 @@ no-crash runtime,
    no gate build was attempted.
 
 Appended 2026-06-12 (owner),
- gated after the cross-platform set above and before the deferred web block:
+gated after the cross-platform set above and before the deferred web block:
 
 - Dioxus (`dioxuslabs.com`,
    the most substantive of these four;
@@ -2546,7 +2546,7 @@ Appended 2026-06-12 (owner),
    xcodegen (already installed).
 
 Deferred to the very end per the owner directive (the six WKWebView frameworks),
- after every gate above:
+after every gate above:
 
 - Apache Cordova substrate (comparison against the already-passed Capacitor shell).
 - The four WKWebView UI layers Ionic,
@@ -2558,7 +2558,7 @@ Deferred to the very end per the owner directive (the six WKWebView frameworks),
    no fresh substrate gate.
 
 Universal toolchain base every gate already shares:
- macOS + Xcode + signing + `rustup target add
+macOS + Xcode + signing + `rustup target add
 aarch64-apple-ios` (the Rust core staticlib is the common FFI payload on every track).
- Each gate adds
+Each gate adds
 only its own SDK/CLI.

@@ -2,12 +2,12 @@
 
 Decision record for whether this monorepo should replace pnpm with aube (`jdx/aube`) as its package manager.
 Decision:
- rejected on 2026-06-21,
- by Aquaticat.
+rejected on 2026-06-21,
+by Aquaticat.
 We stay on pnpm indefinitely.
 aube is not a viable option for this repo,
- we are not betting on it becoming one,
- and we have no plans to re-evaluate it.
+we are not betting on it becoming one,
+and we have no plans to re-evaluate it.
 
 ## Decision
 
@@ -22,9 +22,9 @@ aube is not a viable option for this repo,
 ## Why pnpm stays
 
 pnpm is comfortable,
- and comfortable is the point.
- It already does everything this repo needs,
- with no pain driving a change:
+and comfortable is the point.
+It already does everything this repo needs,
+with no pain driving a change:
 
 - It natively supports the machinery our supply-chain hardening depends on:
   the catalog and named catalogs,
@@ -46,14 +46,14 @@ pnpm is comfortable,
   Anything we want from a newer tool can be approached inside pnpm without a migration.
 
 The honest summary:
- nothing is wrong,
- so nothing needs replacing.
+nothing is wrong,
+so nothing needs replacing.
 
 ## Why aube is rejected
 
 We trialed aube 1.22.0 firsthand in a throwaway worktree against this repo's real config.
 The rejection rests on concrete findings,
- not vibes:
+not vibes:
 
 - Hard blocker on our config.
   aube validates our existing `pnpm-lock.yaml` ("Lockfile is up to date"),
@@ -122,27 +122,27 @@ The rejection rests on concrete findings,
 ## On aube's future, and why we still say no
 
 This is a stance,
- not a forecast we are tracking.
+not a forecast we are tracking.
 aube is competently engineered:
- it ports pnpm's own test suite for parity (`test/PNPM_TEST_IMPORT.md`),
+it ports pnpm's own test suite for parity (`test/PNPM_TEST_IMPORT.md`),
 runs real installs against an offline Verdaccio registry,
- merges fixes quickly,
- and has a serious security model
+merges fixes quickly,
+and has a serious security model
 (a lifecycle-script jail,
- a release cooling period,
- and typosquat detection).
+a release cooling period,
+and typosquat detection).
 A competent young tool can become a good mature tool.
 
 We are choosing not to wait on that,
- and not to spend attention finding out.
+and not to spend attention finding out.
 The single technical crux is the re-resolve failure on our `overrides`,
- which their parity work could close.
+which their parity work could close.
 We are recording that only so a future reader understands the decision,
- not as a trigger to revisit.
+not as a trigger to revisit.
 Staying on pnpm costs us nothing we value;
- chasing aube's maturity would cost attention we would rather not spend.
+chasing aube's maturity would cost attention we would rather not spend.
 If someone reopens this in the future,
- the burden is on the new evidence to overturn a setup that already works,
+the burden is on the new evidence to overturn a setup that already works,
 not on us to keep checking.
 
 ## Alternatives considered

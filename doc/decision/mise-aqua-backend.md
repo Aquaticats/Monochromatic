@@ -5,30 +5,30 @@
 > Use `~/temp/agent` for current work.
 
 Vet date:
- 2026-06-09.
+2026-06-09.
 Verdict:
- keep the aqua backend,
- but harden it.
- It is sound for what this repo
+keep the aqua backend,
+but harden it.
+It is sound for what this repo
 uses it for,
- and every tool currently gets at least integrity verification.
- The
+and every tool currently gets at least integrity verification.
+The
 real gaps are a frozen baked registry,
- one unimplemented attestation key,
- and the
+one unimplemented attestation key,
+and the
 absence of a committed lockfile.
- All three close cheaply,
- the first with a single
+All three close cheaply,
+the first with a single
 `mise lock`.
- Do not remove the backend.
+Do not remove the backend.
 
 Scope:
- the four `aqua:` tools this repo provisions in `mise.toml`,
+the four `aqua:` tools this repo provisions in `mise.toml`,
 `Kitware/CMake`,
- `betterleaks/betterleaks`,
- `jdx/hk`,
+`betterleaks/betterleaks`,
+`jdx/hk`,
 `apple/pkl`.
- The standalone aqua CLI is out of scope because this repo does not
+The standalone aqua CLI is out of scope because this repo does not
 use it (see "What is actually in the trust chain").
 
 Retirement update:
@@ -39,7 +39,7 @@ they no longer describe tools provisioned by the current repository.
 ## What is actually in the trust chain
 
 "aqua" names two different things,
- and only one of them is in this repo's supply
+and only one of them is in this repo's supply
 chain.
 
 - The aqua CLI (`aquaproj/aqua`,
@@ -60,22 +60,22 @@ chain.
   vet targets those two surfaces.
 
 This distinction matters:
- a finding like "aqua verifies cosign and SLSA" is true
+a finding like "aqua verifies cosign and SLSA" is true
 of the aqua CLI but says nothing about whether mise does.
- Every claim below was
+Every claim below was
 checked against mise's source and confirmed by running mise,
- not inferred from
+not inferred from
 aqua's documentation.
 
 ## Method
 
 Standard applied:
- `choosing-technology`,
- source audit plus boundary run,
- since
+`choosing-technology`,
+source audit plus boundary run,
+since
 this vets an incumbent dependency rather than picking a new SaaS vendor (the
 six SaaS vetting layers do not apply to an open-source build tool;
- the
+the
 open-source maintenance audit does).
 
 - Clone:
@@ -106,11 +106,11 @@ open-source maintenance audit does).
 ## How mise's aqua backend resolves and verifies a tool
 
 The install path is download,
- then verify,
- then extract.
- Verification has two
+then verify,
+then extract.
+Verification has two
 independent contributors,
- and this is the key to reading the per-tool table.
+and this is the key to reading the per-tool table.
 
 1. Registry-declared verification.
     mise runs cosign,
@@ -175,34 +175,34 @@ independent contributors,
 ### The registry mise reads is the baked snapshot, not the live registry
 
 By default (`aqua.baked_registry = true`,
- `settings.toml:92`),
- mise uses only the
+`settings.toml:92`),
+mise uses only the
 registry snapshot compiled into the mise binary at release time.
- It does not fetch
+It does not fetch
 `aquaproj/aqua-registry` at all.
- `configured_registry_urls`
+`configured_registry_urls`
 (`src/aqua/aqua_registry_wrapper.rs:91`) returns an empty list in the default case
 and the source list becomes `[Baked]`.
- mise downloads the live registry only if
+mise downloads the live registry only if
 you set `aqua.baked_registry = false` or configure `aqua.registries`.
- The
+The
 one-week `aqua.registry_cache_ttl` therefore does nothing in the default
 configuration;
- there is no network fetch to cache.
+there is no network fetch to cache.
 
 Consequence:
- the snapshot is frozen at the installed mise's release.
- On this host
+the snapshot is frozen at the installed mise's release.
+On this host
 that is `v4.515.0` (2026-05-23).
- Registry fixes and newly added verification
+Registry fixes and newly added verification
 config do not reach you until you upgrade mise (or disable the baked registry).
 Version resolution,
- by contrast,
- is live:
- mise queries the GitHub releases API for
+by contrast,
+is live:
+mise queries the GitHub releases API for
 the latest tag,
- then applies the frozen asset-naming template.
- Live version plus
+then applies the frozen asset-naming template.
+Live version plus
 frozen template is exactly the shape that breaks when upstream renames assets.
 
 ## Per-tool verification, as the installed mise actually performs it
@@ -265,35 +265,35 @@ Confirmed by the boundary run on mise `2026.5.15` (baked `v4.515.0`):
    because nothing else backs it.
 
 So today,
- all five get at least GitHub-digest integrity.
- None of the five gets a
+all five get at least GitHub-digest integrity.
+None of the five gets a
 publisher-bound signature on the installed mise:
- betterleaks because of staleness,
+betterleaks because of staleness,
 hk because of the missing key,
- the other three because nothing is declared.
+the other three because nothing is declared.
 
 ## Findings
 
 ### mise does not implement `github_release_attestations`
 
 aqua-registry has two attestation keys:
- `github_artifact_attestations` (with a
+`github_artifact_attestations` (with a
 `signer_workflow`) and `github_release_attestations: true` (GitHub's newer
 release-level attestation).
- mise's `AquaPackage` parses only the former
+mise's `AquaPackage` parses only the former
 (`crates/aqua-registry/src/types.rs:83`);
- there is zero handling of
+there is zero handling of
 `github_release_attestations` anywhere in mise's source,
- and no serde alias maps
+and no serde alias maps
 it.
- Unknown keys are silently dropped on deserialize,
- so any package using it gets
+Unknown keys are silently dropped on deserialize,
+so any package using it gets
 no attestation under mise.
- Twenty packages in the current registry rely on this
+Twenty packages in the current registry rely on this
 key,
- including hk.
- This is a mise fidelity gap,
- not a registry or aqua problem,
+including hk.
+This is a mise fidelity gap,
+not a registry or aqua problem,
 and a candidate upstream contribution.
 
 ### Baked-snapshot staleness is both a reliability and a coverage risk
@@ -327,25 +327,25 @@ and a candidate upstream contribution.
 ### No committed lockfile, so nothing is pinned across machines or CI
 
 The `lockfile` setting defaults to true (`src/config/settings.rs:593`),
- but mise
+but mise
 only reads or writes a `mise.lock` that already exists:
- reads return a default
+reads return a default
 when the file is absent (`src/lockfile.rs:497`) and every write path is gated on
 `lockfile_path.exists()` (`:1002`,
- `:1249`,
- `:1367`).
- This repo has no `mise.lock`.
+`:1249`,
+`:1367`).
+This repo has no `mise.lock`.
 So no checksum or digest is persisted;
- the in-memory value computed at install is
+the in-memory value computed at install is
 discarded,
- and every fresh checkout (including CI) re-derives trust from scratch
+and every fresh checkout (including CI) re-derives trust from scratch
 rather than from a pinned record.
 
 ## Governance and maintenance of aqua and the registry
 
 Active,
- but concentrated.
- Measured 2026-06-09 via `gh api`.
+but concentrated.
+Measured 2026-06-09 via `gh api`.
 
 - `aquaproj/aqua` (the CLI,
    not used here but the registry's steward):
@@ -377,21 +377,21 @@ Active,
   inherits.
 
 Interpretation:
- maintenance is healthy and fast,
- but the single-maintainer
+maintenance is healthy and fast,
+but the single-maintainer
 concentration is the standing risk for both the CLI and the registry.
- This mirrors
+This mirrors
 the separate finding for mise itself (one dominant maintainer) recorded in
 `../audit/mise-keep-vs-build-own.md`;
- the conclusion there,
- solve gaps at our
+the conclusion there,
+solve gaps at our
 boundary rather than fork,
- applies here too.
+applies here too.
 
 ## Alternatives considered
 
 Per `choosing-technology`,
- the alternatives to the aqua backend for these tools,
+the alternatives to the aqua backend for these tools,
 with why each is not a wholesale replacement:
 
 - Keep aqua plus commit a lockfile (recommended).
@@ -432,7 +432,7 @@ with why each is not a wholesale replacement:
 ## Recommendation
 
 Keep the aqua backend.
- Harden in this order.
+Harden in this order.
 
 1. Run `mise lock` and commit the resulting `mise.lock`.
     This pins exact bytes
@@ -467,10 +467,10 @@ Keep the aqua backend.
     which is the same posture as the other tools.
 
 This is an assessment,
- not a change.
- No `mise.toml`,
- settings,
- or lockfile were
+not a change.
+No `mise.toml`,
+settings,
+or lockfile were
 modified as part of this vet.
 
 ## When to revisit

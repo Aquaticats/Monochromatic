@@ -6,49 +6,49 @@
 
 Vetted against the `choosing-technology` skill FULL-VERIFICATION standard.
 Date of vetting:
- 2026-06-07.
+2026-06-07.
 
 ## Verdict
 
 Do not adopt.
- **kotlinx.
+**kotlinx.
 fuzz is disqualified:
- it cannot be installed or built today.
+it cannot be installed or built today.
 **
 Its sole artifact repository (`plan-maven.apal-research.com`) no longer resolves in
 public DNS (NXDOMAIN),
- and nothing is mirrored to Maven Central or the Gradle Plugin
+and nothing is mirrored to Maven Central or the Gradle Plugin
 Portal.
- Following the project README in a clean environment fails at plugin resolution,
+Following the project README in a clean environment fails at plugin resolution,
 and building from source fails at the same dead host.
- Per the skill,
- a candidate that
+Per the skill,
+a candidate that
 cannot be built or run via any reproducible path is disqualified by that fact.
 
 The library is also pre-1.
 x in everything but its version string:
- research-org owned
+research-org owned
 (`JetBrains-Research`,
- the PLAN / Applied Program Analysis Lab),
- JVM-only,
- JDK 8 pinned,
+the PLAN / Applied Program Analysis Lab),
+JVM-only,
+JDK 8 pinned,
 config "subject to change",
- last release ~14 months ago,
- last `main` commit ~10 months
+last release ~14 months ago,
+last `main` commit ~10 months
 ago,
- and a 3-person maintainer team.
+and a 3-person maintainer team.
 
 ## Repository identity correction
 
 The task named `Kotlin/kotlinx.fuzz`;
- that path does not exist (404).
- The real repo is
+that path does not exist (404).
+The real repo is
 `JetBrains-Research/kotlinx.fuzz`.
- This matters:
- it is a **research-lab** project under
+This matters:
+it is a **research-lab** project under
 JetBrains-Research,
- not an official Kotlin Foundation / JetBrains-product library.
- The
+not an official Kotlin Foundation / JetBrains-product library.
+The
 `kotlinx.` prefix and `org.jetbrains` group ID give it more official appearance than its
 ownership and publication channel warrant.
 
@@ -70,14 +70,14 @@ ownership and publication channel warrant.
 ## Source audit (files + lines)
 
 Multi-module Gradle build.
- Modules:
- `kotlinx.fuzz.api`,
- `.engine`,
- `.jazzer`,
- `.gradle`,
+Modules:
+`kotlinx.fuzz.api`,
+`.engine`,
+`.jazzer`,
+`.gradle`,
 `.junit`,
- `.serialization`,
- plus `.test` (integration) and `.examples`.
+`.serialization`,
+plus `.test` (integration) and `.examples`.
 
 ### Engine / Jazzer integration boundary
 
@@ -264,28 +264,28 @@ Multi-module Gradle build.
 ## FULL VERIFICATION (bounded podman)
 
 Environment:
- `docker.io/library/eclipse-temurin:21-jdk`,
- `--memory=8g --cpus=4`,
- build
+`docker.io/library/eclipse-temurin:21-jdk`,
+`--memory=8g --cpus=4`,
+build
 on disk under `/var/tmp` (LUKS-backed,
- not tmpfs),
- bind mount `:Z`.
- Minimal consumer
+not tmpfs),
+bind mount `:Z`.
+Minimal consumer
 project written per the README;
- per-target fuzz time capped at 10s via
+per-target fuzz time capped at 10s via
 `maxFuzzTimePerTarget = 10.seconds`;
- container-level `timeout` as an outer bound.
+container-level `timeout` as an outer bound.
 
 ### Path 1 — documented README path (consume published 1.0.0)
 
 Project:
- `settings.gradle.kts` (pluginManagement:
- gradlePluginPortal + PLAN maven + space),
+`settings.gradle.kts` (pluginManagement:
+gradlePluginPortal + PLAN maven + space),
 `build.gradle.kts` (`kotlin("jvm") 2.0.21`,
- `id("org.jetbrains.kotlinx.fuzz") 1.0.0`,
+`id("org.jetbrains.kotlinx.fuzz") 1.0.0`,
 `testRuntimeOnly("org.jetbrains:kotlinx.fuzz.jazzer:1.0.0")`,
- `fuzzConfig{...}`),
- and one
+`fuzzConfig{...}`),
+and one
 `@KFuzzTest` over a deliberately buggy `parsePairs` ("k=v;
 ..." → `substring(0,-1)` throws
 on a token without `=`).
@@ -301,8 +301,8 @@ podman run --rm --memory=8g --cpus=4 \
 ```
 
 Result:
- Gradle 8.14.3 downloaded and ran;
- **BUILD FAILED in 15s** (exit 1):
+Gradle 8.14.3 downloaded and ran;
+**BUILD FAILED in 15s** (exit 1):
 
 ```text
 Plugin [id: 'org.jetbrains.kotlinx.fuzz', version: '1.0.0'] was not found in any of the following sources:
@@ -315,7 +315,7 @@ Plugin [id: 'org.jetbrains.kotlinx.fuzz', version: '1.0.0'] was not found in any
 ```
 
 The plugin marker is unresolvable.
- The buggy target is never reached because the build
+The buggy target is never reached because the build
 cannot get past plugin resolution.
 
 ### Path 2 — build from source (the clone)
@@ -323,7 +323,7 @@ cannot get past plugin resolution.
 Every module depends on the Jazzer fork via `libs.plan.jazzer` (`org.jetbrains:jazzer:0.0.5`),
 declared in `gradle/libs.versions.toml:37-39` and wired through
 `buildSrc/.../kotlinx.fuzz.src-module.gradle.kts:13` (the PLAN maven repo).
- A throwaway
+A throwaway
 project resolving just that artifact:
 
 ```bash
@@ -335,7 +335,7 @@ podman run --rm --memory=8g --cpus=4 \
 ```
 
 Result:
- **BUILD FAILED in 5s** (exit 1):
+**BUILD FAILED in 5s** (exit 1):
 
 ```text
 Could not resolve org.jetbrains:jazzer:0.0.5.
@@ -344,9 +344,9 @@ Could not resolve org.jetbrains:jazzer:0.0.5.
 ```
 
 Both the published path and the source path are blocked by the same dead host.
- No
+No
 reproducible validation path exists.
- The crash-detection capability could not be exercised
+The crash-detection capability could not be exercised
 because the tool could not be assembled at all.
 
 ## Alternatives (named with concrete rejection reasons)
@@ -354,7 +354,7 @@ because the tool could not be assembled at all.
 The realistic fallback for coverage-guided JVM/Kotlin fuzzing is **Jazzer directly** — it
 is what kotlinx.
 fuzz wraps,
- and unlike kotlinx.
+and unlike kotlinx.
 fuzz it is actually installable.
 
 1. **Jazzer directly** (`com.code-intelligence:jazzer`,

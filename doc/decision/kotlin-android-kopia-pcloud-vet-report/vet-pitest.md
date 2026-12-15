@@ -5,59 +5,59 @@
 > Use `~/temp/agent` for current work.
 
 Date:
- 2026-06-07
+2026-06-07
 Standard applied:
- choosing-technology skill,
- FULL-VERIFICATION.
+choosing-technology skill,
+FULL-VERIFICATION.
 Clone:
- `gh repo clone hcoles/pitest /tmp/agent/pitest-vet -- --depth 1`
+`gh repo clone hcoles/pitest /tmp/agent/pitest-vet -- --depth 1`
 Head commit at clone:
- `559537512de9b3988ebd7112ee854462fdd1d868` (2026-06-01,
- Henry Coles).
+`559537512de9b3988ebd7112ee854462fdd1d868` (2026-06-01,
+Henry Coles).
 
 ## Verdict up front
 
 PIT works on Kotlin and produces a meaningful mutation score,
- but its open-source
+but its open-source
 Kotlin support is a deliberately minimal "quick dirty hack" by the maintainer's own words.
 Proper Kotlin handling (inline functions,
- intrinsic null-checks,
- when-exhaustiveness,
+intrinsic null-checks,
+when-exhaustiveness,
 synthetic members,
- equivalent empty-return mutants) lives only in the paid Arcmutate
+equivalent empty-return mutants) lives only in the paid Arcmutate
 plugin,
- and PIT itself prints a build message nagging you to buy it.
+and PIT itself prints a build message nagging you to buy it.
 For a repo that wants robust open-source Kotlin mutation testing without a commercial
 license,
- PIT is usable but its Kotlin noise-filtering is weak and effectively upsold.
+PIT is usable but its Kotlin noise-filtering is weak and effectively upsold.
 
 ## 1. What was verified (FULL VERIFICATION)
 
 Environment:
- bounded podman container,
- image `docker.io/library/eclipse-temurin:21-jdk`,
+bounded podman container,
+image `docker.io/library/eclipse-temurin:21-jdk`,
 `--memory=6g --cpus=4`,
- project and Gradle build cache on disk under
+project and Gradle build cache on disk under
 `/var/tmp/pitest-kotlin-vet` (not tmpfs).
- Gradle 8.14.5 fetched inside the container and
+Gradle 8.14.5 fetched inside the container and
 extracted with the JDK `jar` tool (image has no `unzip`).
 
 Project:
- minimal Gradle Kotlin (`kotlin("jvm") 2.1.20`) with the community Gradle plugin
+minimal Gradle Kotlin (`kotlin("jvm") 2.1.20`) with the community Gradle plugin
 `info.solidsoft.pitest 1.19.0`,
- pitest `1.25.3`,
- `pitest-junit5-plugin 1.2.2`,
- JUnit 5 /
+pitest `1.25.3`,
+`pitest-junit5-plugin 1.2.2`,
+JUnit 5 /
 kotlin.
 test.
- One real-logic class `vet.PriceCalculator` (branching discount logic,
- a
+One real-logic class `vet.PriceCalculator` (branching discount logic,
+a
 score classifier,
- and a `greet(name: String)` to force a Kotlin `Intrinsics`
+and a `greet(name: String)` to force a Kotlin `Intrinsics`
 non-null parameter check) plus six tests.
 
 Exact commands (inside container,
- see `run-in-container.sh`):
+see `run-in-container.sh`):
 
 ```bash
 gradle --no-daemon --console=plain test     # sanity: BUILD SUCCESSFUL in 26s, 6 tests pass
@@ -77,49 +77,49 @@ Build messages:-
 ```
 
 Per-mutator tally:
- ConditionalsBoundary 4 generated / 0 killed;
- NegateConditionals 6/6;
+ConditionalsBoundary 4 generated / 0 killed;
+NegateConditionals 6/6;
 Math 3/3;
- EmptyObjectReturnVals 2/2;
- PrimitiveReturns 1/1.
+EmptyObjectReturnVals 2/2;
+PrimitiveReturns 1/1.
 
 The four survivors are all ConditionalsBoundary mutants on lines 11,
- 13,
- and 18
+13,
+and 18
 (`quantity > 0`,
- `subtotal > 100`,
- `score >= 90`,
- `score >= 80`).
- These are genuine test
+`subtotal > 100`,
+`score >= 90`,
+`score >= 80`).
+These are genuine test
 gaps (my tests never probe the exact boundary values),
- not Kotlin equivalent-mutant noise.
+not Kotlin equivalent-mutant noise.
 This is mutation testing working correctly on Kotlin bytecode.
 
 Kotlin-noise observation:
- in this minimal example no equivalent-mutant junk surfaced.
+in this minimal example no equivalent-mutant junk surfaced.
 The `Intrinsics.checkNotNullParameter` synthetic call in `greet` was not mutated
 (the active default set produced no VoidMethodCall/removal mutant against it),
- and there
+and there
 were no data-class/`copy`/`component` synthetic mutants because the class is not a data
 class.
- The noise problem is real but only bites with richer Kotlin (data classes,
- inline
+The noise problem is real but only bites with richer Kotlin (data classes,
+inline
 functions,
- exhaustive `when`,
- `lateinit`,
- sealed hierarchies);
- see section 2.
+exhaustive `when`,
+`lateinit`,
+sealed hierarchies);
+see section 2.
 
 Conclusion for the disqualifying test:
- PIT can be built and run against Kotlin and yields
+PIT can be built and run against Kotlin and yields
 a usable killed/survived report.
- Not disqualified on the run.
+Not disqualified on the run.
 
 ## 2. Source audit of Kotlin handling
 
 Mutation engine is Gregor,
- ASM-based bytecode rewriting (`asm` 9.9.1,
- shaded to
+ASM-based bytecode rewriting (`asm` 9.9.1,
+shaded to
 `org.pitest.reloc.asm`):
 
 - `pitest/src/main/java/org/pitest/mutationtest/engine/gregor/GregorMutater.java:78-106`
@@ -178,13 +178,13 @@ Kotlin-specific code is small and explicitly labelled a stopgap:
 
 What mainline PIT does NOT handle for Kotlin (confirmed by Arcmutate docs the source links
 to,
- `https://docs.arcmutate.com/docs/kotlin.html`):
- inline-function mutant de-duplication,
+`https://docs.arcmutate.com/docs/kotlin.html`):
+inline-function mutant de-duplication,
 intrinsic null-check junk removal,
- synthetic accessor / `lateinit` filtering,
+synthetic accessor / `lateinit` filtering,
 `when`-exhaustiveness unmatched clauses,
- and equivalent empty-return mutants.
- All of these
+and equivalent empty-return mutants.
+All of these
 are in the commercial plugin only.
 
 Tests and CI:
@@ -209,17 +209,17 @@ Tests and CI:
   PIT itself is not wired into the public CI in this tree.
 
 Gradle plugin:
- there is NO Gradle plugin in hcoles/pitest (only `pitest-maven` and
+there is NO Gradle plugin in hcoles/pitest (only `pitest-maven` and
 `pitest-ant`).
- The Gradle plugin is a separate community project,
+The Gradle plugin is a separate community project,
 `szpak/gradle-pitest-plugin` (`info.solidsoft.gradle.pitest`),
- latest 1.19.0 (2026-03-29),
+latest 1.19.0 (2026-03-29),
 last commit 2026-04-07,
- maintained by Marcin Zajaczkowski.
- That is the one used in the
+maintained by Marcin Zajaczkowski.
+That is the one used in the
 verification above and is itself actively maintained,
- but it is a third party,
- not the
+but it is a third party,
+not the
 pitest maintainer.
 
 ## 3. Maintenance signals (via gh)
@@ -280,12 +280,12 @@ pitest maintainer.
   polish to expect.
 
 State:
- active releases,
- responsive single maintainer,
- large-but-triaged backlog.
- Not
+active releases,
+responsive single maintainer,
+large-but-triaged backlog.
+Not
 abandoned.
- Single-maintainer bus factor and commercial-upsell incentive are the risks.
+Single-maintainer bus factor and commercial-upsell incentive are the risks.
 
 ## 4. Alternatives considered, with rejection reasons
 
@@ -320,30 +320,30 @@ abandoned.
   CI-enforceable thresholds PIT provides.
 
 Note:
- this repo is a TypeScript/JVM-free monorepo (StrykerJS is the JS mutation tool
+this repo is a TypeScript/JVM-free monorepo (StrykerJS is the JS mutation tool
 already referenced in its docs).
- PIT/Arcmutate are only relevant if and when JVM/Kotlin
+PIT/Arcmutate are only relevant if and when JVM/Kotlin
 code is added here.
- For JavaScript/TypeScript,
- PIT is not applicable at all.
+For JavaScript/TypeScript,
+PIT is not applicable at all.
 
 ## 5. Bottom line
 
 PIT is a healthy,
- actively released,
- single-maintainer JVM mutation engine that does run
+actively released,
+single-maintainer JVM mutation engine that does run
 on Kotlin and gives a correct mutation score (verified:
- 16 mutations,
- 12 killed,
- 75%,
- four
+16 mutations,
+12 killed,
+75%,
+four
 genuine boundary survivors).
- Its open-source Kotlin support is intentionally a thin line-0
+Its open-source Kotlin support is intentionally a thin line-0
 heuristic;
- the real Kotlin noise-handling is paywalled behind the same maintainer's
+the real Kotlin noise-handling is paywalled behind the same maintainer's
 Arcmutate plugin,
- and PIT nags for it on every Kotlin run.
- Recommend PIT for JVM/Kotlin
+and PIT nags for it on every Kotlin run.
+Recommend PIT for JVM/Kotlin
 mutation testing only with eyes open about that gap;
- do not expect clean Kotlin reports
+do not expect clean Kotlin reports
 from the free tier without tolerating some equivalent-mutant noise on richer Kotlin code.

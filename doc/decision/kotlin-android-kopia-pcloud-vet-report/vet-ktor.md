@@ -5,31 +5,31 @@
 > Use `~/temp/agent` for current work.
 
 Subject:
- Ktor,
- the Kotlin coroutine-based async client and server framework,
- vetted for possible
+Ktor,
+the Kotlin coroutine-based async client and server framework,
+vetted for possible
 adoption per the Monochromatic `choosing-technology` skill at FULL-VERIFICATION standard.
 
 Date:
- 2026-06-07.
- Vetting agent:
- Claude Code.
+2026-06-07.
+Vetting agent:
+Claude Code.
 
 ## Verdict (up front)
 
 Ktor is a genuinely production-grade,
- actively maintained,
- JetBrains-backed framework that builds,
+actively maintained,
+JetBrains-backed framework that builds,
 runs,
- and serves correctly.
- It passed full verification:
- a real Gradle project pulled Ktor 3.5.0 from
+and serves correctly.
+It passed full verification:
+a real Gradle project pulled Ktor 3.5.0 from
 Maven Central,
- started a CIO server,
- and a CIO client fetched a known string and matched it.
+started a CIO server,
+and a CIO client fetched a known string and matched it.
 
 The strong reservations are not about Ktor's quality.
- They are:
+They are:
 
 1. Stack fit.
     Monochromatic is TypeScript-dominant (2901 `.ts`,
@@ -55,9 +55,9 @@ The strong reservations are not about Ktor's quality.
     You cannot inspect green/red test runs from the public repo.
 
 Recommendation:
- technically sound and safe to adopt for a JVM/Kotlin or Kotlin-Multiplatform project.
+technically sound and safe to adopt for a JVM/Kotlin or Kotlin-Multiplatform project.
 For this TypeScript/Bun/Rust monorepo,
- the toolchain cost is the dominant factor and argues against
+the toolchain cost is the dominant factor and argues against
 adoption absent a concrete Kotlin workload.
 
 ## 1. Clone
@@ -68,15 +68,15 @@ gh repo clone ktorio/ktor /tmp/agent/ktor-vet -- --depth 1
 ```
 
 HEAD:
- `9d125375bd52408f52a785719c956a42bbed7cba`,
- dated 2026-06-04,
- author `fru1tworld`.
+`9d125375bd52408f52a785719c956a42bbed7cba`,
+dated 2026-06-04,
+author `fru1tworld`.
 In-repo version:
- `3.6.0-SNAPSHOT` (dev).
- Latest released on Maven Central:
- `3.5.0` (2026-05-14).
+`3.6.0-SNAPSHOT` (dev).
+Latest released on Maven Central:
+`3.5.0` (2026-05-14).
 License:
- Apache 2.0.
+Apache 2.0.
 
 ## 2. Source audit (files and lines cited)
 
@@ -155,62 +155,62 @@ License:
 ### Module sizes (code-quality signal)
 
 Largest production files:
- `ktor-openapi-schema/.../Operation.kt` 1652,
- `HttpClient.kt` 1494,
+`ktor-openapi-schema/.../Operation.kt` 1652,
+`HttpClient.kt` 1494,
 `client sse/builders.kt` 1265,
- `ktor-http/.../Mimes.kt` 1019,
- `StaticContent.kt` 969,
+`ktor-http/.../Mimes.kt` 1019,
+`StaticContent.kt` 969,
 `ByteReadChannelOperations.kt` 927,
- `LockFreeLinkedList.kt` 855,
- `RouteSelector.kt` 843.
+`LockFreeLinkedList.kt` 855,
+`RouteSelector.kt` 843.
 Total source ~152k LoC across ~1559 non-test `.kt` files.
- Modularity is good:
- most core files are
+Modularity is good:
+most core files are
 200 to 900 lines.
- A few large files exist but they are cohesive (MIME table,
- OpenAPI schema).
+A few large files exist but they are cohesive (MIME table,
+OpenAPI schema).
 
 ### Error-handling shape
 
 Throw-based with a rich typed hierarchy:
- 46+ exception classes across core modules,
- HTTP-status
+46+ exception classes across core modules,
+HTTP-status
 mapped (`BadRequestException`,
- `NotFoundException`,
- `PayloadTooLargeException`,
+`NotFoundException`,
+`PayloadTooLargeException`,
 `HttpRequestTimeoutException`,
- `ConnectTimeoutException`,
- `MissingRequestParameterException`,
- etc.).
+`ConnectTimeoutException`,
+`MissingRequestParameterException`,
+etc.).
 This matches the repo's own PP4 preference (custom error classes,
- throw over codes/null).
+throw over codes/null).
 
 ### Multiplatform targets
 
 JVM,
- JS,
- `wasmJs`,
- `wasmWasi`,
- and a full Native set declared in `build-logic`:
- `linuxX64`,
+JS,
+`wasmJs`,
+`wasmWasi`,
+and a full Native set declared in `build-logic`:
+`linuxX64`,
 `linuxArm64`,
- `macosX64`,
- `macosArm64`,
- `mingwX64` (Windows),
- `iosArm64/iosX64/iosSimulatorArm64`,
+`macosX64`,
+`macosArm64`,
+`mingwX64` (Windows),
+`iosArm64/iosX64/iosSimulatorArm64`,
 `watchos*`,
- `tvos*`,
- `androidNativeArm64`.
- The client targets browser/Wasm/Native;
- the server is
+`tvos*`,
+`androidNativeArm64`.
+The client targets browser/Wasm/Native;
+the server is
 primarily JVM with a Native CIO engine.
- Per-platform socket selectors exist
+Per-platform socket selectors exist
 (`ktor-network/nix/.../SelectUtilsNix.kt` 266,
- `windows/.../SocketUtilsWindows.kt` 300) and a
+`windows/.../SocketUtilsWindows.kt` 300) and a
 hand-rolled multiplatform TLS stack (`TLSClientHandshake.kt` 567,
- `Certificates.kt` 583) for
+`Certificates.kt` 583) for
 non-JVM targets,
- which is a meaningful security-sensitive surface to be aware of.
+which is a meaningful security-sensitive surface to be aware of.
 
 ## 3. Tests, CI, coverage, and the fuzzing/property/mutation question
 
@@ -267,16 +267,16 @@ non-JVM targets,
 ## 4. FULL VERIFICATION (the integration boundary)
 
 Goal:
- prove a downstream consumer can pull Ktor from Maven Central,
- run a server,
- and have the client
+prove a downstream consumer can pull Ktor from Maven Central,
+run a server,
+and have the client
 talk to it,
- end to end,
- in a bounded throwaway container.
+end to end,
+in a bounded throwaway container.
 
 Setup (all files under `/var/tmp/ktor-verify`,
- on disk,
- not tmpfs):
+on disk,
+not tmpfs):
 
 - `build.gradle.kts`:
    Kotlin JVM plugin `2.3.21` (matching Ktor 3.5.0's own stdlib),
@@ -313,7 +313,7 @@ podman run --rm --memory=6g --cpus=4 \
 ```
 
 Result:
- PASS.
+PASS.
 
 ```text
 > Task :run
@@ -325,12 +325,12 @@ WRAPPER_EXIT=0
 ```
 
 Resolved artifacts (from the Gradle cache,
- confirming real Maven Central downloads):
+confirming real Maven Central downloads):
 `ktor-server-core-jvm-3.5.0.jar`,
- `ktor-server-cio-jvm-3.5.0.jar`,
- `ktor-client-core-jvm-3.5.0.jar`,
+`ktor-server-cio-jvm-3.5.0.jar`,
+`ktor-client-core-jvm-3.5.0.jar`,
 `ktor-client-cio-jvm-3.5.0.jar`.
- Full log saved at `/tmp/agent/ktor-verify-build.log`.
+Full log saved at `/tmp/agent/ktor-verify-build.log`.
 
 Iteration notes (honest record):
 
@@ -430,15 +430,15 @@ Iteration notes (honest record):
    but worth pinning patch versions and watching the changelog.
 
 Maintenance state:
- actively maintained with strong corporate backing and a large,
- triaged backlog.
+actively maintained with strong corporate backing and a large,
+triaged backlog.
 
 ## 6. Alternatives (with concrete rejection reasons)
 
 These are the realistic substitutes if the need were a JVM/Kotlin HTTP server-plus-client.
- Ktor is
+Ktor is
 the subject under vet;
- each alternative is rejected for a specific incompatibility.
+each alternative is rejected for a specific incompatibility.
 
 - Spring Boot (WebMVC/WebFlux).
    Pros:
@@ -496,28 +496,28 @@ the subject under vet;
   `choosing-technology` skill explicitly warns against (tool-fit before first-principles).
 
 Ranking for a JVM/Kotlin async-service need:
- Ktor > http4k > Vert.
+Ktor > http4k > Vert.
 x > Spring Boot > plain JDK.
 Ktor over http4k for multiplatform reach and JetBrains backing;
- http4k over Vert.
+http4k over Vert.
 x for a simpler,
 testable functional model;
- Vert.
+Vert.
 x over Spring Boot for a lighter footprint when raw throughput
 matters;
- Spring Boot over plain JDK because hand-rolling routing/negotiation is the worst option.
+Spring Boot over plain JDK because hand-rolling routing/negotiation is the worst option.
 For this TypeScript/Bun monorepo specifically,
- every JVM option (Ktor included) loses to staying
+every JVM option (Ktor included) loses to staying
 in-runtime;
- the constraint that decides it is "do not introduce a second toolchain,
+the constraint that decides it is "do not introduce a second toolchain,
 " not features.
 
 ## 7. Constraints honored during this vet
 
 No further Claude/agent sessions were spawned.
- No tracked Monochromatic repo files were modified or
+No tracked Monochromatic repo files were modified or
 committed.
- All work happened under `/tmp/agent/` and a throwaway `/var/tmp/ktor-verify/` exercised in
+All work happened under `/tmp/agent/` and a throwaway `/var/tmp/ktor-verify/` exercised in
 a bounded podman container (`--memory=6g --cpus=4`,
- build on `/var/tmp` disk,
- not tmpfs).
+build on `/var/tmp` disk,
+not tmpfs).

@@ -19,11 +19,11 @@ From lines 39157 to 39161 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Owner,
-  2026-11-07:
-  "Open a gh issue.
-  Do not address it in this session as we need to focus on our git wrapper."
-  Opened as issue #6265.
+Owner,
+2026-11-07:
+"Open a gh issue.
+Do not address it in this session as we need to focus on our git wrapper."
+Opened as issue #6265.
 
 From lines 49054 to 49057 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

@@ -60,9 +60,9 @@ because the owner named no priorities.
 
 Ranking in context B
 (after the runtime upgrade):
-  `dsh-rewind-plugin` 0.17.1
+`dsh-rewind-plugin` 0.17.1
   >
-  no plugin.
+no plugin.
 
 - Reason:
   the plugin supplies the requested edit-and-rerun capability with

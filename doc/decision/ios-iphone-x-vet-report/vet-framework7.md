@@ -7,13 +7,13 @@
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
 source audits against the three iOS platform walls plus the kopia/music-player functional
 requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where
 run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
+live in `device-gate-results.md`;
+the cross-cutting decision is in
 `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
@@ -67,115 +67,115 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- wkwebview-jit
+wkwebview-jit
 
 PASS,
- not a problem.
- Framework7 carries no managed/scripted runtime that would need executable memory in the app process:
- it is a JS library with no native or bytecode engine (no Swift/ObjC/.
+not a problem.
+Framework7 carries no managed/scripted runtime that would need executable memory in the app process:
+it is a JS library with no native or bytecode engine (no Swift/ObjC/.
 swift/.
 m files anywhere;
- native-file search under /tmp/agent/framework7-audit-20260612 returns none;
- deps are pure-JS dom7/swiper/ssr-window per `package.json`).
- The app's JavaScript executes in the host WKWebView,
- the one iOS process that holds the dynamic-codesigning (JIT) entitlement.
- This is the exact inverse of the in-process-V8/NativeScript DENY_EXECMEM failure:
- F7 has no in-process engine to trip W^X.
- No AOT step and no slow-interpreter fallback are required because the JIT-blessed WebView process owns code execution.
+native-file search under /tmp/agent/framework7-audit-20260612 returns none;
+deps are pure-JS dom7/swiper/ssr-window per `package.json`).
+The app's JavaScript executes in the host WKWebView,
+the one iOS process that holds the dynamic-codesigning (JIT) entitlement.
+This is the exact inverse of the in-process-V8/NativeScript DENY_EXECMEM failure:
+F7 has no in-process engine to trip W^X.
+No AOT step and no slow-interpreter fallback are required because the JIT-blessed WebView process owns code execution.
 
 Source:
- /tmp/agent/framework7-audit-20260612/src/core/shared/get-device.
+/tmp/agent/framework7-audit-20260612/src/core/shared/get-device.
 js (probes window.
 Capacitor/window.
 cordova;
- F7 is a library,
- owns no engine);
- native-file find under repo returns zero .
+F7 is a library,
+owns no engine);
+native-file find under repo returns zero .
 swift/.
 m/.
 mm;
- capacitorjs.
+capacitorjs.
 com/docs/ios ('Capacitor uses WKWebView,
- not the deprecated UIWebView') for the JIT-entitled WebView process
+not the deprecated UIWebView') for the JIT-entitled WebView process
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Inherited from the Capacitor substrate,
- not Framework7 itself.
- kopia ships as a Go gomobile c-archive .
+Inherited from the Capacitor substrate,
+not Framework7 itself.
+kopia ships as a Go gomobile c-archive .
 xcframework (or Rust staticlib);
- it is linked into the Capacitor-generated Xcode project by editing the plugin .
+it is linked into the Capacitor-generated Xcode project by editing the plugin .
 podspec (CocoaPods) or Package.
 swift (SPM).
- A Capacitor plugin (Swift class extending CAPPlugin/CAPBridgedPlugin,
- methods marked @objc,
- registered via pluginMethods/CAPPluginMethod and registerPlugin()) calls the static lib's C/FFI symbols
- and returns results to the WebView through CAPPluginCall.
+A Capacitor plugin (Swift class extending CAPPlugin/CAPBridgedPlugin,
+methods marked @objc,
+registered via pluginMethods/CAPPluginMethod and registerPlugin()) calls the static lib's C/FFI symbols
+and returns results to the WebView through CAPPluginCall.
 resolve().
- Framework7's JS UI invokes that plugin like any JS module.
- F7 contributes nothing to the FFI path beyond rendering the UI that triggers it.
+Framework7's JS UI invokes that plugin like any JS module.
+F7 contributes nothing to the FFI path beyond rendering the UI that triggers it.
 
 Source:
- capacitorjs.
+capacitorjs.
 com/docs/plugins/ios ('Capacitor iOS plugins are both CocoaPods and Swift Package Manager libraries... edit the .
 podspec for CocoaPods and the Package.
 swift for SPM' to add static libraries/xcframeworks;
- CAPPluginCall,
- call.
+CAPPluginCall,
+call.
 resolve());
- capacitorjs.
+capacitorjs.
 com/docs/ios/custom-code (CAPPlugin + @objc + registerPlugin bridge);
- F7 delegation pattern at /tmp/agent/framework7-audit-20260612/src/core/components/statusbar/statusbar.
+F7 delegation pattern at /tmp/agent/framework7-audit-20260612/src/core/components/statusbar/statusbar.
 js
 
 ## Wall 3: background execution
 
 Inherited from the Capacitor substrate;
- Framework7 has no background story of its own (it is paused JS in a backgrounded WebView).
- A multi-hour kopia snapshot cannot be a long-running foreground process on iOS;
- it must be restructured around background URLSession
- (chunked uploads to pCloud that the system continues while suspended) and BGProcessingTask (short,
- idle/charging windows),
- both written as native Swift in the Capacitor Xcode project and surfaced to the F7 UI via a custom plugin.
- This is identical to every other WKWebView candidate:
- the platform ceiling is iOS's,
- the implementation lives in the native shell,
- and F7 only displays progress.
+Framework7 has no background story of its own (it is paused JS in a backgrounded WebView).
+A multi-hour kopia snapshot cannot be a long-running foreground process on iOS;
+it must be restructured around background URLSession
+(chunked uploads to pCloud that the system continues while suspended) and BGProcessingTask (short,
+idle/charging windows),
+both written as native Swift in the Capacitor Xcode project and surfaced to the F7 UI via a custom plugin.
+This is identical to every other WKWebView candidate:
+the platform ceiling is iOS's,
+the implementation lives in the native shell,
+and F7 only displays progress.
 
 Source:
- capacitorjs.
+capacitorjs.
 com/docs/ios/custom-code (full Xcode project access to add native Swift using URLSession/BGProcessingTask,
- exposed via a CAPPlugin);
- F7 contributes only JS UI (/tmp/agent/framework7-audit-20260612/src/core/shared/get-device.
+exposed via a CAPPlugin);
+F7 contributes only JS UI (/tmp/agent/framework7-audit-20260612/src/core/shared/get-device.
 js shows F7's platform surface is JS feature-detection only)
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Substrate capability,
- not Framework7's.
- An in-app local HTTP/S3 endpoint that kopia targets is implemented as native Swift
- (e.g. an embedded NSURLSession/Network.
+Substrate capability,
+not Framework7's.
+An in-app local HTTP/S3 endpoint that kopia targets is implemented as native Swift
+(e.g. an embedded NSURLSession/Network.
 framework listener,
- or by linking kopia's own server as part of the static lib) inside the Capacitor Xcode project
- and controlled through a CAPPlugin.
- F7's WebView JS cannot itself bind a listening socket,
- but it does not need to:
- the loopback server runs at the native layer and the F7 UI starts/stops it via the plugin bridge.
+or by linking kopia's own server as part of the static lib) inside the Capacitor Xcode project
+and controlled through a CAPPlugin.
+F7's WebView JS cannot itself bind a listening socket,
+but it does not need to:
+the loopback server runs at the native layer and the F7 UI starts/stops it via the plugin bridge.
 
 Source:
- capacitorjs.
+capacitorjs.
 com/docs/ios/custom-code (open the Xcode project,
- add custom native Swift,
- expose via CAPPlugin/registerPlugin);
- capacitorjs.
+add custom native Swift,
+expose via CAPPlugin/registerPlugin);
+capacitorjs.
 com/docs/plugins/ios (link native/static libraries via .
 podspec / Package.
 swift)
@@ -183,86 +183,86 @@ swift)
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Two inherited paths from the substrate.
- (1) From F7's JS in the WKWebView,
- standard web fetch/streams reach pCloud over HTTPS (WKWebView is a modern WebKit engine).
- (2) For true streaming/background upload that survives app suspension,
- a native Swift URLSession (background configuration) is written in the Capacitor Xcode project and driven
- from the F7 UI through a CAPPlugin.
- Framework7 supplies only the JS calling surface;
- the streaming transport is the shell's.
+Two inherited paths from the substrate.
+(1) From F7's JS in the WKWebView,
+standard web fetch/streams reach pCloud over HTTPS (WKWebView is a modern WebKit engine).
+(2) For true streaming/background upload that survives app suspension,
+a native Swift URLSession (background configuration) is written in the Capacitor Xcode project and driven
+from the F7 UI through a CAPPlugin.
+Framework7 supplies only the JS calling surface;
+the streaming transport is the shell's.
 
 Source:
- capacitorjs.
+capacitorjs.
 com/docs/ios ('Capacitor uses WKWebView' -> modern fetch/streams in the WebView);
- capacitorjs.
+capacitorjs.
 com/docs/ios/custom-code (native URLSession via custom Swift + CAPPlugin)
 
 ## Audio (music-player port)
 
 Decode:
- symphonia 0.6 (all features) + libopus decode runs in the existing Rust core at the native layer,
- unchanged;
- it never touches the WebView.
- Framework7 contributes none of the decode path.
+symphonia 0.6 (all features) + libopus decode runs in the existing Rust core at the native layer,
+unchanged;
+it never touches the WebView.
+Framework7 contributes none of the decode path.
 
 Output:
- cpal 0.18 drives CoreAudio on the iOS target at the native layer for low-latency output;
- the WKWebView/F7 is not in the audio path.
- Web Audio API in the WebView is the JS-only alternative you do NOT need here because a Rust core already exists.
+cpal 0.18 drives CoreAudio on the iOS target at the native layer for low-latency output;
+the WKWebView/F7 is not in the audio path.
+Web Audio API in the WebView is the JS-only alternative you do NOT need here because a Rust core already exists.
 
 Rust core reuse:
- REUSE via FFI -- not a rewrite on AVAudioEngine.
- The Rust core (symphonia decode + true-peak normalization + on-disk peak cache + cpal CoreAudio output) compiles to a
- staticlib/xcframework and links into the Capacitor Xcode project exactly like the kopia lib (wall 1).
- cpal already has an iOS/CoreAudio backend,
- so the audio engine stays in Rust.
- A thin Capacitor CAPPlugin bridges transport/queue/session control between the Rust core and Framework7's JS UI;
- F7 renders only the player chrome (transport buttons,
- two-axis paginated queue,
- now-playing).
- AVAudioEngine is only needed if you abandon cpal,
- which is unnecessary.
+REUSE via FFI -- not a rewrite on AVAudioEngine.
+The Rust core (symphonia decode + true-peak normalization + on-disk peak cache + cpal CoreAudio output) compiles to a
+staticlib/xcframework and links into the Capacitor Xcode project exactly like the kopia lib (wall 1).
+cpal already has an iOS/CoreAudio backend,
+so the audio engine stays in Rust.
+A thin Capacitor CAPPlugin bridges transport/queue/session control between the Rust core and Framework7's JS UI;
+F7 renders only the player chrome (transport buttons,
+two-axis paginated queue,
+now-playing).
+AVAudioEngine is only needed if you abandon cpal,
+which is unnecessary.
 
 Source:
- capacitorjs.
+capacitorjs.
 com/docs/plugins/ios (.
 podspec / Package.
 swift to link the Rust staticlib/xcframework);
- capacitorjs.
+capacitorjs.
 com/docs/ios/custom-code (CAPPlugin bridge from native Rust-backed Swift to the F7 WebView UI);
- F7 owns only JS UI per /tmp/agent/framework7-audit-20260612/`README.md` and src/core/shared/get-device.
+F7 owns only JS UI per /tmp/agent/framework7-audit-20260612/`README.md` and src/core/shared/get-device.
 js
 
 ## Gate probe and toolchain
 
 Build a Capacitor iOS app whose WebView loads a trivial Framework7 UI (one F7 page with one F7 button),
- plus one custom Capacitor plugin (Swift CAPPlugin)
- that calls a linked Rust/Go staticlib (the FFI round-trip standing in for kopia/symphonia).
- On-device signal:
- tap the Framework7 button on the iPhone X
- and see the value returned across dart-free Swift-to-JS bridge (CAPPluginCall.
+plus one custom Capacitor plugin (Swift CAPPlugin)
+that calls a linked Rust/Go staticlib (the FFI round-trip standing in for kopia/symphonia).
+On-device signal:
+tap the Framework7 button on the iPhone X
+and see the value returned across dart-free Swift-to-JS bridge (CAPPluginCall.
 resolve) render back inside the WebView.
- Passing proves (a) F7 JS executes in the JIT-blessed WKWebView,
- and (b) the substrate links and calls a native static lib from app code.
- Because F7 itself is inert on every wall,
- this gate is really a Capacitor-substrate gate.
+Passing proves (a) F7 JS executes in the JIT-blessed WKWebView,
+and (b) the substrate links and calls a native static lib from app code.
+Because F7 itself is inert on every wall,
+this gate is really a Capacitor-substrate gate.
 
 Toolchain:
- macOS with Xcode (+ command-line tools,
- CocoaPods or SPM),
- Node.
+macOS with Xcode (+ command-line tools,
+CocoaPods or SPM),
+Node.
 js + npm for Capacitor CLI (@capacitor/core,
- @capacitor/cli,
- @capacitor/ios),
- Framework7 npm package,
- and the cross-compilers for the static lib:
- Go with gomobile (for kopia c-archive) and/or the Rust aarch64-apple-ios toolchain
- (rustup target add aarch64-apple-ios) for the music-player core.
- A code-signing identity / provisioning profile for on-device install (already established by the canary).
+@capacitor/cli,
+@capacitor/ios),
+Framework7 npm package,
+and the cross-compilers for the static lib:
+Go with gomobile (for kopia c-archive) and/or the Rust aarch64-apple-ios toolchain
+(rustup target add aarch64-apple-ios) for the music-player core.
+A code-signing identity / provisioning profile for on-device install (already established by the canary).
 
 ## Supporting-stack vets this framework drags in
 
@@ -426,25 +426,25 @@ VERIFIED DOC CLAIMS (all exact quotes confirmed on live pages):
    but the audit does not rely on plugins/ios for registerPlugin).
 
 PRECISION NUANCE (not a flip,
- not blocking):
- The wall-2 verdict attributes the "out-of-process JavaScriptCore"
- and "WebView process holds the dynamic-codesigning (JIT) entitlement" characterization in a context
- that cites capacitorjs.
+not blocking):
+The wall-2 verdict attributes the "out-of-process JavaScriptCore"
+and "WebView process holds the dynamic-codesigning (JIT) entitlement" characterization in a context
+that cites capacitorjs.
 com/docs/ios.
- That page only supports "Capacitor uses WKWebView,
- not the deprecated UIWebView" -- it does NOT state the multi-process or JIT-entitlement detail.
- However,
- the architectural fact itself is correct,
- not fabricated:
- WKWebView runs web content in a separate WebKit WebContent process
- which holds the dynamic-codesigning entitlement enabling JavaScriptCore's JIT,
- which is precisely why an in-process engine (V8/NativeScript) trips W^X/DENY_EXECMEM while the WebView does not.
- The audit's "exact inverse" framing is accurate.
- Critically,
- the PASS verdict rests on "F7 ships no in-process engine" (fully verified above),
- not on the JIT-entitlement detail,
- so the citation gap is cosmetic and the verdict stands.
- Team is safe to skip the in-process-engine toolchain for Framework7.
+That page only supports "Capacitor uses WKWebView,
+not the deprecated UIWebView" -- it does NOT state the multi-process or JIT-entitlement detail.
+However,
+the architectural fact itself is correct,
+not fabricated:
+WKWebView runs web content in a separate WebKit WebContent process
+which holds the dynamic-codesigning entitlement enabling JavaScriptCore's JIT,
+which is precisely why an in-process engine (V8/NativeScript) trips W^X/DENY_EXECMEM while the WebView does not.
+The audit's "exact inverse" framing is accurate.
+Critically,
+the PASS verdict rests on "F7 ships no in-process engine" (fully verified above),
+not on the JIT-entitlement detail,
+so the citation gap is cosmetic and the verdict stands.
+Team is safe to skip the in-process-engine toolchain for Framework7.
 - Sources checked:
    /tmp/agent/framework7-audit-20260612/`README.md` (line 11);
    /tmp/agent/framework7-audit-20260612/src/core/shared/get-device.

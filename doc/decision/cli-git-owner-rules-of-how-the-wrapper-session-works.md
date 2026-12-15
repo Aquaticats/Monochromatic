@@ -12,9 +12,9 @@ From lines 47035 to 47037 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Round 2 still merges after gate r7 (it narrows the 0.5.31 and 0.5.32 races;
-  owner rule "Treat reviews as async.");
-  every finding went to the agent as round 3.
+Round 2 still merges after gate r7 (it narrows the 0.5.31 and 0.5.32 races;
+owner rule "Treat reviews as async.");
+every finding went to the agent as round 3.
 
 From lines 47860 to 47873 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -136,15 +136,15 @@ From lines 39715 to 39718 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  the owner answered "I'll rotate it" and,
-  asked whether to add an `AGENTS.md`
-  rule for exact-name environment reads,
-  "Don't add it".
+the owner answered "I'll rotate it" and,
+asked whether to add an `AGENTS.md`
+rule for exact-name environment reads,
+"Don't add it".
 
 From lines 39923 to 39925 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  (owner:
-  "This is about how you ask questions and which questions to ask.
-  Your wording is bad.");
+(owner:
+"This is about how you ask questions and which questions to ask.
+Your wording is bad.");

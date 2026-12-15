@@ -617,13 +617,13 @@ the other desktop jobs and the Android job restored their caches by exact key:
 - The release binaries are 54,189,848 bytes (x86_64) and the tarballs 22,211,539 and 20,855,451 bytes.
 
 Dry run 38692770715 on branch `feat/music-player-release-gnu`,
- 2026-10-15,
- wall time per job
+2026-10-15,
+wall time per job
 (version 0.1.2;
- the cargo caches of the other desktop jobs and the Android job were exact hits from `main`,
- so
+the cargo caches of the other desktop jobs and the Android job were exact hits from `main`,
+so
 nothing was saved;
- the Alpine jobs and the Windows GNU job ran cold):
+the Alpine jobs and the Windows GNU job ran cold):
 
 - Windows GNU x64 16m07s (build step 14m37s,
    MinGW-w64 install 35s,

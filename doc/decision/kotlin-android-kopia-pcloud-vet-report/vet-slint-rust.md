@@ -5,38 +5,38 @@
 > Use `~/temp/agent` for current work.
 
 Scope:
- assess the STACK (Slint UI + Rust ecosystem) for an Android-only app.
- kopia and the
+assess the STACK (Slint UI + Rust ecosystem) for an Android-only app.
+kopia and the
 pCloud API are out of scope;
- the binary-bundling and on-device-server mechanics are assessed
+the binary-bundling and on-device-server mechanics are assessed
 because they are stack concerns.
- The repo already ships Slint + Rust for two desktop apps
+The repo already ships Slint + Rust for two desktop apps
 (package/terminal/app,
- package/music-player/desktop-app),
- pinned to a slint git rev;
+package/music-player/desktop-app),
+pinned to a slint git rev;
 this vet covers the NEW part:
- Android.
+Android.
 
 Standard applied:
- choosing-technology FULL-VERIFICATION (clone + source audit + maintenance
+choosing-technology FULL-VERIFICATION (clone + source audit + maintenance
 signals + build + run on a real device).
- Verification ran in a bounded podman container
+Verification ran in a bounded podman container
 (--memory=8g --cpus=4) on /var/tmp;
- the device install ran on the host under
+the device install ran on the host under
 flock /tmp/agent/adb-phone.
 lock against the shared Pixel 6 (oriole).
 
 ## 1. Slint Android backend: source audit
 
 Clone:
- `gh repo clone slint-ui/slint /tmp/agent/slint-vet-20260607 -- --depth 1` (slint 1.17.0,
+`gh repo clone slint-ui/slint /tmp/agent/slint-vet-20260607 -- --depth 1` (slint 1.17.0,
 master HEAD;
- crates.
+crates.
 io newest published is 1.16.1).
 
 There is a dedicated,
- first-class Android backend,
- not a winit afterthought:
+first-class Android backend,
+not a winit afterthought:
 
 - `internal/backends/android-activity/` is a complete `i_slint_core::platform::Platform`
   implementation (`lib.rs`):
@@ -84,26 +84,26 @@ There is a dedicated,
   (`backend-android-activity-06` => native-activity).
 
 Tests / CI:
- `.github/workflows/ci.yaml` job `android` builds 5 crates for
+`.github/workflows/ci.yaml` job `android` builds 5 crates for
 `aarch64-linux-android` via cargo-apk on every relevant change (todo,
- energy-monitor,
+energy-monitor,
 printerdemo,
- usecases,
- slint-viewer).
- FINDING:
- CI is **compile-only** — no emulator / no
+usecases,
+slint-viewer).
+FINDING:
+CI is **compile-only** — no emulator / no
 on-device instrumented run.
- That makes a real-device run (this vet) the decisive evidence.
+That makes a real-device run (this vet) the decisive evidence.
 CHANGELOG shows sustained Android fixes across many releases (initial aa-05 support → aa-06 →
 IME,
- selection handles,
- safe-area,
- wgpu,
- Back key,
- most recent "IME keyboard not appearing"
+selection handles,
+safe-area,
+wgpu,
+Back key,
+most recent "IME keyboard not appearing"
 #11357).
- No Android-specific fuzz/property harness (the renderer is Skia,
- fuzzed upstream).
+No Android-specific fuzz/property harness (the renderer is Skia,
+fuzzed upstream).
 
 ## 2. Rust ecosystem fit (crates + versions, crates.io as of 2026-06-07)
 
@@ -218,60 +218,60 @@ IME,
    More stale than cargo-apk.
 
 Interpretation:
- the UI framework and the server/HTTPS/async crates are all robustly maintained.
+the UI framework and the server/HTTPS/async crates are all robustly maintained.
 Risk is concentrated entirely in the Rust→APK packaging tool,
- and it is mitigable (see verdict).
+and it is mitigable (see verdict).
 
 ## 4. cargo-apk capability ceiling (source: rust-mobile/cargo-apk @ /tmp/agent/cargo-apk-20260607)
 
 `ndk-build/src/manifest.rs` models the manifest as one `Application` containing exactly one
 `Activity`.
- It exposes `extract_native_libs`,
- `uses_cleartext_traffic`,
- `uses_permission`,
+It exposes `extract_native_libs`,
+`uses_cleartext_traffic`,
+`uses_permission`,
 `runtime_libs`.
- There is **no `<service>` element**.
- Consequence:
- the pure cargo-apk path can
+There is **no `<service>` element**.
+Consequence:
+the pure cargo-apk path can
 ship a single-Activity Slint app and bundle the kopia binary,
- but cannot declare the foreground
+but cannot declare the foreground
 service a long-running backup needs.
- A production build should therefore use the **Gradle +
+A production build should therefore use the **Gradle +
 cargo-ndk** path:
- cargo-ndk builds the Rust `.so`,
- the Android Gradle project owns the full
+cargo-ndk builds the Rust `.so`,
+the Android Gradle project owns the full
 manifest (FGS + permissions),
- places kopia under `jniLibs/arm64-v8a/`,
- and loads Slint's
+places kopia under `jniLibs/arm64-v8a/`,
+and loads Slint's
 `android_main`.
- Slint documents the Gradle route for C++ already;
- it is the same packaging for a
+Slint documents the Gradle route for C++ already;
+it is the same packaging for a
 Rust `.so`.
- cargo-apk stays fine for prototyping.
+cargo-apk stays fine for prototyping.
 
 ## 5. FULL VERIFICATION (build + run on Pixel 6)
 
 Minimal app written:
- `/var/tmp/slint-vet-work/counter-app` (cdylib,
- `android_main`,
- a Slint
+`/var/tmp/slint-vet-work/counter-app` (cdylib,
+`android_main`,
+a Slint
 window with a title,
- a "Count:
- N" label,
- and an Increment button wired to a Rust callback that
+a "Count:
+N" label,
+and an Increment button wired to a Rust callback that
 increments `counter`).
- Toolchain (bounded podman container,
- image `localhost/slint-android-builder`):
+Toolchain (bounded podman container,
+image `localhost/slint-android-builder`):
 Debian rust:
 bookworm + JDK 17 + clang + Android SDK platform-33/build-tools-33.0.2 + NDK
 26.3.11579264 + `cargo install cargo-apk` (=> cargo-apk 0.10.0,
- the 2023 release) +
+the 2023 release) +
 `rustup target add aarch64-linux-android`.
- Container run:
+Container run:
 `podman run --rm --memory=8g --cpus=4 -v counter-app:/work -v cargo-registry:/usr/local/cargo/registry -w /work localhost/slint-android-builder cargo apk build --target aarch64-linux-android --lib`.
 
 BUILD — three iterations,
- each a finding:
+each a finding:
 
 1. `slint = { version = "1.16", default-features = false, features = ["compat-1-2",
    "backend-android-activity-06"] }` => **compile error in slint 1.16.1 itself**:
@@ -300,20 +300,20 @@ BUILD — three iterations,
     16 KB-aligned APK.
 
 RUN — on the shared Pixel 6 (oriole),
- all adb steps under `flock /tmp/agent/adb-phone.lock`.
+all adb steps under `flock /tmp/agent/adb-phone.lock`.
 Device:
- `Pixel 6`,
- Android **16 / API 36**,
- 1080x2400,
- arm64-v8a,
- security patch 2026-06-01,
+`Pixel 6`,
+Android **16 / API 36**,
+1080x2400,
+arm64-v8a,
+security patch 2026-06-01,
 fingerprint `google/oriole/oriole:16/BP4A.251205.006/2026060101`.
- The device runs a hardened ROM
+The device runs a hardened ROM
 (GrapheneOS:
- Vanadium browser,
- microdroid payload,
- Lawnchair;
- and `DynCodeLoading: AppBindFlags:
+Vanadium browser,
+microdroid payload,
+Lawnchair;
+and `DynCodeLoading: AppBindFlags:
 RESTRICT_MEMORY_DCL, RESTRICT_STORAGE_DCL, RESTRICT_WEBVIEW_DCL`).
 
 - `adb install -r slintcounter.apk` => Success.
@@ -340,62 +340,62 @@ RESTRICT_MEMORY_DCL, RESTRICT_STORAGE_DCL, RESTRICT_WEBVIEW_DCL`).
    `pm path` empty (removed).
 
 ROOT CAUSE (source-pinned):
- `internal/backends/android-activity/javahelper.rs:251-307`
+`internal/backends/android-activity/javahelper.rs:251-307`
 (`get_helper_class_loader`) embeds `SlintAndroidJavaHelper` as a build-time `classes.dex`
 (`DEX_DATA = include_bytes!(.../classes.dex)`) and ALWAYS loads it via **dynamic code loading** —
 `InMemoryDexClassLoader` on API ≥ 26,
- file-based `DexClassLoader` below.
- There is no path that
+file-based `DexClassLoader` below.
+There is no path that
 resolves the helper from the app's own classpath.
- The window adapter (`androidwindowadapter.rs:186`)
+The window adapter (`androidwindowadapter.rs:186`)
 calls `JavaHelper::new(...).unwrap_or_else(print_jni_error)` during window construction,
- so the
+so the
 SecurityException from GrapheneOS's DCL restriction is fatal and the app never renders.
 
 CORROBORATION:
- GrapheneOS (build 2024083100+) ships "Restrict dynamic code loading" (memory and
+GrapheneOS (build 2024083100+) ships "Restrict dynamic code loading" (memory and
 storage) ON by default;
- unauthorized DCL raises `SecurityException` at `InMemoryDexClassLoader.<init>`;
+unauthorized DCL raises `SecurityException` at `InMemoryDexClassLoader.<init>`;
 a per-app toggle exists (Settings → Apps → app → Exploit protection) with a security trade-off.
 Many mainstream apps are affected.
- No matching Slint issue exists upstream (searched
+No matching Slint issue exists upstream (searched
 "dynamic code loading",
- "GrapheneOS",
- "SecurityException dex" => 0 results),
- so there is no fix in
+"GrapheneOS",
+"SecurityException dex" => 0 results),
+so there is no fix in
 flight and the user would be the first reporter.
 
 VERDICT ON THE RUN:
- the BUILD works (Rust → 16 KB-aligned APK via cargo-apk).
- The RUN **fails hard
+the BUILD works (Rust → 16 KB-aligned APK via cargo-apk).
+The RUN **fails hard
 on the user's Pixel 6** (GrapheneOS) — a reproducible startup crash with no UI.
- Per the brief's
+Per the brief's
 rule ("if the Android build/run is impractical,
- that is a DISQUALIFYING finding for the Android
+that is a DISQUALIFYING finding for the Android
 target"),
- this disqualifies stock-Slint for this device as-shipped.
- Caveat,
- labeled as inference:
+this disqualifies stock-Slint for this device as-shipped.
+Caveat,
+labeled as inference:
 the crash is solely at the DCL gate (the `.so` loaded and Skia/Vulkan began initializing),
- so on
+so on
 stock Android / OEM ROMs / the AOSP emulator (where DCL is allowed,
- as in Slint's compile-only CI)
+as in Slint's compile-only CI)
 the same APK would very likely render;
- I did not run it on a stock device,
- so that is inference,
+I did not run it on a stock device,
+so that is inference,
 not verified.
- Mitigations:
- (a) user flips the per-app GrapheneOS DCL toggle off (manual,
- per-install,
+Mitigations:
+(a) user flips the per-app GrapheneOS DCL toggle off (manual,
+per-install,
 weakens that app's hardening);
- (b) an upstream Slint change to load the helper from a classes.
+(b) an upstream Slint change to load the helper from a classes.
 dex
 on the app classpath (needs the Gradle path AND a Slint patch) — not available today.
 
 ## 6. Alternatives compared
 
 Two rankings,
- because they disagree:
+because they disagree:
 
 - By developer ergonomics / repo-fit (cargo + mise,
    one language,
@@ -509,94 +509,94 @@ Two rankings,
 ## Summary
 
 Android build+run (exact path):
- built a minimal Slint+Rust counter app (cdylib,
- `android_main`,
+built a minimal Slint+Rust counter app (cdylib,
+`android_main`,
 button + label) in a bounded podman container (cargo-apk 0.10.0,
- NDK r26,
- slint 1.16.1) via
+NDK r26,
+slint 1.16.1) via
 `cargo apk build --target aarch64-linux-android --lib`.
- Three build findings:
- (1) released slint
+Three build findings:
+(1) released slint
 1.16.1 won't compile its own `android.rs:157` under `default-features=false` (missing no_std
 `Box`;
- fixed on master) — enable `std`;
- (2) cargo-apk + NDK r26 emit 4 KB-aligned LOAD segments
+fixed on master) — enable `std`;
+(2) cargo-apk + NDK r26 emit 4 KB-aligned LOAD segments
 Android 16 flags as not 16 KB-compatible — fixed with
 `RUSTFLAGS=-Clink-arg=-Wl,-z,max-page-size=16384` (readelf confirmed `0x4000`);
- (3) signed 16 KB
+(3) signed 16 KB
 APK produced.
- On the Pixel 6 (Android 16/API 36,
- GrapheneOS-hardened),
- under flock-guarded adb:
+On the Pixel 6 (Android 16/API 36,
+GrapheneOS-hardened),
+under flock-guarded adb:
 install Success,
- `.so` loads,
- but `am start` crashes at startup —
+`.so` loads,
+but `am start` crashes at startup —
 `panic at i-slint-backend-android-activity/androidwindowadapter.rs:186: JNI error ...
 java.lang.SecurityException` after `handleAppReportedDcl ... InMemoryDexFile`,
- process SIGKILL'd,
+process SIGKILL'd,
 no UI.
- Uninstalled cleanly.
+Uninstalled cleanly.
 
 Slint Android maturity:
- first-class backend (dedicated platform impl,
- Skia rendering,
+first-class backend (dedicated platform impl,
+Skia rendering,
 real IME/CJK composition,
- selection handles,
- dark mode,
- accent color,
- min SDK 26),
- built in
+selection handles,
+dark mode,
+accent color,
+min SDK 26),
+built in
 Slint's CI for 5 crates via cargo-apk,
- sustained fixes across many releases,
- excellent upstream
+sustained fixes across many releases,
+excellent upstream
 responsiveness.
- BUT its Java helper is loaded only via dynamic code loading
+BUT its Java helper is loaded only via dynamic code loading
 (`InMemoryDexClassLoader`/file `DexClassLoader`;
- `javahelper.rs`:
+`javahelper.rs`:
 251-307),
- with no app-classpath
+with no app-classpath
 fallback — which GrapheneOS's default exploit protection blocks.
- This is the disqualifying run
+This is the disqualifying run
 failure for the target device;
- it is unreported upstream (no fix in flight).
+it is unreported upstream (no fix in flight).
 
 Rust ecosystem fit:
- strong and DCL-free.
- Local S3 server:
- axum 0.8.9 / hyper 1.10.1 / tokio
+strong and DCL-free.
+Local S3 server:
+axum 0.8.9 / hyper 1.10.1 / tokio
 1.52.3 (pure Rust,
- binds 127.0.0.1).
- HTTPS streaming to pCloud:
- reqwest 0.13.4 + rustls-tls;
+binds 127.0.0.1).
+HTTPS streaming to pCloud:
+reqwest 0.13.4 + rustls-tls;
 reqwest+tokio already ship under Slint-on-Android in the energy-monitor example.
- Background needs
+Background needs
 a foreground service,
- which cargo-apk's single-Activity model cannot declare — use Gradle +
+which cargo-apk's single-Activity model cannot declare — use Gradle +
 cargo-ndk.
- Binary exec:
- API 29+ allows exec only from `nativeLibraryDir`;
- cargo-apk `runtime_libs`
+Binary exec:
+API 29+ allows exec only from `nativeLibraryDir`;
+cargo-apk `runtime_libs`
 bundles the `.so`,
- exec via a jni-read path + `std::process`.
- All current,
- well-maintained.
+exec via a jni-read path + `std::process`.
+All current,
+well-maintained.
 
 Repo-fit:
- best of the three on paper (cargo + mise,
- one language,
- matches the desktop Slint apps),
+best of the three on paper (cargo + mise,
+one language,
+matches the desktop Slint apps),
 but the UI does not run on the user's device.
 
 Verdict:
- Slint+Rust is a clean stack for the server/HTTP/exec core,
- but **stock-Slint's UI does
+Slint+Rust is a clean stack for the server/HTTP/exec core,
+but **stock-Slint's UI does
 not run on the user's GrapheneOS Pixel 6** (reproducible SecurityException from its
 dynamic-code-loaded Java helper).
- For this device,
- recommend **Tauri v2** (keeps the Rust core,
+For this device,
+recommend **Tauri v2** (keeps the Rust core,
 runs on GrapheneOS) over Compose (best Android UI but a full JVM/Gradle island),
- and adopt Slint
+and adopt Slint
 only if (a) the device's per-app DCL restriction is disabled,
- or (b) Slint upstream gains an
+or (b) Slint upstream gains an
 app-classpath helper path.
- Do not commit to Slint for Android until the DCL crash is resolved.
+Do not commit to Slint for Android until the DCL crash is resolved.

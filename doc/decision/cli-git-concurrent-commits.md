@@ -157,7 +157,7 @@ cli-git records each policy's lazy context reads
 `headOid`)
 and re-runs a declared policy only when a recorded read or declared input changed.
 Precedent:
- Nx task `inputs`,
+Nx task `inputs`,
 broad when absent.
 
 ## Locks
