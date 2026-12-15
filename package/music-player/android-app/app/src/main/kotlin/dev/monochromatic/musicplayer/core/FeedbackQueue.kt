@@ -9,7 +9,8 @@
 package dev.monochromatic.musicplayer.core
 
 // What:     `internal const val FEEDBACK_ERROR_DURATION_MS: Long = 4_000L` is the default visible time of an error.
-// Why:      The study used Compose's Short snackbar duration, which material3 maps to 4000 ms
+// Why:      The D83 feedback-overlay study (`package/music-player/design/questions/feedback-overlay.template.html`)
+//           used Compose's Short snackbar duration, which material3 maps to 4000 ms
 //           (`SnackbarDuration.toMillis` in SnackbarHost.kt, unchanged in 1.5.0)
 //
 // In TS you'd write (pseudocode):
@@ -20,7 +21,8 @@ package dev.monochromatic.musicplayer.core
 internal const val FEEDBACK_ERROR_DURATION_MS: Long = 4_000L
 
 // What:     `internal const val FEEDBACK_UNDO_DURATION_MS: Long = 4_000L` is the default visible time of Undo.
-// Why:      The study showed the Undo message with the same Short duration as the error message.
+// Why:      The D83 feedback-overlay study (`package/music-player/design/questions/feedback-overlay.template.html`)
+//           showed the Undo message with the same Short duration as the error message.
 //
 // In TS you'd write (pseudocode):
 // ```ts
