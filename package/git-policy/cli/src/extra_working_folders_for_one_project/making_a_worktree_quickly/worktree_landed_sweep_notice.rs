@@ -214,13 +214,19 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
     }
     // The service request is already recorded. Explain the operation that can follow this merge.
     for handed in &sweep.handed_over {
-        let action = if handed.record.oid.len() == crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH {
-            "The service will check the ZFS worktree again. If it is safe to remove, the service will destroy the clone and its snapshots. A changed registration stays even if the old request finishes."
+        let (action, outcome) = if handed.record.oid.len() == crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH {
+            (
+                "The service will recheck the ZFS worktree. If it is safe to remove, the service will destroy the clone and its snapshots, including wholly ignored directories.",
+                "`done` means the request finished. A changed registration stays. Use `git worktree list` to check.",
+            )
         } else {
-            "The service will ask Git to check tracked files and remove the worktree after the merge."
+            (
+                "The service will ask Git to check tracked files and remove the worktree after the merge.",
+                "`done` under it means the worktree is gone.",
+            )
         };
         lines.push(format!(
-            "{PREFIX}handed the removal of the worktree {} to the commit service. Its branch {} is now on {}. {action} The branch stays. What became of it is the record {}: `done` under it means the worktree is gone, and `failed` means it was kept, with the reason on your next command's standard error. If nothing there is yours and you want it gone now, `{}` removes it.",
+            "{PREFIX}handed the removal of the worktree {} to the commit service. Its branch {} is now on {}. {action} The branch stays. See {}. {outcome} `failed` means it was kept, with the reason on your next command's standard error. If nothing there is yours and you want it gone now, `{}` removes it.",
             handed.worktree.display(),
             handed.branch,
             sweep.landed_branch,

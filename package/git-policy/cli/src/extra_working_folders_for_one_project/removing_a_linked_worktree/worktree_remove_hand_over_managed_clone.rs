@@ -96,6 +96,10 @@ pub(super) fn remove_the_queued_clone(
                 "the clone, registration or lock changed during the removal checks",
             ));
         }
+        // Name each ignored entry before unmounting the clone takes away the last chance to read it.
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+            look.context, common, admin, target,
+        );
         return Ok(());
     };
     let answer = remove_after_check(
