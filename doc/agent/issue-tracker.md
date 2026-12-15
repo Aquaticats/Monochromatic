@@ -1,7 +1,7 @@
 # Issue tracker: GitHub
 
 Issues and PRDs for this repo live as GitHub issues.
- Use the `gh` CLI for all operations.
+Use the `gh` CLI for all operations.
 
 ## Conventions
 
@@ -35,7 +35,7 @@ with appropriate `--label` and `--state` filters.
    has the rule.
 
 Infer the repo from `git remote -v`;
- `gh` does this automatically when run inside a clone.
+`gh` does this automatically when run inside a clone.
 
 ## When a skill says "publish to the issue tracker"
 
@@ -49,18 +49,18 @@ the form "Conventions" gives for reading an issue.
 ## Resolution workflow
 
 When the user says "resolve issue N" (or links to a specific issue),
- the verb authorizes the full workflow:
- fix and commit.
+the verb authorizes the full workflow:
+fix and commit.
 Put a `Closes #N` line in the commit body.
 Auto-push (the `APG` rule) lands the commit on the default branch,
- so GitHub closes the issue automatically once the push is processed.
+so GitHub closes the issue automatically once the push is processed.
 Reference what changed from the commit message so a reader landing on the closed issue can find it.
 
 Close manually with `gh issue close <N> --comment "..."` only when no fix commit carries the closing keyword:
- a wontfix,
- duplicate,
- or already-fixed issue,
- or work that landed on a non-default branch GitHub will not scan.
+a wontfix,
+duplicate,
+or already-fixed issue,
+or work that landed on a non-default branch GitHub will not scan.
 
 ## Paused packages
 
