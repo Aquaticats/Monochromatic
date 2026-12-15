@@ -1,5 +1,7 @@
 //! What:
-//!  Check mountable names, blocked retries, removals and changes to a recorded parent.
+//!  Check mountable names,
+//!  blocked retries,
+//!  removals and changes to a recorded parent.
 //! Why:
 //!  A real repeat add created a clone that the handler could never attach.
 //!  Holding the old directory under a second name rules out inode reuse here.
@@ -17,7 +19,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::s
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 
-/// The same pool interface the live add checks, with no device opened by the test.
+/// The live pool interface without opening a device.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{DatasetReader, ListedChild, ReadFailure};
 /// A lookup returns the dataset's identity or a specific kernel error.
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
@@ -32,7 +34,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 /// const pool = { identity: name => { assert.equal(name, expected); throw errno; } };
 /// ```
 struct CloneLookup {
-    /// The complete dataset name, including the configured parent.
+    /// The complete dataset name including the configured parent.
     expected: String,
     /// The distinction between an absent clone and an unreadable one.
     errno: i32,
@@ -63,7 +65,7 @@ impl DatasetReader for CloneLookup {
     }
 }
 
-/// One unoccupied worktree per test, with an ordinary ZFS parent name.
+/// A vacant worktree path under the test’s own checkout.
 fn test_route(
     label: &str,
     slot: &str,

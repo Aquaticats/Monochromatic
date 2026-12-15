@@ -93,7 +93,7 @@ impl Decline {
     /// ```
     pub(crate) fn a_new_folder_the_handler_cannot_record(found: String) -> Decline {
         return Decline {
-            check: "the worktree folder cannot take a ZFS clone:",
+            check: "cannot use a ZFS clone because",
             found,
         };
     }

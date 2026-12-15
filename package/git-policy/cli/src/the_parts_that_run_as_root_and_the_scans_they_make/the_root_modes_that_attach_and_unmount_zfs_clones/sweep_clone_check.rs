@@ -98,7 +98,7 @@ fn clone_slot_refusal(slot: &str) -> Option<String> {
         let letter_or_digit: bool = byte.is_ascii_lowercase() || byte.is_ascii_digit();
         if !(letter_or_digit || interior_hyphen) {
             return Some(format!(
-                "it holds `{}`, and a slot this sweep derives holds lowercase ASCII letters, digits and interior hyphens",
+                "it contains `{}`. Use lowercase ASCII letters and digits with hyphens only inside the name",
                 char::from(*byte)
             ));
         }
@@ -162,7 +162,7 @@ pub fn slot_of(
         return Err(CloneRefusal::SlotName {
             name: String::from(name),
             slot: String::from(slot),
-            reason: format!("the dataset name itself is refused: {}", why.message()),
+            reason: why.message(),
         });
     }
     return Ok(String::from(slot));

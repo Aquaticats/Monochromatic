@@ -74,8 +74,9 @@ fn why_a_new_folder_cannot_be_recorded(
 /// What:
 ///  Check the name the mount handler will derive before making or resuming a clone.
 /// Why:
-///  OpenZFS accepts names the handler cannot mount. Only a fresh add at an
-///  unused destination can switch to ordinary Git. A binding still owns its slot.
+///  OpenZFS accepts names the handler cannot mount.
+///  Only a fresh add at an unused destination can switch to ordinary Git.
+///  A binding still owns its slot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,7 +103,7 @@ pub(super) fn check_the_slot_before_add(
         };
         // Give the caller the actual name and the restriction that prevented the mount.
         let message = format!(
-            "the ZFS mount handler cannot use `{}` because {reason}. Choose a fresh, shorter lowercase name such as `topic-2` for a ZFS clone",
+            "the handler cannot mount `{}` because {reason}. For a ZFS clone try a fresh name such as `topic-2`",
             route.slot
         );
         if bound {

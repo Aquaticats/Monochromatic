@@ -33,6 +33,10 @@ pub const READY_SNAPSHOT_SUFFIX: &str = "@ready";
 /// because that is the name the attach passes.
 pub const DATASET_NAME_BOUND: usize = 255;
 
+/// The installed mount handler shares this check with the startup probe.
+/// A client using a larger budget could create a clone an older handler will never attach.
+const DATASET_BYTES_BEFORE_READY: usize = DATASET_NAME_BOUND - READY_SNAPSHOT_SUFFIX.len();
+
 /// What:
 ///  Why one dataset name is not one.
 /// Why:
@@ -67,7 +71,9 @@ impl NameRefusal {
     pub fn message(self) -> String {
         return match self {
             NameRefusal::Empty => String::from("the name is empty"),
-            NameRefusal::TooLong => format!("the name is longer than {DATASET_NAME_BOUND} bytes"),
+            NameRefusal::TooLong => format!(
+                "the full dataset name exceeds {DATASET_BYTES_BEFORE_READY} bytes (the handler reserves room for `{READY_SNAPSHOT_SUFFIX}` in its {DATASET_NAME_BOUND}-byte limit)"
+            ),
             NameRefusal::EmptyComponent => String::from("one `/`-separated component is empty"),
             NameRefusal::BadCharacter {
                 byte,
@@ -109,7 +115,7 @@ pub fn check_dataset_name(name: &str) -> Result<(), NameRefusal> {
     if name.is_empty() {
         return Err(NameRefusal::Empty);
     }
-    if name.len() + READY_SNAPSHOT_SUFFIX.len() > DATASET_NAME_BOUND {
+    if name.len() > DATASET_BYTES_BEFORE_READY {
         return Err(NameRefusal::TooLong);
     }
     for component in name.split('/') {
