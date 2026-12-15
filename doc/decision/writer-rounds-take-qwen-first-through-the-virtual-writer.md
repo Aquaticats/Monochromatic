@@ -602,3 +602,38 @@ the owner chose "Keep it for all (Recommended)".
 Not chosen:
 "Only the three Pi names".
 No request has shown that `auto` accepts the field.
+
+### Synthetic stays before Neuralwatt's flex pool, though it writes slower
+
+Recorded at 2026-12-15T18:35:43-05:00.
+Shown the speed of the two members that answered that afternoon,
+the owner wrote:
+"Synthetic looks bad (relative to Neuralwatt) here.
+It's not even flex."
+Asked in the question tool whether Neuralwatt should then be asked first,
+the owner chose "Keep today's order".
+Not chosen:
+"Neuralwatt first (Recommended)",
+and "Drop Synthetic".
+The owner gave no reason.
+
+What was measured before asking,
+from the feeds and session files of the Pi runs of the two hours before:
+
+- Qwen's and `opencode-go`'s members answered nothing.
+  Each refused a one-word request with its monthly quota or limit used up,
+  where Synthetic's answered it.
+- Neuralwatt's flex-10 member gave 2,559 answers and Synthetic's 3,635.
+- Answers of 1,000 tokens or more over a context of 150,000 tokens or more had a median of 209 tokens a second on Neuralwatt
+  (600 answers) and 127 on Synthetic (721).
+  Over 80,000 to 150,000 tokens it was 205 (259) and 135 (406).
+- Answers under 200 tokens took a median of 3.1 s and 2.9 s,
+  so the difference is in writing and not in the wait before it.
+- Synthetic's answers took 32,067 s together.
+  Answers of like size and context took a mean on Neuralwatt that gives 25,624 s for the same work.
+- At most 14 answers were open at one time on Neuralwatt and 10 on Synthetic.
+
+What the figures do not say:
+how Neuralwatt would do with Synthetic's share on top of its own,
+and whether the two run the same checkpoint,
+since Neuralwatt names none.
