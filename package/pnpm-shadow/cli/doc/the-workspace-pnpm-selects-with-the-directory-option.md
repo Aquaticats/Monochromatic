@@ -24,7 +24,7 @@ The old caller in `package/pnpm-shadow/cli/src/shim.rs` at `812ad521a2`,
 lines 391 to 395,
 checked whether the command warranted a scan but always took its starting point from the process.
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 // package/pnpm-shadow/cli/src/shim.rs at 812ad521a2
     if hops == 0
         && warning_makes_sense(&arguments)

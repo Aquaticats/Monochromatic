@@ -381,7 +381,7 @@ and the README does not say it.
 
 Where it stands (`src/shadow_identity/vetted_program.rs:214-215` at the newer tag):
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 Command::new(format!("/proc/self/fd/{}", self.file.as_raw_fd()));
 command.arg0(&self.spelled);
 ```
@@ -512,7 +512,7 @@ and the message began with the real tool's path) and is green with this one.
 Where (`src/policy.rs:511`,
 and the clause list at `:517`):
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
     if stdin.reads_input() {
         return None;
     }

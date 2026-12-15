@@ -78,7 +78,7 @@ and `remove_the_worktree_of`
 and `the_service_git` take the `&GitContext` their caller runs every other Git child in,
 and `the_service_git`'s own resolution of Git goes.
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 // worktree_remove_hand_over_service_removal.rs
 pub(crate) fn delete_subvolume_of_with(
     context: &GitContext,
@@ -116,7 +116,7 @@ Cons:
 and the release passes this process's own,
 which is what it reads today.
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 pub(crate) fn the_service_git(
     item: &WorkItem,
     environment: &[(OsString, OsString)],
@@ -152,7 +152,7 @@ the writer refuses a place that is this process's own home cache,
 in a build whose `cfg!(test)` holds,
 and its words name the variable to add.
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 // invocation/git_version_cache.rs, in a test build only
 if Some(place) == cache_directory(std::env::vars_os().collect::<Vec<_>>().as_slice()).as_deref() {
     panic!(

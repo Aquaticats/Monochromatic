@@ -496,7 +496,7 @@ and no option avoids them."
 Source,
 the same lines the proposal cites (`driver/build/extra_symbols.rs` at `v6.4.0`):
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 51  fn clippy_utils_has_extra_symbols(rustup_toolchain: &str) -> Result<Option<String>> {
 ...
 55      if channel == "nightly" {
@@ -814,7 +814,7 @@ Con given (lines 818 to 819):
 Source (`dylint/src/driver_builder/mod.rs:126-136`,
 `v6.4.0`):
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 let toolchain_path = toolchain_path(package)?;
 // smoelius: The commented-out code was the old behavior. It would cause the driver to have
 // rpaths like `$ORIGIN/../../`... The new behavior causes the driver to have absolute rpaths.

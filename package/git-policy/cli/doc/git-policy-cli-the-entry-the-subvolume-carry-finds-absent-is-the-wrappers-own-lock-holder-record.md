@@ -35,7 +35,7 @@ and both are whole seconds since the epoch.
 An entry is absent from the destination when the checkout has nothing at that path,
 and it predates the catch-up when the old tree's entry is modified in an earlier whole second:
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 let existing: Option<Metadata> = std::fs::symlink_metadata(&destination).ok();
 let older_than_since: bool = match self.options.created_since {
     Some(since) => metadata.mtime() < since,
@@ -188,7 +188,7 @@ what changes is that the folder of the program's own records no longer counts as
 as every pass already leaves `index.lock` alone,
 and the spelling comes from the writer itself:
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 fn own_record_folder() -> PathBuf {
     return crate::lock_holder_records::folder_of(Path::new(".git"));
 }
