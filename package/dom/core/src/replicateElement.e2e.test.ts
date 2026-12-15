@@ -25,7 +25,7 @@ test.describe('replicateElementAsParentContent', () => {
       if (template === null)
         throw new Error('test setup: template not found',);
 
-      globalThis.moduleDom.replicateElementAsParentContent({
+      globalThis.domCore.replicateElementAsParentContent({
         templateElement: template,
         targetCount: 3,
       },);
@@ -49,7 +49,7 @@ test.describe('replicateElementAsParentContent', () => {
       const detached = document.createElement('p',);
       detached.textContent = 'detached';
       try {
-        globalThis.moduleDom.replicateElementAsParentContent({
+        globalThis.domCore.replicateElementAsParentContent({
           templateElement: detached,
           targetCount: 1,
         },);
@@ -74,7 +74,7 @@ test.describe('replicateElementAsParentContent', () => {
       if (template === null)
         throw new Error('test setup: template not found',);
 
-      globalThis.moduleDom.replicateElementAsParentContent({
+      globalThis.domCore.replicateElementAsParentContent({
         templateElement: template,
         targetCount: 0,
       },);
@@ -104,7 +104,7 @@ test.describe('replicateElementAsContentOf', () => {
       if (template === null)
         throw new Error('test setup: template not found',);
 
-      globalThis.moduleDom.replicateElementAsContentOf({
+      globalThis.domCore.replicateElementAsContentOf({
         templateElement: template,
         parentElement: list,
         targetCount: 3,
@@ -131,7 +131,7 @@ test.describe('deepCloneNode', () => {
       original.className = 'primary';
       original.innerHTML = '<span data-flag="x">child</span>';
 
-      const clone = globalThis.moduleDom.deepCloneNode(original,);
+      const clone = globalThis.domCore.deepCloneNode(original,);
 
       return {
         sameType: clone instanceof HTMLAnchorElement,

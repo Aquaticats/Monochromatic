@@ -75,7 +75,7 @@ Use when the template element you already hold a reference to is the one whose c
 ```ts
 import {
   replicateElementAsParentContent,
-} from '@monochromatic-dev/dom-core/ts/duplicateElement.ts';
+} from '@monochromatic-dev/dom-core/ts/replicateElement.ts';
 
 // Before:
 // <ul id="list">
@@ -111,7 +111,7 @@ a fixture in another container) and you need to fill a separate parent with copi
 ```ts
 import {
   replicateElementAsContentOf,
-} from '@monochromatic-dev/dom-core/ts/duplicateElement.ts';
+} from '@monochromatic-dev/dom-core/ts/replicateElement.ts';
 
 // <template id="row-template"><li class="row">…</li></template>
 // <ul id="list"></ul>
@@ -158,7 +158,7 @@ so a cloned `HTMLAnchorElement` stays an `HTMLAnchorElement` without a manual `a
 ```ts
 import {
   deepCloneNode,
-} from '@monochromatic-dev/dom-core/ts/duplicateElement.ts';
+} from '@monochromatic-dev/dom-core/ts/replicateElement.ts';
 
 const link = document.querySelector<HTMLAnchorElement>('a.primary',)!;
 const linkClone = deepCloneNode(link,);
@@ -264,7 +264,7 @@ onLoadSetCssFromUrlParams([
 - **One file per concern.
   ** `prompt.ts`,
    `redirectingTo.ts`,
-   `duplicateElement.ts`,
+   `replicateElement.ts`,
    `set/cssFromParam.ts`;
   `index.ts` re-exports.
 - **`document` is the contract.

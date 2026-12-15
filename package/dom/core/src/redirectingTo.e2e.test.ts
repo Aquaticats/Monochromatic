@@ -28,7 +28,7 @@ test.describe('onLoadRedirectingTo', () => {
 
     const urlBefore = page.url();
     await page.evaluate(function callWithoutAnchor() {
-      globalThis.moduleDom.onLoadRedirectingTo(20,);
+      globalThis.domCore.onLoadRedirectingTo(20,);
     },);
 
     // Wait long enough for the redirect timer to fire if it were going to.
@@ -46,7 +46,7 @@ test.describe('onLoadRedirectingTo', () => {
       anchor.href = targetUrl;
       anchor.textContent = 'redirecting';
       document.body.append(anchor,);
-      globalThis.moduleDom.onLoadRedirectingTo(20,);
+      globalThis.domCore.onLoadRedirectingTo(20,);
     }, TARGET_URL,);
 
     await page.waitForURL(TARGET_URL,);
