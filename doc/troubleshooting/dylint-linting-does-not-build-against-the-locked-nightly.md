@@ -6,6 +6,10 @@ a round of issue 6766 met this while running the repository's linter,
 found the cause and what the next release of the tool will do,
 and could not build the rule.
 
+Note 2026-12-15T18:56:48-05:00:
+the file this record cites as `toolchain.lock.json` is now `chromapm.lock.json` (renamed on 2026-12-14 in `f6f0e0ef8b`),
+and its line numbers stay as the record of the runs of 2026-11-30 and 2026-12-08.
+
 ## Symptom
 
 `mise run lint:monochromatic-lint -- <path>` reports,

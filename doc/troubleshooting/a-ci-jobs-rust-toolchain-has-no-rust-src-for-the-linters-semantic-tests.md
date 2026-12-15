@@ -1,5 +1,11 @@
 # A CI job whose Rust toolchain has no `rust-src` fails the linter's semantic tests with `core/processing-failure`, not a missing component
 
+Note 2026-12-15T18:56:48-05:00:
+where this record quotes what `toolchain.lock.json` held,
+the file is now `chromapm.lock.json`,
+and `toolchain:install` is now `chromapm:install`
+(renamed on 2026-12-14 in `f6f0e0ef8b`).
+
 ## Symptom
 
 `//package/linter/monochromatic-lint:test` fails in CI on a test that passes on a developer machine,
@@ -22,7 +28,7 @@ The same task passes in a checkout whose toolchain carries `rust-src`:
 1376 pass,
 three skipped,
 and that is the state a developer machine is normally in,
-because `mise run toolchain:install` applies the `rustComponents` row of `toolchain.lock.json`.
+because `mise run chromapm:install` applies the `rustComponents` row of `chromapm.lock.json`.
 
 Nothing in the log says which component is missing:
 the assertion compares a rule code and a line,
@@ -210,7 +216,7 @@ is the pair the failure and the fix were read from:
   minutes on the runner,
   which is what running them at all costs.
 - A developer machine needs nothing extra:
-  `mise run toolchain:install` already applies the same row.
+  `mise run chromapm:install` already applies the same row.
   A hand-installed toolchain without it fails the same way,
   with the message quoted above.
 

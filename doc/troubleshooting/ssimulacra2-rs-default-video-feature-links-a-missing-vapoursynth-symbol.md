@@ -2,7 +2,7 @@
 
 Status:
 diagnosed on this machine 2026-12-03;
-the row that installs the tool is in `toolchain.plan.jsonc`,
+the row that installs the tool is in `chromapm.plan.jsonc`,
 and its `options.cargoNoDefaultFeatures` is what the diagnosis is for.
 Unapproved and non-final.
 
@@ -81,6 +81,9 @@ Version under test:
 the version `toolchain.lock.json` resolves for `cargo:ssimulacra2_rs@latest`,
 installed with `cargo-binstall` 1.29.0.
 
+Note 2026-12-15T18:56:48-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json` (renamed on 2026-12-14 in `f6f0e0ef8b`).
+
 Two arms,
 run on the same machine,
 minutes apart.
@@ -129,7 +132,7 @@ not ignored.
 Turn the crate's default features off in the row that installs it:
 
 ```jsonc
-// toolchain.plan.jsonc
+// chromapm.plan.jsonc
 "cargo:ssimulacra2_rs": {
   "request": "cargo:ssimulacra2_rs@latest",
   "route": "cargo-binstall",
@@ -175,7 +178,7 @@ Tradeoffs:
   the same link error.
 - Leaving the row without the option and letting the install fail:
   a `cargo:` row's failure is not a fallback,
-  and `toolchain:install` stops on it.
+  and `chromapm:install` stops on it.
 
 ## Upstream filing decision
 

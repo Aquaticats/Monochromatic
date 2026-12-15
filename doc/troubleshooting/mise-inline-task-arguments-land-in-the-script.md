@@ -1,5 +1,10 @@
 # mise 2026.11.9 appends a task's `-- --help` arguments to its inline `node -e` script, so the task dies in TypeScript instead of receiving them
 
+Note 2026-12-15T18:56:48-05:00:
+`toolchain:install`,
+including the `[//:toolchain:install]` label in the quoted output,
+is now `chromapm:install` (renamed on 2026-12-14 in `f6f0e0ef8b`).
+
 ## Symptom
 
 `mise run toolchain:install -- --help` fails before the task reaches its arguments:

@@ -1,5 +1,9 @@
 # Kopia skips the checkout and an explicit snapshot restores no files
 
+Note 2026-12-15T18:56:48-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json` (renamed on 2026-12-14 in `f6f0e0ef8b`);
+the list in "Check actual tracked paths" records the snapshot made on 2026-12-13.
+
 Codex checked this workstation at 2026-12-13T07:45:54+00:00.
 This report is unapproved.
 [Excluding the entire checkout][exclusion] is deliberate.

@@ -20,6 +20,12 @@ The new names arrive with the first release after this date;
 this repository switches its installed program and its settings file when it installs that release.
 This record keeps the names of its time.
 
+Note 2026-12-15T18:56:48-05:00:
+in this record `toolchain.lock.json` and `toolchain.plan.jsonc` are now `chromapm.lock.json` and `chromapm.plan.jsonc`;
+the task `toolchain:update` is now `chromapm:update`,
+and `toolchain:install` and the older `toolchain:sync` are now `chromapm:install`
+(the files and tasks took the `chromapm` names on 2026-12-14 in `f6f0e0ef8b`).
+
 ## Purpose
 
 `pnpm-workspace.yaml` sets `catalogMode: strict`,
@@ -482,7 +488,7 @@ reads each `package.json` and throws on any policy violation.
   (`.github/workflows/current-baseline.yml`,
   `.depot/workflows/current-baseline.yml`).
   The two `.depot/workflows` files pass `pnpm-version: '12.14.0'` explicitly,
-  while the action reads `.tools.pnpm.version` from `toolchain.lock.json` (12.16.1) when the input is empty,
+  while the action reads `.tools.pnpm.version` from `chromapm.lock.json` (12.16.1) when the input is empty,
   as the `.github/workflows` files do.
   So CI runs two pnpm versions.
   A container probe (`~/temp/agent/pnpm-ci-version-probe.md`,
@@ -1005,11 +1011,11 @@ a `check` subcommand that CI and a mise lint task call without pnpm.
       and nothing compiles on the developer machine (`doc/decision/releases-run-in-ci.md`);
       the shared crate of step 1 also needs an entry in
       `package/crate-release/cli/releasable-crates.json` and in the `crate` choices of `.github/workflows/crate-release.yml`.
-  3.  `toolchain:update` bumps the wrapper in `toolchain.lock.json`;
+  3.  `chromapm:update` bumps the wrapper in `chromapm.lock.json`;
       it has no per-tool filter,
       so it also moves every other floating tool,
       and the user decides each time.
-  4.  `toolchain:sync` installs it as the production `git`.
+  4.  `chromapm:install` installs it as the production `git`.
   The CI step must land only after the lock names the new wrapper and every runner installs from that lock,
      because `git cli-git check --all --policy mono/catalog-specifiers` fails on a wrapper that predates the policy.
   The wrapper installs into the shared `~/.cargo/bin`,

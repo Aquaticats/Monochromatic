@@ -1,5 +1,11 @@
 # A CI step that calls `task-run` sees neither the toolchain's `PATH` nor its environment
 
+Note 2026-12-15T18:56:48-05:00:
+where this record names `toolchain.lock.json` as the file a throwaway scope or workflow step held,
+the file is now `chromapm.lock.json`,
+and `toolchain:install` is now `chromapm:install`
+(renamed on 2026-12-14 in `f6f0e0ef8b`).
+
 ## Symptom
 
 A workflow step that runs `task-run <task>` cannot find a tool the repository installed,
@@ -15,9 +21,9 @@ after the toolchain install in the same job reported that it had installed `carg
 
 ## Cause
 
-`toolchain:install`,
+`chromapm:install`,
 which the Android job runs as `task-run prepare:android`,
-links every tool `toolchain.lock.json` records into one directory,
+links every tool `chromapm.lock.json` records into one directory,
 `.cache/toolchain-bin`,
 and writes the lock's `env` blocks into `.config/mise/conf.d/30-toolchain-env.local.toml`,
 with each relative value joined to the toolchain root.
@@ -41,7 +47,7 @@ named "Put the provisioned toolchain on PATH" and "Export the Android SDK the to
 The Ubuntu runner images set `ANDROID_HOME` and `ANDROID_SDK_ROOT` to their preinstalled SDK
 (`/usr/local/lib/android/sdk`,
 listed in the image's own README),
-whose NDK is not the one `toolchain.lock.json` pins and whose components move with the image.
+whose NDK is not the one `chromapm.lock.json` pins and whose components move with the image.
 A step that never exports the toolchain's values therefore builds and packages against the image's SDK,
 and no line of the job log says so.
 That is why the export step reads the file the toolchain wrote instead of only putting a directory on `PATH`.
@@ -75,8 +81,8 @@ Dry run 42521054342 failed the `build-android` job this way in "Build the signed
 
 ### Cause
 
-`toolchain:install` (the Android job runs it as `task-run prepare:android`) applies the `rustTargets` row of
-`toolchain.lock.json` from `install_rust_components`,
+`chromapm:install` (the Android job runs it as `task-run prepare:android`) applies the `rustTargets` row of
+`chromapm.lock.json` from `install_rust_components`,
 which `install_tool` calls.
 `sync_tools` calls `install_tool` only for a tool it does not observe as current:
 for the `rust` tool it runs `rustup toolchain list`,
