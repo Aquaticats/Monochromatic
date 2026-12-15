@@ -16,7 +16,8 @@
 //!  The ordinary add writes this record,
 //!  one small file beside the registration,
 //!  and every automatic removal asks for it first.
-//!  A successful ZFS clone returns before this step and keeps separate dataset and binding records.
+//!  A fresh ZFS clone instead records its binding digest under the same name while the add owns the slot.
+//!  An older or resumed clone keeps its separate dataset and binding records and needs manual removal.
 //!  Which registration that is,
 //! and that it is this repository's worktree at this path,
 //!  is proved by `worktree_registration_proof.rs`.
