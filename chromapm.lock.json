@@ -182,8 +182,8 @@
           "sha256": "a531f5c08156828506cb0db029ef0ed4c4411482a2961763bcb1408ff2dbc0c0"
         },
         "linux-x64-musl": {
-          "url": "https://unofficial-builds.nodejs.org/download/release/v26.15.0/node-v26.15.0-linux-x64-musl.tar.gz",
-          "sha256": "533401eda25d4f517d668d1f93bc586eca1e120ca9d68f966518fd4268cfa352"
+          "url": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64-musl.tar.gz",
+          "sha256": "1185c0f0c81e4ae00f307b783b22d64b15e9f6b048666e35f4d7c199808ef820"
         }
       }
     },
@@ -219,7 +219,7 @@
     },
     "dprint": {
       "request": "github:dprint/dprint@latest",
-      "version": "0.66.3",
+      "version": "0.67.1",
       "route": "bin-sourced",
       "bins": [
         "dprint"
@@ -228,26 +228,26 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-aarch64-unknown-linux-gnu.zip",
-          "sha256": "434c0da674ecd9202e7cafc3058c19d31d60703eece6a25def5f57e6c6a0a4e8"
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-aarch64-unknown-linux-gnu.zip",
+          "sha256": "dc0552cdc704d35a2e107ea6fcc4be29204f591186ac23db0b9c24c7c6e8addd"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-aarch64-unknown-linux-musl.zip",
-          "sha256": "f6e0c7072a760911851232dc7e1d7b33eed4dd507a4f90892f21eaea05cbeb98"
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-aarch64-unknown-linux-musl.zip",
+          "sha256": "5a6e9839d32578c2e723d847408343ca887c6c9795c7421b39384f9fe239112c"
         },
         "linux-x64": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-x86_64-unknown-linux-gnu.zip",
-          "sha256": "37f4cbae7c51762ab373f0bf9629fa24238d163423640af8fbf9be9ef1c57ae0"
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-x86_64-unknown-linux-gnu.zip",
+          "sha256": "86871d5d944a9bd8d8827226ccf9620aa02c8e8165f98c1e6199a301ebb6e44b"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-x86_64-unknown-linux-musl.zip",
-          "sha256": "ad0e7135fb82201352437aac13064396cd90e68421c43c2bde57b9d6bb5a9bd8"
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-x86_64-unknown-linux-musl.zip",
+          "sha256": "a93bcc0748dbcbed274d123bbbee415247e06a118157963e54e069588ca8bbb0"
         }
       }
     },
     "uv": {
       "request": "github:astral-sh/uv@latest",
-      "version": "0.13.14",
+      "version": "0.13.15",
       "route": "archive",
       "bins": [
         "uv",
@@ -257,20 +257,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.14/uv-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "491d65a789c851fd4c05d7bcd053086bcfd0c949f4bacf80dff267da2d2b16bc"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "9c7ffc5ef480251577f6388ef1c09b5d717a61df5b23bdbd03ebf63ee9102767"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.14/uv-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "1ab3f15aa9ab8bb856dc183edd2348e4e0f6ec26733d89e3ebd1de4f4611c66f"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "eab6756903bfbaf27015064efa62cf673666824af90cae099f5ba309005fd133"
         },
         "linux-x64": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.14/uv-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.14/uv-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "9d643b9d7195db774996f9d1eaf6a3ca9e0a48dded21572014cc0b24ef551c26"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "9312d81a64fc84137f4dadcd7159dbe5d646abb5d1d409a7f3c5a3ba2f6eed3b"
         }
       }
     },
@@ -324,7 +324,7 @@
     },
     "watchexec": {
       "request": "github:watchexec/watchexec@latest",
-      "version": "2.8.0",
+      "version": "2.9.1",
       "route": "bin-sourced",
       "bins": [
         "watchexec"
@@ -333,20 +333,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/watchexec/watchexec/releases/download/v2.8.0/watchexec-2.8.0-aarch64-unknown-linux-gnu.tar.xz",
-          "sha256": "aaa5eb7e62e9ce99cad7f14260265aaa9df8884e195c0661ab011825a6d61634"
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-aarch64-unknown-linux-gnu.tar.xz",
+          "sha256": "5b1dd5a5b0c64712ef5116edf7d88fbbd1bb0ae9caf28f234f0fddfb5a62bf78"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/watchexec/watchexec/releases/download/v2.8.0/watchexec-2.8.0-aarch64-unknown-linux-musl.tar.xz",
-          "sha256": "3961878b21e3c1729279322f4007dd5bbf0032110fbcb5e7b983946a9ceb3bf6"
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-aarch64-unknown-linux-musl.tar.xz",
+          "sha256": "c03f68f2e810ffb5fe775779d3fd9f984955872c72cee983b5fe4c8ab2015420"
         },
         "linux-x64": {
-          "url": "https://github.com/watchexec/watchexec/releases/download/v2.8.0/watchexec-2.8.0-x86_64-unknown-linux-gnu.tar.xz",
-          "sha256": "21839e9840ef592b4d571885ccbd692f54ae5bd4231f3caf29fcf31fa7723afe"
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-x86_64-unknown-linux-gnu.tar.xz",
+          "sha256": "ce659e463db82ac6b21bf848c6c9009980f1d13547e66ad52739384d221b81c2"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/watchexec/watchexec/releases/download/v2.8.0/watchexec-2.8.0-x86_64-unknown-linux-musl.tar.xz",
-          "sha256": "35ea667cbe4bc96c23ba2a1f46c94c46bc385b67165e3bf621c0e7e4959aa99b"
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-x86_64-unknown-linux-musl.tar.xz",
+          "sha256": "6f453d071770f175eae3114a43003b7d339831a72c14cfc35c05a149f07655c3"
         }
       }
     },
@@ -418,10 +418,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-11",
+      "version": "nightly-2026-12-15",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-11",
+      "packageId": "nightly-2026-12-15",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -435,7 +435,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-11"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-15"
       },
       "options": {
         "rustComponents": [
@@ -454,7 +454,7 @@
     },
     "cargo-binstall": {
       "request": "github:cargo-bins/cargo-binstall@latest",
-      "version": "1.29.0",
+      "version": "1.30.0",
       "route": "bin-sourced",
       "bins": [
         "cargo-binstall"
@@ -463,20 +463,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-aarch64-unknown-linux-gnu.tgz",
-          "sha256": "3ddd9a4358e57f29c87ff212f42d045c5b26aa3a36b446ec413490e89e4693ae"
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-aarch64-unknown-linux-gnu.tgz",
+          "sha256": "2cd9442a9e63aa054c2480c348b734c4199d99e36309224d88fcdf34a04a2d42"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-aarch64-unknown-linux-musl.tgz",
-          "sha256": "0c68315ba8b896fdcade22d1b570466a5c0f042bf16f7ca7f45a1cec6b47157f"
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-aarch64-unknown-linux-musl.tgz",
+          "sha256": "a6ecf6ba095275c13bf859566a541e820c699346250c57ea8d17b222050aaef7"
         },
         "linux-x64": {
-          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-gnu.tgz",
-          "sha256": "fdda1db5b611ff427c5ce072334ed07f6c804a6cef6eeb0e674c2bd97c69b18a"
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-x86_64-unknown-linux-gnu.tgz",
+          "sha256": "e469056e76921e9b09201e170a84970a62f2bac91cdb6e58db722f5d478cb9fe"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz",
-          "sha256": "c8e8f2b51819b8b58603d38419898a610b9e571182a3344afe5e728004c62609"
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-x86_64-unknown-linux-musl.tgz",
+          "sha256": "228d7123924318c2c1d86dbdac773660d8234e2c3de72f3f364de470b1f79467"
         }
       }
     },
@@ -493,7 +493,7 @@
     },
     "cargo:cargo-dylint": {
       "request": "cargo:cargo-dylint@latest",
-      "version": "6.5.0",
+      "version": "6.6.0",
       "route": "cargo-binstall",
       "bins": [
         "cargo-dylint"
@@ -504,7 +504,7 @@
     },
     "cargo:dylint-link": {
       "request": "cargo:dylint-link@latest",
-      "version": "6.5.0",
+      "version": "6.6.0",
       "route": "cargo-binstall",
       "bins": [
         "dylint-link"
@@ -515,7 +515,7 @@
     },
     "cargo:cargo-nextest": {
       "request": "cargo:cargo-nextest@latest",
-      "version": "0.9.152",
+      "version": "0.9.154",
       "route": "cargo-binstall",
       "bins": [
         "cargo-nextest"
@@ -1365,7 +1365,7 @@
     },
     "npm:agent-browser": {
       "request": "npm:agent-browser@latest",
-      "version": "0.45.0",
+      "version": "0.45.1",
       "route": "pnpm",
       "bins": [
         "agent-browser"
@@ -1532,5 +1532,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:d5c476bd48088abcccd0349fdd5dee03379f2bc6fc19302ad4a7071fa2ce66e1"
+  "digest": "sha256:3898216744e373ecae018b5b49446db93efd79a7514fadd31836987a1ae12f9a"
 }
