@@ -4,7 +4,8 @@
 //! The programs in a repository share the same pages but can have different tag rules,
 //! assets and versions.
 //! Only the highest matching release of each prefix survives the walk.
-//! A failed or partial walk leaves no answers for the next program.
+//! A failed walk publishes no versions.
+//! Programs share the error only when a failure already rules out writing the lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,7 +58,11 @@ use crate::version::compare_versions;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ReleaseLists = { selected: Map<string, Set<string>>; finished: Map<string, Matches | Error>; shareFailures: boolean };
+/// type ReleaseLists = {
+///   selected: Map<string, Set<string>>
+///   finished: Map<string, Matches | Error>
+///   shareFailures: boolean
+/// }
 /// ```
 #[derive(Default)]
 pub(in crate::toolchain) struct ReleaseLists {

@@ -406,3 +406,40 @@ fn a_partial_update_and_a_check_can_still_recover_for_the_next_tool() {
         );
     }
 }
+
+/// Only a failed list walk can stop every program in the same repository.
+/// A complete list supplies an independent answer for each prefix.
+#[test]
+fn a_missing_prefix_does_not_hide_another_tools_release() {
+    use super::update::run_update_for;
+
+    let (_directory, scope, env) = two_prefixes_scope();
+    let http = FakeHttp::new();
+    http.serve(
+        &page_url(1),
+        format!("[{}]", listed("beta-v1.1.0", false, false)).as_bytes(),
+    );
+    let report = run_update_for(
+        &scope,
+        &env,
+        &FakeRunner::new(),
+        &http,
+        &linux(),
+        false,
+        &[String::from("alpha"), String::from("beta")],
+    )
+    .expect("a report on both prefixes");
+    assert!(matches!(
+        outcome_of(&report, "alpha"),
+        OutcomeKind::Failed { .. }
+    ));
+    assert_eq!(
+        outcome_of(&report, "beta"),
+        &OutcomeKind::Added {
+            version: "1.1.0".to_string()
+        }
+    );
+    assert_eq!(http.requests(), [page_url(1)]);
+    assert!(!report.wrote);
+    assert!(!scope.lock_file.exists());
+}

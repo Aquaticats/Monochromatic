@@ -669,7 +669,13 @@ or a Java major line such as `21`).
   If the connection breaks during a successful response,
   the client discards the partial body and requests that page once more.
   The pages it already read still count.
-  A failed page leaves the next lookup free to start again.
+  If a page still fails,
+  a named update or an install that needs a new lock already has to stop.
+  Every selected prefix in that repository reports the same page error.
+  A missing tag in a complete list still affects only its own program.
+  A plain update can hold one tool while moving another,
+  so another tool can try the list again.
+  The same applies to `outdated`.
   Retries after setup and later commands read fresh lists.
   The list is ordered by creation,
   not by version:
