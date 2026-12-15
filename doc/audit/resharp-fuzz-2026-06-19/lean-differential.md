@@ -93,6 +93,14 @@ they are in `find_anchored` and `is_match`,
 which diverge from the (correct) `find_all` that the Lean lane checks.
 The Lean result and the denotational result agree that `find_all` itself is sound.
 
+Note (2026-12-15T18:13:07-05:00):
+the campaign later reported a third finding,
+a `find_all` false negative on intersection-with-end-anchor (`.&a(?:$|b)` on `"a\n"`);
+the campaign README's update note records that it supersedes the "`find_all` itself is sound" claim.
+This lane's faithful fragment has no anchors,
+so its 0 disagreements do not cover the anchor zone,
+and the count of two findings here is historical.
+
 ## Reproduce
 
 ```bash

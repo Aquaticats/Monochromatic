@@ -14,6 +14,11 @@ and the limits below bound exactly what the confidence covers.
    Both findings reproduce byte-identically on both,
    so they are arch-independent;
    the SIMD fast-vs-slow `simd_diff` target is clean on both.
+   Note (2026-12-15T18:13:07-05:00):
+   the campaign reports three findings,
+   not two;
+   the README under "Headline" records all three as arch-independent.
+   This line's count of two is historical.
 - find_all correctness on the conservative fragment plus the no-lookaround slice
   of the accepted superset (intersection,
    complement,
@@ -34,7 +39,11 @@ and the limits below bound exactly what the confidence covers.
    6,899,984 pairs.
    Found the first two reported bugs;
    C4 clean.
-- Anchor-extended denotational oracle (`tools/anchor_denot.rs`),
+- Anchor-extended denotational oracle (`tools/anchor_denot.rs`;
+   note (2026-12-15T18:13:07-05:00):
+   the tracked path is `tool/anchor_denot.rs`,
+   moved when `docs/` became `doc/` and the tools directory was singularized on 2026-07-15,
+   commit `refactor(*): rename docs/ to doc/ and singularize doc families per SGD`),
    added after the "have we exhausted findings?
   " review to close the primary oracle's anchor blind spot (no anchor nodes,
    alphabet `abc`).
@@ -102,6 +111,15 @@ and the limits below bound exactly what the confidence covers.
   "no known bug fires" is not "sound".
    The third finding here is direct evidence:
   it was invisible to every lane until new (anchor) oracle machinery was built.
+   Note (2026-12-15T18:13:07-05:00):
+   the primary 06-04 record is `doc/audit/resharp-fuzz-2026-06-04/README.md`.
+   It counts twenty-three distinct root causes,
+   and 39 numbered reproducers (BUG-5 and BUG-6 folded,
+   BUG-11 the same as BUG-17,
+   BUG-24 the same as BUG-7),
+   so 27 is not the 06-04 root-cause count;
+   the figure stays as the campaign docs recorded it,
+   and this note records the disagreement.
 
 ## Stopping condition
 

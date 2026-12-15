@@ -45,6 +45,13 @@ all consistent with the maintainer's account:
 
 `\b\w{N}` full sits in the same band (0.4-0.5s at N=8..24).
 
+Note (2026-12-15T18:12:53-05:00):
+the recorded curve puts plain `\w{N}` full at 1.783s at N=8 and ~4.7s at N=24,
+so 0.4-0.5s at N=8..24 for `\b\w{N}` full disagrees with that hump;
+"the same band" can refer only to the ~0.4s cliff level,
+not the hump.
+Both sets of figures stay as recorded and no log here reconciles the two shapes.
+
 ## bug-09 (dot-literal concat compile blowup) is fixed
 
 06-11 measured 40s+ (71s for the fuzzer unit) for `.n.................  n.` under full/javascript.
@@ -71,6 +78,12 @@ bytes: 5d 00 00 7c 00 77 09 7d 62 60 5c 77 40 5c 62 3f 24 06
 
 A `\w`/`\b`/bounded-repeat shape,
 i.e. the same compile-cost family.
+Note (2026-12-15T18:12:53-05:00):
+`method-and-oracles.md` in its Lane 1 section records three slow-units
+(one `compile` and one `match_invariants` on x86,
+one `match_invariants` on M1),
+which disagrees with the single-artifact account here;
+no artifact log in this repository decides between the two accounts.
 libFuzzer's `compile` timeouts are dominated by this family,
 exactly as in 06-11.
 
