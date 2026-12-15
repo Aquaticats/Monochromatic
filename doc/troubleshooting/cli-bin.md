@@ -20,8 +20,8 @@ whose first line is not a shebang.
 ## Root cause
 
 When a `bin` entry resolves to a script with no shebang line,
-the kernel cannot determine which interpreter to invoke.
-POSIX (`execve(2)`) falls back to `/bin/sh` in that case:
+`execve(2)` fails with `ENOEXEC` because the kernel cannot determine which interpreter to invoke.
+POSIX (`execve(2)`) requires the calling shell to recover from that error:
 
 > "If the new process image file has appropriate privilege and is in
 > a recognized executable file format,
@@ -30,6 +30,9 @@ POSIX (`execve(2)`) falls back to `/bin/sh` in that case:
 >  the equivalent of `/bin/sh` shall be invoked.
 > "
 
+The invoking shell,
+the shell that ran `./cli`,
+performs that fallback and runs the file with `/bin/sh`.
 `/bin/sh` reads the file as a shell script and walks line by line.
 The first TypeScript line is typically an import:
 
@@ -142,7 +145,7 @@ the bin symlink remains broken for anyone who doesn't.
 - Marking the file executable with `chmod +x` but no shebang:
    makes the symlink point at an executable file,
    which is still in an unknown format to the kernel,
-   which still falls back to `/bin/sh`.
+   and the invoking shell still falls back to `/bin/sh`.
 - Renaming the entry file to `.js`:
    extension does not matter;
    the kernel only inspects the first bytes of the file,
@@ -177,7 +180,7 @@ it is purely additive.
 ## Why we do not file this upstream
 
 There is no single upstream to file.
-The interaction involves the OS execve fallback,
+The interaction involves the shell's fallback after `execve` returns `ENOEXEC`,
 ImageMagick's choice of `import` as a binary name,
 bash's command lookup,
 and the absence of a shebang in our own code.
@@ -189,7 +192,8 @@ Walking the five constraints anyway:
 2.  **Can upstream fix it?
     ** Each upstream is correct individually.
     Asking ImageMagick to rename `import` would break decades of existing scripts;
-     asking bash to refuse running unknown-format files would break the POSIX fallback contract.
+     asking bash to refuse running unknown-format files would break the POSIX requirement
+     the invoking shell implements.
 3.  **Are they supporting this use case?
     ** ImageMagick supports `import`;
      bash supports executing scripts that happen to call it.

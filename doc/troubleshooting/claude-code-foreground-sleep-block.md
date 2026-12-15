@@ -2,7 +2,7 @@
 
 The Bash tool rejects the call before the shell runs,
 with `errorCode:10` and a `Blocked:` message.
-The block ships in Anthropic's signed binary,
+The block ships in Anthropic's published release binary,
 it is gated behind a server-side feature flag,
 and it inspects only the first command of the chain.
 

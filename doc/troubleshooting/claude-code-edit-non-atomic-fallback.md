@@ -397,9 +397,15 @@ but compounded the difficulty of pinning it on the day of the incident:
   Without the `Failed to write file atomically` log line,
    the writer's identity is unknown.
 
-## Why we would file this upstream
+## Upstream filing artifact
 
-All 5 constraints hold:
+### Upstream filing decision
+
+`.out-of-scope/claude-code-upstream-bugs.md` exempts Claude Code upstream defects from issue filing
+and lists this issue under `#162` as a local tracking issue closed wontfix under that policy,
+so no upstream report is filed from this repository.
+
+Walking the six constraints anyway:
 
 1.  **Is it really upstream's fault?
     ** Yes;
@@ -413,19 +419,29 @@ All 5 constraints hold:
      cross-process readers (watchers,
      LSPs,
      build tools) are the normal environment Claude Code is used in.
-4.  **Will they likely fix it?
-    ** Plausible;
-     the bug is clear,
-    the trigger is logged,
-     and the fix is local to `PRH`.
-5.  **Have we prototyped a minimal fix?
-    ** Architectural sketches in the draft;
-     no PR yet.
+4.  **Would the repo welcome our contribution?
+    ** Not evaluated;
+     the `.out-of-scope` exemption above forbids filing,
+     and the upstream contribution policy was not read.
+5.  **Will they likely fix it?
+    ** Not evaluated;
+     the exemption records upstream as unresponsive to issue reports.
+6.  **Have we prototyped a minimal fix compatible with their architecture?
+    ** No;
+     the draft holds architectural sketches only,
+     with no tested patch against a baseline.
 
-Decision:
-worth filing.
+Constraint 6 does not hold,
+and the exemption forbids an upstream report,
+so no recommendation to file is made.
+The draft below is kept as reference only and is not fileable as it stands.
 
-## Draft GitHub issue (kept as reference; revise before filing)
+Filing upstream would put the poster's account in front of strangers:
+maintainers can close or lock reports from unvouched users,
+and trust or blocklist systems can follow a person to other projects.
+Filing is the poster's decision.
+
+## Draft GitHub issue (kept as reference; do not file as-is)
 
 To file against `anthropics/claude-code`:
 
@@ -443,7 +459,9 @@ During the fallback, between `O_TRUNC` and the completion of `writeFileSync`,
 the target file is observably empty to any concurrent reader.
 
 Cross-process reads land in this window reliably for files larger than a few KB:
-~30% of 5000 racing reads observed either a zero-size file or zero matches for
+998 of 5000 racing reads saw a zero-size file and 1487 of 5000 saw zero matches
+(counted only after a non-empty read),
+so 2,485 of 5000 (just under half) observed either a zero-size file or zero matches for
 a sentinel that exists in both the prior and the new content.
 
 ### Reproduction
