@@ -648,11 +648,10 @@ and why:
 - `doc/planning/agents-md-optimization.md`,
   whose text holds retired rule codes the `security/forbidden-strings` policy refuses,
   so no commit may touch that file as it stands.
-- 28,432 findings of the same two rules in the doc comments of 4,622 Rust files,
-  which are not Markdown files.
-  The owner chose to sweep them next,
-  and that runs on a branch of its own,
-  package by package.
+- Nothing in the doc comments of Rust files:
+  the 28,432 findings of the same two rules in 4,622 files were cleared next,
+  as the section "The doc comments of Rust files,
+  swept on 2026-12-15" says.
 
 A citation of the form `file.md:LINE` into a swept file may now name another line,
 because the joins took out about a hundred thousand line endings.
@@ -661,6 +660,45 @@ in that task and in the record it checks:
 a citation that also quotes its text still finds it.
 That task still reports the six problems it reported before the sweep,
 because the source folder it names was renamed.
+
+### The doc comments of Rust files, swept on 2026-12-15
+
+Written by the session that ran it.
+The owner chose it as "Sweep them next",
+and then had the files other branches change swept as well
+(`doc/decision/owner-answers-of-2026-12-15-on-the-markdown-lint-sweep.md`).
+
+The same two passes ran over all 4,622 files in 43 packages,
+and no finding of either rule is left in a Rust file.
+Each file was compared with its text before:
+every line that is no doc comment is the same and in the same order,
+and the doc comments keep their words and their `pandoc` rendering.
+One file,
+`package/zfs/request-to-openzfs-kernel-device.fuzz/fuzz_targets/nvlist_codec.rs`,
+holds its text in a `/*!` block the comparison does not read,
+and its change was read by eye.
+
+Each package got one commit,
+after its own tests.
+Forty passed,
+the container gate of `package/git-policy/cli` with its 14,047 tests among them;
+for three of them,
+`package/forbidden-strings/cli.fuzz`,
+`package/forbidden-strings/core.bench` and `package/zfs/request-to-openzfs-kernel-device.fuzz`,
+that was a compile and no test.
+Three could not run their tests here,
+with the change or without it:
+
+- `package/music-player/android-app` compiles for Android only,
+  and its cross-compile for both ABIs passes.
+- `package/ide/app`'s test container could not fetch `helix-core` from Git.
+  Run on the host without the container's language files,
+  771 tests pass and 56 fail,
+  the same 56 with the change and without it.
+- `package/linter/monochromatic-lint-closure` does not compile:
+  `dylint_linting` 6.6.0 does not match the `declare_lint` macro of the nightly of 2026-12-15
+  (`doc/troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md`).
+  Its three files rest on the comparison alone.
 
 ## Options
 
