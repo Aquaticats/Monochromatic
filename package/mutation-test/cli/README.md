@@ -59,8 +59,9 @@ and generated directories such as `node_modules` and `dist` stay excluded as a s
 
 ## Type-check filter
 
-Each mutant is checked with `tsgo --noEmit --incremental --project` inside the
-shard container (warm `.tsbuildinfo` from the baseline check);
+Each mutant is checked with `node /baked/node_modules/typescript/lib/tsc.js --noEmit --project .` inside the
+shard container (incrementality comes from the package tsconfig's build-info settings,
+warmed by the baseline check);
 non-compiling mutants are reported as compileError and skip test execution.
 
 ## Usage

@@ -17,7 +17,8 @@ import type {
 //region Swap tables
 
 /**
- Method name swap pairs, mirroring Stryker's MethodExpression table.
+ Method name swap pairs, a subset of Stryker's MethodExpression table
+ that omits the date-setter pairs.
  */
 const METHOD_SWAPS: Readonly<Record<string, string>> = {
   startsWith: 'endsWith',
@@ -35,8 +36,8 @@ const METHOD_SWAPS: Readonly<Record<string, string>> = {
 };
 
 /**
- Method names whose whole call collapses to its receiver, mirroring
- Stryker's MethodExpression removal list.
+ Method names whose whole call collapses to its receiver, a subset of
+ Stryker's MethodExpression removal list that omits `charAt`.
  */
 const METHOD_REMOVALS: ReadonlySet<string> = new Set([
   'filter',
