@@ -225,6 +225,23 @@ await describe({
       },
     },),
     it({
+      name: 'raises the admitted-gap family once per turn with clear wording and citation exemption',
+      fn: async () => {
+        const first = run({ message: 'I have not rerun those.', },);
+        expect(first.decision,).toBe('block',);
+        expect(first.reason,).toContain('Your reply says a check was skipped.',);
+        expect(first.reason,).toContain('"i have not rerun"',);
+        expect(first.reason,).not.toContain('uncertain language',);
+        expect(first.reason,).toContain('on purpose and why',);
+        const history = [START, ...feedback(first.reason ?? '',),];
+        expect(run({ message: 'I did not run the suites a second time.', history, active: true, },).decision,)
+          .toBeUndefined();
+        expect(
+          run({ message: "I did not rerun the suites; pi-as-subagent/SKILL.md says to read the writer's results.", },).decision,
+        ).toBeUndefined();
+      },
+    },),
+    it({
       name: 'counts both copies of one block once, requires real work and respects the maximum',
       fn: async () => {
         const verdict = 'leaves_open_work';
