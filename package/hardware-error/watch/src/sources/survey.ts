@@ -26,6 +26,7 @@ import {
   bufferNotGiven,
   optionalReport,
 } from './optional-source-reports.ts';
+import { btrfsSourceReport, } from './btrfs-report.ts';
 import type {
   OptionalReads,
   Paths,
@@ -56,6 +57,10 @@ type Probes = {
    PCI device folders that publish AER counters.
    */
   readonly aerDevices: number;
+  /**
+   The Btrfs sysfs root's answer to being listed.
+   */
+  readonly btrfs: Found<readonly TreeEntry[]>;
 };
 
 /**
@@ -162,6 +167,10 @@ async function probeHost({
    The `dmesg_restrict` file's text, when it can be read.
    */
   const restrict = await tree.read(paths.dmesgRestrict,);
+  /**
+   The Btrfs sysfs root's entries, or the absence when it cannot be listed.
+   */
+  const btrfs = await tree.list(paths.btrfsRoot,);
   return {
     edacController: edac.found
       && edac.value
@@ -182,6 +191,7 @@ async function probeHost({
       return present;
     },)
       .length,
+    btrfs,
   };
 }
 
@@ -270,6 +280,10 @@ export async function surveySources({
    */
   const hasSmartctl = (await commandPath('smartctl',)).found;
   /**
+   Whether `zpool` is on the account's path, which decides whether the watcher can run pool status.
+   */
+  const hasZpool = (await commandPath(paths.zpoolStatus[0] ?? '',)).found;
+  /**
    What the unit's command for a drive's own error log gave, when it named one.
    */
   const driveRead = optional['drive-error-log'];
@@ -290,6 +304,10 @@ export async function surveySources({
       whenNotGiven: 'smartctl is installed but needs root to open the device; set HARDWARE_ERROR_WATCH_DRIVE_ERROR_LOG_COMMAND to a command that can read it',
       whenAnswered: 'the command the unit named answered, so its output is recorded verbatim as one finding for a person to read',
     },);
+  /**
+   The Btrfs source's state and sentence, read from the root listing the probes took.
+   */
+  const btrfsReport = btrfsSourceReport(probes.btrfs,);
   return [
     {
       id: 'journal-kernel',
@@ -392,13 +410,30 @@ export async function surveySources({
       ...driveReport,
     },
     {
+      id: 'zfs-pool-health',
+      what: 'The pool\'s own health line, which names a pool that is degraded, faulted or unavailable',
+      reader: 'the first line of `zpool status -x`, read at every counter pass',
+      privilege: 'account',
+      state: hasZpool ? 'read' : 'absent',
+      detail: hasZpool
+        ? 'read every minute; the first line says "all pools are healthy" only when no pool needs attention, and a first reading that is not clean or any later change is recorded as hard evidence'
+        : 'zpool is not on the account\'s path, so the pool health line cannot be read at all',
+    },
+    {
+      id: 'btrfs-error-stats',
+      what: 'Every Btrfs filesystem\'s per-device error counters, which a wrong memory path or a failing device raises',
+      reader: 'the non-zero lines of /sys/fs/btrfs/*/devinfo/*/error_stats, read at every counter pass',
+      privilege: 'account',
+      ...btrfsReport,
+    },
+    {
       id: 'zfs-pool-errors',
       what: 'The pool\'s own checksum and I/O error counters and its event log',
       reader: 'zpool status and zpool events through libzfs, or an optional command the unit names',
       privilege: 'root',
       ...optionalReport({
         read: optional['zfs-pool-errors'],
-        whenNotGiven: 'libzfs opens /dev/zfs, which an account cannot open; the watcher reads the pool\'s kernel log lines instead and leaves the counters to an optional command (HARDWARE_ERROR_WATCH_POOL_ERROR_COUNTERS_COMMAND)',
+        whenNotGiven: 'the watcher reads the first line of zpool status -x at every counter pass and the pool\'s kernel log lines; its deeper per-vdev counters and event log are left to an optional command (HARDWARE_ERROR_WATCH_POOL_ERROR_COUNTERS_COMMAND)',
         whenAnswered: 'the command the unit named answered, so its output is recorded verbatim as one finding for a person to read',
       },),
     },

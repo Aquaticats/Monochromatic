@@ -21,7 +21,8 @@ export type OptionalCommands = {
    */
   readonly driveErrorLog?: readonly string[];
   /**
-   Command that prints the pool's error counters. Unset by default: libzfs opens `/dev/zfs`.
+   Command that prints the pool's error counters. Unset by default: the watcher reads only the pool's
+   health line, and deeper per-vdev counters go through this optional command.
    */
   readonly poolErrorCounters?: readonly string[];
 };
@@ -76,6 +77,14 @@ export type Paths = {
    The PCI devices root, for the AER counters.
    */
   readonly pciRoot: string;
+  /**
+   The Btrfs sysfs root, where every filesystem publishes each device's `error_stats`.
+   */
+  readonly btrfsRoot: string;
+  /**
+   The command run at every counter pass that prints each pool's health line.
+   */
+  readonly zpoolStatus: readonly string[];
   /**
    The EDAC memory-controller root, empty on this machine.
    */
@@ -230,7 +239,8 @@ export type Finding = {
    */
   readonly kernelStampUsec?: number;
   /**
-   Which reader found it: `journal`, `interrupts`, `machine-check-sysfs`, `reset`, or an optional command.
+   Which reader found it: `journal`, `interrupts`, `machine-check-sysfs`, `pool-health`,
+   `btrfs-error-stats`, `reset`, or an optional command.
    */
   readonly source: string;
   /**
@@ -390,6 +400,47 @@ export type CounterSnapshot = {
    The switches that decide whether corrected errors are reported.
    */
   readonly machineCheck: MachineCheckState;
+  /**
+   The last pool health line read, or why the latest attempt could not read it.
+   Absent from a snapshot written before the watcher read pool health, which is the same as no reading yet.
+   */
+  readonly poolHealth?: PoolHealthSnapshot;
+  /**
+   The last non-zero Btrfs device error lines read, or why the latest attempt could not read them.
+   Absent from a snapshot written before the watcher read Btrfs error counts, which is no reading yet.
+   */
+  readonly btrfsErrorStats?: BtrfsErrorStatsSnapshot;
+};
+
+/**
+ What the watcher remembers about the pool health line between passes.
+ `lastLine` stays when an attempt cannot read the command, so an unreadable pool is never taken as clean
+ and the last readable line remains the baseline for the next readable reading.
+ */
+export type PoolHealthSnapshot = {
+  /**
+   The last first line `zpool status -x` printed, once it ever answered.
+   */
+  readonly lastLine?: string;
+  /**
+   Why the latest attempt could not read the command, when it could not.
+   */
+  readonly unreadable?: string;
+};
+
+/**
+ What the watcher remembers about the Btrfs device error counters between passes.
+ `lastNonZero` stays when an attempt cannot read the tree, so a refused folder is never taken as clean.
+ */
+export type BtrfsErrorStatsSnapshot = {
+  /**
+   The canonical non-zero error lines from the last readable pass, empty when every count was zero.
+   */
+  readonly lastNonZero?: string;
+  /**
+   Why the latest attempt could not read the tree, when it could not.
+   */
+  readonly unreadable?: string;
 };
 
 /**

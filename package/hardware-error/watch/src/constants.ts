@@ -8,6 +8,15 @@
 export const COUNTER_INTERVAL_MS = 60_000;
 
 /**
+ How long `zpool status -x` may run before the pass ends it and reports that the pool did not answer.
+ Measured on this workstation on 2026-12-15, ten consecutive runs of `zpool status -x` printed
+ `all pools are healthy`, exited 0, and took 6, 6, 7, 7, 7, 7, 7, 7, 7, 7 ms (worst 7 ms).
+ 10 seconds is about 1,400 times that worst measured time: far more than a real pool read needs, and well
+ under the 60 second counter interval, so a pool whose I/O is suspended cannot hold a pass past the next one.
+ */
+export const POOL_COMMAND_DEADLINE_MS = 10_000;
+
+/**
  How often the heartbeat file is rewritten.
  The next start reads it to say whether the machine went down without a clean shutdown, so the file
  must be newer than the last thing the watcher did: half a minute bounds the window it cannot explain,
@@ -254,6 +263,27 @@ export const MACHINE_CHECK_ROOT = '/sys/devices/system/machinecheck';
  The PCI devices sysfs root, one folder per device holding its AER counters.
  */
 export const PCI_DEVICES_ROOT = '/sys/bus/pci/devices';
+
+/**
+ The Btrfs sysfs root, one folder per mounted filesystem, each carrying every device's error counters
+ under `devinfo/<device>/error_stats`.
+ */
+export const BTRFS_SYSFS_ROOT = '/sys/fs/btrfs';
+
+/**
+ The command that reads every pool's health, whose first line says `all pools are healthy` only when no
+ pool is degraded, faulted or unavailable.
+ */
+export const ZPOOL_STATUS_COMMAND: readonly string[] = [
+  'zpool',
+  'status',
+  '-x',
+];
+
+/**
+ The first line `zpool status -x` prints when every pool is healthy.
+ */
+export const POOL_HEALTHY_LINE = 'all pools are healthy';
 
 /**
  The ACPI tables the firmware writes error records into: BERT for the previous boot's errors, ERST for a

@@ -13,7 +13,10 @@ import {
   delimiter,
   join,
 } from 'node:path';
-import { MAX_COMMAND_OUTPUT_BYTES, } from './constants.ts';
+import {
+  MAX_COMMAND_OUTPUT_BYTES,
+  MILLISECONDS_PER_SECOND,
+} from './constants.ts';
 import {
   found,
   NOT_FOUND,
@@ -119,9 +122,14 @@ export async function commandPath({
 export async function runCommand({
   words,
   signal,
+  deadlineMs,
 }: Readonly<{
   words: readonly string[];
   signal: AbortSignal;
+  /**
+   How long the command may run before it is ended and answered as not answering; absent means no deadline.
+   */
+  deadlineMs?: number;
 }>): Promise<CommandResult> {
   /**
    The program and its arguments, as the list is spelled.
@@ -187,13 +195,41 @@ export async function runCommand({
     'data',
     collect,
     );
+  /**
+   Whether the answer was already settled, and the deadline timer while it is armed.
+   */
+  const state: {
+    done: boolean;
+    timer?: ReturnType<typeof setTimeout>;
+  } = { done: false, };
   // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which AGENTS.md PP1 allows at a callback-API boundary.
   return await new Promise<CommandResult>(
     function settle(resolve,) {
+      /**
+       Answers once, clearing the deadline and the abort listener whichever event came first.
+       
+       @param result - what the command answered
+       
+       @example
+       ```ts
+       finish({ ok: true, text: '', },);
+       ```
+       */
+      function finish(result: CommandResult,): void {
+        if (state.done) return;
+        // The state is a property so the once-only guard and the timer settle without a function-root let.
+        state.done = true;
+        if (state.timer !== undefined) clearTimeout(state.timer,);
+        signal.removeEventListener(
+          'abort',
+          abortChild,
+        );
+        resolve(result,);
+      }
       child.once(
         'error',
         function unrun(error: Error,) {
-          resolve({
+          finish({
             ok: false,
             why: `it could not be started: ${String(error,)}`,
             text: output.text,
@@ -203,35 +239,45 @@ export async function runCommand({
       child.once(
         'close',
         function closed(code,) {
-          signal.removeEventListener(
-            'abort',
-            abortChild,
-          );
-          /**
-           What it printed, before the cap.
-           */
-          const printed = output.text;
           /**
            What it printed, cut to the cap.
            */
-          const text = printed.slice(
+          const text = output.text
+            .slice(
             0,
             MAX_COMMAND_OUTPUT_BYTES,
-          );
+            );
           if (code === 0) {
-            resolve({
+            finish({
               ok: true,
               text,
             },);
             return;
           }
-          resolve({
+          finish({
             ok: false,
             why: code === null ? 'it was ended by a signal before it exited' : `it exited ${String(code,)}`,
             text,
           },);
         },
       );
+      if (deadlineMs !== undefined) {
+        state.timer = setTimeout(
+          function timedOut() {
+            child.kill('SIGKILL',);
+            finish({
+              ok: false,
+              why: `it did not answer within ${String(deadlineMs / MILLISECONDS_PER_SECOND,)} s; it was ended`,
+              text: output.text
+                .slice(
+                0,
+                MAX_COMMAND_OUTPUT_BYTES,
+                ),
+            },);
+          },
+          deadlineMs,
+        );
+      }
     },
   );
 }
