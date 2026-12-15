@@ -248,6 +248,17 @@ fn describe_incomplete_reads(reads: &[IncompleteRead]) -> Vec<String> {
 ///  and the reason a reader of the scan's own result reads is the same one,
 ///  so the cause's own word is printed with the namespace and the task it belongs to.
 fn the_scans_own_words(read: &IncompleteRead) -> String {
+    if let IncompleteRead::RefusedLinksPastTheBound {
+        counted,
+        bound,
+    } = read
+    {
+        return format!(
+            "{} (listed {bound} of {counted} unreadable namespace links, {} omitted)",
+            read.kind(),
+            counted.saturating_sub(*bound)
+        );
+    }
     let mut words: String = String::from(read.kind());
     if let Some(namespace) = read.namespace() {
         words.push_str(format!(" in the namespace {namespace}").as_str());

@@ -135,9 +135,8 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
     }
     if facts.holders.holders.is_empty() && !facts.holders.incomplete.is_empty() {
         return unknown(format!(
-            "a destruction plan stands for `{clone}` and the scan found no holder of it, and {} task(s) or table(s) could not be read ({}), so whether this removal is blocked is unproved",
-            facts.holders.incomplete.len(),
-            facts.holders.incomplete.join("; ")
+            "A destruction plan stands for `{clone}` and the scan found no holder of it. {}. Whether this removal is blocked is unproved.",
+            facts.holders.incomplete_read_report()
         ));
     }
     if facts.holders.holders.is_empty() {
