@@ -1,5 +1,16 @@
 # Rust linter: oxlint feature parity
 
+Note added 2026-12-15T18:17:57-05:00:
+this document records the 2026-07-25 grilling and the parity work's landing.
+The opening `Status:` block dates from the start of that work,
+as does the `Status: design confirmed, implementation started` section;
+the two later status sections appear in reverse chronological order,
+with `Status: design confirmed, implementation started` written before `Status: implementation complete`.
+The crates the parity work built were deleted on 2026-10-06 in commit `5bc05682ec4e66df7feae1f8204c0a0fa400f865`
+(`chore(*): delete the five linter packages monochromatic-lint replaces`);
+`package/linter/monochromatic-lint` replaced them,
+with the design in `doc/planning/unified-linter.md`.
+
 Working document for the grilling session started 2026-07-25.
 Goal stated by the user:
 make `package/linter/rust` (`monochromatic-rust-linter`) feature-parity with oxlint,
@@ -208,7 +219,7 @@ so they are in scope by default rather than by decision (QGR):
   `--silent`,
   `--no-error-on-unmatched-pattern`.
 - `--format` for every format oxlint ships,
-   JSON matching the schema above so the existing wrapper tooling works unchanged.
+   JSON matching the schema in `Measured oxlint feature surface` so the existing wrapper tooling works unchanged.
 - `--threads` and parallel walking
   (`WalkBuilder::build_parallel()`,
    already a dependency).
@@ -705,7 +716,9 @@ The README is corrected in work item 12.
 ### Known debt, owned
 
 None outstanding.
-The `implicit_return` debt recorded here earlier is cleared.
+The `implicit_return` debt recorded in commit `aac9e03670` is cleared by commit `9459b3216`:
+`package/linter/rust` failed its own `lint:clippy` gate on `implicit_return`,
+45 errors measured at the pristine commit before this work and 37 after the extraction.
 
 ## Further items adopted without asking
 
