@@ -74,6 +74,7 @@ fn why_the_worktree_stays(
         look,
         worktree,
         admin,
+        &super::Creation::Ordinary,
         &mut Vec::new(),
     );
 }
@@ -370,6 +371,7 @@ fn a_hidden_process_whose_name_is_on_the_list_does_not_stop_the_second_look() {
         &look,
         fixture.worktree.as_path(),
         fixture.admin().as_path(),
+        &super::Creation::Ordinary,
         &mut past,
     );
     assert!(

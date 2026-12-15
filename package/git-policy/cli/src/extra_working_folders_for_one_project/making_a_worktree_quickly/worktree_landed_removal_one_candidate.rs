@@ -233,12 +233,9 @@ pub(crate) fn examine_and_remove(
     operations: &dyn RemoveOperations,
     past: &mut Vec<String>,
 ) -> Examined {
-    if !matches!(
-        creation_for_removal(place.common_dir, &one.admin, &one.worktree),
-        Some(Creation::Ordinary)
-    ) {
+    let Some(creation) = creation_for_removal(place.common_dir, &one.admin, &one.worktree) else {
         return Examined::Unproven;
-    }
+    };
     let inside: Vec<&RegisteredWorktree> = worktrees_inside(one.worktree.as_path(), registered);
     if !inside.is_empty() {
         return Examined::Kept(nested_worktree_reason(inside.as_slice()));
@@ -259,9 +256,32 @@ pub(crate) fn examine_and_remove(
         &look,
         one.worktree.as_path(),
         one.admin.as_path(),
+        &creation,
         past,
     ) {
         return Examined::Kept(why);
+    }
+    // What: queue clones directly, even when a filesystem optimization could remove a tree here.
+    // Why: only the service's unforced ZFS path can check the live dataset and the clone's origin.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (creation.kind === 'clone') return queueForService(creation)
+    // ```
+    #[cfg(target_os = "linux")]
+    if matches!(&creation, Creation::Clone(_)) {
+        return match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::hand_over_created_worktree(
+            place.context,
+            place.git_dir,
+            &one.worktree,
+            &one.admin,
+            place.current_root,
+            told,
+            &creation,
+        ) {
+            Ok(item) => Examined::Handed(item),
+            Err(reason) => Examined::Kept(reason),
+        };
     }
     let removal: Attempt = remove_here_or_hand_over(place, told, operations, one);
     if matches!(removal, Attempt::Removed) {

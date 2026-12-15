@@ -271,6 +271,7 @@ pub(crate) fn remove_the_worktree_of(
         &look,
         target.as_path(),
         registration.admin.as_path(),
+        &creation,
         &mut past,
     ) {
         return keep_the_worktree(
