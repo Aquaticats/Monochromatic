@@ -31,12 +31,16 @@ Select CPU sensor inputs by hwmon driver name and temperature label or input fil
 Separate multiple selectors with commas.
 The service uses the highest selected reading.
 For the Ryzen workstation,
-the configuration is:
+the configuration since 2026-12-15 is `Tctl` alone:
 
 ```bash
 # /etc/set-max-cpu-temp.conf
-CPU_TEMPERATURE_SENSORS=k10temp:Tctl,k10temp:Tccd1,k10temp:Tccd2
+CPU_TEMPERATURE_SENSORS=k10temp:Tctl
 ```
+
+Chiplet readings such as `k10temp:Tccd1` change faster than the service samples,
+so selecting them makes the service cut on single instants.
+The workstation also passes `--margin 1` through a systemd drop-in.
 
 The kernel must expose the selected sensors under `/sys/class/hwmon` and CPUFreq policies under
 `/sys/devices/system/cpu/cpufreq`.
