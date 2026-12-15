@@ -70,6 +70,12 @@ Those controls own Space;
 an application-level toggle must not fire a second action after native control activation.
 Source presence proves neither keyboard reachability nor OS input delivery.
 
+Note 2026-12-15T18:17:15-05:00:
+`app.slint` is now a 20-line re-export shim and has no line 1099,
+1356 or 1461;
+the `key-pressed` handlers are in `focus.slint:74`,
+`menu.slint:78` and `app_window.slint:368`.
+
 ## Current IntelliJ evidence
 
 The official [Windows keymap][windows-map] and [macOS keymap][mac-map] were fetched,

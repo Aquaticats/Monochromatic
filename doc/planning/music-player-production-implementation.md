@@ -326,6 +326,10 @@ This section is the canonical state for the next session.
 Read it,
 then `git log` on `feat/music-player-production`
 and the decisions D106 to D119 at the end of `package/music-player/design/decisions.md`.
+Note 2026-12-15T18:17:15-05:00:
+the ledger now runs to D142,
+so read every decision from D106 onward,
+and take the next free number from its last entry.
 
 ### Working agreements set by the human
 
@@ -530,6 +534,23 @@ and the decisions D106 to D119 at the end of `package/music-player/design/decisi
   The desktop app makes the same move as D122 on its own branch.
 
 ### In flight and queued (written 2026-10-15 01:50 UTC; read this first after a context loss)
+
+Note 2026-12-15T18:17:15-05:00:
+the entries below record 2026-10-15 to 2026-10-18 as written.
+Every branch they call NOT merged or not released is merged into `main`:
+`fix/music-player-android-load-failure-routing`,
+`feat/music-player-desktop-licenses-row`,
+`feat/music-player-license-notices`,
+`fix/music-player-windows-startup-errors`,
+`fix/music-player-cache-batched-commits`,
+`fix/music-player-desktop-review-issues`,
+`fix/music-player-license-polish`,
+`feat/music-player-android-licenses-row`,
+and `fix/music-player-android-large-library`.
+The `Log` entries for releases 0.1.5,
+0.1.6 and 0.1.7,
+and the 2026-10-18 merged notes below,
+record them landing.
 
 Merged on 2026-10-14 and 2026-10-15,
 all on `main`:
@@ -2260,10 +2281,19 @@ real releases are authorized,
 early and often (2026-10-15).
 Decision numbers D122 to D130 are taken;
 the next free one is D131.
+Note 2026-12-15T18:17:15-05:00:
+decisions D131 to D142 are now recorded in `package/music-player/design/decisions.md`,
+so the next free number is D143 as of this date;
+read the ledger's last entry rather than this line.
 
 ### Open, not started
 
 - Nothing waits on the human.
+  Note 2026-12-15T18:17:15-05:00:
+  this held for the questions open on 2026-10-12;
+  later entries in this file do wait on the human:
+  the desktop type-size perception test recorded with `Waiting on the human`,
+  and D134's notification-sound check in the Queue.
   D120 and D121 (2026-10-12 and 2026-10-13) answered every question this handover had open:
   the ring on `primary`-filled elements stays as specified,
   rows in clipped lists draw the ring just inside their edge,
@@ -2702,12 +2732,19 @@ the next free one is D131.
   `desktop-search-dark.png` and `desktop-narrow-folders-light.png` in `package/music-player/asset/readme/`.
   The `desktop-settings-*` images,
   `desktop-narrow-player-dark.png` and `desktop-empty-light.png` do not show it.
+  Note 2026-12-15T18:17:15-05:00:
+  the retake landed in commit `7fc9f01026` (2026-10-14T16:59:57-04:00);
+  the old PNG gallery was deleted in commit `180ba56aa2` (2026-12-03T16:55:01-05:00);
+  and the current gallery is under `package/music-player/readme-gallery`.
 - Stale docs:
   the gallery images in the "Desktop folder names scrollbar removed" entry;
   otherwise none known.
   The README gallery and the Android page-control text were rewritten on 2026-10-13,
   and the peak-sweep start path in
   `android-app/HANDOVER.peak-sweep-optimization.md` and `android-app/DECISION.peak-sweep-parallelism.md` was corrected.
+  Note 2026-12-15T18:17:15-05:00:
+  the gallery images named here were retaken and the old PNG gallery is gone (note above),
+  so no stale gallery images are known.
 - Hygiene (2026-10-15):
   I removed the 21 music-player worktrees whose branches are merged into `main` and clean,
   the `ral`,
@@ -2988,7 +3025,7 @@ Each one cost the human a correction.
       mutation checked;
       the desktop e2e suite gains the `auto-play` session (117 declared);
       the switch moves under the text in a narrow list pane.
-- [ ] Auto-play on select defaults to on (D133,
+- [x] Auto-play on select defaults to on (D133,
       2026-10-22,
       commit `ad48e433e7`):
       the human asked for it on all platforms.
@@ -3019,7 +3056,7 @@ Each one cost the human a correction.
       data kept).
       The debug build under `dev.monochromatic.musicplayer.duck` was removed
   from the phone at the human's request (2026-10-23).
-- [ ] Android notification sounds pause the player instead of ducking (2026-10-22,
+- [x] Android notification sounds pause the player instead of ducking (2026-10-22,
       reported by the human):
   cause read in `RustEngine.kt` (`setWillPauseWhenDucked(true)` plus the can-duck arm pausing),
       write-up in `doc/troubleshooting/music-player-android-pauses-instead-of-ducking-for-notification-sounds.md`.
@@ -3037,6 +3074,9 @@ Each one cost the human a correction.
       the human plays music and lets a message sound arrive,
       and reports whether it ducks;
       a phone call must still pause it.
+      Note 2026-12-15T18:17:15-05:00:
+      both items above record released work and their queue boxes are ticked in place;
+      D134's human sound check under `Open:` stays open.
 - [x] Release workflow (2026-10-14,
       branch `feat/music-player-release-workflow`):
 - `.github/workflows/music-player-release.yml` builds the desktop app for Windows,

@@ -30,11 +30,25 @@ and local non-rebuildable outputs without publishing ignored local data.
 
 - Perform a full extraction,
   not a mirror or publication-only copy.
-- Move all four components under `package/music-player/`:
+- Move every entry the tree tracks under `package/music-player/`.
+  Note 2026-12-15T18:17:15-05:00:
+  this plan of 2026-08-16 named four components:
+  `android-app`,
+  `desktop-app`,
+  `truepeak-core` and `truepeak-core.bench`;
+  the tree has added `asset`,
+  `design`,
+  `desktop-e2e` and `readme-gallery` since.
   - `android-app`
+  - `asset`
+  - `design`
   - `desktop-app`
+  - `desktop-e2e`
+  - `readme-gallery`
   - `truepeak-core`
   - `truepeak-core.bench`
+  - `PROPOSAL.shared-core.md`
+  - `README.md`
 - Keep the existing `package/music-player/` nesting in the new repository.
 - Remove both app `CONTEXT.md` files from the extracted branch tip.
   Their prior contents remain in filtered history.
@@ -221,6 +235,11 @@ At the time of measurement:
 - `truepeak-core.bench` depends on the same production core by relative path.
 
 The current source therefore supports moving the four components as one product boundary.
+Note 2026-12-15T18:17:15-05:00:
+the tracked product boundary now also contains `asset`,
+`design`,
+`desktop-e2e` and `readme-gallery`;
+they move beside the two package-level files.
 
 ### Documentation reach
 
@@ -293,8 +312,14 @@ The retained nesting decision produces this shape:
 ├── mise.toml
 └── package/
     └── music-player/
+        ├── PROPOSAL.shared-core.md
+        ├── README.md
         ├── android-app/
+        ├── asset/
+        ├── design/
         ├── desktop-app/
+        ├── desktop-e2e/
+        ├── readme-gallery/
         ├── truepeak-core/
         └── truepeak-core.bench/
 ```
@@ -355,7 +380,7 @@ A later action request must authorize them.
 
 ### Phase 4: Prepare filtered history
 
-- Refresh the document inventory and record each path as product-owned or retained.
+- Refresh the document and component inventories and record each path as product-owned or retained.
 - Refresh from the final `main` chosen for cutover.
 - Filter all historical product paths,
   including the `packages/` to `package/` rename era.
@@ -471,7 +496,7 @@ Do not leave both repositories writable as authoritative homes.
   and `CLAUDE.md`.
 - A disposable conflicting-policy fixture proves synchronization rejects unresolved conflicts.
 - Pi loads prepared policy both at startup and through `/reload` after preparation.
-- The new repository contains all four product components and every classified product-owned document.
+- The new repository contains every product component and every classified product-owned document.
 - Every retained cross-repository document link is repaired and carries provenance.
 - Application IDs,
   package names,

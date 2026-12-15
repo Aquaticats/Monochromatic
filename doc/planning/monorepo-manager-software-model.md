@@ -96,6 +96,12 @@ Repository evidence:
 and `lint:types`.
 This confirms distinct consumed responsibilities,
 not a requirement to preserve task-shaped definitions in meow.
+Note 2026-12-15T18:17:15-05:00:
+the three templates are `[task_templates."lint:oxlint"]`,
+`[task_templates."format:oxlint"]` and `[task_templates."lint:types"]`,
+all in `mise.toml` at lines 604,
+612 and 620 of this tree;
+the cited range covers only the first two.
 
 ### Resource-aware progression
 
