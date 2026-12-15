@@ -17,11 +17,10 @@
 //! an automount that fired,
 //! a bind mount,
 //! or a network file system.
-//! It is a record rather than a second reading of a file,
-//! so it never forgets a mount point:
-//! a line stays after the file system goes,
-//! which is what keeps the next pass from reading its absence as a deletion,
-//! and a person removes a line when nothing will be mounted there again.
+//! A missing folder keeps its mount line.
+//! Only Git's confirmation of the exact mounted clone Cargo observed can retire a line automatically.
+//! Other entries need manual reconciliation.
+//! A pass takes a nonblocking kernel lock on a stable sibling while updating the record.
 //! A bound on the record was built and withdrawn before any release carried it
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //! "The mount record's seven-day drop in `cargo-shadow`:
@@ -66,7 +65,7 @@
 //! because a folder that held a line feed would be written as two lines and read as another folder and a lost one
 //! (L-2 of the second-pass read of `0.1.5-alpha.30`).
 //! The record is not a privilege and not a mount:
-//! writing it reads the mount table and writes one file of this tool's own.
+//! the pass writes its own mount history and coordinates writers through a sibling file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

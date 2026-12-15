@@ -41,6 +41,17 @@ Do not forget any other mount.
 The existing pin,
 age and use checks still decide which compilers are eligible for retirement.
 
+## Coordinating updates
+
+The owner delegated implementation choices to Codex.
+The changed record can now retire one entry while another writer has observed a mount that still needs protection.
+An atomic rename alone can replace the other writer's new line.
+Changing the file format would strand older readers.
+Codex chose a nonblocking kernel lock on a stable sibling for this one record.
+A competing writer reports that the update was skipped.
+No process ID or stale lock removal is required.
+Older writers remain outside this coordination.
+
 ## Evidence and verification
 
 Two merges kept managed clones and a fresh successful ZFS add lacked the ordinary creation marker.

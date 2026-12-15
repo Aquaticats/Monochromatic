@@ -3063,33 +3063,32 @@ Six mechanisms
   and `Present` there would be the copy the outage made and not the file system:
   that is why the folder the ledgers live in is not read as present in a base a pass saw mounted
   (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
-  Every pass adds the mount points of the table it reads to that record,
-  so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it.
-  The record only grows:
-  a pass of this tool adds the mount points it saw and removes no line,
-  however long a file system is away and whether or not the mount point's own folder is still there,
-  because a folder that will never hold a file system again keeps every absence below it open
-  until a person removes its line,
-  and a pass in that state keeps more than it removes.
-  What that does not cover is two passes at once on one state directory:
-  a pass reads the record,
-  adds what it saw,
-  and renames the whole file over it,
-  with no lock between the three,
-  so two passes that each read the record before either writes it leave the later writer's file and the earlier
-  one's line lost.
-  Two copies in two containers that share one state directory reach that state,
-  and one copy starts no second pass on its own.
-  That is a stated limit,
-  and the ways to close it and what each gives up are in
-  [doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md](doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md)
-  (L-11 of the second-pass read of `0.1.5-alpha.29`,
-  and the carry-over of issue 6881).
-  That is the stated limit,
-  and it is a person's decision about a file system the tool cannot see
-  (Low 4 of the second-pass read of `0.1.5-alpha.27`):
-  a person removes a line when nothing will be mounted there again,
-  and mounting the folder and running a pass adds it again.
+  A missing path or a long absence never expires a mount line.
+  A real pass can retire one newly observed ZFS clone when the Git wrapper confirms that it destroyed that exact clone.
+  The ordinary line remains readable by older versions.
+  The following `# git-zfs-v1` comment ties the observation to a boot,
+  the unique checkout and clone mount numbers,
+  the creation digest and the pathname.
+  Losing that comment leaves the ordinary protection in place.
+  A dry run can record a new observation and cannot retire a mount.
+
+  Cargo needs the same live checkout and a matching private Git receipt.
+  An offline checkout,
+  a different boot,
+  a surviving registration,
+  a configured mount or a path that is back keeps protection.
+  Once a pass sees a different occupant it drops the old evidence and keeps the mount line.
+  A plain line that already existed stays plain.
+  Follow the [worktree removal guide][retired-mount] for older or ambiguous entries.
+
+  Updated writers coordinate through `lean-mount-points.lock` beside the record.
+  One writer holds the kernel lock from the read through the atomic rename.
+  The kernel releases it when the descriptor closes.
+  A competing pass reports the skipped update.
+  Run another pass while any new mount is still online.
+  Leave the lock file in place.
+  [Older writers](doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md) ignore the lock,
+  so avoid simultaneous updates with an older binary.
   A record a build that bounded the record wrote is read:
   a line `mount <ten digits> <path>` names the folder after its second,
   and the pass writes the file again as one line a folder,
@@ -3215,14 +3214,12 @@ Six mechanisms
   H-2 of that read is answered by the mount rule above,
   where a link to a folder below the mount point asks about both spellings.
   That record's section "The cleanup timer's bar" says every finding gets a fix round.
-  A folder that will never hold a file system again keeps every absence below it open until a person removes its line,
-  because a pass of this tool adds a line and drops none and a person removes one when nothing will be mounted there again
-  (Low 4 of the second-pass read of `0.1.5-alpha.27`;
-  the one state in which a line is lost is two passes at once on one state directory,
-  which the passage on the record states),
-  and a pass whose record or table cannot be read keeps everything and says which file it was,
-  where a register it cannot read keeps nothing:
-  one line names the register,
+  An absent filesystem keeps its recorded mount protection until a person reconciles it or
+  [Git confirms destruction of a specific managed clone][retired-mount].
+  If the mount record or table cannot be read,
+  the pass keeps the affected data and names the file.
+  A register it cannot read supplies no additional protection.
+  One line names the register,
   and a folder that holds entries and that only the register's row would have named then reads as a folder a workspace was deleted from.
   [doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md](doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md)
   says what each way of asking a host about its mounts costs and what each one reads wrongly.
