@@ -1,4 +1,4 @@
-# module-fs-path
+# @monochromatic-dev/fs-path-core
 
 POSIX path operations and repository-root discovery that run under Node,
 Bun,
@@ -202,7 +202,8 @@ Point the bundler at the `node` condition to keep `node:fs`.
 ## Logging
 
 Diagnostics go through `@monochromatic-dev/logger-core`,
-inlined into both builds under the tags `rootDiscovery` (one line per walk),
+inlined into both builds under the tags `rootDiscovery` (one line per successful walk;
+failed walks log nothing),
 `rootFilesystem`,
 `rootMarker`,
 `path/ensure`,

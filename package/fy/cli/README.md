@@ -50,7 +50,7 @@ Arguments are coerced via `JSON.parse` with a fallback to raw string:
 Specifiers are resolved in this order:
 
 1. CWD `node_modules`
-2. Monorepo root `node_modules` (walks up from CWD looking for a `package.json` with `workspaces`)
+2. Monorepo root `node_modules` (walks up from CWD looking for a `mise.toml` with a `[monorepo]` table header)
 3. Global `node_modules` locations that contain the marker file currently used by the resolver
 
 ## Error handling

@@ -1,5 +1,5 @@
 /**
- Memoized filesystem identity orchestration and production effect adapters.
+ Filesystem identity orchestration with fresh per-call observation and production effect adapters.
  
  @module
  */
