@@ -73,17 +73,17 @@ fn failure_without_parent_display_names_the_headless_flag() {
     assert!(message.contains("WAYLAND_DISPLAY"), "{message}");
 }
 
-/// With a parent display the failure keeps the original message unchanged.
+/// With a parent display the failure keeps the original prefix
+/// and still names the `--headless` remediation,
+/// because the named display may be stale or unreachable.
 #[test]
-fn failure_with_parent_display_keeps_the_original_message() {
+fn failure_with_parent_display_names_the_headless_flag() {
     for parent in every_parent_combination()
         .into_iter()
         .filter(|parent| return parent.any_display())
     {
         let message = nested_failure_message("NoCompositor", parent);
-        assert_eq!(
-            message, "winit backend init failed: NoCompositor",
-            "{parent:?}"
-        );
+        assert!(message.starts_with("winit backend init failed: NoCompositor"), "{parent:?}: {message}");
+        assert!(message.contains("--headless"), "{parent:?}: {message}");
     }
 }
