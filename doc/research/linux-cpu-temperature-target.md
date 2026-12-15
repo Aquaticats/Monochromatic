@@ -634,15 +634,21 @@ A guarded capture at 100 ms runs for three hours from 2026-12-15T09:18:15-05:00 
 Tuning waits for real work to bring `Tctl` to the aim;
 no load is generated for it.
 
-### The journal holds no line from the unit
+### The system journal stored nothing until it was rotated
 
-On this boot `journalctl` returns no entry for `_PID=1`,
-none for the unit
-and none matching the new log lines,
-although the unit was restarted twice and the new build prints the target on its first pass.
-The cause is not diagnosed.
-Until it is,
-the logged target changes and transitions are shown only by the suite.
+Until 2026-12-15T09:20:56-05:00 the journal of this boot held no entry from PID 1,
+from the kernel
+or from any system unit,
+this one included.
+At boot `systemd-journald` had found `system.journal` "corrupted or uncleanly shut down",
+said it was "renaming and replacing" it,
+and then went on holding the old file without storing anything in it.
+`journalctl --rotate` made it store again.
+The lines of those two hours nineteen minutes are lost,
+so the new build's first "target is" line was never stored.
+The logged target changes and transitions are shown by the suite,
+and by the journal from the next transition on.
+A troubleshooting record of the journald behaviour is being written on its own branch.
 
 [amd-7950x]: https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html
 [hwmon-temps]: https://docs.kernel.org/hwmon/sysfs-interface.html#temperatures
