@@ -37,11 +37,9 @@ The Edit tool's staleness check uses filesystem metadata (mtime or inode change)
 Between the initial Read and the Edit,
 one of the intervening tools (dprint scanning,
 bun importing,
-tsgo building)
-may have updated the file's `atime`,
+tsgo building) may have updated the file's `atime`,
 `ctime`,
-or caused the filesystem to report a different `mtime`
-without changing content.
+or caused the filesystem to report a different `mtime` without changing content.
 On copy-on-write or overlay filesystems (e.g. ostree-based Fedora),
 metadata updates can be more aggressive than on ext4.
 

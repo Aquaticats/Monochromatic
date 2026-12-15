@@ -105,8 +105,7 @@ Two artifacts define the entire environment:
 - **Provisioner in vm-builder**:
    no `src/provision.ts` or `:provision` task exists yet.
   Dotfiles are baked into the image by `Containerfile`;
-   a future first-login
-  provisioner still needs to be created if flatpak or user-layer setup remains required.
+   a future first-login provisioner still needs to be created if flatpak or user-layer setup remains required.
 - **Nvim deprecated by editord**:
    no nvim config clone needed in the provisioner
 - **Skip Ignition/Butane**:
@@ -272,12 +271,9 @@ and SSH keys are handled manually post-boot.
 ## Phase 2: first-login provisioner
 
 No `src/provision.ts` or `:provision` mise task exists yet.
-Dotfiles are baked into the
-image by `Containerfile`,
-and image-time mise installs only the global tools declared in
-`package/config/dotfiles/mise/config.toml`.
-A future first-login provisioner still needs
-to be created if flatpak or user-layer setup remains required.
+Dotfiles are baked into the image by `Containerfile`,
+and image-time mise installs only the global tools declared in `package/config/dotfiles/mise/config.toml`.
+A future first-login provisioner still needs to be created if flatpak or user-layer setup remains required.
 
 ### Dotfiles package
 

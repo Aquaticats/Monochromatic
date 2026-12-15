@@ -152,11 +152,9 @@ or config surface.
 Actual pi extensions stay under `package/pi-plugin/`.
 
 The repository has a nested-category precedent in `package/claude-code-plugin/hook-type/`,
-consumed by
-`package/claude-code-plugin/source/`.
+consumed by `package/claude-code-plugin/source/`.
 This plan intentionally chooses a top-level shared category instead,
-so the category rule above is part of
-the extraction and should be kept with the package README.
+so the category rule above is part of the extraction and should be kept with the package README.
 
 - Directory:
    `package/agent-harness-shared/model-selection/`
@@ -195,8 +193,7 @@ The feature modules (`core.ts`,
 `budget.ts`,
 `token-estimate.ts`) stay inside the package,
 and none of them is an export subpath,
-so `@monochromatic-dev/agent-harness-shared-model-selection/core` fails with
-`ERR_PACKAGE_PATH_NOT_EXPORTED`.
+so `@monochromatic-dev/agent-harness-shared-model-selection/core` fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 
 Every workspace consumer imports the `/ts` entry (rule ST3):
 `package/agent-harness-shared/advisor`,
@@ -211,8 +208,7 @@ Thinking-defaults imports only `getModelIdLeaf` from that entry.
 One physical package,
 one dependency tier.
 Commit `54cb3ef443` (2026-11-05) removed both Pi peer dependencies and both Pi development
-dependencies when the former `./pi-coding-agent` wrapper became the Pi-free
-`src/token-estimate.ts`.
+dependencies when the former `./pi-coding-agent` wrapper became the Pi-free `src/token-estimate.ts`.
 The manifest now declares no `peerDependencies` and no `peerDependenciesMeta`,
 so the earlier policy "mark both platform peers optional" is retired:
 no peer is left to mark,
@@ -242,14 +238,12 @@ Development dependencies:
 
 Consumer dependencies:
 
-- `@monochromatic-dev/agent-harness-shared-model-selection: workspace:*` in
-   `package/agent-harness-shared/advisor`,
+- `@monochromatic-dev/agent-harness-shared-model-selection: workspace:*` in `package/agent-harness-shared/advisor`,
    `package/dsh-plugin/advisor`,
    `package/pi-plugin/advisor`,
    `package/pi-plugin/goal`,
    and `package/pi-plugin/thinking-default`.
-- Consumers declare `@earendil-works/pi-ai` or `@earendil-works/pi-coding-agent` only for their own
-  Pi imports;
+- Consumers declare `@earendil-works/pi-ai` or `@earendil-works/pi-coding-agent` only for their own Pi imports;
   this package needs neither.
 
 ## Type strategy
@@ -268,26 +262,22 @@ Use structural model types and generic return types rather than forcing all cons
 - `ReadonlyModel`:
    full pi-like readonly model shape for callers that need a complete model record.
 - `ScopedModel<TModel extends ModelIdentity = ReadonlyModel>`:
-   selected model entry retaining the caller's
-  original model type.
+   selected model entry retaining the caller's original model type.
 - `EffectiveModelScope<TModel extends ModelIdentity = ReadonlyModel>`:
-   scope entries retaining the caller's
-  original model type.
+   scope entries retaining the caller's original model type.
 
 Functions should be generic over the minimum shape they need.
 For example,
 `canonicalSlug` needs only `provider` and `id`,
 while cost ranking needs pricing fields.
 If a module must widen a `Model<Api>` to `ReadonlyModel`,
-expose a named conversion helper so the loss of
-narrowed `api` typing is explicit at the call site.
+expose a named conversion helper so the loss of narrowed `api` typing is explicit at the call site.
 
 ## Absence convention
 
 Shared APIs report an expected miss with one exported `unique symbol`,
 returning `T | typeof SENTINEL` and narrowing with `=== SENTINEL`.
-This avoids a banned `T | undefined` union while keeping no-match flows
-non-exceptional.
+This avoids a banned `T | undefined` union while keeping no-match flows non-exceptional.
 Name each sentinel after the miss it reports;
 a word that fits any miss,
 such as `ABSENT`,
@@ -375,15 +365,13 @@ Promote these currently private helpers to public exports because consumers and 
 - `argv-scope.ts`:
    move `parseArgvModelPatterns`.
 - `settings-scope.ts`:
-   move settings scope loading and replace `AdvisorSettingsFileSchema` with
-  `PiSettingsFileSchema`,
+   move settings scope loading and replace `AdvisorSettingsFileSchema` with `PiSettingsFileSchema`,
    validating only `enabledModels`.
 - `scope-patterns.ts`:
    move glob and literal scope resolution.
 - `scope-resolver.ts`:
    move effective-scope resolution,
-   but expose a narrow context interface instead of
-  requiring `ExtensionContext` in the public signature.
+   but expose a narrow context interface instead of requiring `ExtensionContext` in the public signature.
 
 The narrow scope context should include only:
 
@@ -488,8 +476,7 @@ and passes registry-backed callbacks into shared budget selection.
 - Thin wrapper that passes active model,
    registry model list,
    strategy options,
-   and auth callbacks to shared
-  budget selection.
+   and auth callbacks to shared budget selection.
 
 ### Thinking-defaults retains
 
@@ -537,8 +524,7 @@ Move and generalize from auto-mode:
 - version extraction,
    date skipping,
    version-vector sorting,
-   and major-version filtering tests into
-  `version.unit.test.ts`.
+   and major-version filtering tests into `version.unit.test.ts`.
 - same-provider strategy,
    any-provider strategy,
    auth failure,
@@ -604,8 +590,7 @@ Add characterization tests before rewiring imports:
     and `buildCostRanking`;
      update advisor wrappers.
 14. Extract budget selection and override strategy with injected auth callbacks;
-     update auto-mode to a thin
-    registry-auth adapter.
+     update auto-mode to a thin registry-auth adapter.
 15. Move or rewrite unit tests for every shared module.
 16. Run `mise run //package/agent-harness-shared/model-selection:buildAndTest`.
 17. Run `mise run //package/agent-harness-shared/advisor:buildAndTest`.
@@ -665,5 +650,4 @@ Add characterization tests before rewiring imports:
    current version helpers use guarded regexes.
   Mitigation:
    carry scoped disable comments and tests,
-   or replace with iterative token scanning if the move touches
-  those parsers substantially.
+   or replace with iterative token scanning if the move touches those parsers substantially.

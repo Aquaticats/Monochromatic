@@ -77,13 +77,10 @@ See [Performance Todo](performance.bundle.md#asset-optimization) for comprehensi
 
 **Status**:
 Done.
-`ssg/aquati.cat` runs `pagefind --site dist` in
-`build:postprocess` (parallel with the fingerprinting phases).
-The client
-consumes the runtime `pagefind.search()` API via `src/client/search.ts`,
+`ssg/aquati.cat` runs `pagefind --site dist` in `build:postprocess` (parallel with the fingerprinting phases).
+The client consumes the runtime `pagefind.search()` API via `src/client/search.ts`,
 and `data-pagefind-body` is wired into `page-content.ts`.
-See the ssg-test
-README for the full pipeline.
+See the ssg-test README for the full pipeline.
 
 #### Enhanced Search Implementation
 
@@ -105,8 +102,7 @@ renders them on content pages,
 emits feed and Open Graph dates,
 and warns
 when legacy hand-authored date frontmatter diverges from git.
-See
-`package/ssg/aquati.cat/README.md`.
+See `package/ssg/aquati.cat/README.md`.
 
 #### Enhanced Git Integration
 

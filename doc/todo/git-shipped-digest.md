@@ -2,33 +2,26 @@
 
 The problem:
 in a busy week this repo gets a few hundred commits (383 in the last 7 days).
-Read as one
-long list,
+Read as one long list,
 that is unreadable soup.
-The good news is that almost every commit you make starts with a
-label like `fix(music-player):` or `feat(kv-store):`.
-Anything that groups commits by those labels turns
-hundreds of lines into a short,
+The good news is that almost every commit you make starts with a label like `fix(music-player):` or `feat(kv-store):`.
+Anything that groups commits by those labels turns hundreds of lines into a short,
 readable summary.
 
 Here are the ways to get that summary,
-written for someone who knows `git commit` and `git push` and not
-much else,
+written for someone who knows `git commit` and `git push` and not much else,
 ordered from least setup to most.
-The maintained helper script option is deliberately left
-out,
+The maintained helper script option is deliberately left out,
 because the goal is to not own more tooling.
 
 ## Option 1: run one command when you are curious (owns nothing)
 
 This is the lowest-effort path.
-You paste a single line into the terminal and it prints the week's
-commits sorted,
+You paste a single line into the terminal and it prints the week's commits sorted,
 which groups all the `feat(...)` together,
 all the `fix(...)` together,
 and so on.
-There
-is nothing to install and nothing to maintain.
+There is nothing to install and nothing to maintain.
 The only thing to remember is that this file exists.
 
 ```bash
@@ -50,8 +43,7 @@ git log --since='1 week ago' --pretty=format:'%s' | sed -E 's/^([a-z]+).*/\1/' |
    works today.
 - Bad:
    you run it by hand each time,
-   and a malformed commit (a few have giant one-line bodies) looks ugly
-  in the output.
+   and a malformed commit (a few have giant one-line bodies) looks ugly in the output.
 
 ## Option 2: git-cliff (a changelog generator)
 
@@ -68,8 +60,7 @@ It is a new program
 plus a settings file that needs tuning,
 especially because this repo produces a lot of `docs` commits
 that you would want the settings to fold away.
-It is included here only because you asked for every
-option.
+It is included here only because you asked for every option.
 
 - Good:
    the most polished,
@@ -84,8 +75,7 @@ option.
 
 A tag is a sticky note you stick on a commit to mark a moment,
 like "end of this week".
-This teaches you
-exactly one new command,
+This teaches you exactly one new command,
 `git tag`,
 and reuses the `push` you already know.
 
@@ -105,34 +95,28 @@ git log week-2026-05-29..week-2026-06-05 --oneline
 - Bad:
    a tag only marks a boundary,
    it does not group.
-   Pair it with the Option 1 command to actually read
-  what is between two marks,
+   Pair it with the Option 1 command to actually read what is between two marks,
    and you have to remember to tag.
 
 ## Option 4: squash-merge through GitHub (biggest change)
 
 Instead of committing straight to `main`,
 you would do a chunk of work on a side branch,
-then on GitHub
-press the "Squash and merge" button,
-which collapses all those little commits into one tidy entry on
-`main`.
+then on GitHub press the "Squash and merge" button,
+which collapses all those little commits into one tidy entry on `main`.
 Then "what shipped" is simply the short list of those single entries.
 
 This is the cleanest possible history,
 but it is the biggest change to how you work:
 branch,
-push the
-branch,
+push the branch,
 open a pull request,
 click merge,
 every time.
-It fights your current habit of committing straight
-to `main`,
+It fights your current habit of committing straight to `main`,
 which suits you fine.
 And because this repo is just you,
-the "review" part of a pull request
-is pointless,
+the "review" part of a pull request is pointless,
 since there is no second person to review it.
 
 - Good:
@@ -142,8 +126,7 @@ since there is no second person to review it.
 - Bad:
    the most ceremony,
    fights how you actually work,
-   and the review purpose does not apply to a
-  solo repo.
+   and the review purpose does not apply to a solo repo.
 
 ## Which to pick
 
@@ -152,15 +135,12 @@ Ranking for a two-command setup that will not own tooling:
 **
 
 - Option 1 beats Option 3 because it actually groups and shows the answer immediately,
-   while a tag only
-  marks a boundary and still needs a command to read between marks.
+   while a tag only marks a boundary and still needs a command to read between marks.
 - Option 3 beats Option 2 because a tag costs one command and zero installed programs,
-   while git-cliff is
-  the "own more tooling" you ruled out.
+   while git-cliff is the "own more tooling" you ruled out.
 - Option 2 beats Option 4 because git-cliff produces the tidy result without changing how you commit,
   while squash-merge makes you adopt branches and pull requests you currently never use.
 
 If you ever stop minding one tiny owned tool,
-the maintained helper script (left out here) or git-cliff
-would just run Option 1 for you automatically,
+the maintained helper script (left out here) or git-cliff would just run Option 1 for you automatically,
 so you would not paste it by hand.
