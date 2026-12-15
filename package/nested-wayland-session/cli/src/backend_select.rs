@@ -119,7 +119,7 @@ impl ParentEnvironment {
     ///      `pub fn any_display(&self) -> bool`.
     /// Why:
     ///       The nested window needs one of them;
-    /// the failure message names `--headless` only without any.
+    /// a headless session logs when one is left unused.
     pub fn any_display(&self) -> bool {
         return self.wayland_display || self.wayland_socket || self.x11_display;
     }
@@ -183,22 +183,30 @@ pub fn select_backend(
 ///
 /// What:
 ///      `pub fn nested_failure_message(cause: &str, parent: ParentEnvironment) -> String`.
-///  Returns the original cause alone when a parent display variable is present,
-///  and the cause plus the `--headless` option when none is.
+///  Returns the cause plus the `--headless` option whether or not a parent display variable is present,
+///  explaining the stale-display case when one is.
 /// Why:
 ///       A machine with no display (CI,
-/// SSH) otherwise sees only a winit connection error and no way forward.
+/// SSH) or a stale display variable otherwise sees only a winit connection error and no way forward.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// return parent.anyDisplay() ? cause : `${cause}; no parent display ... pass --headless`;
+/// return parent.anyDisplay()
+///   ? `${cause}; the parent display could not open, pass --headless`
+///   : `${cause}; no parent display ... pass --headless`;
 /// ```
 pub fn nested_failure_message(
     cause: &str,
     parent: ParentEnvironment,
 ) -> String {
     if parent.any_display() {
-        return format!("winit backend init failed: {cause}");
+        return format!(
+            "winit backend init failed: {cause}. \
+             A parent display variable is set, but the display it names may be stale or unreachable. \
+             If so, pass --headless to render without any display, \
+             which hosts the app on the GPU through EGL without opening a window \
+             (see \"Headless mode\" in the README)"
+        );
     }
     return format!(
         "winit backend init failed: {cause}. \
