@@ -28,7 +28,7 @@ A reload of this workstation's user manager once ended the graphical session
 so every one of those commands is gone or carries `--no-reload` now,
 and the Steps count ten where they counted eleven.
 
-Superseded in part at 2026-12-15T15:04:10-05:00:
+Rewritten in part at 2026-12-15T15:37:53-05:00:
 the owner,
 asked on 2026-12-15 where the Kopia repository lives,
 answered:
@@ -37,11 +37,19 @@ answered:
 > pcloudcc.
 > We are supposed to install from source and fix anything not working ourselves by forking it.
 
-So Steps 1 to 3,
-which install the kept 2.0.1 binary and its library,
-are not to be run.
-A round is building the client from its upstream source in a container,
-and this runbook is rewritten when it has reported.
+So the Steps no longer install the binary kept from the previous operating system.
+They build the client from the fork `Aquaticat/console-client`,
+whose `master` holds upstream's source,
+eleven build fixes and a Containerfile
+([the build record](../research/building-the-pcloud-console-client-from-source-on-cachyos-2026-12-15.md)).
+On 2026-12-15 the session built that tree in a container,
+ran the built client's `--help` in the container and on this workstation,
+and ran every command of Steps 1 to 4 once in its own scratch folder.
+It ran no step that installs,
+logs in,
+mounts or starts anything,
+so the built client has not yet met the pCloud account or the kept state folder.
+The Steps count fifteen now.
 The answer is recorded in
 [the decision record of the day](../decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md).
 
@@ -58,23 +66,27 @@ The What to check section gives the read-only checks to run after the Steps.
 
 ## Steps at a glance
 
-1.  Install the preserved pCloud client binary and library,
+1.  Build the pCloud client from the fork in a container and copy it out.
+    Expected:
+    the image's `pcloudcc --help` prints `pCloud console client v.2.0.1`.
+2.  Install the client and its library,
     then make the dynamic linker find the library.
     Expected:
     `/usr/local/bin/pcloudcc --help` prints `pCloud console client v.2.0.1`.
-2.  Link `~/.pcloud` to the preserved state directory and create the `/mnt/pcloud` mountpoint.
+3.  Copy the client's database aside,
+    link `~/.pcloud` to the kept state directory and create the `/mnt/pcloud` mountpoint.
     Expected:
     `readlink --canonicalize ~/.pcloud` prints `/mnt/encrypted/pcloud`.
-3.  Save `~/.config/systemd/user/pcloud.service` and start it,
+4.  Save `~/.config/systemd/user/pcloud.service` and start it,
     with no reload of the user service manager.
     Expected:
     `systemctl --user is-active pcloud.service` prints `active` and
     `mountpoint /mnt/pcloud` prints `/mnt/pcloud is a mountpoint`.
-4.  Check that Kopia reads the repository and run one snapshot.
+5.  Check that Kopia reads the repository and run one snapshot.
     Expected:
     `kopia repository status --json | jq --raw-output '.storage.type'` prints `filesystem`,
     and `systemctl --user show kopia-snapshot-all.service --property=Result --value` prints `success`.
-5.  Enable the hourly timer.
+6.  Enable the hourly timer.
     Expected:
     `systemctl --user is-enabled kopia-snapshot-all.timer` prints `enabled`.
 
@@ -92,6 +104,11 @@ Read-only checks were tried before writing this runbook:
 `ldconfig --print-cache`,
 `ldd` on the preserved `pcloudcc` binary,
 and the preserved binary's `--help`.
+
+Building the client was within the session's reach,
+and it did:
+the fork's tree builds in a capped container,
+and the built client prints its help text there and on this workstation.
 
 Mounting the cloud folder,
 writing under `/usr/local`,
@@ -273,12 +290,16 @@ TODO | DONE
   If it is not mounted,
   unlock and mount the encrypted drive as the
   [migration runbook](migrate-bazzite-to-cachyos-zfsbootmenu.md) describes before continuing.
-- The preserved pCloud client files exist at
-  `/mnt/encrypted/old-nvme-live-files-2026-11-28/var/usrlocal/bin/pcloudcc` and
-  `/mnt/encrypted/old-nvme-live-files-2026-11-28/var/usrlocal/lib/libpcloudcc_lib.so`.
-  Their SHA-256 digests match the two in the migration runbook's pCloud checksum step
-  (verified 2026-12-15).
-  The migration runbook's own `/var/mnt/encrypted/Migration/...` backup path no longer exists here.
+- `podman` and `git` are installed,
+  and the network reaches GitHub,
+  the container registry and the CachyOS package mirrors:
+  `podman --version` prints a version (`podman version 6.2.1` on 2026-12-15),
+  and `git ls-remote https://github.com/Aquaticat/console-client.git refs/heads/master`
+  prints one line ending `refs/heads/master`.
+  The build's image took 1.72 GB on 2026-12-15.
+- The client's kept binary of the previous operating system,
+  under `/mnt/encrypted/old-nvme-live-files-2026-11-28/var/usrlocal/`,
+  is not used by these Steps and stays where it is.
 - FUSE 2 is installed:
   `/usr/bin/fusermount` exists and `pacman --query fuse2` reports `fuse2 2.9.9-6`.
   `/dev/fuse` exists.
@@ -308,12 +329,68 @@ TODO | DONE
 Status:
 TODO | DONE
 
-1.  Install the pCloud client binary from the preserved copy:
+1.  Clone the fork's `master` into a new folder:
+
+    ```sh
+    # a fresh folder for the client's source, under the account's scratch
+    mkdir --parents "$HOME/temp/agent/pcloud-console-client-build"
+    cd "$HOME/temp/agent/pcloud-console-client-build"
+    git clone --depth 1 --branch master https://github.com/Aquaticat/console-client.git
+    ```
+
+    Expected:
+    `test -f console-client/Containerfile && echo 'Containerfile: present'` prints `Containerfile: present`.
+
+2.  Build the client in a container:
+
+    ```sh
+    # builds the image localhost/pcloudcc from the cloned tree
+    cd "$HOME/temp/agent/pcloud-console-client-build/console-client"
+    podman build --build-arg CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest \
+      --memory=4g --cpu-quota=200000 --force-rm --tag localhost/pcloudcc .
+    ```
+
+    Expected:
+    the output holds `Successfully tagged localhost/pcloudcc:latest` near its end.
+    The session's own build of this tree took 76 seconds with the base image and the packages already fetched;
+    a first build also downloads them.
+
+3.  Check the built client inside the image:
+
+    ```sh
+    # the client's help text, run in a container of the new image
+    podman run --rm --cpus=1 --memory=512m --pids-limit=128 localhost/pcloudcc \
+      sh -c 'LD_LIBRARY_PATH=/src/console-client/pCloudCC /src/console-client/pCloudCC/pcloudcc --help'
+    ```
+
+    Expected:
+    the first line is `pCloud console client v.2.0.1`,
+    and the lines after it list `--username`,
+    `--daemonize`,
+    `--mountpoint` and `--commands_only`.
+
+4.  Copy the client and its library out of the image:
+
+    ```sh
+    # pcloudcc and libpcloudcc_lib.so, beside the cloned tree
+    cd "$HOME/temp/agent/pcloud-console-client-build"
+    podman create --name pcloudcc-artifacts localhost/pcloudcc
+    podman cp pcloudcc-artifacts:/src/console-client/pCloudCC/pcloudcc ./pcloudcc
+    podman cp pcloudcc-artifacts:/src/console-client/pCloudCC/libpcloudcc_lib.so ./libpcloudcc_lib.so
+    podman rm pcloudcc-artifacts
+    ```
+
+    Expected:
+    `LD_LIBRARY_PATH="$PWD" ./pcloudcc --help` prints `pCloud console client v.2.0.1` as its first line,
+    and `LD_LIBRARY_PATH="$PWD" ldd ./pcloudcc | grep --fixed-strings 'not found'` prints nothing.
+    The session's two files were 536448 and 5279264 bytes.
+
+5.  Install the client binary:
 
     ```sh
     # /usr/local/bin/pcloudcc
     sudo install --mode=0755 \
-      /mnt/encrypted/old-nvme-live-files-2026-11-28/var/usrlocal/bin/pcloudcc \
+      "$HOME/temp/agent/pcloud-console-client-build/pcloudcc" \
       /usr/local/bin/pcloudcc
     ```
 
@@ -321,19 +398,19 @@ TODO | DONE
     no output.
     `test -x /usr/local/bin/pcloudcc && echo 'pcloudcc executable: present'` prints `pcloudcc executable: present`.
 
-2.  Install the pCloud client library from the preserved copy:
+6.  Install the client library:
 
     ```sh
     # /usr/local/lib/libpcloudcc_lib.so
     sudo install --mode=0755 \
-      /mnt/encrypted/old-nvme-live-files-2026-11-28/var/usrlocal/lib/libpcloudcc_lib.so \
+      "$HOME/temp/agent/pcloud-console-client-build/libpcloudcc_lib.so" \
       /usr/local/lib/libpcloudcc_lib.so
     ```
 
     Expected:
     no output.
 
-3.  Add `/usr/local/lib` to the dynamic linker configuration:
+7.  Add `/usr/local/lib` to the dynamic linker configuration:
 
     ```sh
     # /etc/ld.so.conf.d/pcloudcc.conf
@@ -346,14 +423,34 @@ TODO | DONE
     `ldconfig --print-cache | grep --fixed-strings libpcloudcc_lib.so`
     prints a line ending in `/usr/local/lib/libpcloudcc_lib.so`.
     `ldd /usr/local/bin/pcloudcc | grep --fixed-strings 'not found'` prints nothing.
-    `/usr/local/bin/pcloudcc --help` prints `pCloud console client v.2.0.1`
-    and lists `--username`,
-    `--daemonize`,
-    `--mountpoint` and `--commands_only`.
+    `/usr/local/bin/pcloudcc --help` prints `pCloud console client v.2.0.1` as its first line.
     This step is needed because `/etc/ld.so.conf` does not include `/usr/local/lib` on this operating system,
-    and the binary's `RUNPATH` is `/work/pCloudCC:`.
+    and the built binary's `RUNPATH` names the folder it was built in,
+    `/src/console-client/pCloudCC:`,
+    which exists only inside the image:
+    without this step `ldd` answers `libpcloudcc_lib.so => not found`.
 
-4.  Point `~/.pcloud` at the preserved state directory:
+8.  Copy the client's database aside,
+    before a client built from newer source opens it:
+
+    ```sh
+    # /mnt/encrypted/pcloud-database-before-the-source-built-client/
+    mkdir --parents /mnt/encrypted/pcloud-database-before-the-source-built-client
+    cp --archive --no-clobber /mnt/encrypted/pcloud/data.db* \
+      /mnt/encrypted/pcloud-database-before-the-source-built-client/
+    ```
+
+    Expected:
+    no output.
+    `ls /mnt/encrypted/pcloud-database-before-the-source-built-client/` prints `data.db`.
+    The client upgrades this database in place when the version it stores is below 22
+    ([the build record](../research/building-the-pcloud-console-client-from-source-on-cachyos-2026-12-15.md),
+    section "What the source says about the state database"),
+    and nobody has read the version the kept file stores.
+    Should the first start go wrong,
+    Restore step 2 stops the client and this copy is the database as the old client left it.
+
+9.  Point `~/.pcloud` at the kept state directory:
 
     ```sh
     # ~/.pcloud
@@ -364,7 +461,7 @@ TODO | DONE
     no output.
     `readlink --canonicalize "$HOME/.pcloud"` prints `/mnt/encrypted/pcloud`.
 
-5.  Create the `/mnt/pcloud` mountpoint owned by the account:
+10. Create the `/mnt/pcloud` mountpoint owned by the account:
 
     ```sh
     # /mnt/pcloud
@@ -377,7 +474,7 @@ TODO | DONE
     `ls --directory --format=long /mnt/pcloud` shows a `drwxr-xr-x` directory owned by the account,
     and `mountpoint /mnt/pcloud` prints `/mnt/pcloud is not a mountpoint` and exits with status 32.
 
-6.  Save `~/.config/systemd/user/pcloud.service` with this content,
+11. Save `~/.config/systemd/user/pcloud.service` with this content,
     replacing `<account>` with the pCloud account name:
 
     ```ini
@@ -414,7 +511,7 @@ TODO | DONE
     The `finalize` command is listed in the upstream pCloud Console Client README's Usage section
     as stopping the running daemon.
 
-7.  Start the pCloud service,
+12. Start the pCloud service,
     with no reload of the user service manager before it:
 
     ```sh
@@ -447,8 +544,22 @@ TODO | DONE
     If it does not become active,
     `/tmp/psync_err.log` holds the client's debug output
     and `journalctl --user --unit=pcloud.service --lines=100 --no-pager` shows the service's output.
+    The built client has never met the pCloud account:
+    it carries the same version number as the kept one,
+    2.0.1,
+    from newer source,
+    and upstream's issue 211,
+    `Login failing in cclient`,
+    opened 2026-11-28,
+    reports logins that fail.
+    When those two outputs show a login that failed or a prompt for a password,
+    stop here,
+    run Restore step 2,
+    and tell the session what they said:
+    a login fix belongs in the fork,
+    and the database copied aside in step 8 is untouched.
 
-8.  Check that Kopia reads the repository and list the existing snapshots:
+13. Check that Kopia reads the repository and list the existing snapshots:
 
     ```sh
     # Read-only checks against the restored repository
@@ -463,7 +574,7 @@ TODO | DONE
     with the newest timestamp per source readable in each block.
     The checkout's newest record remains 2026-11-09T05:04:08Z because of its exclusion policy.
 
-9.  Run one snapshot now and wait for it to finish:
+14. Run one snapshot now and wait for it to finish:
 
     ```sh
     # one snapshot run through the installed service
@@ -488,7 +599,7 @@ TODO | DONE
     the journal names the failing source;
     do not enable the timer until the run succeeds.
 
-10. Enable the hourly timer and start it,
+15. Enable the hourly timer and start it,
     with no reload of the user service manager:
 
     ```sh
@@ -648,6 +759,22 @@ or the snapshots already in the repository.
     Expected:
     no output and both files no longer exist.
 
+9.  Remove the image the build made:
+
+    ```sh
+    # the image of Steps 2 to 4
+    podman rmi localhost/pcloudcc
+    ```
+
+    Expected:
+    the first line printed is `Untagged: localhost/pcloudcc:latest`.
+    The cloned tree and the two copied files under `~/temp/agent/pcloud-console-client-build` are left;
+    that folder is scratch and expires by itself a day after its last change.
+    The database copied aside in step 8,
+    `/mnt/encrypted/pcloud-database-before-the-source-built-client/`,
+    is left too:
+    put its `data.db` back over `/mnt/encrypted/pcloud/data.db` only when the new client changed that file and the old client is wanted again.
+
 ## What the owner has not decided and could
 
 These are suggestions,
@@ -767,6 +894,10 @@ but stores the client database and cache outside the encrypted drive;
 automating the drive unlock with a stored key lets both start without a passphrase
 but removes the deliberate manual unlock boundary.
 The owner has not chosen among these.
+A third way is being measured on 2026-12-15,
+in a container:
+the owner still unlocks the drive by hand,
+and the unit then starts by itself.
 
 ### Whether the checkout gets an off-machine copy
 
