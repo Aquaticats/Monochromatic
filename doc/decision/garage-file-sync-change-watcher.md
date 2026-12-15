@@ -132,8 +132,7 @@ The repository holds none of those four files:
 1.  `systemctl --user disable --now rclone-bisync-garage-watch.service` stops change-triggered syncs;
     the five-minute timer keeps syncing.
 2.  For the hourly setup,
-    copy the four files from the backup folder over
-    `~/.config/systemd/user/`,
+    copy the four files from the backup folder over `~/.config/systemd/user/`,
     put `rclone-bisync-garage-alert.ts` back in `~/.local/bin/`,
     remove `rclone-bisync-garage-after-current.service`,
     `rclone-bisync-garage-recovered@.service` and the watch unit,

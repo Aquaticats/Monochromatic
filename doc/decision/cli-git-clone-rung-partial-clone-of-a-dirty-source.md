@@ -36,8 +36,7 @@ so no add is slower than Git's own checkout.
 that sentence is superseded.
 Measured,
 a declined add is the source check and then Git's checkout,
-and the requirement was restated under
-"Four further answers after the recheck,
+and the requirement was restated under "Four further answers after the recheck,
 answered 2026-11-23",
 "What a declined add may cost".)
 
@@ -241,32 +240,26 @@ moved verbatim on 2026-11-23:
 (scratch,
 deleted on 2026-11-27;
 not kept).
-The owner then asked
-"Wait,
+The owner then asked "Wait,
 why are we cloning every file individually when we have snapshots?":
-the accepted design's rung 1 is the ZFS
-snapshot clone (whole checkout,
+the accepted design's rung 1 is the ZFS snapshot clone (whole checkout,
 ignored state included,
 a verified restore for a dirty main,
 the proposal's "Rung 1:
 Snapshot clone"),
 and per-file cloning is rung 2,
 the fallback;
-rung 1 needs the managed route (an account cannot mount
-a clone),
+rung 1 needs the managed route (an account cannot mount a clone),
 whose add route is step 10 (depends on steps 2,
 3,
 6 and 8) and dirty-main restore step 11.
-Asked whether to
-park the partial clone for steps 6 to 11,
+Asked whether to park the partial clone for steps 6 to 11,
 the owner answered "B:
 finish both":
-the gate review continues and the
-proposal comes to the owner,
+the gate review continues and the proposal comes to the owner,
 while steps 6 onward proceed.
 Step 6 is split by its own design:
-the start probe runs the
-module gate first and skips itself when the gate refuses,
+the start probe runs the module gate first and skips itself when the gate refuses,
 so the gate and the layout checker go first
 (`feat/git-policy-cli-zfs-start-time-compatibility-gate` in `.claude/worktrees/zfs-step-6-compatibility-gate`,
 brief

@@ -33,12 +33,10 @@ moved verbatim on 2026-11-23:
 - Claude Code's claude.ai sync is off:
   "Turn off syncClaudeAiPlugins too.",
   2026-11-10T07:24:16-05:00,
-  after
-  "Claude.ai:
+  after "Claude.ai:
   Don't mind it.
   And the fact you can read Claude.ai skills is bad.
-  Try changing Claude Code
-  settings so you won't be able to."
+  Try changing Claude Code settings so you won't be able to."
   `syncClaudeAiSkills` and `syncClaudeAiPlugins` are `false` in the
 
 From lines 49491 to 49492 of the old handover
@@ -48,6 +46,5 @@ moved verbatim on 2026-11-23:
 - `sudo` is authorized:
   "Please run sudo -n true to test,
   and run sudo whenever needed for the move,
-  and run
-  sudo for anything.
+  and run sudo for anything.
   I authorize you to do and use all of it without my prior approval.",

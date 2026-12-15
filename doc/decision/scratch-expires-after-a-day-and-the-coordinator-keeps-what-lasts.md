@@ -78,5 +78,4 @@ and repository documents came to cite scratch paths as evidence:
 801 documents with 3827 citations,
 counted on 2026-11-26.
 Those citations point at nothing once the cleanup reaches them;
-the coordinator's account of the failures is
-`doc/planning/pi-round-start-failures-and-what-would-stop-them.md`.
+the coordinator's account of the failures is `doc/planning/pi-round-start-failures-and-what-would-stop-them.md`.

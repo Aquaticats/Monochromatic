@@ -69,8 +69,7 @@ what this record uses from it is stated here).
 
 Step 3's integration pass
 (`~/temp/agent/integration-pass-zfs-step-3-with-the-dirty-source-waiver-2026-11-20/keep/review.md`,
-finding H1)
-measured a second cost on ZFS:
+finding H1) measured a second cost on ZFS:
 a clean add of a tree of many small files is slower than on `main`,
 because cloning a small file costs more than Git's write of it.
 (scratch,
@@ -144,16 +143,14 @@ Whole gate 9265 of 9267,
 the cause-H pair;
 touched modules 181 of 181;
 package list without `uses`.
-THE OWNER
-ANSWERED (2026-11-20):
+THE OWNER ANSWERED (2026-11-20):
 asked why the clone path runs checks at all,
 then "Then this was an even worse decision made and
 implies multiple agents missed the rule about the machine never being quiet."
 (the clean-source fast path was designed
 and measured as the main case on a machine whose main checkout other sessions keep dirty),
 then "A:
-merge with cloning
-on",
+merge with cloning on",
 recorded as the waiver `doc/decision/cli-git-zfs-clone-rung-dirty-source-waiver.md`;
 "Tighten NQH" (committed);
 and "Yes,

@@ -40,8 +40,7 @@ The first reading of this defect put it at two models and it is three.
 Counted over every stream record on disk from before the fix,
 those three account for 2731 of 5864 calls,
 and not one of those 2731 reported a single character of thinking.
-So the detector was handed an empty string for every thinking token 47 percent of all recorded traffic
-produced,
+So the detector was handed an empty string for every thinking token 47 percent of all recorded traffic produced,
 which is precisely the failure this document already named as the worst case:
 a model repeating one sentence forever inside its thinking is never silent,
 so the idle guard cannot fire,

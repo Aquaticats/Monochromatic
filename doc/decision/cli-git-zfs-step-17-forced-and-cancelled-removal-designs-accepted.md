@@ -10,8 +10,7 @@ after the designs' reviewer's third read
 deleted on 2026-11-27;
 what this record uses from it is stated here)),
 the designs' rounds on it (`64b52da212`,
-`63488826bc`)
-and the probe round on the arms that need no step 17 code (`2149a02e14`).
+`63488826bc`) and the probe round on the arms that need no step 17 code (`2149a02e14`).
 Recorded by the session.
 That read's high finding was that the design's own example,
 a `watcher.service` with `PrivateMounts=yes` in the person's own user manager,
@@ -57,8 +56,7 @@ a unit of the person's own user manager with `PrivateMounts=yes`
 (and,
 by the source,
 `PrivateTmp=`,
-`ProtectHome=` and the bind options)
-has its mount namespace owned by a user namespace of its own,
+`ProtectHome=` and the bind options) has its mount namespace owned by a user namespace of its own,
 so the kernel refuses both the unmount and the move of the clone's copy,
 and nothing but ending that namespace frees it.
 Its example was `watcher.service` holding `.claude/worktrees/one` when the person runs `git worktree remove --force one`.
@@ -75,8 +73,7 @@ whose stop ends the unit's jobs in the manager's own way,
 and the removal then proceeds;
 the report names the unit it stopped so the person can start it again.
 A locked holder that is not such a unit
-(a bubblewrap sandbox or a rootless container started by hand)
-has no manager to stop it through,
+(a bubblewrap sandbox or a rootless container started by hand) has no manager to stop it through,
 so for it the design's refusal stands;
 that reading of the answer's scope is the session's,
 from the option's words,

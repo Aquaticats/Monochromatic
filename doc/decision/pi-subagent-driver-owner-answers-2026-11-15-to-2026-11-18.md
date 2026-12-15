@@ -124,8 +124,7 @@ From lines 45697 to 45698 of the old handover
 moved verbatim on 2026-11-23:
 
 After a "Pi agent finished" notification came a minute before the coordinator woke,
-the owner asked "What even is the
-idle window for?"
+the owner asked "What even is the idle window for?"
 and then "And shouldn't it be defaulted to 0?".
 Adopted:
 `--idle-seconds` becomes optional with

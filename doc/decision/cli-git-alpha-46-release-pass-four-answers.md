@@ -3,8 +3,7 @@
 Status:
 accepted by the owner on 2026-11-25,
 through the question tool,
-after the three Sonnet release passes over
-`monochromatic-git-policy-cli-v0.6.1-alpha.45..955051b29f` (same vendor,
+after the three Sonnet release passes over `monochromatic-git-policy-cli-v0.6.1-alpha.45..955051b29f` (same vendor,
 second passes):
 `~/temp/agent/release-pass-wrapper-alpha-46-2026-11-25/` (`one-program-root-modes/keep/review.md`,
 `zfs-add-and-removal-route/keep/review.md`,
@@ -24,8 +23,7 @@ H1):
 the sentence of option J (`doc/decision/cli-git-typed-network-command-next-step-at-a-new-host-key.md`) cannot be started,
 and OpenSSH's failure path for an askpass that cannot start kills the connection's `ProxyCommand`,
 so behind a `ProxyCommand` or `ProxyJump`,
-when the first key the server accepts has a passphrase no agent holds and a later
-key works,
+when the first key the server accepts has a passphrase no agent holds and a later key works,
 the command ends 255 where alpha.45's `false` ended 0
 (real `sshd` and `ssh` 10.6p2 in a capped container;
 OpenSSH `readpass.c`,
@@ -49,8 +47,7 @@ a paragraph after every exit 128;
 D,
 a `known_hosts` check before Git runs);
 that choice goes to the owner separately,
-with the proposal
-`doc/planning/cli-git-typed-network-command-next-step-at-a-new-host-key-design.md`.
+with the proposal `doc/planning/cli-git-typed-network-command-next-step-at-a-new-host-key-design.md`.
 Not chosen:
 "Sentence only without a proxy" and "Keep it,
 document the limit".
@@ -71,10 +68,8 @@ full spelling,
 not yet (Recommended)".
 
 So the usage prints `usage: <file> monochromatic-git-policy-cli zfs-root <mode>` with `<file>` the root-owned file,
-drops the
-brackets from `[mode]`,
-and says that plan step 19's setup installs `<file>` and links it for ZED and that no release installs
-it yet;
+drops the brackets from `[mode]`,
+and says that plan step 19's setup installs `<file>` and links it for ZED and that no release installs it yet;
 the sweep refusal that points at "the root-owned file the installed ZED event links to" says the same.
 Not chosen:
 "B:
@@ -115,8 +110,7 @@ Answer:
 skip the check below alpha.46 (Recommended)".
 
 So below the first release that answers the words,
-the install checks what the older release can answer and skips the words
-check,
+the install checks what the older release can answer and skips the words check,
 with that floor kept beside the release list.
 Not chosen:
 "A:
@@ -129,8 +123,7 @@ Two findings of the commit,
 push and LFS pass follow earlier answers and are adopted as they stand:
 the URL mask hides a path segment of 20 characters or more,
 because the owner's answer was "under 20 chars" (low 2),
-and the
-agent command the next-step text names includes fish's form,
+and the agent command the next-step text names includes fish's form,
 because the 2026-11-20 answer names `eval (ssh-agent -c)` (low 1).
 The ZFS route pass's high,
 that `git worktree remove -f -f <slot>` reaches Git,

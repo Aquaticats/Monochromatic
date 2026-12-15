@@ -96,8 +96,7 @@ A guest measured on 2026-11-25 showed Ubuntu 24.04's AppArmor profile answering
 `EACCES` at the open of `/proc/self/setgroups` for write,
 before the write is reached,
 and that open asks for `CAP_SYS_ADMIN` inside the new user namespace,
-so it is a capability a host denies inside one and sits on the reach this record
-already states.
+so it is a capability a host denies inside one and sits on the reach this record already states.
 The skip list now names it:
 the open's `EACCES` is a skip that prints its line,
 which names the call and the number it answered,
@@ -417,8 +416,7 @@ and the project answered each in the question tool on 2026-11-21:
 Recorded 2026-11-22T14:27:54-05:00.
 On 2026-11-22 the project said of the sweep's configuration that everything must work by default with no configuration,
 and then answered "1:
-no file needed (Recommended)"
-(`cli-git-zfs-step-8-sweep-choices.md`,
+no file needed (Recommended)" (`cli-git-zfs-step-8-sweep-choices.md`,
 section "With no configuration file").
 For the probe that amends two things this record and its design said:
 
@@ -426,8 +424,7 @@ For the probe that amends two things this record and its design said:
   or with a file that lacks the `startProbe` object,
   the probe finds its dataset by the name this record's Q3 gives it
   (`nosnap/git-worktree-probe` in the pool that holds the checkout,
-  with the snapshot `ready`)
-  and its checkout the way the sweep finds one.
+  with the snapshot `ready`) and its checkout the way the sweep finds one.
   Before this answer a missing file left the record `blocked` with `configuration-missing`.
 - The configuration field that step 18's `doctor` prints is no longer something the owner must apply for the route to work.
   The setup's printed commands still write the file,
@@ -457,8 +454,7 @@ The section stated on 2026-11-26T00:05-05:00 that the build waited for the crate
 split's window in `doc/planning/cli-git-source-layout.md`;
 that window is open,
 and the skip,
-its line and `doctor`'s report were built on the branch
-`feat/git-policy-cli-ubuntu-setgroups-skip-and-doctor-line`
+its line and `doctor`'s report were built on the branch `feat/git-policy-cli-ubuntu-setgroups-skip-and-doctor-line`
 (`package/git-policy/cli/src/native/account_companion/companion_steps.rs`,
 `package/git-policy/cli/src/native/group_drop_report/`).
 

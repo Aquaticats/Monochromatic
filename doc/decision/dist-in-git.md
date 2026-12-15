@@ -13,8 +13,7 @@ do not delete it.
 ## Context
 
 The repo distributes Claude Code plugins through `.claude-plugin/marketplace.json`,
-which points consumers at
-directories such as `./package/claude-code-plugin/terminal-title`.
+which points consumers at directories such as `./package/claude-code-plugin/terminal-title`.
 Each plugin's `.claude-plugin/plugin.json` declares hooks of the form:
 
 ```json
@@ -33,8 +32,7 @@ per the Plugins reference at
 Claude Code does not automatically run `npm install`,
 `pnpm install`,
 a `prepare` script,
-or any other
-package manager step on the cached copy.
+or any other package manager step on the cached copy.
 
 The hook `command` field accepts a full shell command in shell form
 (per <https://code.claude.com/docs/en/hooks> under "Exec form and shell form"):
@@ -80,8 +78,7 @@ The reference includes a canonical example of a SessionStart hook that runs `npm
 
 So a no-dist-in-git plugin workflow is officially supported when (a) the plugin's dependencies are
 resolvable through a public package manager,
-or (b) the plugin can run from source through an interpreter
-the user already has on PATH.
+or (b) the plugin can run from source through an interpreter the user already has on PATH.
 
 The `.gitignore` carve-out for the workspace currently looks like this:
 
@@ -105,8 +102,7 @@ and the standalone CLI bundles
 `ccsr.js`,
 `cctt.js`) that those plugins reference.
 
-Each plugin's `package.json` (verified at e.g. `package/claude-code-plugin/terminal-title/package.json:18`)
-depends on:
+Each plugin's `package.json` (verified at e.g. `package/claude-code-plugin/terminal-title/package.json:18`) depends on:
 
 - `@monochromatic-dev/claude-code-plugin-source` via `workspace:*` (runtime).
 - `@monochromatic-dev/config-tsdown` via `workspace:*` (devDependency,
@@ -128,8 +124,7 @@ The decision applies only to plugins distributed through `.claude-plugin/marketp
 All other packages (libraries,
 web apps,
 dev scripts) continue to keep `dist/` out of git,
-per the default
-`.gitignore` rule.
+per the default `.gitignore` rule.
 
 ## Reasoning
 
@@ -143,8 +138,7 @@ without other costs:
 1. Inline the workspace's shared plugin source (`@monochromatic-dev/claude-code-plugin-source`) into each
    plugin without that source needing to exist on npm.
 2. Inline the rest of the runtime dependency tree so the consumer needs only the Node binary,
-    with no
-   package manager step,
+    with no package manager step,
     no network access,
     and no per-machine build toolchain.
 
@@ -194,8 +188,7 @@ Rejected because:
    plus the ability for `npm install` to succeed on their machine.
   Native-module compile failures,
    registry outages,
-   and proxy/firewall environments turn into
-  user-visible plugin failures with no in-tree signal.
+   and proxy/firewall environments turn into user-visible plugin failures with no in-tree signal.
 
 ### Source-only plugins with `bun run` as the hook command
 
@@ -219,8 +212,7 @@ Rejected because:
 
 Run `tsdown` to produce one self-contained `.ts` file per plugin,
 commit that,
-and have the hook command
-invoke `bun run` (or `tsx`) against the committed file.
+and have the hook command invoke `bun run` (or `tsx`) against the committed file.
 
 Rejected because:
 
@@ -247,16 +239,14 @@ Rejected because:
 
 Split `package/claude-code-plugin/` into its own repository,
 publish dist there,
-keep this monorepo
-free of any committed dist.
+keep this monorepo free of any committed dist.
 
 Rejected because:
 
 - The plugins depend on workspace packages
   (`@monochromatic-dev/logger-core`,
    internal config packages,
-   shared types) that exist only in this
-  monorepo.
+   shared types) that exist only in this monorepo.
   A separate repo would need to either vendor these dependencies or publish them to a registry.
 - Plugin development currently benefits from the monorepo's lint,
    type,
@@ -266,28 +256,23 @@ Rejected because:
    the shared `tsdown` config).
   A standalone repo would duplicate these or accept divergence.
 - The current arrangement keeps plugin source and consumer-facing dist co-located,
-   so a contributor sees
-  the build output diff alongside the source change in a single PR.
+   so a contributor sees the build output diff alongside the source change in a single PR.
   Splitting hides that signal.
 
 ## Conditions for re-evaluation
 
 Reconsider this decision only if at least one of the following becomes true:
 
-1. The workspace begins publishing `@monochromatic-dev/claude-code-plugin-source` and its build-config
-   peers to npm,
+1. The workspace begins publishing `@monochromatic-dev/claude-code-plugin-source` and its build-config peers to npm,
     eliminating the workspace-only dependency blocker.
    At that point the SessionStart-install pattern becomes practical and the trade reopens.
 2. Claude Code's plugin contract adds a richer install-time phase (a documented "package manager run on
    the cache directory" step,
-    or a pluggable build pipeline) that does not require `npm install` to
-   succeed inside `${CLAUDE_PLUGIN_DATA}`.
+    or a pluggable build pipeline) that does not require `npm install` to succeed inside `${CLAUDE_PLUGIN_DATA}`.
 3. The plugins migrate out of this monorepo into a dedicated distribution repo,
-    at which point this
-   decision is superseded by the new repo's policy.
+    at which point this decision is superseded by the new repo's policy.
 4. The committed `dist/` footprint grows past the eight-plugin scope (for example,
-    by adding new plugin
-   categories),
+    by adding new plugin categories),
     and the carve-out starts catching files it should not.
 5. A bug class emerges where stale committed dist drifts from source in ways that confuse contributors,
    despite the session-start-housekeeping cleanup.

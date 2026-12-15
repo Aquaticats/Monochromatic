@@ -48,8 +48,7 @@ Qwen's room is 5 runs at once,
 the figure the pool table took from another model on the same plan,
 until a run measures this model's.
 
-The writer's order here is superseded on 2026-11-27 by
-"The writer's members become the reviewer's",
+The writer's order here is superseded on 2026-11-27 by "The writer's members become the reviewer's",
 below.
 This section stands as what was decided on 2026-11-26.
 
@@ -68,8 +67,7 @@ and the launchers start rounds on `--provider=rate-limit-fallback --model=writer
 The round launcher (`~/temp/agent/zfs-open-item-design-rounds-launch-2026-11-22/writer-pool-for-a-round.ts`;
 scratch,
 deleted on 2026-11-27;
-not kept)
-takes `qwen` by default from 2026-11-26T02:50-05:00,
+not kept) takes `qwen` by default from 2026-11-26T02:50-05:00,
 and a launcher names `WRITER_POOL=opencode-go` or `WRITER_POOL=neuralwatt-flex` for the next pool,
 so a refused round is restarted on the next pool by hand,
 as three were on the night this was decided.
@@ -156,8 +154,7 @@ asked how the driver's pool gate counts a run on the virtual writer:
 "No count (Recommended)".
 Since commit `7acfa7e5b8`
 (2026-11-26T19:16:14-05:00,
-unapproved and non-final)
-the gate counts only the runs pinned to one pool:
+unapproved and non-final) the gate counts only the runs pinned to one pool:
 a run on the virtual writer,
 and on the reviewer selection the same way,
 holds no slot in any member pool,
@@ -246,8 +243,7 @@ and says the run holds no slot in any pool.
 ### Advisor runs on Neuralwatt's `nw-large` (owner, 2026-11-27)
 
 The same minute,
-a round's session held one result of the `advisor` tool
-naming provider `neuralwatt` and model `nw-large`,
+a round's session held one result of the `advisor` tool naming provider `neuralwatt` and model `nw-large`,
 and told the owner of it,
 having asked nothing.
 The owner wrote:
@@ -264,8 +260,7 @@ not that a writer or reviewer run may name it.
 
 Recorded 2026-11-27T16:46-05:00.
 The owner answered with the limits of "The writer's members become the reviewer's" in view,
-asked how a writer could keep asking Synthetic's member
-without lowering what a writer run may carry.
+asked how a writer could keep asking Synthetic's member without lowering what a writer run may carry.
 Three options were put:
 
 - "Skip too-small member (Recommended)".
@@ -350,8 +345,7 @@ The members that reported were qwen's `deepseek-v4.1-flash-1017` (13,158 request
 NeuralWatt's flex lane (12,182),
 NeuralWatt's standard lane (12,064),
 `opencode-go/deepseek-v4.1-flash` (10,736),
-Synthetic's `hf:deepseek-ai/DeepSeek-V4.1-Flash-1017` (662)
-and `openai/gpt-6.2-sol` (3).
+Synthetic's `hf:deepseek-ai/DeepSeek-V4.1-Flash-1017` (662) and `openai/gpt-6.2-sol` (3).
 Of those untouched requests,
 177 estimated 10% or more above their member's count and 9 that far below.
 
@@ -369,12 +363,10 @@ and which Pi already recovers from under a virtual selection:
 it compacts and retries the turn once,
 and `mise run //package/pi-plugin/rate-limit-fallback:verify:extension` shows that arm.
 
-The one place a margin would matter is a request whose estimate is wrong by more than a member's
-window:
+The one place a margin would matter is a request whose estimate is wrong by more than a member's window:
 among the untouched requests,
 0.6% stood 5% or more away from the reported count,
-and the largest and smallest of those are requests whose transcript the session's own history does
-not reproduce.
+and the largest and smallest of those are requests whose transcript the session's own history does not reproduce.
 
 ### The edge where the input fits and the output limit does not
 
@@ -382,8 +374,7 @@ A member's window holds the request's input and the answer together,
 and the router compares only the input:
 Pi fits the answer into what the window leaves,
 through `clampMaxTokensToContext` in the member's own adapter,
-and a request whose input fits is asked of that member
-even when the output limit it carries would not fit beside it.
+and a request whose input fits is asked of that member even when the output limit it carries would not fit beside it.
 At a 524,288-token member with its 65,536-token output limit,
 an input of 509,317 tokens is asked there:
 input plus that limit is 574,853,
@@ -445,8 +436,7 @@ What this changes:
   (`package/pi-plugin/rate-limit-fallback/src/model-pools.ts`).
 - Its place is just before Neuralwatt's DeepSeek flex pool,
   in the driver's pool table and in the list both virtual pools ask,
-  which stays one list for the writer and the reviewer by the section
-  "The writer's members become the reviewer's".
+  which stays one list for the writer and the reviewer by the section "The writer's members become the reviewer's".
 - It is retired again when the owner says `flex-10` is live.
   On that day the flex pool's model name changes as the owner first asked,
   and the standard pool closes.

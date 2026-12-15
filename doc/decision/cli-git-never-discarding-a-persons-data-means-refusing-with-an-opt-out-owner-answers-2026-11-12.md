@@ -206,8 +206,7 @@ not kept).
   The commit is made as real Git would make it,
   with a line that says the extra protection was not in place for it.
   The reading the recommendation rested on
-  (the window is the one real Git has on every commit)
-  was not checked against the code when the question was put;
+  (the window is the one real Git has on every commit) was not checked against the code when the question was put;
   the agent that builds it checks it first and reports if it does not hold.
 - Item 1.6,
   the discard guard:

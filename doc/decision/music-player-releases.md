@@ -4,8 +4,7 @@
 
 Accepted 2026-10-14.
 Owner-authorized:
-the owner asked for the release automation and answered the design questions below
-in the session that built it.
+the owner asked for the release automation and answered the design questions below in the session that built it.
 The first real release is a separate act that needs the owner's go-ahead (see the consequences).
 
 ## Context
@@ -83,8 +82,7 @@ The detect job fails loudly when:
 - a push lowers the version.
 
 After the build,
-the Android job checks with `aapt2 dump badging` that the APK carries the computed
-package name,
+the Android job checks with `aapt2 dump badging` that the APK carries the computed package name,
 `versionName` and `versionCode`.
 
 The tag is `music-player-v<version>`.
@@ -128,8 +126,7 @@ a real release refuses a subset,
 and the checksum job and the release job accept a shortened set on a dry run only.
 How a run is asked for platforms is `doc/runbook/release-the-music-player.md`,
 "Dry run";
-the rule and the platform table are
-`package/monorepo-task/core-exec/src/music-player-release-selection.ts` and
+the rule and the platform table are `package/monorepo-task/core-exec/src/music-player-release-selection.ts` and
 `.../music-player-release-platforms.ts`.
 
 The version `0.1.0` was already in `main` before the workflow existed,
@@ -172,8 +169,7 @@ with `<version>` filled in:
   so Windows opened a console window next to the app.
   Since the change recorded in `doc/decision/music-player-windows-gui-subsystem.md` the executable is a GUI-subsystem
   program that attaches to the console of its parent process,
-  and the release workflow fails when the Subsystem field
-  of a Windows executable is not 2.
+  and the release workflow fails when the Subsystem field of a Windows executable is not 2.
   The icon is embedded by the existing `build.rs`.
 - Windows GNU:
    `music-player-<version>-windows-x64-gnu.exe`,
@@ -257,17 +253,13 @@ with `<version>` filled in:
   The glibc archives do not run on Alpine and these do not run on glibc systems,
   so the two are separate files.
   The binary is dynamically linked against musl (a static musl binary cannot open a window or link PipeWire,
-  see the
-  Alpine decision) and is built with the `alsa-fallback` feature,
-  so it plays through the default ALSA device when no
-  PipeWire daemon runs.
+  see the Alpine decision) and is built with the `alsa-fallback` feature,
+  so it plays through the default ALSA device when no PipeWire daemon runs.
 - Android:
   `music-player-<version>-android-arm64-v8a.apk` and `music-player-<version>-android-x86_64.apk`,
-  both signed
-  with the release key,
+  both signed with the release key,
   each holding only its own ABI's native library (decided 2026-10-22;
-  releases up to 0.1.7
-  shipped one `music-player-<version>-android.apk` with both libraries,
+  releases up to 0.1.7 shipped one `music-player-<version>-android.apk` with both libraries,
   160,027,082 bytes in 0.1.7).
 - `SHA256SUMS`,
   produced by a job that runs only after every build succeeded.
@@ -287,11 +279,9 @@ with `<version>` filled in:
   JDK 21,
   the Android command-line tools and `cargo-ndk` with mise,
   installs the SDK components with the repository's `prepare:android` task,
-  and builds with the existing
-  `build:release` task.
+  and builds with the existing `build:release` task.
   Its Rust is the `mise.lock` toolchain:
-  the log of the dry run 38669432843 prints
-  `rustc 1.101.0-nightly (e9bbadf68 2026-10-12)`,
+  the log of the dry run 38669432843 prints `rustc 1.101.0-nightly (e9bbadf68 2026-10-12)`,
   which is `nightly-2026-10-13`,
   the version in the native cache key.
   mise 2026.10 refused to install `cargo-ndk` before Rust was installed through mise
@@ -320,16 +310,13 @@ with `<version>` filled in:
   runner,
   Rust version,
   hash of the SDK component lines of `prepare:android`,
-  hash of its `Cargo.lock`)
-  and restores `~/.gradle/caches` (dependencies,
-  transforms and the Gradle build cache)
-  and `~/.gradle/wrapper/dists` under a key from the Gradle build files,
+  hash of its `Cargo.lock`) and restores `~/.gradle/caches` (dependencies,
+  transforms and the Gradle build cache) and `~/.gradle/wrapper/dists` under a key from the Gradle build files,
   with the same kind of restore key.
   Before saving,
   a step deletes this package's own artifacts,
   its path dependency's,
-  the final binary and the
-  incremental directories,
+  the final binary and the incremental directories,
   because they are rebuilt on every run anyway.
   Only runs on `main` and manual dispatches save caches (the detect job's `save_cache` output),
   and the workflow has no pull request trigger.
@@ -350,8 +337,7 @@ with `<version>` filled in:
   (there is no `--target`),
   runs `cargo build --release --locked --features alsa-fallback` in the build image with the source mounted read-only,
   and then starts the binary with `--version` in the `runtime` image,
-  which holds only the packages that `INSTALL.txt`
-  lists,
+  which holds only the packages that `INSTALL.txt` lists,
   so a short list fails the job.
   Its Rust is Alpine's own `rustc`,
   not the `mise.lock` nightly,
@@ -370,8 +356,7 @@ with `<version>` filled in:
   The compressed size of a trimmed entry was not measured;
   the Alpine guard's entries,
   which hold debug builds,
-  are
-  949 MB and 928 MB,
+  are 949 MB and 928 MB,
   above the 650 MB guide of `doc/decision/ci-caching.md`.
   The usage of the repository was 9.98 GB of 10 GB,
   in 12 entries,
@@ -380,8 +365,7 @@ with `<version>` filled in:
   and an entry unread for seven days is evicted,
   so a cache would often be gone when the next release starts.
   The most a cache could save is the dependency phase,
-  measured from the log as the time before cargo printed
-  `Compiling music-player`:
+  measured from the log as the time before cargo printed `Compiling music-player`:
   9 min 07 s on x86_64 and 5 min 16 s on aarch64.
   The final crate,
   9 min 55 s and 7 min 57 s,
@@ -395,12 +379,10 @@ with `<version>` filled in:
   because the Alpine guard's pattern
   (`music-player-alpine-<arch>-rustc_`) does not match that prefix.
 - The Windows GNU job caches no cargo registry or target directory,
-   decided on 2026-10-15 under
-  `doc/decision/ci-caching.md` (the owner asked for caching in general,
+   decided on 2026-10-15 under `doc/decision/ci-caching.md` (the owner asked for caching in general,
    so this is a deviation the owner may veto).
   The repository's cache usage was 11.4 GB against the 10 GB cap when the dry run finished,
-   and the rules there
-  allow no new large family without an edit to that document.
+   and the rules there allow no new large family without an edit to that document.
   The cold job took 16 min 07 s in dry run 38692770715:
    the build step 14 min 37 s,
    of which the dependencies took
@@ -408,13 +390,11 @@ with `<version>` filled in:
   7 min 23 s,
    which a cache does not remove.
   So a cache could save at most about 7 minutes,
-   and only if its entry is warm and not evicted (an entry unread for
-  seven days is evicted,
+   and only if its entry is warm and not evicted (an entry unread for seven days is evicted,
    and releases are rarer than that).
   In that run the job finished 1 min 04 s before the slowest job (Alpine x86_64,
    17 min 11 s),
-   so it did not set the
-  length of the run;
+   so it did not set the length of the run;
    the Alpine jobs take 14 to 20 minutes (see the measurements below),
    which is the same range.
   The compressed size of a GNU release entry was not measured;
@@ -430,8 +410,7 @@ with `<version>` filled in:
    it captures everything before `-nightly-`,
    so the target is part of the family).
   The job does cache the MSYS2 package downloads (70 MB;
-   an exact hit in the dry run) under the key
-  the `test-windows` job of the same workflow uses,
+   an exact hit in the dry run) under the key the `test-windows` job of the same workflow uses,
    so the two jobs share one entry per month
   (the release workflow alone saves it since 2026-10-22;
   two workflows shared it before).
@@ -439,22 +418,18 @@ with `<version>` filled in:
    Android) pin `version: 2026.10.9` and do not set `minimum_release_age`,
   decided on 2026-10-15.
   Without a version,
-   the release-age setting made every such job list mise releases through the GitHub API with
-  the workflow token;
+   the release-age setting made every such job list mise releases through the GitHub API with the workflow token;
    run 38688512043 failed attempt 1 in the Android and the macOS jobs with
   `GitHub releases API returned 403 Forbidden` and passed on rerun.
   The action treats any 4xx except 429 as final,
    and ignores `minimum_release_age` when `version` is set
   (source lines in `doc/troubleshooting/mise-action-version-ahead-of-release.md`).
   The cost is a pin that a person must update;
-   the owner and the steps are in the runbook section
-  "The mise version pin".
+   the owner and the steps are in the runbook section "The mise version pin".
   Dry run 38692770715:
-   both steps logged `Download mise@2026.10.9` and
-  `Verified mise-v2026.10.9-...tar.zst against signed checksums`,
+   both steps logged `Download mise@2026.10.9` and `Verified mise-v2026.10.9-...tar.zst against signed checksums`,
    no line `Selected mise`,
-   and `mise --version`
-  printed `2026.10.9` on macOS arm64 and Linux x64.
+   and `mise --version` printed `2026.10.9` on macOS arm64 and Linux x64.
 - Each desktop binary is started with `--version` on its own runner,
   and the output must be the product version.
   This is the only run any non-Linux binary gets.
@@ -476,8 +451,7 @@ with `<version>` filled in:
 
 Every uploaded file,
 including `SHA256SUMS`,
-is attested with `actions/attest-build-provenance`
-on the exact bytes uploaded,
+is attested with `actions/attest-build-provenance` on the exact bytes uploaded,
 in the job that built it (or computed the checksums).
 Only those jobs hold `id-token: write` and `attestations: write`.
 The release job holds `contents: write`,
@@ -546,8 +520,7 @@ wall time per job:
   Linux arm64 3m16s.
 - Fallback run 38669453427,
   whose exact keys were made to miss while saving was off,
-  so only the restore keys could
-  match:
+  so only the restore keys could match:
   all seven restore steps reported a miss on the exact key and restored the entry by prefix,
   and the jobs took Android 2m19s,
   Windows arm64 5m50s,
@@ -595,8 +568,7 @@ the other desktop jobs and the Android job restored their caches by exact key:
   and packaging 4s.
 - Run 38686797998,
   the same workflow dispatched again 28 minutes later (the Alpine jobs have no cache,
-  so it is a
-  repeat of the cold build,
+  so it is a repeat of the cold build,
   not a warm one):
   Alpine x86_64 15m18s (release build 14m00s) and aarch64 14m48s,
   so the repeat differed by 4m42s on x86_64 and 41s on aarch64 with nothing changed.
@@ -621,8 +593,7 @@ Dry run 38692770715 on branch `feat/music-player-release-gnu`,
 wall time per job
 (version 0.1.2;
 the cargo caches of the other desktop jobs and the Android job were exact hits from `main`,
-so
-nothing was saved;
+so nothing was saved;
 the Alpine jobs and the Windows GNU job ran cold):
 
 - Windows GNU x64 16m07s (build step 14m37s,
@@ -643,8 +614,7 @@ the Alpine jobs and the Windows GNU job ran cold):
    Windows arm64 5m46s.
   Both printed a `link.exe` linker (Visual Studio 18,
    MSVC 14.51.36231,
-   `HostX64\x64\link.exe` and
-  `HostARM64\arm64\link.exe`),
+   `HostX64\x64\link.exe` and `HostARM64\arm64\link.exe`),
    PE header linker version 14.51,
    and no C runtime DLL among the imports.
   The x64 job rebuilt 449 crates although its cache key was an exact hit,
@@ -655,8 +625,7 @@ the Alpine jobs and the Windows GNU job ran cold):
    and a second build with unchanged settings rebuilt nothing).
   Because the key matched exactly,
    the job saves no new entry,
-   so a dispatch for the same version stays slow until
-  `Cargo.lock` changes;
+   so a dispatch for the same version stays slow until `Cargo.lock` changes;
    a version bump changes it,
    so the next release restores the entry by prefix,
   rebuilds once and saves a fresh one.
@@ -676,8 +645,7 @@ the Alpine jobs and the Windows GNU job ran cold):
  The GNU executables of the two runs differ in their SHA-256 (the build is not reproducible byte for byte),
  and both passed the import check.
 - All nine files passed `sha256sum --check` against `SHA256SUMS` after download,
-   and the `release` job's printed
-  `gh release create` command listed all nine files and `SHA256SUMS`.
+   and the `release` job's printed `gh release create` command listed all nine files and `SHA256SUMS`.
 
 ## Consequences
 
@@ -701,8 +669,7 @@ the Alpine jobs and the Windows GNU job ran cold):
   on debug builds and not on the released files.
   The dry run 38684256021 started the x86_64 release binary in an `alpine:3.24` container after `apk add` of the
   listed packages and printed `music-player 0.1.1`;
-  the same binary in a bare `alpine:3.24` failed with
-  `Error loading shared library libfontconfig.so.1`,
+  the same binary in a bare `alpine:3.24` failed with `Error loading shared library libfontconfig.so.1`,
   so the check can fail.
   The aarch64 binary was started with `--version` only by the job,
   on a native arm64 runner.
@@ -728,14 +695,12 @@ the Alpine jobs and the Windows GNU job ran cold):
   the job now retries `hdiutil create` and `detach` up to five times
   (`doc/troubleshooting/macos-hdiutil-create-resource-busy.md`;
   the retry has not yet fired in CI,
-  and the cause is
-  unknown).
+  and the cause is unknown).
 - Two version-bearing manifests must be bumped together,
   and their lock files refreshed with `cargo update --workspace`,
   because the release builds with `--locked`.
   `file-enforcer` does not own the `version` field:
-  `buildCargoManifestPlan` in `file-enforcer.config.ts` enforces
-  edition,
+  `buildCargoManifestPlan` in `file-enforcer.config.ts` enforces edition,
   license,
   publish,
   lints,
@@ -743,8 +708,7 @@ the Alpine jobs and the Windows GNU job ran cold):
   repository,
   readme,
   homepage and profiles,
-  and a throwaway
-  copy with both versions bumped came out of `node file-enforcer.config.ts` with the bumps intact.
+  and a throwaway copy with both versions bumped came out of `node file-enforcer.config.ts` with the bumps intact.
 - The repository's pinned Rust is a floating nightly recorded as a date in `mise.lock`.
   A date that Rust no longer serves would fail the build until `mise.lock` moves on.
 - Releases are built from the workflow's commit,
@@ -779,8 +743,7 @@ the Alpine jobs and the Windows GNU job ran cold):
   and the owner may overrule that too.
 - A static musl binary:
   rejected by the Alpine decision (a static musl program cannot `dlopen` the windowing libraries,
-  and Alpine ships no
-  static PipeWire,
+  and Alpine ships no static PipeWire,
   fontconfig or freetype libraries),
   so the Alpine files are dynamically linked and built with Alpine's own Rust inside the Alpine image.
 - Caching the Android SDK and NDK:
@@ -791,5 +754,4 @@ the Alpine jobs and the Windows GNU job ran cold):
   restoring the 1.0 GB entry took 17 seconds against 25 seconds to install the components,
   so it saved 8 seconds for a tenth of the repository's 10 GB cache budget.
   Restoring it needs one more `actions/cache` pair in the Android job (path `$ANDROID_HOME`,
-  key from the
-  component lines).
+  key from the component lines).

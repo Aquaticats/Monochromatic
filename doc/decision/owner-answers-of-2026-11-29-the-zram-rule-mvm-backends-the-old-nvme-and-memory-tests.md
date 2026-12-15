@@ -13,8 +13,7 @@ The boots of that morning waited 90 s for the writeback mapping and came up with
 one udev rule marks the mapping ready,
 and the restart the owner made afterwards came up with zram and no wait.
 The cause,
-the rule's text and the proof are in
-`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
+the rule's text and the proof are in `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
 "The boots of 2026-11-29 waited 90 s for the mapping and came up without zram0".
 
 ## More at once, and the stacked questions asked when convenient
@@ -456,8 +455,7 @@ of the size `b3-8-flex`.
 - The bound "in Canada" of the standing yes
   (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
   the owner's "Standing yes,
-  rounds too (Recommended)")
-  no longer says where a machine may stand:
+  rounds too (Recommended)") no longer says where a machine may stand:
   a machine `mvm` makes may stand in any region of the one project.
 - Every other bound of that yes stands as it was written:
   "only machines named `mvm-*` in the one project",
@@ -597,8 +595,7 @@ and what it leaves:
 - It does not decide the rule for a later folder.
   Whether a stage of a dead maker is deleted with no comparison,
   only after a comparison with its source,
-  or only at a person's command
-  is still the owner's,
+  or only at a person's command is still the owner's,
   and comes with the revised proposal `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`.
 
 ## The LFS token: the owner's two replies, and what the session had failed to read
@@ -620,8 +617,7 @@ The repository holds the endpoint as a package,
 `package/config/lfs-r2-worker`,
 with a runbook,
 and its incident record of 2026-11-07 already held the owner's decisions of 2026-11-10
-("Per machine (Recommended)" and "Repo + per-clone command")
-and the steps for this machine,
+("Per machine (Recommended)" and "Repo + per-clone command") and the steps for this machine,
 which had never run.
 
 The owner chose none of the four and typed:
@@ -661,8 +657,7 @@ what should the wrapper do with a later one,
 once it has proved the process that made it is gone?
 Three options were offered:
 "Delete it whole (Recommended)",
-"Compare with the checkout first" and
-"Only when I run a command".
+"Compare with the checkout first" and "Only when I run a command".
 
 The owner chose:
 
@@ -713,8 +708,7 @@ Three options were offered:
 "Deploy,
 then remove the secret (Recommended)",
 "Deploy,
-keep the secret for now" and
-"Not yet".
+keep the secret for now" and "Not yet".
 
 The owner chose:
 
@@ -763,8 +757,7 @@ answered about 2026-11-29T17:38-05:00.
 
 Three options were offered:
 "Repair unit (Recommended)",
-"Make IVPN rebuild" and
-"By hand when it recurs".
+"Make IVPN rebuild" and "By hand when it recurs".
 
 The owner chose:
 
@@ -797,8 +790,7 @@ for IPv6 only,
 the two rules that drop the packets of the programs chosen for the VPN while the VPN is not connected
 (the client's setting `No-VPN connectivity : Not allowed`).
 Two options were offered:
-"Add the two rules (Recommended)" and
-"Leave the firewall as it is".
+"Add the two rules (Recommended)" and "Leave the firewall as it is".
 
 The owner chose:
 
@@ -906,8 +898,7 @@ was followed four seconds later by the tunnel's first received bytes and by `VPN
 One question followed through the question tool,
 with three options:
 "Enable shipped rule (Recommended)",
-"Turn on InterceptUnknown" and
-"Keep the test rule only".
+"Turn on InterceptUnknown" and "Keep the test rule only".
 
 The owner chose:
 
@@ -1140,8 +1131,7 @@ What that option's text stated,
 and what was written:
 rule `GCE` now reads "never waiting for verification,
 completion or another writer of the branch",
-and a new rule `NHW` reads
-"Never hold a commit,
+and a new rule `NHW` reads "Never hold a commit,
 merge or round start for another writer of the branch (a session,
 a release run,
 the daily update):
@@ -1162,8 +1152,7 @@ Unapproved and non-final as a record;
 the owner's words are theirs.
 The questions were made ready by a fork of the coordinating session
 (`~/temp/agent/owner-questions-made-ready-2026-11-29/keep/questions.md`,
-scratch that expires)
-and asked through the question tool with each option's mechanism,
+scratch that expires) and asked through the question tool with each option's mechanism,
 what it stores and what it gives up.
 
 ### Where a guest round's test binaries are built: not answered, and corrected
@@ -1197,8 +1186,7 @@ every driver is measured at once and not in turn,
 and the ways are ranked again on those measurements with a wait counted as a cost.
 The standing size for a guest round
 ("Cheapest that fits (Recommended)",
-`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`)
-is not changed by this:
+`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`) is not changed by this:
 a measurement round names the bigger sizes it measures,
 and no GPU size is ever named.
 
@@ -1428,14 +1416,12 @@ The session asked which fix closes the IPv6 wait at boot
 and every option it offered kept NetworkManager as the sender.
 The owner answered with a question,
 "Would switching to iwd be better?",
-and then typed
-"Should we eliminate NetworkManager?".
+and then typed "Should we eliminate NetworkManager?".
 The session's question was wrongly narrow:
 it held the sender fixed in every option.
 
 What the session then read and ran is in that record,
-under "Three sends under each network daemon's profile" and
-"Another program configures the addresses:
+under "Three sends under each network daemon's profile" and "Another program configures the addresses:
 read from source and imitated,
 never run".
 Its answer to both questions was no for this defect,
@@ -1535,8 +1521,7 @@ the owner's words.
 The session offered a tightening of rule `XVW` and a new rule.
 The owner's answer:
 "No rule change",
-with the note
-"Update the skill's description instead."
+with the note "Update the skill's description instead."
 The description of `.agents/skills/pi-as-subagent/SKILL.md` now reads:
 "Use before starting any subagent or fork:
 writing,
@@ -1578,8 +1563,7 @@ it set `sync=disabled` at 2026-11-29T20:57:22-05:00 on the five datasets whose m
 `zpcachyos/nosnap/user-cache` (`~/.cache`),
 `zpcachyos/nosnap/cargo-build` (`~/.cargo/build`),
 `zpcachyos/nosnap/cargo-registry` (`~/.cargo/registry`),
-`zpcachyos/nosnap/npm` (`~/.npm`)
-and `zpcachyos/ROOT/cos/varcache` (`/var/cache`).
+`zpcachyos/nosnap/npm` (`~/.npm`) and `zpcachyos/ROOT/cos/varcache` (`/var/cache`).
 It left `zpcachyos/nosnap/vm-builder-output` and `zpcachyos/nosnap/libvirt-images` as they were,
 because a builder's output and guest images are not caches,
 and it left the home and root datasets as they were,
@@ -1765,11 +1749,9 @@ Spectacle saved to `~/Pictures/Screenshots/`.
 Neither setting was changed.
 
 How the keys were moved:
-command shortcuts
-`net.local.lumine-capture-editor.desktop`,
+command shortcuts `net.local.lumine-capture-editor.desktop`,
 `net.local.lumine-capture-full-workspace.desktop`
-and `net.local.lumine-capture-active-window.desktop`
-in `~/.local/share/applications/`,
+and `net.local.lumine-capture-active-window.desktop` in `~/.local/share/applications/`,
 written with the keys the Shortcuts settings page writes for a command
 (`KCMKeys::addCommand` in `kcms/keys/kcm_keys.cpp` of plasma-desktop v6.8.3),
 then registered and bound with the `org.kde.kglobalaccel` calls that page makes
@@ -1794,8 +1776,7 @@ Not tested:
 a real key press.
 Firing a binding would have opened the editor over the owner's screens or replaced the clipboard,
 so the first press of Print is the owner's.
-The owner pressed it and answered "Print opens the editor"
-at about 2026-11-29T22:04:41-05:00.
+The owner pressed it and answered "Print opens the editor" at about 2026-11-29T22:04:41-05:00.
 
 ### Spectacle removed and shadowed
 
@@ -1923,8 +1904,7 @@ any limit someone else owns,
 package documents only.
 The owner's answer:
 "Any limit someone else owns",
-with the note
-"build time is fine too.
+with the note "build time is fine too.
 Example:
 Rust macros."
 
@@ -1963,8 +1943,7 @@ which is the place the option named.
 What follows from the wider words,
 as the question said it would:
 the driver's table of how many runs each provider takes at once
-(`package/pi-shared/subagent-driver/src/pool-limits.ts`)
-is in the rule's reach,
+(`package/pi-shared/subagent-driver/src/pool-limits.ts`) is in the rule's reach,
 and so is every typed quota,
 rate and output cap.
 The planning round's list is widened to all of them.
@@ -1975,8 +1954,7 @@ Recorded 2026-11-30T02:02:52-05:00.
 Unapproved and non-final;
 the session wrote it.
 
-The condition is in
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+The condition is in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "What ends the wait":
 the service goes on when the next release of `cargo-shadow` is installed,
 its dry run lists neither of the two named trees,
@@ -1995,8 +1973,7 @@ when between the two the owner answered is not on record.
   retire no toolchain and remove no run record.
   It had started at 18:49:52 and its process was still running.
 - The second-pass read
-  (a same-vendor second pass on Claude Sonnet)
-  names removals that should not happen:
+  (a same-vendor second pass on Claude Sonnet) names removals that should not happen:
   an unregistered copy of this repository whose only pin is the lock file at its root loses its trees and its nightly,
   a state this account does not hold today;
   four kinds of workspace member are not read for their pins;
@@ -2311,8 +2288,7 @@ and the copy counted it as ignored state.
   (`troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space`,
   ended at 02:50:27,
   not merged at this writing,
-  its figures as it reported them)
-  read the worktrees folder inside home's hourly snapshots:
+  its figures as it reported them) read the worktrees folder inside home's hourly snapshots:
   90.36 GiB at 19:00 and 429.08 GiB at 23:00 on 2026-11-29.
   It caught 101 distinct image files in that window,
   95 of them at full size,
@@ -4124,8 +4100,7 @@ At 2026-11-30T17:59:48-05:00,
 told that the repository was not yet created
 (read whole,
 its workflow cannot pass on a machine fresh from its image,
-and a round is mending that first)
-and asked whether its README says how it was written,
+and a round is mending that first) and asked whether its README says how it was written,
 the owner chose "Say it in the README (Recommended)".
 The sentence put to the owner:
 "The scripts,
@@ -4174,8 +4149,7 @@ Its reader found its quotations true and its headline too wide:
 three sets of records disagree about the order and none says which governs.
 The session read again the question the owner was shown on 2026-11-28,
 from its own log.
-The chosen option's text was
-"How:
+The chosen option's text was "How:
 after writing the destruction plan the wrapper forks;
 the child starts its own session,
 changes to a directory outside the clone,
@@ -4218,8 +4192,7 @@ At 2026-11-30T17:35:58-05:00 the owner answered both questions:
 Written by the coordinating session at 2026-11-30T18:48:43-05:00.
 The second question of 2026-11-30T17:35:58-05:00 told the owner that,
 for a shell standing in the clone,
-"the removal stops at the unmount and prints
-'no read of this release names one,
+"the removal stops at the unmount and prints 'no read of this release names one,
 and no force count ends one'".
 That is not what the build does for this holder.
 The sentence stands in the build
@@ -4232,8 +4205,7 @@ three shapes",
 arm `7a`,
 a `sleep` whose working directory is the slot,
 two forces given):
-the command exits 1 and prints
-"removal of `fix-flaky-test` cancelled itself:
+the command exits 1 and prints "removal of `fix-flaky-test` cancelled itself:
 the clone's unmount was blocked by a holder in another session,
 so nothing was destroyed and every snapshot survives.
 The clone is mounted at its slot."
@@ -4320,8 +4292,7 @@ Unapproved and non-final.
 The fifth gate read of the page
 (`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md`;
 a second pass by a reader of the page's writers' vendor,
-never an independent review)
-ended with the verdict "RUN IT WITH THESE CHANGES":
+never an independent review) ended with the verdict "RUN IT WITH THESE CHANGES":
 nothing that blocks the switch,
 six things to fix before it,
 eight before the second moment,
@@ -4333,8 +4304,7 @@ and the recovery the owner chose
 ("first boot fails,
 guard fires,
 correct the file,
-run the list again")
-does not work as the list stands.
+run the list again") does not work as the list stands.
 
 The read left one question no recorded answer covers:
 how a refused dry run reaches the owner.
@@ -4456,8 +4426,7 @@ the rule that scratch expires a day after its last change is not taking old scra
 Of 912 folders named `*-scratch`,
 190 held an entry beside `keep/` at about 19:35,
 162 of them older than a day and the oldest 313 hours.
-The rule that exists is the account's own `e %h/temp - - - 24h -`
-in `~/.config/user-tmpfiles.d/temp.conf`
+The rule that exists is the account's own `e %h/temp - - - 24h -` in `~/.config/user-tmpfiles.d/temp.conf`
 (file time 2026-11-26),
 where two records still quote a file under `/etc/tmpfiles.d/` that is gone
 (moved before 2026-11-30;
@@ -4471,8 +4440,7 @@ The page is `doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-sy
 Its third revision asked four questions;
 its fourth reader
 (a second pass by a reader of the same vendor,
-never an independent review)
-found each askable with changes,
+never an independent review) found each askable with changes,
 and the questions went to the owner in the reader's corrected words.
 The shape of the third and fourth questions was that reader's own proposal,
 which no other reader had seen,
@@ -4487,8 +4455,7 @@ At 2026-11-30T18:16:02-05:00 the owner answered all four:
   three root-owned files
   (the helper script,
   the rule,
-  and two lines in `/etc/apparmor.d/local/polkitd`)
-  and a profile reload,
+  and two lines in `/etc/apparmor.d/local/polkitd`) and a profile reload,
   where the two lines let polkitd run the helper and run a shell inside its own confinement.
   It said what it gives up:
   a unit a run starts beside the agent slice escapes it;
@@ -4544,8 +4511,7 @@ The second gate read of the page
 `doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md`
 (2026-11-30,
 a second pass by a reader of the session's own vendor,
-kept in the session's scratch folder)
-returned "ask with these changes" and wrote the page's question out again.
+kept in the session's scratch folder) returned "ask with these changes" and wrote the page's question out again.
 Its draft adds points that no record had adopted,
 and it says the session or the owner adopts or rejects them before the question is asked.
 The session takes them under the owner's standing word for this session,

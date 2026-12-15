@@ -34,11 +34,9 @@ Two core traits in `proptest/src/strategy/traits.rs`:
 - `Strategy` (line 37):
    `type Value`,
    `type Tree: ValueTree`,
-   and
-  `fn new_tree(&self, runner: &mut TestRunner) -> NewTree<Self>` (line 60).
+   and `fn new_tree(&self, runner: &mut TestRunner) -> NewTree<Self>` (line 60).
   A strategy is a value generator parameterised by the runner PRNG,
-   composable via
-  `prop_map`,
+   composable via `prop_map`,
    `prop_filter`,
    `prop_flat_map`,
    `prop_recursive`,
@@ -51,18 +49,14 @@ Two core traits in `proptest/src/strategy/traits.rs`:
 
 This is integrated,
 type-directed shrinking:
-each generated value carries its own
-shrink tree.
-On failure proptest repeatedly calls `simplify()` to walk toward a
-minimal failing input,
+each generated value carries its own shrink tree.
+On failure proptest repeatedly calls `simplify()` to walk toward a minimal failing input,
 then `complicate()` to backtrack when a simplification step
 overshoots past the failure boundary (doc comment at `traits.rs`:
-578-43 spells out the
-simplify-then-complicate contract).
+578-43 spells out the simplify-then-complicate contract).
 Failures are persisted as regression seeds
 (`proptest-regressions/`).
-This integrated model is proptest's defining advantage over
-quickcheck's separate `Arbitrary::shrink` iterator.
+This integrated model is proptest's defining advantage over quickcheck's separate `Arbitrary::shrink` iterator.
 
 Self-tests use `proptest!` across many modules (sugar,
 array,
@@ -89,10 +83,8 @@ dual Apache-2.0 / MIT.
 
 Operators are AST-level,
 not byte-level.
-cargo-mutants parses each source file with
-`syn` and emits replacements with `quote`,
-then recompiles + reruns the test suite per
-mutant.
+cargo-mutants parses each source file with `syn` and emits replacements with `quote`,
+then recompiles + reruns the test suite per mutant.
 
 - Binary/unary operator table,
    `src/visit.rs:585-610`:
@@ -102,8 +94,7 @@ mutant.
    `+` -> `-`/`*`,
    `-` -> `+`/`/`,
    bit/shift/assign variants,
-   and
-  `UnOp::Not`/`Neg` removal.
+   and `UnOp::Not`/`Neg` removal.
 - FnValue type-directed body replacement,
    `src/fnvalue.rs:return_type_replacements`
   (line 21):
@@ -125,8 +116,7 @@ it deliberately avoids deleting `_ =>` catch-all arms and guarded arms
 660-672) because those would not compile,
 reducing unviable-mutant noise.
 Known limitation (confirmed in run below):
-it mutates code regardless of `#[cfg(...)]`
-gating;
+it mutates code regardless of `#[cfg(...)]` gating;
 the maintainer notes cfg handling will change (book note,
 commit f7082f5).
 Self-tests live in `tests/` (integration_util,
@@ -180,8 +170,7 @@ MIT licence.
    Latest release v27.1.0 (2026-06-02),
    automated via release-plz.
 - Owner sourcefrog (Martin Pool) triages personally within hours to days:
-   #619 closed
-  same day;
+   #619 closed same day;
    #611 (macOS temp-reaper bug) diagnosed and fix accepted in a week;
    #614
   (advisory on `atty`) triaged with reasoned risk assessment;
@@ -191,45 +180,37 @@ MIT licence.
    fast triage,
    frequent releases.
    Healthy,
-   with
-  the usual bus-factor caveat of a one-maintainer project (mitigated by MIT licence and
-  a clean,
+   with the usual bus-factor caveat of a one-maintainer project (mitigated by MIT licence and a clean,
    syn-based codebase that is forkable).
 
 ## 3. Full verification (podman, bounded)
 
 Container:
 `docker.io/library/rust:1-bookworm`,
-`--memory=6g --memory-swap=6g
---cpus=4`,
-volume `/tmp/agent/s3vet:/work:Z` (SELinux relabel needed on the Fedora
-host),
+`--memory=6g --memory-swap=6g --cpus=4`,
+volume `/tmp/agent/s3vet:/work:Z` (SELinux relabel needed on the Fedora host),
 build dirs on `/var/tmp` (not tmpfs) via `CARGO_TARGET_DIR`/`TMPDIR`.
 Toolchain:
 rustc 1.96.0 stable;
-nightly 1.98.0-nightly (61d7280f3) installed for
-cargo-fuzz.
+nightly 1.98.0-nightly (61d7280f3) installed for cargo-fuzz.
 Memory cap confirmed:
 `memory.max = 6442450944`.
 
 Fixture crate `s3vet`:
-a real S3 ranged-GET translator
-`parse_byte_range(header, size) -> Result<(u64,u64), RangeError>` resolving HTTP
+a real S3 ranged-GET translator `parse_byte_range(header, size) -> Result<(u64,u64), RangeError>` resolving HTTP
 `Range: bytes=` specs (explicit `a-b`,
 open `a-`,
 suffix `-n`,
 multi-range reject,
 416 unsatisfiable,
 clamping) into inclusive offsets.
-A `plantbug`-gated twin
-`parse_byte_range_buggy` returns `size` instead of `size-1` in the suffix branch.
+A `plantbug`-gated twin `parse_byte_range_buggy` returns `size` instead of `size-1` in the suffix branch.
 
 ### (a) proptest
 
 Build pulled proptest 1.11.0.
 Baseline suite (`cargo test`):
-11 unit tests + the
-holding property `prop_valid_range_in_bounds` all pass.
+11 unit tests + the holding property `prop_valid_range_in_bounds` all pass.
 
 ```text
 running 12 tests
@@ -253,15 +234,13 @@ minimal failing input: size = 1, suffix = 1
 Result:
 pass.
 Integrated shrinking reduced random inputs (size,
-suffix up to 100k) to
-`size = 1, suffix = 1` and wrote a reproducible seed.
+suffix up to 100k) to `size = 1, suffix = 1` and wrote a reproducible seed.
 
 ### (b) cargo-mutants
 
 Installed cargo-mutants v27.1.0 (`cargo install --locked`,
 49s).
-First full run found
-33 mutants but also mutated the cfg-gated buggy twin (cfg-blind,
+First full run found 33 mutants but also mutated the cfg-gated buggy twin (cfg-blind,
 see limitation above),
 so all 15 of its mutants showed trivially MISSED.
 Re-ran scoped to the real parser:
@@ -283,12 +262,9 @@ MISSED   src/lib.rs:51:22: replace < with <= in parse_byte_range
 Result:
 pass,
 with a real finding.
-The single MISSED mutant (`< -> <=` on
-`requested < start`) is a genuine test-gap:
-neither the example tests nor the property
-pin the `start == end` boundary (a single-byte `bytes=5-5` range).
-This is exactly what
-mutation testing is meant to surface and demonstrates the tool works end to end.
+The single MISSED mutant (`< -> <=` on `requested < start`) is a genuine test-gap:
+neither the example tests nor the property pin the `start == end` boundary (a single-byte `bytes=5-5` range).
+This is exactly what mutation testing is meant to surface and demonstrates the tool works end to end.
 
 ### (c) cargo-fuzz (bounded)
 
@@ -307,23 +283,19 @@ Done 6908390 runs in 6 second(s)
 Result:
 pass.
 6,908,390 executions,
-coverage-guided (libFuzzer reverse-engineered the
-`bytes=` prefix into its recommended dictionary),
+coverage-guided (libFuzzer reverse-engineered the `bytes=` prefix into its recommended dictionary),
 zero crashes,
 no ASan error,
-no
-invariant violation.
+no invariant violation.
 RSS peaked at 498 MB,
 well within the 6 GB cap.
-Confirms the
-parser is panic-free on arbitrary bytes and that cargo-fuzz 0.13.1 runs cleanly in the
+Confirms the parser is panic-free on arbitrary bytes and that cargo-fuzz 0.13.1 runs cleanly in the
 container context the repo already uses (`package/forbidden-strings/cli.fuzz`,
 7 targets,
 corpus + dictionaries).
 
 Nothing failed to run.
-The only friction was the SELinux `:Z` relabel on the bind
-mount (Fedora host),
+The only friction was the SELinux `:Z` relabel on the bind mount (Fedora host),
 resolved.
 
 ## 4. Alternatives with rejection reasons
@@ -337,16 +309,12 @@ Reject for this repo:
 shrinking is a separate `Arbitrary::shrink` method returning a `Box<dyn Iterator>`,
 not integrated into generation,
 so shrinking is opt-in per type,
-easy to omit or get
-wrong,
+easy to omit or get wrong,
 and decoupled from the strategy that produced the value.
-quickcheck has no
-first-class strategy combinators (no `prop_compose!`,
+quickcheck has no first-class strategy combinators (no `prop_compose!`,
 range/regex strategies,
-weighted
-unions) and no built-in failure persistence / regression seeds.
-proptest's integrated
-ValueTree simplify/complicate produced a clean minimal counterexample and a reproducible
+weighted unions) and no built-in failure persistence / regression seeds.
+proptest's integrated ValueTree simplify/complicate produced a clean minimal counterexample and a reproducible
 seed in the run above;
 that is the capability the S3-gateway invariants need.
 
@@ -357,16 +325,14 @@ last published 2018-10-10 (about 8 years stale),
 10,482 downloads.
 Reject:
 abandoned,
-relies on an old nightly proc-macro source-rewrite approach that no
-longer builds on current toolchains.
+relies on an old nightly proc-macro source-rewrite approach that no longer builds on current toolchains.
 There is no other maintained Rust mutation tester;
 cargo-mutants is effectively the only viable option,
 and it is actively released
 (v27.1.0,
 2026-06-02).
 This is a single-candidate category,
-vetted on its own merits
-above rather than against a live competitor.
+vetted on its own merits above rather than against a live competitor.
 
 ### afl.rs / honggfuzz vs cargo-fuzz
 
@@ -375,22 +341,16 @@ Reject
 for this workload:
 both are out-of-process fuzzers requiring a separate external binary
 (`cargo afl` + the AFL++ toolchain;
-the `honggfuzz` binary) and external corpus/harness
-management.
-cargo-fuzz/libFuzzer is in-process and coverage-guided with the simplest
-`fuzz_target!(|data: &[u8]|)` ergonomics,
+the `honggfuzz` binary) and external corpus/harness management.
+cargo-fuzz/libFuzzer is in-process and coverage-guided with the simplest `fuzz_target!(|data: &[u8]|)` ergonomics,
 links ASan by default,
-and is already the repo
-incumbent (pinned 0.13.1,
+and is already the repo incumbent (pinned 0.13.1,
 nightly,
 7 targets with corpora and dictionaries).
-For
-fuzzing pure library functions that take structured byte input (exactly the S3 parser
+For fuzzing pure library functions that take structured byte input (exactly the S3 parser
 case) libFuzzer is the right fit;
-switching to `afl.rs` or honggfuzz would add operational
-overhead (extra binaries,
-separate instrumentation/corpus flows) with no coverage
-benefit.
+switching to `afl.rs` or honggfuzz would add operational overhead (extra binaries,
+separate instrumentation/corpus flows) with no coverage benefit.
 Keep cargo-fuzz.
 
 ## Verdict
@@ -399,15 +359,11 @@ Adopt the trio:
 proptest 1.
 x for property tests,
 cargo-mutants 27.
-x for mutation
-testing,
+x for mutation testing,
 cargo-fuzz 0.13.1 (incumbent) for fuzzing.
 All three built,
 ran,
-and produced
-the expected evidence in a bounded container;
-all three are actively maintained with
-responsive triage;
+and produced the expected evidence in a bounded container;
+all three are actively maintained with responsive triage;
 alternatives each fail on a concrete incompatibility.
-The trio is
-stack-agnostic (plain cargo) so it serves both the Slint+Rust and Tauri v2 sides.
+The trio is stack-agnostic (plain cargo) so it serves both the Slint+Rust and Tauri v2 sides.

@@ -1,8 +1,7 @@
 # Claude Code Bash blocking timeout decision
 
 Accepted by the user on 2026-11-25T18:02:17-05:00
-after the final shared-understanding check in
-`doc/planning/claude-code-bash-blocking-timeout.md`.
+after the final shared-understanding check in `doc/planning/claude-code-bash-blocking-timeout.md`.
 This decision supersedes the blanket forced-background policy recorded in
 `package/claude-code-plugin/bash-output-filter/README.md`.
 
@@ -51,8 +50,7 @@ and with the policy enabled:
   the exact value `1`.
   This exception was adopted by the implementing session,
   open to the owner's veto,
-  from the owner's note of 2026-11-27T12:26:54-05:00 that the clamp should
-  "leave them running in background",
+  from the owner's note of 2026-11-27T12:26:54-05:00 that the clamp should "leave them running in background",
   after the Claude Sonnet review of that day pointed out the stop.
   Settings or remote constraints that disable moves set no variable the hook can read;
   bare mode needs no check because hooks from settings files never run there.
@@ -83,8 +81,7 @@ Accepted consequences:
   a moved command is stopped 30 minutes after the move,
   or 10 in a `-p` run with a text prompt.
 - Claude Code refuses a call whose first statement is `sleep N` with N of 25 or more
-  ("Do not chain shorter sleeps to work around this block")
-  before any hook runs,
+  ("Do not chain shorter sleeps to work around this block") before any hook runs,
   so the prefix does not get such a call past it:
   live at 2026-11-27T13:19 -05:00,
   `sleep 30 && printf g1-done > g1.out` was refused in 13 ms and never reached a `PreToolUse` logger,
@@ -117,8 +114,7 @@ remain in scope.
 
 ## Timeout policy
 
-The caller-timeout and bare-sleep conditions in this section are superseded
-by "Amendment of 2026-11-27:
+The caller-timeout and bare-sleep conditions in this section are superseded by "Amendment of 2026-11-27:
 caller timeouts are clamped and leading sleeps are prefixed".
 
 For an eligible main-agent Bash call,
@@ -155,8 +151,7 @@ not a workload measurement.
 
 ## Sleep and filter behavior
 
-The bare-sleep exemption in this section is superseded
-by "Amendment of 2026-11-27:
+The bare-sleep exemption in this section is superseded by "Amendment of 2026-11-27:
 caller timeouts are clamped and leading sleeps are prefixed".
 
 The existing bare numeric-sleep exemption remains exactly as implemented.
@@ -244,8 +239,7 @@ The final review's missing derived measurement file was created from the raw unw
 
 ## Implementation requirements
 
-The bare-sleep requirement in this list is superseded
-by "Amendment of 2026-11-27:
+The bare-sleep requirement in this list is superseded by "Amendment of 2026-11-27:
 caller timeouts are clamped and leading sleeps are prefixed".
 
 - Add the synchronous startup registration and event dispatch without requiring the startup `model` field.

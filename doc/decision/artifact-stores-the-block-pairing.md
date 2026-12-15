@@ -76,20 +76,16 @@ and the field does not carry all three:
 
 -   ABSENT:
     no roster was asked.
-    For every artifact that exists today this also means
-    the file predates the field,
+    For every artifact that exists today this also means the file predates the field,
     and those two do collapse.
-    They can be told apart only by
-    the fact that every production entry runs through `prepareDocumentPairWithRoster`,
+    They can be told apart only by the fact that every production entry runs through `prepareDocumentPairWithRoster`,
     which always supplies a map.
-    The TSDoc says so rather than claiming a distinction the
-    bytes do not carry.
+    The TSDoc says so rather than claiming a distinction the bytes do not carry.
 -   PRESENT AND EMPTY:
     the roster was asked and committed to nothing anywhere.
 -   A SECTION MISSING FROM A PRESENT LIST:
     no pairing was consumed for that section.
-    Which of the several reasons applies is legible from `alignmentFindings` and not from
-    this field:
+    Which of the several reasons applies is legible from `alignmentFindings` and not from this field:
     the section may have been too small to be worth a question,
     its round may have fallen back to scoring,
     or no voice may have answered.
@@ -120,8 +116,7 @@ no round was bought this run.
 AN OLDER READER MEETING A NEWER ARTIFACT refuses it,
 because `requireExactKeys` rejects a key its `allowed` list does not name.
 That is the real cost of a compatible addition here,
-and it is only tolerable because reader and writer ship together in one package
-with no deployed consumers.
+and it is only tolerable because reader and writer ship together in one package with no deployed consumers.
 If an artifact ever has to be read by a build that predates it,
 this reverses.
 

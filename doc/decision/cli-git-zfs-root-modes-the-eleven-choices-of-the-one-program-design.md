@@ -5,8 +5,7 @@
 Decided by the owner through the question tool,
 answered between 2026-11-24T23:00-05:00 and 2026-11-24T23:33:55-05:00.
 Recorded by the session.
-The proposal these choices belong to is
-`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
+The proposal these choices belong to is `doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
 asked at its sixth revision as merged in `a0dad3adb7`;
 a revision writes these answers into it,
 together with the repairs its sixth read listed,

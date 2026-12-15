@@ -4,8 +4,7 @@
 
 Accepted 2026-11-22 in the question tool,
 recorded 2026-11-22T20:21:19-05:00.
-It answers the first question of the design
-`doc/planning/cli-git-zfs-add-time-git-lock-design.md`
+It answers the first question of the design `doc/planning/cli-git-zfs-add-time-git-lock-design.md`
 (on its own branch,
 still unapproved),
 as its gate review put it

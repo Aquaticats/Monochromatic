@@ -233,8 +233,7 @@ each bounded by what can cut it.
   the client carries the bound as `passLeftMs` and whose it is as `passBoundOwner`).
   Only a NeuralWatt return is filtered by the bound:
   a stated hold (Hyper's daily limit,
-  a rate limit's)
-  and a refusal cooldown are waited for whatever the bound is,
+  a rate limit's) and a refusal cooldown are waited for whatever the bound is,
   and the entry's abort cuts them when the entry's timer ends first.
   A return inside it is waited for,
   as Hyper's stated holds are (923 s and 2 h 25 m on record).
@@ -345,8 +344,7 @@ because the wait must sit outside any exchange:
    counted from the read that named the return where the failure carries that stamp
    (the seat reader's bench error and its all-dry refusal both do,
    as `neuralwattReadAtMs`,
-   so slices that unwind late do not push the wait past the return)
-   and from the moment the failure arrived otherwise,
+   so slices that unwind late do not push the wait past the return) and from the moment the failure arrived otherwise,
    as for the router's own refusal,
    which names the distance as it is raised,
    logs the end,
@@ -362,8 +360,7 @@ the attempt it interrupts is already counted in the attempt map,
 and its `TALLY` line says `PARKED`,
 with `returnsInMs=` and `returnsAt=`
 (an ISO 8601 time with `Z` for UTC,
-one token)
-before the reason,
+one token) before the reason,
 so the cap on the reason never cuts them,
 and not `ERROR` or `INCOMPLETE`.
 The only writer of the time gives it as `<time> UTC`,
@@ -388,8 +385,7 @@ open to the owner's veto.
 It answers for all of them because the layers that choose which failure an entry ends with
 (`runGatherRound` in `stage-round.ts`,
 `image-reading-contain.ts`,
-and `mapOverlapped` in `overlapped-map.ts`)
-choose by another order than the failures' arrival at the gate:
+and `mapOverlapped` in `overlapped-map.ts`) choose by another order than the failures' arrival at the gate:
 the order in which the asks caught them,
 the roster slot order,
 and the order of insertion with the run-ending failures searched first.
@@ -428,8 +424,7 @@ and the level here is the run's own spend.
   so the hold clears early (next item) and Xiaomi flaps rather than staying out.
   The process cannot know that the account was topped up,
   so a top-up within a run is seen on the next launch.
-  Xiaomi's error list names 402 as "Insufficient Balance"
-  but this change did not check what else may return 402.
+  Xiaomi's error list names 402 as "Insufficient Balance" but this change did not check what else may return 402.
 - A call that was already in flight settles after the refusal and moves the spend,
   which clears the mark early and lets one more call through to meet the refusal again.
   The cost is one extra refused request per such settle.
@@ -487,8 +482,7 @@ and a call that spans a whole window with both instants outside is booked at hal
 which is wrong only if DeepSeek bills by an instant between the two.
 The client reads the clock it is given
 (`now` of `createDeepSeekClient`,
-the system clock by default)
-before the first attempt and again when the attempt that succeeded has completed,
+the system clock by default) before the first attempt and again when the attempt that succeeded has completed,
 so a retried call is bracketed by its first start and its last completion.
 The run reads no holiday calendar,
 and a holiday only makes a weekday window cheaper,
@@ -498,8 +492,7 @@ which the page books off peak and DeepSeek may bill at peak,
 nor as to a call that spans a whole window with both instants outside it.
 This replaced "peak always" on 2026-10-25,
 after the XingZ6021 run (Saturday 22:49 UTC to Sunday 00:55 UTC,
-off peak throughout)
-booked 0.147093 USD while the balance fell 0.07.
+off peak throughout) booked 0.147093 USD while the balance fell 0.07.
 SPEND lines and run meters written before this change book every DeepSeek call at peak,
 so they over-read off-peak calls by up to twice.
 Xiaomi is 0.0028 (cached),
@@ -639,8 +632,7 @@ Code:
 - Thinking streams only if `display: "summarized"` does what the skill says.
   The default `omitted` leaves the stream silent while the model thinks,
   which the idle guard (`STREAM_FIRST_CONTENT_MS`,
-  180 s)
-  would read as a stall and cut,
+  180 s) would read as a stall and cut,
   and every attempt that delivered something is billed.
   The request now asks for the summary,
   the skill says billing is the same under every setting,
@@ -700,8 +692,7 @@ The ask told the model to break the keyword in both.
   and each was refused with HTTP 400 and `invalid_request_error`.
   The `minItems` message was
   `output_config.format.schema: For 'array' type, 'minItems' values other than 0 or 1 are not supported (got: [2, 5])`.
-  The `format` message was
-  `output_config.format.schema: For 'string' type, format 'color' is not supported`.
+  The `format` message was `output_config.format.schema: For 'string' type, format 'color' is not supported`.
   Both refusals agree with the page,
   and neither reached a model.
 - All 24 formats of the closed-vocabulary census answered HTTP 200.
@@ -725,8 +716,7 @@ and the page does not account for it:
 the page says nothing about what a grammar costs in input tokens.
 The excess was 20 for `pattern`,
 261 for the 25-label `enum`,
-9 for `minItems` 1 and
-10 for `format`.
+9 for `minItems` 1 and 10 for `format`.
 Our inference is that the keyword text reaches the model,
 because the excess grows with the keyword text (261 tokens for 25 labels).
 If it does,
@@ -755,8 +745,7 @@ Quoted:
   It does not account for the excess measured in this section,
   where both arms were structured.
 - "Although structured outputs guarantee schema compliance in most cases,
-  there are scenarios where the output might not match your schema"
-  (section "Invalid outputs"),
+  there are scenarios where the output might not match your schema" (section "Invalid outputs"),
   which names refusals and the token limit.
 - "**API-enforced constraints** (sent in the schema):
   `description`,

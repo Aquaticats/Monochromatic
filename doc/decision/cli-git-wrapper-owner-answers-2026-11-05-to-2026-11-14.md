@@ -70,13 +70,11 @@ From lines 49455 to 49458 of the old handover
 moved verbatim on 2026-11-23:
 
 - Two answers were "open a gh issue":
-  the built-output imports in the translation-repair family ("You focus on
-  the git wrapper.
+  the built-output imports in the translation-repair family ("You focus on the git wrapper.
   Open a gh issue about this one.
   I'm leaning on veto.")
   is issue 6275,
-  and the real-Git
-  guard in Claude Code ("Focus on the wrapper itself.
+  and the real-Git guard in Claude Code ("Focus on the wrapper itself.
   Open a gh issue about this instead.")
   is issue 6276,
   both answered 2026-11-10T05:40:16-05:00.

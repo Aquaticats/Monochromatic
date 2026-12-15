@@ -102,11 +102,9 @@ moved verbatim on 2026-11-23:
 
 - Cleanup is the session's own judgement:
   "Cleanup whenever it makes sense on your own."
-  and "It covers
-  deleting stale detached worktrees.",
+  and "It covers deleting stale detached worktrees.",
   2026-11-08T23:47:13-05:00.
-  A worktree goes only when its commits are
-  on a branch and it has no uncommitted work;
+  A worktree goes only when its commits are on a branch and it has no uncommitted work;
   branches stay.
 
 From lines 19368 to 19369 of the old handover
@@ -137,8 +135,7 @@ From lines 39715 to 39718 of the old handover
 moved verbatim on 2026-11-23:
 
 the owner answered "I'll rotate it" and,
-asked whether to add an `AGENTS.md`
-rule for exact-name environment reads,
+asked whether to add an `AGENTS.md` rule for exact-name environment reads,
 "Don't add it".
 
 From lines 39923 to 39925 of the old handover

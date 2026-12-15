@@ -4,8 +4,7 @@
 
 Accepted,
 2026-09-24.
-Foundation adoption was authorized by the user in this session after both vet reports recorded
-saturated discovery,
+Foundation adoption was authorized by the user in this session after both vet reports recorded saturated discovery,
 equal-depth validation,
 frozen-rubric scores,
 sensitivity reruns and full rankings.
@@ -17,8 +16,7 @@ a native Rust crate named `monochromatic-jsonc-edit` that keeps the maintained T
 (JSONC container roots,
 canonical output,
 immutable edits,
-separately queryable comments on keys and values)
-while adding exact mathematical number comparison,
+separately queryable comments on keys and values) while adding exact mathematical number comparison,
 retained unedited spelling,
 escaped unpaired UTF-16 surrogate support and mandatory memory safety.
 

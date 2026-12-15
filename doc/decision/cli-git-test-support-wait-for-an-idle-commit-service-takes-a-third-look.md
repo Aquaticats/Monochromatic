@@ -16,8 +16,7 @@ Issue 6345's branch fixes a test helper:
 the wait that several hundred wrapper tests use to know the commit service is idle.
 Its second integration pass
 (`~/temp/agent/integration-second-pass-worktree-removal-held-commit-control-2026-11-22/keep/review.md`,
-"The recovery pair in the wait")
-found that the wait can still return early in one case no current test reaches:
+"The recovery pair in the wait") found that the wait can still return early in one case no current test reaches:
 a claim that expired is recovered,
 which moves a record through two folders between the wait's two looks.
 (scratch,

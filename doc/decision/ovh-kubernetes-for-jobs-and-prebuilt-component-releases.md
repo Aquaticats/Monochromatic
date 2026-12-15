@@ -893,8 +893,7 @@ The cost figures are estimates pending the invoice and owner review.
   The selected suite passed 31 tests and skipped 1,348.
   Clippy checked both the release and test configurations.
   The pool and node counts reached zero at 2026-12-13T12:47:14.187+00:00.
-- A fresh BHS5 `c3-32` requested at 2026-12-13T13:00:19.314+00:00 kept the same build cache
-  through the release list,
+- A fresh BHS5 `c3-32` requested at 2026-12-13T13:00:19.314+00:00 kept the same build cache through the release list,
   concurrent registry and host lookup changes.
   The selections overlap.
   The last run passed 141 tests and skipped 1,246.
@@ -982,8 +981,7 @@ The completed job and its namespace were gone before pool deletion.
 OVH showed zero nodes and pools at 2026-12-13T17:34:25.698+00:00.
 The inventory at 2026-12-13T17:34:36.718+00:00 also found zero persistent claims.
 Codex removed the temporary access files.
-The 940.022 seconds from request through observed retirement add an estimated CAD 0.1780
-at CAD 0.68164 per hour.
+The 940.022 seconds from request through observed retirement add an estimated CAD 0.1780 at CAD 0.68164 per hour.
 The running estimate before tax is CAD 16.2486.
 Actual billing remains unverified.
 

@@ -1,7 +1,6 @@
 # A deciding bench short of quorum seats a winner by a share of the reachable weight
 
-Superseded in part on 2026-10-25 by
-`package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
+Superseded in part on 2026-10-25 by `package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
 the minimum weight a winner needs (`MIN_SELECTION_WEIGHT`) and its scaling by reachable seats over quorum are gone,
 and two ballots naming the winner decide whatever their weight.
 
@@ -149,8 +148,7 @@ by the whole-package audit (audit ledger E3 and X8).
 The six stages that read their own rounds (lane contest,
 section and block pairing,
 the consolidation gate,
-the polish gate and the absolute naturalness review)
-sized their quorum on the seated bench.
+the polish gate and the absolute naturalness review) sized their quorum on the seated bench.
 Five of them decide on two ballots,
 so for them the bench quorum only set how long rounds chased seats;
 the naturalness review decides on it,
@@ -161,8 +159,7 @@ over a bench of 8,
 and closed 3 of 5 usable against a quorum of 4 with `glm-5.3` and Qwen3.8-27B refused out of budget.
 
 - `runWindowedRounds` takes the bench (`quorumOver`,
-  the seats asked by default)
-    and re-sizes the quorum with `reachableQuorum` before every round,
+  the seats asked by default) and re-sizes the quorum with `reachableQuorum` before every round,
     counting out of reach the seats the router refused
     and the bench seats the stage may not ask at all.
     It returns the quorum it closed on and that count,
@@ -179,8 +176,7 @@ and closed 3 of 5 usable against a quorum of 4 with `glm-5.3` and Qwen3.8-27B re
     (the reachable share sizes every gather;
   a confirmation asks only the discovery's seats),
     then put to the owner the same day,
-  who chose "Count as out of reach"
-    over counting only the seats the router refused.
+  who chose "Count as out of reach" over counting only the seats the router refused.
     With nothing refused the confirmation's quorum is unchanged;
     it drops to the reachable share only where the seats it may ask cannot meet the bench quorum.
 

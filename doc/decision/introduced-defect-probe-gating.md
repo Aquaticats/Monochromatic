@@ -84,14 +84,11 @@ and 7 at 28 entries and 412 regions.
 tracking region count almost exactly.
 
 A CORRECTION BELONGS HERE.
-At 2 events this document said the rate was "roughly 1 in 120 and has stayed
-there rather than climbing."
+At 2 events this document said the rate was "roughly 1 in 120 and has stayed there rather than climbing."
 That was not supportable and should not have been written.
 Two events carry almost no information about a rate:
-the interval around 2 in 246 comfortably contains the 7 in 412 measured
-afterwards,
-so the honest reading is that the early numbers were too sparse to say anything
-about stability,
+the interval around 2 in 246 comfortably contains the 7 in 412 measured afterwards,
+so the honest reading is that the early numbers were too sparse to say anything about stability,
 not that stability was observed and later broken.
 
 What 7 events do support is a firmer estimate:
@@ -105,12 +102,10 @@ The 7 are spread one apiece across 7 different entries
 `MeowBot233`,
 `Mio`,
 `Mizuki_Yuuki`),
-so this is a low per-entry base rate rather than one pathological document
-inflating a total.
+so this is a low per-entry base rate rather than one pathological document inflating a total.
 
 The direction of the decision is unchanged,
-but the ARGUMENT has to change with
-the evidence.
+but the ARGUMENT has to change with the evidence.
 It no longer rests on the majority column barely moving.
 It rests on the rate being low and,
 more importantly,
@@ -125,8 +120,7 @@ THE DETERMINISTIC SCREEN IS HOLDING,
 and it has now fired.
 By 246 regions it had thrown out 1 contradicted claim and 2 unanchored ones,
 where at 83 regions it had thrown out none,
-so the screen is demonstrably capable of rejecting a claim rather than merely
-never having met one it disliked.
+so the screen is demonstrably capable of rejecting a claim rather than merely never having met one it disliked.
 `unprobedRecords` stays at zero over 1214 shipped records
 and `degradedRosterRegions` at zero,
 so the probe is reaching everything it should rather than skipping quietly.
@@ -141,13 +135,11 @@ a gate would act during candidate selection,
 which is also before the lane runs,
 so the probe judges exactly the text such a gate would judge.
 For VALIDATING the probe against human repair grades it is not harmless,
-because the repair sheet shows the human the returned wording and asks them to
-grade that.
+because the repair sheet shows the human the returned wording and asks them to grade that.
 Those positions compare two texts.
 `score-probe` now reports them as `refinedJoined`,
 10 of the 50 in the round-three sample,
-so the comparison this decision waits on can exclude them rather than average
-them in.
+so the comparison this decision waits on can exclude them rather than average them in.
 A quote must be new in the replacement,
 or gone from it for dropped content,
 so an impossible claim is dismissed without anyone having to prove a possible one.

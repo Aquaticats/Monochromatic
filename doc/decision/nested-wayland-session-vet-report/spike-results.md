@@ -1,14 +1,12 @@
 # Nested Wayland session: empirical spike results
 
 On-host measurements taken to settle the difficulty and technology questions for issue #272,
-on the owner's
-Bazzite host (KDE Plasma,
+on the owner's Bazzite host (KDE Plasma,
 AMD Radeon RX 7600 / radeonsi,
 Mesa 26.1,
 Wayland session `wayland-0`).
 These are the evidence layer the desk audits cannot produce:
-what the real app and a real compositor actually
-do on the hardware,
+what the real app and a real compositor actually do on the hardware,
 not what the source implies.
 
 ## The app presents through dmabuf, not SHM (decisive)
@@ -29,8 +27,7 @@ Counting the protocol dump:
    present (v4 feedback).
 
 Conclusion:
-the GPU/winit render path presents through `zwp_linux_dmabuf_v1` with v4 modifier feedback and
-never uses SHM.
+the GPU/winit render path presents through `zwp_linux_dmabuf_v1` with v4 modifier feedback and never uses SHM.
 A fixture that exercises the real GPU path must import dmabuf and run a GLES renderer.
 An SHM-only compositor cannot host this app's GPU path.
 
@@ -43,8 +40,7 @@ cage's wlroots brought up its GLES2 renderer on the real GPU and hosted the app 
 - `render/egl.c`:
    EGL 1.5,
    Mesa `radeonsi`,
-   display extensions include `EGL_EXT_image_dma_buf_import` and
-  `EGL_EXT_image_dma_buf_import_modifiers`.
+   display extensions include `EGL_EXT_image_dma_buf_import` and `EGL_EXT_image_dma_buf_import_modifiers`.
 - `render/gles2/renderer.c`:
    OpenGL ES 3.2,
    GL renderer "AMD Radeon RX 7600 (radeonsi,
@@ -53,8 +49,7 @@ cage's wlroots brought up its GLES2 renderer on the real GPU and hosted the app 
    font scaling) and ran until the timeout's SIGTERM.
   The only errors were the `Broken pipe` at teardown,
    which is the SIGTERM tearing down the socket,
-   not a
-  functional failure.
+   not a functional failure.
 
 Conclusion:
 cage does the hard dmabuf-GPU-compositor part with zero new code.
@@ -65,8 +60,7 @@ It is not selected only because it is not `mise`-installable (see the decision d
 Built Smithay's `smallvil` example (authorized).
 It compiled but failed at the final link with `rust-lld: error: unable to find library -lxkbcommon`:
 a source build on this host needs `libxkbcommon-devel` (and the wayland and EGL headers),
-the same class of
-dev-package friction the niri troubleshooting doc records,
+the same class of dev-package friction the niri troubleshooting doc records,
 though far smaller than niri's set.
 This is moot given the project builds Rust binaries in containers.
 
@@ -75,8 +69,7 @@ xdg-shell,
 shm,
 output,
 data-device,
-and
-seat state,
+and seat state,
 with no `DmabufState`.
 So smallvil is SHM-only and could not host the app's GPU dmabuf path even if it linked.
 A Smithay fixture must add the dmabuf import and GLES renderer that `anvil` already demonstrates.
@@ -130,9 +123,7 @@ grim,
 wtype,
 ydotool,
 wf-recorder,
-or
-wl-screenrec.
+or wl-screenrec.
 `gh release list` shows cage and sway ship only source tarballs and signatures,
-and gamescope publishes no
-releases.
+and gamescope publishes no releases.
 So no turnkey compositor or companion tool is `mise`-installable without the distro package manager.

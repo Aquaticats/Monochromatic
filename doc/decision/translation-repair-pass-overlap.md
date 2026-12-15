@@ -1,8 +1,7 @@
 # The corpus pass keeps four slices in flight when nothing overrides it
 
 Taken 2026-09-06 on the four matched pairs the overlap-dial work asked for,
-all measured on 2026-08-27 and 2026-08-28 and recorded in
-`package/translation-repair/README.md` and
+all measured on 2026-08-27 and 2026-08-28 and recorded in `package/translation-repair/README.md` and
 `doc/planning/translation-repair-corpus-overlap-measurement.md`,
 and never acted on because the 2026-09-01 hold froze the legacy pipeline
 before the reading was turned into a default.

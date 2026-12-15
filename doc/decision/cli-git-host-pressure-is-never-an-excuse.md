@@ -19,15 +19,13 @@ The owner,
 after the coordinator offered disk pressure as the reason commits took 8.99 s,
 16.6 s and 35.7 s:
 "Disk pressure being high is not an excuse.",
-then
-"I've said something to the effect of "disk pressure / host / load is not an excuse" like 10 times now.",
+then "I've said something to the effect of "disk pressure / host / load is not an excuse" like 10 times now.",
 then,
 on the coordinator's "remove it or move it off the waiting path":
 "sometimes the work itself can be optimized.
 And we control every part of the wrapper,
 including everything it embeds.",
-then
-"Think optimization can't do much?
+then "Think optimization can't do much?
 No!
 Look at our forbidden-strings and forbidden-regex.
 Much faster than anything else.
@@ -37,12 +35,10 @@ Then,
 asked through the question tool how AGENTS.md should carry it,
 "Tighten NHR,
 add SLW (Recommended)",
-followed in the session by
-"Host pressure might sometimes be the cause but it's never an excuse.
+followed in the session by "Host pressure might sometimes be the cause but it's never an excuse.
 I also told you if you think the 5s standard cannot be always met even if we put in all the work,
 you can ask me to raise it with evidence.",
-and
-"I told you that a long time ago.
+and "I told you that a long time ago.
 And you never used it."
 (that earlier permission was not written into this handover,
 SPEC or any planning doc;

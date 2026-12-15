@@ -14,8 +14,7 @@ feature `start-probe-raised-deadline`).
 A release build reads none of them;
 the binary-level controls run against a build with the feature on.
 
-The owner chose "Gate all behind a feature (Recommended)"
-over gating only the switches that kill or stall the service,
+The owner chose "Gate all behind a feature (Recommended)" over gating only the switches that kill or stall the service,
 and over keeping them and documenting the risk.
 
 ## Why

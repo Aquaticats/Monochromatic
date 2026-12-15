@@ -16,8 +16,7 @@ the arms the design still owes,
 the rejected options and the reviews that shaped it stay there,
 in its "Revisions" entries and the review folders they name,
 and in the documents it rests on:
-the whole design in
-[`cli-git-zfs-worktree-design-proposal.md`](../planning/cli-git-zfs-worktree-design-proposal.md),
+the whole design in [`cli-git-zfs-worktree-design-proposal.md`](../planning/cli-git-zfs-worktree-design-proposal.md),
 the measurements in
 [`cli-git-zfs-measurements-owed-before-acceptance.md`](../planning/cli-git-zfs-measurements-owed-before-acceptance.md),
 and the build order in
@@ -125,8 +124,7 @@ The design is accepted,
 and the owner's third answer stays bounded to the scene it names:
 "move it back at once ... keep and report it only if the move back fails",
 which is how the acceptance round put that limit in words.
-The proposal records the same limit as
-"retaining and reporting it only if rollback fails"
+The proposal records the same limit as "retaining and reporting it only if rollback fails"
 ([proposal](../planning/cli-git-zfs-worktree-design-proposal.md),
 "Project decisions",
 "Misplaced attach").
@@ -223,8 +221,7 @@ the rollback keeps the parent-row clause.
 
 ## The handle record's place
 
-The answer is
-"In ~/.cache .
+The answer is "In ~/.cache .
 We have to assume my machine isn't compromised.
 sudo is passwordless here anyway."
 The design had placed the record in `/var/lib/monochromatic-git-policy-cli/`,
@@ -235,8 +232,7 @@ the account is trusted,
 and root and the account are not a security boundary here.
 The design follows it,
 says where an argument survives it,
-and lists the checks a hostile account motivated under
-"Hardening the stated threat model may make unnecessary",
+and lists the checks a hostile account motivated under "Hardening the stated threat model may make unnecessary",
 without dropping one on the strength of the sentence alone.
 
 ## No implicit remount, and its one exception
@@ -254,8 +250,7 @@ see "Amendments to other documents".
 ## The last check's lows, and what this record says instead
 
 The last check is the diff-only gate check of the sixth revision,
-kept at
-`~/temp/agent/zfs-staging-under-cache-design-sixth-revision-diff-only-gate-check-2026-11-20/keep/review.md`
+kept at `~/temp/agent/zfs-staging-under-cache-design-sixth-revision-diff-only-gate-check-2026-11-20/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -378,8 +373,7 @@ which the acceptance leaves as accepted,
 and this record carries what those two places leave out:
 the lead leaves out a seventh review,
 the diff-only gate check of the sixth revision,
-kept at
-`~/temp/agent/zfs-staging-under-cache-design-sixth-revision-diff-only-gate-check-2026-11-20/keep/review.md`
+kept at `~/temp/agent/zfs-staging-under-cache-design-sixth-revision-diff-only-gate-check-2026-11-20/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here);
@@ -572,8 +566,7 @@ the bound it needs and the fields the new answer carries are the build's to prop
 and the three other cases the pass listed
 (a staged mount kept after a failed reattach or rollback,
 a refusal before the turn can build its request,
-and the format's missing outcome word)
-are settled by the same extension.
+and the format's missing outcome word) are settled by the same extension.
 
 ## What the acceptance does not do
 

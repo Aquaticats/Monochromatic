@@ -16,8 +16,7 @@ moved verbatim on 2026-11-23:
 
 - "Also regarding systemd answer:
   We're also supposed to workaround systemd issues."
-- It adds to the section
-  "The owner:
+- It adds to the section "The owner:
   "Remove systemd as a hard dependency.
   Bazel doesn't need it."":
   besides needing no service manager and using one only as an enhancement,
@@ -149,8 +148,7 @@ What follows from it:
   Sent to round 297's agent as a note at 10:46;
   its run was shown working by its feed at 10:45:24.
   The repository's rule for container images
-  (`doc/decision/container-base-distro.md`)
-  is not changed by this;
+  (`doc/decision/container-base-distro.md`) is not changed by this;
   Alpine is for this proof.
 - The agent for issue 6286 finishes its narrower change (no manager-wide reload) for the next release.
   A note of 10:41:51 tells it,
@@ -171,8 +169,7 @@ What follows from it:
 From lines 4291 to 4299 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23,
-and merged here from
-`doc/decision/cli-git-the-commit-service-needs-no-service-manager.md` on 2026-11-25,
+and merged here from `doc/decision/cli-git-the-commit-service-needs-no-service-manager.md` on 2026-11-25,
 where the second sorter had put the same decision's other range:
 
 **On the manager,

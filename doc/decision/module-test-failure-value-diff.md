@@ -4,8 +4,7 @@
 
 Accepted 2026-10-21.
 Proposal in `doc/planning/module-test-failure-value-diff.md`,
-accepted by the repository owner after a sizing correction that rejected
-whole-value renders.
+accepted by the repository owner after a sizing correction that rejected whole-value renders.
 Closes issue 610's question of what a failing `toEqual` should print.
 chai-side diagnosis and the upstream draft kept local per the owner:
 `doc/troubleshooting/chai-failure-value-truncation.md`.
@@ -21,8 +20,7 @@ Two whole-value render options were measured and rejected:
 - capped renders hide the differing entry whenever it sits past the cap;
   real scan findings are `174`-character sentences
   (measured over the `promise-combinators-in-order` fixtures),
-  so the issue's `31`-entry case is `5394` characters of near-duplicate
-  text with one differing entry.
+  so the issue's `31`-entry case is `5394` characters of near-duplicate text with one differing entry.
 - uncapped renders (`truncateThreshold = 0`) flood:
   `1 488 921` characters on a `200 000`-number compare,
   and the render reads every getter and proxy trap in the values
@@ -35,8 +33,7 @@ fails any package-wide scan case comparing "through `toEqual` or
 
 ## Decision
 
-`package/test-harness/core-diagnostic` renders the difference between
-`AssertionError.actual` and `.expected`
+`package/test-harness/core-diagnostic` renders the difference between `AssertionError.actual` and `.expected`
 (chai sets both),
 one difference per line,
 and never renders whole values:
@@ -46,8 +43,7 @@ and never renders whole values:
   (`foundNotListed`,
   `listedNotFound`,
   `reordered`),
-  generalizing `entryDifference` in
-  `package/translation-repair/test-fixture/src/scan-findings.test-fixture.ts`.
+  generalizing `entryDifference` in `package/translation-repair/test-fixture/src/scan-findings.test-fixture.ts`.
 - records:
   key-level difference (missing,
   extra,
@@ -97,8 +93,7 @@ so the flood and getter-walk costs cannot occur.
 - A failing compare whose difference no diff line names
   (record recursion gap,
   or a value kind the diff flattens to scalars).
-- Whole-value rendering requested for a consumer that reads
-  `error.message` alone,
+- Whole-value rendering requested for a consumer that reads `error.message` alone,
   with the flood budget named.
 - `scan-findings.test-fixture.ts` consuming the shared diff,
   dropping its private `entryDifference`.

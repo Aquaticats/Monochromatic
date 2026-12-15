@@ -46,5 +46,4 @@ That design never named the 2026-11-07 rule.
   which reloads only that unit;
   a control shows a planted daemon reload still fails it.
   The owner chose this over dropping `ExecReload=` from the gate,
-  which the lost-event design needs so its printed lever
-  re-runs the gate's pass instead of restarting the unit.
+  which the lost-event design needs so its printed lever re-runs the gate's pass instead of restarting the unit.

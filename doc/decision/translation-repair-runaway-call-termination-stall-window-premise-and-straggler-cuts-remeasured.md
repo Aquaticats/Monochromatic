@@ -17,8 +17,7 @@ The rest of this record is kept as it was written.
 
 STATE THE SPREAD BEFORE THE NUMBER,
 per this repository's own rule.
-Read separately from each of
-the three logs `doc/audit/stream-guards-first-production-traffic.md` names,
+Read separately from each of the three logs `doc/audit/stream-guards-first-production-traffic.md` names,
 `flagged-pass-2.log`
 (2025 progress lines after partial-text retention),
 `corpus-pass-20260817.log` (2166),
@@ -27,21 +26,17 @@ and `resume-run-output.log`
 the first-byte median runs 1032,
 1207,
 and 1237 ms,
-five days and more than one roster
-composition apart.
+five days and more than one roster composition apart.
 That band,
 not any single figure inside it,
 is what "the median" means here.
 `grace-remeasure-snapshot.log` stays excluded:
 independently re-run,
-`cmp` confirms it is byte for
-byte the first 811723 bytes of `corpus-pass-20260817.log`,
-so counting it would count part of one
-run twice.
+`cmp` confirms it is byte for byte the first 811723 bytes of `corpus-pass-20260817.log`,
+so counting it would count part of one run twice.
 
 THE 95.6 S MEDIAN `STREAM_FIRST_BYTE_MS` WAS SET FROM IS SUPERSEDED BY 77 TO 93 TIMES,
-not a round
-eighty read off one comparison:
+not a round eighty read off one comparison:
 95600 / 1032 = 92.6,
 95600 / 1237 = 77.3,
 95600 / 1207 = 79.2.
@@ -49,19 +44,16 @@ Working no longer looks anything like the old premise's stalled-and-silent shape
 
 WHAT THIS CORRECTS IS THE STATED REASON,
 NOT THE CONSTANT.
-`STREAM_FIRST_BYTE_MS` and
-`STREAM_IDLE_MS` stay at 600000,
+`STREAM_FIRST_BYTE_MS` and `STREAM_IDLE_MS` stay at 600000,
 because the tail refuses to agree with the median.
-Pooling all
-7079 rows across the three logs,
+Pooling all 7079 rows across the three logs,
 a fuller read than the audit's own mid-flight counts since two of
 the three logs are static files and `flagged-pass-2.log` kept growing after the audit was written,
 finds a completed,
 not cut,
 first byte at 183755 ms and a completed,
 not cut,
-mid-stream gap of
-124992 ms on `hf:zai-org/GLM-5.2` (first byte 794 ms,
+mid-stream gap of 124992 ms on `hf:zai-org/GLM-5.2` (first byte 794 ms,
 otherwise an ordinary stream).
 A separate,
 uncensored 2026-07-26 run,
@@ -70,14 +62,11 @@ seven-model roster,
 three weeks before this traffic),
 recorded a completed call at 347099 ms,
 WITHIN 3.6 PERCENT OF THE CURRENT 360000 MS DEADLINE,
-with 9 of 764 sampled calls landing at or
-past 300 s.
+with 9 of 764 sampled calls landing at or past 300 s.
 Any window tight enough to meaningfully beat the deadline would,
-on the evidence in
-hand,
+on the evidence in hand,
 have killed at least one of these healthy completions.
-That is why the correction lands in
-the constants' TSDoc rather than in their values:
+That is why the correction lands in the constants' TSDoc rather than in their values:
 commit `3893825b2`.
 
 THE REGIME SHIFT ITSELF IS UNEXPLAINED AND STAYS THAT WAY.
@@ -90,28 +79,22 @@ uncensored),
 95.6 s
 (the sentinel probe this file's constants were built from,
 same day),
-and roughly 1.1 s (this
-traffic,
+and roughly 1.1 s (this traffic,
 three weeks later).
 Roster size moved from seven models to six somewhere in between,
-and
-provider-side conditions across those three weeks are entirely unrecorded.
-Nothing here explains a
-swing that size;
-it is named so the next reader does not mistake today's fast median for a settled
-baseline.
+and provider-side conditions across those three weeks are entirely unrecorded.
+Nothing here explains a swing that size;
+it is named so the next reader does not mistake today's fast median for a settled baseline.
 
 BOTH TESTS ARE SHOWN TO FAIL,
 per `GFP`.
-With `STREAM_FIRST_BYTE_MS` and `STREAM_IDLE_MS` each set
-to 30000 in turn,
+With `STREAM_FIRST_BYTE_MS` and `STREAM_IDLE_MS` each set to 30000 in turn,
 `stream-idle-guard.unit.test.ts` refuses both:
 "keeps both windows above the
 per-call deadline so the guard measures without killing" (`expected 30000 to be above 360000`) and
 "keeps both windows above the highest first-byte wait and mid-stream gap observed in production so
 far" (`expected 30000 to be above 347099` against the sabotaged first-byte constant,
-`124992`
-against the sabotaged idle constant).
+`124992` against the sabotaged idle constant).
 Restored,
 both pass.
 
@@ -120,8 +103,7 @@ both pass.
 THE AUDIT'S "NINE OF TEN" WAS A FLOOR,
 taken mid-flight;
 the pass log is no longer growing.
-Read to
-the end of `flagged-pass-2.log`,
+Read to the end of `flagged-pass-2.log`,
 the re-derivation counts 19 cuts,
 not 10,
 over 2025 streams:
@@ -139,33 +121,26 @@ hf:zai-org/GLM-4.7-Flash                                 318      0   0.0000
 SIXTEEN OF NINETEEN CUTS,
 84 PERCENT,
 ARE STILL ONE MODEL,
-and `hf:Qwen/Qwen3.6-27B` has now
-entered the cut population with two,
-both among the largest deliveries in the log (3258415 and
-3209277 characters),
+and `hf:Qwen/Qwen3.6-27B` has now entered the cut population with two,
+both among the largest deliveries in the log (3258415 and 3209277 characters),
 the same producing-not-stalled shape as `GLM-5.2`'s biggest cuts.
-Three of
-six models remain at zero,
+Three of six models remain at zero,
 not four;
 the finding narrows rather than reverses.
 
 WHETHER TO CHANGE `STRAGGLER_GRACE_MS` IN RESPONSE IS A POLICY QUESTION,
 not a measurement one:
-the
-input the original 180000 ms derivation used,
-per-model whole-call latency percentiles under a
-bench roster,
+the input the original 180000 ms derivation used,
+per-model whole-call latency percentiles under a bench roster,
 has no fresh equivalent under the current six-model roster in anything the re-derivation read,
 and estimating one would mean spending quota this task was not authorized to spend.
 Options,
 ranked,
 are in `doc/planning/translation-repair-open-decisions.md`,
 Question 9.
-The idle-window
-re-arming posture "The idle windows' premise,
+The idle-window re-arming posture "The idle windows' premise,
 re-derived from first production traffic" leaves open,
-whether 600000 should ever be lowered given that section's
-tail evidence,
+whether 600000 should ever be lowered given that section's tail evidence,
 is the same document's Question 10.
 
 ## The windows armed on 2026-10-21
@@ -201,8 +176,7 @@ What replaced it:
 - The configuration is refused when a bound is not a positive finite number shorter than the per-call deadline.
 - The older tail evidence this record kept the windows for
   (a first byte of 183755 ms,
-  a completion at 347099 ms and a gap of 124992 ms)
-  would still be cut,
+  a completion at 347099 ms and a gap of 124992 ms) would still be cut,
   each by the window it exceeds
   (the first byte of 183755 ms is 3755 ms over 180000 ms).
   It came from rosters that are gone.

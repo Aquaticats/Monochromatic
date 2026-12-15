@@ -8,8 +8,7 @@ owner-authorized.
 
 ## Context
 
-The repository owner asked for GitHub releases CI ("Please setup gh releases CI")
-and chose two products:
+The repository owner asked for GitHub releases CI ("Please setup gh releases CI") and chose two products:
 the nested Wayland compositor binaries (`package/nested-wayland-session/cli`,
 crate `monochromatic-nested-wayland-session`) and the IDE.
 This decision covers the compositor only.

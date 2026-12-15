@@ -6,8 +6,7 @@ Decided and landed 2026-09-16.
 The owner asked for the change
 ("Adding / removing / changing models should never be this difficult.
 And given how fast the AI space is moving,
-a reusable workflow or mise task or something should be built")
-and,
+a reusable workflow or mise task or something should be built") and,
 asked which shape,
 delegated the choice
 ("Please make the decisions yourself as these aren't really design decisions").
@@ -31,9 +30,7 @@ the hold sets in `corpus-run/run-config.ts`,
 and a test fixture),
 and unseating one meant finding them all again.
 The DeepSeek V4 unseat of the same morning
-(`a88f52d5b`)
-touched those eight files and fifty-eight unit-test files
-with 129 quoted ids,
+(`a88f52d5b`) touched those eight files and fifty-eight unit-test files with 129 quoted ids,
 plus a golden key literal and a roster count.
 That measurement is the case for the change.
 
@@ -62,8 +59,7 @@ and the seat holds
 `openrouter-withheld`,
 `openrouter-dropped`,
 `hyper-slow-select`).
-`model-card-derive.ts` projects the cards into
-`SYNTHETIC_MODELS`,
+`model-card-derive.ts` projects the cards into `SYNTHETIC_MODELS`,
 `HYPER_MODELS`,
 `OPENROUTER_MODELS`,
 `BEDROCK_MODELS`,
@@ -73,15 +69,13 @@ the abandoned-spend ratio table,
 `OPENROUTER_DROPPED_SEATS`,
 the seated-judge sets and every hold set in `run-config.ts` and `run-seats.ts`.
 Seat decisions
-(which model holds the third editor seat)
-stay as id lists in `run-config.ts`:
+(which model holds the third editor seat) stay as id lists in `run-config.ts`:
 they are measurements,
 not facts about a model.
 
 Rejected:
 a drift-audit task over the eight files
-(reports the fan-out instead of removing it)
-and a data file with a generator
+(reports the fan-out instead of removing it) and a data file with a generator
 (a codegen step and generated files,
 against the repo's preference for TypeScript once logic is involved).
 
@@ -96,8 +90,7 @@ so the literal unions the catalogs key on
 `SyntheticServedId`,
 `HyperServedId`,
 `OpenRouterServedId`,
-`BedrockServedId`)
-come from `as const` string lists in `roster-id.ts`,
+`BedrockServedId`) come from `as const` string lists in `roster-id.ts`,
 which imports nothing.
 The cards are a `Record` over the roster list,
 so a roster id without a card and a card without a roster id are type errors;
@@ -114,8 +107,7 @@ else OpenRouter).
 The origin buckets
 (`HYPER_ORIGIN_ROSTER_IDS`,
 `BEDROCK_ONLY_ROSTER_IDS`,
-`OPENROUTER_ONLY_ROSTER_IDS`)
-derive from that naming rule.
+`OPENROUTER_ONLY_ROSTER_IDS`) derive from that naming rule.
 
 The derived records are built by `Object.fromEntries`,
 whose keys the type system widens to `string`;
@@ -184,6 +176,5 @@ the command-line reader lives in `roster-card-ask.ts` for that reason.
 - Every catalog comment that recorded per-entry evidence now sits on the card or in the seating decision;
   the catalog files keep the method notes.
 - The guard that a Hyper-origin roster name is a Hyper spelling
-  (`HYPER_ORIGIN_NAMES_ARE_SERVED`)
-  still holds by type,
+  (`HYPER_ORIGIN_NAMES_ARE_SERVED`) still holds by type,
   now over derived unions.

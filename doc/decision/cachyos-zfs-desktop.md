@@ -45,8 +45,7 @@ promotion,
 and return-to-default checks.
 Default,
 baseline,
-and all retained transaction environments received the final disposable password through supported `passwd`
-operations;
+and all retained transaction environments received the final disposable password through supported `passwd` operations;
 known-good inherited it when created.
 All 7 retained environments passed a fresh `sudo` authentication check after reboot or direct selection.
 The no-desktop default also passed display-manager-free UWSM plus labwc startup,
@@ -86,10 +85,8 @@ The intended physical architecture is:
 - ZFSBootMenu 3.1.0 or the version supplied by the pinned installation transaction;
 - authenticated CachyOS media capable of clone-based recovery and direct systemd-boot reconstruction;
 - a keyless direct recovery initramfs on the ESP with `keylocation=prompt`;
-- `fnichol/cachyos-zfs-installer` 0.5.1 at
-  `9d587de2d34a35ea33094735002d8599afed7eac`;
-- installer archive SHA-256
-  `f83565958f5d32054c2a6dbb7bc0295eedc69b21de47d18bcdd1d65ee3d2073c`;
+- `fnichol/cachyos-zfs-installer` 0.5.1 at `9d587de2d34a35ea33094735002d8599afed7eac`;
+- installer archive SHA-256 `f83565958f5d32054c2a6dbb7bc0295eedc69b21de47d18bcdd1d65ee3d2073c`;
 - normal `linux-cachyos` with its exact-version `linux-cachyos-zfs` package;
 - UWSM 0.26.x plus labwc 0.20.x;
 - sfwbar beta17,
@@ -104,10 +101,8 @@ The governing choosing-technology skill is:
 - commit `a05818ad70a40e5769a36de669697ba109891b31`;
 - SHA-256 `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
-The source audit is the
-[rolling Linux desktop vet report][audit-report].
-Its compatibility fingerprint is
-`911c473022b23ef4a3fb839b75f9a348613ecd9cccf70e0dd2e25ff613dc08b0`.
+The source audit is the [rolling Linux desktop vet report][audit-report].
+Its compatibility fingerprint is `911c473022b23ef4a3fb839b75f9a348613ecd9cccf70e0dd2e25ff613dc08b0`.
 
 ## Hard constraints
 
@@ -203,8 +198,7 @@ The runbook must apply and verify these boundaries:
 - execute only the pinned installer archive,
   never the moving `curl | sudo bash` command from its README;
 - physically disconnect the 4 TB Samsung SSD during physical installation;
-- make the installer-created `baseline` visible by setting
-  `org.zfsbootmenu:active=on`;
+- make the installer-created `baseline` visible by setting `org.zfsbootmenu:active=on`;
 - retain the static primary and backup ZFSBootMenu EFI images;
 - retain ZFSBootMenu as the routine rollback interface and tested emergency fallback;
 - when authenticated media reconstructs a direct recovery entry,
@@ -235,8 +229,7 @@ The runbook must apply and verify these boundaries:
 - preserve pCloud plus Kopia as an independent backup path;
 - create a directly selectable `known-good` environment after the migrated session passes.
 
-The operational-ownership evidence is in the
-[CachyOS ZFS installer investigation][operational-investigation].
+The operational-ownership evidence is in the [CachyOS ZFS installer investigation][operational-investigation].
 
 ## Migration
 

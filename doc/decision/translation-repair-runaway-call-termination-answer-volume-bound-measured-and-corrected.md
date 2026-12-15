@@ -98,8 +98,7 @@ A cut call was stopped by the clock at 180 seconds,
 so its recorded characters say how far it got,
 not how far it would have gone.
 The cut figures in "The size a cap should read,
-measured over 515 calls"
-therefore understate the population they describe,
+measured over 515 calls" therefore understate the population they describe,
 which makes both bounds conservative rather than tight.
 
 ONE SILENT COMPLETION IS A THIN MARGIN.
@@ -152,8 +151,7 @@ the count of completed calls a silent-reasoning bound would kill:
   no completed call killed,
   none caught.
 
-So "zero false positives over 508 observed completions" should read
-TWENTY-TWO LOST VOICES OUT OF 545,
+So "zero false positives over 508 observed completions" should read TWENTY-TWO LOST VOICES OUT OF 545,
 and "no observed completion trips it" is simply false.
 
 ### What survives
@@ -247,10 +245,8 @@ A 10,000 character content bound keeps better than twice that margin.
 ## The census, re-measured over 602 calls, and the bound as shipped
 
 The earlier census undercounted.
-Its pattern required the whole progress line to
-match in one piece,
-so 44 completed lines whose tail differed were dropped
-silently,
+Its pattern required the whole progress line to match in one piece,
+so 44 completed lines whose tail differed were dropped silently,
 and two `degenerate` endings never entered any figure at all.
 Reading each field separately gives 602 rows across the two complete runs:
 589 completed,
@@ -274,10 +270,8 @@ at 131,078 and 131,077 content characters.
 ### Why 131,072 is the number that matters
 
 The recurrence detector fires at exactly 2^17 characters,
-measured directly by
-feeding it a repeated sentence at several chunk widths:
-it reports nothing at
-120,000 characters and reports a runaway at 131,072 every time.
+measured directly by feeding it a repeated sentence at several chunk widths:
+it reports nothing at 120,000 characters and reports a runaway at 131,072 every time.
 That is why the two real degenerate calls got as far as they did.
 Repetition detection is not free,
 and what it costs is 131,072 characters.
@@ -292,8 +286,7 @@ A content bound at 10,000 characters:
 - Reaches both degenerate calls THIRTEEN TIMES EARLIER,
   at 10,000 instead of 131,072.
 
-It sits between the largest legitimate emission at 4,278 and the nearest runaway
-at 25,482,
+It sits between the largest legitimate emission at 4,278 and the nearest runaway at 25,482,
 with better than twice the margin on the safe side.
 The corrected silent-reasoning figure is 25 completed calls ended early at 40,000,
 not the 22 the first census reported,
@@ -304,28 +297,21 @@ and still zero at 70,000.
 Two tests asserted that a model which simply writes a great deal is never cut off,
 with fixtures of roughly 420,000 content characters.
 `SLICE_CHAR_BUDGET` is 400,
-and the largest slice text measured anywhere in the
-settled artifacts is 1,766,
-so those fixtures describe output this system cannot
-produce.
+and the largest slice text measured anywhere in the settled artifacts is 1,766,
+so those fixtures describe output this system cannot produce.
 Their answer side now sits inside the bound.
 
 THEIR THINKING SIDE WAS LEFT ALONE,
-at 6,000 frames and roughly 420,000 reasoning
-characters,
-because no volume bound applies to reasoning and that fixture is now
-what pins the refusal to bound reasoning,
+at 6,000 frames and roughly 420,000 reasoning characters,
+because no volume bound applies to reasoning and that fixture is now what pins the refusal to bound reasoning,
 recorded in "Correction:
 the silent-reasoning bound at 40,000 is unsound,
 and measured to be so".
 
-A repetitive ANSWER now reports `overrun` where it would once have reported
-`degenerate`,
+A repetitive ANSWER now reports `overrun` where it would once have reported `degenerate`,
 because the bound reaches it first.
-The same call is ended either
-way and far sooner.
-Any census that groups by outcome across this change is
-counting two different partitions of the same population.
+The same call is ended either way and far sooner.
+Any census that groups by outcome across this change is counting two different partitions of the same population.
 
 ## Correction: 10,000 was set on an unrepresentative population, and shipped at 32,000
 

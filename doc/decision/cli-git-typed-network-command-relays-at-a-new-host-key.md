@@ -35,14 +35,12 @@ This record amends `doc/decision/cli-git-typed-network-command-next-step-at-a-ne
 
 - The wrapper reads a typed network command's remote URL first (`git remote get-url`,
   with `--push` for a push;
-  a clone's
-  URL from its own arguments).
+  a clone's URL from its own arguments).
   A command ssh does not carry keeps today's process replacement,
   bytes and signals.
 - For a command ssh carries,
   the wrapper starts Git as its child and reads Git's error stream.
-  When the transcript reads as
-  OpenSSH's new-host-key refusal or a key no agent can unlock,
+  When the transcript reads as OpenSSH's new-host-key refusal or a key no agent can unlock,
   it adds the sentence naming the `ssh` command to run.
 - Git's error stream is a pseudo-terminal when the wrapper's own error stream is a terminal,
   and a pipe otherwise,
@@ -51,26 +49,22 @@ This record amends `doc/decision/cli-git-typed-network-command-next-step-at-a-ne
   so `SIGINT`,
   `SIGTERM`,
   `SIGHUP` and `SIGQUIT` sent to the typed process number reach Git.
-  A terminal's control character reaches Git
-  through the foreground group.
+  A terminal's control character reaches Git through the foreground group.
 
 ## Why
 
 - Relay's words come from what OpenSSH printed:
   silent at a repository that is not there,
-  speaking at a key nobody can
-  unlock.
+  speaking at a key nobody can unlock.
   It covers `clone`,
   `fetch`,
   `pull` and a non-LFS `push` (measured on stand-ins,
   not on the wrapper).
 - K2 behaves as plain Git in both places:
   at a terminal it keeps the progress display,
-  Git's colour and a security key's
-  touch notice;
+  Git's colour and a security key's touch notice;
   in a capture its bytes are plain Git's (a clone's captured stream 37 bytes,
-  a merged-stream `pull`
-  245 bytes,
+  a merged-stream `pull` 245 bytes,
   both identical to plain Git's).
 - Reading first leaves every command ssh does not carry exactly as it is today.
 
@@ -85,14 +79,11 @@ This record amends `doc/decision/cli-git-typed-network-command-next-step-at-a-ne
   options set only in `GIT_SSH_COMMAND`,
   `core.sshCommand` or `GIT_SSH` can send the advised command to another known-hosts file (measured).
 - The read of the remote costs about 0.85 ms per typed network command with a named remote;
-  reading a clone URL's rewrite
-  in process instead of starting Git is unmeasured.
+  reading a clone URL's rewrite in process instead of starting Git is unmeasured.
 - The coverage above is measured on stand-ins;
-  the wrapper's own paths (a merging `pull` runs its fetch through
-  `run_wrapper_own_git`) were not traced end to end.
+  the wrapper's own paths (a merging `pull` runs its fetch through `run_wrapper_own_git`) were not traced end to end.
 - The `SPEC.md` passage saying a plain forwarded `git fetch` or `git push` replaces the wrapper,
-  "so there is no \"after\"
-  to look at",
+  "so there is no \"after\" to look at",
   is amended for commands ssh carries.
 
 ## Options that were not chosen

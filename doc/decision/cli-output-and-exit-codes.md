@@ -13,13 +13,10 @@ adopted by `package/search-fetch/cli`.
 ## Context
 
 The exit-code and stream conventions lived only in package READMEs:
-`package/crate-release/cli/src/constants.ts` defines
-`failureExitCode = 1` and `usageExitCode = 2`,
-`package/env-local-json/core/README.md` documents
-"the sops exit status is passed through,
+`package/crate-release/cli/src/constants.ts` defines `failureExitCode = 1` and `usageExitCode = 2`,
+`package/env-local-json/core/README.md` documents "the sops exit status is passed through,
 malformed usage exits with status 2",
-and `package/git-policy/cli/README.md` documents
-"0 means clean or warnings only,
+and `package/git-policy/cli/README.md` documents "0 means clean or warnings only,
 1 means final error findings,
 2 means a usage,
 configuration,
@@ -66,8 +63,7 @@ Usage text is generated from the same constants the parser enforces,
 so the printed text and the enforced behavior cannot drift
 (the `package/crate-release/cli/src/usage.ts` pattern).
 
-`process.exitCode` is set explicitly only for the non-standard code
-`2`,
+`process.exitCode` is set explicitly only for the non-standard code `2`,
 per `PP6`;
 `0` and `1` come from normal return and thrown errors.
 
@@ -77,8 +73,7 @@ per `PP6`;
 
 Rejected.
 Consumers here are agents and small scripts;
-a code table they must learn buys nothing over
-"caller wrong,
+a code table they must learn buys nothing over "caller wrong,
 operation failed,
 fine",
 which is what `0`/`1`/`2` already encodes.
@@ -90,8 +85,7 @@ so a fourth scheme would split the fleet.
 Rejected.
 `package/git-clone-size/cli/README.md` records the reason:
 stdout must stay valid for `jq`.
-Any prompt or notice that lands on stdout breaks machine consumers
-silently,
+Any prompt or notice that lands on stdout breaks machine consumers silently,
 which is the failure class this rule exists to prevent.
 
 ### Usage text on stderr even for explicit `--help`
@@ -120,5 +114,4 @@ package READMEs should point here instead of restating the rules.
   for example a distinct timeout code,
   record it here first so the fleet stays consistent.
 - If `AGENTS.md` grows a CLI-contract rule,
-  fold this content into it and delete this document
-  only once no durable fact lacks a home.
+  fold this content into it and delete this document only once no durable fact lacks a home.

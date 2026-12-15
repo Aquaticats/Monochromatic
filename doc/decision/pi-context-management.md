@@ -96,8 +96,7 @@ Source files read:
    The code itself calls `ctx.abort()` on `turn_end` while a compact is pending,
    which limits concurrency in practice.
 - **Deferred navigation via `setTimeout`**:
-   `src/index.ts:465-500` defers `navigateTree` and `sendMessage`
-   with a zero-timeout to work around `agent_end` firing
+   `src/index.ts:465-500` defers `navigateTree` and `sendMessage` with a zero-timeout to work around `agent_end` firing
    before the agent is fully idle.
    This is fragile to Pi core timing changes.
 - **Regex use is bounded**:

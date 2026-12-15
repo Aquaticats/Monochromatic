@@ -48,8 +48,7 @@ as the project's own:
   and every file that records a digest of an edited file gets the current bytes and SHA-256 beside the recorded ones,
   round after round until nothing changes.
   The coordinating session had adopted the opposite
-  (a file a recorded digest pins is not edited)
-  and put it to the owner at about 17:38 with three options;
+  (a file a recorded digest pins is not edited) and put it to the owner at about 17:38 with three options;
   the owner chose "Edit all,
   re-record digests".
   The brief was changed to that before the run had a run folder;

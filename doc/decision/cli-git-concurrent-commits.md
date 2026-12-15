@@ -8,8 +8,7 @@ probes,
 rejected options,
 and per-question rationale live in
 [`doc/planning/cli-git-concurrent-commits.md`](../planning/cli-git-concurrent-commits.md).
-The execution record is
-[`doc/handover/cli-git-concurrent-commits.md`](../handover/cli-git-concurrent-commits.md).
+The execution record is [`doc/handover/cli-git-concurrent-commits.md`](../handover/cli-git-concurrent-commits.md).
 The canonical implementation interface is `package/git-policy/cli/SPEC.md`.
 
 ## Decision
@@ -77,8 +76,7 @@ not a reason to disable parts of it.
   Replay resolves every other path that both the prepared commit and the landed history changed
   by a subsumption check first:
   when the landed change for that path
-  (its diff from the preparation base to the new `HEAD`)
-  applies in reverse to the prepared version,
+  (its diff from the preparation base to the new `HEAD`) applies in reverse to the prepared version,
   the prepared bytes already contain it and land as they are,
   matching what native sequential commits produce in a shared worktree.
   Otherwise replay three-way merges from the preparation base
@@ -92,8 +90,7 @@ not a reason to disable parts of it.
   and message
   (see "Conclusions and replay").
 - A replay conflict fails without landing,
-  as a `core-finding` JSONL event with exit `1`
-  naming the conflicting paths and the winning commit.
+  as a `core-finding` JSONL event with exit `1` naming the conflicting paths and the winning commit.
   cli-git never re-prepares from current worktree bytes.
 - After a clean replay,
   cli-git policies re-run only when their recorded reads changed,
@@ -141,8 +138,7 @@ not a reason to disable parts of it.
 
 ## Policy inputs
 
-`PolicyDefinition` gains
-`inputs?: 'unrestricted' | { readonly external: readonly PolicyInput[] }`,
+`PolicyDefinition` gains `inputs?: 'unrestricted' | { readonly external: readonly PolicyInput[] }`,
 default `'unrestricted'`.
 An unrestricted policy always re-runs after a replay.
 `{ external: [] }` declares context-only reads.
@@ -154,8 +150,7 @@ cli-git fingerprints them.
 cli-git records each policy's lazy context reads
 (candidate bytes,
 `trackedFiles` pathspecs,
-`headOid`)
-and re-runs a declared policy only when a recorded read or declared input changed.
+`headOid`) and re-runs a declared policy only when a recorded read or declared input changed.
 Precedent:
 Nx task `inputs`,
 broad when absent.
@@ -177,8 +172,7 @@ broad when absent.
   both in `package/git-policy/cli/src/native/service/wait_ceilings.rs`.
   A forwarded writer waits for the service's hold until `SERVICE_HOLD_CEILING`,
   ten minutes at this date (`package/git-policy/cli/SPEC.md`).)
-- A dead or evidence-free owner gets Git-style quadratic backoff with jitter
-  up to `indexLock.unprovenOwnerTimeoutMs`
+- A dead or evidence-free owner gets Git-style quadratic backoff with jitter up to `indexLock.unprovenOwnerTimeoutMs`
   (default 1000),
   then a diagnostic listing the evidence.
 - cli-git never deletes a lock.
@@ -188,8 +182,7 @@ broad when absent.
   `mv`,
   `restore --staged`,
   `reset`,
-  and similar)
-  wait under the same rules.
+  and similar) wait under the same rules.
   The design session also allowed re-forwarding after a lock `EEXIST`;
   the implementation does not re-forward
   (see "Implementation-time decisions").
@@ -198,21 +191,16 @@ broad when absent.
   never a `DELETE`-access probe.
 
 Implemented 2026-11-03 (delegated pick 2 of `doc/planning/cli-git-shipped-limits-audit.md`;
-the coordinator picked while the
-owner was away,
+the coordinator picked while the owner was away,
 open to the owner's veto):
 a proven-alive owner is waited for with no bound,
 which the code had not done (it stopped at 1800 seconds);
 a dead owner ends the wait at once instead of after the backoff (a deviation from the line above);
 an evidence-free owner first got a fixed 1000 ms instead of the quadratic backoff with jitter,
 and the diagnostic;
-the coordinator's
-follow-up pick under the same delegation (2026-11-03,
-open to the owner's veto)
-replaced that with the same unbounded wait a
-proven-alive owner gets,
-with a line that says what is known and how to remove the lock if no program uses the
-repository,
+the coordinator's follow-up pick under the same delegation (2026-11-03,
+open to the owner's veto) replaced that with the same unbounded wait a proven-alive owner gets,
+with a line that says what is known and how to remove the lock if no program uses the repository,
 because the person's own `git commit` with its editor open holds `index.lock` with no proof and would otherwise make
 ours fail;
 `indexLock.unprovenOwnerTimeoutMs` stays retired because nothing reads configuration at that point.
@@ -236,11 +224,9 @@ Pushes are single-flight per branch.
 A landed commit joins an in-flight push covering its OID or pushes the branch tip itself,
 and exits only once the remote contains its OID.
 A push that the remote refuses as stale is reconciled by a merge made from objects,
-signed when the repository signs
-commits,
+signed when the repository signs commits,
 and published with a plain push;
-since 2026-10-19 the branch and a clean worktree are then fast-forwarded to
-it.
+since 2026-10-19 the branch and a clean worktree are then fast-forwarded to it.
 The specification is the "Auto-push" section of `package/git-policy/cli/SPEC.md`.
 
 ## Recovery and compatibility
@@ -266,8 +252,7 @@ the agent-behavior gap is tracked separately.
 
 - The suite follows the `test:built:trust` precedent:
   a mise task packs the npm tarball
-  and runs a consumer script inside `podman`
-  with stated memory and CPU bounds.
+  and runs a consumer script inside `podman` with stated memory and CPU bounds.
 - The image provides every Git version under test:
   the declared minimum and the current release.
   Distribution images that ship an older Git do not qualify.
@@ -281,8 +266,7 @@ the agent-behavior gap is tracked separately.
   additions,
   deletions,
   renames,
-  binary files)
-  with synthesized content,
+  binary files) with synthesized content,
   and a scenario catalog of concurrent agent behavior:
   shared-file edits with overlapping and non-overlapping hunks,
   interleaved index writers,
@@ -331,8 +315,7 @@ Evidence:
   no settlement lock exists any more.
   Concurrent adds never wait for one another;
   the destination comes from the command line,
-  and journals and stage
-  claims name their owner process (`package/git-policy/cli/SPEC.md`,
+  and journals and stage claims name their owner process (`package/git-policy/cli/SPEC.md`,
   "Linked-worktree ignored-state synchronization").
   The text that follows is the historical record.
 - The worktree-copy settlement lock is held only by forwarded commands that,
@@ -370,8 +353,7 @@ Evidence:
   This records what native sequential commits would record from the shared disk.
   Paths changed from anywhere else
   (another worktree or clone,
-  a native commit that bypassed cli-git)
-  still go through subsumption,
+  a native commit that bypassed cli-git) still go through subsumption,
   then three-way merge.
   Evidence:
   the container `concurrent-trace-replay` scenario still conflicted under subsumption
@@ -412,8 +394,7 @@ Evidence:
   a live owner gets an unbounded wait,
   and only an unproven owner
   (a PID-only record from an earlier build naming a running PID,
-  or a malformed or missing record)
-  gets the 1000 ms backoff.
+  or a malformed or missing record) gets the 1000 ms backoff.
   Its fixed 100 x 10 ms budget failed 16 of 16 concurrent `trust --yes` behind a live owner.
   Built-wrapper tests reach a disposable registry through a test-only `NODE_OPTIONS=--import` preload
   that makes `os.userInfo().homedir` report `HOME`;
@@ -459,14 +440,12 @@ Evidence:
   Without it the commit fails with `concurrent-commit/head-moved`.
   Before,
   Git 2.39.5 ran ordinary commits,
-  and the commit that lost a race exited `2` with `transaction-failed`
-  carrying `git merge-tree` usage text.
+  and the commit that lost a race exited `2` with `transaction-failed` carrying `git merge-tree` usage text.
   The container suite runs Git 2.39.5 with the replay-free scenarios and two degradation scenarios.
   Rules and observations:
   `package/git-policy/cli/SPEC.md` "Compatibility and degradation".
 - `landing.reserveAfterLostRaces` defaults to 1,
-  changed 2026-09-26 (veto open)
-  by the owner's rule:
+  changed 2026-09-26 (veto open) by the owner's rule:
   most correct first,
   then most performant;
   when the per-commit p95 of the best settings differ by less than the run-to-run band,
@@ -512,8 +491,7 @@ Evidence:
 ### Private `HEAD` shape: shadow repository with alternates
 
 A prototype in disposable repositories
-(real Git 2.55.0)
-compared the candidate shapes with a pre-commit hook that reads the branch name,
+(real Git 2.55.0) compared the candidate shapes with a pre-commit hook that reads the branch name,
 the upstream,
 `includeIf onbranch:`,
 and runs a "reject commits to main" check.
@@ -541,8 +519,7 @@ and runs a "reject commits to main" check.
   (such as `info`,
   `rr-cache`,
   `lfs`,
-  and `modules`)
-  is symlinked into the shadow by default,
+  and `modules`) is symlinked into the shadow by default,
   and only `HEAD`,
   refs,
   logs,
@@ -639,8 +616,7 @@ and runs a "reject commits to main" check.
   exact identities and dates,
   and custom headers.
   `git replay` and plain `git commit-tree` both transcoded non-UTF-8 messages and dropped headers.
-  A signed commit is rebuilt with `git commit-tree -S`
-  under the original identities,
+  A signed commit is rebuilt with `git commit-tree -S` under the original identities,
   dates,
   and `i18n.commitEncoding`;
   custom headers on a signed commit are dropped with a warning event,
@@ -676,8 +652,7 @@ moved verbatim on 2026-11-23:
 
 Owner answers 2026-11-03 (question tool):
 stuck step "End Git,
-hold hooks (Recommended)" (a Git child with no progress for a measured interval is ended and its
-step redone;
+hold hooks (Recommended)" (a Git child with no progress for a measured interval is ended and its step redone;
 the person's hook is never ended,
 its commit is set aside as pending with a notice and the others keep landing on top);
 deferred staging "Update the index (Recommended)" (a deliberate restage to exactly the old entry inside a foreign

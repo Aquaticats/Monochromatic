@@ -12,8 +12,7 @@ We'll actually run out of actionable items at some point."
 
 RESTATED BY THE OWNER ON 2026-08-19,
 unprompted and mid-action,
-as
-"Always stop and restart."
+as "Always stop and restart."
 It arrived while a 92-entry pass launched minutes earlier was being killed,
 because reading `#107` immediately after launching turned up a measured and specified fix for
 damage that ships in the output.

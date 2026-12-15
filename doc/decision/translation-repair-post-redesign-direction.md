@@ -67,8 +67,7 @@ so no existing page is readiness evidence for current HEAD.
 ## Owner refinement, 2026-09-01, later the same day
 
 After instructing a full reading of the failed candidates
-(recorded in
-[`translation-repair-redesign-insights.md`](../planning/translation-repair-redesign-insights.md)),
+(recorded in [`translation-repair-redesign-insights.md`](../planning/translation-repair-redesign-insights.md)),
 the owner refined the direction:
 
 "I would say loops are discouraged altogether.

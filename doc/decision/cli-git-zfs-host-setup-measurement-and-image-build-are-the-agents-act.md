@@ -37,8 +37,7 @@ so a person on another machine can run it themselves.
 
 The question named step 22's storage half
 (clone adds and removals measured on the real pool after the migration,
-read-only measurements first)
-and step 23's custom CachyOS guest image,
+read-only measurements first) and step 23's custom CachyOS guest image,
 whose build may need loop devices or `pacstrap` on the host.
 The owner answered "You run both (Recommended)".
 

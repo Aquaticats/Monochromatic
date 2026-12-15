@@ -8,16 +8,14 @@ Amended 2026-10-31:
 the Optique valueparser layer is deprecated across the workspace,
 and this decision now prescribes `node:util` `parseArgs`
 plus Valibot schemas directly.
-The 2026-05-18 Optique-era text and its adapter audit are preserved
-under `Historical: the Optique-era decision`.
+The 2026-05-18 Optique-era text and its adapter audit are preserved under `Historical: the Optique-era decision`.
 
 ## Context
 
 When this decision first landed,
 Optique was the incumbent CLI parser
 and the question was only how far to take value-level validation.
-Since then every Optique import in the workspace carries
-`<!-- TODO: deprecate Optique -->`,
+Since then every Optique import in the workspace carries `<!-- TODO: deprecate Optique -->`,
 new CLIs adopted `node:util` `parseArgs` instead
 (`package/crate-release/cli`,
 `package/open-code-review-issue/cli`,
@@ -37,8 +35,7 @@ so CLI inputs can validate against the exact same schemas the tools use.
 
 Parse with `node:util` `parseArgs`,
 strict mode for closed flag grammars,
-with a small hand-rolled dispatch where the grammar needs structure
-`parseArgs` does not provide
+with a small hand-rolled dispatch where the grammar needs structure `parseArgs` does not provide
 (verb dispatch,
 preserving a `--` boundary,
 passthrough or exact-spelling contracts).
@@ -75,8 +72,7 @@ and the message lives in the thrown error (`PP6`),
 not in a preceding console line.
 
 Async Valibot pipes (`v.pipeAsync`,
-`v.checkAsync`) run after argument
-parsing,
+`v.checkAsync`) run after argument parsing,
 never inside it;
 `parseArgs` itself is synchronous and stays that way.
 
@@ -84,8 +80,7 @@ Out of scope for this decision:
 
 - Migrating the remaining Optique CLIs.
   Each migration is its own change.
-- Reopening the parser choice for CLIs that hand-roll because their
-  grammar is genuinely partial or passthrough
+- Reopening the parser choice for CLIs that hand-roll because their grammar is genuinely partial or passthrough
  (`package/terminal-exec/cli`,
  `package/mutation-test/cli`).
 
@@ -96,9 +91,7 @@ Out of scope for this decision:
 Rejected.
 Parsers that accept "any string" (VM names,
 generic paths,
-freeform
-identifiers) gain nothing from `v.pipe(v.string())` beyond import
-churn.
+freeform identifiers) gain nothing from `v.pipe(v.string())` beyond import churn.
 Reach for Valibot only where a shape constraint exists.
 
 ### Ad-hoc `map()` validation when shape checks are needed
@@ -112,35 +105,28 @@ leaving two parallel validation idioms for the same constraint shapes.
 
 Rejected without separate vetting.
 The workspace chose Valibot at the catalog level;
-a second validation library for one subsystem splits contributor
-attention.
+a second validation library for one subsystem splits contributor attention.
 It would need its own decision doc.
 
 ## Historical: the Optique-era decision
 
 What follows is the 2026-05-18 record,
-kept for its research and
-reasoning.
+kept for its research and reasoning.
 It describes a framework this workspace is deprecating;
 do not read it as current guidance.
 
 The Optique-era decision rule was:
-use `@optique/valibot` selectively for shape-constrained value
-parsers,
-default to the plain `string()` / `integer()` primitives
-otherwise,
-and keep async validation out of the synchronous
-`ValueParser.parse()`.
+use `@optique/valibot` selectively for shape-constrained value parsers,
+default to the plain `string()` / `integer()` primitives otherwise,
+and keep async validation out of the synchronous `ValueParser.parse()`.
 
 The 2026-05-18 audit of `@optique/valibot`
 (via `gh api repos/dahlia/optique`,
 the npm registry,
-and npm
-download counts):
+and npm download counts):
 MIT licensed,
 single maintainer (Hong Minhee,
-3315 contributions against the second
-contributor's 2),
+3315 contributions against the second contributor's 2),
 1.1.0 at HEAD with 1.0.0 released 2026-04-14,
 3078 weekly downloads against 15832 for `@optique/core`,
 49267 bytes unpacked,
@@ -156,8 +142,7 @@ with the Node ESM resolver picking the ESM entry.
 
 ## When to revisit
 
-- If a non-CLI subsystem proposes a Standard Schema-compatible
-  validation library other than Valibot,
+- If a non-CLI subsystem proposes a Standard Schema-compatible validation library other than Valibot,
   this decision renews alongside `PHILOSOPHY.tool-choices.md`.
 - If async validation at parse time becomes a hard requirement
   (DNS resolution,

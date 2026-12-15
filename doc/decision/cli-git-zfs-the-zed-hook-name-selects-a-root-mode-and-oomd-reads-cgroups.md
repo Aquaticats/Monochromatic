@@ -18,8 +18,7 @@ because ZED starts a hook by its file name with no arguments.
 The repository says otherwise:
 `package/git-policy/cli/SPEC.md` ("the executable does not read the name it was started under"),
 the source guards `main_does_not_dispatch_on_its_start_name`
-(`package/git-policy/cli/src/native/source_guard/hook_self_invocation_tests.rs`)
-and the `argv0-dispatch` scan rule
+(`package/git-policy/cli/src/native/source_guard/hook_self_invocation_tests.rs`) and the `argv0-dispatch` scan rule
 (`source_guard/no_self_invocation_rules_tests.rs`),
 and `doc/planning/cli-git-resident-service.md`,
 which rejected a name-based dispatch.
@@ -27,8 +26,7 @@ The design's gate review
 (`~/temp/agent/gate-review-zfs-root-modes-in-the-one-wrapper-executable-2026-11-24/`
 (scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here))
-asked this first,
+what this record uses from it is stated here)) asked this first,
 and ran the failure the wrapper's own name in root's folder allows:
 a start of the copy under a name outside the family reached Git,
 which answered `git: 'boot-reconcile' is not a git command. See 'git --help'.`

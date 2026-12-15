@@ -19,11 +19,9 @@ third revision `32e2e5e63c`):
 The add,
 run as the account the ZFS route is delegated to,
 sends no `mountpoint` property in its clone request.
-The clone
-inherits `mountpoint=legacy` from the container,
+The clone inherits `mountpoint=legacy` from the container,
 as the accepted design says (clones inherit `legacy`;
-the account is never
-granted `mountpoint`).
+the account is never granted `mountpoint`).
 
 The add checks the container twice:
 
@@ -32,8 +30,7 @@ The add checks the container twice:
   a slot,
   a Git registration,
   a snapshot or a clone:
-  it
-  refuses a container whose `mountpoint` is not `legacy`,
+  it refuses a container whose `mountpoint` is not `legacy`,
   or whose `canmount`,
   `setuid` or `devices` is on,
   naming the container,
@@ -42,19 +39,16 @@ The add checks the container twice:
   it reads the clone's `mountpoint` value and its source.
   A clone that does not read `legacy`
   inherited from the container is reported at the add with its value and source and what the add left.
-  This read only
-  reports:
+  This read only reports:
   the add destroys nothing,
   and a wrong clone stays until the removal's settle step (plan step 14).
 
 ## Why
 
 - The `mountpoint` request is refused under the design's grants:
-  measured in a throwaway VM with the same
-  `zfs clone -o mountpoint=legacy` request as the delegated account,
+  measured in a throwaway VM with the same `zfs clone -o mountpoint=legacy` request as the delegated account,
   which left no clone.
-  The add's own binary was not
-  run as the account.
+  The add's own binary was not run as the account.
 - C keeps the accepted design and its list of forbidden grants,
   and with the preflight it refuses a wrongly set container
   before any write.
@@ -71,11 +65,9 @@ The add checks the container twice:
   no arm changed a container
   after a clone existed.
 - The rejected B (root's handler sets `legacy` at attach) would have given each attached clone its own value,
-  which
-  survives such a change.
+  which survives such a change.
   It was not chosen;
-  its costs were a property write the accepted design does not give the
-  handler,
+  its costs were a property write the accepted design does not give the handler,
   and a repair that lands after the clone exists.
 
 ## Options that were not chosen
@@ -86,8 +78,7 @@ The add checks the container twice:
 - A:
   grant the account `mountpoint` and keep the request.
   It breaks the design's forbidden list,
-  and with it the account
-  can point a clone where root's boot-time `zfs mount -a` mounts it (measured).
+  and with it the account can point a clone where root's boot-time `zfs mount -a` mounts it (measured).
 - For the check:
   the preflight only;
   the read after creation only;

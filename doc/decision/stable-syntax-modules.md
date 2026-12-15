@@ -7,8 +7,7 @@ Accepted,
 
 ## Context
 
-Architecture review of `package/hyperscript/core` considered deeper shared Modules above
-`hHtml`,
+Architecture review of `package/hyperscript/core` considered deeper shared Modules above `hHtml`,
 `hDom`,
 `hCss`,
 and `hXml`,

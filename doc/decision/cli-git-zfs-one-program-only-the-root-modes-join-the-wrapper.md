@@ -64,8 +64,7 @@ ever"
   The root modes (`boot-reconcile`,
   `shutdown-unmount`,
   `start-probe`,
-  `adopt-worktree-parent` and the default sweep the ZED hook makes)
-  become modes of `monochromatic-git-policy-cli`.
+  `adopt-worktree-parent` and the default sweep the ZED hook makes) become modes of `monochromatic-git-policy-cli`.
 - Step 5's release changes are undone:
   the second `[[bin]]`,
   the wrapper's `checkBins` and `pinFiles` rows for it,

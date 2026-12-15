@@ -1,8 +1,7 @@
 # Page shape: semantic wrap stays per slice
 
 Decided by the owner on 2026-09-03 ("Keep per-slice wrap"),
-asked with three options after the XIEPT2
-reading (`doc/planning/translation-repair-xiept2-reading-2026-09-03.md`,
+asked with three options after the XIEPT2 reading (`doc/planning/translation-repair-xiept2-reading-2026-09-03.md`,
 "Shape") found the page
 alternating between one-clause-per-line paragraphs and single-line paragraphs section by section.
 
@@ -20,16 +19,14 @@ alternating between one-clause-per-line paragraphs and single-line paragraphs se
 
 - Wrap the whole page one way at assembly,
   with fenced and line-structured blocks exempt:
-  one convention per
-    page,
+  one convention per page,
   at the cost of touching the assembly step every page passes through,
   a new guard,
   and a re-read.
 - No semantic wrap,
   single-line paragraphs:
   the archive's own convention is unmeasured,
-  and every diff
-    against the archive would become a whole-paragraph diff.
+  and every diff against the archive would become a whole-paragraph diff.
 
 ## What this changes
 

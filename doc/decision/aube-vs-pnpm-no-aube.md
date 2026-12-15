@@ -38,8 +38,7 @@ with no pain driving a change:
   and `.pnpmfile` policies.
 - It is mature,
    has a content-addressable store already,
-   and resolves and installs the whole 117-package
-  workspace without surprises.
+   and resolves and installs the whole 117-package workspace without surprises.
 - There is no driver (speed,
    disk,
    or security) strong enough to justify trading a working setup for a young one.
@@ -116,8 +115,7 @@ not vibes:
   feedback funnels through a single rolling discussion,
    with only triaged items promoted to the tracker.
   This is a defensible maintainer-bandwidth choice,
-   but it means we cannot browse an open-bug list
-  to gauge the real defect load of a tool we would depend on.
+   but it means we cannot browse an open-bug list to gauge the real defect load of a tool we would depend on.
 
 ## On aube's future, and why we still say no
 

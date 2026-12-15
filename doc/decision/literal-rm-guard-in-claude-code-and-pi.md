@@ -37,8 +37,7 @@ because an unset or empty variable widens what gets deleted."
   the REPL call itself reaches no hook,
   so no hook sees the script's text,
   and `require` and `import()` give the script no file system.
-  The probe records are in
-  `~/temp/agent/build-literal-rm-guard-in-both-harnesses-2026-11-24/keep/`
+  The probe records are in `~/temp/agent/build-literal-rm-guard-in-both-harnesses-2026-11-24/keep/`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here) (files starting `claude-code-mode-`).

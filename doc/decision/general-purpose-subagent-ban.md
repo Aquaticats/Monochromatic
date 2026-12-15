@@ -25,8 +25,7 @@ The repo previously blocked general-purpose Agent subagents at three layers:
 Specialized subagents (Explore,
 Plan,
 and peers,
-selected by a named `subagent_type`)
-were never banned;
+selected by a named `subagent_type`) were never banned;
 only the catch-all type was.
 
 ## Why the ban existed
@@ -52,8 +51,7 @@ and message them directly.
 This does not fix the agent-side blindness and does not make `SendMessage` work;
 it moves the observe-and-steer role to the human.
 With a human supervising in the UI,
-general-purpose subagents are no riskier than
-`spawn-claude` child sessions,
+general-purpose subagents are no riskier than `spawn-claude` child sessions,
 and they forward results reliably,
 which `spawn-claude` does not.
 

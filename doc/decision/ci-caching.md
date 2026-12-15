@@ -6,8 +6,7 @@ measured on real GitHub runs on 2026-10-15.
 The owner deleted `.github/workflows/final-newline.yml` on 2026-10-15 because it recompiled the wrapper on every pull
 request.
 Every mention of that workflow below is a record of what was decided and measured;
-today the `cli-git-native` cache
-belongs to the version job of `npm-release.yml` alone,
+today the `cli-git-native` cache belongs to the version job of `npm-release.yml` alone,
 and the push to `main` that runs it is the only run that saves.
 
 ## Amended on 2026-12-06: the wrapper fuzz sidecar's build folder is cached
@@ -16,11 +15,9 @@ The plan of 2026-12-06 keeps one new large family only if it pays for its restor
 ([the CI plan](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md),
 "The cache").
 The family measured here is the build folder of the fuzz sidecar's type check,
-the step `Type-check the wrapper fuzz sidecar against the wrapper` of
-`.github/workflows/push-checks.yml`,
+the step `Type-check the wrapper fuzz sidecar against the wrapper` of `.github/workflows/push-checks.yml`,
 which ran 230 s with nothing cached in run 47699111456 (`gh run view 47699111456 --json jobs`:
-the step ran from
-2026-12-06T20:59:38Z to 21:03:28Z).
+the step ran from 2026-12-06T20:59:38Z to 21:03:28Z).
 It pays,
 so this document gains the family before the workflow gains its steps.
 
@@ -48,8 +45,7 @@ and the tree was `git archive` of the branch's head `99f6f62f55`.
   `debug/build` is 380,760,064 bytes of it and `debug/incremental` 367,034,368.
 - The entry,
   as `actions/cache` writes it:
-  a `tar` of that folder (779,337,728 and 779,632,640 bytes) compressed with
-  the toolkit's own words,
+  a `tar` of that folder (779,337,728 and 779,632,640 bytes) compressed with the toolkit's own words,
   `zstd -T0 --long=30`
   (`packages/cache/src/internal/tar.ts` of `actions/toolkit`),
   which gave 265,416,704 bytes (**253 MiB**).
@@ -95,8 +91,7 @@ not a measurement on one.
 
 Saving it costs 3 to 5 s on `main` only
 (run 47687441094's `Save cargo build artifacts` took 3 s for 172 MiB,
-and the `nws` save in this document's
-2026-10-15 measurements took 5 s for 262 MB),
+and the `nws` save in this document's 2026-10-15 measurements took 5 s for 262 MB),
 and only when the restored entry was no exact hit.
 
 How often a run hits it,
@@ -182,21 +177,18 @@ The rest of this section records the amendment as it stood.
 [The Depot CI adoption decision](depot-ci-adoption.md) extended the cache write policy to every
 cache system this repository used.
 The replaced scope was the statement at "pnpm store (not cached)" that "The tested cache system is
-GitHub Actions `actions/cache` ... not Depot Cache or Cargo artifact caching"
-(lines 422 to 423):
+GitHub Actions `actions/cache` ... not Depot Cache or Cargo artifact caching" (lines 422 to 423):
 that remains true of the measurements below.
 Under that decision,
 GitHub Actions cache,
 Depot Actions cache,
-Depot project BuildKit cache and
-organization-global Disk all admitted writes only from `main` and explicit dispatches,
+Depot project BuildKit cache and organization-global Disk all admitted writes only from `main` and explicit dispatches,
 restored only for pull requests and merge groups,
 and cached no shipped,
 attested or published bytes.
 The measurements,
 key shapes,
-save authority and size rules below remain the 2026-10-15 record for the GitHub Actions cache they
-describe.
+save authority and size rules below remain the 2026-10-15 record for the GitHub Actions cache they describe.
 
 ## Starting point
 
@@ -207,28 +199,23 @@ but the caches that existed did little.
   with no `restore-keys`.
   That workflow only runs on a version bump,
   and a version bump changes the crate's own entry in `Cargo.lock`,
-  so the
-  key
-  never matched on the push path.
+  so the key never matched on the push path.
   Every run stored a new 130 to 420 MB entry and restored nothing.
 - The `cache: true` of `jdx/mise-action` saved nothing in any workflow.
   At the pinned `c2a8761` (v4.3.0),
   `src/index.ts` calls `saveCache` only inside `if (core.getBooleanInput('install'))`,
   and every workflow sets `install: false`.
   The cache listing held no `mise-v1-*` entry,
-  and every run log says `mise cache not found` and never
-  `Saving mise cache`.
+  and every run log says `mise cache not found` and never `Saving mise cache`.
   A working mise cache would also not hold the Rust toolchain,
-  because mise links `installs/rust/<version>` to
-  `~/.cargo/bin` and keeps the toolchain under `~/.rustup`.
+  because mise links `installs/rust/<version>` to `~/.cargo/bin` and keeps the toolchain under `~/.rustup`.
 - `final-newline.yml` (every pull request and merge group) and the version job of `npm-release.yml` compile
   `cli-git-native` in release mode with no cache.
   That compile takes 157 s cold.
 - The repository was over its cap:
   11.3 GB of 10 GB at the first reading,
   7.5 GB after eviction,
-  most of it music player
-  feature-branch entries of 600 MB to 1 GB.
+  most of it music player feature-branch entries of 600 MB to 1 GB.
 
 ## What each workflow caches now
 
@@ -236,13 +223,11 @@ but the caches that existed did little.
   publish jobs for `forbidden-strings`,
   `nested-wayland-session`,
   `monochromatic-lint`,
-  and
-  `monochromatic-git-policy-cli`:
+  and `monochromatic-git-policy-cli`:
   the crate's `target/` directory without `target/package`.
   The registry directories are not cached:
   the log shows the downloads finishing in about 1 s,
-  and `target/` alone
-  restores a full hit.
+  and `target/` alone restores a full hit.
 - `cargo-publish.yml`,
   publish jobs for `forbidden-regex` and `monochromatic-jsonc-edit`:
   nothing.
@@ -260,14 +245,12 @@ but the caches that existed did little.
   `toml-edit-fuzz.yml`,
   `readonly-semantic-bridge.yml`:
   nothing.
-  A pnpm store cache was measured and
-  loses on every operating system (see the measurements).
+  A pnpm store cache was measured and loses on every operating system (see the measurements).
 - `npm-release.yml`,
   `pnpr-publish.yml`,
   `kotlin-linter-publish.yml`:
   nothing.
-  Their mise cache is inert (see above) and
-  stays as it is in this change;
+  Their mise cache is inert (see above) and stays as it is in this change;
   a working one would save about 4 s of Node and pnpm installation per job.
 - `codeql.yml`:
   the CodeQL action's own `codeql-trap-*` entries (about 145 MB per main commit) and
@@ -302,8 +285,7 @@ but the caches that existed did little.
    decided 2026-10-15 while the repository held 11.4 GB of 10 GB.
   The cold job took 16 min 07 s,
    of which a cache could save at most the 7 min 14 s of dependency compilation,
-   and
-  it finished before the slowest job of the run.
+   and it finished before the slowest job of the run.
    It restores and saves only the MSYS2 package downloads (70 MB) under
   the key that the `test-windows` job of the same workflow also uses.
    Details:
@@ -311,8 +293,7 @@ but the caches that existed did little.
 - `music-player-release.yml`,
    both `jdx/mise-action` steps:
    pinned to mise 2026.10.9 without `minimum_release_age`,
-   so
-  they make no GitHub API call to resolve the version (a 403 from that call failed two jobs of run 38688512043).
+   so they make no GitHub API call to resolve the version (a 403 from that call failed two jobs of run 38688512043).
 
 ## Key shapes
 
@@ -347,28 +328,23 @@ Rules behind the shapes:
   so a first run on a new key is a guaranteed cold run.
   Raise it to invalidate every entry at once.
 - The toolchain and the runner image belong in the key and in the restore prefix.
-  Cargo never prunes artifacts of an
-  older compiler,
+  Cargo never prunes artifacts of an older compiler,
   so restoring a stale `target/` only enlarges the next save.
   The repository floats `rust = "nightly"`,
   so an entry serves runs that share a nightly day;
   it still serves every version bump of that day.
   `ubuntu-latest` becomes Ubuntu 26 on 2026-10-19,
-  and the image name in the key keeps 24.04 artifacts from
-  being restored there.
+  and the image name in the key keeps 24.04 artifacts from being restored there.
 - The lock hash is the last segment and the restore prefix ends right before it.
-  A lock change then restores the newest
-  entry of the same toolchain and recompiles only what changed.
+  A lock change then restores the newest entry of the same toolchain and recompiles only what changed.
 - No key may be a prefix of another workflow's key,
   so each family names its crate and operating system.
 - `restore-keys` improves hit rate and does not reduce the number of entries:
-  a prefix hit still saves a new entry under
-  the new primary key.
+  a prefix hit still saves a new entry under the new primary key.
   Entry count is controlled by deleting superseded entries.
 - Never cache what the workflow ships.
   The `.crate` files and release binaries are built from source in the run,
-  and
-  `target/package` is excluded from the cache so the attested bytes cannot come from a restored directory.
+  and `target/package` is excluded from the cache so the attested bytes cannot come from a restored directory.
 
 ## Who may save
 
@@ -378,8 +354,7 @@ Rules behind the shapes:
   and no pull request can read another pull request.
 - Pull request and merge group runs restore and never save,
   so a pull request cannot add an entry per pull request,
-  and
-  only runs of `main` write the entries that other refs read.
+  and only runs of `main` write the entries that other refs read.
   The `cli-git-native` cache is seeded by the push-to-main
   run of `npm-release.yml` and by a dispatch of `final-newline.yml` from `main`.
 - Proof runs from a feature branch write entries that nothing else can read.
@@ -393,8 +368,7 @@ Rules behind the shapes:
 The cap covers every workflow.
 At the limit GitHub evicts the least recently used entry,
 whatever workflow stored it,
-and
-also evicts an entry unread for 7 days.
+and also evicts an entry unread for 7 days.
 The steady state below keeps the newest entry of each family on `main`.
 
 - `cargo-publish.yml`:
@@ -414,8 +388,7 @@ The steady state below keeps the newest entry of each family on `main`.
 - The `test-windows` job of `music-player-release.yml`
   (a standalone Windows workflow until it moved into the release workflow on 2026-10-22):
   four entries of about 610 MB plus msys2 entries of about 69 MB,
-  about 3 GB if each
-  family keeps one entry.
+  about 3 GB if each family keeps one entry.
 - The `test-alpine` job of `music-player-release.yml`
   (a standalone Alpine workflow until it moved into the release workflow on 2026-10-22):
   two entries (x86_64 and aarch64) of 949 MB and 928 MB,
@@ -428,24 +401,20 @@ That sums to about 9 GB with no headroom,
 so the rules for large entries below are binding.
 
 Superseded entries are removed daily by `.github/workflows/cache-prune.yml`,
-which the human approved on 2026-10-15
-with the music player families (`music-player-desktop-v1`,
+which the human approved on 2026-10-15 with the music player families (`music-player-desktop-v1`,
 `music-player-android-native-v1`,
 `music-player-gradle-v1`
 and `mp-win-v1`) added to its `FAMILIES` list;
 the patterns were tested against the live key list.
-It keeps the newest
-entry of each family on each ref and deletes the rest.
+It keeps the newest entry of each family on each ref and deletes the rest.
 Without it,
 superseded entries leave only through the 7-day idle rule or through cap eviction,
-which can pick a music player entry
-instead.
+which can pick a music player entry instead.
 
 Amended 2026-12-06:
 the Rust trust cache of `.github/workflows/push-checks.yml`
 (key `rust-catalog-trust-` and the hash of every package's `Cargo.lock`,
-saved only from `main` and restored by the heavy Linux job)
-is a family of its own,
+saved only from `main` and restored by the heavy Linux job) is a family of its own,
 `rust-catalog-trust`,
 in the `FAMILIES` list,
 so the prune keeps its newest entry and deletes the superseded ones.
@@ -459,8 +428,7 @@ and matched those seven and no other key.
 
 These apply to `music-player-release.yml`,
 including its `test-alpine` and `test-windows` jobs,
-and to any later
-workflow that stores more than 100 MB.
+and to any later workflow that stores more than 100 MB.
 
 - Save only on `main` and on dispatch;
   restore everywhere.
@@ -471,18 +439,15 @@ workflow that stores more than 100 MB.
   No save on pull request or merge group events.
 - One family per target and operating system.
   The lock hash is the last key segment,
-  and the restore prefix ends before
-  it.
+  and the restore prefix ends before it.
   Keys that embed a nightly date create a new full set every day the workflow runs,
-  so either drop the date from the
-  family used for pruning or key the toolchain by week.
+  so either drop the date from the family used for pruning or key the toolchain by week.
 - Cache the smallest directory that works.
   Measure `du` of each candidate and compare the cold step time with restore
   plus warm step time.
   Do not store the registry and `target/` twice across jobs of the same lock hash.
 - Each entry stays under 650 MB compressed and each workflow stays inside its share of the budget above.
-  A new large
-  family needs an edit to this document first.
+  A new large family needs an edit to this document first.
 - Add the workflow's key families to the `FAMILIES` list of `cache-prune.yml`,
   or its superseded entries stay.
 - Delete the entries a feature branch wrote once the branch has merged or been dropped.
@@ -500,8 +465,7 @@ workflow that stores more than 100 MB.
 - Time of one run's cache steps:
   `gh run view <run id> --json jobs`,
   comparing `Cache cargo build artifacts`,
-  the build
-  step,
+  the build step,
   and the `Post` step.
 - Whole repository:
   `gh api repos/{owner}/{repo}/actions/cache/usage` and
@@ -530,13 +494,9 @@ Run-to-run spread on an unchanged build is about 10 percent
   the log reads `Cache hit for restore-key`,
   restore 4 s,
   build 9.2 s,
-  and a new entry
-  is saved
-  under the new primary key.
+  and a new entry is saved under the new primary key.
   The primary key was replaced by a literal suffix in a temporary commit,
-  because a valid
-  lock
-  edit that changes only the hash needs a version bump.
+  because a valid lock edit that changes only the hash needs a version bump.
   The temporary commit is reverted on the branch.
 - A first attempt that edited the lock file by hand restored the prefix correctly and then failed in `cargo package`,
   because cargo rewrote the lock (run 38672141946).
@@ -568,8 +528,7 @@ Run-to-run spread on an unchanged build is about 10 percent
 - Cold build 6.5 s (run 38675138974,
   21 MB entry) and 0.22 s (run 38675533214,
   under 1 MB entry).
-  Both caches were
-  removed.
+  Both caches were removed.
 
 ### monochromatic-git-policy-cli verify build
 
@@ -597,12 +556,9 @@ Run-to-run spread on an unchanged build is about 10 percent
   `Cache not found`,
   build 160 s,
   no save.
-  This shows that a pull request cannot
-  read
-  the entry a branch dispatch wrote,
+  This shows that a pull request cannot read the entry a branch dispatch wrote,
   and that it does not save.
-  Restoring from a `main` entry is documented GitHub
-  behavior and is not yet exercised,
+  Restoring from a `main` entry is documented GitHub behavior and is not yet exercised,
   because no such entry exists until this branch merges.
 
 ### Release binary matrices (not cached)
@@ -619,11 +575,9 @@ Release builds of `monochromatic-lint` in run 38672750851:
   340 s and 366 s on macOS,
   419 s and 622 s on Windows.
 - Eight entries would cost roughly 1 GB of cap for this one crate at the 17 to 19 percent compressed-to-`du` ratio the
-  verify
-  builds show (not measured for release builds),
+  verify builds show (not measured for release builds),
   and four crates run such matrices.
-  The final link with fat link-time
-  optimization is not cacheable,
+  The final link with fat link-time optimization is not cacheable,
   and these jobs ship attested binaries,
   so the shipped bytes come from a clean build.
   The matrices stay uncached;
@@ -679,15 +633,13 @@ one sample each.
 
 - Restore attempt 2 s and a miss in every run;
   no save ever.
-  Rust toolchain installation takes 15.5 s and Node plus pnpm
-  3 to 4 s on Linux.
+  Rust toolchain installation takes 15.5 s and Node plus pnpm 3 to 4 s on Linux.
   The `cache: false` set in `cargo-publish.yml` removes the inert restore.
 - Resolving the mise version through `minimum_release_age` takes about 10 s per job (log lines `Selected mise` after the
   restore line).
    A fixed `version` skips that lookup.
    This is not a cache;
-   the two steps of
-  `music-player-release.yml` use it since 2026-10-15 (see above),
+   the two steps of `music-player-release.yml` use it since 2026-10-15 (see above),
    and the other workflows are left as they were.
 
 ## Not verified
@@ -698,13 +650,11 @@ one sample each.
   and the file parses as YAML.
 - Restoring the `cli-git-native` entry from a pull request after a `main` run saved it.
 - The deletion path of `cache-prune.yml`:
-  the listing and the selection were run against the real repository as a dry
-  run
+  the listing and the selection were run against the real repository as a dry run
   and picked the expected entries,
   and the deletion call was not executed.
 - `cache-prune.yml` has not run on GitHub as of its merge,
-  because a new workflow file cannot be dispatched before it
-  exists on `main`;
+  because a new workflow file cannot be dispatched before it exists on `main`;
   its first dry-run dispatch is recorded in the handover.
 
 [rehearsal-queue]: ../troubleshooting/simultaneous-cargo-publish-rehearsals-cancelled-before-any-job-starts.md
@@ -727,8 +677,7 @@ one sample each.
 
 Measured on GitHub 2026-12-06 (dated note on the wrapper fuzz sidecar cache):
 in run 47706384048 (head `5c06567512`) the restore missed,
-the type check took 232 s (`Finished` "in 3m 50s")
-and the save took 4 s;
+the type check took 232 s (`Finished` "in 3m 50s") and the save took 4 s;
 in the next heavy run,
 47707401774 (head `944531e595`),
 the restore took 2 s for an entry of 125,521,829 bytes ("Cache Size:

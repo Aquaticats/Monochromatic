@@ -86,8 +86,7 @@ the package README says so.
 3. After review:
    the IDE integration,
    the five known reports,
-   and the fate of the syntax-only
-   `rust/no-anonymous-functions` rule in `monochromatic-lint`.
+   and the fate of the syntax-only `rust/no-anonymous-functions` rule in `monochromatic-lint`.
 
 ## Removal of `rust/no-anonymous-functions`
 
@@ -189,11 +188,9 @@ and the IDE keeps error severity because it has no findings.
   `Some(closure)`,
   struct fields,
   `Option<F>`,
-  a callee that is
-  a value of fn-trait type);
+  a callee that is a value of fn-trait type);
   the spike counted none in the final IDE,
-  and 8 `Arc::new(closure)` plus 37
-  `Box::new(closure)` elsewhere in the repository.
+  and 8 `Arc::new(closure)` plus 37 `Box::new(closure)` elsewhere in the repository.
 - Only code that compiles is linted:
   features,
   `cfg`,
@@ -227,8 +224,7 @@ the 0.2.0 release rejects the configuration with status 2.
 ## Amendment of 2026-11-07T22:19:43-05:00: a skip is a warning
 
 The answer of 2026-10-19 that a package whose prerequisites are missing "is skipped,
-and the linter says so"
-left the form of the saying open,
+and the linter says so" left the form of the saying open,
 and the first implementation said it with a line on standard error and exit status 0.
 On 2026-11-07 a cold cargo cache skipped five packages and hid their findings behind a green run.
 Asked what a skip should do in the repository's own lint,

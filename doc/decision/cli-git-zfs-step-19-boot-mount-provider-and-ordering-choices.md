@@ -3,8 +3,7 @@
 Status:
 accepted by the owner on 2026-11-24T08:20:00-05:00,
 through the question tool.
-The design these answers settle is
-`doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`,
+The design these answers settle is `doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`,
 fourth revision merged as `ba7ade182a`.
 The choices were put to the owner after a same-vendor read of that revision
 (`~/temp/agent/gate-review-zfs-step-19-fourth-revision-2026-11-24/keep/read-of-the-fourth-step-19-revision.md`
@@ -69,8 +68,7 @@ On this machine the nested dataset is `zpcachyos/nosnap/vm-builder-output`,
 mounted at `/home/user/Monochromatic/package/vm-builder/cli/output`.
 It is set to `canmount=noauto`,
 which is the owner's act on an existing dataset,
-and mounted by a unit that runs `/usr/bin/zfs mount zpcachyos/nosnap/vm-builder-output`
-ordered after the gate.
+and mounted by a unit that runs `/usr/bin/zfs mount zpcachyos/nosnap/vm-builder-output` ordered after the gate.
 That unit is replaced by the wrapper's own `mount-path-descendant` mode once the mode exists.
 
 ### V6, what makes the account's services wait
@@ -85,8 +83,7 @@ or on one nested dataset's unit.
 Whether logins wait for the gate.
 Answer:
 "Logins proceed (Recommended)".
-The "before login" ordering (`Before=systemd-user-sessions.service`) is dropped
-from the gate,
+The "before login" ordering (`Before=systemd-user-sessions.service`) is dropped from the gate,
 the nested-dataset units
 and the consumers.
 

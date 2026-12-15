@@ -16,8 +16,7 @@ moved verbatim on 2026-11-23:
 Plan:
 carry the upload fixes first (B1 to B7,
 B9 to B11;
-not the rejected `push-programs.json`
-record),
+not the rejected `push-programs.json` record),
 then the memory-held push programs (A1 to A11,
 the owner's "Memory only",
 lines 24556 to 24565 here) with its

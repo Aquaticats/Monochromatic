@@ -255,8 +255,7 @@ and accepted with this record:
   so trees with different locks cannot overwrite each other's tools.
   Decided 2026-10-31 after a sync in a worktree with an older lock replaced the git wrapper for every checkout
   ([`doc/troubleshooting/toolchain-sync-older-lock-downgrades-shared-cargo-installs.md`](../troubleshooting/toolchain-sync-older-lock-downgrades-shared-cargo-installs.md));
-  the user chose "Fix in mpm-shadow before cutover"
-  over fixing it after cutover or keeping the shared install.
+  the user chose "Fix in mpm-shadow before cutover" over fixing it after cutover or keeping the shared install.
   Versions no lock names need a cleanup step.
 - Tools this repository publishes are the exception,
   in the user's words:
@@ -539,8 +538,7 @@ and accepted with this record:
   `Firefox ESR`,
   `last 1 FirefoxAndroid versions`,
   `last 1 node major versions`,
-  `not dead`)
-  and fails with "not implemented" on every other query form and config feature.
+  `not dead`) and fails with "not implemented" on every other query form and config feature.
   The specification is `doc/research/browserslist-subset-semantics.md`;
   the user then decided its sources (2026-10-30):
   - Data:
@@ -558,8 +556,7 @@ and accepted with this record:
     chosen over reading browserslist's `FIREFOX_ESR_VERSION` constant.
     The update command reads `FIREFOX_ESR` from `https://product-details.mozilla.org/1.0/firefox_versions.json`
     (`"153.6.0esr"` on 2026-10-30,
-    whose major 153 equals browserslist 4.29.5's constant)
-    and pins it in the same lock;
+    whose major 153 equals browserslist 4.29.5's constant) and pins it in the same lock;
     a value not shaped `<major>.<minor>.<patch>esr` fails with a diagnostic.
     When browserslist's constant lags Mozilla,
     this output differs from npm `browserslist`;
@@ -596,8 +593,7 @@ and accepted with this record:
     `ie_mob <= 11`,
     `bb <= 10`,
     `op_mob <= 12.1`,
-    `samsung 4`)
-    internally against the locked data rather than a hard-coded result.
+    `samsung 4`) internally against the locked data rather than a hard-coded result.
   - Node pre-releases (2026-10-30):
     `node-releases` 2.0.62 lists `27.0.0-alpha.0.0.0`,
     and npm `browserslist` 4.29.5 (the newest on npm) then resolves `last 1 node major versions` to only that alpha
@@ -634,8 +630,7 @@ and accepted with this record:
   Not enough for the registries,
   which are HTTPS:
   hyper's guide says "hyper allows you to bring your own IO,
-  so it can work on top of any TLS implementation"
-  and names separately maintained connectors (`hyper-tls`,
+  so it can work on top of any TLS implementation" and names separately maintained connectors (`hyper-tls`,
   `hyper-rustls`,
   `hyper-openssl`);
   `hyper-rustls` 0.27.10 defaults pull `aws-lc-rs`,

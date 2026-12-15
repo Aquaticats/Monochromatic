@@ -3,8 +3,7 @@
 ## Status
 
 Accepted 2026-09-06.
-Owner-authorized during the module-logger release grilling recorded in
-`doc/planning/module-logger-release.md`.
+Owner-authorized during the module-logger release grilling recorded in `doc/planning/module-logger-release.md`.
 Supersedes the "bundle private helpers into public artifacts rather than publishing them"
 direction in `doc/handover/cli-git-policies-platform.md` and the framing of issue #338.
 
@@ -79,8 +78,7 @@ The changesets release workflow replaces it.
 Issue #307 closes by construction;
 issue #306's build and tarball checks move to the release workflow.
 Issue #287's stale `module-numeric-const` filter
-(the package renamed to `module-const` in `9e571fc5c4` on 2026-05-28)
-disappears with the file;
+(the package renamed to `module-const` in `9e571fc5c4` on 2026-05-28) disappears with the file;
 `changeset:build` fails on any publish-plan name the workspace does not carry.
 
 ### Published surface is the built artifact; `./ts` is stripped at publish
@@ -117,8 +115,7 @@ which matches the state of the contract.
 `npm-release.yml` used to run on every push to `main`.
 With a changeset pending,
 every run regenerated the `changeset-release/main` branch
-and force-pushed one fresh `chore(*): version packages` commit
-onto the open Version Packages pull request,
+and force-pushed one fresh `chore(*): version packages` commit onto the open Version Packages pull request,
 and GitHub mailed the owner a push notification each time:
 198 commits landed on `main` on 2026-09-06 and the workflow ran at least 40 times that day.
 The owner ruled one run per commit unsustainable.

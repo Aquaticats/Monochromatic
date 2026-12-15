@@ -9,8 +9,7 @@ Date:
 
 This decision governs user-level Codex sessions through `~/.codex/config.toml`.
 It applies across repositories opened by this Codex installation.
-It does not change the Claude Code policy in
-[`general-purpose-subagent-ban.md`](./general-purpose-subagent-ban.md),
+It does not change the Claude Code policy in [`general-purpose-subagent-ban.md`](./general-purpose-subagent-ban.md),
 which concerns a different harness and tool surface.
 The policies intentionally diverge:
 the Claude Code decision relies on human-visible subagent monitoring,
@@ -19,8 +18,7 @@ while the user reports that Codex subagent monitorability is broken.
 ## Evidence gathered
 
 The installed CLI identified itself as `codex-cli 0.153.4`.
-`codex features list` reported two feature-registry entries with the exact
-`experimental` maturity label:
+`codex features list` reported two feature-registry entries with the exact `experimental` maturity label:
 
 - `network_proxy`,
   disabled;
@@ -28,19 +26,15 @@ The installed CLI identified itself as `codex-cli 0.153.4`.
   disabled.
 
 The same command reported 52 entries as `under development`.
-OpenAI's
-[feature-maturity reference](https://learn.chatgpt.com/docs/feature-maturity)
-distinguishes those categories:
+OpenAI's [feature-maturity reference](https://learn.chatgpt.com/docs/feature-maturity) distinguishes those categories:
 experimental features are unstable,
 while under-development features are not ready for use.
 
 The context feature has inconsistent maturity wording across the current surfaces.
-The
-[configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
+The [configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
 calls it experimental context management,
 but CLI `0.153.4` classifies the `context_management` feature as under development.
-The documented behavior replaces repeated single-summary compression with notes and
-searchable history.
+The documented behavior replaces repeated single-summary compression with notes and searchable history.
 
 Codex exposes two configuration-level ways to gate subagent tooling:
 
@@ -53,8 +47,7 @@ and a fresh `codex features list` readback reported `multi_agent` as `false`.
 
 ## Decision: evaluate context management
 
-Keep `context_management = true` in the user-level Codex configuration as an
-explicit evaluation.
+Keep `context_management = true` in the user-level Codex configuration as an explicit evaluation.
 It may help the long sessions this repository supports,
 but it does not replace durable repository records.
 The `DCK` rule in [`AGENTS.md`](../../AGENTS.md) remains authoritative:
@@ -65,8 +58,7 @@ open questions,
 commits,
 and the next action belong in durable documents before compaction.
 
-This is separate from the Pi context mechanism recorded in
-[`pi-context-management.md`](./pi-context-management.md).
+This is separate from the Pi context mechanism recorded in [`pi-context-management.md`](./pi-context-management.md).
 The two settings run in different harnesses;
 the Pi decision is precedent for auditing context ownership,
 not evidence that the Codex feature conflicts with Pi.

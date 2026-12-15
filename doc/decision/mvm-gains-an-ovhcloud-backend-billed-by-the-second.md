@@ -62,8 +62,7 @@ and that [the rights field][keys-rights] limits them to chosen methods and paths
 Its public schema of the cloud API,
 `https://eu.api.ovh.com/v1/cloud.json`,
 read on 2026-11-28,
-lists `POST /cloud/project/{serviceName}/instance` with the fields
-`flavorId`,
+lists `POST /cloud/project/{serviceName}/instance` with the fields `flavorId`,
 `imageId`,
 `name`,
 `region`,
@@ -202,8 +201,7 @@ the smallest in stock and no GPU machine;
 the image was "Ubuntu 26.04 - NVIDIA - v595",
 a GPU driver image,
 because the backend took the newest image whose name starts with `ubuntu`.
-The billing guide quoted under "What OVHcloud's own documents say" says
-the time in `BUILD` is not billed;
+The billing guide quoted under "What OVHcloud's own documents say" says the time in `BUILD` is not billed;
 which status the machine stood in was not logged,
 so whether it was billed is not known.
 
@@ -216,8 +214,7 @@ third run (Recommended)":
 read-only reads of the region's images and flavors,
 the project's SSH key names and its instances;
 a change to the image choice,
-stated as
-"among active public images whose name starts with the asked name,
+stated as "among active public images whose name starts with the asked name,
 take the newest one the chosen flavor can boot,
 reading the image's own minDisk,
 minRam and flavorType";
@@ -271,8 +268,7 @@ the owner chose no option and wrote:
 So no third run was made.
 What "the most relevant size" is,
 and how sizes that are special hardware stay out,
-are put as separate decisions in
-`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
+are put as separate decisions in `doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
 and the run waits for the owner's answers to them.
 
 What the two runs left:

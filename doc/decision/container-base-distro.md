@@ -122,8 +122,7 @@ The owner chose to keep each release's current floor:
 ### Tools missing from the CachyOS repositories
 
 - `osslsigncode` (Windows Authenticode signing,
-  `package/music-player/desktop-app/Containerfile.sign`)
-   is in neither the Arch nor the CachyOS repositories.
+  `package/music-player/desktop-app/Containerfile.sign`) is in neither the Arch nor the CachyOS repositories.
   Signing compiles nothing,
   so the release glibc floor does not apply;
    the owner chose "CachyOS,
@@ -176,8 +175,7 @@ while a US Fedora mirror served 1.4 MB/s and Cloudflare 24 MB/s from the same ho
 
 Asked on 2026-11-10T09:15:14-05:00 whether CachyOS images,
 being much heavier than Arch ones,
-should give way
-to Arch,
+should give way to Arch,
 the owner wrote "If cachyos containers are much heavier than arch proper containers,
 switch to arch proper."
 and,
@@ -190,6 +188,5 @@ after the compressed sizes from `skopeo inspect` (`cachyos-v4:latest` 406 MiB,
 cachyOS is fine then.
 It's not as bad as I thought."
 So this decision stands unchanged,
-and a comparison of what each image installs was stopped when the owner
-decided,
+and a comparison of what each image installs was stopped when the owner decided,
 leaving installed sizes and start times unmeasured.

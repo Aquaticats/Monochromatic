@@ -25,8 +25,7 @@ moved verbatim on 2026-11-23:
 
 - The third-party wizard skill is removed and blocklisted,
   and the rest of its pack stays:
-  "Remove and
-  Blocklist the wizard skill."
+  "Remove and Blocklist the wizard skill."
   and "But do keep matt's other skills.",
   2026-11-07T13:52:06-05:00.
   The owner's

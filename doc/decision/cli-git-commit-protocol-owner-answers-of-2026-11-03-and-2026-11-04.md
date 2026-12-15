@@ -30,8 +30,7 @@ From lines 47054 to 47061 of the old handover
 moved verbatim on 2026-11-23:
 
   - Commit notices (commit protocol plan question 4):
-    "Line plus what was kept"
-    (option B,
+    "Line plus what was kept" (option B,
     not the ranked-first one-line option:
     every outcome prints its first line,
     then the indented `kept:` lines and their siblings from the drafts;
@@ -45,8 +44,7 @@ moved verbatim on 2026-11-23:
 Owner answer (question tool,
 2026-11-04):
 "Keep built,
-state limit (Recommended)"
-(keep release,
+state limit (Recommended)" (keep release,
 recheck and exit;
 the helper count is bounded only by the commits that arrive during those milliseconds,
 overriding the reviewer's limit;
@@ -71,8 +69,7 @@ moved verbatim on 2026-11-23:
 
 - Merge order:
   "Branch first,
-  files after (Recommended)"
-  (the branch moves first and the files follow;
+  files after (Recommended)" (the branch moves first and the files follow;
   at the bound the folder and staging are untouched;
   the owner was told a direct `/usr/bin/git commit -a` in the lag window would commit the merge's reverse).
   This replaces the coordinator's delegated pick M-A.
@@ -124,18 +121,15 @@ the edited wording was not re-reviewed):
   "Carry the file,
   save staged (Recommended)".
 - Question 7a:
-  "Clean up automatically (Recommended)"
-  (by value tests within 7b's window under `index.lock`,
+  "Clean up automatically (Recommended)" (by value tests within 7b's window under `index.lock`,
   current version saved first;
   "possible leftover" when any test fails).
 - Question 7b:
-  "A measured span (Recommended)"
-  (starts when the merge's files are written;
+  "A measured span (Recommended)" (starts when the merge's files are written;
   at its end no new cleanup starts;
   the value comes back to the owner before shipping).
 - Question 7c:
-  "Keep a reminder (Recommended)"
-  (dismissing deletes no saved copy).
+  "Keep a reminder (Recommended)" (dismissing deletes no saved copy).
 These supersede the provisional decisions 12 and 13.
 Sent to the revision 16 agent.
 
@@ -162,19 +156,16 @@ answered before the commit that records this entry
 section "Owner questions for revision 13"):
 - Staged content differing from the file at a merge:
   "Carry the file,
-  save staged (Recommended)"
-  (the file as seen is carried;
+  save staged (Recommended)" (the file as seen is carried;
   the staged-only version is saved to `saved/<path>.staged` and named in a line).
 - A slow force at leaving:
   "Short wait,
-  then say unconfirmed (Recommended)"
-  (wait up to a named,
+  then say unconfirmed (Recommended)" (wait up to a named,
   measured limit,
   then exit saying the saved copy is not yet confirmed on disk while the wrapper keeps forcing it).
 - How long to watch for a late `git switch` after a merge:
   "A measured span,
-  then stop (Recommended)"
-  (after the span the merge's files stay as changes,
+  then stop (Recommended)" (after the span the merge's files stay as changes,
   nothing lost,
   and the merge's message names how to undo them).
 

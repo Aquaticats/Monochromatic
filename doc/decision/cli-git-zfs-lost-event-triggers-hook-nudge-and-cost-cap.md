@@ -4,8 +4,7 @@
 
 Accepted 2026-11-22 in the question tool,
 recorded 2026-11-22T19:20:28-05:00.
-It answers the three questions of the design
-`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`
+It answers the three questions of the design `doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`
 (on its own branch,
 still unapproved;
 section "Questions only the project can answer",
@@ -78,8 +77,7 @@ before this ships.
 A timer was not chosen:
 "Periodic reconciliation without a waiter is not part of this route"
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-lines 537 to 539)
-stands.
+lines 537 to 539) stands.
 
 ### Whether the cost rule may hold a pass while a caller waits
 

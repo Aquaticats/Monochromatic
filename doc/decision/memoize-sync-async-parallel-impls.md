@@ -3,8 +3,7 @@
 ## Context
 
 `@monochromatic-dev/kv-store-memoize` ships two wrappers,
-`memoize` (`src/memoize.ts`)
-and `memoizeAsync` (`src/memoize-async.ts`).
+`memoize` (`src/memoize.ts`) and `memoizeAsync` (`src/memoize-async.ts`).
 They share structure:
 destructuring the function and key derivation,
 creating a default per-instance LRU store with a random `storeId`,
@@ -28,8 +27,7 @@ so this is not re-suggested:
   Mirroring the substrate's shape keeps the two layers aligned.
 - Merging forces an abstraction over `Promisable` (the sync-or-async return),
   which kv-store intentionally avoids.
-   The cost is a layer of conditional-async indirection
-  in exchange for removing roughly thirty lines of duplication.
+   The cost is a layer of conditional-async indirection in exchange for removing roughly thirty lines of duplication.
 - The part that genuinely differs is the get-then-compute-then-set core plus the async
   in-flight deduplication (the in-flight `Map`,
    the `using`/`Disposable` cleanup,
@@ -37,9 +35,7 @@ so this is not re-suggested:
    That is exactly the part that resists clean unification,
   so by the deletion test a shared assembler would concentrate very little.
 
-The two variants share only the internal cache-key encoder (`src/cache-key.ts`)
-and the types module (`src/types.ts`).
+The two variants share only the internal cache-key encoder (`src/cache-key.ts`) and the types module (`src/types.ts`).
 
-This decision is paired with the deepening plan at
-`package/kv-store/memoize/PLAN.deepen-cache-key-seam.md`,
+This decision is paired with the deepening plan at `package/kv-store/memoize/PLAN.deepen-cache-key-seam.md`,
 which keeps that shared encoder private and injective while leaving the two variants parallel.

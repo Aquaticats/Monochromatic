@@ -444,13 +444,11 @@ moved verbatim on 2026-11-23:
   "Delete as ignored".
   The decision of 2026-11-12
   ("Delete ignored,
-  spare busy")
-  stays literal:
+  spare busy") stays literal:
   the nested repository goes with the worktree and the deletion is logged.
   The owner was told that a review had deleted the only copy of a commit this way.
   The reading adopted at 08:06:19
-  (refuse with the opt-out)
-  is withdrawn.
+  (refuse with the opt-out) is withdrawn.
 
 From lines 46689 to 46713 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -485,8 +483,7 @@ whose author had ended at 11:00:13 with `2f3e2785ed`.
   The owner was shown the three records that disagreed
   (the answer of 2026-11-10 on a clean of ignored files,
   the rule of 2026-11-12 that the wrapper moves nothing aside,
-  and the morning's answer on the worktree removal)
-  and the branch's save.
+  and the morning's answer on the worktree removal) and the branch's save.
 
 From lines 6563 to 6568 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

@@ -4,8 +4,7 @@
 
 Accepted 2026-10-15,
 for the parts the agent was asked to decide (the tooling,
-the allow-lists and where the
-notices go).
+the allow-lists and where the notices go).
 Two choices were made by default and stayed open to the owner's veto:
 the Slint license this project uses (GPL-3.0-only,
 see [Slint](#slint)),
@@ -22,8 +21,7 @@ the current arrangement is in [Amendment of 2026-10-18](#amendment-of-2026-10-18
 ## Context
 
 `.github/workflows/music-player-release.yml` (decision:
-`music-player-releases.md`) released the desktop programs and
-the Android APK with no third-party license notices.
+`music-player-releases.md`) released the desktop programs and the Android APK with no third-party license notices.
 Before this change:
 
 - The Linux and Alpine archives held `LICENSE` (the LGPL-3.0 text) and nothing else about licenses;
@@ -35,8 +33,7 @@ Before this change:
   Apache-2.0,
   BSD,
   MPL-2.0,
-  Slint and
-  others),
+  Slint and others),
   the Rust standard library,
   the bundled Inter typeface (SIL OFL 1.1) and the Material Symbols icons
   (Apache-2.0).
@@ -45,8 +42,7 @@ Before this change:
   Media3,
   WorkManager,
   Kotlin,
-  Guava and their
-  dependencies) and a native library with about 194 Rust crates and libopus.
+  Guava and their dependencies) and a native library with about 194 Rust crates and libopus.
 
 Most of those licenses ask that their copyright notice and license text travel with every binary copy
 (MIT,
@@ -68,8 +64,7 @@ the desktop programs now use the Royalty-free license.
 The text below is the 2026-10-15 decision.
 
 The desktop programs are built with Slint 1.18.1,
-whose crates declare
-`GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0`
+whose crates declare `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0`
 (the `LICENSES/` folder of the `slint` crate).
 Nothing in `package/music-player` chose one of the three before this decision.
 This decision uses Slint under **GPL-3.0-only**,
@@ -81,19 +76,16 @@ What GPL-3.0-only means for the releases:
 
 - The program's own code stays LGPL-3.0-or-later.
   LGPL-3.0-or-later code may be combined with GPL-3.0 code,
-  and the combined desktop program is distributed under the
-  GPL version 3.
+  and the combined desktop program is distributed under the GPL version 3.
   The release notes and the notice files say so.
 - Every other license in a desktop program must be compatible with the GPL version 3.
   That is what the desktop allow-list encodes (see [Allow-lists](#allow-lists)).
 - The GPL text must accompany each program:
   the notice file carries it twice,
-  once as the text the LGPL supplements and
-  once as the license of the Slint crates.
+  once as the text the LGPL supplements and once as the license of the Slint crates.
 - Section 6 asks for the Corresponding Source.
   The release notes point to the tagged tree of the same repository,
-  and each crate's notice names the exact
-  crates.io version.
+  and each crate's notice names the exact crates.io version.
   crates.io keeps published versions,
   but its usage policy lets an owner delete a crate under narrow conditions
   (published less than 72 hours ago,
@@ -108,12 +100,10 @@ and why they are not the default:
 
 - Royalty-free license 2.0,
   attribution option (a):
-  show the `AboutSlint` widget in an About screen reachable from the
-  top-level menu,
+  show the `AboutSlint` widget in an About screen reachable from the top-level menu,
   or in a splash screen.
   The accepted design has neither (see [In-app surface](#in-app-surface)),
-  so this option is not available without a
-  new design decision.
+  so this option is not available without a new design decision.
 - Royalty-free license 2.0,
   attribution option (b):
   show the Slint attribution badge on a public web page,
@@ -121,14 +111,12 @@ and why they are not the default:
   where the binaries are downloaded.
   The release notes could carry it.
   It would keep the desktop programs under the LGPL and drop the GPL obligations above,
-  at the price of a badge in
-  every release.
+  at the price of a badge in every release.
   The owner can choose it;
   the change is one line in the notes,
   removing `GPL-3.0-only` from `desktop-app/about.toml`
   (the Slint crates then resolve to `LicenseRef-Slint-Royalty-free-2.0`,
-  which has to be added there) and the intro
-  text of `desktop-app/bin/third-party-notices.mjs`.
+  which has to be added there) and the intro text of `desktop-app/bin/third-party-notices.mjs`.
 - Slint Software License 3.0 (commercial):
   a paid license;
   not considered.
@@ -181,19 +169,16 @@ In order:
 1. The program's own license:
    the LGPL-3.0 text (repository `LICENSE`) and the GPL-3.0 text it supplements.
 2. Assets:
-   the Inter typeface with its OFL 1.1 notice (desktop only) and the Material Symbols icons with the
-   Apache-2.0 text.
+   the Inter typeface with its OFL 1.1 notice (desktop only) and the Material Symbols icons with the Apache-2.0 text.
 3. The Rust standard library:
    the notice the pinned toolchain ships (`share/doc/rust/COPYRIGHT-library.html`,
-   part of
-   the `rustc` component),
+   part of the `rustc` component),
    converted to text.
 4. Desktop only:
    the MinGW-w64 runtime (Zope Public License 2.1 text,
    `desktop-app/notices/mingw-w64-runtime.txt`,
    from mingw-w64 13.0.0) and winpthreads (`desktop-app/notices/winpthreads.txt`,
-   from
-   `mingw-w64-libraries/winpthreads/COPYING`),
+   from `mingw-w64-libraries/winpthreads/COPYING`),
    which only the Windows GNU program links.
    libgcc is under the GCC Runtime Library Exception,
    which asks for no notice.
@@ -201,16 +186,14 @@ In order:
    the Android libraries by license,
    with each `group:artifact:version`,
    the license text,
-   and the
-   collected NOTICE files.
+   and the collected NOTICE files.
 6. Every Rust crate,
    one entry per distinct license text,
    with the crates it covers by name and version and whether
    the text came from the crate's own file or is the standard SPDX text.
 
 One desktop file covers every desktop target (the `targets` list of `desktop-app/about.toml`,
-with the
-`alsa-fallback` feature of the Alpine builds),
+with the `alsa-fallback` feature of the Alpine builds),
 so a program's notice also names crates only another platform links.
 That over-inclusion is harmless;
 the reverse cannot happen,
@@ -221,8 +204,7 @@ because the script checks every target.
 Desktop (`package/music-player/desktop-app/about.toml`),
 as it stood on 2026-10-15 (since 2026-10-18 `LicenseRef-Slint-Royalty-free-2.0` replaces `GPL-3.0-only`
 and every entry must be compatible with the LGPL version 3),
-in the order cargo-about prefers for a crate offered under
-several licenses:
+in the order cargo-about prefers for a crate offered under several licenses:
 MIT,
 Apache-2.0,
 ISC,
@@ -244,8 +226,7 @@ which the desktop programs are distributed under:
   zlib,
   the Unicode License v3,
   the Boost Software License,
-  CC0 and the Unlicense lax permissive licenses compatible with
-  the GPL.
+  CC0 and the Unlicense lax permissive licenses compatible with the GPL.
 - Apache-2.0 is compatible with the GPL version 3 (not version 2).
 - MPL-2.0 is compatible through its section 3.3 unless a file is marked "Incompatible With Secondary Licenses".
 - GPL-3.0-only is Slint's.
@@ -279,11 +260,9 @@ which Maven metadata does not carry).
 ### Where the notices go
 
 - Every desktop program embeds the desktop file:
-  `build.rs` copies the file named by
-  `MUSIC_PLAYER_THIRD_PARTY_LICENSES` into the build,
+  `build.rs` copies the file named by `MUSIC_PLAYER_THIRD_PARTY_LICENSES` into the build,
   `src/licenses.rs` embeds it,
-  and `music-player --licenses` prints
-  it and exits without opening a window.
+  and `music-player --licenses` prints it and exits without opening a window.
   A build without the variable embeds a short note that names the task,
   so development builds need no cargo-about;
   with `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true` (the release workflow) a missing file fails the build.
@@ -318,21 +297,17 @@ which Maven metadata does not carry).
   It caches the cargo registry downloads (nothing is compiled).
 - The desktop and Alpine jobs download it,
   build with the two variables set,
-  check that `--licenses` prints it byte for
-  byte and names `slint`,
+  check that `--licenses` prints it byte for byte and names `slint`,
   `symphonia`,
   `twox-hash` and `turso_core` (plus `windows` on Windows,
-  `cpal` and `alsa` on
-  Alpine),
+  `cpal` and `alsa` on Alpine),
   and package it.
 - The Android job installs cargo-about with cargo-ndk,
   runs the Android `notices` task (licensee,
-  the NOTICE
-  collector,
+  the NOTICE collector,
   cargo-about),
   builds with `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true`,
-  checks that the APK's asset
-  equals the file and names Media3,
+  checks that the APK's asset equals the file and names Media3,
   Material3,
   symphonia,
   twox-hash and opusic-sys,
@@ -349,8 +324,7 @@ The text below is the 2026-10-15 state.
 The accepted design (`package/music-player/design/decisions.md`) names every Settings row
 (D87 left the page empty;
 D97,
-D99 and the "Auto-play on select" record define the three rows it has now)
-and has no About screen,
+D99 and the "Auto-play on select" record define the three rows it has now) and has no About screen,
 no menu entry and no splash screen.
 Adding a Licenses row or an About screen would be new UI that no decision accepted,
 so this change added none.
@@ -358,8 +332,7 @@ The notices were reachable through `--licenses`,
 the release files,
 the archives and the APK asset.
 An in-app surface (a Licenses or About row in Settings that shows the embedded text) needed a design decision;
-it is
-also what Slint's royalty-free option (a) would need.
+it is also what Slint's royalty-free option (a) would need.
 The human made that decision on 2026-10-18 (see [Licenses row in Settings](#licenses-row-in-settings-2026-10-18)).
 
 ## Amendment of 2026-10-18
@@ -372,8 +345,7 @@ through the agent's question tool:
 1. The desktop releases use Slint under its **Royalty-free Desktop,
    Mobile,
    and Web Applications License,
-   version 2.0**
-   instead of GPL-3.0-only.
+   version 2.0** instead of GPL-3.0-only.
 2. Settings gets a **Licenses row** on both platforms.
    It needs no mockups:
    the owner called it simple and low in design impact.
@@ -388,8 +360,7 @@ The text is `LicenseRef-Slint-Royalty-free-2.0`,
 read on 2026-10-18 from the file
 `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` of the Slint repository (branch `master`),
 from slint.dev (the Royalty-free License on its terms page),
-and from the same file in every Slint crate 1.18.1 in the
-build.
+and from the same file in every Slint crate 1.18.1 in the build.
 All of them are byte for byte the same (SHA-256 `5167f5056e850419106ab6265efbdca7cba4d99c849d1445ca0bbf6a1e2315fe`).
 It is vendored as `package/music-player/desktop-app/notices/slint-royalty-free-2.0.md`.
 
@@ -429,16 +400,14 @@ in such a way that it can be easily found by any visitor to that page.
 Section 3 limits the license:
 it does not permit distributing Slint alone,
 using it within Embedded Systems,
-distributing an Application that exposes
-Slint's APIs,
+distributing an Application that exposes Slint's APIs,
 or removing license notices from Slint's source.
 The desktop programs are Applications for general-purpose computers,
 expose no Slint API,
 and change no Slint source.
 slint.dev's licensing summary says the same:
 the royalty-free license "is free,
-as long as you disclose that you use
-Slint" (for example with the `AboutSlint` widget or the badge),
+as long as you disclose that you use Slint" (for example with the `AboutSlint` widget or the badge),
 and embedded systems need the commercial license.
 
 ### How the desktop programs meet it
@@ -469,8 +438,7 @@ It was added so that the doubt about the word "top level menu" does not decide w
 Added on 2026-10-18,
 with the Licenses page kept.
 Section 2(b) asks for the Slint attribution badge "on a public webpage,
-preferably where the binaries of your
-Application can be downloaded from,
+preferably where the binaries of your Application can be downloaded from,
 in such a way that it can be easily found by any visitor to that page".
 The binaries are downloaded from the GitHub release page,
 whose text is the notes that the "Write the release notes"
@@ -479,8 +447,7 @@ step of `.github/workflows/music-player-release.yml` writes (one template,
 for every release).
 The badge is the first element of the notes after the two paragraphs that name the version,
 the commit and the tag,
-above the Downloads
-heading,
+above the Downloads heading,
 so it is on the screen when the page opens.
 
 What Slint publishes,
@@ -489,17 +456,14 @@ read on 2026-10-18 and not recalled:
 - The license (slint.dev,
   `https://slint.dev/terms-and-conditions#royalty-free`,
   section 2(b),
-  and the same sentence in
-  the repository's `FAQ.md`) links the words "Slint attribution badge" to
+  and the same sentence in the repository's `FAQ.md`) links the words "Slint attribution badge" to
   `https://github.com/slint-ui/slint/tree/master/logo/MadeWithSlint-logo-whitebg.png`.
   Neither says how the badge is embedded or where it links.
 - `logo/README.md` of the Slint repository (blob `d7ae82c8cfd8`) says:
-  "Use the #MadeWithSlint logo for attributions to
-  Slint (e.g. when using Slint under the Royalty-Free License)",
+  "Use the #MadeWithSlint logo for attributions to Slint (e.g. when using Slint under the Royalty-Free License)",
   "If the background switched between dark and light mode,
   but only one logo can be shown,
-  use the versions with
-  whitebg",
+  use the versions with whitebg",
   and "Do not modify the logo by changing the colors,
   changing of the aspect ration,
   or other alterations".
@@ -517,8 +481,7 @@ read on 2026-10-18 and not recalled:
   "This element displays a Made with Slint badge".
 - The license of the badge file:
   all logos in `logo/` are CC-BY-ND-4.0 (`logo/README.md`;
-  `REUSE.toml` annotates
-  `**/MadeWithSlint-**.png` with `CC-BY-ND-4.0` and "Copyright © SixtyFPS GmbH").
+  `REUSE.toml` annotates `**/MadeWithSlint-**.png` with `CC-BY-ND-4.0` and "Copyright © SixtyFPS GmbH").
   The release notes link the file and do not copy,
   resize or alter it,
   which the no-derivatives term allows.
@@ -540,15 +503,12 @@ PNG,
 424 by 194 pixels).
 The same notes sentence under Licenses names the badge,
 and the "The app has no screen that shows them yet" sentence for Android was corrected to name the Licenses row,
-which
-exists since 0.1.6.
+which exists since 0.1.6.
 
 Checks:
 the workflow text passes `actionlint` 1.7.12,
-the notes template rendered with pandoc (`--from gfm`) and with
-GitHub's own renderer (`gh api markdown`,
-mode `gfm`) gives an `<a href="https://slint.dev">` around an `<img>` with
-the alt text `#MadeWithSlint`,
+the notes template rendered with pandoc (`--from gfm`) and with GitHub's own renderer (`gh api markdown`,
+mode `gfm`) gives an `<a href="https://slint.dev">` around an `<img>` with the alt text `#MadeWithSlint`,
 and a dry run of the release workflow prints the notes with the line.
 A new Slint release can change the badge name or the license's section 2(b);
 the runbook says to reread both
@@ -562,8 +522,7 @@ the runbook says to reread both
 - Slint (10 crates,
   1.18.1):
   `LicenseRef-Slint-Royalty-free-2.0`,
-  chosen from the crates' own
-  `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0`.
+  chosen from the crates' own `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0`.
 - Every other Rust crate:
   the license cargo-about chose from the allow-list,
   one of MIT,
@@ -578,8 +537,7 @@ the runbook says to reread both
   CC0-1.0 and Unlicense.
 - The Inter typeface `OFL-1.1`,
   the Material Symbols icons `Apache-2.0`,
-  the Rust standard library with the licenses its
-  notice lists,
+  the Rust standard library with the licenses its notice lists,
   and for the Windows GNU program the MinGW-w64 runtime.
 
 A distributed program therefore carries `LGPL-3.0-or-later AND LicenseRef-Slint-Royalty-free-2.0` together with the
@@ -607,8 +565,7 @@ so the GPL text appears only as the text the LGPL supplements.
 ### Compatibility of the remaining licenses
 
 The program is LGPL-3.0-or-later,
-so every other license in a desktop program must be compatible with the LGPL
-version 3.
+so every other license in a desktop program must be compatible with the LGPL version 3.
 That is the bar the Android native crates already meet (`android-app/rust/about.toml`),
 and the desktop allow-list is now the same list plus the Slint identifier,
 in the same order.
@@ -620,8 +577,7 @@ in the same order.
   Zlib,
   Unicode-3.0,
   BSL-1.0,
-  CC0-1.0 and Unlicense are permissive licenses that
-  the Free Software Foundation lists as GPL-compatible,
+  CC0-1.0 and Unlicense are permissive licenses that the Free Software Foundation lists as GPL-compatible,
   and a license that can be combined with the GPL version 3 can be combined with the LGPL version 3,
   which is that license with added permissions.
 - Apache-2.0 is compatible with the GPL version 3,
@@ -637,8 +593,7 @@ in the same order.
 
 - `about.toml` accepts `LicenseRef-Slint-Royalty-free-2.0` in place of `GPL-3.0-only`.
 - cargo-about 0.9.2 accepts the Slint crates but writes no text for a `LicenseRef-*` license,
-  so the Slint crates are
-  missing from its text list.
+  so the Slint crates are missing from its text list.
   `bin/third-party-notices.mjs` finds them (the crates cargo-about lists whose manifest offers the identifier and that
   have no text),
   requires each crate's own license file to match the vendored one by SHA-256,
@@ -647,8 +602,7 @@ in the same order.
   The cause is in `doc/troubleshooting/cargo-about-licenseref-text-is-dropped.md`.
 - The notice intro,
   the release notes of `music-player-release.yml`,
-  the README and the runbook no longer say the
-  programs are GPL works.
+  the README and the runbook no longer say the programs are GPL works.
 
 ### The Licenses page and startup
 
@@ -688,8 +642,7 @@ Measured on 2026-10-18 with release builds that embed their own notice file,
   this branch 55,816,872 bytes (272,832 more).
   The first build of this branch was 57,790,760 bytes:
   `NOTICES` was a `const`,
-  which Rust copies into every crate that
-  uses it,
+  which Rust copies into every crate that uses it,
   so the window crate carried a second 2 MB copy beside the library crate's.
   It is a `static` now,
   and a test compares the address `--licenses` writes from with the address the page reads.
@@ -700,8 +653,7 @@ Measured on 2026-10-18 with release builds that embed their own notice file,
 
 - Whether the Licenses page counts as the "About screen or dialog accessible from the top level menu" of section 2(a).
   Section 2(b) is met as well by the badge in the release notes,
-  so the answer no longer decides whether the
-  license is met.
+  so the answer no longer decides whether the license is met.
 - Whether the Licenses row should carry the name About,
   or the page a title that includes it.
 
@@ -712,29 +664,25 @@ Taken on 2026-10-15 at the branch `feat/music-player-license-notices`:
 - Desktop:
   cargo-about covered 570 crates in 253 license texts.
   Third-party crates linked per target (`cargo tree --edges normal,no-proc-macro --features alsa-fallback`,
-  path crates
-  left out):
+  path crates left out):
   438 on x86_64 Linux glibc and musl,
   437 on aarch64 Linux glibc and musl,
   362 on aarch64 macOS,
-  350 on
-  x86_64 Windows MSVC and GNU,
+  350 on x86_64 Windows MSVC and GNU,
   348 on aarch64 Windows;
   501 across all targets,
   every one of them in the notices.
   The other 69 crates cargo-about lists are reached only through procedural macros.
   With procedural-macro edges,
   `cargo tree` names 576 crates across the targets;
-  the 8 of those that cargo-about
-  leaves out (rayon,
+  the 8 of those that cargo-about leaves out (rayon,
   rayon-core,
   crossbeam-deque,
   rspolib,
   natord,
   snafu,
   snafu-derive,
-  toml_writer) are compile-time
-  dependencies of procedural macros,
+  toml_writer) are compile-time dependencies of procedural macros,
   none linked.
   The file was 1,998,225 bytes then and is 2,004,190 bytes on 2026-10-18 after merging `main`;
   the Rust standard library notice is about 1.4 MB of it.
@@ -745,18 +693,15 @@ Taken on 2026-10-15 at the branch `feat/music-player-license-notices`:
   all covered.
   The APK's file is 1,748,650 bytes.
 - Positive controls:
-  removing `GPL-3.0-only` from the desktop allow-list made cargo-about exit 1 naming the Slint
-  crates;
+  removing `GPL-3.0-only` from the desktop allow-list made cargo-about exit 1 naming the Slint crates;
   `allow("MIT")` alone made `licenseeAndroidRelease` fail;
-  a desktop build with
-  `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true` and no file failed in `build.rs`.
+  a desktop build with `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true` and no file failed in `build.rs`.
 
 Re-run on 2026-10-18 at the branch head after merging `main` (each number from a command run that day):
 
 - Desktop:
   the `notices` task covered 570 crates in 253 license texts.
-  `cargo tree --edges normal,no-proc-macro --features alsa-fallback --target x86_64-unknown-linux-gnu` names 440
-  lines,
+  `cargo tree --edges normal,no-proc-macro --features alsa-fallback --target x86_64-unknown-linux-gnu` names 440 lines,
   2 of them path crates (`music-player`,
   `truepeak-core`),
   so 438 third-party crates,
@@ -779,8 +724,7 @@ Re-run on 2026-10-18 at the branch head after merging `main` (each number from a
   `slint 1.18.1`,
   `symphonia 0.6.1` and `turso_core 0.8.2` are entries of the file.
 - A debug build with the file embedded prints it byte for byte with `--licenses` (2,004,190 bytes),
-  also into a closed
-  pipe with exit status 0.
+  also into a closed pipe with exit status 0.
   Removing `GPL-3.0-only` from a copy of `about.toml` made cargo-about exit 1 with
   `failed to satisfy license requirements` for the Slint crates.
   Building with `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true` and no file failed in `build.rs`.
@@ -788,8 +732,7 @@ Re-run on 2026-10-18 at the branch head after merging `main` (each number from a
   `:app:dependencies --configuration releaseRuntimeClasspath` lists 124 `group:artifact` entries and
   `artifacts.json` of `licenseeAndroidRelease` (forced to rerun) 121,
   all Apache-2.0;
-  the three missing are
-  `compose-bom`,
+  the three missing are `compose-bom`,
   `kotlinx-coroutines-bom` and `kotlinx-serialization-bom`.
   With `allow("MIT")` in place of `allow("Apache-2.0")` the task failed.
   The notice file (1,748,650 bytes) names `media3-session`,
@@ -813,8 +756,7 @@ Re-run on 2026-10-18 at the branch head after merging `main` (each number from a
 - Every desktop binary grows by the size of the notice file (about 2 MB) and the APK by about 1.7 MB.
 - A local `mise run //package/music-player/desktop-app:build` embeds the short note,
   not the notices;
-  run the
-  `notices` task and set `MUSIC_PLAYER_THIRD_PARTY_LICENSES` to get them.
+  run the `notices` task and set `MUSIC_PLAYER_THIRD_PARTY_LICENSES` to get them.
 - The desktop release path depends on one more job,
   which runs before the build jobs.
 
@@ -941,16 +883,14 @@ The desktop row and the Slint license switch are recorded by the desktop branch.
 
 As of 2026-10-15;
 the first and the third were decided on 2026-10-18,
-and the second no longer applies to the
-desktop programs (see [Amendment of 2026-10-18](#amendment-of-2026-10-18)).
+and the second no longer applies to the desktop programs (see [Amendment of 2026-10-18](#amendment-of-2026-10-18)).
 
 - Slint license:
   keep GPL-3.0-only (the desktop programs are GPL-3.0 combined works) or switch to the royalty-free
   license with the attribution badge in the release notes (programs stay LGPL).
 - Source offer for GPL-3.0:
   rely on the tagged tree plus crates.io,
-  or attach a `cargo vendor` archive of the exact
-  crate sources to every release.
+  or attach a `cargo vendor` archive of the exact crate sources to every release.
 - In-app surface:
   decided on 2026-10-18,
   a Licenses row in Settings of both apps
@@ -961,32 +901,25 @@ desktop programs (see [Amendment of 2026-10-18](#amendment-of-2026-10-18)).
 - cargo-deny `licenses`:
   checks licenses against an allow-list but writes no notice file;
   cargo-about does both,
-  and
-  the repository already uses it.
+  and the repository already uses it.
 - cargo-bundle-licenses:
   writes a license list but has no allow-list failure and is not used in the repository.
 - A committed,
   generated notice file checked by a task:
   it would avoid the extra job,
-  but every dependency update
-  would have to regenerate a 2 MB file in the same commit,
+  but every dependency update would have to regenerate a 2 MB file in the same commit,
   and the release would fail on a stale one.
 - Generating the notices in every desktop job:
-  cargo-about would have to run on six runners and inside the Alpine
-  container;
+  cargo-about would have to run on six runners and inside the Alpine container;
   one Linux run covers every target.
 - AboutLibraries 15.3.0 (Android):
   run on the same build,
   its strict mode also failed on a disallowed license,
-  but it
-  merges the per-platform artifacts (86 entries against licensee's 121),
-  fetches license texts from the network unless
-  `offlineMode` is set (and then has none),
-  and adds `res/raw/aboutlibraries.json` for a UI library this app does not
-  use.
+  but it merges the per-platform artifacts (86 entries against licensee's 121),
+  fetches license texts from the network unless `offlineMode` is set (and then has none),
+  and adds `res/raw/aboutlibraries.json` for a UI library this app does not use.
   licensee is offline by design and lists exactly what the classpath contains.
 - Google's oss-licenses-plugin:
   no allow-list failure,
-  and showing its output needs the Play services
-  `play-services-oss-licenses` library and its activity,
+  and showing its output needs the Play services `play-services-oss-licenses` library and its activity,
   which the design does not have.

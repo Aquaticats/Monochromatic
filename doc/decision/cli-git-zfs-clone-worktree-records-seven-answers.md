@@ -86,8 +86,7 @@ The recommended option was to keep the slot blocked and report;
 the project did not take it.
 The cost stated with the chosen option:
 a command that removes evidence is one typo from a clone nobody then cleans up.
-The question's example named the command
-`git-policy-cli settle-worktree-clone-record add-cache-layer`;
+The question's example named the command `git-policy-cli settle-worktree-clone-record add-cache-layer`;
 the name and the confirmation it asks for are the design's to settle.
 
 ### How long the plan a cancellation keeps stays

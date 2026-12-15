@@ -198,8 +198,7 @@ which then listed the store folder once per run,
 against the answer "no listing per sweep".
 Asked on 2026-11-21 whether `doctor` should remove the known staging forms at plan step 18
 (the sweep staying unlisted,
-the adoption the only remover until then)
-or the sweep should keep removing them,
+the adoption the only remover until then) or the sweep should keep removing them,
 the project answered "A:
 doctor at step 18 (Recommended)".
 So the sweep lists nothing;

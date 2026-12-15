@@ -4,8 +4,7 @@
 
 Cargo work for `package/terminal/app` and `package/music-player/desktop-app` runs on the host when the
 native development libraries are present,
-and falls back to a CachyOS podman container (see each package's
-`Containerfile`) otherwise.
+and falls back to a CachyOS podman container (see each package's `Containerfile`) otherwise.
 This covers build,
 check,
 clippy,
@@ -21,8 +20,7 @@ Each mise task evaluates a `host_ok` predicate before dispatching:
 
 When the predicate holds the task runs `cargo ...` directly;
 when any piece is missing it runs the identical `cargo ...` invocation inside podman,
-building the image first if
-it is absent.
+building the image first if it is absent.
 The toolchain pieces come from mise (the repo-wide `rust` and `zig` tools,
 plus `cargo-nextest`);
 the C development libraries come from the host package manager.
@@ -51,8 +49,7 @@ The runtime GUI/audio libraries (mesa,
 wayland,
 libxkbcommon,
 fontconfig,
-freetype) and libclang for bindgen are
-already present on a KDE desktop,
+freetype) and libclang for bindgen are already present on a KDE desktop,
 so they are not part of the rpm-ostree set.
 The winit Wayland,
 xkbcommon,
@@ -79,13 +76,11 @@ The container path is not just a fallback;
 it remains the reference build that must keep working even on a fully provisioned host.
 Each package exposes `*:container` tasks (`build:container`,
 `lint:clippy:container`,
-`test:container`) that force
-the podman path,
+`test:container`) that force the podman path,
 and a `verify:container` umbrella that builds the image,
 then builds,
 clippys,
-and tests inside
-the container,
+and tests inside the container,
 aborting on the first failure.
 Run both at once from the repository root with the monorepo glob:
 
@@ -105,8 +100,7 @@ Manage the native dependencies with mise (including its conda backend) and never
 Rejected.
 
 mise versions tool and runtime binaries,
-not system C development libraries with headers and pkg-config `.pc`
-files.
+not system C development libraries with headers and pkg-config `.pc` files.
 It can supply the toolchain pieces (`zig` 0.15.2,
 `rust`,
 `cargo-nextest`),
@@ -125,8 +119,7 @@ It is still rejected for two reasons:
 
 - `pipewire` is not packaged on conda-forge at all.
   `mise ls-remote conda:pipewire` returns nothing,
-   and `api.anaconda.org/package/conda-forge/pipewire` returns
-  404,
+   and `api.anaconda.org/package/conda-forge/pipewire` returns 404,
    so music-player's `pipewire` and `libspa-sys` dependencies cannot be satisfied this way.
 - Even for the pieces conda can supply,
    wiring `-sys` crates to conda libraries means putting `PKG_CONFIG_PATH`
@@ -142,8 +135,7 @@ Rejected once the host gained the `-devel` libraries:
 a native build skips the podman process,
 the bind-mount,
 and the SELinux relabel,
-so the inner development loop is
-faster,
+so the inner development loop is faster,
 while `verify:container` still guarantees the container path.
 
 ## Consequence
@@ -157,7 +149,6 @@ volume,
 building the image when missing.
 The `format:clippy` task passes `--allow-no-vcs` in both branches:
 it is required in the container (only the package dir is bind-mounted,
-so the repo-root `.git` is not visible) and
-harmless on the host.
+so the repo-root `.git` is not visible) and harmless on the host.
 The binaries run on the host Wayland and PipeWire session regardless of where they were built;
 the `run` task installs the host-facing binary and desktop metadata.

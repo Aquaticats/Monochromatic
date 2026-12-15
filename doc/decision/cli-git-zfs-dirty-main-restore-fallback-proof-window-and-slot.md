@@ -33,11 +33,9 @@ when an add from a main checkout with uncommitted edits fails part-way through n
 so the proof refuses;
 or the snapshot request fails for lack of space),
 may the add finish by itself with Git's own checkout,
-given the accepted sentence
-"No silent fallback over an unresolved managed state.
+given the accepted sentence "No silent fallback over an unresolved managed state.
 An explicitly recovered Git-only add may finish at the same slot only after the mount and all outstanding intents are
-settled"
-(`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+settled" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 line 430 onward).
 The project chose "A:
 always finish itself (Recommended)":
@@ -208,8 +206,7 @@ so with very many changed files it can be slower than Git's own checkout;
 should it decline above a measured count,
 as the other clone route does.
 The project selected "A:
-decline above a measured count (Recommended)" with the note
-"warn about a measured count,
+decline above a measured count (Recommended)" with the note "warn about a measured count,
 but still do it."
 Asked which of the two readings was meant,
 the project chose "A:

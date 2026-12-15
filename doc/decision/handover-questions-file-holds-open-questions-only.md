@@ -13,15 +13,12 @@ From lines 44330 to 44333 of the old handover
 moved verbatim on 2026-11-23:
 
 for the dropped release proof waits for the layout checker's review.
-That answer was first written into
-`doc/handover/questions-for-the-owner.md`,
+That answer was first written into `doc/handover/questions-for-the-owner.md`,
 whose header keeps it to open questions;
-the owner asked "Do you know what a
-questions file is?",
+the owner asked "Do you know what a questions file is?",
 the answer moved here,
 and the owner said "Fix the bigger mess too.":
-that file still held about
-thirty answered sections.
+that file still held about thirty answered sections.
 GOING:
 `pi-handover-questions-file-holds-open-questions-only` (DeepSeek on Neuralwatt,
 cap

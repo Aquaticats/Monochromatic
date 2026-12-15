@@ -14,16 +14,12 @@ Do not adopt.
 **kotlinx.
 fuzz is disqualified:
 it cannot be installed or built today.
-**
-Its sole artifact repository (`plan-maven.apal-research.com`) no longer resolves in
-public DNS (NXDOMAIN),
-and nothing is mirrored to Maven Central or the Gradle Plugin
-Portal.
+** Its sole artifact repository (`plan-maven.apal-research.com`) no longer resolves in public DNS (NXDOMAIN),
+and nothing is mirrored to Maven Central or the Gradle Plugin Portal.
 Following the project README in a clean environment fails at plugin resolution,
 and building from source fails at the same dead host.
 Per the skill,
-a candidate that
-cannot be built or run via any reproducible path is disqualified by that fact.
+a candidate that cannot be built or run via any reproducible path is disqualified by that fact.
 
 The library is also pre-1.
 x in everything but its version string:
@@ -34,22 +30,18 @@ JVM-only,
 JDK 8 pinned,
 config "subject to change",
 last release ~14 months ago,
-last `main` commit ~10 months
-ago,
+last `main` commit ~10 months ago,
 and a 3-person maintainer team.
 
 ## Repository identity correction
 
 The task named `Kotlin/kotlinx.fuzz`;
 that path does not exist (404).
-The real repo is
-`JetBrains-Research/kotlinx.fuzz`.
+The real repo is `JetBrains-Research/kotlinx.fuzz`.
 This matters:
-it is a **research-lab** project under
-JetBrains-Research,
+it is a **research-lab** project under JetBrains-Research,
 not an official Kotlin Foundation / JetBrains-product library.
-The
-`kotlinx.` prefix and `org.jetbrains` group ID give it more official appearance than its
+The `kotlinx.` prefix and `org.jetbrains` group ID give it more official appearance than its
 ownership and publication channel warrant.
 
 - Cloned:
@@ -64,8 +56,7 @@ ownership and publication channel warrant.
    6.
 - Created 2024-09-09;
    last push 2025-11-13 (a closed KMP PR branch);
-   last `main`
-  commit 2025-08-07.
+   last `main` commit 2025-08-07.
 
 ## Source audit (files + lines)
 
@@ -85,11 +76,9 @@ plus `.test` (integration) and `.examples`.
   (`initialise` / `runTarget` / `finishExecution`),
    Jazzer is one implementation.
 - `kotlinx.fuzz.jazzer/.../JazzerLauncher.kt` is the real integration.
-   It binds to
-  **internal** Jazzer driver classes,
+   It binds to **internal** Jazzer driver classes,
    not Jazzer's public API:
-  - imports `com.code_intelligence.jazzer.driver.{FuzzTargetHolder,FuzzTargetRunner,
-    LifecycleMethodsInvoker,Opt}`,
+  - imports `com.code_intelligence.jazzer.driver.{FuzzTargetHolder,FuzzTargetRunner, LifecycleMethodsInvoker,Opt}`,
      `...agent.AgentInstaller`,
      `...utils.Log`
     (lines 3-8).
@@ -102,33 +91,26 @@ plus `.test` (integration) and `.examples`.
      custom-hook wiring,
     `AgentInstaller.install(...)`.
   Binding to Jazzer driver internals is why the project depends on a **forked,
-     republished
-  Jazzer** (`org.jetbrains:jazzer:0.0.5`,
-     version catalog `plan-jazzer`) rather than
-  upstream `com.code-intelligence:jazzer`.
-     Upstream does not expose these internals as a
-  consumable dependency.
+     republished Jazzer** (`org.jetbrains:jazzer:0.0.5`,
+     version catalog `plan-jazzer`) rather than upstream `com.code-intelligence:jazzer`.
+     Upstream does not expose these internals as a consumable dependency.
      This is a structural coupling/fragility risk and the proximate
   cause of the install failure (the fork lives only on the dead PLAN maven repo).
 
 ### Gradle plugin
 
 - `kotlinx.fuzz.gradle/.../KFuzzPlugin.kt:36-41` hard-codes `pluginVersion = "1.0.0"` and
-  injects `org.jetbrains:kotlinx.fuzz.{api,junit,jazzer}:1.0.0` as test dependencies on
-  apply.
+  injects `org.jetbrains:kotlinx.fuzz.{api,junit,jazzer}:1.0.0` as test dependencies on apply.
    So merely applying the plugin pulls 1.0.0 artifacts from the dead repo.
 - `:71-100` registers `fuzz` task (extends `Test`,
    JUnit Platform engine `kotlinx.fuzz`),
   `:102-121` `regression` task.
    `:195-229` JaCoCo coverage report generation.
 - DSL property is `maxFuzzTimePerTarget` (`FuzzConfigDSL.kt:53`),
-   mapping to
-  `TargetConfig.maxFuzzTime` (`TargetConfig.kt:20-24`).
+   mapping to `TargetConfig.maxFuzzTime` (`TargetConfig.kt:20-24`).
    NOTE:
-   the README "Configuration
-  options" section calls it `maxSingleTargetFuzzTime`,
-   which does not exist in source —
-  stale docs.
+   the README "Configuration options" section calls it `maxSingleTargetFuzzTime`,
+   which does not exist in source — stale docs.
 
 ### Tests and CI
 
@@ -149,10 +131,8 @@ plus `.test` (integration) and `.examples`.
   runs `./gradlew test`,
    `build`,
    and `:kotlinx.fuzz.test:fuzz`.
-   Reasonable breadth —
-  but every job depends on the now-dead PLAN maven repo to resolve the Jazzer fork,
-   so CI
-  itself would no longer pass on a clean checkout.
+   Reasonable breadth — but every job depends on the now-dead PLAN maven repo to resolve the Jazzer fork,
+   so CI itself would no longer pass on a clean checkout.
 - Coverage:
    JaCoCo is wired for the *user's* fuzzing reports;
    no published coverage badge
@@ -161,13 +141,11 @@ plus `.test` (integration) and `.examples`.
 ### Maturity markers
 
 - README:
-  18 — "works only for JVM and requires JDK 8 ... built using Kotlin 2.0.21" (the
-  code has since moved to 2.2.0;
+  18 — "works only for JVM and requires JDK 8 ... built using Kotlin 2.0.21" (the code has since moved to 2.2.0;
    README is stale).
 - README:
   149 — "Design,
-   implementation and default values of configuration properties are
-  subject to change in the future releases.
+   implementation and default values of configuration properties are subject to change in the future releases.
   "
 - No Kotlin `@RequiresOptIn`/`@Experimental` gate on the kotlinx.
   fuzz API itself
@@ -177,39 +155,30 @@ plus `.test` (integration) and `.examples`.
    not enforced.
 - 15 TODO/FIXME lines across `.kt` (low).
    Supported target:
-   **JVM only** (KMP requested
-  in issues #73/#78;
+   **JVM only** (KMP requested in issues #73/#78;
    PR #82 attempted KMP support and was closed unmerged 2025-11-13).
 
 ## Publication status (disqualifying)
 
 - README setup adds only `https://plan-maven.apal-research.com` (PLAN lab) +
   the kotlin-ide-plugin-dependencies space repo.
-   `apal-research.com` returns **NXDOMAIN**
-  from both `8.8.8.8` and `1.1.1.1`.
+   `apal-research.com` returns **NXDOMAIN** from both `8.8.8.8` and `1.1.1.1`.
    The hosting domain is gone.
 - Maven Central:
    `org.jetbrains:kotlinx.fuzz.jazzer:1.0.0` → 404;
-   forked
-  `org.jetbrains:jazzer:0.0.5` → 404.
+   forked `org.jetbrains:jazzer:0.0.5` → 404.
    Upstream `com.code-intelligence:jazzer` → 200
   (only the upstream,
    which the project does not use).
 - Gradle Plugin Portal:
    not published.
-   The deploy workflow's "Publish gradle plugin to
-  Gradle plugin portal" step is **commented out** (`deploy.yml`),
-   and commit
-  `disable gradle plugin portal publishing for now` (2025-04-09) confirms it.
+   The deploy workflow's "Publish gradle plugin to Gradle plugin portal" step is **commented out** (`deploy.yml`),
+   and commit `disable gradle plugin portal publishing for now` (2025-04-09) confirms it.
 - Undocumented backend:
-   issue #72 reveals the PLAN maven was a front for GitHub Packages
-  `maven.pkg.github.com/plan-research/kotlin-maven/`.
-   That endpoint returns 401 (GitHub
-  Packages requires authentication for Maven reads even when public).
-   The README never
-  documents this URL,
-   and consuming it needs a `read:packages` PAT (a normal `repo`-scoped
-  token returns 401).
+   issue #72 reveals the PLAN maven was a front for GitHub Packages `maven.pkg.github.com/plan-research/kotlin-maven/`.
+   That endpoint returns 401 (GitHub Packages requires authentication for Maven reads even when public).
+   The README never documents this URL,
+   and consuming it needs a `read:packages` PAT (a normal `repo`-scoped token returns 401).
    So even the backdoor is auth-gated and undocumented.
 
 ## Maintenance health
@@ -232,15 +201,12 @@ plus `.test` (integration) and `.examples`.
    `FerrumBrain` (248),
   `AbdullinAM` (247),
    then `DLochmelis33` (49) and one drive-by.
-   Classic small academic
-  team;
+   Classic small academic team;
    high bus-factor risk.
 - Issue/PR responsiveness:
-   was healthy during the active window (PRs #60-#81 reviewed and
-  merged with low latency through mid-2025).
+   was healthy during the active window (PRs #60-#81 reviewed and merged with low latency through mid-2025).
    Since then it has gone quiet:
-   open issues are
-  all feature requests (KMP,
+   open issues are all feature requests (KMP,
    Maven plugin,
    dynamic tests),
    and a trivial README typo fix
@@ -251,8 +217,7 @@ plus `.test` (integration) and `.examples`.
   effectively dormant since ~2025 H2.
   **
 - The tool did genuinely find real bugs when live (`doc/Trophy list.md`:
-   multiple
-  kotlinx.
+   multiple kotlinx.
   serialization,
    kotlinx-datetime,
    kotlinx-io,
@@ -266,14 +231,11 @@ plus `.test` (integration) and `.examples`.
 Environment:
 `docker.io/library/eclipse-temurin:21-jdk`,
 `--memory=8g --cpus=4`,
-build
-on disk under `/var/tmp` (LUKS-backed,
+build on disk under `/var/tmp` (LUKS-backed,
 not tmpfs),
 bind mount `:Z`.
-Minimal consumer
-project written per the README;
-per-target fuzz time capped at 10s via
-`maxFuzzTimePerTarget = 10.seconds`;
+Minimal consumer project written per the README;
+per-target fuzz time capped at 10s via `maxFuzzTimePerTarget = 10.seconds`;
 container-level `timeout` as an outer bound.
 
 ### Path 1 — documented README path (consume published 1.0.0)
@@ -285,10 +247,8 @@ gradlePluginPortal + PLAN maven + space),
 `id("org.jetbrains.kotlinx.fuzz") 1.0.0`,
 `testRuntimeOnly("org.jetbrains:kotlinx.fuzz.jazzer:1.0.0")`,
 `fuzzConfig{...}`),
-and one
-`@KFuzzTest` over a deliberately buggy `parsePairs` ("k=v;
-..." → `substring(0,-1)` throws
-on a token without `=`).
+and one `@KFuzzTest` over a deliberately buggy `parsePairs` ("k=v;
+..." → `substring(0,-1)` throws on a token without `=`).
 
 Command:
 
@@ -315,16 +275,14 @@ Plugin [id: 'org.jetbrains.kotlinx.fuzz', version: '1.0.0'] was not found in any
 ```
 
 The plugin marker is unresolvable.
-The buggy target is never reached because the build
-cannot get past plugin resolution.
+The buggy target is never reached because the build cannot get past plugin resolution.
 
 ### Path 2 — build from source (the clone)
 
 Every module depends on the Jazzer fork via `libs.plan.jazzer` (`org.jetbrains:jazzer:0.0.5`),
 declared in `gradle/libs.versions.toml:37-39` and wired through
 `buildSrc/.../kotlinx.fuzz.src-module.gradle.kts:13` (the PLAN maven repo).
-A throwaway
-project resolving just that artifact:
+A throwaway project resolving just that artifact:
 
 ```bash
 podman run --rm --memory=8g --cpus=4 \
@@ -344,15 +302,13 @@ Could not resolve org.jetbrains:jazzer:0.0.5.
 ```
 
 Both the published path and the source path are blocked by the same dead host.
-No
-reproducible validation path exists.
+No reproducible validation path exists.
 The crash-detection capability could not be exercised
 because the tool could not be assembled at all.
 
 ## Alternatives (named with concrete rejection reasons)
 
-The realistic fallback for coverage-guided JVM/Kotlin fuzzing is **Jazzer directly** — it
-is what kotlinx.
+The realistic fallback for coverage-guided JVM/Kotlin fuzzing is **Jazzer directly** — it is what kotlinx.
 fuzz wraps,
 and unlike kotlinx.
 fuzz it is actually installable.
@@ -365,23 +321,18 @@ fuzz it is actually installable.
    (verified 200);
     JUnit5 `@FuzzTest` integration;
     the upstream kotlinx.
-   fuzz itself relies
-   on it.
+   fuzz itself relies on it.
    Rejection reason:
-    Java-first ergonomics — you consume `FuzzedDataProvider` instead of
-   kotlinx.
+    Java-first ergonomics — you consume `FuzzedDataProvider` instead of kotlinx.
    fuzz's typed `KFuzzer` API,
     there is no Gradle `fuzz`/`regression` task,
-    no
-   crash-dedup/reproducer-`.kt` generation,
+    no crash-dedup/reproducer-`.kt` generation,
     and JVM-only.
     You lose kotlinx.
-   fuzz's Kotlin
-   conveniences,
+   fuzz's Kotlin conveniences,
     but you gain a maintained,
     installable engine.
-    If coverage-guided fuzzing
-   is a hard requirement,
+    If coverage-guided fuzzing is a hard requirement,
     this is the pick,
     not kotlinx.
    fuzz.
@@ -394,10 +345,8 @@ fuzz it is actually installable.
    Rejection reason:
     property-based,
     **not** coverage-guided.
-    Inputs come from random/
-   exhaustive generators with no libFuzzer corpus evolution or instrumentation feedback,
-    so
-   it will not drive deep multi-branch paths (the `int()%2 / %3 / %31` style guarded
+    Inputs come from random/ exhaustive generators with no libFuzzer corpus evolution or instrumentation feedback,
+    so it will not drive deep multi-branch paths (the `int()%2 / %3 / %31` style guarded
    crashes) the way a coverage-guided fuzzer does.
     Kotlin support is Java-centric.
 
@@ -405,15 +354,12 @@ fuzz it is actually installable.
    Pros:
     idiomatic Kotlin `Arb`/`checkAll` API,
     best Kotlin ergonomics of the three,
-    on
-   Maven Central,
+    on Maven Central,
     actively maintained.
    Rejection reason:
-    same class limitation as jqwik — property-based generation with
-   shrinking,
+    same class limitation as jqwik — property-based generation with shrinking,
     no coverage instrumentation or corpus feedback.
-    Good for shallow invariant
-   checking,
+    Good for shallow invariant checking,
     not for guided crash discovery.
     Not a fuzzer.
 

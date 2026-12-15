@@ -34,8 +34,7 @@ moved verbatim on 2026-11-23:
   Pi sessions and the journal all live on that drive.
 - The "disk pressure" of the afternoon,
   the starts that failed,
-  the commits of minutes and the one that was not made
-  all happened while that drive filled.
+  the commits of minutes and the one that was not made all happened while that drive filled.
   How much of each was the full drive and how much is the wrapper's own defect is not separated yet;
   the findings recorded since 13:30 (in-process file work that stalls,
   a housekeeping round of forty minutes,
@@ -44,8 +43,7 @@ moved verbatim on 2026-11-23:
 - The owner could not reach the machine and wrote through GitHub:
   two commits on `main` made in GitHub's web editor (`6b88bafc75` at 15:52:40,
   `869cd1ff95` at 16:00:20,
-  committer "GitHub")
-  add a root file whose name is the message:
+  committer "GitHub") add a root file whose name is the message:
   "I am Aquaticat and if you are an agent and see this wind down asap gracefully.
   The disk pressure means nothing can be done anyway
   and I will try to fix them after restart.
@@ -255,8 +253,7 @@ Each pick is quoted as the owner gave it.
   alpha releases of the wrapper and of the tools on its path
   (the build-folder cleaner `cargo-shadow`,
   the installer `mpm-shadow`,
-  the Pi driver packages)
-  may be bumped and published without asking;
+  the Pi driver packages) may be bumped and published without asking;
   anything that is not an alpha is asked first.
 - Widened on 2026-11-30 (written 2026-11-30T06:39:53-05:00):
   the owner chose "Release both,

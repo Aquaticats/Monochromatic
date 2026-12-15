@@ -5,25 +5,20 @@
 > Use `~/temp/agent` for current work.
 
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
-source audits against the three iOS platform walls plus the kopia/music-player functional
-requirements),
+source audits against the three iOS platform walls plus the kopia/music-player functional requirements),
 with an adversarial cite-check.
 Not lint-conformed.
 On-device gate results,
-where
-run,
+where run,
 live in `device-gate-results.md`;
-the cross-cutting decision is in
-`../ios-iphone-x-music-player-kopia-stack.md`.
+the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Device-gate result: DISQUALIFIED (overrides this audit's expected-pass)
 
 This source audit concluded expected-pass.
 The on-device gate disproves it.
-The Slint `energy-monitor`
-demo builds and the process launches,
-but it crashes before rendering on iOS 16.7 because Slint's iOS
-support is iOS 17+ in two independent places,
+The Slint `energy-monitor` demo builds and the process launches,
+but it crashes before rendering on iOS 16.7 because Slint's iOS support is iOS 17+ in two independent places,
 both verified on the device:
 
 - `accesskit_ios` (the a11y backend,
@@ -31,8 +26,7 @@ both verified on the device:
   `UIAccessibilityPriorityHigh`/`Low`,
    `UIAccessibilitySpeechAttributeAnnouncementPriority`
   (`event.rs`) and `UIAccessibilityTraitToggleButton` (`node.rs`).
-   dyld `Symbol not found:
-  _UIAccessibilityPriorityHigh`,
+   dyld `Symbol not found: _UIAccessibilityPriorityHigh`,
    SIGKILL before any UI.
 - Slint's own `internal/backends/winit/ios/color_scheme.rs:37` uses the iOS-17 `UITrait` API
   (`UITraitUserInterfaceStyle::class()` / `registerForTraitChanges`).
@@ -41,8 +35,7 @@ both verified on the device:
 
 The iPhone X (A11) never gets iOS 17,
 and a11y cannot be dropped,
-so Slint is disqualified for this
-device.
+so Slint is disqualified for this device.
 Reviving it needs a maintained downport fork of both accesskit and Slint's winit iOS backend.
 See `device-gate-results.md` for the full evidence.
 

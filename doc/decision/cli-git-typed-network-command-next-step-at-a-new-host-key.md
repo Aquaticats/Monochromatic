@@ -82,8 +82,7 @@ so the upload's and the push service's own host-key sentences keep working.
 
 C (the wrapper reads Git's error output),
 C2 (a paragraph after every exit 128),
-D (a `known_hosts` check before Git runs)
-and A (change nothing).
+D (a `known_hosts` check before Git runs) and A (change nothing).
 The proposal keeps each with its evidence.
 
 ## State

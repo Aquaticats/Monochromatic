@@ -12,8 +12,7 @@ a `uses/` folder of links in every source folder;
 LYL,
 no two folders using each other;
 LYF,
-no loop among a folder's files)
-are switched on for `package/git-policy/cli` now,
+no loop among a folder's files) are switched on for `package/git-policy/cli` now,
 through the repository linter's rules that enforce them
 (`rust/folder-uses-links` and `rust/file-order-in-folder`,
 which `monochromatic-lint.config.jsonc` turns on only for the ZFS binding package today).
@@ -22,8 +21,7 @@ so new code cannot add one,
 and later rounds untangle the crate folder by folder.
 
 The owner chose "Enable now,
-untangle over time (Recommended)"
-over untangling everything before other work lands,
+untangle over time (Recommended)" over untangling everything before other work lands,
 which would pause the ZFS route,
 and over recording the crate as an exception.
 

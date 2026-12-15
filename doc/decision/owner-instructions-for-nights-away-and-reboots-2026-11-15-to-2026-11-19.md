@@ -19,13 +19,11 @@ The owner,
 plain text:
 "I'm gonna go to bed.
 You keep working and try not to block on me.
-Whenever you run out of
-things you can do w/o me,
+Whenever you run out of things you can do w/o me,
 shutdown the entire system."
 So:
 every run going finishes and is handled (reviews,
-merges
-of reviewed non-wrapper work,
+merges of reviewed non-wrapper work,
 the next step of each item);
 questions for the owner are written here,
 ranked,
@@ -56,8 +54,7 @@ moved verbatim on 2026-11-23:
 **Owner to bed,
 2026-11-19 about 01:05:
 "Shut down when done (Recommended)"** (asked:
-does last night's "shut the whole
-machine down once I ran out of work" hold again).
+does last night's "shut the whole machine down once I ran out of work" hold again).
 Before any power-off:
 every run ended and recorded,
 work committed
@@ -159,8 +156,7 @@ I'm going to bed."
 
 - **ZFS fast route (task 379):**
   the research the owner asked for twice ("Dig even deeper.")
-  is written up in
-  `doc/planning/cli-git-zfs-worktree.md`,
+  is written up in `doc/planning/cli-git-zfs-worktree.md`,
   with every mechanism tried on this machine as root on throwaway datasets
   (the owner:
   "You have passwordless sudo."),

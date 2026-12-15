@@ -41,8 +41,7 @@ moved verbatim on 2026-11-23:
 - **The three other reviews on Kimi that have ended**
   (the queue filling,
   the journal change,
-  mpm-shadow's removal of old versions)
-  each found defects in files across their range and are taken as they stand.
+  mpm-shadow's removal of old versions) each found defects in files across their range and are taken as they stand.
   From here each review's file is read for the range it states before its verdict is taken,
   whichever model wrote it.
 

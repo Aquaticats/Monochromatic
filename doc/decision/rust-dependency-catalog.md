@@ -66,8 +66,7 @@ the Rust catalog follows what pnpm offers.
    beside the JS `pnpm install --frozen-lockfile` gate.
   Note 2026-12-06T15:34:00-05:00:
   that workflow was deleted this day,
-   and the check is the `rust-frozen-lockfile` check of
-   `.github/workflows/push-checks.yml`,
+   and the check is the `rust-frozen-lockfile` check of `.github/workflows/push-checks.yml`,
    which runs in that workflow's heavy Linux job,
    after `task-run prepare:pnpm` in the quick job.
    Its trust base is the commit its own record last passed at,
@@ -92,8 +91,7 @@ the Rust catalog follows what pnpm offers.
    (the `pnpm -r --no-save update` counterpart),
    with dry run,
    pnpm's release-age semantics (newest version old enough;
-   strict fails when none is)
-   through `cargo -Zunstable-options generate-lockfile --publish-time`,
+   strict fails when none is) through `cargo -Zunstable-options generate-lockfile --publish-time`,
    with excluded packages updated afterwards and every new version checked against the sparse index `pubtime`,
    and a heuristic `no-downgrade` trust policy from the crates.io API
    (Trusted Publishing above a known token publisher above a first-time publisher;
@@ -131,8 +129,7 @@ the Rust catalog follows what pnpm offers.
 
 The daily update raised the `slint` and `slint-build` floors to `>=1.19.0` on 2026-11-23
 (`aead90ed51`,
-issue 6398)
-and left the `pinned` row `i-slint-backend-testing = "=1.18.1"`,
+issue 6398) and left the `pinned` row `i-slint-backend-testing = "=1.18.1"`,
 which `rust-catalog.toml` says must equal the resolved Slint release.
 After `f4a30120e8` wrote the floor into four manifests,
 `package/ide/app` and `package/music-player/desktop-app` resolved no dependency set on `main`.

@@ -2,8 +2,7 @@
 
 Records the decision not to build a KDE/KWin window tabbing prototype after scoping
 implementation and maintenance cost.
-Future sessions consult this before re-proposing
-WindowTabs-style work for the current KDE environment.
+Future sessions consult this before re-proposing WindowTabs-style work for the current KDE environment.
 
 This document is appended to,
 not rewritten.
@@ -18,8 +17,7 @@ using `leafOfTree/WindowTabs` as the motivating example:
 <https://github.com/leafOfTree/WindowTabs>
 
 The current environment during the evaluation was KDE Plasma/KWin `6.6.4` on Wayland.
-That matters because an external utility cannot control native Wayland windows through
-Win32-style hooks,
+That matters because an external utility cannot control native Wayland windows through Win32-style hooks,
 global input hooks,
 top-level window enumeration,
 or taskbar APIs.
@@ -27,14 +25,12 @@ A KDE implementation needs KWin cooperation.
 
 KDE has direct prior art.
 Plasma 4.4 shipped window tabbing,
-described in KDE's
-release announcement as grouping windows into tabs in the upper window border,
+described in KDE's release announcement as grouping windows into tabs in the upper window border,
 with middle-mouse drag onto another decoration bar or a titlebar context menu action:
 <https://kde.org/announcements/4/4.4.0/plasma/>
 
 Old KWin/X11 contained core tab-group implementation.
-The `KDE/kwin-x11` Plasma 5.0
-branch had `TabGroup`,
+The `KDE/kwin-x11` Plasma 5.0 branch had `TabGroup`,
 with behavior for adding/removing tabs,
 switching current tabs,
 closing groups,
@@ -49,35 +45,29 @@ and `Close Entire Group`:
 <https://raw.githubusercontent.com/KDE/kwin-x11/Plasma/5.0/useractions.cpp>
 
 Current KWin still contains config fossils for tab behavior.
-A local source search of
-`/tmp/kilo/kwin-shallow` found `InactiveTabsSkipTaskbar`,
+A local source search of `/tmp/kilo/kwin-shallow` found `InactiveTabsSkipTaskbar`,
 `AutogroupSimilarWindows`,
 and `AutogroupInForeground` in `src/kwin.kcfg`,
-but found no active `TabGroup` or
-`tabGroup` implementation.
+but found no active `TabGroup` or `tabGroup` implementation.
 
 KDE upstream has already rejected restoring the feature in its old form.
-Bug 343690
-is resolved intentional,
+Bug 343690 is resolved intentional,
 with discussion around missing Plasma 5 tabbing and CSD
 (client-side decoration) problems:
 <https://bugs.kde.org/show_bug.cgi?id=343690>
 
-Bug 474739 was closed as a duplicate of 343690 with the response that KDE is not bringing
-this back:
+Bug 474739 was closed as a duplicate of 343690 with the response that KDE is not bringing this back:
 <https://bugs.kde.org/show_bug.cgi?id=474739>
 
 A KDecoration2 API attempt,
 Phabricator D3472,
 was abandoned.
-Review feedback called out
-duplicated tab logic and the risk of decoration-local state diverging from core tab state:
+Review feedback called out duplicated tab logic and the risk of decoration-local state diverging from core tab state:
 <https://phabricator.kde.org/D3472>
 
 A modern prototype exists:
 `Aziroshin/kwin-window-tabbing`.
-It uses a KWin script plus a
-Python/PySide tab-bar helper,
+It uses a KWin script plus a Python/PySide tab-bar helper,
 and its README says it is semi-usable for simple cases,
 glitchy,
 missing features,
@@ -86,36 +76,30 @@ and not Plasma 6-ready:
 
 A related KWin script,
 `hnjae/kwin-scripts` Simple Window Groups,
-demonstrates script-level
-window grouping,
+demonstrates script-level window grouping,
 show/hide behavior,
 shortcuts,
 and titlebar menu integration,
-but it is not
-persistent frame-level tabbing:
+but it is not persistent frame-level tabbing:
 <https://github.com/hnjae/kwin-scripts>
 
 ## Decision
 
 Do not build the KDE/KWin window tabs prototype now.
 
-The expected value does not justify the implementation and maintenance burden for this
-workspace.
+The expected value does not justify the implementation and maintenance burden for this workspace.
 A scoped prototype is technically plausible,
-but it would compete with higher-value
-work and would still leave hard problems unsolved:
+but it would compete with higher-value work and would still leave hard problems unsolved:
 CSD behavior,
 KWin API churn,
-compositor
-UI integration,
+compositor UI integration,
 multi-monitor scaling,
 focus/stacking edge cases,
 task manager semantics,
 and user-visible failure recovery.
 
 This is a decision to stop the current line of work,
-not a claim that KDE window tabbing is
-impossible.
+not a claim that KDE window tabbing is impossible.
 
 ## Cost estimate that drove the decision
 
@@ -136,8 +120,7 @@ the estimate was:
 
 Closest cloned prior art (`Aziroshin/kwin-window-tabbing` plus `simple-window-groups`) measured
 1,981 code LOC across 38 files with `tokei`,
-and that prior art still does not deliver a Plasma 6
-daily-driver implementation.
+and that prior art still does not deliver a Plasma 6 daily-driver implementation.
 
 ## Maintenance estimate that drove the decision
 
@@ -147,8 +130,7 @@ Expected maintenance was estimated as:
   ** 2 to 6 hours per month.
 - **Personal daily-driver across Plasma updates:
   ** 4 to 12 hours per month,
-   plus 8 to 24 hours per
-  Plasma feature release.
+   plus 8 to 24 hours per Plasma feature release.
 - **Public extension:
   ** 8 to 20 hours per month,
    plus 20 to 60 hours per Plasma feature release.
@@ -156,8 +138,7 @@ Expected maintenance was estimated as:
   ** a multi-person maintenance burden during active development.
 
 KDE's Plasma 6 schedule currently targets feature releases around a four-month cadence,
-with
-multiple bugfix releases after each stable release:
+with multiple bugfix releases after each stable release:
 <https://community.kde.org/Schedules/Plasma_6>
 
 KWin scripting API compatibility is a concrete risk.
@@ -177,8 +158,7 @@ window activation,
 geometry sync,
 minimize/detach/close behavior,
 and recovery actions.
-The QML effect would draw
-compositor-owned tab UI and emit user intents back to the controller.
+The QML effect would draw compositor-owned tab UI and emit user intents back to the controller.
 
 Rejected because the maintenance burden is still too high for the expected value.
 
@@ -215,8 +195,7 @@ layered popup windows,
 `SetWinEventHook`,
 Win32 geometry/restack APIs,
 DWM thumbnails,
-Windows
-taskbar APIs,
+Windows taskbar APIs,
 and Explorer/taskbar internals.
 Those mechanisms do not map to KDE Wayland.
 
@@ -226,13 +205,10 @@ Reconsider only if at least one of these becomes true:
 
 - KWin exposes or restores stable first-class tab-group APIs.
 - KDE upstream reopens the design with an accepted CSD policy.
-- A maintained Plasma 6-compatible prototype appears and survives at least two Plasma feature
-  releases.
-- The user explicitly decides the personal workflow value justifies 100+ hours of build and
-  maintenance cost.
+- A maintained Plasma 6-compatible prototype appears and survives at least two Plasma feature releases.
+- The user explicitly decides the personal workflow value justifies 100+ hours of build and maintenance cost.
 - A smaller adjacent problem emerges,
-   such as non-tabbed application grouping or shortcut-only
-  stacked groups,
+   such as non-tabbed application grouping or shortcut-only stacked groups,
    with a budget below 20 hours.
 
 ## If future work resumes

@@ -107,8 +107,7 @@ and the root `mise.toml` is no longer generated.
   The front end,
    function rules,
    formatter,
-   and language server are in
-   [`monorepo-manager-hcl-front-end.md`](monorepo-manager-hcl-front-end.md).
+   and language server are in [`monorepo-manager-hcl-front-end.md`](monorepo-manager-hcl-front-end.md).
   Amended at the Rust file-enforcer cutover (2026-10-31):
    meow's own configuration stays HCL,
    while its file-enforcement configuration is JSONC (`file-enforcer.config.jsonc`),

@@ -14,8 +14,7 @@ seeds in #364 (commit `e02ae3974`),
 plugin bundles in #365 (commit `d6a858fb7`),
 embedded baseline in #366 (commit `44c4ab9bc`),
 repo de-rooting in #367 (commit `58995afff`).
-The only remaining `.gitignore` negations are the two KWin ones
-discussed in the closing section.
+The only remaining `.gitignore` negations are the two KWin ones discussed in the closing section.
 
 ## Goal
 
@@ -127,25 +126,21 @@ Three coupled changes:
   `mise.port-betterleaks.ts` regenerates the betterleaks-ported baseline
   into `package/forbidden-strings/cli/` instead of the repo root;
   `lib.rs` embeds it via `include_str!` and exports it as a public constant,
-  so the crates.io binary carries it and
-  `package/forbidden-strings/core.bench` consumes the constant
+  so the crates.io binary carries it and `package/forbidden-strings/core.bench` consumes the constant
   instead of an `include_str!` with a fragile `../../../../` path.
 - **The baseline is pure opt-in.**
   A new flag activates it;
   resolution without any rules file still errors.
   Rationale:
   nobody invokes a secret scanner with zero configuration and expects it to work,
-  and silently adding baseline rules to existing users' scans would be a behavioral break
-  on a published 0.1.9 CLI.
+  and silently adding baseline rules to existing users' scans would be a behavioral break on a published 0.1.9 CLI.
   The published resolution order
   (`--rules`,
    then `FORBIDDEN_STRINGS_RULES`,
-   then `./forbidden-strings.local.txt`)
-  is untouched.
+   then `./forbidden-strings.local.txt`) is untouched.
 - **The repo stops materializing rules at the root.**
   file-enforcer concatenates only `forbidden-strings.append.txt`
-  and `forbidden-strings.append.local.txt`
-  into a file under an already-ignored scratch directory
+  and `forbidden-strings.append.local.txt` into a file under an already-ignored scratch directory
   (proposal:
    `.cache/`),
   and the generated root `mise.toml` `[env]` points `FORBIDDEN_STRINGS_RULES` at it.
@@ -159,8 +154,7 @@ Implementation cautions:
   `scan-candidates.ts` in the git-policies packages falls back to the cwd default when the env var is absent.
 - The self-skip path lists
   (`package/forbidden-strings/cli/src/lib.rs`
-  and both `scan-candidates.ts` copies)
-  reference the root example file and must follow the baseline into the package.
+  and both `scan-candidates.ts` copies) reference the root example file and must follow the baseline into the package.
   The package-anchored skip entry for it already exists and currently points at a nonexistent path.
 
 Rejected alternatives:
@@ -184,8 +178,7 @@ Rejected alternatives:
 With the three restructures landed,
 the file contains no re-includes from the families above.
 Two newer negations arrived independently
-(commits `dd6a8c973` and `078d1bcd3`)
-and are out of scope here:
+(commits `dd6a8c973` and `078d1bcd3`) and are out of scope here:
 
 - `!/packages/kwin/key-helper/kwin-script/contents/code/main.js`,
   colliding with the blanket `*.js` ignore.
@@ -197,8 +190,7 @@ so these cannot be renamed away.
 Observation for any future pass:
 blanket basename ignores (`*.js`,
 `metadata.json`,
-`meta.json`)
-are the repo's remaining negation generators;
+`meta.json`) are the repo's remaining negation generators;
 eliminating these two at the source would mean scoping those blanket patterns instead,
 which is undecided and deliberately not designed here.
 

@@ -63,8 +63,7 @@ Read against the option's own words,
 it is a difference in behaviour:
 the follow-up round on the pass's lows
 (`pi-lock-control-second-pass-lows`,
-started 2026-11-23)
-was first told to document it,
+started 2026-11-23) was first told to document it,
 and was then told to build the byte comparison instead,
 with controls for each of those rewrites.
 

@@ -22,19 +22,14 @@ and Windsurf).
 Using the API key for production automated services,
 batch scripts,
 or scheduled background tasks is not allowed."
-It
-also recommends 6 to 8 concurrent agents on the Pro tier.
-The reviewer pool puts `qwen-token-plan-individual` first (the
-owner's word of 2026-11-18),
+It also recommends 6 to 8 concurrent agents on the Pro tier.
+The reviewer pool puts `qwen-token-plan-individual` first (the owner's word of 2026-11-18),
 and the coordinator's Pi runs are scripted and run in systemd units.
-Whether that use fits
-those terms is the owner's call;
-no new run is started on the Qwen plan until then (the benchmark already going keeps
-its Qwen control arm).
+Whether that use fits those terms is the owner's call;
+no new run is started on the Qwen plan until then (the benchmark already going keeps its Qwen control arm).
 Answered 2026-11-19 in the morning:
 the use fits,
-and the hold is lifted (entry "The Qwen plan's
-terms fit the Pi runs on it" under "Owner decisions in force").
+and the hold is lifted (entry "The Qwen plan's terms fit the Pi runs on it" under "Owner decisions in force").
 
 From lines 44770 to 44772 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

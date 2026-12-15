@@ -2,8 +2,7 @@
 
 Status:
 decided by the owner on 2026-11-25T18:58-05:00,
-answering "Should mvm turn on free page reporting for every guest it
-creates?"
+answering "Should mvm turn on free page reporting for every guest it creates?"
 with "Turn it on (Recommended)".
 
 ## What was decided
@@ -20,15 +19,13 @@ No round's test steps change.
 ## Why
 
 `mvm` writes no `memballoon` element,
-so libvirt adds a plain virtio balloon and QEMU leaves its `free-page-reporting`
-property at its default,
+so libvirt adds a plain virtio balloon and QEMU leaves its `free-page-reporting` property at its default,
 off.
 A guest's freed memory then stays charged to the host.
 Measured once each on this host
 (libvirt 12.9.0,
 QEMU 11.1.3) with an Ubuntu 24.04 guest after one build of the git wrapper:
-the default guest stayed charged
-7.98 GiB at rest,
+the default guest stayed charged 7.98 GiB at rest,
 the guest with reporting on 5.52 GiB,
 2.46 GiB less
 (`doc/planning/mvm-guest-memory-held-for-a-rounds-life.md`,
@@ -47,8 +44,7 @@ the same guest with one domain attribute").
   dropping the guest's cache after an arm,
   destroying a guest between arms,
   KSM) are not decided here;
-  its gate review
-  found the smaller-guest option unmeasured for the arms the repository runs.
+  its gate review found the smaller-guest option unmeasured for the arms the repository runs.
 
 ## Options that were not chosen
 

@@ -341,8 +341,7 @@ a debug build of the `ide-runtime` helper,
 the cargo volume and the grammar sources.
 That debug build is also a time cost:
 the `runtime` task compiles every dependency in the dev profile
-(optimized by `[profile.dev.package."*"]`)
-before the release build compiles them again,
+(optimized by `[profile.dev.package."*"]`) before the release build compiles them again,
 and the measured total of the whole `bundle` task is in "First dry run".
 A step removes the preinstalled Android SDK,
 .NET,
@@ -394,8 +393,7 @@ Measured on that run:
 
 ### The renderer gate on a fresh cargo volume
 
-`mise run //package/ide/app:inspect:no-software-renderer` stopped with
-`no matching package named async-net found`,
+`mise run //package/ide/app:inspect:no-software-renderer` stopped with `no matching package named async-net found`,
 required by `i-slint-backend-testing v1.18.1`,
 and cargo's note that `--frozen` is offline mode.
 The cause is the second positive control of the task,
@@ -720,8 +718,7 @@ with the reason:
 - The IDE `Containerfile` installs Fedora packages (`gcc-c++`,
   `ripgrep`,
   `vulkan-loader`,
-  `mesa-vulkan-drivers`)
-  and builds `cargo-about` from source,
+  `mesa-vulkan-drivers`) and builds `cargo-about` from source,
   none of which names an architecture.
   (Written about the Fedora 41 image.
   Since 2026-10-29 the release image is Ubuntu 24.04:
@@ -734,8 +731,7 @@ with the reason:
   the Zig 0.15.2 index at `ziglang.org` lists the SHA-256 `958ed7d1...` for `aarch64-linux` and `02aa270f...` for
   `x86_64-linux`,
   both equal to the digests in the file,
-  and `https://get.nexte.st/latest/linux-arm` redirects to the `aarch64-unknown-linux-gnu` archive of
-  `cargo-nextest`.
+  and `https://get.nexte.st/latest/linux-arm` redirects to the `aarch64-unknown-linux-gnu` archive of `cargo-nextest`.
   The ARM64 images also built from them (see "What was proven here,
   and how").
 
@@ -753,8 +749,7 @@ All of this ran on 2026-10-22 on the author's x86_64 machine.
   wgpu,
   the Wayland crates,
   fontconfig,
-  the Helix crates and
-  `tree-house`.
+  the Helix crates and `tree-house`.
   The C code of `tree-house-bindings` compiled with Zig as the aarch64 C compiler,
   and `yeslogic-fontconfig-sys` found the host's fontconfig through `PKG_CONFIG_ALLOW_CROSS`.
   `cargo check` links nothing,

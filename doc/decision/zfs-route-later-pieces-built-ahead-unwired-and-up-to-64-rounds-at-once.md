@@ -14,8 +14,7 @@ this record holds the owner's words and what follows from them.
 ### The question
 
 Step 10's second half (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
-"Step 10") is the one round every later
-step waits on,
+"Step 10") is the one round every later step waits on,
 directly or through another step's "Depends on".
 Some later pieces need only work already on `main`:
 step 15's deferred-origin check,

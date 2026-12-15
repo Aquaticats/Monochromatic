@@ -5,16 +5,13 @@
 > Use `~/temp/agent` for current work.
 
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
-source audits against the three iOS platform walls plus the kopia/music-player functional
-requirements),
+source audits against the three iOS platform walls plus the kopia/music-player functional requirements),
 with an adversarial cite-check.
 Not lint-conformed.
 On-device gate results,
-where
-run,
+where run,
 live in `device-gate-results.md`;
-the cross-cutting decision is in
-`../ios-iphone-x-music-player-kopia-stack.md`.
+the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
 
@@ -170,8 +167,7 @@ h:
 jsi:
 :
 HostObject);
-ReactCommon/react/nativemodule/core/platform/ios/
-ReactCommon/RCTTurboModule.
+ReactCommon/react/nativemodule/core/platform/ios/ ReactCommon/RCTTurboModule.
 h:
 52 (ObjCTurboModule :
 public TurboModule) and :

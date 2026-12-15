@@ -98,8 +98,7 @@ Evidence:
 `v41-reviewed-judge-results-20260911.json`,
 `v41-reviewed-judge-ballots-20260911.out`,
 `v41-reviewed-hyper-usage-20260911.json`
-and the registered plan in
-`~/temp/agent/v41-reviewed-plan-20260911-9eo8in/plan.json`.
+and the registered plan in `~/temp/agent/v41-reviewed-plan-20260911-9eo8in/plan.json`.
 The plan,
 fixture and driver verification records remain under `doc/planning/`.
 
@@ -111,8 +110,7 @@ verbatim:
 so please remove V4 Pro and V4 Flash."
 The owner's standing authorization
 ("drop any model from any role,
-as long as you have evidence")
-is not needed here:
+as long as you have evidence") is not needed here:
 the removal is an instruction,
 not a measurement.
 
@@ -124,8 +122,7 @@ What changed:
   the completion-cap table and the abandoned-spend ratio table.
   The Hyper price page keeps their rates,
   since that table is the provider's whole page rather than the roster.
-- Both ids under both providers' spellings joined `ROSTER_BLOCKLIST`
-  with the owner's sentence as the reason,
+- Both ids under both providers' spellings joined `ROSTER_BLOCKLIST` with the owner's sentence as the reason,
   so a catalog refresh labels them BLOCKED instead of proposing them again.
 - `TRANSLATOR_DROPPED` lists only `hf:openai/gpt-oss-120b` now;
   the two DeepSeek readings below the pooled null stay in that constant's note
@@ -154,16 +151,14 @@ and the roster count is eleven.
 Recorded evidence that names the departed ids
 (captured streams,
 false-start samples,
-the class twenty-four endpoint measurement)
-stays as written.
+the class twenty-four endpoint measurement) stays as written.
 
 Build,
 types,
 zero-warning lint and the unit suite pass on the commit that records this addendum.
 The pass running when the instruction arrived
 (`Mio18`,
-frozen `e964d2f3a`)
-was killed and relaunched on the new tip under the always-kill-and-relaunch rule.
+frozen `e964d2f3a`) was killed and relaunched on the new tip under the always-kill-and-relaunch rule.
 
 ## Addendum 2026-09-18: `typesafe/jev-1.13` joins the select judges as a decision-only seat
 
@@ -319,8 +314,7 @@ The candidate is not separated from the null (z +0.79 against a threshold of 2.7
 wrote 27 of 40 candidates,
 threw none of its 55 asks (`SEAT deepseek-v4.1-flash asked=55 usable=55 unusable=0 threw=0`),
 took the most round wins of the bench (8.3 of 35 winner-bearing slices,
-`gemma-4-26b-a4b-it` next at 6.8)
-and sat in the resampled top three 90.7 percent of the time.
+`gemma-4-26b-a4b-it` next at 6.8) and sat in the resampled top three 90.7 percent of the time.
 By the rule it takes the translator seat and,
 as a measured writer,
 the consolidation seat:
@@ -351,15 +345,13 @@ tests red first at `abcc4368c`
 `run-seats.unit.test.ts`,
 `deepseek-v41-admission.unit.test.ts`).
 XingZ617 (frozen `c26648e2a`,
-launched 16:45 UTC by the waiter on the calibration's exit)
-was killed at 16:54 UTC under always-kill-and-relaunch;
+launched 16:45 UTC by the waiter on the calibration's exit) was killed at 16:54 UTC under always-kill-and-relaunch;
 XingZ618 runs on frozen `9f8dcccd2`.
 
 WHAT THIS STANDING DOES NOT SAY.
 The bench that judged it sat without Hyper
 (its balance 0,
-so `glm-5.3` threw 54 of 54 and no candidate of its reached any slate)
-and without Synthetic from 16:45 UTC
+so `glm-5.3` threw 54 of 54 and no candidate of its reached any slate) and without Synthetic from 16:45 UTC
 (`Qwen3.8-27B` threw 17 of 46,
 `Kimi-K3` 25 of 59).
 Every candidate was compared under the same judges,
@@ -385,8 +377,7 @@ against the original's 服用激素，成为跨性别的原因：,
 which lists taking hormones beside the reasons rather than as one of them;
 the panel accepted it as a major omission.
 On zheermao8 slice 9 the same seat declined every consolidation candidate
-because "all candidates render the quoted lines in present tense"
-on a slice that quotes no line.
+because "all candidates render the quoted lines in present tense" on a slice that quotes no line.
 
 What changed.
 The card gains the hold `owner-culled`

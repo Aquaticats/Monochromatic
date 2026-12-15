@@ -32,8 +32,7 @@ The question ranked the options A over B over C:
 A before B because A follows how the project settled the two earlier cases of this kind
 (the commit refusal and issue 6347:
 record the limit,
-do not judge whether the setting is in effect)
-and costs a paragraph;
+do not judge whether the setting is in effect) and costs a paragraph;
 B before C because B keeps the harmless setting (a named base with nothing under it) on `main`'s fast route,
 which C breaks.
 

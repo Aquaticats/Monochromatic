@@ -45,8 +45,7 @@ moved verbatim on 2026-11-23:
   The owner later moved them off Pi:
   "Use `codex` to run openAI reviews and audits instead.
   `--dangerously-bypass-approvals-and-sandbox` has to be passed to codex because codex's auto mode has tons of issues which I'm not listing here."
-  and
-  "Still pass in xhigh explicitly for codex."
+  and "Still pass in xhigh explicitly for codex."
   The command is rule `XVW` in `AGENTS.md`,
   a probe on `gpt-6.1-sol` with codex-cli 0.167.0 answered,
   and Pi's own OpenAI login had begun to fail with `invalid_grant`.

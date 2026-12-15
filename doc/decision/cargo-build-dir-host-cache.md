@@ -143,8 +143,7 @@ Those lived under the resolved build dir instead.
 
 ### Deleting `target/` does not force a recompile
 
-`rm -rf target` followed by `cargo build` reported `Finished` in 0.00s and repopulated
-`target/debug/`.
+`rm -rf target` followed by `cargo build` reported `Finished` in 0.00s and repopulated `target/debug/`.
 Cargo restores final artifacts from the build dir.
 An empty or missing `target/` is therefore not evidence that a package was never built,
 and not evidence that a rebuild will be slow.
@@ -189,8 +188,7 @@ shared by both members.
 
 ### Path spelling does not change the hash
 
-Building the same throwaway crate through its real path and through a symlink to it produced the same
-build dir,
+Building the same throwaway crate through its real path and through a symlink to it produced the same build dir,
 `ca/964ece050f5927`,
 and the second run finished in 0.00s.
 Cargo canonicalizes the manifest path before hashing.
@@ -252,8 +250,7 @@ which still land in `<package>/target/`:
 - `package/nested-wayland-session/cli/mise.toml` runs `./target/release/monochromatic-nested-wayland-session`.
 - `package/file-manager/app/mise.toml` runs `./target/debug/monochromatic-file-manager`.
 - `package/file-manager/variant-qt/mise.toml` runs `./target/debug/monochromatic-file-manager-qt`.
-- `package/file-manager/variant-gtk-sticky/mise.toml` runs
-   `./target/debug/monochromatic-file-manager-gtk-sticky`.
+- `package/file-manager/variant-gtk-sticky/mise.toml` runs `./target/debug/monochromatic-file-manager-gtk-sticky`.
 - `package/file-manager/variant-gtk-sticky/tests/wayland_boundary.rs` joins
    `target/release/monochromatic-file-manager-gtk-sticky` and a sibling package's
    `target/release/monochromatic-nested-wayland-session`.
@@ -277,8 +274,7 @@ with the largest single trees being `package/nested-wayland-session/cli/target` 
 `package/linter/rust/target` at 4.4G,
 and `package/forbidden-strings/cli/target` at 3.1G.
 
-Rebuilding a package puts its new intermediates in the host cache but leaves the stale in-repo copy
-alone.
+Rebuilding a package puts its new intermediates in the host cache but leaves the stale in-repo copy alone.
 Reclaim that space once per package with `cargo clean`,
 or by deleting `<package>/target`.
 The setting does not do it retroactively.
@@ -290,8 +286,7 @@ so `git clean -X`,
 worktree removal,
 and cli-git worktree copies neither carry nor reclaim them.
 Both directions follow:
-worktree copies get cheaper because there is no multi-gigabyte `deps/` and `incremental/` inside the
-tree,
+worktree copies get cheaper because there is no multi-gigabyte `deps/` and `incremental/` inside the tree,
 and repository-scoped cleanup no longer touches the bulk of Rust build output.
 
 The git-safety rules in `AGENTS.md` that require inspecting ignored root artifacts before a cleanup
@@ -333,8 +328,7 @@ The fallback does not see this configuration:
 
 - `package/music-player/desktop-app/Containerfile` and `package/terminal/app/Containerfile` both
    set `ENV CARGO_HOME=/cargo`.
-- `package/music-player/desktop-app/mise.toml` mounts the package directory at `/work` and a named
-   volume at `/cargo`,
+- `package/music-player/desktop-app/mise.toml` mounts the package directory at `/work` and a named volume at `/cargo`,
    described in `package/music-player/desktop-app/Containerfile` as holding only the registry and git
    cache at run time.
    The host `~/.cargo/config.toml` is not among the mounts.
@@ -354,8 +348,7 @@ container-built packages with full ones.
 ## Version floor
 
 `build.build-dir` is documented in the 1.91.0 Cargo Book and absent from the 1.88.0 and 1.90.0 ones,
-checked by counting `build.build-dir` occurrences in each versioned
-`cargo/reference/config.html`.
+checked by counting `build.build-dir` occurrences in each versioned `cargo/reference/config.html`.
 It is present in the current stable Cargo Book,
 so it is not nightly-gated.
 Cargo on this machine is 1.100.0-nightly.
@@ -365,8 +358,7 @@ added by [rust-lang/cargo#15236][cargo-15236].
 
 ## The build-dir layout is internal
 
-The [build cache reference][build-cache] states that the build-dir layout is internal to Cargo and
-subject to change.
+The [build cache reference][build-cache] states that the build-dir layout is internal to Cargo and subject to change.
 Nightly also carries `-Z build-dir-new-layout`,
 described in `cargo -Z help` as "Use the new build-dir filesystem layout",
 with the reorganization discussed in [rust-lang/cargo#15010][cargo-15010].
@@ -415,8 +407,7 @@ That sentence stays in force for every tool except one reader.
 
 The owner answered,
 in the question tool on 2026-11-07 (recorded at 2026-11-07T22:19:43-05:00;
-that questions-file section left for
-`doc/planning/lean-build-dirs.md` on 2026-11-19),
+that questions-file section left for `doc/planning/lean-build-dirs.md` on 2026-11-19),
 the question of how every build folder stays lean
 (`doc/planning/lean-build-dirs.md`):
 "A to F,
@@ -428,8 +419,7 @@ What is allowed,
 and nothing beyond it:
 
 - The sweep in `package/cargo-shadow/cli` (the `cargo-shadow lean` command) reads,
-  in a profile directory of a build
-  folder,
+  in a profile directory of a build folder,
   the `rustc` field of the fingerprint JSON files and the modification time of `invoked.timestamp`.
   Both layouts above are read:
   `.fingerprint/<package>-<hash>/` and `build/<package>/<hash>/fingerprint/`.
@@ -443,8 +433,7 @@ and nothing beyond it:
   through the same reader and under the same rule.
   Toolchain-keyed folders (A) and the collection of idle trees (C) decide from file times,
   sizes,
-  locks and the
-  workspace ledger,
+  locks and the workspace ledger,
   and read no fingerprint.
 
 The layout is still "internal to Cargo,

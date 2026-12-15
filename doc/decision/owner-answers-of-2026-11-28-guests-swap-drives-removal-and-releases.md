@@ -9,8 +9,7 @@ What the session did about each is stated beside it and is unapproved and non-fi
 Two answers of the same night have records of their own:
 the layout rule's wiring uses
 (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
-the amendment of 2026-11-28)
-and the OVHcloud backend
+the amendment of 2026-11-28) and the OVHcloud backend
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`).
 
 ## The rounds that were running, and what bounds a later batch
@@ -38,8 +37,7 @@ that figure is the session's pick,
 with the veto open,
 until the search in `doc/handover/agents-at-once-on-this-machine.md` finds the level.
 Since 2026-11-28T05:44-05:00 the figure is six,
-by the owner's answer in the section
-"The guests' memory:
+by the owner's answer in the section "The guests' memory:
 the unit's cap,
 builds outside the guest,
 and where more memory comes from".
@@ -177,8 +175,7 @@ the eight guests stayed up,
 and the unit stayed active.
 One thing differs from the option's text:
 the unit is a transient one,
-so systemd wrote the drop-in to
-`/run/user/1000/systemd/transient/mvm-libvirt-session.service.d/50-MemoryMax.conf`,
+so systemd wrote the drop-in to `/run/user/1000/systemd/transient/mvm-libvirt-session.service.d/50-MemoryMax.conf`,
 not under `user.control/`.
 It is gone at the next reboot all the same.
 
@@ -233,8 +230,7 @@ The owner chose "Guests on OVHcloud" alone:
 
 So no memory is bought,
 the sizes design
-(`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`)
-is revised and its questions go to the owner,
+(`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`) is revised and its questions go to the owner,
 and no billed run is made before the owner says so.
 
 ## Whether the machine and the repository are set up right
@@ -682,8 +678,7 @@ the owner chose "A yes covers what was written (Recommended)".
 Two rules went into `AGENTS.md` for it,
 `OHW` under "Present options with pros,
 cons,
-and a personal ranking"
-and `YSC` under "Match action scope to the request verb".
+and a personal ranking" and `YSC` under "Match action scope to the request verb".
 Not chosen:
 the same two with a third rule that stops the session before every lasting change to the machine.
 
@@ -865,8 +860,7 @@ whose text was:
 
 The option not chosen made the number a strict floor in GiB,
 which for the same ask takes `b3-16` at CA$0.19135 an hour.
-The measurement behind the question is in
-`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+The measurement behind the question is in `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "What a size's memory number comes to inside the guest".
 
 ## The wrapper's development profile and the cleanup service
@@ -1264,8 +1258,7 @@ the build base's file system had 1,620 GiB free when the dry run ended.
 So the session holds the service until the fix is released and installed,
 runs the dry run again,
 and switches the service on then.
-The fix round is
-`cargo-shadow-lean-takes-a-lead-from-a-dependency-files-sources-and-never-from-a-rule-head`.
+The fix round is `cargo-shadow-lean-takes-a-lead-from-a-dependency-files-sources-and-never-from-a-rule-head`.
 
 ## The cleanup service waits for its fix, the line-break hold is lifted, and a question back on the lint compiler
 
@@ -1294,8 +1287,7 @@ The question named the five cleanups the unit runs
 old-compiler build units and size caps,
 verification run records,
 dated toolchains nothing pins,
-unused Podman images and volumes)
-and the dry run's totals,
+unused Podman images and volumes) and the dry run's totals,
 so this answer covers the unit as a whole,
 where the earlier question had named build folders only.
 
@@ -1319,8 +1311,7 @@ The owner chose "Lifted":
 > Gives up:
 > your order of 2026-11-04 that these wait.
 
-This is decision 1 of
-`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+This is decision 1 of `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
 at its third option.
 Its decisions 2a to 10 are not answered by it.
 
@@ -1425,11 +1416,9 @@ Asked through the question tool at about 2026-11-28T17:23-05:00 and answered wit
 Recorded 2026-11-28T17:25:12-05:00.
 The question corrected the one before it.
 The session had asked about the daily update without a fact on record:
-the update's install rewrites the link every session runs as `git`
-to the toolchain's launcher,
+the update's install rewrites the link every session runs as `git` to the toolchain's launcher,
 and the rules in `/etc/apparmor.d/local/git` and `/etc/apparmor.d/local/gh` named one build's exact path,
-so every `gh` call then failed with
-`fork/exec .../monochromatic-git-policy-cli-bin/git: permission denied`
+so every `gh` call then failed with `fork/exec .../monochromatic-git-policy-cli-bin/git: permission denied`
 (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
 "The wrapper link a toolchain install repoints").
 It quoted the owner's "Repoint the git link too" of 2026-11-25
@@ -1481,8 +1470,7 @@ and answered within a minute.
 Recorded 2026-11-28T17:27:14-05:00.
 These are decisions 2a,
 2b,
-2c and 2e of
-`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`.
+2c and 2e of `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`.
 The question asked the owner to select every kind that may stay unreported,
 and said a kind left out is reported.
 The owner selected two.
@@ -2391,8 +2379,7 @@ the runtime bound,
 the CPU,
 memory,
 task and disk limits,
-and the restart rule)
-and are the same,
+and the restart rule) and are the same,
 although the manager reports that the file changed on disk since it loaded it.
 
 ### What the dry runs showed, which still stands
@@ -2455,8 +2442,7 @@ in both path orders,
 removed the origin and kept the copies,
 where the released `0.1.5-alpha.20` removed all three.
 `cargo-shadow` `0.1.5-alpha.21` was released,
-the repository lock moved to it by name (`56ac7e45e9`)
-and it is the installed program.
+the repository lock moved to it by name (`56ac7e45e9`) and it is the installed program.
 A dry run in the service's own mode and a second-pass read of the release were started at about 20:33.
 The service is still stopped and disabled.
 It goes on once both are read,
@@ -3140,8 +3126,7 @@ open to the owner's correction.
   the owner is asked.
 - One earlier answer of the owner is set aside for the arms of one measuring round,
   on this reading alone and not on the owner's word:
-  "Cheapest that fits (Recommended)"
-  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`).
+  "Cheapest that fits (Recommended)" (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`).
   That round's arms may name sizes above `b3-8-flex`,
   a flexible twin where one is listed and never a GPU size,
   because a size is what its measurement varies.

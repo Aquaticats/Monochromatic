@@ -4,8 +4,7 @@ Vet date:
 2026-06-13.
 Scope:
 the in-process test tooling for the iOS survivors,
-the iOS analog of
-`../kotlin-android-kopia-pcloud-vet-report/vet-test-frameworks.md`.
+the iOS analog of `../kotlin-android-kopia-pcloud-vet-report/vet-test-frameworks.md`.
 
 The analogy path spelled `../kotlin-android-kopia-pcloud-vet-reports/` when this vet was recorded on 2026-06-13.
 The folder became `kotlin-android-kopia-pcloud-vet-report/` on 2026-07-15 (`bd19d57e20`),
@@ -17,24 +16,20 @@ so this is organized by ecosystem (Rust core,
 Kotlin/Native,
 JS/TS) and each ecosystem maps to the survivors that use it.
 Each tool is run to green,
-not just
-audited;
+not just audited;
 the iOS-specific deltas (running on the `aarch64-apple-ios-sim` target,
 the Kotlin/Native test runner,
 the PITest gap on native) are the point.
 
 This matches the Android depth deliberately.
 The Android `vet-test-frameworks.md` ran kotlin.
-test and Kotest in
-a Podman container (host-side),
+test and Kotest in a Podman container (host-side),
 not on the device;
 only the e2e vet was device-bound.
-So running these
-host-side or on the simulator target IS the Android depth,
+So running these host-side or on the simulator target IS the Android depth,
 and the genuinely iOS-specific proofs added here are
 `cargo test --target aarch64-apple-ios-sim` and Kotlin/Native `iosSimulatorArm64Test`,
-both executing the test
-binary inside the simulator.
+both executing the test binary inside the simulator.
 
 ## Why serial, and why mutation runs in a Mac container
 
@@ -43,23 +38,17 @@ The device,
 the codesign keychain
 (its search-list mutation is a global,
 added-then-restored operation),
-and the single booted simulator are
-single physical resources;
-parallel signing or parallel simulator sessions would corrupt the keychain search
-list or race the device.
+and the single booted simulator are single physical resources;
+parallel signing or parallel simulator sessions would corrupt the keychain search list or race the device.
 That hardware serialism overrides a parallelism preference here.
 
 Per owner directive,
-all mutation testing runs inside a bounded Podman container on the Mac's own Podman
-machine,
+all mutation testing runs inside a bounded Podman container on the Mac's own Podman machine,
 never on the host or the device.
 This matches `../../decisions/mutation-testing.md` (moved on 2026-07-15 to
-`../../decision/mutation-testing.md`) (Stryker "inside
-one restricted Podman container per source file").
-The Rust mutation run below used the Mac's
-`podman-machine-default` with explicit `--memory`/`--cpus` bounds.
-The Mac's Podman VM mounts `/Users` but not
-`/Volumes/MacData`,
+`../../decision/mutation-testing.md`) (Stryker "inside one restricted Podman container per source file").
+The Rust mutation run below used the Mac's `podman-machine-default` with explicit `--memory`/`--cpus` bounds.
+The Mac's Podman VM mounts `/Users` but not `/Volumes/MacData`,
 so the container source must sit on the internal disk.
 
 ## Rust core (Dioxus and the shared kopia/music-player cores)
@@ -74,8 +63,7 @@ the kind of pure logic a music-player core carries) with a kotlin-mirrored unit 
 ### Unit and property tests, host and iOS-simulator target
 
 `cargo test` on the host (macOS arm64) and then on the `aarch64-apple-ios-sim` target,
-the latter with the test
-binary executed inside the booted simulator via a runner:
+the latter with the test binary executed inside the booted simulator via a runner:
 
 ```sh
 export CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUNNER="xcrun simctl spawn <sim-udid>"
@@ -98,12 +86,10 @@ test result: ok. 2 passed; 0 failed; ...
 ```
 
 So the standard Rust test harness (libtest) and proptest both run on the iOS simulator target,
-not only on the
-host.
+not only on the host.
 The runner is `xcrun simctl spawn`,
 which launches the libtest binary inside the simulator runtime;
-no
-extra tooling (cargo-dinghy) was needed.
+no extra tooling (cargo-dinghy) was needed.
 
 ### Fuzzing (cargo-fuzz, libFuzzer)
 
@@ -127,8 +113,7 @@ cargo-fuzz is the same coverage-guided engine the repo already uses (`../../deci
 `../../handover/resharp-fuzz.md`).
 Fuzzing is host-logic,
 not iOS-target-specific,
-so it runs once on the shared
-core,
+so it runs once on the shared core,
 the same posture the synthesis doc states.
 
 ### Mutation (cargo-mutants, in a Mac Podman container)
@@ -149,19 +134,15 @@ MISSED   src/lib.rs:6:24: replace | with ^ in pack_rgb ...
 
 22 of 24 mutants caught by the unit-plus-property suite.
 The 2 "missed" are not a test weakness:
-both replace
-`|` with `^` in `pack_rgb`,
+both replace `|` with `^` in `pack_rgb`,
 where the three bytes occupy disjoint bit ranges (`r<<16`,
 `g<<8`,
 `b`),
-so OR and
-XOR produce identical output.
+so OR and XOR produce identical output.
 They are equivalent mutants,
 which by definition no test can kill.
-That is exactly
-the analysis mutation testing exists to surface,
-and it confirms the property test is strong (it killed all 22
-non-equivalent mutants,
+That is exactly the analysis mutation testing exists to surface,
+and it confirms the property test is strong (it killed all 22 non-equivalent mutants,
 including the boundary and arithmetic-operator changes).
 
 ## Kotlin/Native (Compose Multiplatform)
@@ -169,15 +150,12 @@ including the boundary and arithmetic-operator changes).
 Survivor served:
 Compose Multiplatform,
 whose shared logic compiles to Kotlin/Native for iOS.
-The Compose gate
-project (`/Volumes/MacData/ios-vet/composegate`,
+The Compose gate project (`/Volumes/MacData/ios-vet/composegate`,
 Kotlin 2.4.0,
-the same Kotlin the Android vet used) gained a
-`commonTest` source set with the iOS-mirrored color logic,
+the same Kotlin the Android vet used) gained a `commonTest` source set with the iOS-mirrored color logic,
 a kotlin.
 test unit test,
-and a kotest-property
-`checkAll`,
+and a kotest-property `checkAll`,
 run on the `iosSimulatorArm64` target:
 
 ```sh
@@ -198,8 +176,7 @@ and both passed
 So kotlin.
 test (the JetBrains assertion + annotation layer the Android vet recommended) runs on the iOS target
 via the Kotlin/Native test runner,
-and kotest-property's `checkAll` with its `Arb` generators runs natively in
-the simulator,
+and kotest-property's `checkAll` with its `Arb` generators runs natively in the simulator,
 the same property framework cleared on the JVM in the Android vet,
 now proven on iOS.
 
@@ -207,17 +184,14 @@ now proven on iOS.
 
 - Gradle JDK:
    Gradle 8.14 rejects JDK 26 (the only JDK initially installed) with a bare-version error;
-   install a
-  supported JDK (Temurin 21 here,
+   install a supported JDK (Temurin 21 here,
    via mise) and point Gradle at it.
    The Android vet likewise used Temurin 17/21
   for Gradle.
 - Duplicate konan distributions:
-   two Kotlin/Native prebuilt dists coexist on this Mac (`~/.konan` and
-  `/Volumes/MacData/konan`),
+   two Kotlin/Native prebuilt dists coexist on this Mac (`~/.konan` and `/Volumes/MacData/konan`),
    and Kotlin 2.4.0 defaults to `deny` on duplicate platform-klib `unique_name`s.
-   Add
-  `-Xklib-duplicated-unique-name-strategy=allow-first-with-warning` to the compiler options.
+   Add `-Xklib-duplicated-unique-name-strategy=allow-first-with-warning` to the compiler options.
 - Suspend bridge:
    kotest-property's `checkAll` is a suspend function,
    so a kotlin.
@@ -234,16 +208,13 @@ is JVM-only:
 it mutates JVM bytecode,
 so it cannot mutate Kotlin/Native iOS binaries.
 There is no mature mutation tester for Kotlin/Native.
-So for a
-Compose Multiplatform stack,
+So for a Compose Multiplatform stack,
 mutation coverage of shared logic should run where that same Kotlin also targets
 the JVM (a `jvm()`/Android target with PITest),
-or live in the Rust core (cargo-mutants above) for logic shared
-across tracks.
+or live in the Rust core (cargo-mutants above) for logic shared across tracks.
 This is a real,
 decision-relevant limitation of the Compose MP test story on iOS,
-not a tooling
-oversight.
+not a tooling oversight.
 
 ## JS/TS (React Native, NativeScript, Lynx, and the WebKit shells' web layer)
 
@@ -258,15 +229,13 @@ Framework7,
 Onsen,
 Quasar).
 Their business logic is JS/TS tested on host Node,
-the same depth as
-the Android container runs.
+the same depth as the Android container runs.
 
 ### Property testing (fast-check)
 
 fast-check is already the repo's accepted property tool (`../../decisions/fast-check.md` (moved on 2026-07-15 to
 `../../decision/fast-check.md`)).
-A roundtrip property
-over the JS color packing,
+A roundtrip property over the JS color packing,
 with a falsifiability check (the Android vet's discipline:
 prove the property bites,
 not just that it is green):
@@ -277,8 +246,7 @@ falsifiability: broken impl shrank to Counterexample: [0,0,1]
 ```
 
 1000 runs green,
-and a deliberately broken implementation (dropping the blue channel) shrank to the minimal
-counterexample `[0,0,1]`,
+and a deliberately broken implementation (dropping the blue channel) shrank to the minimal counterexample `[0,0,1]`,
 confirming the property actually exercises the code and fast-check's shrinking works,
 the same property-plus-shrinking capability proven for Kotest on the JVM in the Android vet.
 fast-check 4.8.0,
@@ -289,35 +257,26 @@ runs under Node and Bun.
 
 Already vetted and accepted by the owner (`../../decisions/mutation-testing.md` (moved on 2026-07-15 to
 `../../decision/mutation-testing.md`)):
-Stryker with the command
-runner,
+Stryker with the command runner,
 one restricted Podman container per source file.
 Not re-vetted or re-run here.
-The only iOS-relevant
-note is that it satisfies the same mutation-in-a-container rule applied to cargo-mutants above;
-it runs on the
-Mac's Podman,
+The only iOS-relevant note is that it satisfies the same mutation-in-a-container rule applied to cargo-mutants above;
+it runs on the Mac's Podman,
 not the device.
 
 ## Bottom-ranked tracks (tooling posture, not run)
 
 Effort is matched to ranking.
-The two lowest tracks are documented at the posture level rather than spending
-Flutter-SDK or .
-NET-workload setup plus device time on full suites for frameworks already at the bottom of the
-combined ranking.
+The two lowest tracks are documented at the posture level rather than spending Flutter-SDK or .
+NET-workload setup plus device time on full suites for frameworks already at the bottom of the combined ranking.
 
 - Flutter/Dart (bottom of the allowed-and-non-allowed combined ranking):
-   `flutter_test` is the in-framework
-  unit/widget layer and is mature;
+   `flutter_test` is the in-framework unit/widget layer and is mature;
    Dart property testing is thin (no fast-check-class library),
-   and Dart
-  mutation testing is weak.
-   A Flutter stack would lean its generative and mutation coverage on the shared Rust
-  core,
+   and Dart mutation testing is weak.
+   A Flutter stack would lean its generative and mutation coverage on the shared Rust core,
    with `flutter_test` for widget behavior.
-   Consistent with the synthesis doc's note that Dart mutation
-  testing is weak.
+   Consistent with the synthesis doc's note that Dart mutation testing is weak.
 - .
   NET/C# (MAUI,
    Avalonia,
@@ -326,8 +285,7 @@ combined ranking.
    xUnit/NUnit
   plus FsCheck (property) plus Stryker.
   NET (mutation) is a mature stack on the JVM-like CLR,
-   but the track is
-  last,
+   but the track is last,
    so it is recorded as posture only.
 
 ## Bottom line
@@ -336,14 +294,12 @@ combined ranking.
    unit and proptest pass on the host and on the `aarch64-apple-ios-sim` target (in the simulator);
   cargo-fuzz ran 34.4M executions clean;
    cargo-mutants caught 22 of 24 mutants in a Mac Podman container,
-   the 2
-  missed being provable equivalent mutants.
+   the 2 missed being provable equivalent mutants.
    The full Rust QA stack runs for iOS.
 - Kotlin/Native (Compose MP):
    kotlin.
   test and kotest-property both run green on `iosSimulatorArm64`;
-   mutation has
-  a real gap on native (PITest is JVM-only).
+   mutation has a real gap on native (PITest is JVM-only).
 - JS/TS:
    fast-check property plus shrinking proven;
    Stryker mutation already owner-vetted and container-run.
@@ -353,6 +309,5 @@ combined ranking.
 
 The testing axis is now run,
 not just enumerated as a stage-2 roadmap,
-across the ecosystems the top survivors
-use,
+across the ecosystems the top survivors use,
 at the same depth as the Android vet.

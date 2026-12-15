@@ -28,8 +28,7 @@ Android is out of scope.
 Everything below was run,
 not recalled:
 Alpine 3.24.2 (`docker.io/library/alpine`,
-index digest
-`sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6`,
+index digest `sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6`,
 the stable release on 2026-10-14),
 rustc 1.96.1 from Alpine's own package,
 podman 5.8.7 on an x86_64 host,
@@ -60,8 +59,7 @@ ld: cannot find -lpipewire-0.3: No such file or directory
 
 Alpine ships no static `libfontconfig.a`,
 `libfreetype.a` or `libpipewire-0.3.a`,
-and the `pipewire` crate links the
-PipeWire client library,
+and the `pipewire` crate links the PipeWire client library,
 which itself loads its SPA plugins at run time.
 
 A static musl program cannot open a shared library even if the link had worked.
@@ -123,8 +121,7 @@ not by reading.
    A new cargo feature `alsa-fallback` (off by default,
    so every other Linux build is unchanged) makes
    `output::Output` try PipeWire first and the default ALSA device second,
-   through cpal and the existing
-   `output_cpal.rs` (`src/output_linux.rs`).
+   through cpal and the existing `output_cpal.rs` (`src/output_linux.rs`).
    The Alpine build turns it on.
 4. The window said nothing when no audio output could be opened.
    The engine now sends `Update::AudioUnavailable` and the window shows a message that names PipeWire and ALSA
@@ -196,8 +193,7 @@ never a person's own files.
   and a recording of the sink's monitor held a 440.0 Hz tone for 8.4 seconds.
 - ALSA fallback:
   with `PIPEWIRE_CORE` moved so the app's PipeWire connection fails,
-  the log said
-  `PipeWire is unavailable; trying the default ALSA device` then `audio output: the default ALSA device`,
+  the log said `PipeWire is unavailable; trying the default ALSA device` then `audio output: the default ALSA device`,
   and the stream (`alsa_playback.music-player`) reached the null sink through `pipewire-alsa`,
   recorded as 439.9 Hz.
   A free-running `null` ALSA PCM (no clock) drains the ring buffer far faster than real time and the capture it
@@ -206,31 +202,26 @@ never a person's own files.
 - No audio device at all:
   the app starts,
   logs one warning,
-  and the window shows
-  "No sound output is available,
+  and the window shows "No sound output is available,
   so nothing will be heard.
   Start a sound server such as PipeWire,
-  or set up an ALSA
-  sound card,
+  or set up an ALSA sound card,
   then restart the player."
 - Notifications:
-  with no notification service the app logs one warning (`analysis progress indicator unavailable`)
-  and runs.
+  with no notification service the app logs one warning (`analysis progress indicator unavailable`) and runs.
   With the compositor's recording service (`--notifications freedesktop`),
   the Notify calls were captured:
   "Cannot play a file" for a corrupt file,
   and the "Analyzing true peak" progress from 0 of 3 to 3 of 3.
 - Folder chooser:
   with no desktop portal and no `zenity`,
-  "Open folder" shows
-  "This computer has no folder chooser for the player to open.
+  "Open folder" shows "This computer has no folder chooser for the player to open.
   Install zenity,
   or start the player with a folder:
   music-player /path/to/music".
   After `apk add zenity` the click opened a real `zenity` folder chooser as a second window of the compositor.
 - State on disk:
-  the session (`session.json`) and the peak cache (`decisions.db`) are written under
-  `$XDG_CONFIG_HOME/musicplayer`,
+  the session (`session.json`) and the peak cache (`decisions.db`) are written under `$XDG_CONFIG_HOME/musicplayer`,
   with `XDG_CACHE_HOME` and `XDG_DATA_HOME` pointed at throwaway directories.
 - The X11 path was not tested:
   the repository's compositor hosts Wayland clients only.
@@ -280,8 +271,7 @@ Each architecture runs natively (`ubuntu-latest` and `ubuntu-24.04-arm`) and:
    three scenarios (no audio,
    ALSA,
    PipeWire),
-   each asserting the
-   first screen was drawn,
+   each asserting the first screen was drawn,
    no panic,
    a non-blank screenshot,
    and the audio line for that scenario.
@@ -456,8 +446,7 @@ They should also say that without PipeWire the player uses the default ALSA devi
 ## Consequences
 
 - The musl binary runs only on musl systems with the listed packages;
-  a glibc binary does not run on Alpine and the
-  reverse.
+  a glibc binary does not run on Alpine and the reverse.
   Each architecture needs its own build,
   which the release job above does natively.
 - Without a portal or `zenity` there is no native folder chooser.
@@ -472,8 +461,7 @@ They should also say that without PipeWire the player uses the default ALSA devi
   Alpine creates it with `elogind` or by hand:
   `mkdir -p /tmp/xdg-runtime && chmod 700 /tmp/xdg-runtime` and export it.
 - `cargo clippy` on Alpine's stable 1.96.1 reports `manual_range_contains` in `src/oklch.rs`,
-  which the repository's nightly host clippy (`mise run //package/music-player/desktop-app:lint:clippy`) does not
-  flag:
+  which the repository's nightly host clippy (`mise run //package/music-player/desktop-app:lint:clippy`) does not flag:
   that task finished with no finding on 2026-10-15.
   The two compilers disagree and the behavior of the flagged code differs for NaN,
   so the Alpine guard runs tests,

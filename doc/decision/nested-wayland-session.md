@@ -10,8 +10,7 @@ see "Headless-surfaceless mode in the first version".
 ## Decision
 
 Build a repo-owned minimal nested Wayland compositor as a single Rust binary on Smithay,
-pinned to the
-crates.io release (0.7.0),
+pinned to the crates.io release (0.7.0),
 not to Smithay git HEAD.
 It hosts exactly one Slint app on the nested-winit path (a winit window inside an existing Wayland session),
 takes screenshots by reading back the rendered framebuffer,
@@ -19,8 +18,7 @@ injects synthetic input through its own seat,
 and exposes a Unix-socket control API that returns machine-readable results.
 
 Distribute it through crates.io so `mise` installs it with the `cargo:` backend,
-matching the
-`forbidden-strings` precedent.
+matching the `forbidden-strings` precedent.
 Document `cargo-binstall` in the package README so a prebuilt binary can be fetched without a source build.
 
 Headless-surfaceless rendering (no parent display,
@@ -60,8 +58,7 @@ The remaining `mise` backends (`aqua`,
 `ubi`,
 `github`,
 `http`) need a registry entry,
-a cargo/crate
-source,
+a cargo/crate source,
 or a prebuilt release binary.
 None of the turnkey compositors qualify:
 
@@ -87,8 +84,7 @@ for prebuilt binaries,
 needs no distro package manager,
 and links only libwayland,
 libxkbcommon,
-and
-libEGL/libGLESv2 at runtime,
+and libEGL/libGLESv2 at runtime,
 all present on Bazzite and virtually every Linux desktop.
 It links none of wlroots,
 libinput,
@@ -105,22 +101,19 @@ and the render loop.
 Screenshots are `ExportMem::copy_framebuffer` readback plus the `image` crate.
 Input injection is direct seat `KeyboardHandle`/`PointerHandle` calls,
 scoped to the compositor,
-with no
-global `/dev/uinput` involvement.
+with no global `/dev/uinput` involvement.
 A minimal fixture is roughly 1,000 to 1,500 lines of our own auditable code over a pinned Smithay dependency,
 days of contained work on the nested-winit happy path.
 Owning the compositor turns three requirements (screenshot,
 input,
-control socket) from external-glue
-liabilities into first-class in-process features.
+control socket) from external-glue liabilities into first-class in-process features.
 Footprint detail in `nested-wayland-session-vet-report/vet-building-blocks-and-tools.md`.
 
 ## Rejected alternatives
 
 ### Compose existing tools (cage plus grim plus wtype plus a virtual-pointer client)
 
-cage hosts the GPU app perfectly (validated end to end on the host's AMD Radeon RX 7600) and natively nails
-single-app,
+cage hosts the GPU app perfectly (validated end to end on the host's AMD Radeon RX 7600) and natively nails single-app,
 fullscreen,
 and exit-on-child with exit-code propagation.
 It advertises the wlr screencopy,
@@ -131,16 +124,14 @@ grim,
 or wtype is `mise`-installable,
 so the stack fails the hard constraint,
 and it is more moving parts (there is no standard CLI for the virtual-pointer half,
-so a small custom client
-is needed anyway).
+so a small custom client is needed anyway).
 
 ### blit-compositor as a cargo dependency
 
 A Rust crate that already implements screenshot,
 click,
 key,
-and text over a Unix-socket control protocol on
-a hand-rolled Vulkan compositor with proper dmabuf support:
+and text over a Unix-socket control protocol on a hand-rolled Vulkan compositor with proper dmabuf support:
 functionally a superset of the fixture.
 Rejected because it is a 56k-line remote-desktop and streaming product (Vulkan H.264/AV1 encode,
 WebRTC,
@@ -148,8 +139,7 @@ an embedded browser and terminal,
 871 `unsafe` sites),
 and `cargo install` is a heavy source build.
 Its compositor alone carries more unsafe Vulkan FFI than our entire from-scratch fixture would,
-and it is a
-low-scrutiny single-vendor project,
+and it is a low-scrutiny single-vendor project,
 so adopting it inverts the minimal-auditable-fixture goal.
 
 ### gamescope
@@ -162,13 +152,11 @@ Rejected on two counts:
 it is not `mise`-installable (no releases at all),
 and,
 decisively,
-its wlserver
-advertises only legacy `wl_drm` plus its private `gamescope_swapchain`,
+its wlserver advertises only legacy `wl_drm` plus its private `gamescope_swapchain`,
 not `zwp_linux_dmabuf_v1`.
 The app presents through `zwp_linux_dmabuf_v1`,
 so gamescope is a risky,
-unvalidated fit for the one hard
-requirement.
+unvalidated fit for the one hard requirement.
 
 ### weston headless and sway headless
 
@@ -180,16 +168,13 @@ and runtime output resize.
 Both rejected for the same reason as cage:
 source-only distribution,
 not `mise`-installable,
-and each needs
-external glue (weston's input path is a tests-only module;
-sway is architecturally multi-window and needs an
-exit wrapper).
+and each needs external glue (weston's input path is a tests-only module;
+sway is architecturally multi-window and needs an exit wrapper).
 
 ### Raw wayland-server from scratch
 
 Viable,
-but roughly 10k or more lines we would otherwise get for free from Smithay's `wayland` and renderer
-modules,
+but roughly 10k or more lines we would otherwise get for free from Smithay's `wayland` and renderer modules,
 with no offsetting benefit for this scope.
 
 ### Headless-surfaceless mode in the first version
@@ -231,8 +216,7 @@ with these decisions:
   which removes the risk named below for this host.
   A Slint client using femtovg and one using skia both had their dmabuf buffers imported.
 - **GPU choice.**
-  A later addition (0.6.0) gives headless a `--gpu auto|software|NODE` option and
-  `--list-gpus`.
+  A later addition (0.6.0) gives headless a `--gpu auto|software|NODE` option and `--list-gpus`.
   Smithay's `EGLDevice::enumerate` lists the EGL devices,
   `EGLDisplay::new` on a device (`EGL_EXT_platform_device`) opens a chosen render node,
   and the `EGL_MESA_device_software` device is Mesa's `llvmpipe`.
@@ -240,8 +224,7 @@ with these decisions:
   both render nodes (`renderD128`,
   PCI `1002:7480`,
   and `renderD129`,
-  PCI `1002:164e`) rendered offscreen and
-  imported a Slint client's dmabufs,
+  PCI `1002:164e`) rendered offscreen and imported a Slint client's dmabufs,
   and `llvmpipe` rendered the same client through `wl_shm` buffers,
   because a software device has no render node to put in the dmabuf version 4 feedback.
   Mesa's surfaceless platform answers with `llvmpipe` when it can use no render node,
@@ -261,21 +244,18 @@ with these decisions:
 ### ubi distribution
 
 The `ubi` backend is deprecated for this project,
-and `cargo-binstall` (documented in the package README)
-covers prebuilt-binary installs on the `cargo` path,
+and `cargo-binstall` (documented in the package README) covers prebuilt-binary installs on the `cargo` path,
 so distribution stays on crates.io.
 
 ## Chosen implementation notes
 
 - Suggested home:
    a Rust crate under `package/`,
-   per issue #272 the suggested path is
-  `package/nested-wayland-session/cli`,
+   per issue #272 the suggested path is `package/nested-wayland-session/cli`,
    subject to a better category during implementation.
 - Smithay pinned to crates.io 0.7.0.
   Smithay is pre-1.0 and its git HEAD is far ahead of the release with breaking changes;
-   the `anvil` and
-  `smallvil` examples track git,
+   the `anvil` and `smallvil` examples track git,
    so copy their approach but write against the stable 0.7.0 API surface
   (`DmabufState`,
    `GlesRenderer`,
@@ -286,8 +266,7 @@ so distribution stays on crates.io.
    nested-winit only for the first version (needs a running parent Wayland session at runtime).
 - Screenshot:
    `ExportMem::copy_framebuffer` plus `map_texture`,
-   encoded with the `image` crate's `png`
-  feature.
+   encoded with the `image` crate's `png` feature.
 - Input:
    synthetic events through the compositor's own seat (`PointerHandle::motion`/`button`,
   `KeyboardHandle::input`);
@@ -297,8 +276,7 @@ so distribution stays on crates.io.
 - Distribution:
    publish to crates.io;
    install with `mise use "cargo:<crate>"`;
-   document `cargo-binstall`
-  in the README.
+   document `cargo-binstall` in the README.
 - Runtime deps (all present on Bazzite):
    libwayland-client,
    libwayland-egl,
@@ -311,16 +289,14 @@ so distribution stays on crates.io.
 ## Risks
 
 - Headless-surfaceless dmabuf (render-node selection and modifier matching) was the concentrated risk,
-   and it
-  was deferred to issue #273 precisely because of that.
+   and it was deferred to issue #273 precisely because of that.
   Issue #273 closed with the mode working on the development host (two AMD GPUs,
   Mesa radeonsi).
   Other GPU vendors and drivers were not tried.
 - Smithay pre-1.0 churn,
    mitigated by pinning crates.io 0.7.0 rather than git HEAD.
 - dmabuf v4 feedback negotiation against the real Slint/femtovg client;
-   anvil already builds v4 with a v3
-  fallback,
+   anvil already builds v4 with a v3 fallback,
    so this is low risk on radeonsi but is the first thing to smoke-test.
 
 ## Verification done before this decision
@@ -331,6 +307,5 @@ so distribution stays on crates.io.
 - cage was run end to end and confirmed to host the GPU app on real hardware.
 - smallvil was built to confirm it is SHM-only and,
    incidentally,
-   that a source build on this host needs
-  `libxkbcommon-devel` (moot given container builds).
+   that a source build on this host needs `libxkbcommon-devel` (moot given container builds).
 - Source audits of every candidate are in `nested-wayland-session-vet-report/`.

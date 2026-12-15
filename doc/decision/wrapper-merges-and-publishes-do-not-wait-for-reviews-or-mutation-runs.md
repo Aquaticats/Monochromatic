@@ -136,8 +136,7 @@ and go on as before.
 ## The owner's words of 2026-11-04 and before
 
 - Standing authorization (2026-10-13):
-  "bump and publish any updates of the native wrapper crate and its `forbidden-strings`
-  dependency during this session,
+  "bump and publish any updates of the native wrapper crate and its `forbidden-strings` dependency during this session,
   after the gate,
   a dry-run publish and a real-credential commit have passed."
   It was given for that session;
@@ -184,8 +183,7 @@ moved verbatim on 2026-11-23:
 
 Owner (2026-11-02T21:58:07-05:00):
 "This is expected and fine,
-the correct answer is to release again combining all the
-changes."
+the correct answer is to release again combining all the changes."
 So merge gated work as it passes and dispatch again with everything combined.
 
 From lines 49645 to 49656 of the old handover
@@ -202,8 +200,7 @@ moved verbatim on 2026-11-23:
   You have the tools."
   "You should (almost) never be waiting.
   There is always more work."
-  and
-  "Avoid wasting compute on stuff that would be shortly superseded."
+  and "Avoid wasting compute on stuff that would be shortly superseded."
 
 From lines 49698 to 49701 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -211,5 +208,4 @@ moved verbatim on 2026-11-23:
 
 - Keep all lines going:
   the owner chose "Keep all lines" (2026-11-03T07:38:56-05:00):
-  continue the parallel lines and release
-  whenever a gate passes.
+  continue the parallel lines and release whenever a gate passes.

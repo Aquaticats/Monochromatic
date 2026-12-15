@@ -425,8 +425,7 @@ shim package created,
    - Inside any one of the live processes above,
       evaluate `require('readable-stream').Readable === require('node:stream').Readable` in a one-shot Bun invocation:
      `bun -e "const r = require('readable-stream'); const s = require('node:stream'); console.log(r.Readable === s.Reada
-     ble, r.Writable === s.Writable, r.Stream === s)"`
-     All three should print `true`.
+     ble, r.Writable === s.Writable, r.Stream === s)"` All three should print `true`.
      The third confirms the `module.exports.Stream = Stream` assignment took effect.
 7. Final build-and-test pass across the affected packages.
    - `mise run //package/mcp/nvim:test` (if a test task exists;
@@ -448,8 +447,7 @@ our consumer paths.
 Listed in declining order of likelihood:
 
 1. **Default `autoDestroy` and `emitClose` semantics.
-   **
-   `readable-stream@3.6.2` defaulted `autoDestroy: false` for several years;
+   ** `readable-stream@3.6.2` defaulted `autoDestroy: false` for several years;
    `readable-stream@4.x` and `node:stream@16+` default it to `true`.
    Winston's transports rely on `'finish'` and `'close'` ordering to flush log buffers.
    The post-shim path uses `node:stream`'s defaults uniformly,
@@ -459,21 +457,18 @@ Listed in declining order of likelihood:
    Symptom to watch for:
     missing trailing log lines on process exit.
 2. **`construct()` / `_construct()` lifecycle hook.
-   **
-   Added to `node:stream` in Node 15;
+   ** Added to `node:stream` in Node 15;
     `readable-stream@3.6.2` does not ship it.
    Any winston or winston-transport subclass that defines `_construct` was previously a no-op under v3 and now runs.
    Quick grep of the consumer source rules this out for the current code paths,
     but a future winston update could expose it.
 3. **`Readable.from` iterable handling for sync iterators.
-   **
-   `node:stream`'s `Readable.from` is slightly stricter about `Symbol.iterator` vs `Symbol.asyncIterator` than v3's
+   ** `node:stream`'s `Readable.from` is slightly stricter about `Symbol.iterator` vs `Symbol.asyncIterator` than v3's
    port.
    Not used by the reachable consumers (winston builds streams via class construction;
     iso-git builds `PassThrough` directly).
 4. **`pipeline` argument shape.
-   **
-   `node:stream.pipeline` supports `AbortSignal` in the options object (added Node 15+).
+   ** `node:stream.pipeline` supports `AbortSignal` in the options object (added Node 15+).
    v3's port supports the same surface in 3.6.
    x.
    Behavior parity is high;
@@ -485,8 +480,7 @@ Listed in declining order of likelihood:
     and `operators.js` become unreachable once the shim replaces v4 entirely,
     which closes a separate concern.
 5. **iso-git pack streaming `highWaterMark`.
-   **
-   isomorphic-git's `http/node/index.js` constructs `new PassThrough()` with default options.
+   ** isomorphic-git's `http/node/index.js` constructs `new PassThrough()` with default options.
    `node:stream.PassThrough` defaults `highWaterMark` to 16 KiB;
     v4's port also defaults to 16 KiB.
    No change expected.
@@ -496,8 +490,7 @@ Listed in declining order of likelihood:
     and iso-git does not call it on its imported `PassThrough`,
     so this is informational only.
 6. **`instanceof` identity flip.
-   **
-   Pre-shim,
+   ** Pre-shim,
     winston creates streams via its imported `readable-stream` classes;
     if some downstream code did `obj instanceof require('stream').Readable` against a winston-produced stream,
     it returned `false`.

@@ -57,8 +57,7 @@ What that changes:
   this session only):
   "Rewrite KRV and PFW (Recommended)".
   KRV reads "Reviews of a change go to qwen4-max-preview alone:
-  Pi with
-  `--provider qwen-token-plan-individual --model qwen4-max-preview`,
+  Pi with `--provider qwen-token-plan-individual --model qwen4-max-preview`,
   in a worktree of its own,
   on the qwen4 pool.";
   PFW says "a qwen4 review".
@@ -130,8 +129,7 @@ verbatim:
   "Keep it for qwen only".
   The slot script's `qwen-token-plan` pool takes only `qwen4-max-preview`.
 - `refactor/git-policy-cli-source-layout` (`671eb1c6d1`) and `integrate/git-policy-cli-deadline-stop-and-conversion-real-git` (`2ac6da873e`):
-  "Delete outright"
-  (over pinning their tips under a kept ref,
+  "Delete outright" (over pinning their tips under a kept ref,
   and over keeping them).
   The coordinator removed the clean worktree each was checked out in and deleted both,
   and the first on `origin` too.
@@ -160,14 +158,12 @@ verbatim:
   `feat/pi-shared-subagent-driver-preflight-finds-a-session-without-the-wrapper`.
 - Round 187's adopted choice (a worktree add installs a copy taken ahead and names the ignored entries that changed after it):
   vetoed,
-  "Fresh snapshot every add"
-  (measured 5.4 s at the median and 26 s at worst in that agent's fixture).
+  "Fresh snapshot every add" (measured 5.4 s at the median and 26 s at worst in that agent's fixture).
   Sent to the round 218 agent fixing that branch's review findings,
   and to the round 212 worktree-add agent.
 - Round 187's adopted removal of an orphan snapshot whose identity was never recorded:
   "Keep removing,
-  fix the check"
-  (over naming such snapshots and never removing them automatically);
+  fix the check" (over naming such snapshots and never removing them automatically);
   the round 218 agent fixes the Kimi finding that the check can match a different snapshot holding the only copy of data.
 - Issues #492,
   #574,

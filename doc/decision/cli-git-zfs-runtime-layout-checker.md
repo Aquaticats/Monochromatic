@@ -198,8 +198,7 @@ The design's ranking is its input.
 ## The reader adopted: `btf-rs` 2.0.1
 
 The owner picked `btf-rs` on 2026-11-20T20:18:04-05:00,
-answering "btf-rs (Recommended)"
-to the question which BTF reader step 6's start-time layout check uses.
+answering "btf-rs (Recommended)" to the question which BTF reader step 6's start-time layout check uses.
 That answer is the separate action request that adopts it,
 as the `choosing-technology` skill's adoption boundary asks.
 The items Q1 lists had closed by then:
@@ -367,8 +366,7 @@ since the answer is the project's and not the design's to reaffirm.
 The design's clone-path count is five of the seven on the property-set path.
 It comes from the fourth revision's narrow gate check,
 in that check's `keep/evidence/`,
-in
-`show-which-differing-functions-the-clone-handler-alone-reaches-output.txt`.
+in `show-which-differing-functions-the-clone-handler-alone-reaches-output.txt`.
 The `trace-call-paths-output.txt` and
 `compare-handlers-registrations-and-reachable-callees-output.txt` cited beside it sit in the third
 gate re-check's `keep/evidence/`.
@@ -466,8 +464,7 @@ This record's sections carry the corrections where they restate the same matter.
 ### L1: the header sentence's verb
 
 The design's opening section names the writer list as where the parts a writer can settle sit.
-Its last clause reads
-`and each rule marked there as open to veto, with "veto none" as its default`,
+Its last clause reads `and each rule marked there as open to veto, with "veto none" as its default`,
 which leaves that part without a verb.
 The corrected clause gives it one:
 `and each rule marked there as open to veto carries "veto none" as its default`.
@@ -491,8 +488,7 @@ The corrected reading does not name the label and the read that now sit nearest 
 
 ### L4: what the sixth entry's last commit changes
 
-The sixth entry says the commit carrying its closing sentence is the last fix after the round's
-other commits.
+The sixth entry says the commit carrying its closing sentence is the last fix after the round's other commits.
 The corrected statement is that the commit changes the design,
 including the count words in "The prose checks";
 `22703f23df` also changes those count words.
@@ -517,11 +513,9 @@ as the body says.
 
 ### L7: the clone count's source
 
-The design's Q2 paragraph cites the fourth revision's narrow check for the clone path's five of
-the seven,
+The design's Q2 paragraph cites the fourth revision's narrow check for the clone path's five of the seven,
 and it names the third gate re-check's folder once for the two outputs it cites.
-The correction is stated under
-[the release string](#the-release-string-q2-any-version-layout-decides).
+The correction is stated under [the release string](#the-release-string-q2-any-version-layout-decides).
 
 ### L8: the per-process cache's reason, alternative and cost
 
@@ -548,8 +542,7 @@ The settled per-process rule is not that reason.
 
 ### L10: the evidence correction's revision and its voice
 
-The design's evidence correction says the `snapdev` and `volmode` fact was one "this revision"
-read,
+The design's evidence correction says the `snapdev` and `volmode` fact was one "this revision" read,
 and that it does not change the answer.
 The corrected statement names the fifth revision as the one that read it,
 and says that on this reading the fact does not change the basis of the answer,

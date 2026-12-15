@@ -10,8 +10,7 @@ step 10's notes
 merge,
 then faster reader"),
 and answers the proposal `doc/planning/cli-git-fence-faster-size-reader.md`
-(at `4ec8aa27f6` on `docs/planning-cli-git-fence-faster-size-reader`)
-and its gate review and recheck
+(at `4ec8aa27f6` on `docs/planning-cli-git-fence-faster-size-reader`) and its gate review and recheck
 (`~/temp/agent/gate-review-fence-faster-size-reader-2026-11-21/keep/review.md`).
 (scratch,
 deleted on 2026-11-27;
@@ -65,8 +64,7 @@ with the gate recheck's corrected figures:
 ## Consequences the project accepted
 
 A source with many loose objects keeps paying the read's full cost
-(about 340 ms in the guest)
-until `git gc` packs it,
+(about 340 ms in the guest) until `git gc` packs it,
 or until the overlap measured next hides it.
 
 ## The overlap, answered 2026-11-22
@@ -207,8 +205,7 @@ moved verbatim on 2026-11-23:
   56 s).
   The follow-up is running meanwhile:
   `pi-fence-size-read-recheck-findings-declined-add-step-cost`,
-  on `continuation-recheck-findings.md` in
-  `~/temp/agent/fence-size-read-never-fetches-and-abandon-sticks-2026-11-22/`
+  on `continuation-recheck-findings.md` in `~/temp/agent/fence-size-read-never-fetches-and-abandon-sticks-2026-11-22/`
   (the step's cost found whole and removed,
   the release text corrected,
   the two reaped-id windows closed or reworded,

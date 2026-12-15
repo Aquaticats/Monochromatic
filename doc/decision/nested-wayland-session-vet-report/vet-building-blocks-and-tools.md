@@ -5,8 +5,7 @@
 > Use `~/temp/agent` for current work.
 
 Desk audit of the build-our-own path and the small tools a compose-existing solution would need.
-Findings are from reading cloned source (ephemeral clones under `/tmp/agent/`) plus package and GitHub API
-metadata.
+Findings are from reading cloned source (ephemeral clones under `/tmp/agent/`) plus package and GitHub API metadata.
 No binary was built or run for this audit.
 
 ## Smithay building-block path
@@ -37,8 +36,7 @@ Smithay HEAD read at commit dated 2026-07-02.
   - v4 feedback with a v3 fallback:
      it queries the render node via `EGLDevice::device_for_display(...)`,
     builds `DmabufFeedbackBuilder::new(node.dev_id(), formats)`,
-     and calls
-    `create_global_with_default_feedback(...)`,
+     and calls `create_global_with_default_feedback(...)`,
      falling back to `create_global(...)` for v3
     (`winit.rs:146-182`).
      A comment at `winit.rs:168` notes "egl on Mesa requires either v4 or wl_drm".
@@ -64,8 +62,7 @@ anvil synthesizes events itself via `PointerHandle` and `KeyboardHandle`:
 The seat is created in `state.rs:712-716`.
 So the control socket maps directly:
 click is pointer motion plus press plus release;
-key is
-`keyboard.input(keycode, state)`;
+key is `keyboard.input(keycode, state)`;
 text is char-to-keysym then per-char input.
 This is in-process,
 scoped,
@@ -82,8 +79,7 @@ shm,
 output,
 and seat handlers (smallvil's smaller versions),
 `ExportMem` readback,
-and direct seat
-injection.
+and direct seat injection.
 Drop for a single-fullscreen-app fixture:
 the udev/DRM backend (`udev.rs`,
 1,675 lines),
@@ -108,8 +104,7 @@ renderer_gl
 Runtime libraries:
 libwayland-client (dlopened),
 libwayland-egl,
-libEGL and libGLESv2 (dlopened via
-libloading),
+libEGL and libGLESv2 (dlopened via libloading),
 libxkbcommon,
 libdrm.
 The winit path pulls neither backend_gbm nor backend_drm.
@@ -131,8 +126,7 @@ crates.io history:
 0.6.0,
 0.7.0 (2025-06-24,
 latest),
-after a 3.5-year gap before
-0.4.0.
+after a 3.5-year gap before 0.4.0.
 The `## Unreleased` changelog section lists many breaking changes since 0.7.0.
 Pin crates.io 0.7.0 and write against the stable API rather than copying anvil's git HEAD verbatim.
 
@@ -142,8 +136,7 @@ Smithay's own source is about 105,312 lines (shared,
 upstream-reviewed).
 The fixture's own new code floor:
 smallvil is 1,370 lines and already covers the scaffolding;
-subtract its
-move/resize grabs,
+subtract its move/resize grabs,
 add anvil's dmabuf-winit-GLES block (about 200 lines),
 a `DmabufHandler` (about 15),
 readback
@@ -156,8 +149,7 @@ auditable code.
 ### Effort characterization
 
 Not a compositor-from-zero effort and not an open-ended slog,
-because the hard parts already exist and are
-individually tiny in anvil.
+because the hard parts already exist and are individually tiny in anvil.
 Grafting anvil's winit dmabuf block onto smallvil's scaffolding plus a control socket and PNG encode is on the
 order of days of contained work on the happy path.
 Risk concentrates in,
@@ -177,8 +169,7 @@ MIT;
 active.
 
 - Implements every fixture verb over a Unix-socket control protocol (`crates/cli/src/agent.rs`,
-   transport
-  `tokio::net::UnixStream`):
+   transport `tokio::net::UnixStream`):
    `cmd_capture` (PNG or AVIF,
    with pre-capture resize),
    `cmd_click`,
@@ -187,29 +178,24 @@ active.
    Functionally a superset of the fixture.
 - Does dmabuf on Vulkan,
    not SHM-only:
-   `crates/compositor/` (13,856 lines) is a hand-rolled compositor on
-  wayland-server plus ash,
+   `crates/compositor/` (13,856 lines) is a hand-rolled compositor on wayland-server plus ash,
    implementing `zwp_linux_dmabuf_v1` with feedback (`imp.rs:33-37`).
 - Bloat:
    the workspace is 13 crates and 56,277 lines:
    Vulkan Video H.264/AV1 encode (2,525 lines),
-   a WebRTC
-  forwarder (3,986),
+   a WebRTC forwarder (3,986),
    PipeWire/Pulse audio,
    an embedded patched-alacritty terminal,
    an embedded browser,
-   and
-  more.
+   and more.
    There are 871 `unsafe` sites (412 in the compositor's Vulkan FFI alone).
 - Builds to one binary that statically embeds all crates;
    runtime needs libvulkan and libwayland-server.
 - Verdict:
    functionally usable but too heavy and too young for a minimal auditable fixture;
-   it carries more
-  unsafe Vulkan FFI than the entire from-scratch fixture would,
+   it carries more unsafe Vulkan FFI than the entire from-scratch fixture would,
    plus features never exercised,
-   on a low-scrutiny
-  single-vendor project.
+   on a low-scrutiny single-vendor project.
 
 ## Companion tools (for a cage or gamescope compose solution)
 
@@ -218,8 +204,7 @@ active.
 cage 0.3.0 matches the session spec exactly (fork/exec,
 waitpid,
 exit-code propagation,
-terminate on exit) and
-advertises screencopy,
+terminate on exit) and advertises screencopy,
 virtual-pointer,
 and virtual-keyboard.
 gamescope is a poor host here:
@@ -254,8 +239,7 @@ Dormant:
 last release v0.4 (2022-01-27),
 last push 2024-04-27,
 not archived.
-Tiny and stable but effectively
-unmaintained.
+Tiny and stable but effectively unmaintained.
 Per-compositor scoped:
 under cage its events reach only the nested session.
 In Fedora repos.
@@ -264,25 +248,21 @@ In Fedora repos.
 
 Both are wlroots types that cage advertises;
 events reach only that compositor instance,
-which is right for a
-nested fixture.
+which is right for a nested fixture.
 Gap:
 wtype covers the keyboard half,
 but there is no equally standard standalone CLI for the pointer half,
-so a
-small (about 100-line) virtual-pointer client is the recommended closer.
+so a small (about 100-line) virtual-pointer client is the recommended closer.
 
 ### ydotool (global uinput input)
 
 AGPL-3.0 (copyleft,
 relevant if distributed);
-a client writes `input_event` structs to a socket and `ydotoold`
-injects into `/dev/uinput`.
+a client writes `input_event` structs to a socket and `ydotoold` injects into `/dev/uinput`.
 Because uinput is the kernel input layer,
 events reach whichever session has focus,
 not the nested cage,
-so on a
-live host injected input can leak to the host session.
+so on a live host injected input can leak to the host session.
 Present on Bazzite;
 active repo but last tagged release v1.0.4 (2023-01-30).
 
@@ -311,7 +291,6 @@ looping grim per frame is simpler and lighter than either.
 cage as host,
 grim for screenshots,
 wtype plus a small custom virtual-pointer client for scoped input,
-with
-ydotool as a global-scope escape hatch.
+with ydotool as a global-scope escape hatch.
 All MIT or permissive except ydotool (AGPL).
 This path was not chosen because none of these tools is `mise`-installable.

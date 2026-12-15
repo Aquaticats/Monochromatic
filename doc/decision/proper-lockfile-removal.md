@@ -90,16 +90,13 @@ so `lockfile.lockSync(path, opts)` and `lockfile.lock(path, opts)` both return t
 
 The stub no longer hangs:
 `package/pnpm-override/stub-silent/index.cjs` answers `then`,
-`catch` and
-`finally` with `undefined`,
+`catch` and `finally` with `undefined`,
 so awaiting the stub,
-a property chain of it or a call result of it settles at
-once.
+a property chain of it or a call result of it settles at once.
 The owner answered at 2026-11-10T08:08:51-05:00:
 "Amend the record (Recommended)".
 The synchronous and
-asynchronous consequences under "Silent-stub semantics" describe the state before that change and stand as its
-history.
+asynchronous consequences under "Silent-stub semantics" describe the state before that change and stand as its history.
 
 Consequence for the pi-coding-agent chain:
 
@@ -119,8 +116,7 @@ and is out of scope here.
 ## Ranked decision
 
 1. **API-compatible shim (recommended).
-   **
-   Real implementation of `lockSync(path, options)`
+   ** Real implementation of `lockSync(path, options)`
    and `lock(path, options)` via `node:fs.mkdirSync({ recursive: false })` on a sibling `.<basename>.lock` directory.
    Returns a release function (sync from `lockSync`,
     the same sync function from `lock`).
@@ -146,8 +142,7 @@ and is out of scope here.
     and `onCompromised` is called.
 
 2. **Silent stub.
-   **
-   Add `proper-lockfile` to `.pnpmfile.mjs` `POLICY` with `action: 'silent'`.
+   ** Add `proper-lockfile` to `.pnpmfile.mjs` `POLICY` with `action: 'silent'`.
    Works for the sync path but hangs the async path under `await release` and under `await lockfile.lock(...)`
    because the workspace stub's Proxy treats every property access (including `.then`) as a self-return.
 
@@ -235,13 +230,11 @@ Upstream uses this pattern and we follow it for maximum compatibility.
 ## Simplifications versus upstream
 
 - **No `fs.realpath`.
-  **
-  Both pi-coding-agent callsites always pass `{ realpath: false }`
+  ** Both pi-coding-agent callsites always pass `{ realpath: false }`
   (verified at `auth-storage.js:38` and `settings-manager.js:44`);
    the shim treats every target as already-resolved through `path.resolve`.
 - **No stale-lock detection.
-  **
-  Upstream rewrites a sentinel file inside the lock dir on a `stale` interval
+  ** Upstream rewrites a sentinel file inside the lock dir on a `stale` interval
   and removes the lock if no holder is alive.
   The shim has no equivalent.
   If pi crashes while holding the lock,
@@ -252,16 +245,14 @@ Upstream uses this pattern and we follow it for maximum compatibility.
    a lock whose holder is gone is taken over,
    and no freshness write is needed.
 - **No `onCompromised` callback.
-  **
-  The option is accepted but never invoked;
+  ** The option is accepted but never invoked;
    pi-coding-agent's `auth-storage.js` reads the callback's effect via a `lockCompromised` flag that stays false,
    so its `throwIfCompromised()` checks are no-ops.
   Superseded by the amendment of 2026-11-14:
    the callback is called while the lock is held,
    through the ownership check that runs every `stale / 2` milliseconds.
 - **No `retries.randomize`.
-  **
-  Backoff is strictly exponential.
+  ** Backoff is strictly exponential.
   The workspace does not run concurrent pi instances,
    so deterministic backoff is acceptable.
   Superseded by the amendment of 2026-11-14:
@@ -305,8 +296,7 @@ shim package created,
 `pnpm install` run outside sandbox per project convention):
 
 1. **Install reshapes the graph.
-   **
-   `mise run prepare:pnpm:install` outside sandbox.
+   ** `mise run prepare:pnpm:install` outside sandbox.
    `pnpm why proper-lockfile` should show resolution through `link:package/pnpm-override/shim-proper-lockfile`,
     not `proper-lockfile@4.1.2`.
    The `node_modules/.pnpm/proper-lockfile@*` directory should no longer exist.
@@ -314,23 +304,20 @@ shim package created,
    **
    `node -e "const l = require('@monochromatic-dev/pnpm-override-shim-proper-lockfile'); console.log(typeof l.lockSync, typeof l.lock);"` -> `function function`.
 3. **Sync lock works and `release()` cleans up.
-   **
-   Probe:
+   ** Probe:
     write a target file,
     call `lockSync(p)`,
     check the `.<basename>.lock` directory exists,
     call `release()`,
     check the directory is gone.
 4. **Async lock works under `await release()`.
-   **
-   Probe:
+   ** Probe:
     write a target file,
     `release = await lock(p, { retries: 0 })`,
     `await release()`.
    Expect `typeof release === 'function'` and clean release.
 5. **ELOCKED is thrown when the lock is held.
-   **
-   Probe:
+   ** Probe:
     call `lockSync(p)` twice;
     second call should throw with `err.code === 'ELOCKED'`.
 6. **pi-coding-agent loads end-to-end.
@@ -340,8 +327,7 @@ shim package created,
    This proves the shim's resolution unblocks pi-coding-agent's module load,
     but does not exercise `withLockAsync`.
 7. **End-to-end via the pi CLI.
-   **
-   `pi --help` should print help text and exit 0.
+   ** `pi --help` should print help text and exit 0.
    A hang indicates the async lock path is still failing.
 
 Caveat:
@@ -354,16 +340,14 @@ run `pi` once interactively or seed `<agentDir>/settings.json` with `{}`.
 ## Risk callouts
 
 1. **Crashed pi leaves stale lock dir.
-   **
-   Without stale detection,
+   ** Without stale detection,
     the next pi invocation throws ELOCKED until the user `rmdir`s the lock directory.
    Manual recovery is acceptable in single-instance workflows;
     document in the README so the operator knows where to look.
    Superseded by the amendment of 2026-11-14:
     the next invocation takes the lock over and no manual removal is needed.
 2. **Concurrent pi instances are not supported.
-   **
-   Upstream's locking provides cross-process safety with retry+jitter;
+   ** Upstream's locking provides cross-process safety with retry+jitter;
     the shim provides only the EEXIST atomic primitive.
    Multiple concurrent pi instances would serialise correctly (mkdirSync is atomic),
     but the deterministic backoff could synchronise their retries into a livelock.
@@ -374,8 +358,7 @@ run `pi` once interactively or seed `<agentDir>/settings.json` with `{}`.
     this machine runs sixteen to twenty-two pi agents at once,
     so the condition for revisiting was met and the shim was revisited.
 3. **NFS-mounted home directories.
-   **
-   The upstream's `realpath` option exists partly to normalize symlinks before locking on NFS.
+   ** The upstream's `realpath` option exists partly to normalize symlinks before locking on NFS.
    The shim never calls `realpath`,
     so on an NFS mount where `~/.pi` is a symlink,
     the lock directory is created at the symlink's target path.
@@ -384,8 +367,7 @@ run `pi` once interactively or seed `<agentDir>/settings.json` with `{}`.
    Informational;
     no action required.
 4. **Future pi-coding-agent versions may use `unlock`/`unlockSync`/`check`/`checkSync`.
-   **
-   The shim does not export these.
+   ** The shim does not export these.
    If a future version adds calls to them,
     module-load succeeds (since `import lockfile from "proper-lockfile"` only fails if the package is missing,
     not if specific named functions are absent) but the call site throws `TypeError: lockfile.unlock is not a function`.
@@ -427,8 +409,7 @@ whatever the lock file's age.
 The three cases:
 
 - The holder is alive and blocked,
-  as this machine's home drive did for up to 143 seconds on a small write
-   in the night of 2026-11-14.
+  as this machine's home drive did for up to 143 seconds on a small write in the night of 2026-11-14.
   Its process exists,
   so the answer is "alive" and the lock is left alone.
   This is what a freshness bound cannot promise and why upstream's `stale` was not adopted:
@@ -513,19 +494,16 @@ and the only retries are the caller's own loop or the `retries` the caller passe
    it is not a freshness bound,
   because age does not decide anything for a named holder.
 - No `lockfilePath` option,
-  so pi's trust store still locks the sibling of its directory
-   rather than the path it names.
+  so pi's trust store still locks the sibling of its directory rather than the path it names.
 - No process identity outside `/proc`:
    on a platform without it the record carries the pid alone and a reused pid reads as alive,
    which refuses takeover rather than stealing a live holder's lock.
 - No hard-link-free filesystem:
    taking a lock hard-links a written record onto its path,
-  so a filesystem without hard links fails loudly instead of
-   locking.
+  so a filesystem without hard links fails loudly instead of locking.
 - No record to compare on a directory an earlier shim left:
    its removal is decided by age,
-  so a caller that replaced that directory inside one removal can be affected in the way
-   the file path no longer can.
+  so a caller that replaced that directory inside one removal can be affected in the way the file path no longer can.
   Superseded by the amendment of 2026-11-14T10:45:08-05:00:
    such a directory is no longer removed at all,
   and the caller is given the command that clears it.
@@ -553,8 +531,7 @@ each ending with two live processes that both believed they held one lock:
   which is every pi process started before the new shim was installed.
 
 The reading this amendment implements is the coordinating session's,
-adopted from this record and from two requirements
-the project holds together:
+adopted from this record and from two requirements the project holds together:
 nothing a person made is lost,
 and nothing waits forever.
 A lock is taken over only on proof that its holder is gone,
@@ -595,8 +572,7 @@ because it is not a proof:
   so a live holder looks like no process at all;
 - a wall clock stepped forward after the lock was made makes the live maker appear to have started after it,
    which is the direction that steals;
-- a forward or backward step also moves the comparison between a file's mtime and a process start computed from
-   uptime,
+- a forward or backward step also moves the comparison between a file's mtime and a process start computed from uptime,
   and the two clocks are not the same clock;
 - a directory's mtime can be moved by anything that writes in it,
   and `touch -d` can set it.
@@ -613,8 +589,7 @@ so a lock this shim cannot judge is answered at once as `ELOCKED` and retried by
 whose deadline ends the wait and whose last error is this shim's.
 The message travels to the person who reads the run:
 an installed pi 1.5.2 run against a disposable agent directory holding an empty lock directory prints,
-after about
-thirty-eight seconds and its own retries,
+after about thirty-eight seconds and its own retries,
 the extension load failure followed by
 "The lock at … is an empty lock directory that an earlier version of this shim wrote.
 … remove it and start again with:
@@ -661,8 +636,7 @@ and a proven-gone holder's lock is taken over on it.
 ## Amendment, 2026-11-14T15:13:55-05:00: the printed command is one shell word
 
 The amendment above promises that a caller who cannot judge a lock is told the one command that clears it,
-and a review
-of that version found the promise broken for a path a shell splits:
+and a review of that version found the promise broken for a path a shell splits:
 the command was built as `rmdir <path>` with the path interpolated raw,
 so for an agent directory whose path holds a space the printed `rmdir` failed and the printed `rm -f` ended with status
 0 and removed nothing,
@@ -680,14 +654,12 @@ a double quote,
 a dollar sign,
 a backtick and a line break among them,
 and it is what the package's controls now run through `/bin/sh` for each of those five,
-with the lock required gone
-afterwards.
+with the lock required gone afterwards.
 
 Nothing else changed:
 the words are still the refusal,
 the code is still `ELOCKED`,
-`error.remedy` still carries the
-command,
+`error.remedy` still carries the command,
 and the shim still never removes a lock it cannot judge.
 
 From lines 49227 to 49248 of the old handover
@@ -700,14 +672,12 @@ Asked through the question tool whether the branch that changes how Pi takes the
 (`package/pnpm-override/shim-proper-lockfile`,
 tip `578bc34738`,
 three reviews,
-the last with no defect)
-may be merged,
+the last with no defect) may be merged,
 since every new Pi run started from `main` then uses it and it adds three amendments to `doc/decision/proper-lockfile-removal.md`.
 Three options
 (merge all;
 merge the code and park the amendments as a proposal;
-hold)
-with what each costs:
+hold) with what each costs:
 a lock left as an empty directory by a killed Pi of the old shim,
 or taken from another container,
 is no longer cleared by age,

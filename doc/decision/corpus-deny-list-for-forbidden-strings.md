@@ -57,8 +57,7 @@ A raw sentence list fires on our own source,
 and the reason is instructive.
 The corpus repeats structural labels across dozens of entries,
 and a parser has to recognise those labels to do its job,
-so strings like `Contributor for this entry:` and `<summary>Original</summary>`
-live legitimately in `house-policy.ts`,
+so strings like `Contributor for this entry:` and `<summary>Original</summary>` live legitimately in `house-policy.ts`,
 `apply-patch.ts` and several test files.
 
 Counting how many entries a string appears in does NOT separate them,
@@ -113,8 +112,7 @@ The commit hook scans only what a commit touches.
 so no post-commit narrowing happens here".
 That path was deleted 2026-10-13 in `a2b56c548c`;
 the adapter is now `package/git-policy/cli/src/native/policy/policy_forbidden_strings.rs`,
-moved there 2026-11-03 in `4a7706221a`
-from `package/git-policy/cli/src/native/policy_forbidden_strings.rs`,
+moved there 2026-11-03 in `4a7706221a` from `package/git-policy/cli/src/native/policy_forbidden_strings.rs`,
 added 2026-10-06 in `b7bed7111a`.
 The standalone scanner walks the working tree;
 the policy adapter does not.
@@ -165,10 +163,8 @@ and DO NOT INSTALL IT YET.
 Filed as `#456`,
 and the deny-list waits for that fix rather than taxing every commit.
 Waiting costs nothing here:
-the owner decided separately that corpus text in commits
-is not a blocker at all,
-and that sanitization happens once at the end
-under temporarily disabled branch protection.
+the owner decided separately that corpus text in commits is not a blocker at all,
+and that sanitization happens once at the end under temporarily disabled branch protection.
 A guard that charges two minutes per commit to prevent something already scheduled
 for a single sweep is the wrong trade.
 

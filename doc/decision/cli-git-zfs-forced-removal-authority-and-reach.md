@@ -64,8 +64,7 @@ Asked as a direction and not as a final acceptance,
 because the narrower options need root to enter another mount namespace and unmount there,
 which the accepted design does not authorise
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-line 732)
-and which no guest has measured.
+line 732) and which no guest has measured.
 The project chose "B:
 unmount,
 end blockers only":

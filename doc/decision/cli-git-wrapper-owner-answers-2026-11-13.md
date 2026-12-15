@@ -145,8 +145,7 @@ moved verbatim on 2026-11-23:
   The command is refused and names the file;
   `--no-enforce-worktree` runs it as real Git would.
   The other options offered were "Allow and log" (the decision of 2026-11-12 for `git clean -fX`) and "Allow silently,
-  as Git"
-  (Git's documented default,
+  as Git" (Git's documented default,
   `--overwrite-ignore`).
   This is what the discarding-commands branch does at `26834c0f32`;
   nothing changes there.

@@ -17,8 +17,7 @@ so a reboot would return them to the values in force at the freeze of 2026-11-22
 The first read under a load of the freeze's shape
 (six guests,
 a whole gate and Rust builds,
-2026-11-23T20:57:22-05:00 to 21:52:20)
-held with memory `full` at 5.99% and no blocked task,
+2026-11-23T20:57:22-05:00 to 21:52:20) held with memory `full` at 5.99% and no blocked task,
 while direct reclaim still did most of the scanning,
 and no arm without the settings has run
 (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,

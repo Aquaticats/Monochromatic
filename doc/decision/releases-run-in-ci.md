@@ -163,8 +163,7 @@ and settles a refusal for a moved branch as follows.
   not guessed from directory names.
   Run for the registered crates on 2026-11-01,
   `cargo metadata --locked` answered in well under a second for each manifest,
-  and for `forbidden-strings` the path dependencies it listed were
-  `package/forbidden-strings/core`,
+  and for `forbidden-strings` the path dependencies it listed were `package/forbidden-strings/core`,
   `package/git-policy/cli` and `package/jsonc-edit/core-rust`,
   none of them a directory of the crate itself.
 - On a refusal it reads the new head with the reference endpoint and compares the checkout base with it through the
@@ -264,8 +263,7 @@ because the repository rule is to use `GITHUB_TOKEN` and the existing secrets on
   the registry against the repository,
   and the workflow file's shape;
   they do not prove that a runner can compile the crates,
-  that the token may call
-  `createCommitOnBranch` on the protected branch,
+  that the token may call `createCommitOnBranch` on the protected branch,
   or that GitHub signs that commit under `GITHUB_TOKEN`.
 - Rulesets and branch protection were read,
   not exercised.

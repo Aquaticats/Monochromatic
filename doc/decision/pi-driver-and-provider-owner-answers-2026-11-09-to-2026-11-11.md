@@ -24,8 +24,7 @@ Please pick that up."
 So no script under `~/temp/agent/pi-runs`
 (scratch,
 deleted on 2026-11-27;
-not kept)
-is created or edited any more;
+not kept) is created or edited any more;
 only data lives there (briefs,
 batch lists,
 inbox notes,

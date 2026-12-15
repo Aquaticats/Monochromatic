@@ -55,8 +55,7 @@ and added that for the whole-page case the pipeline should refuse to repair that
 ## The rule
 
 - A span note (the marks `以下`,
-  `原文` and `英文` together) seals the archive from the note's end to the next heading or the end of the
-  page.
+  `原文` and `英文` together) seals the archive from the note's end to the next heading or the end of the page.
   The sealed blocks and the originals paired with them reach no slice;
   they are recorded on the preparation as `archiveOriginalSpans`,
   named in an alignment finding,
@@ -65,8 +64,7 @@ and added that for the whole-page case the pipeline should refuse to repair that
   The publication guard `assertArchiveOriginalComplete` refuses a page that does not carry every sealed span
   byte for byte,
   the same shape as the front-matter guard.
-  An original the source carries behind a sealed span (hakureico's footnote definitions) is written after the
-  span,
+  An original the source carries behind a sealed span (hakureico's footnote definitions) is written after the span,
   not folded into the passage before it.
 - A whole-page note (the marks `原文即英文` or `不要动本篇`) declines the entry before any purchase:
   the pass writes `declined/<id>.json` beside the artifacts,

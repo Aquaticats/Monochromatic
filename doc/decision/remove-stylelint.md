@@ -10,8 +10,7 @@ Replacement tracked in issue [#587][issue].
 
 The repository linted CSS with stylelint 17.16.0,
 plus `stylelint-config-standard` 40.0.0 and `postcss-html` 2.0.0,
-through the root `stylelint.config.mjs`
-extending `@monochromatic-dev/config-stylelint` (`package/config/stylelint`).
+through the root `stylelint.config.mjs` extending `@monochromatic-dev/config-stylelint` (`package/config/stylelint`).
 Active tree held 32 `.css` files (23 more under `package-paused/`),
 so the linter served little code.
 
@@ -33,8 +32,7 @@ and the same paths via `stylelint-config-standard`).
 - Removed `stylelint`,
   `stylelint-config-standard`,
   `postcss-html`,
-  and `@monochromatic-dev/config-stylelint`
-  from the workspace and catalog,
+  and `@monochromatic-dev/config-stylelint` from the workspace and catalog,
   plus `stylelint.config.mjs`,
   the `lint:stylelint` and `format:stylelint` mise tasks,
   the `stylelint.vscode-stylelint` extension,
@@ -76,8 +74,7 @@ Its root cause and workaround survive here:
 
 - stylelint 16.x and 17.x dynamically import `postcss-html`
   when configured with `customSyntax: 'postcss-html'`
-  (via `stylelint/lib/utils/dynamicImport.cjs`)
-  but declare it neither as dependency nor peer dependency.
+  (via `stylelint/lib/utils/dynamicImport.cjs`) but declare it neither as dependency nor peer dependency.
   Under pnpm strict isolation the lookup starts at stylelint's own install
   and fails with `ERR_MODULE_NOT_FOUND`.
 - Verified workaround while we used stylelint:

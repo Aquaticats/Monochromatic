@@ -29,21 +29,17 @@ which is why the report said "sometimes".
     and not rewriting the quotes.
 -   **Quote text is fixed.**
     The layout absorbs whatever length it is given.
-    A layout that only works for the current nine strings would break the next
-    time a quote is added,
-    and `TODO.generalize-ssg.md:34-36` plans to make
-    `tickerQuotes` site-configurable.
+    A layout that only works for the current nine strings would break the next time a quote is added,
+    and `TODO.generalize-ssg.md:34-36` plans to make `tickerQuotes` site-configurable.
 -   **320px is the supported floor.**
 -   **`prefers-reduced-motion: reduce` is handled**,
     which the ticker never did.
     The animation pauses on a single quote rather than swapping quotes instantly,
-    because an instant swap is still auto-updating content the visitor cannot
-    pause,
+    because an instant swap is still auto-updating content the visitor cannot pause,
     so it would not discharge WCAG 2.2.2.
 -   **No media query and no container query.**
     All nine quotes share one CSS grid cell,
-    so the slot is the tallest quote's
-    wrapped height at the current width,
+    so the slot is the tallest quote's wrapped height at the current width,
     computed by layout.
     No breakpoint declares a line count,
     and the result holds for any font,
@@ -55,8 +51,7 @@ which is why the report said "sometimes".
     which seeks each quote into an already-running cycle.
     That is what lets `animation-play-state: paused` freeze each quote exactly
     where its delay placed it,
-    so reduced motion and the random start offset fall
-    out of the same arithmetic.
+    so reduced motion and the random start offset fall out of the same arithmetic.
 -   **A `random()` seed rotates the starting quote per load**,
     registered through `@property` so engines without `random()` fall back to its
     `initial-value` and start at the first quote.
@@ -82,14 +77,12 @@ which is why the report said "sometimes".
     Moves the threshold instead of solving the general case.
 -   **A hidden sizer element** holding a copy of the longest quote,
     which would have let the existing translate-the-track mechanism stay.
-    Rejected because it pins correctness to a build-time guess about which
-    string wraps tallest,
+    Rejected because it pins correctness to a build-time guess about which string wraps tallest,
     which is not the same as longest by character count,
     and because generalize-ssg will hand those strings to site config.
 -   **Container query with `ch` breakpoints.**
     Measured as workable:
-    `ch` inside `@container` resolves against the
-    container's own font,
+    `ch` inside `@container` resolves against the container's own font,
     so a 300px container at `font-size: 32px` did not match
     `@container (min-inline-size: 20ch)` because `1ch` measured 19.63px there.
     Rejected anyway once the grid-cell approach removed the need to count lines.
@@ -103,8 +96,7 @@ root 16px,
 `1lh` = 25.59px,
 `1ch` = 10.06px.
 
-Sweeping the footer's inline size and reading back the maximum wrapped line count
-across all nine quotes,
+Sweeping the footer's inline size and reading back the maximum wrapped line count across all nine quotes,
 without padding:
 1 line at 779px and up,
 2 from 405 to 778,
@@ -115,14 +107,12 @@ With `padding-inline: 1rem` every threshold shifts by exactly +32px.
 At the 320px floor the answer is 3 lines either way,
 so the gutter costs no extra line.
 Padding moves only the Marmots quote from 1 line to 2,
-and the slot follows the
-maximum,
+and the slot follows the maximum,
 which does not move.
 
 Font size does not change the outcome.
 At 320px with the gutter,
-the maximum stays 3 lines at every size from 16px down
-to 12px,
+the maximum stays 3 lines at every size from 16px down to 12px,
 so a narrow-viewport font shrink buys no slot at all.
 
 Verification after the fix,
@@ -130,17 +120,14 @@ zero console and page errors:
 the slot auto-sizes to 3 lines at 320,
 375 and 414px,
 2 at 768px,
-1 at 1024 and
-1440px,
+1 at 1024 and 1440px,
 with all nine quotes uniform and none clipped.
 Sampling over 11 seconds showed quotes advancing 0,
 1,
 2,
-3 with exactly one in
-the slot throughout.
+3 with exactly one in the slot throughout.
 Under reduced motion the animation reports `paused` and does not move after 5 seconds.
-Forcing the seed to 8 selects the 103-character quote and renders all three lines
-unclipped at 320px.
+Forcing the seed to 8 selects the 103-character quote and renders all three lines unclipped at 320px.
 
 ## Corrections made during this session
 
@@ -149,8 +136,7 @@ Recorded so a future session does not re-derive them.
 -   **A bare `random()` is per-element,
     not shared.**
     The omitted key means `auto`,
-    which the specification defines as
-    `element-scoped property-index-scoped`.
+    which the specification defines as `element-scoped property-index-scoped`.
     `shuffle-children`'s per-child intent was right all along.
 -   **`cssRandom` emitted a stale grammar.**
     See `doc/troubleshooting/css-random.md`.
@@ -179,8 +165,7 @@ Recorded so a future session does not re-derive them.
     Needs confirmation that children receive distinct `order` values and that the
     CSS path and `src/client/shuffle-children.ts` do not both apply.
 -   `site-footer.unit.test.ts` imports package source,
-    which trips
-    `test-import(require-eventual-artifact)`.
+    which trips `test-import(require-eventual-artifact)`.
     That is the documented repo-wide baseline of 383 files pending migration in
     `doc/planning/oxlint-test-import-eventual-artifact.md`;
     this package ships no entry that would resolve its components.
