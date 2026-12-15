@@ -32,7 +32,7 @@ It uses sequential test structure because VM lifecycle tests share expensive ext
 
 Flow:
 creates Ubuntu VM via mvm,
-pushes tsdown bundle via virtiofs,
+pushes rolldown bundle via virtiofs,
 installs mise+Node inside guest,
 runs all vmsync subcommands.
 
@@ -115,7 +115,7 @@ not test-specific.
 
 ## Build setup
 
-- `tsdown.node.config.ts`:
+- `tsdown.node.config.ts` (renamed 2026-07-15 to `rolldown.node.config.ts`):
    bundles `@monochromatic-dev/*`,
    `@optique/*`,
    `nano-spawn`
@@ -123,7 +123,7 @@ not test-specific.
    `build:js:node` task,
    `test:e2e` depends on it
 - `package.json`:
-   added `@monochromatic-dev/config-tsdown`,
+   added `@monochromatic-dev/config-tsdown` (renamed 2026-07-15 to `@monochromatic-dev/config-rolldown`),
    `find-up` as devDependencies
 
 ## Key files
@@ -153,7 +153,8 @@ not test-specific.
 <td>Linux + Windows expensive lifecycle</td>
 </tr>
 <tr>
-<td>`package/cli/vmsync/tsdown.node.config.ts`</td>
+<td>`package/cli/vmsync/tsdown.node.config.ts`
+(renamed 2026-07-15 to `package/vmsync/cli/rolldown.node.config.ts`)</td>
 <td>Bundle config</td>
 </tr>
 <tr>

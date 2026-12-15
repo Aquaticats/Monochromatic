@@ -5,7 +5,7 @@
  is reserved for Playwright browser tests in this monorepo, and expensive
  unit tests are included only when the package task opts into them.
  
- Uses mvm to create ephemeral VMs, pushes the tsdown-bundled vmsync
+ Uses mvm to create ephemeral VMs, pushes the rolldown-bundled vmsync
  entry point via virtiofs, installs mise and Node inside each guest,
  and exercises subcommands against real disk images.
  
@@ -210,7 +210,7 @@ if (process.env.VMSYNC_E2E_GUEST !== 'windows') {
     timeout: CREATE_TIMEOUT_MS,
   },);
 
-  // Push the tsdown bundle. Without virtiofsd the guest-agent route needs an
+  // Push the rolldown bundle. Without virtiofsd the guest-agent route needs an
   // absolute guest path; with virtiofs the command returns the mounted path.
   const pushOutput = await mvm({
     args: ['push', VM, BUNDLE_PATH, '/home/ubuntu/index.mjs',],
@@ -403,7 +403,7 @@ if (process.env.VMSYNC_E2E_GUEST !== 'linux') {
     timeout: CREATE_TIMEOUT_MS,
   },);
 
-  // Push the tsdown bundle via virtiofs (instant)
+  // Push the rolldown bundle via virtiofs (instant)
   await mvm({ args: ['push', VM, BUNDLE_PATH, 'index.mjs',], },);
 
   // Install Visual C++ runtime (required by mise.exe, not present on Server Core).

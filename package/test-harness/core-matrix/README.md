@@ -32,8 +32,10 @@ filters out excluded combinations,
 and executes each via the appropriate backend.
 
 All combinations run concurrently by default.
-Each combination is fully isolated (separate container or separate process),
-so concurrency is safe without additional coordination.
+Each cell runs in its own container or host process,
+but host cells run as the current user
+and container cells bind-mount the monorepo read-write at `/workspace`,
+so concurrent cells share files and are not isolated from one another.
 
 **Parameters:
 **
@@ -52,12 +54,12 @@ so concurrency is safe without additional coordination.
 
 - **`files`**:
    array of file paths to execute inside each environment.
-  Defaults to discovering `*.unit.matrix.test.ts` in the current directory.
+  Defaults to discovering `*.unit.matrix.test.ts` recursively below the current directory.
 
 - **`user`**:
    array of user contexts.
    `'root'` runs as root,
-  `'user'` creates a non-root user (uid 1000) with passwordless sudo.
+  `'user'` creates a non-root user named `testuser` with passwordless sudo.
   Defaults to `['root']`.
 
 - **`runtime`**:
@@ -67,6 +69,11 @@ so concurrency is safe without additional coordination.
    `'deno'`,
    `'node'`.
    Defaults to `['bun']`.
+  `'deno'` runs cells with `--allow-all`,
+  granting full filesystem,
+  network,
+  and process permissions,
+  on host cells as well as in containers.
   `'node'` is installed from the artifact row the repository's lock records for the host's platform,
   checked against that row's SHA-256,
   so the version comes from the lock at run time.
@@ -78,17 +85,26 @@ so concurrency is safe without additional coordination.
   Each field accepts an exact value or a predicate function.
 
 - **`concurrency`**:
-   maximum number of combinations to run concurrently.
+   maximum number of combinations to run concurrently within one file's suite.
   Defaults to `4`.
-   Caps how many containers or host processes execute at once to avoid saturating CPU and memory on large matrices.
+   It is passed to each per-file `describe`;
+   the root `describe` caps concurrent file suites
+   at `DEFAULT_CONCURRENCY` from `@monochromatic-dev/test-harness-core`,
+   so simultaneous executions can exceed `concurrency` across files.
 
-  Set to `1` for sequential execution (debugging or resource-constrained hosts).
+  Set to `1` to run each file's combinations sequentially.
 
 ## Concurrency
 
-All combinations launch concurrently (one podman container or host process each),
-capped at `concurrency` (default 4) simultaneous executions via `p-limit`.
-This is safe because each combination runs in its own isolated environment.
+All combinations launch concurrently (one podman container or host process each).
+`concurrency` (default 4) is passed to each per-file `describe`,
+whose `p-limit` cap from `@monochromatic-dev/test-harness-core` bounds that file's cells;
+the root `describe` caps concurrent file suites
+at its own `DEFAULT_CONCURRENCY` from `@monochromatic-dev/test-harness-core`,
+so executions can exceed `concurrency` across files.
+Concurrent cells share files:
+host cells run as the current user,
+and container cells bind-mount the monorepo read-write at `/workspace`.
 
 For large matrices,
 increase or decrease `concurrency` to match available resources:
@@ -142,10 +158,10 @@ Test files execute as `$HOME/node/bin/node <file>`,
 with no package manager in the path.
 
 Node's official Linux builds require glibc and `libatomic`.
-Before installing Node the runner installs the distro's atomic library
-(`libatomic1` on apt,
-`libatomic` on dnf,
-`gcc-libs` on pacman,
+Before installing Node the runner installs the distro's atomic library and `jq`
+(`libatomic1` and `jq` on apt,
+`libatomic` and `jq` on dnf,
+`gcc-libs` and `jq` on pacman,
 which covers both Arch and CachyOS).
 Alpine is rejected for the node runtime
 because its musl libc cannot load the glibc Node builds.
