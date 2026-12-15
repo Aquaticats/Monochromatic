@@ -47,9 +47,9 @@ export type LruEvictionPolicy = {
 };
 
 /**
- Discriminated union of eviction policies.
- Multiple policies can be active simultaneously on a single store
- by passing an array to {@link BaseStoreConfig.eviction}.
+ Eviction policy accepted by a store.
+ A store applies only the first LRU policy in its {@link BaseStoreConfig.eviction} array
+ and ignores later entries.
  
  @example
  ```ts
@@ -91,7 +91,7 @@ export type BaseStoreConfig = {
   readonly storeId?: string;
   /**
    Eviction policies for bounding store capacity.
-   Multiple policies can be active simultaneously.
+   Only the first LRU policy is applied; later entries are ignored.
    Defaults to no eviction (unbounded).
    
    @example
@@ -392,8 +392,8 @@ export type SyncStore = BaseStoreFields<SyncStorageBackend> & {
   readonly clear: () => void;
 
   /**
-   Current number of entries (available when all backends support `.size`).
-   Returns the size of the first backend that exposes it, or `0`.
+   Current number of entries in the first backend,
+   or `0` when it exposes no numeric `.size`.
    */
   readonly size: number;
 };

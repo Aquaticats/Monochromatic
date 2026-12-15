@@ -97,6 +97,7 @@ const count = store.size; // entries in the primary backend, or 0
 ## Eviction
 
 Pass one or more eviction policies to bound capacity.
+Only the first LRU policy in the array is applied.
 The LRU policy tracks access order and drops the least recently used key once `maxSize` is exceeded.
 Reads and writes both refresh a key's position.
 Without a policy the store grows unbounded.
@@ -112,7 +113,8 @@ const store = createSyncStore({
 
 Register a builder once at module load to supply platform-specific backends (for example a
 file or OPFS backend layered behind an in-memory `Map`).
-Stores created without an explicit `backends` list then use it.
+Async stores created without an explicit `backends` list then use it;
+sync stores always fall back to a single in-memory `Map`.
 
 ```ts
 import { configureDefaultBackendsBuilder } from '@monochromatic-dev/kv-store-core';
