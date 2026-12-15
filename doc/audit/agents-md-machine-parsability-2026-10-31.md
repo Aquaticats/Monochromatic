@@ -23,6 +23,10 @@ and no tool checks any of this
 The one machine gate that reads the file
 (`monochromatic-lint`'s markdown rules) currently fails on it at one line.
 
+Note 2026-12-15T18:12:59-05:00:
+that line was repaired in commit `caf7665d40` (issue `#1820`),
+and `mise exec -- monochromatic-lint --config monochromatic-lint.config.jsonc AGENTS.md` reports no finding and exits 0 on the tree today.
+
 ## Method
 
 Script:

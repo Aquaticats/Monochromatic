@@ -18,6 +18,11 @@ a scratch instrument rebuilt the archive by joining `incumbentText` across the p
 That reconstruction is not the archive.
 It covers only the SLICED regions.
 
+Note 2026-12-15T18:12:59-05:00:
+`#128` is a task-tracker id of the writing session,
+not a GitHub issue in this repository;
+`doc/handover/translation-repair-document-map.md` ("Task numbers in these documents") says how to read it.
+
 For `lintong` the gap is exact and measurable:
 
 ```text
@@ -151,6 +156,11 @@ which the archive said once.
 Deriving that signature directly,
 rather than by the baseline heuristic gate A used,
 finds it immediately:
+
+Note 2026-12-15T18:12:59-05:00:
+`#107` is a task-tracker id of the writing session,
+not a GitHub issue in this repository;
+`doc/handover/translation-repair-document-map.md` ("Task numbers in these documents") says how to read it.
 
 ```text
 baseline lintong    repair     slices 2+3   6w/23ch:0a157876   archive 1   both newly shipped

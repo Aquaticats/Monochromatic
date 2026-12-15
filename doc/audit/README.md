@@ -206,6 +206,19 @@ with rationale.
 
 ## Audited
 
+Note 2026-12-15T18:12:59-05:00:
+the Version,
+Date and Verdict fields that `feedsmith`,
+`stylelint`,
+`elysia` and `tsdown` carry are not applied to every entry in this section.
+`lfi`,
+`happy-rusty AND happy-opfs`,
+`smol-toml`,
+`superjson` and `happy-dom` carry only Notes;
+`lfi` gives its version in prose,
+`happy-dom` carries no version,
+and this record gives no Date or Verdict field for any of those five entries.
+
 ### feedsmith
 
 - **Version:
@@ -396,6 +409,27 @@ with rationale.
 
 Remaining dependencies to audit,
 ordered by priority.
+
+Note 2026-12-15T18:12:59-05:00:
+this queue is a historical record.
+These listed names no longer match any dependency in `pnpm-lock.yaml`,
+the `pnpm-workspace.yaml` catalog or any package manifest:
+`preact`,
+`preact-render-to-string`,
+`TODS`,
+`istanbul-lib-report`,
+`remark-github-blockquote-alert`,
+`rehype-preset-minify`,
+`rehype-stringify`,
+`to-vfile`,
+`vue` and `vue-tsc`.
+`TODS` matches no dependency name anywhere in the tree,
+and `vue-tsc` survives only as an optional peer dependency of `rolldown-plugin-dts` in the lockfile.
+`safe-stringify`,
+`serialize-error`,
+`the-new-css-reset` and `@total-typescript/ts-reset` remain in the catalog,
+referenced only by manifests under `package-paused/`,
+which is not a workspace member.
 
 ### Tier 1: High Risk (server frameworks, untrusted input processing)
 

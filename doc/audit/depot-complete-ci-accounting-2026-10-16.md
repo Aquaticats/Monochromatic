@@ -5,6 +5,12 @@
 > paths and names below this note are historical:
 > `package/module/toml-edit` is now `package/toml-edit/core`.
 
+Note 2026-12-15T18:12:59-05:00:
+the root `mise.no-env.toml` was renamed to `mise.toml` on 2026-10-31 in commit `7bbe5719d5`;
+the links to `mise.no-env.toml` below keep their old target,
+which no longer exists,
+and their current file is `mise.toml`.
+
 ## Correction and purpose
 
 The earlier Depot trial completion claim was unsupported.

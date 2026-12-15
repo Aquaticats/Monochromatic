@@ -47,73 +47,42 @@ confirming the defect is not SIMD-specific but is amplified by the ARM64 compila
 Compile time measured from the ARM64 cargo-fuzz `compile` target (single `Regex::with_options` call,
 `-timeout=10`):
 
-<table>
-<thead>
-<tr>
-<th>Pattern</th>
-<th>Variant</th>
-<th>Option config</th>
-<th>Compile time</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>`\P{L}2`</td>
-<td>pristine</td>
-<td>default (0x2a % 6 = 0)</td>
-<td>7252 ms (timeout)</td>
-</tr>
-<tr>
-<td>`\P{L}2`</td>
-<td>pristine</td>
-<td>flag bundle (0x2a)</td>
-<td>7252 ms (timeout)</td>
-</tr>
-<tr>
-<td>`{8,}\b\w+\r`</td>
-<td>pristine</td>
-<td>flag bundle (0x7b % 6 = 5)</td>
-<td>~6986 ms (slow-unit)</td>
-</tr>
-<tr>
-<td>`\w+\b*`</td>
-<td>pristine</td>
-<td>flag bundle (0x5d % 6 = 5)</td>
-<td>timeout</td>
-</tr>
-<tr>
-<td>`\p{L}*&amp;_*[A-Za-z]`</td>
-<td>nosimd</td>
-<td>ascii (0x5b % 6 = 5)</td>
-<td>timeout</td>
-</tr>
-<tr>
-<td>`\P{L}.[[^a-z]0l:]]`</td>
-<td>nosimd</td>
-<td>ascii (0x37 % 6 = 1)</td>
-<td>slow-unit</td>
-</tr>
-<tr>
-<td>`\p{L}`</td>
-<td>fork</td>
-<td>ascii (0x3d % 6 = 3)</td>
-<td>slow-unit</td>
-</tr>
-<tr>
-<td>`Sherl\P{L}ock</td>
-<td>Holmes`</td>
-<td>fork</td>
-<td>ascii (0x53 % 6 = 5)</td>
-<td>slow-unit</td>
-</tr>
-<tr>
-<td>`Script(?m)\P{L}_:._**`</td>
-<td>fork</td>
-<td>default (0x28 % 6 = 4)</td>
-<td>timeout</td>
-</tr>
-</tbody>
-</table>
+- Pattern `\P{L}2`,
+  pristine,
+  option config default (0x2a % 6 = 0):
+  7252 ms (timeout).
+- Pattern `\P{L}2`,
+  pristine,
+  option config flag bundle (0x2a):
+  7252 ms (timeout).
+- Pattern `{8,}\b\w+\r`,
+  pristine,
+  option config flag bundle (0x7b % 6 = 5):
+  ~6986 ms (slow-unit).
+- Pattern `\w+\b*`,
+  pristine,
+  option config flag bundle (0x5d % 6 = 5):
+  timeout.
+- Pattern `\p{L}*&_*[A-Za-z]`,
+  nosimd,
+  option config ascii (0x5b % 6 = 5):
+  timeout.
+- Pattern `\P{L}.[[^a-z]0l:]]`,
+  nosimd,
+  option config ascii (0x37 % 6 = 1):
+  slow-unit.
+- Pattern `\p{L}`,
+  fork,
+  option config ascii (0x3d % 6 = 3):
+  slow-unit.
+- Pattern `Sherl\P{L}ock|Holm\0s|Watson` (the `\0` is the artifact's NUL byte),
+  fork,
+  option config ascii (0x53 % 6 = 5):
+  slow-unit.
+- Pattern `Script(?m)\P{L}_:._**`,
+  fork,
+  option config default (0x28 % 6 = 4):
+  timeout.
 
 ## Expected behaviour
 

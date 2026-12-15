@@ -58,6 +58,13 @@ The companion JSON retains every control,
 source workflow text/blob and protected-helper hash.
 
 Incident [#1168](https://github.com/Aquaticats/Monochromatic/issues/1168) remains open.
+
+Note 2026-12-15T18:12:59-05:00:
+GitHub shows `#1168` closed on 2026-10-17T11:48:38Z,
+titled "Depot logger host manifest omits the authored macos-15 semantic route",
+so the incident is not open today;
+the parent correction described below was the work it tracked.
+
 Inspect the exact source matrices,
 command strings,
 runtime/applicability gates and sensitivity result when reviewing.

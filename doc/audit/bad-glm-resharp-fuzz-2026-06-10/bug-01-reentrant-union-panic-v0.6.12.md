@@ -59,6 +59,11 @@ target's option-sweep does not produce the exact pattern shape that triggers
 the recursive union rewrite (the `DiffPattern` generator produces patterns
 with alternation and bounded repeat that the option-sweep does not).
 
+Note 2026-12-15T18:12:59-05:00:
+this contradicts entry 9 in `README.md`,
+which says the `compile` target's option-sweep triggers BUG-1 differently from `diff_regex`'s generated pattern;
+the directory holds no log that decides which statement is right.
+
 ## Root cause
 
 `attempt_rw_union_2` at `resharp-algebra/src/lib.rs:2724` calls `mk_union`,

@@ -262,6 +262,16 @@ tuples,
 Sets,
 and Maps under TypeScript 7.0.2 found no program that separates the releases.
 
+Note 2026-12-15T18:12:59-05:00:
+`696a1b2` (1.1.7,
+`#16`) is the eleventh row in the section and is not among the ten measured rows:
+its row records that type-checking did not finish,
+so it is unmeasured alongside `ee59064`,
+`fc85dfa` and `9a881d3`.
+The ledger's 14 result-type rows are therefore 10 measured and 4 unmeasured,
+and the 22-bug total is the 8 runtime,
+10 measured result-type and 4 measured packaging rows.
+
 Release pairs are not single commits:
 `git log` between each pair lists only the fix plus renames and style commits,
 except 5.0.0 (repo re-initialisation chores),
