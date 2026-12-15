@@ -11,8 +11,10 @@ App-specific defaults and domain-format sentinels stay with the package that own
 
 ## Exports
 
-The package is source-only.
-The `.` entry point resolves to `./src/index.ts`,
+The package ships a neutral bundle.
+The `.` entry point resolves to `./dist/final/neutral/index.mjs`
+(types `./dist/final/neutral/index.d.mts`),
+and the `./ts` entry point resolves to `./src/index.ts`,
 which re-exports every constant from per-category sibling files.
 
 ### ASCII
@@ -124,7 +126,7 @@ Defined in `src/fraction.ts`:
 - `THREE_QUARTERS`:
    `HALF + QUARTER`.
 - `THIRD`:
-   `1 / 3`.
+   `1 / (1 + 2)`.
 - `TWO_THIRDS`:
    `THIRD + THIRD`.
 
@@ -191,11 +193,9 @@ rename to `BYTES_PER_KIB`.
 
 ## Design decisions
 
-- Source-only package.
-  The package has no build step;
-   consumers import directly from `src/index.ts`.
-  Constants do not benefit from bundling,
-   and skipping the build keeps the workspace install fast.
+- Built root export and source subpaths.
+  The root `.` export resolves to the built bundle under `dist/final/neutral/`;
+   consumers wanting source import via `./ts` and `./ts/*`.
 - Universal/spec scope instead of a global const registry.
   A constant belongs here when its authority is an external spec or context-free relationship.
   Values owned by one package stay in that package even when their spelling is reusable.

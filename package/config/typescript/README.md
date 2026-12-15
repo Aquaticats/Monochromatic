@@ -95,7 +95,7 @@ for packages that need additional ambient typings:
 
 The base config sets `outDir` to `${configDir}/dist/final/types`.
 With `noEmit: true` (the default) TypeScript does not actually write to this path;
-emit is handled by `tsdown` via `@monochromatic-dev/config-tsdown`.
+emit is handled by `rolldown` via `@monochromatic-dev/config-rolldown`.
 The `outDir` value still matters for `.tsbuildinfo` placement
 and for tools that read tsconfig to locate declarations.
 

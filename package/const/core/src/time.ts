@@ -69,8 +69,8 @@ export const HOURS_PER_DAY = 24;
 export const DAYS_PER_WEEK = 7;
 
 /**
- Days in a non-leap calendar year. Use the average 365.25 only when leap-year
- accuracy matters; for typical UI display 365 is the conventional choice.
+ Days in a non-leap calendar year. 365.25 is the Julian-year average, not the
+ Gregorian mean; for typical UI display 365 is the conventional choice.
  
  @example
  ```ts
