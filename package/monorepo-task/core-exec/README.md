@@ -6,6 +6,7 @@ a file append helper,
 a make-style dependency checker,
 a `tsc` wrapper that filters `node_modules` diagnostics,
 an `oxlint` wrapper that augments diagnostics while preserving every finding and exit status,
+a `pnpm` wrapper that filters known-benign workspace cycle warnings,
 the pull-or-build step for the Playwright container image,
 the runner of the lock's `chromapm`,
 and the daily update of every lock,
@@ -135,7 +136,8 @@ Both `-s` and `-o` accept file globs or `sh:` prefixed shell commands.
 (`Infinity`,
 `-Infinity`,
 unix epoch,
-or ISO 8601).
+or a date `Date.parse` accepts,
+including ISO 8601 and legacy forms such as `March 1, 2024`).
 Non-zero exit codes are errors,
 not silent staleness signals.
 
@@ -188,7 +190,7 @@ all source files must be matched by `include`,
 and `declaration` defaults to true).
 However,
 tsc's `--build` mode has a cache invalidation bug
-([#2666](https://github.com/nicolo-ribaudo/tc39-proposal-structs/issues/2666))
+([#2666](https://github.com/microsoft/typescript-go/issues/2666))
 where stale `.tsbuildinfo` files cause false negatives after dependency updates.
 To work around this,
 `task-tsc` deletes all `dist/**/*.tsbuildinfo` files
@@ -699,6 +701,28 @@ so the findings that did survive are still shown.
 A `--fix` run is judged by its final convergence pass:
 a crash in an earlier pass that the final pass does not repeat goes unreported.
 
+### task-pnpm
+
+Wrapper for `pnpm` that filters known-benign workspace cycle warnings.
+Runs `pnpm` with all provided arguments,
+captures stdout and stderr,
+and removes the cyclic workspace dependencies warning only when every package
+it names belongs to the allowlist in `src/pnpm-output-filter.ts`.
+The allowlist holds the intentional cycle packages
+(`package/config/tsdown`,
+`package/async-time/core`,
+`package/numeric-format/core`,
+`package/or-throw/core`,
+and `package/test-harness/core`).
+A cycle warning naming any other package passes through,
+and all other output and the command's exit status are unchanged.
+
+```sh
+# Any pnpm arguments are forwarded
+task-pnpm install
+task-pnpm install --frozen-lockfile
+```
+
 ## Why task-depends over mise native `depends`
 
 Mise's built-in `depends` has three problems that make it unsuitable for
@@ -723,7 +747,7 @@ This works for source-to-artifact builds but cannot express conditions like
 Commands must output a parseable timestamp (`Infinity`,
 `-Infinity`,
 unix epoch seconds/ms,
-or ISO 8601).
+or a date `Date.parse` accepts).
 Non-zero exit codes are treated as errors,
 preventing silent misinterpretation when commands fail unexpectedly.
 
@@ -751,7 +775,8 @@ which means empty sources never trigger and empty outputs always trigger.
 - `Infinity` or `-Infinity` (gate pattern:
    exists/missing)
 - Unix epoch seconds or milliseconds
-- ISO 8601 date string
+- A date string `Date.parse` accepts,
+  including ISO 8601 and legacy forms such as `March 1, 2024`
 
 Non-zero exit codes throw an error.
 To handle command failures gracefully,
@@ -862,6 +887,12 @@ No flags of its own;
 all arguments are forwarded to `oxlint`.
 The wrapper prepends `--format=default` unless an explicit `--format`/`-f` is present,
 and reads the `OXLINT_THREADS` env var to inject `--threads <value>`.
+
+### task-pnpm
+
+No flags of its own;
+all arguments are forwarded to `pnpm`.
+The wrapper removes only allowed workspace cycle warnings from both output streams.
 
 ## The push-checks plan
 

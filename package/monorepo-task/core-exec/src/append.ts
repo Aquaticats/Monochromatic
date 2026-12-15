@@ -9,7 +9,6 @@
  Usage:
    task-append "my new line" --to myfile.md
    task-append "my new line1" --to myfile.md
-   task-append "my new line1\nMy new line2" --to myfile.md
    task-append "my new line1" "my new line2" --to myfile.md
  
  @example
@@ -19,9 +18,6 @@
  
  # Append multiple lines as separate arguments
  task-append "my new line1" "my new line2" --to myfile.md
- 
- # Append multiline text
- task-append "my new line1\\nMy new line2" --to myfile.md
  ```
  */
 

@@ -22,7 +22,9 @@ import type {
 //region Swap tables
 
 /**
- Arithmetic operator swap table, mirroring Stryker's ArithmeticOperator.
+ Arithmetic operator swap table.
+ Unlike Stryker's ArithmeticOperator, it does not skip string operands,
+ so string concatenation is swapped too.
  */
 const ARITHMETIC_SWAPS: Readonly<Record<string, string>> = {
   '+': '-',

@@ -9,7 +9,7 @@
  
  Both `-s` and `-o` accept file globs or `sh:` prefixed shell commands.
  Shell commands must output a parseable timestamp on stdout:
- unix epoch (seconds or ms), ISO 8601, `Infinity`, or `-Infinity`.
+ unix epoch (seconds or ms), a date `Date.parse` accepts, `Infinity`, or `-Infinity`.
  Non-zero exit codes are treated as errors (not silent staleness signals).
  
  Timestamps are aggregated per-side using configurable strategies
@@ -23,16 +23,16 @@
  @example
  ```bash
  # File-based
- task-depends -s "src/*.ts" -o "dist/*.js"; mise run build
+ task-depends -s "src/*.ts" -o "dist/*.js" -- mise run build
  
  # Command-based output check (gate pattern)
- task-depends -o "sh:podman image exists img && echo Infinity || echo -Infinity"; podman build .
+ task-depends -o "sh:podman image exists img && echo Infinity || echo -Infinity" -- podman build .
  
  # Timestamp from command
- task-depends -s "sh:git log -1 --format=%ct" -o "dist/*.js"; mise run build
+ task-depends -s "sh:git log -1 --format=%ct" -o "dist/*.js" -- mise run build
  
  # Catch missing outputs in mixed lists with oldest strategy
- task-depends --output-time-strategy oldest -s "src/**" -o "dist/**" -o "sh:..."; mise run build
+ task-depends --output-time-strategy oldest -s "src/**" -o "dist/**" -o "sh:..." -- mise run build
  ```
  */
 

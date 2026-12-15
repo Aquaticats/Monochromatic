@@ -47,3 +47,7 @@ Each plain-output line is `<file>:<line>:<column> [type ]<name>`.
   which hides code that is dead outside its tests.
 - Specifier forms other than relative paths and `@monochromatic-dev/<name>/ts[/subpath]` are treated as external and
   never produce usage.
+- A relative specifier resolves only to the joined path,
+  the path with `.ts` or `.tsx` appended,
+  or `index.ts` under it;
+  a `.js` specifier naming a `.ts` source resolves to nothing and produces no usage.
