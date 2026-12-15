@@ -1093,8 +1093,7 @@ impl CargoRunner for CargoWithAConcurrentWriter {
 
 /// Review finding (early-error rollback):
 /// cargo fails in the first root before anything was produced,
-/// and another writer
-/// updates the second root meanwhile.
+/// and another writer updates the second root meanwhile.
 /// The rollback must not read the second root's new content and call it its own output.
 #[test]
 fn a_failure_before_anything_was_produced_does_not_restore_over_another_writers_lock() {
@@ -1142,8 +1141,7 @@ fn a_failure_before_anything_was_produced_does_not_restore_over_another_writers_
 
 /// Review finding (failed begin):
 /// without a complete recovery record nothing may be mutated,
-/// so a journal that cannot be
-/// started stops the install before cargo runs.
+/// so a journal that cannot be started stops the install before cargo runs.
 #[test]
 fn an_install_whose_journal_cannot_be_started_runs_no_cargo_and_changes_nothing() {
     // Borrow `&[`: lends the value without copying or giving it away.

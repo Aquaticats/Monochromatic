@@ -123,8 +123,7 @@ fn a_refused_update_removes_its_own_stand_in() {
 
 /// Review finding (cleanup deletes another writer's file):
 /// another writer publishes a lockfile while the update runs,
-/// and
-/// the update then fails.
+/// and the update then fails.
 /// The cleanup removes only the stand-in it wrote.
 #[test]
 fn a_refused_update_does_not_delete_a_lockfile_another_writer_published() {
@@ -179,8 +178,7 @@ fn an_existing_lockfile_is_never_touched() {
 
 /// Review finding (2c 5):
 /// the cleanup reads the stand-in and then removes the path.
-/// A real lockfile published between the two must
-/// survive.
+/// A real lockfile published between the two must survive.
 #[test]
 fn a_lockfile_published_between_the_cleanup_decision_and_the_removal_survives() {
     use crate::shadow_update::run_with_placeholder_lock_hooked;
@@ -336,8 +334,7 @@ fn a_writer_that_holds_the_stand_in_open_keeps_what_it_writes_afterwards() {
 
 /// Review finding (4c F3):
 /// a real lockfile that cleanup puts back is also given a name in the kept directory,
-/// so a writer that holds
-/// its inode and writes after another writer replaced the live path still has a named file.
+/// so a writer that holds its inode and writes after another writer replaced the live path still has a named file.
 #[test]
 fn a_real_lockfile_that_cleanup_puts_back_is_also_kept_by_name() {
     use crate::shadow_update::run_with_placeholder_lock_hooked;

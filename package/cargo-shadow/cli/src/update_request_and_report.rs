@@ -6,8 +6,7 @@
 //! refused or dry run reports (`UpdateReport`).
 //! Why:
 //! The two callers of an update (the CLI's `update` and dry run,
-//! and the shadow's answer to `cargo update`)
-//! pass one request value and read one report value,
+//! and the shadow's answer to `cargo update`) pass one request value and read one report value,
 //! so the shape of both lives in one file that no step of the work owns.
 //!
 //! In TS you'd write (pseudocode):
@@ -142,8 +141,7 @@ pub struct UpdateRequest<'a> {
     /// Renders the catalog into the manifests after `--breaking` raised floors.
     pub syncer: &'a dyn Syncer,
     /// Prune exclude selectors that no locked version needs.
-    /// Only an update that covers every lockfile of the repository may
-    /// say that nothing needs a selector;
+    /// Only an update that covers every lockfile of the repository may say that nothing needs a selector;
     /// an update of some workspaces must leave the lists alone.
     pub prune_catalog: bool,
     /// Makes the reader of one crate's lockfile text at the trust base (empty when absent there);

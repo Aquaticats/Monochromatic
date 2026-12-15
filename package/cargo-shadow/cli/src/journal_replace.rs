@@ -450,8 +450,7 @@ impl Ops<'static> {
 /// then keep whatever the exchange displaced.
 /// Why:
 /// The rule that makes the outcome independent of who wrote what:
-/// an inode is unlinked only if this call created it and never
-/// exposed it at the live path,
+/// an inode is unlinked only if this call created it and never exposed it at the live path,
 /// or after it has a durable second name.
 /// A target that vanishes between the comparison and the exchange stays vanished (review finding 3b 10).
 ///

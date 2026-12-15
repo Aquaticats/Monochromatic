@@ -337,8 +337,7 @@ use crate::control_group_route_discovery::{
 /// a single read (`cgroup.procs`,
 /// a group's directory,
 /// `/proc/<pid>/task`,
-/// one thread's `stat`)
-/// is a plain blocking call with no bound of its own,
+/// one thread's `stat`) is a plain blocking call with no bound of its own,
 /// and no read of them has been measured to block.
 /// What the value rests on (measured 2026-11-27 on this host,
 /// the release test build,
@@ -842,8 +841,7 @@ pub(crate) fn populated_at(directory: &Path) -> io::Result<bool> {
 /// which is the state issue 6578 leaves behind;
 /// and this is the one kernel statement that tells the two apart without starting a program.
 /// The kernel documents the file as "the maximum value that the number of processes in the cgroup and its descendants has
-/// ever reached"
-/// (`Documentation/admin-guide/cgroup-v2.rst`,
+/// ever reached" (`Documentation/admin-guide/cgroup-v2.rst`,
 /// "pids.peak"),
 /// and it read 1 for a scope whose program ran and 0 for a scope the manager attached an already exiting process to
 /// (probed 2026-11-27,

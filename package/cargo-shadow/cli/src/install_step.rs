@@ -9,8 +9,7 @@
 //! date",
 //! <https://pnpm.io/settings/build>,
 //! read 2026-11-03) for lockfiles:
-//! a stale lock is brought in line by the same code as
-//! the install command (`install.rs`),
+//! a stale lock is brought in line by the same code as the install command (`install.rs`),
 //! in CI or under the user's own `--locked` or `--frozen` it fails naming the stale lock
 //! instead (pnpm's `frozenLockfile`),
 //! and the user's cargo command is then run unchanged by the caller.
@@ -412,8 +411,7 @@ fn write_stamp(
 /// The crate it reads is the one cargo resolves for the working directory:
 /// a crate whose folder is the catalog root is read like any other,
 /// through the crate dir `relative_crate_dir` answers for it.
-/// Otherwise a matching stamp
-/// answers at once;
+/// Otherwise a matching stamp answers at once;
 /// without one,
 /// the install over this one crate root answers,
 /// and a pass or a kept update records a stamp.

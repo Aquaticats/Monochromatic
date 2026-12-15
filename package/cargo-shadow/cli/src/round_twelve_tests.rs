@@ -1,8 +1,7 @@
 //! What:
 //! Round 12 tests:
 //! the launcher check against a procfs of another process id namespace,
-//! the boot id read from the object that was
-//! checked,
+//! the boot id read from the object that was checked,
 //! the reaping error,
 //! the whole view header,
 //! and the writer side of an atomic publication (11a and 11b).
@@ -268,11 +267,9 @@ fn a_view_header_that_is_not_mount_and_inode_gives_no_identity() {
 /// The helper process of the procfs namespace test:
 /// it runs as the first process of a new process id namespace,
 /// with the procfs it inherited (mode `ancestor`,
-/// which numbers the
-/// processes of the ancestor namespace) or a procfs of its own (mode `own`),
+/// which numbers the processes of the ancestor namespace) or a procfs of its own (mode `own`),
 /// starts a launcher stand-in,
-/// and writes what the
-/// launcher question says to a file.
+/// and writes what the launcher question says to a file.
 /// Run on its own it does nothing.
 #[test]
 #[ignore = "the helper process of a_procfs_of_another_pid_namespace_never_reads_as_a_gone_launcher"]
@@ -390,8 +387,7 @@ fn run_procfs_fixture(mode: &str) -> String {
 /// The control is a procfs of the namespace's own:
 /// the start time is read,
 /// the live launcher is alive,
-/// a reused id (another start
-/// time) is unknown and an ended launcher is gone.
+/// a reused id (another start time) is unknown and an ended launcher is gone.
 #[test]
 fn a_procfs_of_another_pid_namespace_never_reads_as_a_gone_launcher() {
     let own: String = run_procfs_fixture("own");
@@ -580,11 +576,9 @@ fn a_publisher_killed_before_its_rename_leaves_the_journal_unacknowledged() {
 
 /// Third certification pass (A1,
 /// the thread oracle):
-/// equal process numbers do not show that a procfs belongs to the caller's
-/// namespace.
+/// equal process numbers do not show that a procfs belongs to the caller's namespace.
 /// A status file of an ancestor procfs whose first and last `NSpid` numbers coincide is refused,
-/// the status of the
-/// process's own namespace (one number) and one without the line (a kernel before 4.1) are accepted.
+/// the status of the process's own namespace (one number) and one without the line (a kernel before 4.1) are accepted.
 #[test]
 fn a_procfs_whose_nspid_lists_two_namespaces_is_refused_even_when_the_numbers_coincide() {
     use crate::control_group::nspid_shows_own_namespace;

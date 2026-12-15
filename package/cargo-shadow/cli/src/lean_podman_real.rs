@@ -73,8 +73,7 @@ impl Default for RealPodman {
     /// `fn default() -> RealPodman` is Podman as the search path finds it.
     /// Why:
     /// `Default` needs a value built with no argument,
-    /// and the one this type means is the program the
-    /// run would start.
+    /// and the one this type means is the program the run would start.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -154,8 +153,7 @@ pub const CONTAINER_LIST_ARGUMENTS: [&str; 6] = [
 /// `program` is the `podman` this value runs.
 /// Why:
 /// a control of the reader runs a stand-in without touching the machine's own Podman,
-/// and the program is the one thing the
-/// control has to choose (Low 8 of the alpha.21 read).
+/// and the program is the one thing the control has to choose (Low 8 of the alpha.21 read).
 pub struct RealPodman {
     /// The `podman` program to run.
     program: std::path::PathBuf,

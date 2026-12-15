@@ -5,8 +5,7 @@
 //! The second pass found,
 //! row by row,
 //! assertions that a weaker outcome than the guarantee would also satisfy,
-//! and bodies missing from
-//! the packets;
+//! and bodies missing from the packets;
 //! each test here discriminates the guarantee from the weaker outcome named,
 //! and the planted regression that turned the
 //! old assertion red is in the contract's red-first list where one could be built.
@@ -85,8 +84,7 @@ fn live_lock(root: &Path) -> String {
 /// not only for the classifier:
 /// the recovery keeps the journal and its snapshots,
 /// leaves the live output as it was and says that the record is missing,
-/// and a new
-/// transaction is refused for the same reason.
+/// and a new transaction is refused for the same reason.
 /// The control puts the empty record back,
 /// after which the same recovery restores the snapshot,
 /// so the refusal came from the loss.

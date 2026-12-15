@@ -415,8 +415,7 @@ pub fn take_workspace(root: &Path) -> io::Result<Result<File, String>> {
 thread_local! {
     /// A hook that runs after each step of the preparation of a journal in `begin`,
     /// with the step's name,
-    /// so a test can stop or kill a
-    /// real wrapper at each real boundary of the preparation.
+    /// so a test can stop or kill a real wrapper at each real boundary of the preparation.
     static BEGIN_STEP: std::cell::RefCell<Option<std::rc::Rc<dyn Fn(&str)>>> = const { std::cell::RefCell::new(None) };
 }
 

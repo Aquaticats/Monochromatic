@@ -203,8 +203,7 @@ pub const VERIFY_ARGS: [&str; 5] = ["metadata", "--locked", "--offline", "--form
 /// A fresh CI runner has no cached registry index,
 /// so an offline check cannot read it;
 /// a developer machine has one,
-/// and the
-/// offline form keeps the check from touching the network at all,
+/// and the offline form keeps the check from touching the network at all,
 /// and a command that asked cargo to stay offline keeps it even in CI.
 ///
 /// In TS you'd write (pseudocode):
@@ -467,8 +466,7 @@ pub(crate) fn check_lockfiles(
 /// Three sets of versions are held to the policy:
 /// the ones this update newly locked,
 /// and,
-/// unless a remembered pass covers
-/// them,
+/// unless a remembered pass covers them,
 /// the existing entries (all of them,
 /// or under `trustLockfile = true` the ones new since the base revision).
 /// A refused one is set aside for the newest older release that passes;

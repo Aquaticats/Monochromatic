@@ -164,8 +164,7 @@ impl std::error::Error for FinishError {
 /// result of an update with the result of finishing its transaction.
 /// Why:
 /// A refusal stands and names a failed durability barrier too;
-/// an accepted run whose outputs could not be forced to disk is a
-/// stopped run,
+/// an accepted run whose outputs could not be forced to disk is a stopped run,
 /// never a clean pass;
 /// only a journal that could not be removed after its durable marker is a warning (round 6,
 /// 5c N1).

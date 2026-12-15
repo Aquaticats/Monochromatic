@@ -331,8 +331,7 @@ fn the_acknowledge_subcommand_acknowledges_the_journal_the_refusal_named() {
 /// third pass;
 /// "Warn past a count,
 /// never refuse"):
-/// kept entries with huge sparse lengths do not
-/// make the inventory panic or wrap:
+/// kept entries with huge sparse lengths do not make the inventory panic or wrap:
 /// the total is the exact sum and the transaction is admitted.
 /// Three entries of `i64::MAX` bytes exceed `u64::MAX` together;
 /// no content is written or read,
@@ -390,8 +389,7 @@ fn kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse() {
 /// fourth pass;
 /// "Warn past a count,
 /// never refuse"):
-/// an inventory that could not be completed is
-/// never taken as small.
+/// an inventory that could not be completed is never taken as small.
 /// The central folder lists but its entries cannot be examined (a directory without the search permission lists
 /// its names and refuses `lstat` of each),
 /// so the number kept there is unknown although far fewer than the threshold were counted:

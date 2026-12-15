@@ -196,8 +196,7 @@ fn every_resolved_path_in_the_skip_list_is_skipped_not_only_the_first() {
 }
 
 /// The text of a launch record (`chromapm`'s format) whose `real` binary is `real`;
-/// built field by field because the `json!` macro
-/// unwraps a conversion that clippy.toml disallows.
+/// built field by field because the `json!` macro unwraps a conversion that clippy.toml disallows.
 fn launch_record(real: &Path) -> String {
     let mut fields = serde_json::Map::new();
     fields.insert(
@@ -346,8 +345,7 @@ fn a_launcher_of_another_program_a_broken_record_and_a_record_loop() {
 }
 
 /// Third certification pass (the launcher row):
-/// a hard link to the shadow resolves to another pathname than the shadow's own and is
-/// still the same executable,
+/// a hard link to the shadow resolves to another pathname than the shadow's own and is still the same executable,
 /// so a PATH candidate that is a hard link to it is skipped by file identity,
 /// not taken for the real cargo.
 /// A symlink-only fixture cannot show this:
@@ -390,8 +388,7 @@ fn a_hard_link_to_the_shadow_is_skipped_by_file_identity() {
 
 /// Third certification pass:
 /// a launcher whose record names a hard-linked alias of the shadow leads back to the shadow,
-/// so it is
-/// skipped,
+/// so it is skipped,
 /// directly and through a second launcher.
 #[test]
 fn a_launcher_record_that_names_a_hard_linked_alias_of_the_shadow_is_skipped() {
@@ -426,11 +423,9 @@ fn a_launcher_record_that_names_a_hard_linked_alias_of_the_shadow_is_skipped() {
 /// so an installer that
 /// atomically replaces the installed path while the shadow runs does not hide a hard link of that image on PATH.
 /// The image is opened first (its identity is what `/proc/self/exe` gives),
-/// the installed path is then replaced by another file with a
-/// rename,
+/// the installed path is then replaced by another file with a rename,
 /// the skip set built from the installed path now names the new file,
-/// and the hard-linked alias of the old image must still be
-/// skipped.
+/// and the hard-linked alias of the old image must still be skipped.
 #[test]
 fn a_hard_link_of_the_running_image_is_skipped_after_the_installed_path_was_replaced() {
     use crate::real_binary::find_in_path_with_image;
@@ -566,14 +561,11 @@ const FIXTURE_IMAGE_ROOT: &str = "CARGO_SHADOW_IMAGE_FIXTURE_ROOT";
 /// The helper process of the running-image test:
 /// it is started from the installed path of an image,
 /// tells the test it runs,
-/// waits for
-/// the test to replace that installed path,
+/// waits for the test to replace that installed path,
 /// and then asks the production lookup (`find_in_path`,
-/// which takes the identity of the
-/// image it runs from `/proc/self/exe`) for the real cargo twice:
+/// which takes the identity of the image it runs from `/proc/self/exe`) for the real cargo twice:
 /// with a hard-linked alias of its own image on PATH,
-/// and with a
-/// recorded launcher chain that ends at that alias.
+/// and with a recorded launcher chain that ends at that alias.
 /// It writes both answers to files.
 /// Run on its own it does nothing.
 #[test]
@@ -628,12 +620,10 @@ fn running_image_lookup_fixture() {
 /// an image is started from its installed path,
 /// an installer replaces
 /// that path (a rename of another file over it) while a hard link of the image stays on PATH,
-/// and the production lookup of the running
-/// process still skips the alias,
+/// and the production lookup of the running process still skips the alias,
 /// directly and at the end of a recorded launcher chain.
 /// The test injects no identity:
-/// it is the
-/// helper's own `/proc/self/exe`,
+/// it is the helper's own `/proc/self/exe`,
 /// so a lookup that took the identity from the installed pathname,
 /// or passed none,
 /// returns the alias.
@@ -773,22 +763,19 @@ fn a_chosen_path_that_names_the_shadow_at_the_start_is_refused() {
 
 /// The one argument the stand-in real program is run with.
 /// It is also a listing request that the test image itself answers at once,
-/// so a
-/// regression that starts the swapped-in shadow lists tests and exits instead of running tests recursively.
+/// so a regression that starts the swapped-in shadow lists tests and exits instead of running tests recursively.
 const REAL_PROGRAM_ARGUMENT: &str = "--list";
 
 /// Round 21 (group 15,
 /// b):
 /// a chosen real cargo that is a compiled program is started through the file that was checked,
-/// so a path made to
-/// name the shadow between the check and the start does not reach the start:
+/// so a path made to name the shadow between the check and the start does not reach the start:
 /// the real program runs,
 /// not the shadow.
 /// The program here is a copy of `echo` (a compiled program);
 /// the path is replaced by a hard link of the running image between the check and the start.
 /// Started by path it would be the test image;
-/// started through the checked file it
-/// prints its arguments.
+/// started through the checked file it prints its arguments.
 #[test]
 fn a_compiled_real_cargo_swapped_to_the_shadow_after_the_check_still_runs_the_real_one() {
     let directory = scratch();

@@ -143,8 +143,7 @@ use crate::test_scratch::scratch;
 /// What it rests on:
 /// 0.588 s in a container of its own (Linux 7.3.5,
 /// systemd 262,
-/// 657 units loaded)
-/// and 0.393 s in a guest (Linux 6.8,
+/// 657 units loaded) and 0.393 s in a guest (Linux 6.8,
 /// systemd 255,
 /// 760 units),
 /// and what the round measured is in `doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`.
@@ -703,8 +702,7 @@ fn the_gap_between_two_asks_is_the_pause_the_call_site_sleeps() {
 /// with `std::thread::sleep(ASKING_AGAIN_PAUSE * 2)` there,
 /// the four gaps of one run were 407.1 ms,
 /// 407.3 ms,
-/// 406.5 ms and
-/// 407.5 ms and those of the other 405.2 ms,
+/// 406.5 ms and 407.5 ms and those of the other 405.2 ms,
 /// 404.4 ms,
 /// 405.1 ms and 404.1 ms,
 /// and the lower bound of the control beside this one stayed satisfied in both.

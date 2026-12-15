@@ -4,13 +4,10 @@
 //! Why:
 //! crates.io asks bulk readers to use `https://static.crates.io/db-dump.tar.gz`,
 //! which has no rate limit;
-//! reading the histories of
-//! a thousand crates from the API at one request per 1.1 seconds takes tens of minutes,
-//! the dump about half a minute plus the
-//! download.
+//! reading the histories of a thousand crates from the API at one request per 1.1 seconds takes tens of minutes,
+//! the dump about half a minute plus the download.
 //! The reader reads only `crates.csv` and `versions.csv` and stops before the later tables.
-//! The dump keeps every
-//! Trusted Publishing column private and a Trusted Publishing release has no publisher,
+//! The dump keeps every Trusted Publishing column private and a Trusted Publishing release has no publisher,
 //! so a crate with a publisher-less release
 //! since 2025-07-01 is left to the API.
 //!
@@ -275,8 +272,7 @@ fn path_failure(
 /// Why:
 /// `crates.csv` comes first in the dump and maps ids to wanted names;
 /// `versions.csv` then yields the histories.
-/// A crate with a
-/// possibly trusted release is left to the API,
+/// A crate with a possibly trusted release is left to the API,
 /// and an existing cache file is never overwritten.
 ///
 /// In TS you'd write (pseudocode):

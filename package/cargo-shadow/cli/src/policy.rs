@@ -1,16 +1,13 @@
 //! What:
 //! The release-age rule and the trust rule of `rust-catalog.toml`,
-//! as pure functions over one crate version and the
-//! crate's published history.
+//! as pure functions over one crate version and the crate's published history.
 //! Why:
 //! pnpm applies `minimumReleaseAge` and `trustPolicy: no-downgrade` while it resolves;
 //! cargo has neither,
-//! so the catalog
-//! tools apply them to every registry version a lockfile newly holds.
+//! so the catalog tools apply them to every registry version a lockfile newly holds.
 //! Trust levels are heuristics from crates.io data:
 //! 3 is a Trusted Publishing release,
-//! 2 is a publish by an account that published an earlier release or is a listed
-//! individual owner,
+//! 2 is a publish by an account that published an earlier release or is a listed individual owner,
 //! 1 is any other account.
 //!
 //! In TS you'd write (pseudocode):
@@ -114,8 +111,7 @@ const FIRST_TIME_PUBLISHER_LEVEL: u8 = 1;
 /// `pub fn release_age_problems(...) -> Vec<String>` returns the findings for one version's publish time.
 /// Why:
 /// A version passes when an exclude selector covers it,
-/// or when its publish time plus `minimumReleaseAge` minutes is not in
-/// the future.
+/// or when its publish time plus `minimumReleaseAge` minutes is not in the future.
 /// A missing publish time passes only with `minimumReleaseAgeIgnoreMissingTime`.
 ///
 /// In TS you'd write (pseudocode):
@@ -432,11 +428,9 @@ fn version_record_of<'a>(
 /// version under `trustPolicy = "no-downgrade"`.
 /// Why:
 /// A version fails when an earlier stable release ranked higher,
-/// when its Trusted Publishing repository differs from earlier
-/// trusted releases,
+/// when its Trusted Publishing repository differs from earlier trusted releases,
 /// or when its declared repository differs from the release just before it.
-/// `trustPolicyIgnoreAfter`
-/// skips releases older than that many minutes.
+/// `trustPolicyIgnoreAfter` skips releases older than that many minutes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

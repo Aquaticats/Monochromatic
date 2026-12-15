@@ -1,8 +1,7 @@
 //! What:
 //! The shadow mode:
 //! when the binary is started as `cargo`,
-//! it warns about manifest problems in the workspace of the
-//! current directory,
+//! it warns about manifest problems in the workspace of the current directory,
 //! finds the real `cargo` on PATH,
 //! runs it as a child with the arguments untouched,
 //! waits for it,
@@ -10,8 +9,7 @@
 //! Why:
 //! The warning never blocks.
 //! A scan problem,
-//! a missing workspace and a closed standard error all lead to the same
-//! thing:
+//! a missing workspace and a closed standard error all lead to the same thing:
 //! cargo runs.
 //! Only a missing or unstartable cargo is the shadow's own failure.
 //!
@@ -55,8 +53,7 @@ use std::os::unix::process::ExitStatusExt;
 
 /// What:
 /// `use std::os::unix::process::CommandExt;` imports a trait that adds `.exec()` to a command:
-/// replace this process with the
-/// program instead of starting it as a child.
+/// replace this process with the program instead of starting it as a child.
 /// Why:
 /// A run that needs no notice hands over completely,
 /// so the shadow's cost ends before cargo starts.

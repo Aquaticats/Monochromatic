@@ -16,8 +16,7 @@
 //! never reused;
 //! a `ready` record,
 //! written last,
-//! lists every file with its
-//! length,
+//! lists every file with its length,
 //! so a recovery can tell a complete journal from a partial one.
 //! How a journal is made (its name,
 //! its ready record,
@@ -143,8 +142,7 @@ pub struct Transaction {
 
 /// What:
 /// `pub fn begin(root, snapshots, expects_manifests) -> io::Result<Transaction>` takes the workspace lock,
-/// creates a new journal
-/// directory,
+/// creates a new journal directory,
 /// writes the snapshots and,
 /// when no manifests are expected,
 /// the ready record.
@@ -473,12 +471,10 @@ impl Transaction {
     /// What:
     /// `pub fn finish(self) -> io::Result<()>` settles the transaction:
     /// the outputs are made durable,
-    /// then the journal is renamed
-    /// to its `.done` name (the durable completion marker) and removed.
+    /// then the journal is renamed to its `.done` name (the durable completion marker) and removed.
     /// Why:
     /// The owner's rule is "Force at leaving":
-    /// the lockfiles and manifests the run leaves are on disk before the snapshots that
-    /// could undo them go.
+    /// the lockfiles and manifests the run leaves are on disk before the snapshots that could undo them go.
     /// "Else background" has no background carrier in a command that exits,
     /// so this barrier forces what must be durable and nothing else is synced
     /// (the coordinator's pick of round 7 under the owner's delegation,

@@ -3,8 +3,7 @@
 //! the unsettled scope (9a D1),
 //! the strict boot identity (9a D2),
 //! the discovery's shared deadline (9a D3),
-//! the
-//! authority of the boot id (9a section 4),
+//! the authority of the boot id (9a section 4),
 //! and the false greens of part 9b.
 //! Why:
 //! The review of round 9 (`cargo-shadow-sol-9a.txt`,
@@ -233,12 +232,10 @@ fn a_scope_that_appears_between_the_query_and_the_judgement_is_not_read_as_a_run
 /// third pass):
 /// the same race,
 /// driven through the real recovery.
-/// The scope appears after the
-/// query inside the recovery's own check;
+/// The scope appears after the query inside the recovery's own check;
 /// the recovery must refuse,
 /// restore nothing and keep the journal,
-/// whatever the second
-/// look at the scope shows.
+/// whatever the second look at the scope shows.
 #[test]
 fn a_scope_that_appears_inside_the_real_recovery_is_not_read_as_a_run_that_ended() {
     let route = delegated_route();
@@ -511,15 +508,12 @@ fn mount_in_namespace(arguments: &[&str]) {
 
 /// The helper process of the boot authority test:
 /// it runs in a new user and mount namespace (the host's `/proc` is not touched),
-/// puts a replacement over the boot id file in the way
-/// its mode says,
+/// puts a replacement over the boot id file in the way its mode says,
 /// then reads the identity and asks the liveness check (`survivor_note`,
-/// not the whole `recover`) about the journal the
-/// test planted,
+/// not the whole `recover`) about the journal the test planted,
 /// and writes both results to files.
 /// It shows the identity rejection and the check's refusal,
-/// not an unchanged output or a
-/// retained journal under those replacements.
+/// not an unchanged output or a retained journal under those replacements.
 /// Run on its own it does nothing.
 #[test]
 #[ignore = "the helper process of a_boot_id_put_over_the_kernels_file_is_not_an_identity"]
@@ -615,8 +609,7 @@ fn boot_authority_fixture() {
 /// a boot id file that was put over the kernel's,
 /// by a bind mount of a regular file,
 /// of another procfs file,
-/// or of a file system over
-/// its directory,
+/// or of a file system over its directory,
 /// is not an identity,
 /// and a live process group of the journal keeps blocking on the same running machine.
 /// A read-only bind of the directory that holds the file (the way container runtimes mask paths) is not a replacement.
@@ -723,8 +716,7 @@ fn a_discovery_that_cannot_reap_its_child_returns_at_the_deadline_and_says_so() 
 /// in a new user and mount namespace (the cgroup namespace is the one it inherited) it gives the journal the views this namespace has,
 /// so that nothing differs,
 /// asks for the verdict,
-/// then binds a different cgroup directory over the directory that held the recorded
-/// scope,
+/// then binds a different cgroup directory over the directory that held the recorded scope,
 /// and asks again.
 /// Run on its own it does nothing.
 #[test]
@@ -820,8 +812,7 @@ fn bind_substitution_fixture() {
 /// amended c (9b 2.4,
 /// the same-cgroup-namespace bind-mount substitution of 7a F6):
 /// with the cgroup namespace unchanged and every recorded view equal,
-/// a bind mount of another cgroup directory over the directory that
-/// held the settled,
+/// a bind mount of another cgroup directory over the directory that held the settled,
 /// absent scope makes the recovery refuse for the cgroup parent view,
 /// and the journal and the lockfile stay.
 /// The first verdict (nothing substituted) is the control:
@@ -889,8 +880,7 @@ fn a_bind_mount_over_the_directory_of_a_recorded_scope_is_refused_in_the_same_cg
 /// "every other check"):
 /// a reboot discharges only the liveness of the run's processes.
 /// The completion marker of the recovery still runs and still keep the journal when they fail,
-/// and the same
-/// recovery settles the journal once the barrier works (the control,
+/// and the same recovery settles the journal once the barrier works (the control,
 /// so the probe can move).
 #[test]
 fn a_reboot_still_publishes_the_completion_marker_of_the_recovery_or_keeps_the_journal() {

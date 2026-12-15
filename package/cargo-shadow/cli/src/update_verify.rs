@@ -32,8 +32,7 @@ use crate::verify::{
 /// Why:
 /// Review finding (3c P1-2):
 /// under `trustLockfile` every version the base revision did not hold is judged,
-/// and otherwise every
-/// locked version is,
+/// and otherwise every locked version is,
 /// exactly as an install judges them.
 ///
 /// In TS you'd write (pseudocode):

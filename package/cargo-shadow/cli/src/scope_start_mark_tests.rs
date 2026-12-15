@@ -119,8 +119,7 @@ fn a_bound() -> Bound {
 /// `fn a_command_that_prints_the_launchers_words_runs_once()` is the control of the mark itself:
 /// a command started in a scope that prints this call's own launcher refusal as a whole line,
 /// appends a mark for every run of itself,
-/// and exits 1
-/// runs exactly once,
+/// and exits 1 runs exactly once,
 /// its own exit status and words are the run's answer,
 /// and one line says the words came from the command.
 /// Why:
@@ -290,8 +289,7 @@ fn end_the_process_that_kept_the_channel(holder: &std::path::Path) {
 
 /// What:
 /// `fn a_start_whose_mark_cannot_be_read_runs_once_and_says_so()` is the control of the third answer:
-/// a start that answers the manager's refusal while its channel stays open
-/// leaves the command unrun,
+/// a start that answers the manager's refusal while its channel stays open leaves the command unrun,
 /// gives back the launcher's own failure,
 /// and prints one line saying that whether the command ran cannot be told.
 /// Why:
@@ -479,8 +477,7 @@ fn the_command_does_not_hold_the_mark_channel() {
 /// What:
 /// `fn the_number_the_mark_takes_is_one_this_process_does_not_hold()` is the control of how the mark's number is chosen:
 /// with the two ends of the range already held by this process,
-/// the channel it makes is given a number of the range that is
-/// neither of them,
+/// the channel it makes is given a number of the range that is neither of them,
 /// and the marker's line names that number.
 /// Why:
 /// The number was 9 alone,
@@ -594,8 +591,7 @@ fn the_number_the_mark_takes_is_one_this_process_does_not_hold() {
 
 /// What:
 /// `fn a_file_handed_at(directory, number, content) -> OwnedFd` is a file holding `content`,
-/// open at `number` in this process and
-/// still open across an `exec`.
+/// open at `number` in this process and still open across an `exec`.
 /// Why:
 /// A control of what the command inherits must hand it descriptors the caller really opened,
 /// and a descriptor opens at the lowest free number and closes on exec,
@@ -710,21 +706,18 @@ fn a_file_handed_at(
 /// `fn a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks()` is the control of what a scope start changes
 /// about the command's own descriptors:
 /// the caller hands the command six numbers of the range the mark may be given,
-/// and inside the command every one of them is open and
-/// reads its own content,
+/// and inside the command every one of them is open and reads its own content,
 /// while the seventh — the number the mark took — is closed.
 /// Why:
 /// The mark is written on a descriptor this tool made,
-/// and the one thing a mend of that descriptor may not do is disturb the
-/// descriptors the caller handed down:
+/// and the one thing a mend of that descriptor may not do is disturb the descriptors the caller handed down:
 /// closing one,
 /// replacing it,
 /// or leaving the mark's channel open into the command would each make a program behave differently
 /// under this tool than without it.
 /// The mark's own number is read here as closed,
 /// which is the other half:
-/// a command holding the channel could write the byte that
-/// is the evidence of its own start.
+/// a command holding the channel could write the byte that is the evidence of its own start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

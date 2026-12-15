@@ -8,8 +8,7 @@
 //! (Low 8 of the alpha.21 read).
 //! Each control runs a stand-in `podman` program,
 //! which is a stand-in and not a capture:
-//! no claim about this machine's Podman rests on
-//! one.
+//! no claim about this machine's Podman rests on one.
 
 use std::{
     fs,

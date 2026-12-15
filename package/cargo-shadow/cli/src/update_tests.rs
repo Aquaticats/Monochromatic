@@ -77,8 +77,7 @@ fn lock_with(version: &str) -> String {
 /// A fake cargo:
 /// `generate-lockfile` writes the configured lock;
 /// `update --package n@v --precise c` swaps the version;
-/// a
-/// bare `update` with names is accepted;
+/// a bare `update` with names is accepted;
 /// a crate named `ghost` fails.
 struct FakeCargo {
     commands: RefCell<Vec<String>>,
@@ -944,8 +943,7 @@ fn an_update_of_some_workspaces_never_prunes_the_catalog_because_other_lockfiles
 
 /// Review finding (early-error rollback):
 /// cargo fails before anything of this run was recorded as produced,
-/// and another
-/// writer published the lockfile meanwhile.
+/// and another writer published the lockfile meanwhile.
 /// The rollback must leave that lockfile alone.
 #[test]
 fn a_cargo_failure_before_anything_was_produced_does_not_restore_over_another_writers_lock() {
@@ -1065,12 +1063,10 @@ fn set_aside_outcome(
 /// Review finding (caret class as boundary):
 /// the manifest requires `>=1.0.0`,
 /// the selected `2.0.0` is refused,
-/// and `1.9.9`
-/// passes.
+/// and `1.9.9` passes.
 /// The replacement boundary is what the manifest allows,
 /// which cargo checks on `--precise`,
-/// not the caret class of
-/// the refused version.
+/// not the caret class of the refused version.
 #[test]
 fn a_refused_release_may_be_replaced_by_an_older_release_of_an_earlier_major_version() {
     // Typed binding: `history: Vec<VersionRecord>`.
@@ -1221,8 +1217,7 @@ impl Registry for RegistryWithOwners {
 }
 
 /// Review finding (owners omitted from candidate trust):
-/// `1.0.1` by a stranger ranks below `1.0.0` by a listed owner once the
-/// owners are known,
+/// `1.0.1` by a stranger ranks below `1.0.0` by a listed owner once the owners are known,
 /// so it must not be chosen as the replacement;
 /// the final check would refuse it.
 #[test]
@@ -1328,11 +1323,9 @@ fn cargo_needing_a_young_release(
 }
 
 /// Review finding (the global cutoff defeats exemptions):
-/// the manifest needs a young release of a crate listed in
-/// `minimumReleaseAgeExclude`.
+/// the manifest needs a young release of a crate listed in `minimumReleaseAgeExclude`.
 /// Resolving under the strict cutoff cannot succeed,
-/// but the exemption means the young release is
-/// allowed,
+/// but the exemption means the young release is allowed,
 /// so the resolution must not fail before the exemption is applied.
 #[test]
 fn a_young_release_that_a_manifest_needs_resolves_when_the_crate_is_exempt_from_the_release_age() {
@@ -1438,8 +1431,7 @@ fn a_young_release_that_a_manifest_needs_still_fails_a_strict_resolution_without
 }
 
 /// The unconstrained resolution that an exemption allows does not let a crate that is not exempt through:
-/// the final check
-/// still refuses its young release and the lockfile is restored.
+/// the final check still refuses its young release and the lockfile is restored.
 #[test]
 fn a_crate_that_is_not_exempt_is_still_held_to_the_cutoff_after_the_unconstrained_resolution() {
     // Borrow `&lock_with`: lends the value without copying or giving it away.
@@ -1501,8 +1493,7 @@ const NEW_REQUIREMENT_MANIFEST: &str =
     "[package]\nname = \"u\"\nversion = \"0.1.0\"\n\n[dependencies]\ndep = \">=1.0.1\"\n";
 
 /// A cargo whose `update --breaking` edits the manifest's requirement and locks `dep@1.0.1`,
-/// and whose `metadata` lists the
-/// manifest,
+/// and whose `metadata` lists the manifest,
 /// the way cargo's own breaking update rewrites `Cargo.toml`.
 fn cargo_that_edits_the_manifest(
     directory: PathBuf
@@ -1630,8 +1621,7 @@ fn manifest_of(world: &World) -> String {
 
 /// Review finding (`--breaking` edits outside the transaction):
 /// cargo's breaking update rewrites the manifests.
-/// When the
-/// policy then refuses the release and nothing can be set aside,
+/// When the policy then refuses the release and nothing can be set aside,
 /// the manifests go back with the lockfiles.
 #[test]
 fn a_refused_breaking_update_puts_the_edited_manifests_back_with_the_lockfiles() {
@@ -1768,8 +1758,7 @@ impl Syncer for FailingSyncer {
 
 /// Delegated pick 7 (2026-11-03):
 /// a sync failure after the catalog write makes the breaking update transactional,
-/// so the
-/// catalog goes back with the manifests and the lockfiles instead of being left raised and unrendered.
+/// so the catalog goes back with the manifests and the lockfiles instead of being left raised and unrendered.
 #[test]
 fn a_sync_failure_after_the_catalog_write_restores_the_catalog_the_manifests_and_the_lockfiles() {
     // Typed binding: `catalog_text: &str`.
@@ -2125,8 +2114,7 @@ fn lock_with_two(
 
 /// Review finding (3c P1-2):
 /// a full update that changes nothing still ends with a lockfile that holds a refused version;
-/// the update
-/// checks the lockfiles it leaves,
+/// the update checks the lockfiles it leaves,
 /// not only what it added.
 #[test]
 fn an_unchanged_full_update_still_refuses_a_refused_locked_version() {
@@ -2164,8 +2152,7 @@ fn an_unchanged_full_update_still_refuses_a_refused_locked_version() {
 
 /// Review finding (3c P1-2):
 /// `cargo update -p dep@1.0.0` moves an edge to `1.0.1`,
-/// which was already in the lockfile for another
-/// edge;
+/// which was already in the lockfile for another edge;
 /// the version pair is not new,
 /// but the selection is.
 #[test]
@@ -2673,8 +2660,7 @@ fn an_update_without_breaking_never_calls_the_manifest_sync() {
 }
 
 /// A cargo whose update writes the given lockfile,
-/// reports that a descendant could not be stopped (the innermost run's scope is
-/// marked lost,
+/// reports that a descendant could not be stopped (the innermost run's scope is marked lost,
 /// as a failed shutdown does),
 /// and counts every call so that a later cargo operation is visible.
 struct CargoThatLeavesWriters {
@@ -2728,8 +2714,7 @@ impl CargoRunner for CargoThatLeavesWriters {
 /// that a descendant may remain:
 /// `update_rust_lockfiles` fails terminally,
 /// the produced bytes are still live (no rollback),
-/// the
-/// journal is kept unfinished,
+/// the journal is kept unfinished,
 /// and cargo is asked nothing after the failed update.
 #[test]
 fn an_update_whose_run_cannot_show_quiescence_stops_without_rollback_or_acceptance_and_keeps_the_journal()

@@ -6,8 +6,7 @@
 //! The candidate check and the loop guard recognize a shadow by its file or by its record;
 //! what they cannot see
 //! (a script that runs a shadow,
-//! a launcher with no record)
-//! is stopped by the marker,
+//! a launcher with no record) is stopped by the marker,
 //! and the cargo of an install step was the one start without one
 //! (`doc/planning/one-release-each-batch-2026-11.md`,
 //! section "Not done here").

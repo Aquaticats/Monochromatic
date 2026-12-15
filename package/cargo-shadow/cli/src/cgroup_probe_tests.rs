@@ -6,12 +6,10 @@
 //! The approach stands on these facts (`doc/planning/cargo-shadow-update.md`,
 //! "Round 7:
 //! control group probes",
-//! and the probe of the
-//! scope route in `doc/planning/cargo-shadow-guarantees.md`).
+//! and the probe of the scope route in `doc/planning/cargo-shadow-guarantees.md`).
 //! Every test that needs a scope starts it through `start_in_scope`,
 //! the launcher a run uses,
-//! so it shows that delegated containment
-//! was in force.
+//! so it shows that delegated containment was in force.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

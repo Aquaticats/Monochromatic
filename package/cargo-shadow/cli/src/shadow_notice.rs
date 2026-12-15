@@ -6,8 +6,7 @@
 //! so a person asking for the version or the help
 //! learns there that a wrapper is in the way and where the real cargo is.
 //! Every other run stays unbranded:
-//! the manifest
-//! warnings name the manifests and the rule,
+//! the manifest warnings name the manifests and the rule,
 //! not the wrapper.
 //! This is how `hub` and `chromapm` do it.
 //!
@@ -64,11 +63,9 @@ pub const HELP_WORDS: [&str; 3] = ["--help", "-h", "help"];
 /// `pub fn top_level_request(arguments: &[OsString]) -> TopLevelRequest` classifies a command line.
 /// Why:
 /// Only a command line that is exactly one of those words is a top-level request.
-/// `cargo build --help` and
-/// `cargo help build` ask about a command,
+/// `cargo build --help` and `cargo help build` ask about a command,
 /// and `cargo --color never --version` has an option in front;
-/// each prints exactly what
-/// cargo printed,
+/// each prints exactly what cargo printed,
 /// with no notice.
 ///
 /// In TS you'd write (pseudocode):

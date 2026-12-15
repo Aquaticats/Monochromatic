@@ -9,8 +9,7 @@
 //! `TasksMax`,
 //! `IOWeight`) would not reach it:
 //! a build under a capped `systemd-run --user --scope` ran uncapped (rule RXI:
-//! every command that is not trivial runs under
-//! limits,
+//! every command that is not trivial runs under limits,
 //! in every agent).
 //! The scope carries,
 //! for each of the four limits,

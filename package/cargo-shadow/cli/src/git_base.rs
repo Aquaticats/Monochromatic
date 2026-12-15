@@ -6,10 +6,8 @@
 //! amended by the owner on 2026-10-29).
 //! CI names it in the environment variable below;
 //! without it the base is `HEAD`,
-//! so a
-//! developer's uncommitted lockfile changes are the ones checked.
-//! The old TypeScript `rust:verify` took the same revision as
-//! `--base`.
+//! so a developer's uncommitted lockfile changes are the ones checked.
+//! The old TypeScript `rust:verify` took the same revision as `--base`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,8 +20,7 @@
 //! this file keeps what the choice answers with and the reads of one commit.
 
 /// What:
-/// `use std::path::Path;` imports
-/// `Path`
+/// `use std::path::Path;` imports `Path`
 /// so this file can name them unqualified.
 /// Why:
 /// `Path` is the borrowed view of a file path (sibling:
@@ -178,8 +175,7 @@ pub fn resolve_trust_base(
 /// Both Git calls run in the catalog root,
 /// and each reads the path it is given from that folder (`gitrevisions(7)`,
 /// `git-ls-tree(1)`),
-/// so a path with a separator in front of the catalog root's own lockfile names a file outside the
-/// repository,
+/// so a path with a separator in front of the catalog root's own lockfile names a file outside the repository,
 /// which `git ls-tree` refuses.
 /// Gotcha:
 /// Discovery and the shim both pass `.` for the catalog root.
@@ -324,8 +320,7 @@ pub fn git_lock_reader_at(
 /// its Git calls named by its caller.
 /// Why:
 /// A stop in either of the two calls makes the whole read `Unreadable`,
-/// and this reader can establish an absence only through the `git ls-tree` behind a `git show` that did not
-/// answer:
+/// and this reader can establish an absence only through the `git ls-tree` behind a `git show` that did not answer:
 /// it does so by succeeding and printing nothing.
 /// A control of either answer has to reach that bound,
 /// and the shipped bound is a minute no test may wait,
@@ -615,15 +610,12 @@ pub(crate) fn check_ignore_stop(
 /// exit status 0).
 /// Why:
 /// A crate in a directory that git ignores (a gate's disposable build context under `node_modules`,
-/// a scratch copy) is not a lockfile
-/// of the repository:
+/// a scratch copy) is not a lockfile of the repository:
 /// there is no committed lockfile to compare with,
-/// so every locked version would count as newly locked and be held
-/// to the trust policy of versions that nobody added.
+/// so every locked version would count as newly locked and be held to the trust policy of versions that nobody added.
 /// Only a clear "ignored" answer counts;
 /// any other answer (not ignored,
-/// no
-/// repository,
+/// no repository,
 /// a failure,
 /// a timeout) leaves the crate under the catalog's policy,
 /// so a crate that is merely new is still checked.

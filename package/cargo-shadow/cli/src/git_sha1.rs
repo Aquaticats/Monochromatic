@@ -8,8 +8,7 @@
 //! so the reader must check it too or decline.
 //! This is an integrity check of data the repository owner wrote,
 //! not a defence against a collision attack:
-//! a mismatch only
-//! makes the reader decline and leave the answer to Git.
+//! a mismatch only makes the reader decline and leave the answer to Git.
 //! The digest is the published `sha1` crate the rust catalog names,
 //! never a hand-written round function:
 //! a catalog crate that removes owned code is the one to use.
@@ -25,8 +24,7 @@
 
 /// What:
 /// `use sha1::{Digest, Sha1};` imports the published SHA-1 hasher (`Sha1`,
-/// whose sibling here is `sha2::Sha256`)
-/// and the `Digest` trait that gives it `new`,
+/// whose sibling here is `sha2::Sha256`) and the `Digest` trait that gives it `new`,
 /// `update` and `finalize`.
 /// Why:
 /// The object name is a digest of two parts,

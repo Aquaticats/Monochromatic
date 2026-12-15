@@ -2,12 +2,10 @@
 //! The one HTTP GET the registry lookups need:
 //! a URL in,
 //! the body text out,
-//! with the status and `Retry-After` kept on
-//! failure.
+//! with the status and `Retry-After` kept on failure.
 //! Why:
 //! crates.io asks API clients to identify themselves and to back off on HTTP 429;
-//! the registry layer needs the status number
-//! to decide,
+//! the registry layer needs the status number to decide,
 //! and tests replace the network with a fake fetcher.
 //!
 //! In TS you'd write (pseudocode):

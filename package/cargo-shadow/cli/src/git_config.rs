@@ -8,8 +8,7 @@
 //! written without starting Git.
 //! Why:
 //! The owner's rules are "Invoke real git as rarely as possible."
-//! and "embed instead of spawning"
-//! (`package/git-policy/cli/SPEC.md`),
+//! and "embed instead of spawning" (`package/git-policy/cli/SPEC.md`),
 //! and the shadow runs before every cargo command.
 //! The reader follows the lexer of Git's `config.c` character by character
 //! (a comment never continues onto the next line,

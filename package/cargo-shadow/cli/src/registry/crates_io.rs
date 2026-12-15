@@ -175,8 +175,7 @@ use std::time::{
 /// lookup has no local copy.
 /// Why:
 /// The refusal names what is missing and the command to run once,
-/// and keeping it beside this file's constants would push
-/// the module over its code-line limit.
+/// and keeping it beside this file's constants would push the module over its code-line limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

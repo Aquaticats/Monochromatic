@@ -75,8 +75,7 @@ use crate::control_group_route_discovery::RouteSettings;
 /// A manager that answered nothing inside its bound is what a host without one looks like,
 /// and a second ask would only spend a second bound;
 /// and a manager that answered with a refusal of its own about the slice (a masked slice,
-/// a policy that denies the start) answers the same way
-/// a moment later,
+/// a policy that denies the start) answers the same way a moment later,
 /// which is asked once and not five times (measured 2026-11-27:
 /// one ask of `start app.slice` against a masked slice
 /// answered `Failed to start app.slice: Unit app.slice is masked.`,

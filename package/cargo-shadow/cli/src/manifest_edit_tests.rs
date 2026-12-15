@@ -135,8 +135,7 @@ fn a_manifest_another_process_changed_after_the_call_is_left_alone_with_a_warnin
 /// 2c 4):
 /// an editor changes a member the call never touched,
 /// during the call of another root;
-/// that change must
-/// not be recorded as the call's output and must survive the restore.
+/// that change must not be recorded as the call's output and must survive the restore.
 #[test]
 fn an_edit_to_a_manifest_the_call_did_not_write_is_not_recorded_and_survives() {
     let root = scratch();

@@ -1,35 +1,28 @@
 //! What:
 //! The two checks a frozen install makes of the registry versions in the lockfiles:
 //! every entry (`trustLockfile = false`,
-//! pnpm's
-//! default,
+//! pnpm's default,
 //! below) or only the versions new since a base revision (`trustLockfile = true`,
 //! `verify_added_since_base`).
 //! Why:
 //! pnpm 12.16.1 re-validates every entry of the lockfile on install,
 //! frozen or not,
-//! against the policies its resolvers were built
-//! with,
+//! against the policies its resolvers were built with,
 //! unless `trustLockfile` is true (`pnpm11/installing/deps-installer/src/install/mutateModules.ts:314-343`,
 //! `startLockfileVerification`:
-//! "Re-validate every entry in the lockfile against the policies the resolver chain was built
-//! with";
+//! "Re-validate every entry in the lockfile against the policies the resolver chain was built with";
 //! skipped when `opts.trustLockfile`).
 //! A passing result is cached by a hash of the lockfile
 //! (`pnpm11/installing/deps-installer/src/install/verifyLockfileResolutionsCache.ts`).
 //! This is that check for `Cargo.lock`:
-//! the
-//! default,
+//! the default,
 //! no separate command.
 //! The release-age rule needs the sparse index's publish time per crate;
-//! the trust rule needs the
-//! crate's history,
+//! the trust rule needs the crate's history,
 //! which the database dump fills in bulk.
-//! A passing lockfile is remembered under
-//! `.cache/cargo-shadow/verified/`,
+//! A passing lockfile is remembered under `.cache/cargo-shadow/verified/`,
 //! keyed by a SHA-256 of the lockfile text and the policy settings,
-//! so an unchanged lockfile costs
-//! nothing the next time;
+//! so an unchanged lockfile costs nothing the next time;
 //! a failing one is never remembered.
 //! Which of the two checks runs is the catalog setting `trustLockfile` (default false,
 //! as in pnpm;
@@ -209,8 +202,7 @@ pub const ALL_ENTRIES_SCOPE: &str = "frozen-all-entries";
 /// of every setting and of the scope.
 /// Why:
 /// A lockfile that passed one check (for example every entry,
-/// or only what is new since one base) says nothing about another
-/// check,
+/// or only what is new since one base) says nothing about another check,
 /// another base or another policy,
 /// so each of those gets its own key.
 ///
@@ -464,8 +456,7 @@ pub fn verify_locked_entries_outcome(
 /// accepts pull requests that change a lockfile,
 /// so only what changed since the base is checked,
 /// and only for trust;
-/// release
-/// age is a resolution-time rule,
+/// release age is a resolution-time rule,
 /// so a version that was locked has already passed it.
 /// A lockfile that the base does not hold is the empty text there,
 /// so every version in it counts as new,

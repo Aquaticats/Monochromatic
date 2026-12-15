@@ -7,8 +7,7 @@
 //! so every refspec is checked before one is used;
 //! anything this reader does not know to be valid and plain (negative refspecs,
 //! several wildcards,
-//! unusual characters)
-//! is an error and the caller asks Git.
+//! unusual characters) is an error and the caller asks Git.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -53,8 +52,7 @@ fn is_plain_component(part: &str) -> bool {
 /// `_ - . + /`,
 /// an optional `*`),
 /// with no empty,
-/// dot-leading or
-/// `.lock` component and no `..`.
+/// dot-leading or `.lock` component and no `..`.
 /// Why:
 /// The reader judges only names it is sure about;
 /// anything else (a space,

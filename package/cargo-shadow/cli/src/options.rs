@@ -10,11 +10,9 @@
 //! `CARGO_NET_OFFLINE=true`).
 //! Why:
 //! The install step runs for the Cargo workspace that holds the place cargo will work in,
-//! the user's own lock assertion
-//! is this tool's `--frozen-lockfile`:
+//! the user's own lock assertion is this tool's `--frozen-lockfile`:
 //! the shadow never adds an option to the user's command,
-//! so the user's words are all
-//! there is to read;
+//! so the user's words are all there is to read;
 //! and an offline command must not make the wrapper's own crates.io lookups reach the network.
 //!
 //! In TS you'd write (pseudocode):

@@ -69,8 +69,7 @@ fn matches_any_pattern(
 /// each locked registry crate that a name-only selector exempts from the release age.
 /// Why:
 /// Those crates move to their newest release with `cargo update`;
-/// a selector naming exact versions only exempts those
-/// versions from the checks and does not move the crate,
+/// a selector naming exact versions only exempts those versions from the checks and does not move the crate,
 /// because the cutoff already chose its version.
 ///
 /// In TS you'd write (pseudocode):

@@ -45,8 +45,7 @@ use crate::control_group_route_child_runs::run_plain;
 use crate::control_group_route_manager_reach::a_refusal_that_ends_the_asking;
 /// What:
 /// `use crate::control_group_route_one_ask::{FailedAsk, WhereTheSliceIs, ask_where_the_slice_is_once, spent_its_bound,
-/// the_manager_answered_a_start};` imports one
-/// ask of the manager,
+/// the_manager_answered_a_start};` imports one ask of the manager,
 /// the words it may fail with,
 /// and the reading that tells the manager's own refusal among them.
 /// Why:
@@ -198,8 +197,7 @@ pub(crate) const STRAGGLER_INTERVAL: Duration = Duration::from_millis(50);
 /// veto open;
 /// measurement beside it:
 /// `systemctl --user show app.slice` answered in a few milliseconds on 2026-11-04,
-/// so ten seconds only ends a manager that does
-/// not answer.
+/// so ten seconds only ends a manager that does not answer.
 /// It bounds two things since 2026-11-27:
 /// the ask of where the slice is,
 /// and the start that waits a queued job out.
@@ -358,8 +356,7 @@ pub(crate) fn is_executable_file(candidate: &Path) -> bool {
 /// What it rests on:
 /// the manager's own reexecution,
 /// measured 2026-11-27 in a container of its own (Linux 7.3.5,
-/// systemd 262)
-/// and in a guest (Linux 6.8,
+/// systemd 262) and in a guest (Linux 6.8,
 /// systemd 255):
 /// asks fail while the manager reexecutes and answer again as soon as it has,
 /// and the longest reexec across which an ask failed was 0.588 s.
@@ -412,8 +409,7 @@ pub(crate) const ASKING_AGAIN_PAUSE: Duration = Duration::from_millis(200);
 /// a manager that is there answers it whether or not the slice was ever started,
 /// so a failure of the start that follows is the manager's own answer about the slice rather than a transport that is not
 /// there (measured 2026-11-27 against a masked slice in a container:
-/// the ask of where the slice is answered at once with no
-/// path,
+/// the ask of where the slice is answered at once with no path,
 /// the start answered `Failed to start app.slice: Unit app.slice is masked.`,
 /// and one ask after it answered again,
 /// which is the manager saying the same thing twice).

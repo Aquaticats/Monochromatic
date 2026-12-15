@@ -103,8 +103,7 @@ pub(crate) enum StartOf {
 /// Only the value the kernel prints for a process that has ended and been reaped (`-1`) shows that the process is gone;
 /// the same number as before means the process exists and procfs hides it,
 /// and any other number (another positive id,
-/// or `0` for a
-/// process that this procfs does not show) says nothing about whether it ended (round 13,
+/// or `0` for a process that this procfs does not show) says nothing about whether it ended (round 13,
 /// 12a).
 ///
 /// In TS you'd write (pseudocode):
@@ -132,15 +131,12 @@ pub(crate) fn missing_entry_verdict(
 /// Why:
 /// `kill`,
 /// `pidfd_open` and the other system calls read a process id in the caller's active namespace,
-/// but `/proc/<pid>` reads it in
-/// the namespace of the procfs mount,
+/// but `/proc/<pid>` reads it in the namespace of the procfs mount,
 /// and `/proc/self/ns/pid` names only the caller's (round 12,
 /// 11a:
-/// a child namespace that still
-/// uses an ancestor's procfs would make the two name different processes).
+/// a child namespace that still uses an ancestor's procfs would make the two name different processes).
 /// A pidfd names the process of the first reading,
-/// and its `fdinfo` (read through the procfs) gives the number that this procfs
-/// has for that same process:
+/// and its `fdinfo` (read through the procfs) gives the number that this procfs has for that same process:
 /// only when it is the id asked for does `/proc/<pid>` name that process.
 /// Anything else is unknown,
 /// never gone.
@@ -199,11 +195,9 @@ pub(crate) fn start_of(pid: i32) -> StartOf {
 /// and why not when it does not.
 /// Why:
 /// An oracle of the tests that reads a numeric entry of `/proc` (a thread,
-/// for one) must not run in an environment whose procfs
-/// names other processes than the caller's namespace does:
+/// for one) must not run in an environment whose procfs names other processes than the caller's namespace does:
 /// it would read "no such entry" for a live process (certification,
-/// second
-/// pass).
+/// second pass).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -241,8 +235,7 @@ pub(crate) fn names_an_absent_process(error: &io::Error) -> bool {
 /// and fails when it cannot tell.
 /// Why:
 /// An oracle of the tests that decides "this process is stopped" must not fail open:
-/// an inspection that cannot tell (a procfs of
-/// another namespace,
+/// an inspection that cannot tell (a procfs of another namespace,
 /// an unreadable entry) is an error,
 /// never "gone" (certification group 1).
 /// It reads through the pinned procfs descriptor and a pidfd,
@@ -405,8 +398,7 @@ pub(crate) fn invalid_stat(
 /// round 12);
 /// a different namespace,
 /// another namespace's procfs,
-/// a hidden or unreadable process and a state that is not understood are
-/// "unknown",
+/// a hidden or unreadable process and a state that is not understood are "unknown",
 /// never "gone".
 ///
 /// In TS you'd write (pseudocode):

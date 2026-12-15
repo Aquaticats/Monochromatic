@@ -7,8 +7,7 @@
 //! else `HEAD`.
 //! Why:
 //! The owner's rules are "Invoke real git as rarely as possible."
-//! and "embed instead of spawning"
-//! (`package/git-policy/cli/SPEC.md`);
+//! and "embed instead of spawning" (`package/git-policy/cli/SPEC.md`);
 //! `git_refs.rs` reads the files and this module applies the choice,
 //! so each file stays under the line limit.
 //!
@@ -212,8 +211,7 @@ fn head_base(
 /// `Err(reason)` means Git must answer.
 /// Why:
 /// This is the choice `git_base::resolve_trust_base` makes with `git rev-parse`,
-/// made from the files (delegated pick of
-/// 2026-11-03,
+/// made from the files (delegated pick of 2026-11-03,
 /// with the owner's rule "Invoke real git as rarely as possible."
 /// from 2026-11-01).
 ///
@@ -234,8 +232,7 @@ pub fn native_base(
 /// Git starts kept by the caller.
 /// Why:
 /// A declined attempt may already have started Git (to ask for its system configuration);
-/// the caller adds its own starts to the
-/// same count,
+/// the caller adds its own starts to the same count,
 /// so a declined choice reports every start it cost (round 6,
 /// 5a F6).
 ///

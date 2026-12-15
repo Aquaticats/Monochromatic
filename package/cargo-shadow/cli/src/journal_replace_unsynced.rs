@@ -59,8 +59,7 @@ static UNSYNCED_UNKNOWN: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 /// Why:
 /// The walk of a later preservation continues through it.
 /// The registry is only touched with `try_lock` and no file-system call is made while it is held (contract V6:
-/// an internal lock
-/// returns at once);
+/// an internal lock returns at once);
 /// when it is busy the knowledge is not lost but widened to "unknown".
 ///
 /// In TS you'd write (pseudocode):

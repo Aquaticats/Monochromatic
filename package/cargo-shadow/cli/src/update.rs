@@ -1,25 +1,21 @@
 //! What:
 //! The catalog update,
 //! the counterpart of `pnpm update`:
-//! moves lockfiles to newer releases under the release-age and trust
-//! policy in `rust-catalog.toml`,
+//! moves lockfiles to newer releases under the release-age and trust policy in `rust-catalog.toml`,
 //! as one transaction.
 //! Why:
 //! pnpm's `update` is its own policy-aware command (<https://pnpm.io/cli/update>,
 //! read 2026-11-03):
-//! it moves dependencies
-//! within their ranges and applies `minimumReleaseAge` and `trustPolicy` while it chooses.
+//! it moves dependencies within their ranges and applies `minimumReleaseAge` and `trustPolicy` while it chooses.
 //! Cargo's resolver applies neither,
 //! so the shadow answers `cargo update` with this procedure instead of passing it to cargo's resolver.
 //!
 //! Two kinds.
 //! The full kind re-resolves each crate root with
 //! `cargo -Zunstable-options generate-lockfile --publish-time <now minus minimumReleaseAge>`,
-//! which picks the newest releases
-//! published before the cutoff (only `generate-lockfile` accepts `--publish-time`,
+//! which picks the newest releases published before the cutoff (only `generate-lockfile` accepts `--publish-time`,
 //! re-probed 2026-10-29),
-//! then moves crates
-//! the catalog exempts from the release age to their newest release.
+//! then moves crates the catalog exempts from the release age to their newest release.
 //! The targeted kind runs the user's `cargo update` command
 //! (named packages,
 //! `--precise`,
@@ -27,8 +23,7 @@
 //! Both then collect the registry versions no lockfile held before,
 //! set aside what the policy refuses,
 //! check what is left,
-//! and keep the new lockfiles only when nothing failed and it is not a
-//! dry run;
+//! and keep the new lockfiles only when nothing failed and it is not a dry run;
 //! otherwise every lockfile is restored.
 //!
 //! In TS you'd write (pseudocode):

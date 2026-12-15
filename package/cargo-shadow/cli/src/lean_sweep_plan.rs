@@ -5,8 +5,7 @@
 //! Cargo does not hash a nightly's date into a unit's directory names,
 //! so a nightly update dirties every unit in place and the units no later build rebuilt stay behind with an older compiler
 //! recorded and no reuse value under the newer one (`doc/planning/lean-build-dirs.md`,
-//! "Which units and incremental state were
-//! built by an older compiler").
+//! "Which units and incremental state were built by an older compiler").
 //! The newest compiler group of a profile directory is kept,
 //! and so is any group invoked within the grace period (a second toolchain may still be in use).
 //! A profile directory with one compiler group is left alone.

@@ -7,8 +7,7 @@
 //! Why:
 //! The steps need to know whether cargo exited 0 and what it said,
 //! and the tests need to replace cargo with a fake,
-//! so the
-//! runner is a trait.
+//! so the runner is a trait.
 //! The real runner never runs the shadow:
 //! it takes the first `cargo` on PATH that is not this binary.
 //!

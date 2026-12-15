@@ -3,8 +3,7 @@
 //! Why:
 //! Round 6 (fifth review 5a F2):
 //! a reader blocked in `read_to_end` cannot be stopped,
-//! so an error return left a thread and a
-//! growing buffer behind.
+//! so an error return left a thread and a growing buffer behind.
 //! Here the pipe is non-blocking and each worker looks at a cancel flag between attempts.
 //!
 //! In TS you'd write (pseudocode):
@@ -54,8 +53,7 @@ use rustix::io::Errno;
 /// (handover "Picks made under the owner's delegation"),
 /// veto open:
 /// short against the 10 ms process polling of the runner,
-/// so a cancelled worker ends
-/// within one runner poll.
+/// so a cancelled worker ends within one runner poll.
 const RETRY_INTERVAL: Duration = Duration::from_millis(5);
 
 /// The size of one read.

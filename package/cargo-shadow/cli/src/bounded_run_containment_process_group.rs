@@ -93,8 +93,7 @@ use std::time::Instant;
 use rustix::io::Errno;
 /// What:
 /// `use rustix::process::{Pid, Signal, kill_process_group, test_kill_process_group};` imports the group id,
-/// the signal and the
-/// two calls:
+/// the signal and the two calls:
 /// one sends it and one asks whether the group exists.
 /// Why:
 /// This is all the weaker path can do,
@@ -133,8 +132,7 @@ pub(crate) enum GroupStop {
 /// `impl GroupStop` answers whether the stop settled the run,
 /// and the words a refusal carries when it did not.
 /// Why:
-/// Both process-group paths (a run's own end and the start that failed to record the group)
-/// need one sentence each,
+/// Both process-group paths (a run's own end and the start that failed to record the group) need one sentence each,
 /// and the sentence must state the wait that was waited or none.
 ///
 /// In TS you'd write (pseudocode):

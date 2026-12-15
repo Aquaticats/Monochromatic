@@ -41,8 +41,7 @@ use std::ffi::{
     OsString,
 };
 /// What:
-/// `use std::path::Path;` imports
-/// `Path`
+/// `use std::path::Path;` imports `Path`
 /// so this file can name them unqualified.
 /// Why:
 /// `Path` is the borrowed view of a file path (sibling:
@@ -86,8 +85,7 @@ pub(crate) const SYSTEM_CONFIG_CACHE: &str = ".cache/cargo-shadow/git-system-con
 /// and every one of them can lend itself as operating-system text.
 /// Why:
 /// The first regular file is not the first executable,
-/// and a relative name or search entry is relative to the directory the Git
-/// runs in,
+/// and a relative name or search entry is relative to the directory the Git runs in,
 /// which is the repository (round 6,
 /// 5a F5).
 /// The list is not `&str` because a value the environment holds may carry bytes that are not valid text,
@@ -158,14 +156,12 @@ pub(crate) fn seen_variable(
 /// Why:
 /// Review finding (4a 4):
 /// an assumed `/etc/gitconfig` is wrong whenever the selected Git is built for another prefix,
-/// in both
-/// directions;
+/// in both directions;
 /// the Git that answers knows.
 /// The answer is cached under the repository root,
 /// keyed by the Git program's canonical path,
 /// size and modification time,
-/// so the
-/// question costs one Git start per Git program and not one per call.
+/// so the question costs one Git start per Git program and not one per call.
 /// A Git that cannot say makes the reader decline.
 ///
 /// In TS you'd write (pseudocode):

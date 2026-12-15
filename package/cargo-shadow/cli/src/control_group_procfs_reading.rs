@@ -169,8 +169,7 @@ pub(crate) fn nspid_shows_own_namespace(status: &str) -> Result<(), String> {
 /// Why:
 /// `openat2` with `RESOLVE_BENEATH | RESOLVE_NO_XDEV | RESOLVE_NO_SYMLINKS` (Linux 5.6;
 /// a kernel without it gives an error,
-/// which the
-/// callers read as unknown,
+/// which the callers read as unknown,
 /// never as gone) keeps a numeric lookup inside the procfs that `open_proc_root` checked.
 ///
 /// In TS you'd write (pseudocode):

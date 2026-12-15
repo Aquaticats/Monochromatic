@@ -2,13 +2,11 @@
 //! A streaming reader for the CSV tables of the crates.io database dump:
 //! quoted fields,
 //! doubled quotes inside them,
-//! and line
-//! breaks inside quoted fields.
+//! and line breaks inside quoted fields.
 //! Why:
 //! `versions.csv` is hundreds of megabytes,
 //! so it is read as a stream one row at a time and never held whole;
-//! the `csv` crate is
-//! not in the repository's catalog and the format needs only this much.
+//! the `csv` crate is not in the repository's catalog and the format needs only this much.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -123,8 +121,7 @@ const CHUNK_BYTES: usize = 64 * 1024;
 /// The most bytes one field may hold.
 /// The chunk size bounds the read buffer,
 /// not the field being built,
-/// so without this a quoted field that never ends
-/// would grow until the process is killed.
+/// so without this a quoted field that never ends would grow until the process is killed.
 /// A chosen ceiling far above any metadata field of the crates.io tables read here (a guess,
 /// not measured on a real dump).
 pub const MAX_FIELD_BYTES: usize = 16 * 1024 * 1024;
@@ -420,8 +417,7 @@ impl<F: FnMut(&[String]) -> bool> RowHandler for F {
 /// Why:
 /// A byte state machine:
 /// inside quotes a doubled quote is one quote and a single quote ends the quoting;
-/// outside quotes a comma
-/// ends a field,
+/// outside quotes a comma ends a field,
 /// a line feed ends a row,
 /// and a carriage return is dropped.
 /// A stream that ends inside quotes,

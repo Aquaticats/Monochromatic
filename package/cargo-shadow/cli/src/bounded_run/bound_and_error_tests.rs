@@ -432,8 +432,7 @@ fn the_deadline_a_run_gave_its_scope(directory: &Path) -> Option<String> {
 /// Why:
 /// M-2 of the second pass:
 /// every control of the deadline built its launcher by hand,
-/// so the one line that carries a call's bound to the
-/// manager was held by nothing;
+/// so the one line that carries a call's bound to the manager was held by nothing;
 /// replacing `bound.scope_runtime_max()` with `Duration::MAX` at that line left the whole suite green.
 ///
 /// In TS you'd write (pseudocode):

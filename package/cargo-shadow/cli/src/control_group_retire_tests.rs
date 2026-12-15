@@ -1003,8 +1003,7 @@ fn answering_systemctl(directory: &Path) -> (String, PathBuf) {
 /// so the states a kernel can present (a member,
 /// a group that held nothing,
 /// no `pids.peak` at all,
-/// a read that failed)
-/// are made where nothing can change them between the reads.
+/// a read that failed) are made where nothing can change them between the reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

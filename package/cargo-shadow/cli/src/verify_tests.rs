@@ -699,8 +699,7 @@ fn assert_every_root_read_once(
 /// and no registry check starts on a comparison read only in part.
 /// Why:
 /// The comparison reads the base's lockfiles,
-/// and in the work this control precedes it may read them in
-/// parallel:
+/// and in the work this control precedes it may read them in parallel:
 /// a line naming another root's crate root,
 /// a missing line,
 /// a line about a root whose read answered,

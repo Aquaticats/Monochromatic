@@ -326,12 +326,10 @@ pub(crate) fn gate_looks(look: Duration) -> u128 {
 /// Why:
 /// The bound of a run counts from the start of the run,
 /// scope startup included.
-/// A bound that ended while the scope was still being
-/// made says nothing about stopping a payload at its bound;
+/// A bound that ended while the scope was still being made says nothing about stopping a payload at its bound;
 /// on a host whose disk or user manager is busy that is what a short
 /// bound measures (a bound of 400 ms failed a full run for it).
-/// The attempt that is judged is the first in which the payload
-/// really started;
+/// The attempt that is judged is the first in which the payload really started;
 /// each earlier attempt is reset and repeated,
 /// so the wait follows the event and not the clock.
 /// An attempt where the payload does not start even with the longest bound is returned too,
@@ -488,8 +486,7 @@ pub(crate) fn group_of(pid: &str) -> String {
 /// `pub(crate) fn wrapper_group() -> String` is the version 2 line of the control group file of this process (the wrapper).
 /// Why:
 /// A test that claims a run used a delegated scope must show the program's group differs from the wrapper's own,
-/// which may itself be
-/// a scope of the harness (9b 3.5).
+/// which may itself be a scope of the harness (9b 3.5).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -508,8 +505,7 @@ pub(crate) fn wrapper_group() -> String {
 /// Why:
 /// Finding a route is not selecting it,
 /// and a group that ends in `.scope` is not the run's scope (9b 3.5):
-/// a downgraded run inherits
-/// the harness's own scope and would satisfy a suffix check.
+/// a downgraded run inherits the harness's own scope and would satisfy a suffix check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -547,12 +543,10 @@ pub(crate) fn assert_ran_in_recorded_scope(
 /// Why:
 /// A control of the mark's descriptor holds one number of this range,
 /// or all of them,
-/// and it must name the range the run itself can
-/// use:
+/// and it must name the range the run itself can use:
 /// 0,
 /// 1 and 2 are the three streams every process holds,
-/// and the highest is the crate's own number for the top one a shell's
-/// redirection may reach.
+/// and the highest is the crate's own number for the top one a shell's redirection may reach.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -637,12 +631,10 @@ pub(crate) fn a_holder_above_the_numbers_a_shell_may_name() -> OwnedFd {
 
 /// What:
 /// `fn hold_descriptor(source, wanted) -> OwnedFd` takes descriptor `wanted` in this process and answers it,
-/// failing the control where
-/// the kernel answered another number.
+/// failing the control where the kernel answered another number.
 /// Why:
 /// The state under test is this process's own descriptor table,
-/// so a control that asked for a number and got a different one would
-/// assert about a state it never made.
+/// so a control that asked for a number and got a different one would assert about a state it never made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

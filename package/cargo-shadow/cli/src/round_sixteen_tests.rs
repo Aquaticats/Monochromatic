@@ -4,10 +4,8 @@
 //! `cargo-shadow-cert-sol-2.txt`).
 //! Why:
 //! The pass found tests that pass although a weaker outcome than the guarantee would also pass them;
-//! each test here discriminates the
-//! guarantee from the weaker outcome named in the pass,
-//! and the planted regression that would have passed before is run as a
-//! control where one can be built.
+//! each test here discriminates the guarantee from the weaker outcome named in the pass,
+//! and the planted regression that would have passed before is run as a control where one can be built.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,8 +55,7 @@ fn bound(limit: Duration) -> Bound {
 
 /// Runs `work` on a thread and requires its answer within `window` while the caller still holds whatever the work contends for.
 /// A contender that waits for the holder would answer only after the caller released it,
-/// which this observation never does before the
-/// answer (certification group 1,
+/// which this observation never does before the answer (certification group 1,
 /// V6:
 /// a busy lock returns at once).
 pub(crate) fn answers_within<T: Send + 'static>(
@@ -76,8 +73,7 @@ pub(crate) fn answers_within<T: Send + 'static>(
 /// The scope a bounded run planned and launched,
 /// read from the run's own trace (`launch scope <name>`);
 /// the trace is the thread's,
-/// so
-/// it is taken on the thread that ran.
+/// so it is taken on the thread that ran.
 pub(crate) fn launched_scope(trace: &[String]) -> String {
     let launches: Vec<&String> = trace
         .iter()
@@ -102,11 +98,9 @@ const FIXTURE_MOVE_INTO: &str = "CARGO_SHADOW_ROUND_SIXTEEN_MOVE_INTO";
 /// the script takes a numbered slot,
 /// publishes its own process id,
 /// waits for the gate file of its slot,
-/// and only then becomes the real
-/// `systemd-run`.
+/// and only then becomes the real `systemd-run`.
 /// A launcher held there has been spawned by the wrapper and is not in a scope yet,
-/// so what group it is in is the group the wrapper
-/// had at the moment of the spawn.
+/// so what group it is in is the group the wrapper had at the moment of the spawn.
 fn gated_systemd_run(directory: &Path) -> PathBuf {
     let script: PathBuf = directory.join("gated-systemd-run");
     // The gate is one the test opens; where the test fails before it does, the loop counts its looks and gives up on its own, so a
@@ -156,8 +150,7 @@ struct Seen {
 /// V3:
 /// a bounded run whose launcher is held at the launch boundary,
 /// an unrelated ordinary spawn,
-/// and
-/// a second bounded run whose launcher is held there too;
+/// and a second bounded run whose launcher is held there too;
 /// then both are let go.
 /// With `move_into`,
 /// the first run's start moves the whole process into that group right before the launcher is spawned (the
@@ -256,14 +249,12 @@ fn at_the_launch_boundary(
 /// V3 (spawn isolation)" (certification group 2):
 /// the actual launch of two bounded runs,
 /// each held at the boundary where the manager would put its launcher into a scope,
-/// with an
-/// unrelated ordinary spawn between them.
+/// with an unrelated ordinary spawn between them.
 /// A launcher is born in the group its spawner has at the spawn,
 /// so a launcher held there that is in the wrapper's original group
 /// shows that the wrapper was not in another group at the spawn;
 /// the wrapper,
-/// the unrelated child and both launchers are in that group
-/// at the boundary,
+/// the unrelated child and both launchers are in that group at the boundary,
 /// the two programs then run in separate scopes,
 /// and the unrelated child survives both cleanups.
 #[test]
@@ -324,8 +315,7 @@ fn two_launchers_held_at_the_launch_boundary_and_an_unrelated_spawn_share_the_wr
 
 /// The helper process of the control:
 /// it is the wrapper,
-/// and a regression that moves it into another group right before a launcher is
-/// spawned is planted in it.
+/// and a regression that moves it into another group right before a launcher is spawned is planted in it.
 /// Run on its own it does nothing.
 #[test]
 #[ignore = "the helper process of a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_the_boundary_test_sees"]
@@ -352,11 +342,9 @@ fn moved_wrapper_fixture() {
 /// planted,
 /// is seen.
 /// A wrapper that moves into another group right before it spawns a launcher (and is never restored here,
-/// which a spawn-then-restore
-/// regression would do afterwards) puts the launcher in that other group,
+/// which a spawn-then-restore regression would do afterwards) puts the launcher in that other group,
 /// and the launcher held at the boundary shows it;
-/// so the
-/// equality the test above asserts fails under that regression.
+/// so the equality the test above asserts fails under that regression.
 #[test]
 fn a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_the_boundary_test_sees()
  {
@@ -413,12 +401,10 @@ fn a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_t
 /// Acceptance rows "V3,
 /// V4" (certification group 2):
 /// in a run the record of the containment is written,
-/// then made durable (the
-/// sync sees the whole record in the file),
+/// then made durable (the sync sees the whole record in the file),
 /// and only then is the program launched;
 /// the launcher line comes after the launch,
-/// without
-/// a sync,
+/// without a sync,
 /// and the end is recorded and synced last.
 /// A sync made before the append,
 /// followed by an unsynced append,
@@ -543,8 +529,7 @@ fn the_record_is_written_made_durable_and_only_then_the_program_is_launched() {
 // What the region covers: the shared helper that lists the journals of a workspace fails closed (certification group 3).
 
 /// The helper that lists the journals reads a missing journal directory as no journals and stops on every other failure,
-/// so that an
-/// unreadable journal parent cannot make "every journal is gone" pass.
+/// so that an unreadable journal parent cannot make "every journal is gone" pass.
 #[test]
 fn the_journal_listing_helper_stops_on_an_unreadable_directory_and_reads_only_absence_as_empty() {
     let root = scratch();
@@ -580,8 +565,7 @@ fn the_journal_listing_helper_stops_on_an_unreadable_directory_and_reads_only_ab
 
 /// Acceptance row A1 (certification group 1):
 /// after an ordinary return and after a timeout,
-/// the program the wrapper started (the
-/// direct child,
+/// the program the wrapper started (the direct child,
 /// which publishes its own process id) can no longer be waited for:
 /// a checked `waitpid` gives `ECHILD`.
 /// The run used a delegated scope (its journal records one).
@@ -691,12 +675,10 @@ fn live_lock(root: &Path) -> String {
 
 /// Acceptance row "V2,
 /// amended c" (certification group 1):
-/// a journal whose only containment record is malformed is a possible
-/// survivor:
+/// a journal whose only containment record is malformed is a possible survivor:
 /// the recovery keeps it and the lockfile and says that the record is not understood.
 /// An implementation that ignored malformed lines would recover it (nothing else in the journal blocks),
-/// so the cause of the refusal is
-/// the malformed record;
+/// so the cause of the refusal is the malformed record;
 /// the control is the acknowledgement,
 /// after which the same recovery settles the journal.
 #[test]
@@ -735,8 +717,7 @@ fn a_journal_whose_only_record_is_malformed_is_kept_with_its_diagnostic_until_it
 }
 
 /// A scope with a live descendant and a journal that records it with a resolved lifecycle (the scope and its settled end),
-/// so the
-/// member is the only thing that can block.
+/// so the member is the only thing that can block.
 fn journal_with_a_scope_that_has_a_member(
     root: &Path
 ) -> (crate::cgroup_test_support::TestScope, PathBuf) {
@@ -771,12 +752,10 @@ fn end_scope(scope: &crate::cgroup_test_support::TestScope) {
 
 /// Acceptance row "V2,
 /// amended c" (certification group 1):
-/// a positively observed member of one journal's scope stops the recovery of
-/// another journal.
+/// a positively observed member of one journal's scope stops the recovery of another journal.
 /// The scope's lifecycle is resolved (its end is recorded),
 /// so nothing but the live member blocks;
-/// once the member is gone the same
-/// recovery settles both journals,
+/// once the member is gone the same recovery settles both journals,
 /// which is the control that no other uncertainty was blocking.
 #[test]
 fn a_member_in_the_scope_of_one_journal_stops_the_recovery_of_another_until_it_ends() {
@@ -819,8 +798,7 @@ fn a_member_in_the_scope_of_one_journal_stops_the_recovery_of_another_until_it_e
 /// Acceptance row "V2,
 /// amended c" (certification group 1):
 /// a new transaction does not start while a journal's scope has a member,
-/// and
-/// starts once it is gone (the control).
+/// and starts once it is gone (the control).
 #[test]
 fn a_new_transaction_does_not_start_beside_a_scope_with_a_member_until_it_ends() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
@@ -880,12 +858,10 @@ fn a_new_transaction_does_not_start_beside_a_scope_with_a_member_until_it_ends()
 /// Acceptance row V6 (certification group 1):
 /// a scope startup that stalls before the payload runs is bounded.
 /// The launcher (the stand-in for `systemd-run` that the manager would answer) is held at its gate and never released,
-/// so the
-/// program never runs;
+/// so the program never runs;
 /// the run ends at its bound with `TimedOut`,
 /// the payload never started,
-/// the direct child (the held launcher) was
-/// reaped,
+/// the direct child (the held launcher) was reaped,
 /// and quiescence was shown (nothing could have started),
 /// so the transaction reports no writers that may remain.
 #[test]
@@ -962,12 +938,10 @@ fn a_scope_startup_that_stalls_before_the_payload_ends_at_the_bound() {
 /// an unsuccessful shutdown has a deadline and produces uncertainty.
 /// A member survives every signal (the stop runs its real loop,
 /// which signals again every interval),
-/// the writer is ready before the
-/// stop,
+/// the writer is ready before the stop,
 /// and the run returns `NotQuiescent` only once the quiescence bound has passed,
 /// and not much later;
-/// the scope reports that
-/// writers may remain and the journal is retained.
+/// the scope reports that writers may remain and the journal is retained.
 #[test]
 fn an_unsuccessful_shutdown_returns_not_quiescent_at_the_quiescence_bound() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
@@ -1057,21 +1031,17 @@ fn journal_states(root: &Path) -> Vec<bool> {
 
 /// Acceptance row V5 (certification group 3):
 /// an active recovery that restores the files finishes with its own mandatory phases,
-/// and
-/// each failure of one is visible and leaves a state the next recovery completes:
+/// and each failure of one is visible and leaves a state the next recovery completes:
 /// the output barrier fails (the journal stays active,
 /// no marker),
 /// the completion rename fails (the journal stays active),
-/// the sync
-/// of the marker's directory fails (the marker is published,
+/// the sync of the marker's directory fails (the marker is published,
 /// the journal is `.done` and a later recovery only removes it),
-/// and the
-/// removal after the marker fails (the cleanup-only case:
+/// and the removal after the marker fails (the cleanup-only case:
 /// `.done` stays and is removed later).
 /// Each fault must have been consumed,
 /// the restored lockfile is the snapshot in every case,
-/// and the later recovery completes the
-/// journal and judges nothing again.
+/// and the later recovery completes the journal and judges nothing again.
 #[test]
 fn an_active_recovery_finishes_with_its_own_mandatory_phases_and_tells_cleanup_apart() {
     use crate::failpoints::{
@@ -1200,15 +1170,12 @@ fn refusing_systemd_run(directory: &Path) -> PathBuf {
 /// Acceptance row "Weaker path" (certification group 3),
 /// the capability classes the other tests omit:
 /// a kernel whose cgroup directory has no `cgroup.kill` (the manager reports the root group,
-/// which has none) is told apart and the
-/// run takes the weaker path with its record before the start;
+/// which has none) is told apart and the run takes the weaker path with its record before the start;
 /// and a scope that the manager refuses to start (an actual delegation failure,
-/// after discovery succeeded) is not the weaker path and
-/// not a program that ran:
+/// after discovery succeeded) is not the weaker path and not a program that ran:
 /// the program does not run,
 /// the run's end is recorded (nothing could have started),
-/// and a recovery then
-/// needs no acknowledgement.
+/// and a recovery then needs no acknowledgement.
 #[test]
 fn a_directory_without_a_kill_file_takes_the_weaker_path_and_a_refused_scope_runs_nothing() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
@@ -1308,8 +1275,7 @@ fn a_directory_without_a_kill_file_takes_the_weaker_path_and_a_refused_scope_run
 /// Acceptance row "Weaker path" (certification group 3):
 /// recovery,
 /// not only admission,
-/// with two journals of the weaker path of which
-/// one is acknowledged:
+/// with two journals of the weaker path of which one is acknowledged:
 /// the recovery restores nothing while the other blocks,
 /// and settles both once the other is acknowledged too.
 #[test]

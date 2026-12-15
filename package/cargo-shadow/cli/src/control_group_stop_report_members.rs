@@ -317,8 +317,7 @@ impl MemberListing {
 /// a listing that said the same would have to hold one descriptor per member across a second read of the group,
 /// so this function says only what the descriptor it holds proves.
 /// A process this one cannot see (another pid namespace,
-/// or a mount that hides `/proc/<pid>`)
-/// is not gone,
+/// or a mount that hides `/proc/<pid>`) is not gone,
 /// and the descriptor says so:
 /// it is not readable when the process has not ended.
 /// Each thread's `status` file is read beside its `stat` file,

@@ -351,8 +351,7 @@ pub(crate) enum Containment {
         /// and `Arc`,
         /// which shares across threads.
         /// Why `Rc` and not `Box` or `Arc`:
-        /// this variant has to stay small enough for `clippy::large_enum_variant`
-        /// now that a route names two programs,
+        /// this variant has to stay small enough for `clippy::large_enum_variant` now that a route names two programs,
         /// and the count is cheap because one thread uses it.
         group: Rc<ControlGroup>,
         /// The route it was planned on.
@@ -389,8 +388,7 @@ pub(crate) fn weaker_notice(unavailable: &GroupUnavailable) -> String {
 /// and a refused route is the one answer that must not become a process group:
 /// the manager has a job on the slice,
 /// so a scope made there is refused,
-/// and a scope launcher that waited for the job would wait
-/// with no bound of this tool's (`RouteRefused`).
+/// and a scope launcher that waited for the job would wait with no bound of this tool's (`RouteRefused`).
 /// A manager that refuses the deadline a scope is given is not one of those:
 /// its refusal is read from the launcher's own answer
 /// (`crate::bounded_run_deadline_refusal`),

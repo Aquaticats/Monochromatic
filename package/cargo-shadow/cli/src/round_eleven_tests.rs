@@ -6,8 +6,7 @@
 //! which sends every killed wrapper to a person.
 //! After the launcher is spawned the wrapper notes its process id,
 //! start time and process id namespace;
-//! a recovery that finds the
-//! launcher gone knows it can never join the scope,
+//! a recovery that finds the launcher gone knows it can never join the scope,
 //! so it may read the scope as final,
 //! and a launcher that is alive keeps blocking.
 //!
@@ -80,8 +79,7 @@ const FIXTURE_ROOT: &str = "CARGO_SHADOW_ROUND_ELEVEN_FIXTURE_ROOT";
 /// so a control that fails before its release line
 /// (a failed assertion,
 /// a panic,
-/// or the whole run killed from outside)
-/// cannot leave a shell polling for hours.
+/// or the whole run killed from outside) cannot leave a shell polling for hours.
 const PAYLOAD_GATE_LOOK: Duration = Duration::from_millis(50);
 
 /// A snapshot of the lockfile of the case.
@@ -297,12 +295,10 @@ fn the_launcher_question_tells_gone_from_alive_reused_other_namespace_and_zombie
 
 /// The real recovery and the real admission refuse while the launcher lives (certification,
 /// third pass):
-/// the recovery names the
-/// running launcher,
+/// the recovery names the running launcher,
 /// restores nothing and keeps the journal,
 /// and a new transaction is not admitted beside it;
-/// this holds also after
-/// an acknowledgement,
+/// this holds also after an acknowledgement,
 /// which no entry point may let override a live launcher.
 fn assert_entry_points_refuse(
     root: &Path,
@@ -340,8 +336,7 @@ fn assert_entry_points_refuse(
 /// V2 (round 11):
 /// a launcher that is alive keeps blocking,
 /// whatever the scope looks like,
-/// and no acknowledgement
-/// overrides it:
+/// and no acknowledgement overrides it:
 /// the scope is absent (the launcher has not reached the manager) and the scope exists and is empty (created,
 /// not attached),
 /// the two round 10 schedules of 9a D1.
@@ -470,12 +465,10 @@ fn a_gone_launcher_lets_the_recovery_read_the_scope_as_final() {
 /// Acceptance rows A1,
 /// V2 (sixth pass,
 /// groups 3 and 10):
-/// a gone launcher and a scope that still exists and is empty go through the
-/// real recovery,
+/// a gone launcher and a scope that still exists and is empty go through the real recovery,
 /// which settles the journal without an acknowledgement (restoration and removal),
 /// and then through admission,
-/// which
-/// admits a new transaction.
+/// which admits a new transaction.
 /// The scope directory is still there when the recovery runs.
 #[test]
 fn a_gone_launcher_with_an_existing_empty_scope_is_settled_by_the_real_recovery_and_admission() {
@@ -597,8 +590,7 @@ fn a_gone_launcher_does_not_clear_a_scope_with_a_member() {
 
 /// The real recovery and admission refuse for a live scope member:
 /// the refusal names a process that is still running,
-/// nothing is
-/// restored,
+/// nothing is restored,
 /// the journal stays,
 /// and a new transaction is not admitted.
 fn assert_entry_points_refuse_for_a_member(
@@ -635,8 +627,7 @@ fn assert_entry_points_refuse_for_a_member(
 
 /// The real recovery and admission hold an uncertainty the launcher record cannot settle:
 /// the recovery says how to acknowledge,
-/// nothing
-/// is restored,
+/// nothing is restored,
 /// the journal stays,
 /// and a new transaction is not admitted (sixth pass,
 /// group 3).
@@ -677,8 +668,7 @@ fn assert_entry_points_hold_for_uncertainty(
 /// what the launcher record cannot prove still waits for an acknowledgement:
 /// another process id namespace,
 /// a missing launcher record (a journal of an older version),
-/// a launcher record that names no scope of
-/// the journal,
+/// a launcher record that names no scope of the journal,
 /// and a launcher record that is not understood.
 /// Each is cleared by `cargo-shadow acknowledge` and not otherwise.
 #[test]
@@ -757,12 +747,10 @@ fn what_the_launcher_record_cannot_prove_waits_for_an_acknowledgement() {
 
 /// Durability of the launcher record (round 11):
 /// the line is appended without a sync,
-/// which is enough because a lost or torn line
-/// is read as no proof.
+/// which is enough because a lost or torn line is read as no proof.
 /// Every proper prefix of the bytes production appends (the line and its line feed),
 /// as a torn write or a lost tail leaves it,
-/// keeps
-/// the journal blocked,
+/// keeps the journal blocked,
 /// including the whole text with only its line feed missing;
 /// none reads as a gone launcher (11b 2.6).
 #[test]
@@ -825,8 +813,7 @@ struct PublishedProgram {
 /// The fixture is the process the control kills on purpose,
 /// so it cannot be what ends the program:
 /// a control that fails after that kill (a failed assertion,
-/// a panic)
-/// left the program polling at its release gate,
+/// a panic) left the program polling at its release gate,
 /// in a scope of the manager's that outlived the run
 /// (issue 6576:
 /// twenty-five such shells on this host on 2026-11-27,
@@ -1041,8 +1028,7 @@ fn scope_of_cgroup_file(path: &Path) -> Option<PathBuf> {
 /// The helper process of the killed-wrapper test:
 /// it begins a transaction and runs a program through the bounded runner;
 /// the program publishes its own process id,
-/// then waits at a
-/// release gate file (the wrapper is killed while it waits).
+/// then waits at a release gate file (the wrapper is killed while it waits).
 /// Run on its own it does nothing.
 #[test]
 #[ignore = "the helper process of a_killed_wrapper_recovers_by_itself_once_its_launcher_is_gone"]
@@ -1080,15 +1066,12 @@ fn wrapper_running_a_program_fixture() {
 /// the owner's pick),
 /// end to end:
 /// the real wrapper records the real launcher (its process id,
-/// start time and namespace are compared with the program that says who
-/// it is),
+/// start time and namespace are compared with the program that says who it is),
 /// is killed once that record is whole while the program waits at a release gate,
-/// and the recovery refuses while the program
-/// lives;
+/// and the recovery refuses while the program lives;
 /// after the program is released and the launcher is shown gone,
 /// and the scope collected,
-/// the same recovery settles the
-/// journal with no acknowledgement.
+/// the same recovery settles the journal with no acknowledgement.
 #[test]
 fn a_killed_wrapper_recovers_by_itself_once_its_launcher_is_gone() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();

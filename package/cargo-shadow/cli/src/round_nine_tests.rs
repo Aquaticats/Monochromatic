@@ -3,8 +3,7 @@
 //! the pending launcher (8a F1),
 //! the bounds on discovery and the internal locks (8a F2,
 //! F3),
-//! the strict and durable
-//! acknowledgement (8a F4),
+//! the strict and durable acknowledgement (8a F4),
 //! the unknown inventory (8a K1),
 //! and the boot identity of the contract (assumption c).
 //! Why:
@@ -677,8 +676,7 @@ fn an_acknowledgement_the_reader_cannot_make_durable_does_not_count_until_it_can
 /// a recovery does not settle it,
 /// and acknowledging again publishes it whole.
 /// The state is built by hand from a real acknowledgement (the rename is not injectable);
-/// the sibling name is the temporary kind that
-/// the journal's own listing already tolerates.
+/// the sibling name is the temporary kind that the journal's own listing already tolerates.
 #[test]
 fn an_interrupted_publication_leaves_the_journal_unacknowledged_until_it_is_made_again() {
     let root = repository();
@@ -1473,8 +1471,7 @@ fn two_roots_with_manifests_are_restored_or_kept_together_per_root() {
 /// Acceptance row V5 (certification,
 /// third pass):
 /// a root whose lockfile restore fails keeps its manifest as it is,
-/// never splitting the
-/// pair,
+/// never splitting the pair,
 /// while another root of the same journal is still restored with its manifest,
 /// and the journal is kept for a later run.
 /// The failure is a crate directory that cannot take the temporary file of the replacement (made read-only by the hook that runs

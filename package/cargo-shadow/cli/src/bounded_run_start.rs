@@ -301,16 +301,13 @@ pub(crate) fn run_start_hook() {}
 /// What:
 /// `fn note_launcher(log: &Path, scope: &Path, child: &Child)` appends the launcher record:
 /// the process id,
-/// the start time and the
-/// process id namespace of the process that is about to become the program.
+/// the start time and the process id namespace of the process that is about to become the program.
 /// Why:
 /// A recovery that finds this process gone knows it can never join the scope,
-/// so it can read the scope as final without an
-/// acknowledgement (round 11).
+/// so it can read the scope as final without an acknowledgement (round 11).
 /// A line that cannot be written is only a missing proof:
 /// the journal then waits for an acknowledgement like an older journal,
-/// so the
-/// run goes on.
+/// so the run goes on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,8 +3,7 @@
 //! on top of the catalog library's version parser.
 //! Why:
 //! A refused version is replaced by the newest older release in the same caret class,
-//! so the update needs "newest first"
-//! ordering and the caret-compatibility test.
+//! so the update needs "newest first" ordering and the caret-compatibility test.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

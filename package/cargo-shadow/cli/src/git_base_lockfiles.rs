@@ -1,8 +1,7 @@
 //! Read the lockfiles for exactly the roots that still need verification.
 //!
 //! The reader supplies an answer for each root in order.
-//! Both kinds of install and
-//! an update use the same distinction between an absent lockfile and an unreadable one.
+//! Both kinds of install and an update use the same distinction between an absent lockfile and an unreadable one.
 //! A lockfile the batch answered `missing` for is proved absent by one `git ls-tree` over every such path,
 //! so a group of roots the base does not hold costs one child instead of two per root;
 //! a path that question did not settle keeps the individual reader's answer.
@@ -51,8 +50,7 @@ use crate::bounded_run::{
 /// Give a failed group read the usual Cargo shadow warning prefix.
 use crate::constants::WARNING_LEAD;
 
-/// A comparison can ask for all pending roots once without requiring its caller to
-/// own a Git checkout.
+/// A comparison can ask for all pending roots once without requiring its caller to own a Git checkout.
 /// A callback that reads one root at a time works as before.
 pub trait ReadBaseLockfiles {
     /// Return each answer in input order,
@@ -115,8 +113,7 @@ struct GitLockfiles {
 impl ReadBaseLockfiles for GitLockfiles {
     /// Keep replies in root order,
     /// and settle every `missing` reply with one `git ls-tree`,
-    /// or with the
-    /// individual reader's own answer when that question did not settle it.
+    /// or with the individual reader's own answer when that question did not settle it.
     fn read_lockfiles(
         &self,
         roots: &[&str],
@@ -292,8 +289,7 @@ fn parse_replies<'a>(
 ///     and answers the names it printed;
 ///     `None` means the question itself did not answer.
 ///     The sibling a reader might expect is one `git ls-tree` per path,
-///     which is the two-child cost per root
-///     this call replaces.
+///     which is the two-child cost per root this call replaces.
 /// Why:
 ///     `git cat-file --batch` answers `missing` both for a path the commit does not hold and for an object it
 ///     cannot read,
@@ -302,8 +298,7 @@ fn parse_replies<'a>(
 ///     whatever the group's size.
 /// Gotcha:
 ///     A path this call did not print is an absence or an object that could not be read,
-///     and this function
-///     cannot tell them apart:
+///     and this function cannot tell them apart:
 ///     the caller keeps the individual reader's answer for every such path.
 ///
 /// In TS you'd write (pseudocode):
@@ -395,8 +390,7 @@ fn is_nul(byte: &u8) -> bool {
 }
 
 /// Collect every failed root before declining the entire comparison.
-/// No part of a
-/// partial baseline may select registry versions or authorize a lockfile write.
+/// No part of a partial baseline may select registry versions or authorize a lockfile write.
 pub(crate) fn base_lockfile_texts(
     reader: &dyn ReadBaseLockfiles,
     roots: &[&str],

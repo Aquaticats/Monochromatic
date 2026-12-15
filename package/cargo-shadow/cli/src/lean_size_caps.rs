@@ -50,8 +50,7 @@ pub struct SizeCap {
     /// The deadline of the size walks.
     pub deadline: Deadline,
     /// How the walks count each entry's bytes,
-    /// which the tool sets to the disk's own count (`allocated_bytes_of`)
-    /// and a control sets to the length,
+    /// which the tool sets to the disk's own count (`allocated_bytes_of`) and a control sets to the length,
     /// so its cap and the size the plan measures of the same files do not depend on when the file system accounts them.
     pub count_bytes: ByteCount,
 }

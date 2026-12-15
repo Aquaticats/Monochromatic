@@ -1,7 +1,6 @@
 //! What:
 //! Reads and writes the timestamps the registry gives:
-//! RFC 3339 text such as `2026-10-29T12:34:56.123456+00:00` to
-//! milliseconds since 1970 and back.
+//! RFC 3339 text such as `2026-10-29T12:34:56.123456+00:00` to milliseconds since 1970 and back.
 //! Why:
 //! The release-age and trust rules compare publish times with "now" and with each other.
 //! Jiff handles the calendar.
@@ -51,8 +50,7 @@ const NANOS_PER_MILLISECOND: i32 = 1_000_000;
 /// second,
 /// exactly three fractional digits and `Z`,
 /// which is JavaScript's `toISOString` shape (`&str` because the pattern is never changed;
-/// `String` would own a copy
-/// of the same fixed text).
+/// `String` would own a copy of the same fixed text).
 /// Why:
 /// The message naming when a young release matures must read the same whatever moment it names.
 ///
@@ -81,8 +79,7 @@ const CUTOFF_FORMAT: &str = "%Y-%m-%dT%H:%M:%SZ";
 /// Why:
 /// Both writers take a moment as a number and need the crate's instant to print it.
 /// A count can be past the calendar (a cutoff derived from a nonsense release age),
-/// and a clamped end is still a date
-/// the reader sees,
+/// and a clamped end is still a date the reader sees,
 /// where refusing would leave the message without one.
 ///
 /// In TS you'd write (pseudocode):

@@ -5,8 +5,7 @@
 /// `use std::os::unix::fs::PermissionsExt;` imports the trait that sets a file's mode.
 /// Why:
 /// The control that a lock nothing can read is refused rather than passed over makes a real read fail,
-/// and a mode of `000`
-/// is how a file of this account's own is made to deny that read.
+/// and a mode of `000` is how a file of this account's own is made to deny that read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

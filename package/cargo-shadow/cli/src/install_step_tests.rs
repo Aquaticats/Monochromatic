@@ -66,8 +66,7 @@ const WORKSPACE_LOCK: &str = "# satisfied at the catalog root\nversion = 4\n";
 /// A fake cargo:
 /// `update --locked` passes on a lock starting `# satisfied`;
 /// plain `update` writes `after`;
-/// `metadata` prints
-/// the manifest list of a one-crate workspace.
+/// `metadata` prints the manifest list of a one-crate workspace.
 struct FakeCargo {
     commands: RefCell<Vec<String>>,
     after: String,
@@ -867,8 +866,7 @@ fn downgrading_registry() -> FakeRegistry {
 }
 
 /// Review finding (the freshness stamp bypasses the policy checks):
-/// the stamp certifies that the lockfile satisfies its
-/// manifests,
+/// the stamp certifies that the lockfile satisfies its manifests,
 /// nothing about the policy.
 /// A pass under a lenient trust policy must not let a later frozen call under a stricter
 /// policy skip the verification of the locked entries.
@@ -989,8 +987,7 @@ fn step_with_base(
 }
 
 /// Review finding (the stamp bypasses the base-revision check):
-/// a pass against one base must not let a frozen call against
-/// another base skip `verify_added_since_base`.
+/// a pass against one base must not let a frozen call against another base skip `verify_added_since_base`.
 #[test]
 fn a_pass_against_one_trust_base_does_not_stand_for_another_base() {
     // Borrow `&refused_lock`: lends the value without copying or giving it away.
@@ -1092,8 +1089,7 @@ fn the_same_base_and_settings_take_the_fast_path() {
 }
 
 /// A local install under `trustLockfile = true` holds only the versions new since the base to the policy:
-/// an entry the base
-/// already held is trusted,
+/// an entry the base already held is trusted,
 /// one it did not is set aside (cargo here refuses every move,
 /// so the install stops).
 #[test]
@@ -1139,8 +1135,7 @@ fn a_local_install_under_trust_lockfile_checks_only_what_is_new_since_the_base()
 
 /// Delegated pick 3 (2026-11-03):
 /// a frozen check that finds a policy refusal stops the command,
-/// as pnpm's frozen install fails
-/// on a rejected lockfile entry before any fetch.
+/// as pnpm's frozen install fails on a rejected lockfile entry before any fetch.
 /// A stale lockfile in a frozen check stays a warning plus `--locked`.
 #[test]
 fn a_frozen_policy_refusal_stops_the_command_and_a_frozen_stale_lock_does_not() {
@@ -1179,8 +1174,7 @@ fn a_frozen_policy_refusal_stops_the_command_and_a_frozen_stale_lock_does_not() 
 
 /// Review finding (2c 1):
 /// a cargo that wrote a lockfile and then failed leaves the lockfile behind.
-/// The rollback must put the
-/// original back;
+/// The rollback must put the original back;
 /// when it cannot,
 /// the step must stop the command,
 /// because `--locked` would build the unapproved output.
@@ -1601,8 +1595,7 @@ fn cargo_that_writes_a_refused_release() -> impl Fn(&Path, &[String]) -> Result<
 /// the policy refused the output,
 /// the rollback worked,
 /// and finishing the journal failed;
-/// the refusal still
-/// stops the command (an operational error would let the locked fallback build the consistent,
+/// the refusal still stops the command (an operational error would let the locked fallback build the consistent,
 /// refused lockfile).
 #[test]
 fn a_refusal_survives_a_journal_that_cannot_be_finished() {
@@ -1646,8 +1639,7 @@ fn a_refusal_survives_a_journal_that_cannot_be_finished() {
 /// Review finding (4c,
 /// regression coverage):
 /// the rollback failure of the policy-refusal case,
-/// provoked without permissions so that
-/// it also runs for a root user.
+/// provoked without permissions so that it also runs for a root user.
 /// Round 6 (5c N1):
 /// when the policy accepted the run but the outputs could not be forced to disk,
 /// the command must not run on a lockfile that is not durable.
@@ -1915,12 +1907,10 @@ fn an_operational_error_with_a_failed_durability_barrier_stops_the_command_and_k
 /// an operational error of cargo together with each failure of the completion
 /// (the injected completion failure,
 /// the real rename of the marker,
-/// the real sync of its parent) stops the command and keeps both
-/// diagnostics:
+/// the real sync of its parent) stops the command and keeps both diagnostics:
 /// the step is refused,
 /// which does not let the shim run the command again with `--locked`,
-/// and it is not reported as an
-/// ordinary failure that would.
+/// and it is not reported as an ordinary failure that would.
 /// Each fault must have been consumed.
 #[test]
 fn an_operational_error_with_each_failed_completion_stage_stops_the_command_and_keeps_both_diagnostics()
@@ -2330,11 +2320,9 @@ fn a_real_run_that_cannot_show_quiescence_stops_the_install_with_the_lockfile_ke
 /// journal fails and goes on after a cleanup-only failure.
 /// An earlier run's journal is planted,
 /// a fault is armed for one phase of its finish,
-/// and the continuation sentinel is the cargo
-/// the command would run:
+/// and the continuation sentinel is the cargo the command would run:
 /// the output barrier,
-/// the completion rename and the sync of the marker's directory stop the command before
-/// any cargo call,
+/// the completion rename and the sync of the marker's directory stop the command before any cargo call,
 /// with the failure named;
 /// a removal that fails after the marker only warns and the command runs its cargo.
 #[test]
@@ -2397,14 +2385,12 @@ fn a_recovery_that_cannot_finish_its_journal_stops_the_command_but_a_failed_clea
 
 /// Acceptance row K1 (certification,
 /// second pass):
-/// the warning about kept files is emitted by the command on every completed run
-/// past the count,
+/// the warning about kept files is emitted by the command on every completed run past the count,
 /// with the count,
 /// the combined size and the folder,
 /// and the completed runs delete none of the kept files.
 /// The central folder and the lockfile's directory are both populated;
-/// each run is a stale lockfile that the step updates and
-/// finishes,
+/// each run is a stale lockfile that the step updates and finishes,
 /// and the inventory is taken by the test from the directories before and after each run.
 #[test]
 fn the_command_warns_on_every_completed_run_past_the_count_and_deletes_no_kept_file() {
@@ -2502,8 +2488,7 @@ fn the_command_warns_on_every_completed_run_past_the_count_and_deletes_no_kept_f
 /// a failed removal of it only warns.
 /// The `.done` journal is made by a recovery whose marker sync fails (the marker is renamed,
 /// the sync is not made),
-/// then a later
-/// command finds it and its barrier fails again.
+/// then a later command finds it and its barrier fails again.
 #[test]
 fn a_done_journal_whose_completion_barrier_fails_stops_the_command_but_a_failed_removal_does_not() {
     use crate::failpoints::{
@@ -2577,8 +2562,7 @@ fn a_done_journal_whose_completion_barrier_fails_stops_the_command_but_a_failed_
 }
 
 /// Acceptance row K1 (fifth certification pass):
-/// on a completed run the command warns exactly when the kept files counted at its start
-/// are past the count:
+/// on a completed run the command warns exactly when the kept files counted at its start are past the count:
 /// nothing below it,
 /// nothing at it,
 /// a warning one past it.

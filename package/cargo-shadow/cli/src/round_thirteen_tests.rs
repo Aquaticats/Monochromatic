@@ -194,13 +194,11 @@ fn wrapper_held_after_a_preparation_step_fixture() {
 /// Acceptance rows V3,
 /// V4 (12b,
 /// real cuts):
-/// a real wrapper killed after each step of the preparation of its journal is recovered
-/// conservatively,
+/// a real wrapper killed after each step of the preparation of its journal is recovered conservatively,
 /// with the live lockfile untouched until the journal can restore it:
 /// before any snapshot the journal holds nothing a child could depend on and is removed;
 /// with a snapshot and no index,
-/// or an index and
-/// no ready record,
+/// or an index and no ready record,
 /// the only copy of the output is kept;
 /// with the ready record the recovery restores the snapshot and completes.
 #[test]
@@ -481,8 +479,7 @@ fn a_wrapper_killed_between_the_launcher_spawn_and_its_record_is_recovered_conse
 /// `update` makes the lock satisfied,
 /// `metadata` prints an empty package list,
 /// and anything else is the user's command,
-/// which logs
-/// itself and creates the sentinel file.
+/// which logs itself and creates the sentinel file.
 const FAKE_CARGO: &str = "#!/bin/sh\n\
 echo \"$@\" >> \"$FAKE_CARGO_LOG\"\n\
 if [ \"$1\" = update ]; then\n\
@@ -503,8 +500,7 @@ exit 0\n";
 /// The helper process of the shim test:
 /// it is the shim (`run_shim`) for `cargo check`,
 /// started in a catalog repository with a stale lock and a fake cargo on `PATH`,
-/// and the
-/// first stop of a scope is made to report a member that cannot be stopped.
+/// and the first stop of a scope is made to report a member that cannot be stopped.
 /// It writes the exit code the shim returns.
 /// Run on its own it does nothing.
 #[test]
@@ -549,11 +545,9 @@ fn shim_with_a_scope_that_cannot_be_stopped_fixture() {
 /// the shim,
 /// started for a resolving command in a catalog repository with a stale lock,
 /// runs the install step;
-/// a run of that step that
-/// cannot show its scope empty stops the command:
+/// a run of that step that cannot show its scope empty stops the command:
 /// the shim exits with the install-failed code,
-/// the user's command (a fake cargo that
-/// creates a sentinel file) is never started,
+/// the user's command (a fake cargo that creates a sentinel file) is never started,
 /// the lockfile cargo wrote is neither rolled back nor accepted,
 /// and the journal is kept.
 #[test]

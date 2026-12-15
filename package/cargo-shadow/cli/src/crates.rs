@@ -75,8 +75,7 @@ use crate::constants::{
 pub use crate::constants::CATALOG_ROOT_CRATE_DIR;
 
 /// How many directory levels under `package/` hold crate roots:
-/// `package/<category>/<name>` and
-/// `package/<category>/<name>/<sub>`,
+/// `package/<category>/<name>` and `package/<category>/<name>/<sub>`,
 /// the same two globs file-enforcer's Rust catalog sync uses.
 /// A crate whose folder is the catalog root itself is depth 0,
 /// and `catalog_root_is_a_crate` decides that one,

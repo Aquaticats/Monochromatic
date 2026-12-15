@@ -178,8 +178,7 @@ fn refuse_unless_stated() {
 /// and a folder that fails the check is passed over.
 /// Gotcha:
 /// Creating a folder that already exists answers "it exists" whatever its owner and mode are,
-/// so this check is the only thing that tells an existing folder of this account's own
-/// from one of another's.
+/// so this check is the only thing that tells an existing folder of this account's own from one of another's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -101,8 +101,7 @@ fn only_the_true_environment_spelling_asks_for_offline() {
 }
 
 /// Review finding (supported spellings):
-/// `cargo update -m <path>` is the short spelling of `--manifest-path` (shown by
-/// `cargo update --help`),
+/// `cargo update -m <path>` is the short spelling of `--manifest-path` (shown by `cargo update --help`),
 /// so the workspace it selects is the one in the path.
 #[test]
 fn the_short_manifest_path_of_update_selects_the_workspace() {

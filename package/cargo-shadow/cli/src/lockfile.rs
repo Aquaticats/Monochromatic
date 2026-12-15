@@ -4,8 +4,7 @@
 //! that another does not.
 //! Why:
 //! Only a version no lockfile held before needs the release-age and trust checks,
-//! so one run costs one registry lookup per
-//! moved crate instead of one per locked crate.
+//! so one run costs one registry lookup per moved crate instead of one per locked crate.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -123,8 +122,7 @@ impl LockedVersion {
 /// Why:
 /// Workspace members and path dependencies have no source;
 /// git dependencies have a `git+` source.
-/// Neither goes through the
-/// registry's release-age and trust rules.
+/// Neither goes through the registry's release-age and trust rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -53,8 +53,7 @@ use crate::journal::{
 /// Why:
 /// The warning is promised on every run past the count,
 /// so the emission is what a test observes,
-/// not only the text the transaction
-/// holds (certification,
+/// not only the text the transaction holds (certification,
 /// second pass,
 /// K1).
 ///
@@ -93,8 +92,7 @@ pub(crate) fn is_kept_beside_a_lockfile(name: &str) -> bool {
 /// when the inventory is past the count.
 /// Why:
 /// The warning is promised on every run past the count,
-/// an ordinary run that finds every lockfile already satisfied included (sixth
-/// pass,
+/// an ordinary run that finds every lockfile already satisfied included (sixth pass,
 /// group 7);
 /// a run that begins a transaction announces through the transaction instead.
 ///

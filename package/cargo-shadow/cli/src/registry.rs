@@ -1,8 +1,7 @@
 //! What:
 //! The crates.io lookups the policy needs:
 //! the sparse index for publish times and yanked flags,
-//! the web API for the full
-//! version history and the owner list,
+//! the web API for the full version history and the owner list,
 //! with the history cached on disk.
 //! Why:
 //! A published version never changes,
@@ -12,8 +11,7 @@
 //! a missing or partial history is refused,
 //! never fetched (`doc/an-explicitly-offline-command-keeps-the-wrapper-off-the-network.md`).
 //! The API allows about one request per second,
-//! so requests
-//! are spaced and an HTTP 429 is retried after its `Retry-After`,
+//! so requests are spaced and an HTTP 429 is retried after its `Retry-After`,
 //! or a doubling backoff,
 //! at most five times.
 //!

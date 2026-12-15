@@ -4,8 +4,7 @@
 //! `install.rs` holds the transaction;
 //! the error type,
 //! its wording and the classification of messages (a registry the policy cannot judge is a refusal,
-//! not an
-//! operational failure) were split out to keep each file under the line limit.
+//! not an operational failure) were split out to keep each file under the line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

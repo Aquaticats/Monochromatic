@@ -289,8 +289,7 @@ pub(crate) fn write_synced(
 #[cfg(test)]
 thread_local! {
     /// A hook that runs inside `atomic_write` after the temporary file is whole and synced and before the rename publishes it,
-    /// so a
-    /// test can stop or kill a real publisher at that boundary.
+    /// so a test can stop or kill a real publisher at that boundary.
     static BEFORE_PUBLISH: std::cell::RefCell<Option<std::rc::Rc<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
 }
 
@@ -704,8 +703,7 @@ pub(crate) fn decode_path(text: &str) -> Option<PathBuf> {
 /// Why:
 /// Review finding (4b2 3),
 /// and the owner's rule "Force at leaving":
-/// what a command promises when it leaves is on disk before the
-/// snapshots that could undo it are removed.
+/// what a command promises when it leaves is on disk before the snapshots that could undo it are removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2036,8 +2036,7 @@ fn a_pin_file_that_is_not_confirmed_gone_is_a_file_that_could_not_be_read() {
 /// The guard in `pins_in_workspaces_of` that keeps every dated nightly while the build base may be a file system that is not
 /// mounted.
 /// A revert to asking a register of mounts froze nothing on this account,
-/// because a ZFS dataset mounts by its own property and
-/// `/etc/fstab` names no row for it,
+/// because a ZFS dataset mounts by its own property and `/etc/fstab` names no row for it,
 /// so the nightly a ledger-named workspace pins was retired.
 /// Medium 1 of the second-pass read of `0.1.5-alpha.27`:
 /// the build base's dataset is not mounted and something has recreated the folder the ledgers live in,

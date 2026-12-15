@@ -119,8 +119,7 @@ pub(crate) const SESSION_BUS_VARIABLE: &str = "DBUS_SESSION_BUS_ADDRESS";
 pub(crate) const MANAGER_SOCKET: &str = "systemd/private";
 
 /// Where inside the runtime directory the socket of the user bus is (`unix:path=$XDG_RUNTIME_DIR/bus`,
-/// sd-bus's
-/// `DEFAULT_USER_BUS_ADDRESS_FMT`):
+/// sd-bus's `DEFAULT_USER_BUS_ADDRESS_FMT`):
 /// the transport a systemd older than 262 falls back to where the manager's own socket cannot be connected and no bus address
 /// is set.
 /// Why:

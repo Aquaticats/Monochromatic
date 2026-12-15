@@ -65,8 +65,7 @@ pub struct RunOptions {
 /// one deadline covers the whole run,
 /// and the measured cost of the first run (2026-11-07,
 /// `doc/handover/cargo-shadow-lean-build-folders.md`,
-/// section "First run") is
-/// 2.5 minutes for records and toolchains together,
+/// section "First run") is 2.5 minutes for records and toolchains together,
 /// 20.5 minutes for Podman,
 /// 29 minutes for the idle trees,
 /// and hours for the units pass,

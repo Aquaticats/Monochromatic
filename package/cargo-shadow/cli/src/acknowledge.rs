@@ -6,8 +6,7 @@
 //! "The weaker path":
 //! a journal of a run without a delegated control group,
 //! or whose containment cannot be examined,
-//! is refused by every recovery and
-//! every new transaction until a person acknowledges it.
+//! is refused by every recovery and every new transaction until a person acknowledges it.
 //! The acknowledgement is written under the workspace lock,
 //! to one journal,
 //! by an atomic publication,
@@ -96,8 +95,7 @@ fn workspace_of(journal: &Path) -> Result<PathBuf, String> {
 /// The workspace lock is tried,
 /// never waited for.
 /// The file is published whole by an atomic rename and the directory is synced,
-/// so an interrupted publication leaves the journal
-/// unacknowledged.
+/// so an interrupted publication leaves the journal unacknowledged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

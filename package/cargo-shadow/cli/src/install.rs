@@ -5,10 +5,8 @@
 //! moving as little as the manifests force.
 //! Why:
 //! `mise run sync:files` renders catalog floors and path-crate versions into the manifests and never touches a lockfile,
-//! so a
-//! crate whose lockfile held an older release is left with a lockfile its own manifest refuses;
-//! any plain cargo run then
-//! rewrites it through cargo's own resolver,
+//! so a crate whose lockfile held an older release is left with a lockfile its own manifest refuses;
+//! any plain cargo run then rewrites it through cargo's own resolver,
 //! past the trust policy.
 //! pnpm repairs the same situation with `pnpm install`,
 //! and follows these lockfile rules (<https://pnpm.io/settings/build>,
@@ -21,8 +19,7 @@
 //!   a stale lockfile is a failure that names the roots and writes nothing.
 //! - `--dry-run` reports what an install would update and writes nothing.
 //! - A root that still satisfies its manifests keeps its lockfile byte for byte;
-//!   in a stale root the dependencies whose
-//!   requirements still hold keep their locked versions.
+//!   in a stale root the dependencies whose requirements still hold keep their locked versions.
 //!
 //! Per crate root,
 //! offline:
@@ -30,14 +27,11 @@
 //! manifests (reads the index only,
 //! writes nothing);
 //! a refusal means stale;
-//! `cargo update --workspace --offline` re-locks the
-//! workspace members and what their changed requirements force;
+//! `cargo update --workspace --offline` re-locks the workspace members and what their changed requirements force;
 //! `cargo metadata --locked --offline` confirms the result.
-//! A
-//! non-frozen install is one transaction:
+//! A non-frozen install is one transaction:
 //! every lockfile is snapshotted first,
-//! and any failure or refusal restores all of
-//! them.
+//! and any failure or refusal restores all of them.
 //! A registry version that no lockfile held before goes through the release-age and trust checks.
 //!
 //! In TS you'd write (pseudocode):
@@ -371,8 +365,7 @@ pub(crate) fn refusal_of_writers(
 /// then snapshots every lockfile,
 /// updates the stale ones,
 /// checks the newly locked versions,
-/// and puts the
-/// snapshots back on a failure,
+/// and puts the snapshots back on a failure,
 /// a refusal or a dry run,
 /// but only into lockfiles that still hold what this run produced.
 ///

@@ -4,11 +4,9 @@
 //! The owner's rule (2026-11-03,
 //! "follow pnpm semantics"):
 //! `cargo update` under the shadow behaves like `pnpm update`,
-//! which
-//! is pnpm's own policy-aware command (<https://pnpm.io/cli/update>,
+//! which is pnpm's own policy-aware command (<https://pnpm.io/cli/update>,
 //! read 2026-11-03),
-//! and `cargo generate-lockfile` like
-//! `pnpm install --lockfile-only` (<https://pnpm.io/cli/install>).
+//! and `cargo generate-lockfile` like `pnpm install --lockfile-only` (<https://pnpm.io/cli/install>).
 //! The mapping,
 //! flag by flag:
 //!
@@ -21,16 +19,14 @@
 //!   the named dependencies within their ranges.
 //! - `--recursive`:
 //!   `pnpm update <name> --depth Infinity` (the dependencies of the named ones too);
-//!   cargo's own resolver
-//!   decides which move,
+//!   cargo's own resolver decides which move,
 //!   then the policy checks the result.
 //!   Without it,
 //!   only the named ones.
 //! - `--precise V`:
 //!   `pnpm update <name>@<version>`,
 //!   still subject to the policy;
-//!   pnpm refuses it for a package that is not a
-//!   direct dependency (`ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP`),
+//!   pnpm refuses it for a package that is not a direct dependency (`ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP`),
 //!   and so does this.
 //! - `--breaking`:
 //!   `pnpm update --latest`,
@@ -181,8 +177,7 @@ const FORWARDED_FLAGS: [&str; 6] = [
 /// `cargo generate-lockfile` command line to the pnpm command it stands for.
 /// Why:
 /// `Err` carries the message of a refusal that mirrors pnpm's own (a `--precise` without one name,
-/// or for an indirect
-/// dependency is checked later,
+/// or for an indirect dependency is checked later,
 /// where the lockfile is known),
 /// and the refusal of an option that has no mapping (it is never dropped or passed on silently).
 /// Options before the command word are read like those after it.

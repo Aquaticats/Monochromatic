@@ -1,16 +1,14 @@
 //! What:
 //! Finds dependencies in a `Cargo.toml` that do not use the workspace catalog:
 //! a literal version,
-//! or a table with neither
-//! `workspace = true`,
+//! or a table with neither `workspace = true`,
 //! `path` nor `git`.
 //! Why:
 //! `cargo add` writes a literal version,
 //! and the repository's rule is that every registry version lives in
 //! `rust-catalog.toml` (<https://pnpm.io/catalogs> is the model:
 //! `catalog:` references instead of ranges).
-//! `mise run sync:files`
-//! adopts the literal into the catalog,
+//! `mise run sync:files` adopts the literal into the catalog,
 //! so the warning names that command.
 //! pnpm-shadow warns the same way about specifiers
 //! that are not `catalog:`;
@@ -117,8 +115,7 @@ fn collect(
 /// `pub fn literal_dependencies(manifest_text: &str) -> Vec<Literal>` lists the offenders in the package's own dependency
 /// tables,
 /// including `[target.<cfg>.*dependencies]`;
-/// `[workspace.dependencies]` is the catalog's generated table and is
-/// skipped.
+/// `[workspace.dependencies]` is the catalog's generated table and is skipped.
 /// Why:
 /// Text that is not valid TOML yields nothing:
 /// cargo reports that itself.

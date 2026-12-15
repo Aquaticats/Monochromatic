@@ -1447,10 +1447,8 @@ fn outside_a_catalog_repository_cargo_update_goes_to_cargo_untouched() {
 /// A launcher:
 /// a `cargo` that runs the shadow again,
 /// as the toolchain plan's launcher-backed links do.
-/// It carries a nesting
-/// counter in the environment and gives up (exit 99) at the fourth nested level,
-/// so a regression of the loop guard fails fast
-/// with a small process tree instead of looping;
+/// It carries a nesting counter in the environment and gives up (exit 99) at the fourth nested level,
+/// so a regression of the loop guard fails fast with a small process tree instead of looping;
 /// it also counts its runs in a file.
 fn write_launcher(world: &World) -> (PathBuf, PathBuf) {
     let directory: PathBuf = world
@@ -1554,8 +1552,7 @@ struct Running {
 /// Why:
 /// The channel is what lets the wait for a pipe be bounded:
 /// a `JoinHandle` can only be joined,
-/// and a descendant that inherited the pipe
-/// keeps that join open after the command itself is gone.
+/// and a descendant that inherited the pipe keeps that join open after the command itself is gone.
 fn read_pipe<R: std::io::Read + Send + 'static>(mut pipe: R) -> Receiver<Vec<u8>> {
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -1814,8 +1811,7 @@ const INHERITED_PIPE_BOUND: Duration = Duration::from_secs(1);
 /// How long the descendant in the control below holds the pipes its parent left it.
 /// Why:
 /// The hold has to outlast the bound by a clear margin,
-/// so that a helper which waits for the pipe instead of the command is visibly slow
-/// rather than marginally so.
+/// so that a helper which waits for the pipe instead of the command is visibly slow rather than marginally so.
 const WRITER_HOLD: Duration = Duration::from_secs(10);
 
 /// A command that ends at once and leaves a descendant holding its pipes.
@@ -1901,8 +1897,7 @@ fn a_child_that_prints_more_than_a_pipe_holds_is_read_while_it_runs_and_its_outp
 /// How many times the window of a chain that ends inside one poll is tried before the control gives up making it.
 /// Why:
 /// The entry and the end of a stopped inner shadow can fall in the same poll of the helper,
-/// so a chain that enters the launcher again and
-/// stops at once is the window;
+/// so a chain that enters the launcher again and stops at once is the window;
 /// a handful of tries makes it appear,
 /// and a control that never sees it still fails.
 const NESTED_ENTRY_ATTEMPTS: usize = 8;
@@ -1911,8 +1906,7 @@ const NESTED_ENTRY_ATTEMPTS: usize = 8;
 /// Why:
 /// That control is about the verdict and not about speed,
 /// so its bound only ends a child that never ends:
-/// a shell that writes one line and
-/// exits takes milliseconds,
+/// a shell that writes one line and exits takes milliseconds,
 /// and thirty seconds is far above what this machine's load has ever added to that.
 const CHAIN_PROMPT_BOUND: Duration = Duration::from_secs(30);
 
@@ -1921,8 +1915,7 @@ const CHAIN_PROMPT_BOUND: Duration = Duration::from_secs(30);
 /// Why:
 /// The entry is on disk before the command exits,
 /// so a verdict taken from the poll that saw the exit can report an end and lose it,
-/// and
-/// the remaining assertions of a stop control pass on an ended chain as well.
+/// and the remaining assertions of a stop control pass on an ended chain as well.
 #[test]
 fn a_chain_that_entered_the_launcher_again_is_reported_as_nested_even_when_it_ends_at_once() {
     let guard: tempfile::TempDir =
@@ -1966,8 +1959,7 @@ const LEAST_SEQUENTIAL_CALLS: u32 = 3;
 /// The bound of a whole run covers the cargo calls that run makes one after another.
 /// Why:
 /// The program bounds each cargo call and not the run,
-/// so a whole-run bound of one call ends a healthy run whose every call met its own
-/// allowance.
+/// so a whole-run bound of one call ends a healthy run whose every call met its own allowance.
 /// It reads the two numbers rather than running two slow cargo calls,
 /// so it costs nothing and cannot itself be slow.
 #[test]
@@ -2158,8 +2150,7 @@ fn an_unrecorded_launcher_that_leads_back_stops_the_second_start_at_once_and_its
 /// `cargo add` and `cargo remove` are started as a child
 /// (the shadow stays alive to warn afterwards),
 /// so the guard it leaves must be the spawn kind.
-/// With the exec kind a launcher that execs the shadow again has a different process id than the
-/// guard names,
+/// With the exec kind a launcher that execs the shadow again has a different process id than the guard names,
 /// the guard is ignored,
 /// the hop count restarts,
 /// and the chain never reaches the cap.
@@ -2353,8 +2344,7 @@ fn write_recorded_launcher(world: &World) -> (PathBuf, PathBuf) {
 /// The shadow started through a launcher that execs it runs once per command and the real cargo runs once for the command:
 /// no PATH entry that leads back to the shadow (its own binary,
 /// a launcher whose record names it,
-/// a link to either) is taken for the
-/// real cargo,
+/// a link to either) is taken for the real cargo,
 /// so there is no second run to stop with a marker.
 #[test]
 fn started_through_a_launcher_the_shadow_runs_once_and_never_takes_the_launcher_for_the_real_cargo()
@@ -2407,12 +2397,10 @@ fn started_through_a_launcher_the_shadow_runs_once_and_never_takes_the_launcher_
 
 /// Acceptance row K1 (certification,
 /// third pass):
-/// the warning about kept files is on the command's real standard error on every
-/// completed run past the count,
+/// the warning about kept files is on the command's real standard error on every completed run past the count,
 /// with the count,
 /// the combined size and the central folder,
-/// and the completed runs delete none of the
-/// kept files and replace none of them (content and inode are compared,
+/// and the completed runs delete none of the kept files and replace none of them (content and inode are compared,
 /// not only the names).
 /// The central folder and the lockfile's directory are populated;
 /// each run is a stale lockfile that the shadow updates.
@@ -2512,8 +2500,7 @@ fn the_shadow_prints_the_kept_files_warning_on_stderr_every_completed_run_and_ke
 /// Acceptance row K1 (sixth pass,
 /// group 7):
 /// the warning is on the real standard error of an ordinary repeated run too,
-/// one that finds
-/// the lockfile already satisfied and changes nothing.
+/// one that finds the lockfile already satisfied and changes nothing.
 /// The lockfile is made stale once;
 /// later runs leave the accepted lockfile as it is
 /// (the real cargo is not asked to update anything on them),
@@ -2591,11 +2578,9 @@ fn the_shadow_prints_the_kept_files_warning_on_a_run_that_finds_the_lockfile_alr
 /// with `ignored/` ignored by git,
 /// a tracked crate and,
 /// in the ignored directory,
-/// a
-/// staged copy of that crate (as a gate's disposable build context is).
+/// a staged copy of that crate (as a gate's disposable build context is).
 /// Both lockfiles are stale,
-/// so a command that the shadow takes on
-/// updates the lock to satisfied,
+/// so a command that the shadow takes on updates the lock to satisfied,
 /// and one it leaves alone does not.
 fn make_git_world() -> World {
     let world = make_world();
@@ -2642,11 +2627,9 @@ fn make_git_world() -> World {
 }
 
 /// A cargo command whose manifest is a staged copy under a directory that git ignores is not the repository's lockfile:
-/// the shadow does
-/// not take it on (no update of the staged lock,
+/// the shadow does not take it on (no update of the staged lock,
 /// only the user's command reaches cargo),
-/// where the same command on the tracked crate is
-/// taken on.
+/// where the same command on the tracked crate is taken on.
 /// Found by `cargo vendor --manifest-path` of the git-policy gate,
 /// which counted every locked version of the staged copy as
 /// newly locked (no committed lockfile at its path) and refused versions nobody added.
@@ -2792,11 +2775,9 @@ fn a_compiled_real_cargo_is_started_by_the_child_branch_with_its_arguments() {
 }
 
 /// Whether the real cargo of the world really cannot be read by this process:
-/// as the superuser (or with a capability that bypasses
-/// permissions) a file of mode `0o111` can still be opened,
+/// as the superuser (or with a capability that bypasses permissions) a file of mode `0o111` can still be opened,
 /// and a test of the execute-only case would pass without exercising it.
-/// Then
-/// the test fails unless `CARGO_SHADOW_ALLOW_SKIPS` is set,
+/// Then the test fails unless `CARGO_SHADOW_ALLOW_SKIPS` is set,
 /// which makes it skip with a printed reason.
 fn cannot_read_real_cargo(world: &World) -> bool {
     if std::fs::File::open(world.fake_directory.join("cargo")).is_err() {
@@ -2812,8 +2793,7 @@ fn cannot_read_real_cargo(world: &World) -> bool {
 
 /// A compiled program that can be executed and not read is still the real cargo:
 /// executing needs no read permission,
-/// and the PATH
-/// search accepts it,
+/// and the PATH search accepts it,
 /// so the start must too (it was started by its path before the check was made on an open file).
 #[test]
 fn an_execute_only_compiled_real_cargo_is_started_like_any_other() {
@@ -2841,14 +2821,11 @@ fn an_execute_only_compiled_real_cargo_is_started_like_any_other() {
 
 /// An execute-only script is still the real cargo:
 /// the kernel reads the interpreter line itself,
-/// so the file runs when its
-/// interpreter needs nothing of it (here `echo`,
+/// so the file runs when its interpreter needs nothing of it (here `echo`,
 /// which prints the script's name it is given).
-/// The interpreter is given the path the
-/// program was chosen under;
+/// The interpreter is given the path the program was chosen under;
 /// a descriptor path (`/proc/self/fd/<n>`) is closed by then,
-/// so the start of anything that may be a script
-/// keeps the pathname.
+/// so the start of anything that may be a script keeps the pathname.
 #[test]
 fn an_execute_only_script_real_cargo_is_given_its_own_path_by_the_kernel() {
     let world = make_world();
@@ -3008,8 +2985,7 @@ fn a_running_slice_with_no_job() -> Option<String> {
 /// leave the lockfile as it found it,
 /// and run none of the user's command
 /// (measured 2026-11-28 against the released `0.1.5-alpha.18`:
-/// the same state made that release take the path as its route and
-/// wait 29.8 s to 29.9 s inside the scope launcher).
+/// the same state made that release take the path as its route and wait 29.8 s to 29.9 s inside the scope launcher).
 #[test]
 fn a_start_that_spends_the_discovery_s_bound_stops_the_command_and_leaves_the_lockfile_as_it_was() {
     let world = make_world();

@@ -332,8 +332,7 @@ fn a_manager_that_answers_nothing_is_asked_once_and_ends_the_discovery_with_its_
 /// a program that ended inside the bound it was given is no spent deadline,
 /// and one that used its bound is.
 /// A discovery that timed both of its programs together would read a slow success and a fast failure as one spent deadline,
-/// and this
-/// asserts the rule each program is judged by on its own.
+/// and this asserts the rule each program is judged by on its own.
 #[test]
 fn a_program_that_ended_inside_its_bound_is_no_spent_deadline() {
     let settings: RouteSettings = RouteSettings {

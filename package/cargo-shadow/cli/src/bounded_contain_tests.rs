@@ -1,8 +1,7 @@
 //! What:
 //! Round 6 tests of what a bounded run contains:
 //! descendants that leave the process group,
-//! the group record made before the child
-//! can run,
+//! the group record made before the child can run,
 //! and the scope of that record.
 //! Why:
 //! Fifth review 5a F1,
@@ -257,10 +256,8 @@ fn nested_transactions_keep_their_own_records() {
 /// Certification,
 /// third pass:
 /// the program is known to have started (it writes its pid file before it ignores its input),
-/// the input
-/// is larger than any pipe buffer so the feeder is blocked by backpressure when the bound passes,
-/// and the answer is the bound's
-/// `TimedOut`,
+/// the input is larger than any pipe buffer so the feeder is blocked by backpressure when the bound passes,
+/// and the answer is the bound's `TimedOut`,
 /// not an error of the start that spent the budget.
 #[test]
 fn a_timeout_returns_promptly_even_when_the_child_ignores_its_input() {

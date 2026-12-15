@@ -435,14 +435,11 @@ fn the_arm_these_words_are_about(
 /// each is `NotQuiescent`,
 /// the scope reports that writers may remain,
 /// the journal is retained,
-/// and nothing is downgraded to an
-/// ordinary I/O failure.
+/// and nothing is downgraded to an ordinary I/O failure.
 /// Each run has a control without the fault (it returns normally and stops the writer),
-/// so the injected failure is the cause of the
-/// refusal and not some other conservative outcome;
+/// so the injected failure is the cause of the refusal and not some other conservative outcome;
 /// the fault must have been armed and then consumed,
-/// and the writer's ready marker
-/// must exist (the writer was running before the fault).
+/// and the writer's ready marker must exist (the writer was running before the fault).
 #[test]
 fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
@@ -980,13 +977,11 @@ impl Drop for AGroupBelowTheScopeHoldingAMember {
 /// and then the completion of the startup fails.
 /// When the scope can then not be shown empty the failure is `NotQuiescent`,
 /// the scope reports that writers may remain,
-/// and the
-/// journal is retained,
+/// and the journal is retained,
 /// the same as for a failed stop;
 /// when it can,
 /// the writer is stopped,
-/// quiescence is shown and the error is the
-/// startup failure itself (the control,
+/// quiescence is shown and the error is the startup failure itself (the control,
 /// which shows that the refusal comes from the failed stop and not from the startup failure alone).
 #[test]
 fn a_failed_startup_completion_with_a_writer_running_is_not_quiescent_when_the_scope_cannot_be_emptied()
@@ -1221,8 +1216,7 @@ fn a_manager_that_does_not_answer_ends_the_discovery_at_its_deadline() {
 /// a leading dash,
 /// a semicolon,
 /// an empty argument,
-/// non-UTF-8 bytes)
-/// reach the program exactly as given,
+/// non-UTF-8 bytes) reach the program exactly as given,
 /// also in a command with a cleared environment.
 #[test]
 fn arguments_that_systemd_run_reads_as_a_grammar_reach_the_program_unchanged() {

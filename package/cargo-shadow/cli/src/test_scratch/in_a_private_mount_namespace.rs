@@ -23,8 +23,7 @@
 
 /// What:
 /// `Bound` is how long one run may take and what to print when it does not finish,
-/// and `output_within` runs a program
-/// under one and hands back what it wrote.
+/// and `output_within` runs a program under one and hands back what it wrote.
 /// The sibling a reader might expect is `Command::output`,
 /// which waits forever.
 /// Why:
@@ -50,8 +49,7 @@ use std::path::PathBuf;
 /// What:
 /// `Command` is a recipe for starting a program,
 /// `Output` is what it wrote and how it ended,
-/// and `Stdio` names one of
-/// its three streams.
+/// and `Stdio` names one of its three streams.
 /// Why:
 /// The same test is started again inside a namespace,
 /// and what it said is the evidence that it ran.

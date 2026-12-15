@@ -4,8 +4,7 @@
 //! R3).
 //! Why:
 //! Round 5's process group and round 6's subreaper with a `/proc` scan failed one proof,
-//! that every process a command started
-//! has stopped;
+//! that every process a command started has stopped;
 //! each test here is a schedule the reviewer gave,
 //! written to fail on that design first.
 //!
@@ -58,13 +57,11 @@ const CRATE_DIR: &str = "package/c/one";
 
 /// The longest a test waits for a file that a live helper promised to make.
 /// It is not an expectation of speed:
-/// the helper is judged
-/// by whether it is alive,
+/// the helper is judged by whether it is alive,
 /// and this cap only ends a helper that lives and never makes the file.
 /// A fixed wait of thirty seconds failed
 /// runs on a host whose disk was busy with another session's image build (the journal of every helper is made with `fsync`,
-/// which waited
-/// behind that writer for longer than that),
+/// which waited behind that writer for longer than that),
 /// so the wait follows the helper instead of a clock.
 const FILE_WAIT: Duration = Duration::from_secs(900);
 
@@ -75,8 +72,7 @@ const NO_HELPER_GRACE: Duration = Duration::from_secs(2);
 /// Whether this process has a child process that is alive (not a zombie that waits to be reaped).
 /// Why:
 /// The helpers of these tests are children of the test process,
-/// so a wait for a file they make can stop at once when none is left
-/// to make it,
+/// so a wait for a file they make can stop at once when none is left to make it,
 /// and need not guess how long a slow host takes.
 fn a_child_is_alive() -> bool {
     let Ok(tasks) = std::fs::read_dir("/proc/self/task") else {
@@ -247,8 +243,7 @@ pub(crate) fn is_running(pid: i32) -> bool {
 
 /// Asserts that the wrapper (this process) can no longer wait for the child with this id:
 /// a checked `waitpid` gives `ECHILD`,
-/// which
-/// is what a successful reap leaves behind.
+/// which is what a successful reap leaves behind.
 /// Why:
 /// Killing a child,
 /// or seeing it exit,
@@ -420,8 +415,7 @@ fn a_zombie_leader_with_a_live_writer_thread_is_stopped_before_a_normal_exit_ret
 /// and recorded-scope assertion:
 /// the program waits after the fixture's leader is a zombie,
 /// the bound passes,
-/// and the run is stopped
-/// with the live worker behind the zombie.
+/// and the run is stopped with the live worker behind the zombie.
 #[test]
 fn a_zombie_leader_with_a_live_writer_thread_is_stopped_at_the_bound() {
     zombie_leader_run(true);

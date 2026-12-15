@@ -398,8 +398,7 @@ pub(crate) fn run_after_launch_hook(pid: u32) {
 /// What:
 /// `pub fn output_within(command, input, bound) -> Result<Output, RunError>` runs the command,
 /// feeds it `input`,
-/// and returns
-/// its complete output,
+/// and returns its complete output,
 /// or an error naming what was running.
 /// Why:
 /// Every external process of cargo-shadow runs through here,
@@ -442,8 +441,7 @@ pub fn output_within_clean_environment(
 /// Why:
 /// Each path configures the command it is about to start:
 /// the weaker path its own command,
-/// and the scope path the launcher that
-/// becomes the marker and then the command.
+/// and the scope path the launcher that becomes the marker and then the command.
 /// The scope path configures no stream of the caller's command,
 /// because a scope start's mark is given the lowest free number from 3 to 9 and the pipes a run makes take numbers of their own:
 /// four of them made before that choice took four numbers of the range,

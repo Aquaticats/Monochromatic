@@ -187,8 +187,7 @@ pub(crate) const MAX_NAME_ATTEMPTS: u32 = 10_000;
 /// and returns the directories it created.
 /// Why:
 /// Review finding (3b 6):
-/// a file linked into a new directory is lost to a power failure when the new directory's own entry is
-/// not durable;
+/// a file linked into a new directory is lost to a power failure when the new directory's own entry is not durable;
 /// `create_dir_all` alone makes no such promise.
 /// A directory whose sync failed is remembered as unsynced (contract assumption b).
 ///

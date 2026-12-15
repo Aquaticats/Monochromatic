@@ -262,8 +262,7 @@ impl PlaceholderBody for FullUpdate<'_> {
 /// so a lockfile another writer published first is never truncated.
 /// At the end it is taken by an atomic rename to a unique name and only then read:
 /// a stand-in is deleted,
-/// anything else is linked back to the path (or kept under the taken name when the path was
-/// taken again),
+/// anything else is linked back to the path (or kept under the taken name when the path was taken again),
 /// so a lockfile another writer published during the update is never deleted.
 /// The path is briefly empty between the take and the link back.
 ///
@@ -305,8 +304,7 @@ pub fn run_with_placeholder_lock(
 /// and then:
 /// a stand-in is given a surviving name in `keep_dir` before the taken name is removed;
 /// anything else is linked back to the path (a link never replaces something published meanwhile),
-/// or stays under its taken
-/// name,
+/// or stays under its taken name,
 /// reported on stderr.
 ///
 /// In TS you'd write (pseudocode):

@@ -4,8 +4,7 @@
 //! Why:
 //! The shadow runs before every cargo command,
 //! and the owner's rules are "Invoke real git as rarely as possible."
-//! and
-//! "embed instead of spawning" (`package/git-policy/cli/SPEC.md`).
+//! and "embed instead of spawning" (`package/git-policy/cli/SPEC.md`).
 //! Every function answers `Err(reason)` for a layout or setting it cannot read exactly:
 //! the reftable reference format,
 //! any repository extension,
@@ -16,8 +15,7 @@
 //! `refs/remotes` and `refs/tags`,
 //! and the `GIT_*` variables that move the repository or the configuration.
 //! The caller then asks Git once.
-//! What a reference names (loose files and `packed-refs`)
-//! and the reference a branch's upstream names
+//! What a reference names (loose files and `packed-refs`) and the reference a branch's upstream names
 //! live in `git_reference_lookup.rs`,
 //! so this file reads only the layout and `HEAD`;
 //! those items are re-exported here,

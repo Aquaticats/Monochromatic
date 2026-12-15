@@ -7,8 +7,7 @@
 //! before doing any work,
 //! with exit status 2,
 //! and tells a reader who knows nothing about cargo-shadow what happened and what to type,
-//! step by step (owner decision of
-//! 2026-11-04:
+//! step by step (owner decision of 2026-11-04:
 //! option A,
 //! "make the help message descriptive enough that even a monkey can understand and execute it").
 //!
@@ -242,8 +241,7 @@ fn cargo_files(
 /// The printed command must write a record that parses whatever the path holds (quotation marks,
 /// backslashes,
 /// control characters),
-/// so
-/// the JSON is built by the serializer,
+/// so the JSON is built by the serializer,
 /// never by filling a template (round 21,
 /// sixth pass,
 /// group 14).
@@ -280,8 +278,7 @@ fn launch_record_text(own_executable: &Path) -> String {
 /// shows the chain with full paths,
 /// the `PATH` this program saw,
 /// why it stops,
-/// and numbered
-/// steps with commands that work as printed,
+/// and numbered steps with commands that work as printed,
 /// then how to check the fix.
 /// The list is taken as operating-system text so the files it shows are the files the search saw,
 /// whatever bytes its entries hold,

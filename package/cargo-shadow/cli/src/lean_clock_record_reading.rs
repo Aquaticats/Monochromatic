@@ -11,8 +11,7 @@
 //! The third answer is not one state:
 //! a record cut short and a file of another kind cannot be read by any later pass,
 //! and nothing but a person's repair changes them,
-//! while an open that failed because the process was out of descriptors
-//! is a state the next pass reads again,
+//! while an open that failed because the process was out of descriptors is a state the next pass reads again,
 //! and a file system's input error,
 //! a stale network file handle or a socket at the name is a state this tool knows neither way.
 //! A line that told a person to remove a good record for the second kind
@@ -79,8 +78,7 @@ use crate::lean_clock::{
 /// Its siblings are `usize`,
 /// which is what an allocation and a comparison with a length want,
 /// and `u32` and `u64`,
-/// which a system
-/// call's own limit is sometimes stated in.
+/// which a system call's own limit is sometimes stated in.
 /// Why:
 /// The bound is a property of the read,
 /// so it stands beside the read,

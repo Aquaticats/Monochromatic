@@ -1,6 +1,5 @@
 //! The tests of the third review of the replace protocol and the journal (3b):
-//! data is never unlinked while it can still be
-//! open elsewhere,
+//! data is never unlinked while it can still be open elsewhere,
 //! a failed root is never defaulted to a restoration,
 //! and a disappearance is left alone.
 
@@ -277,8 +276,7 @@ fn a_replacement_that_another_writer_holds_open_is_kept_when_the_exchange_is_und
 
 /// Review finding (3b 2 B):
 /// when the expected file was displaced but could not be linked to its kept name,
-/// the snapshot is live and
-/// the outcome says so,
+/// the snapshot is live and the outcome says so,
 /// instead of reading like an untouched file.
 #[test]
 fn a_displaced_file_that_could_not_be_linked_is_reported_with_the_snapshot_live() {
@@ -515,8 +513,7 @@ fn a_temporary_name_search_ends_with_an_error() {
 /// Review finding (3b 4):
 /// the lock the owner holds is the proof that it lives;
 /// a record that names a dead process,
-/// a renamed
-/// directory or an unreadable `/proc` do not change that.
+/// a renamed directory or an unreadable `/proc` do not change that.
 #[test]
 fn a_journal_whose_owner_still_holds_its_lock_is_not_recovered() {
     let root = repository("unchecked output of the running owner");
@@ -591,8 +588,7 @@ fn a_missing_manifest_index_keeps_the_journal_and_its_snapshots() {
 }
 
 /// A journal whose preparation never finished (its owner was killed before cargo ran) changed nothing;
-/// with every lockfile equal to
-/// its snapshot the copies are redundant,
+/// with every lockfile equal to its snapshot the copies are redundant,
 /// so recovery removes it and does not touch the lockfile.
 #[test]
 fn a_journal_that_never_became_ready_is_removed_without_touching_the_lockfile() {
@@ -846,8 +842,7 @@ fn a_transaction_cannot_begin_while_a_recovery_replaces_files() {
 
 /// Review finding (4b2 2):
 /// a child of a killed run that is still alive keeps its journal from being recovered,
-/// even though the
-/// wrapper's lock is gone.
+/// even though the wrapper's lock is gone.
 #[test]
 fn a_journal_whose_recorded_process_group_is_still_alive_is_left_alone() {
     use std::os::unix::process::CommandExt;
@@ -1400,8 +1395,7 @@ fn real_sync_dir(path: &Path) -> std::io::Result<()> {
 
 /// Review finding (4b 2):
 /// a failed data barrier on the displaced file is not turned into a settled outcome;
-/// it is an error that
-/// says where the file stays.
+/// it is an error that says where the file stays.
 #[test]
 fn a_failed_data_sync_of_the_displaced_file_is_an_error_naming_where_it_stays() {
     let root = repository("expected");
@@ -2568,13 +2562,11 @@ fn failing_each_directory_barrier_of_a_preservation_in_turn_never_loses_the_name
 /// the output barriers,
 /// the completion rename,
 /// the successful barrier of the directory that lists the marker,
-/// and only then the
-/// removal (the cleanup).
+/// and only then the removal (the cleanup).
 /// A failure at each step stops the trace at that step,
 /// with the failure kind the contract names:
 /// the output barrier,
-/// the rename and
-/// the marker's directory barrier are mandatory failures that attempt no cleanup,
+/// the rename and the marker's directory barrier are mandatory failures that attempt no cleanup,
 /// and a failed cleanup is cleanup-only and comes
 /// after the successful barrier.
 #[test]
@@ -2659,12 +2651,10 @@ fn finishing_is_observed_as_outputs_then_marker_then_marker_barrier_then_removal
 
 /// Acceptance row A4 (certification,
 /// third pass):
-/// the ordinary `finish()` makes the real outputs durable (the final lockfile and the
-/// journaled manifest,
+/// the ordinary `finish()` makes the real outputs durable (the final lockfile and the journaled manifest,
 /// through `make_durable`) before the marker is renamed,
 /// the marker's directory is synchronized,
-/// and the journal
-/// is removed.
+/// and the journal is removed.
 /// The trace is produced by the production barrier itself,
 /// not by a callback of the test.
 #[test]
@@ -2711,12 +2701,10 @@ fn the_ordinary_finish_makes_the_lockfile_and_the_manifest_durable_before_the_ma
 /// the real output-file barrier and the real output-directory barrier of the
 /// ordinary `finish()` are each failed on their own.
 /// The fault is consumed at the production operation,
-/// the failure is a mandatory
-/// failure of the output phase,
+/// the failure is a mandatory failure of the output phase,
 /// no marker is renamed and no cleanup is attempted,
 /// and the journal stays active.
-/// The control without a
-/// fault reaches the marker,
+/// The control without a fault reaches the marker,
 /// so the stop is the fault's.
 #[test]
 fn a_failed_output_file_or_directory_sync_of_the_ordinary_finish_is_mandatory_and_publishes_no_marker()
@@ -2784,10 +2772,8 @@ fn make_durable_fixture() {
 /// Acceptance rows A4 and V5 (certification,
 /// fourth pass):
 /// the output barrier is observed at the system call.
-/// No in-process
-/// instrumentation can show that a regression kept its traces and failpoints and dropped the `fsync`,
-/// so a helper process runs
-/// `make_durable` under `strace` and the test reads the calls the kernel was given:
+/// No in-process instrumentation can show that a regression kept its traces and failpoints and dropped the `fsync`,
+/// so a helper process runs `make_durable` under `strace` and the test reads the calls the kernel was given:
 /// `fsync` of the file,
 /// then `fsync` of the directory
 /// that lists it,
@@ -3017,8 +3003,7 @@ fn a_recovery_manifest_barrier_that_fails_on_its_own_is_mandatory_and_keeps_the_
 /// the directory that lists the completion marker is synchronized by the kernel after the rename that publishes it,
 /// and before the journal is removed.
 /// The helper process runs the production `finish_journal` under `strace`,
-/// so no in-process
-/// trace can stand in for the barrier:
+/// so no in-process trace can stand in for the barrier:
 /// a regression that keeps the failpoint and the trace event but drops the
 /// `sync_directory` call removes the fsync that this test requires between the rename and the removal.
 #[test]

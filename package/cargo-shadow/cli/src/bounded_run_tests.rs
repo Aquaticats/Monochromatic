@@ -49,8 +49,7 @@ fn bound(limit: Duration) -> Bound {
 
 /// A child that outlives its bound is stopped and the error names it and the command to run again.
 /// The error is `RunError::TimedOut` and the payload had started (it wrote its marker),
-/// so it is the command's lifetime that was
-/// bounded and not a failure before the start (certification group 1).
+/// so it is the command's lifetime that was bounded and not a failure before the start (certification group 1).
 #[test]
 fn a_child_that_outlives_its_bound_is_stopped_and_named() {
     let directory = crate::test_scratch::scratch();
@@ -267,8 +266,7 @@ fn a_program_that_does_not_exist_is_an_io_error() {
 /// Whether a process with this id is still running (neither ended nor a zombie that waits to be reaped).
 /// The inspection fails closed (certification group 1):
 /// one that cannot tell (an unreadable entry,
-/// a procfs of another namespace)
-/// stops the test,
+/// a procfs of another namespace) stops the test,
 /// and it reads through the pinned procfs and a pidfd of the caller's namespace.
 fn alive(pid: i32) -> bool {
     return crate::control_group::process_is_running(pid).unwrap_or_else(|reason| {
@@ -314,8 +312,7 @@ fn pid_in(path: &std::path::Path) -> i32 {
 /// Review finding (4c F2):
 /// at the bound the whole process group is stopped,
 /// not only the immediate child;
-/// a descendant that could
-/// still write would otherwise race the rollback.
+/// a descendant that could still write would otherwise race the rollback.
 #[test]
 fn a_descendant_is_stopped_with_its_parent_at_the_bound() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
@@ -369,8 +366,7 @@ fn a_descendant_is_stopped_with_its_parent_at_the_bound() {
 
 /// Review finding (4c F2):
 /// a descendant that outlives the parent's normal exit is stopped before the call returns,
-/// and the output
-/// is complete.
+/// and the output is complete.
 #[test]
 fn a_descendant_left_after_a_normal_exit_is_stopped() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
@@ -409,15 +405,13 @@ fn a_descendant_left_after_a_normal_exit_is_stopped() {
 /// Review finding (4c F4):
 /// when a process outside the group keeps the output pipe open,
 /// the output cannot be complete,
-/// and the call
-/// says so instead of returning a prefix.
+/// and the call says so instead of returning a prefix.
 /// Round 6 (5a F1):
 /// a descendant that left the process group while holding the pipes is stopped,
 /// so the output is complete and nothing of the run is left running.
 /// Certification,
 /// second pass (V6):
-/// the call answers within its bound although the descendant would hold the pipes for a multiple
-/// of that bound,
+/// the call answers within its bound although the descendant would hold the pipes for a multiple of that bound,
 /// so the answer cannot come from the descendant ending by itself;
 /// the descendant is known to hold the pipes before
 /// the direct program ends (a readiness handshake through its pid file),
@@ -498,15 +492,13 @@ fn a_timeout_names_the_command_the_user_ran() {
 }
 
 /// Reproduction of the failure the full gate showed on 2026-11-04 (certification of the gate,
-/// `a_descendant_is_stopped_with_its_parent_at_the_bound`
-/// "never held a process id"):
+/// `a_descendant_is_stopped_with_its_parent_at_the_bound` "never held a process id"):
 /// a scope whose start takes longer than a short bound (the manager or the disk was busy with another
 /// session's work) ends the run at its bound before the payload exists,
 /// and the payload's file never appears.
 /// The launcher here takes a second to start (a stand-in for `systemd-run` that sleeps first),
 /// the first bound is 400 ms:
-/// the first
-/// attempt ends in startup with no payload,
+/// the first attempt ends in startup with no payload,
 /// which is no judgement of stopping a descendant at the bound,
 /// so the helper repeats with a
 /// longer bound and the judged attempt is the one in which the payload started and was stopped with its parent.
@@ -598,8 +590,7 @@ fn record_sync_fixture() {
 /// the sync of a containment record is observed at the system call,
 /// after the write.
 /// A regression that keeps the traces and the failpoint and drops the real `fsync` is invisible in the process;
-/// the helper runs under
-/// `strace` and the test reads the calls the kernel was given:
+/// the helper runs under `strace` and the test reads the calls the kernel was given:
 /// `write` of the record line,
 /// then `fsync` of the record file.
 /// A host without `strace` says so and stops (this host has it).

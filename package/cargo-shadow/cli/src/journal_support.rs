@@ -38,8 +38,7 @@ use crate::journal::{
 use crate::manifest_edit::ManifestEdit;
 
 /// Plants the journal of a run that was killed after it journaled its snapshots (and manifests):
-/// the transaction is begun and then
-/// dropped,
+/// the transaction is begun and then dropped,
 /// so nothing holds it any more and nothing finished it.
 pub fn plant(
     root: &Path,

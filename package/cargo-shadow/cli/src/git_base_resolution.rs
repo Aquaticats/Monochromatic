@@ -216,8 +216,7 @@ fn commit_of_line(line: &str) -> Option<String> {
 /// Why:
 /// Review finding (3a 9) and the owner's rule of 2026-11-03:
 /// every Git call has a bound,
-/// a timeout names what blocked and the
-/// command to run again,
+/// a timeout names what blocked and the command to run again,
 /// and the child is always reaped.
 ///
 /// In TS you'd write (pseudocode):
@@ -330,8 +329,7 @@ enum Candidate {
 /// Why:
 /// Review finding (4a 6):
 /// a query that did not finish has not shown that the revision names no commit,
-/// so the fallback must not
-/// go on to a lower candidate.
+/// so the fallback must not go on to a lower candidate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -385,8 +383,7 @@ fn resolve_candidate(
 
 /// What:
 /// `fn resolve_commit(environment, root, base, starts) -> Result<String, String>` asks Git which commit a revision names,
-/// with
-/// the message to show when it names none.
+/// with the message to show when it names none.
 /// Why:
 /// Git resolves names and any explicit object the native reader could not verify.
 ///
@@ -430,8 +427,7 @@ enum Batch {
 
 /// What:
 /// `fn batch_answers(environment, root) -> Result<Batch, String>` starts Git once and returns,
-/// for each input of `batch_inputs`
-/// in order,
+/// for each input of `batch_inputs` in order,
 /// the commit it names or `None`.
 /// Why:
 /// A line is `<oid> commit <size>` for a commit and `<input> missing` (or `ambiguous`) otherwise.
@@ -490,8 +486,7 @@ fn batch_answers(
 
 /// What:
 /// `fn resolve_sequentially(environment, root, starts) -> TrustBase` resolves the candidates one Git start each,
-/// in priority
-/// order.
+/// in priority order.
 /// Why:
 /// When the batch stopped early,
 /// each candidate is asked on its own so a corrupt lower-priority one cannot hide a higher one.
@@ -613,8 +608,7 @@ fn resolve_batch(
 /// else `HEAD`.
 /// Why:
 /// The choice is read from the repository's files (`git_refs.rs`) without starting Git,
-/// by the owner's rule "Invoke real git as
-/// rarely as possible.";
+/// by the owner's rule "Invoke real git as rarely as possible.";
 /// Git verifies an explicit revision when the files cannot prove a full commit ID.
 /// A layout or setting the reader cannot interpret also goes to Git.
 ///

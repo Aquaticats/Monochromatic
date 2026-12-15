@@ -5,8 +5,7 @@
 //! `RunError::TheDeadlineWasRefused` carried the words "none of the command ran in it",
 //! and nothing in `src/` or `tests/` made one (L-3 of the second-pass read of `0.1.5-alpha.30`),
 //! because the source answers a refused scope deadline by running the command in a weaker containment
-//! (`src/bounded_run_fallback.rs`)
-//! rather than by failing the call.
+//! (`src/bounded_run_fallback.rs`) rather than by failing the call.
 //! So the variant and its message were removed.
 //! This guard is what says a later change does not put such a variant back:
 //! it reads the enum's own definition out of the crate's source,
@@ -707,8 +706,7 @@ fn the_crates_sources() -> Vec<(String, String)> {
 /// Why:
 /// The guard fails on a name in this answer,
 /// and a control asserts this answer for a planted variant,
-/// so the failure the
-/// guard would report is the thing under test rather than a second copy of its condition
+/// so the failure the guard would report is the thing under test rather than a second copy of its condition
 /// (L-4 of the second-pass read of `0.1.5-alpha.31`).
 ///
 /// In TS you'd write (pseudocode):

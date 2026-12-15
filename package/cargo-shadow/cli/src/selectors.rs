@@ -122,8 +122,7 @@ pub fn is_excluded(
 /// `name@version` needs:
 /// wildcard selectors stay,
 /// a bare name stays while any version of it is locked,
-/// and a versioned
-/// selector keeps only the versions still locked.
+/// and a versioned selector keeps only the versions still locked.
 /// Why:
 /// `minimumReleaseAgeExcludePrune` and `trustPolicyExcludePrune` keep the lists from collecting stale entries.
 ///

@@ -5,8 +5,7 @@
 //! Split out of `journal_unready.rs`,
 //! which recovers the journals this assessment clears,
 //! to keep that file under the code-line limit.
-//! The record and the context it was made in were split out of this file into
-//! `journal_unready_record_context.rs`,
+//! The record and the context it was made in were split out of this file into `journal_unready_record_context.rs`,
 //! for the same reason.
 //! The items are re-exported from `journal_unready`,
 //! so their paths there are unchanged.
@@ -108,8 +107,7 @@ fn acknowledge_hint(directory: &Path) -> String {
 /// or a directory with no files at all (a begin cut off right after its creation),
 /// shows that no child started;
 /// a directory that holds other files but lost its record is uncertainty,
-/// never "no children"
-/// (round 7,
+/// never "no children" (round 7,
 /// 6b2 2:
 /// neither the ready record nor the absence of one stands in for it).
 /// A journal that holds records is also checked for the mount and inode view it was made in (contract assumption c),

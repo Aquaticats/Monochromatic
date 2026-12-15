@@ -297,8 +297,7 @@ use crate::workspace::{
 
 /// What:
 /// `pub fn start_dir(arguments: &[OsString], current: &Path) -> PathBuf` is where cargo will look for its manifest:
-/// the
-/// directory of `--manifest-path` when given,
+/// the directory of `--manifest-path` when given,
 /// else the working directory moved by `-C`.
 /// Why:
 /// The install step runs for the workspace cargo will use,
@@ -472,14 +471,12 @@ fn catalog_read_failure(error: std::io::Error) -> String {
 /// What:
 /// `pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String>` finds the repository,
 /// the workspace,
-/// the
-/// catalog,
+/// the catalog,
 /// the real cargo and the toolchain for a command line;
 /// `Ok(None)` means the command is not in a catalog repository.
 /// Why:
 /// The real cargo for the steps is the first `cargo` on PATH that is not this binary,
-/// run under the toolchain the repository
-/// pins,
+/// run under the toolchain the repository pins,
 /// so every lockfile the shadow writes has one format whatever toolchain the user's own command selects.
 ///
 /// In TS you'd write (pseudocode):
@@ -707,12 +704,10 @@ pub type OwnedLockBaseFactory = Box<dyn Fn() -> Result<LockBaseReader, String>>;
 /// Delegated pick (2026-11-03):
 /// a local run compares with the upstream branch,
 /// CI keeps its base,
-/// and the key is the resolved
-/// commit,
+/// and the key is the resolved commit,
 /// not how the base is spelled,
 /// so a base that moves is a different base.
-/// A base that names no commit yields the
-/// key `unresolved:<spelling>` and a factory that says why,
+/// A base that names no commit yields the key `unresolved:<spelling>` and a factory that says why,
 /// so only a check that needs the base fails.
 ///
 /// In TS you'd write (pseudocode):
@@ -787,15 +782,12 @@ pub fn trust_base_setup(
 /// `Failed` is an operational problem (no network,
 /// a cargo error,
 /// a stale lockfile under a frozen check):
-/// the shim warns and
-/// runs the command with `--locked`,
+/// the shim warns and runs the command with `--locked`,
 /// as recorded in `doc/planning/cargo-shadow-update.md`.
-/// `Refused` is a policy refusal with
-/// no older release that passes (local,
+/// `Refused` is a policy refusal with no older release that passes (local,
 /// and by the delegated pick of 2026-11-03 frozen too):
 /// the command stops,
-/// because a
-/// refused release must never run.
+/// because a refused release must never run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -908,8 +900,7 @@ pub fn preflight_of(outcome: StepOutcome) -> Option<Preflight> {
 
 /// Writes the catalog warning for the manifest cargo worked on:
 /// the one named by `--manifest-path`,
-/// else the nearest
-/// `Cargo.toml` above the start directory.
+/// else the nearest `Cargo.toml` above the start directory.
 pub fn warn_after_cargo(
     arguments: &[OsString],
     sink: &mut dyn Write,
@@ -966,14 +957,11 @@ pub(crate) fn wrapper_offline(
 /// Why:
 /// This is the one place the shadow adds an option,
 /// and only after a failed or refused install step:
-/// pnpm runs the command
-/// anyway when its install step fails,
+/// pnpm runs the command anyway when its install step fails,
 /// because `pnpm run` never rewrites the lockfile;
 /// cargo does rewrite a stale lock,
-/// so the
-/// faithful form of "run it anyway" is to run it with `--locked`,
-/// which makes cargo stop with its own lock error where it would
-/// have changed the lock.
+/// so the faithful form of "run it anyway" is to run it with `--locked`,
+/// which makes cargo stop with its own lock error where it would have changed the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,8 +3,7 @@
 //! Why:
 //! The install step runs for exactly one Cargo workspace,
 //! the one cargo itself would use for the current directory,
-//! and only
-//! inside a repository that has a `rust-catalog.toml`;
+//! and only inside a repository that has a `rust-catalog.toml`;
 //! anywhere else the shadow is silent.
 //!
 //! In TS you'd write (pseudocode):
@@ -179,8 +178,7 @@ fn folder_spelling(path: &str) -> String {
 /// a package belongs to the closest ancestor workspace that lists it,
 /// and a package in a folder that workspace's `exclude` list names is its own workspace,
 /// so a step that answered the excluding workspace would read a lockfile no command in that package resolves.
-/// In this repository every crate is its own
-/// workspace root,
+/// In this repository every crate is its own workspace root,
 /// so the nearest manifest is nearly always the answer.
 ///
 /// In TS you'd write (pseudocode):

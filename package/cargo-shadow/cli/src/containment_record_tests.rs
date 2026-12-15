@@ -339,8 +339,7 @@ fn weaker_notice_fixture() {
 /// third pass):
 /// the notice reaches the real standard error of the run,
 /// once,
-/// as one line
-/// with the reason of the class,
+/// as one line with the reason of the class,
 /// for every missing-capability class including the manager group without `cgroup.kill`.
 /// Each class runs in a fresh process whose standard error is captured;
 /// the trace of the other test shows which notice a run selects,
@@ -399,11 +398,9 @@ fn each_missing_capability_class_prints_the_notice_on_the_real_standard_error() 
 /// an acknowledgement that cannot be read is not an acknowledgement.
 /// The marker is a directory,
 /// so opening it succeeds and reading it fails on every system and for every user;
-/// the real recovery and the
-/// real admission both stay blocked,
+/// the real recovery and the real admission both stay blocked,
 /// the journal stays and nothing is restored;
-/// a real acknowledgement in its place (the control)
-/// lets the recovery go on.
+/// a real acknowledgement in its place (the control) lets the recovery go on.
 #[test]
 fn an_unreadable_acknowledgement_does_not_count_for_the_recovery_or_the_admission() {
     let root = repository();
@@ -539,8 +536,7 @@ fn the_weaker_path_still_stops_the_process_group_at_the_bound() {
 /// nor a failed mandatory step of finishing the recovery.
 /// Two acknowledged journals (the second makes the listing fail at its entry):
 /// the recovery changes nothing and keeps both;
-/// one acknowledged journal whose completion marker cannot be made durable is a
-/// mandatory failure,
+/// one acknowledged journal whose completion marker cannot be made durable is a mandatory failure,
 /// with the journal retained.
 #[test]
 fn an_acknowledged_journal_is_still_held_by_a_failed_listing_and_a_failed_mandatory_finish() {
@@ -620,8 +616,7 @@ fn an_acknowledged_journal_is_still_held_by_a_failed_listing_and_a_failed_mandat
 /// the process group is stopped at the normal exit as well as at the bound.
 /// A same-group writer announces itself (a handshake),
 /// the direct payload exits successfully with the writer still running,
-/// and the
-/// writer would write into the workspace later;
+/// and the writer would write into the workspace later;
 /// after the run returns the marker must never appear and the writer must be gone.
 #[test]
 fn the_weaker_path_stops_a_writer_of_the_process_group_at_a_normal_exit() {
@@ -895,8 +890,7 @@ fn acknowledge_refuses_what_is_not_an_open_journal_of_a_workspace() {
 
 /// Acceptance row "V2,
 /// amended c" (the journal view):
-/// a journal seen with another mount id or inode than the one recorded when it was made
-/// is refused,
+/// a journal seen with another mount id or inode than the one recorded when it was made is refused,
 /// with the reason,
 /// and kept;
 /// an absent recorded scope is not read as gone.
@@ -995,8 +989,7 @@ fn a_journal_seen_through_another_view_is_refused_and_kept() {
 
 /// Acceptance row "V2,
 /// amended c" (the cgroup-parent view):
-/// a scope record made where the directory that held the scope is seen with another mount id or inode
-/// is refused,
+/// a scope record made where the directory that held the scope is seen with another mount id or inode is refused,
 /// with the reason,
 /// even though the scope path is absent.
 #[test]
@@ -1124,8 +1117,7 @@ fn recovery_in_another_mount_namespace_fixture() {
 /// amended c",
 /// the same-cgroup-namespace schedule of 7a F6:
 /// a recovery in another mount namespace (a new user and mount namespace,
-/// the cgroup namespace unchanged)
-/// refuses,
+/// the cgroup namespace unchanged) refuses,
 /// says why,
 /// and keeps the journal and the lockfile.
 #[test]
@@ -1439,10 +1431,8 @@ const FIXTURE_NOTICE_RACE: &str = "CARGO_SHADOW_NOTICE_RACE_FIXTURE";
 
 /// The helper process of the notice-concurrency test (a fresh process,
 /// because the notice is given once per process):
-/// the first
-/// weaker-path run wins the notice and is held inside its emission;
-/// a second weaker-path run on another thread must complete while
-/// the winner is still held.
+/// the first weaker-path run wins the notice and is held inside its emission;
+/// a second weaker-path run on another thread must complete while the winner is still held.
 /// Run on its own it does nothing.
 #[test]
 #[ignore = "the helper process of a_run_does_not_wait_for_another_runs_slow_notice"]
@@ -1496,10 +1486,8 @@ fn notice_concurrency_fixture() {
 /// Acceptance rows V6 and "Weaker path" (fifth certification pass):
 /// the weaker-path notice,
 /// given once per process,
-/// does not make
-/// another run wait for the winner's slow write.
-/// A helper process holds the winner inside the emission and requires the second run to
-/// answer;
+/// does not make another run wait for the winner's slow write.
+/// A helper process holds the winner inside the emission and requires the second run to answer;
 /// the notice is on standard error exactly once.
 #[test]
 fn a_run_does_not_wait_for_another_runs_slow_notice() {

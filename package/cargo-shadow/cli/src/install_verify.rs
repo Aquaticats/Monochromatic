@@ -156,10 +156,8 @@ pub type LockBaseFactory<'a> = &'a dyn Fn() -> Result<LockBaseReader, String>;
 /// `pub fn verification_scope(settings, frozen, trust_base) -> String` names the check a remembered pass belongs to.
 /// Why:
 /// A pass of the frozen check says nothing about the local check (which also sets refused releases aside),
-/// and a pass
-/// against one base revision says nothing about another,
-/// so the remembered passes are keyed by this text as well as by the
-/// lockfile and the settings.
+/// and a pass against one base revision says nothing about another,
+/// so the remembered passes are keyed by this text as well as by the lockfile and the settings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -284,13 +282,11 @@ pub(crate) fn base_reader(request: &InstallRequest) -> Result<LockBaseReader, In
 /// prints one line per move and returns the lines.
 /// Why:
 /// pnpm resolves to the newest release older than the cutoff instead of refusing,
-/// and the owner decided (2026-11-03) that a
-/// local install does the same for a committed lockfile:
+/// and the owner decided (2026-11-03) that a local install does the same for a committed lockfile:
 /// the refused release never runs,
 /// the older copy does.
 /// The moves go through the transaction (`produced` records each lockfile this run wrote),
-/// so another writer's lockfile is
-/// never replaced.
+/// so another writer's lockfile is never replaced.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

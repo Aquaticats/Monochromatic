@@ -38,8 +38,7 @@ const CRATE_DIR: &str = "package/n/one";
 
 /// The first process id Linux never allocates:
 /// `PID_MAX_LIMIT` for 64-bit kernels (`include/linux/threads.h`),
-/// and the value of
-/// `/proc/sys/kernel/pid_max` is "one greater than the maximum PID" (`proc_sys_kernel(5)`),
+/// and the value of `/proc/sys/kernel/pid_max` is "one greater than the maximum PID" (`proc_sys_kernel(5)`),
 /// so the largest real id is one below it.
 const FIRST_PROCESS_ID_LINUX_NEVER_ALLOCATES: u64 = 4_194_304;
 
@@ -67,8 +66,7 @@ fn journal_acknowledged_with(marker: &str) -> (tempfile::TempDir, PathBuf) {
 /// Zero,
 /// the first id Linux never allocates and every larger number are refused;
 /// the smallest and the largest real ones count;
-/// none of
-/// them has to name a process that still exists.
+/// none of them has to name a process that still exists.
 #[test]
 fn an_acknowledgement_naming_a_process_id_no_process_can_have_does_not_count() {
     for impossible in [
@@ -98,8 +96,7 @@ fn an_acknowledgement_naming_a_process_id_no_process_can_have_does_not_count() {
 /// Group 14 (sixth pass,
 /// production defect):
 /// the printed Fix B command writes a record that parses,
-/// whatever the path of the
-/// cargo-shadow executable contains.
+/// whatever the path of the cargo-shadow executable contains.
 /// The executable path here holds a quotation mark,
 /// a backslash,
 /// a single quote and a space;
@@ -161,8 +158,7 @@ fn the_printed_record_command_writes_valid_json_for_a_path_with_quotes_and_backs
 /// Each barrier is failed on its own:
 /// the transaction is refused,
 /// with the fault reached,
-/// the
-/// error naming the barrier,
+/// the error naming the barrier,
 /// and the "journal published" event absent.
 #[test]
 fn a_failed_barrier_of_the_new_journal_refuses_the_transaction_before_anything_can_start() {
@@ -235,11 +231,9 @@ fn a_failed_barrier_of_the_new_journal_refuses_the_transaction_before_anything_c
 
 /// Round 21 (check-to-start race):
 /// the cargo of an install step runs inside a scope,
-/// whose launcher takes the program as an argument and
-/// starts it itself,
+/// whose launcher takes the program as an argument and starts it itself,
 /// so an open descriptor of this process cannot name it there.
-/// A compiled real cargo is started by its checked path
-/// in that run (with the check repeated right before),
+/// A compiled real cargo is started by its checked path in that run (with the check repeated right before),
 /// and it must actually run:
 /// here a copy of `echo` stands in for it.
 #[test]
@@ -305,10 +299,8 @@ fn a_compiled_real_cargo_runs_in_the_contained_runner_of_the_install_step() {
 /// group 7 (K1,
 /// colliding names):
 /// copies kept under a collision-suffixed name count toward the warning.
-/// One name short of
-/// the count is already beside the lockfile;
-/// two refusals through the real recovery add the first refused copy and a collision-named
-/// second one,
+/// One name short of the count is already beside the lockfile;
+/// two refusals through the real recovery add the first refused copy and a collision-named second one,
 /// and only counting both crosses the count.
 #[test]
 fn refused_copies_saved_under_collision_names_count_toward_the_kept_files_warning() {

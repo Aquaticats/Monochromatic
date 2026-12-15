@@ -332,8 +332,7 @@ impl WhereTheBindsLead {
 
 /// What:
 /// `pub(super) fn where_the_binds_lead(lines: &[MountLine]) -> WhereTheBindsLead` works out,
-/// for every line that mounts a
-/// subtree,
+/// for every line that mounts a subtree,
 /// every folder of this namespace that its source stands at.
 /// Why:
 /// Taking the file system's own root away leaves the bind shown and the folder its source was taken from out of the mount

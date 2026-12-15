@@ -2,8 +2,7 @@
 //! Git itself is the oracle.
 //! Each case builds a disposable repository with an isolated home,
 //! asks `/usr/bin/git` which base it would choose,
-//! and requires the
-//! reader to either decline (so Git is asked) or give exactly Git's spelling and commit.
+//! and requires the reader to either decline (so Git is asked) or give exactly Git's spelling and commit.
 
 // What:     `use path::Name;` imports names from another module or crate so they can be used unqualified in this file. `::` separates the path segments; `{A, B}` imports several names at once.
 // Why:      The code below names these items directly instead of spelling their full paths each time.
@@ -696,8 +695,7 @@ fn a_short_name_resolves_through_the_remote_head_of_a_remote_named_like_a_branch
 
 /// Review finding (2a 9):
 /// an object name in a reference is evidence of a commit only when the object is one (tags peel,
-/// blobs and
-/// missing objects are refused).
+/// blobs and missing objects are refused).
 #[test]
 fn an_annotated_tag_a_blob_and_a_missing_object_in_a_remote_reference_are_not_taken_for_commits() {
     let tag_fixture = fixture("topic");

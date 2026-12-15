@@ -1,18 +1,14 @@
 //! What:
 //! The rustup toolchain the repository pins in its toolchain lock
 //! (`chromapm.lock.json`),
-//! and the choice between it and an inherited
-//! `RUSTUP_TOOLCHAIN`.
+//! and the choice between it and an inherited `RUSTUP_TOOLCHAIN`.
 //! Why:
 //! The update passes `-Zunstable-options`,
 //! which only nightly cargo accepts,
-//! and every lockfile the catalog tools write
-//! should come from one cargo so the format never flips.
-//! A systemd user manager on the development host exports
-//! `RUSTUP_TOOLCHAIN=1.98.1`,
+//! and every lockfile the catalog tools write should come from one cargo so the format never flips.
+//! A systemd user manager on the development host exports `RUSTUP_TOOLCHAIN=1.98.1`,
 //! which once made the first real run use stable cargo,
-//! so the repository's pin wins over an
-//! inherited value;
+//! so the repository's pin wins over an inherited value;
 //! the inherited value applies only when the repository pins none.
 //!
 //! In TS you'd write (pseudocode):

@@ -197,8 +197,7 @@ fn random_token() -> io::Result<String> {
 /// `systemd-run` reads the command it is given like the command line of a unit:
 /// it turns two dollar signs into one and replaces a braced variable name by the value of the variable (probed on 2026-11-04),
 /// so an argument is encoded for that grammar at the point where it is handed over (STB),
-/// and the program receives the bytes it was
-/// given.
+/// and the program receives the bytes it was given.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -444,8 +443,7 @@ impl ControlGroup {
     /// So the manager is still reachable by the launcher,
     /// and the program sees only the variables it was given.
     /// The scope carries the limits of the caller's control group that the route read (`inherited_limits.rs`):
-    /// the manager makes the
-    /// scope under its own slice,
+    /// the manager makes the scope under its own slice,
     /// so without them a capped caller would get an uncapped run.
     /// It also carries `runtime_max` as `RuntimeMaxSec=`,
     /// the deadline the manager itself enforces on the scope (`runtime_max_property`),

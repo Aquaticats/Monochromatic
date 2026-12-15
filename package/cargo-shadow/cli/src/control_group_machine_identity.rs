@@ -195,8 +195,7 @@ impl Identity {
 /// Why:
 /// The header of the record is part of the format the identity is read from (round 12,
 /// 11a);
-/// a leading sign or space is not a number
-/// of the record.
+/// a leading sign or space is not a number of the record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -300,8 +299,7 @@ pub(crate) fn read_identity_text(text: &str) -> Option<Identity> {
 /// the file is opened without following a final symbolic link (a link to a genuine procfs file is a replacement that
 /// the checks of the target would pass),
 /// and the checks and the read are made on the one descriptor,
-/// so a mount that appears after
-/// the checks cannot change what is read.
+/// so a mount that appears after the checks cannot change what is read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -364,8 +362,7 @@ pub(crate) fn single_line(text: String) -> String {
 /// boot id and the machine id from the given files.
 /// Why:
 /// The boot file must pass the authority check (made on the descriptor that is read) and both ids must have their format;
-/// the paths are parameters so a test can show
-/// each refusal on a file it controls.
+/// the paths are parameters so a test can show each refusal on a file it controls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

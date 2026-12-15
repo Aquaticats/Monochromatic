@@ -145,10 +145,8 @@ fn an_untouched_workspace_is_fresh() {
 }
 
 /// The defect the fix closes:
-/// rewriting a manifest to a version of the same length and putting the modification time back must
-/// not answer fresh,
-/// because the lockfile no longer satisfies it and the next plain `cargo` run would resolve past the
-/// trust policy.
+/// rewriting a manifest to a version of the same length and putting the modification time back must not answer fresh,
+/// because the lockfile no longer satisfies it and the next plain `cargo` run would resolve past the trust policy.
 #[test]
 fn a_manifest_rewritten_to_the_same_length_and_time_is_not_fresh() {
     let place: Fixture = fixture();

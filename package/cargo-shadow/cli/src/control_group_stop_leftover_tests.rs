@@ -122,8 +122,7 @@ fn a_program_in_a_scope() -> TestScope {
 /// as the run's own stop does before it reads the scope.
 /// Why:
 /// A program that is still alive is a member the listing names as one that can still write,
-/// so a control of another leftover
-/// must have it reaped first,
+/// so a control of another leftover must have it reaped first,
 /// and the decision then really is about a child that ended.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,8 +215,7 @@ impl Drop for MovedMember {
 /// so the member stands in that group.
 /// Why:
 /// A process is moved into a group under the same slice by writing its number there,
-/// and the control waits until the kernel
-/// lists it,
+/// and the control waits until the kernel lists it,
 /// so no assertion below rests on a move that did not happen.
 ///
 /// In TS you'd write (pseudocode):
@@ -249,10 +247,8 @@ fn moved_into(
 /// Why:
 /// The listing walks the groups below the scope,
 /// so a group below it that cannot be read,
-/// a cut before that group's
-/// members are read,
-/// and the order two such groups are named in
-/// are all cases a control must be able to make.
+/// a cut before that group's members are read,
+/// and the order two such groups are named in are all cases a control must be able to make.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -278,8 +274,7 @@ fn a_group_below_the_scope(
 /// What:
 /// `struct GroupBelowTheScope { member: MovedMember, path: PathBuf }` is a group below a scope,
 /// the member in it,
-/// and its
-/// directory.
+/// and its directory.
 /// Why:
 /// The group's mode is restored and the group removed when the control ends,
 /// so the scope can be removed after it.
@@ -311,8 +306,7 @@ impl GroupBelowTheScope {
     /// so a read of `cgroup.procs` in it fails.
     /// Why:
     /// The listing reads that file for every group below the scope,
-    /// and this is the one failure a control can produce
-    /// without a failpoint.
+    /// and this is the one failure a control can produce without a failpoint.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

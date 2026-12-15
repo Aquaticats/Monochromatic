@@ -64,8 +64,7 @@ pub(crate) fn append_record(
 /// and forces it to disk when `sync` is set.
 /// Why:
 /// The launcher record is written without a sync (round 11):
-/// it is read only by a recovery after the wrapper was killed (the page
-/// cache keeps it),
+/// it is read only by a recovery after the wrapper was killed (the page cache keeps it),
 /// or after a power loss,
 /// where a lost or torn line is read as no proof and the boot rule decides.
 /// The line is one `write`,

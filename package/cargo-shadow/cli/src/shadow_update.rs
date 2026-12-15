@@ -1,16 +1,13 @@
 //! What:
 //! The shadow's answer to `cargo update` and `cargo generate-lockfile`:
 //! the pnpm command each stands for,
-//! run with the
-//! release-age and trust policy applied while versions are chosen.
+//! run with the release-age and trust policy applied while versions are chosen.
 //! Why:
 //! The owner's rule (2026-11-03):
 //! follow pnpm semantics.
-//! `cargo update` is `pnpm update` and `cargo generate-lockfile` is
-//! `pnpm install --lockfile-only`;
+//! `cargo update` is `pnpm update` and `cargo generate-lockfile` is `pnpm install --lockfile-only`;
 //! `update_plan.rs` documents the flag mapping.
-//! Outside a catalog repository the command goes to
-//! cargo untouched.
+//! Outside a catalog repository the command goes to cargo untouched.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -225,8 +222,7 @@ pub use self::run::{
 /// Why:
 /// Every outcome prints to standard error,
 /// as cargo's own `update` does,
-/// so a pipeline reading standard output sees nothing
-/// new.
+/// so a pipeline reading standard output sees nothing new.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

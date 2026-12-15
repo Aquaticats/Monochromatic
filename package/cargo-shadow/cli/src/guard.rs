@@ -1,32 +1,25 @@
 //! What:
 //! The loop guard:
-//! an environment value that one shadow instance leaves for the instance that its own `cargo` candidate may
-//! start,
+//! an environment value that one shadow instance leaves for the instance that its own `cargo` candidate may start,
 //! so a link that leads back to the shadow is skipped instead of run again.
 //! Why:
 //! The toolchain links `cargo` through a launcher,
 //! an executable of its own that then starts the shadow.
-//! The launcher's
-//! resolved path is not the shadow's own executable path,
-//! so the PATH search could not tell that this candidate is the
-//! shadow,
+//! The launcher's resolved path is not the shadow's own executable path,
+//! so the PATH search could not tell that this candidate is the shadow,
 //! picked it as the real cargo and started the shadow again without end.
-//! Each instance records the resolved path
-//! of the candidate it picks;
+//! Each instance records the resolved path of the candidate it picks;
 //! the instance that candidate starts skips every recorded path,
-//! so each hop shrinks the
-//! candidate list and the chain ends.
+//! so each hop shrinks the candidate list and the chain ends.
 //!
 //! The guard must never reach the real cargo's own children:
 //! a script that cargo runs may call `cargo` again,
 //! and a guard
 //! that skipped the real cargo there would make that call fail.
 //! So the guard is bound to a process.
-//! After `exec` the process
-//! id is unchanged,
+//! After `exec` the process id is unchanged,
 //! so an exec guard is honored only by the process that has that id;
-//! a spawn guard is honored only by
-//! the direct child of the process that wrote it.
+//! a spawn guard is honored only by the direct child of the process that wrote it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -43,8 +36,7 @@ pub const GUARD_VARIABLE: &str = "CARGO_SHADOW_GUARD";
 
 /// How many hops the guard allows before the shadow refuses to start anything:
 /// the candidates on one PATH are few,
-/// so a
-/// longer chain means the guard did not do its job,
+/// so a longer chain means the guard did not do its job,
 /// and a message is better than a loop.
 /// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
 /// (handover "Picks made under the owner's delegation"),
@@ -55,8 +47,7 @@ pub const MAX_HOPS: u32 = 8;
 /// What:
 /// `pub enum GuardKind { Exec, Spawn }` is a type with two possible values.
 /// `Exec` means the writer replaced itself,
-/// so the
-/// reader is the same process;
+/// so the reader is the same process;
 /// `Spawn` means the writer started a child,
 /// so the reader is that child.
 /// Why:
@@ -80,8 +71,7 @@ pub enum GuardKind {
 /// `pub struct Guard { ... }` is a record of one guard value:
 /// how it was passed,
 /// the writer's process id,
-/// how many hops
-/// it has made,
+/// how many hops it has made,
 /// and the resolved paths already tried (`Vec<PathBuf>`,
 /// a growable list of owned paths).
 /// Why:
@@ -109,8 +99,7 @@ pub struct Guard {
 /// `e` or `s`,
 /// the process id,
 /// the hop count,
-/// then
-/// the paths,
+/// then the paths,
 /// separated by newlines.
 /// Why:
 /// A newline cannot occur in a path built from PATH entries,
@@ -140,15 +129,13 @@ pub fn format_guard(guard: &Guard) -> String {
 
 /// What:
 /// `pub fn parse_guard(text: &str) -> Option<Guard>` reads what `format_guard` wrote;
-/// any text that is not that shape is
-/// `None`.
+/// any text that is not that shape is `None`.
 /// Why:
 /// A value left by anything else,
 /// or a corrupted one,
 /// must never be believed:
 /// it is ignored,
-/// and the shadow behaves as if
-/// it had been started fresh.
+/// and the shadow behaves as if it had been started fresh.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

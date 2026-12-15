@@ -10,8 +10,7 @@
 //! and the unit stays loaded with no member and no warning.
 //! The control below makes that state and measures which answer the look gives,
 //! because `README.md` claims that "a group that is gone was collected,
-//! and asks nothing either"
-//! and the claim was read in the source,
+//! and asks nothing either" and the claim was read in the source,
 //! never observed at a run's end
 //! (`doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md`,
 //! "A directory that was never made reads as a collected scope").

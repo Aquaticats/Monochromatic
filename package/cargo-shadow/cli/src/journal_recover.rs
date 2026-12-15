@@ -1,8 +1,7 @@
 //! What:
 //! The recovery of a run that was killed:
 //! take the lock of its journal,
-//! decide per root whether the leftover lockfile is kept or the
-//! snapshot put back,
+//! decide per root whether the leftover lockfile is kept or the snapshot put back,
 //! and put back the manifests of a killed `--breaking` run.
 //! Why:
 //! `journal.rs` holds the recording side;
@@ -12,8 +11,7 @@
 //! A journal is recovered only when its owner's lock can be taken (the owner is gone) and only after the same lock file is
 //! confirmed to be the one at the journal's path.
 //! A root that a live transaction covers,
-//! a root whose lockfile could not be settled and a root with no decision are never
-//! restored,
+//! a root whose lockfile could not be settled and a root with no decision are never restored,
 //! so a lockfile and its manifests are never split.
 //! The workspace lock is never waited for:
 //! a held lock is an answer,
@@ -154,12 +152,10 @@ pub struct RecoveryReport {
     /// one warning per entry.
     pub messages: Vec<String>,
     /// Whether a mandatory phase of finishing a recovered journal failed (the output barrier before the marker,
-    /// or the durable
-    /// completion marker itself):
+    /// or the durable completion marker itself):
     /// the journal is not finished,
     /// so the command must stop.
-    /// A failed removal of a journal that is
-    /// already marked done is not one;
+    /// A failed removal of a journal that is already marked done is not one;
     /// it only warns.
     pub mandatory_failure: bool,
 }

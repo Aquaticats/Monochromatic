@@ -5,11 +5,9 @@
 //! Why:
 //! `cargo update` has no release-age cutoff and no trust policy,
 //! so cargo picks the newest release;
-//! this step moves the
-//! refused crates down with `cargo update --package <name>@<version> --precise <candidate>`,
+//! this step moves the refused crates down with `cargo update --package <name>@<version> --precise <candidate>`,
 //! in rounds,
-//! because a move can
-//! lock new transitive versions that need checking in turn.
+//! because a move can lock new transitive versions that need checking in turn.
 //! A refusal with no workable candidate stays a finding.
 //!
 //! In TS you'd write (pseudocode):
@@ -25,8 +23,7 @@ use std::cell::RefCell;
 /// What:
 /// `use std::collections::BTreeSet;` imports `BTreeSet` from the standard library so this file can name it unqualified.
 /// Why:
-/// `BTreeSet` is used by `set_aside_until_clean`
-/// to hold the versions this run already refused.
+/// `BTreeSet` is used by `set_aside_until_clean` to hold the versions this run already refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -395,8 +392,7 @@ fn move_crate(
 /// The rounds stop when nothing is refused,
 /// when nothing could be moved,
 /// or after the round limit.
-/// What stays refused is
-/// reported by the caller's final check.
+/// What stays refused is reported by the caller's final check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

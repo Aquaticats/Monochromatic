@@ -13,8 +13,7 @@
 //! replace references,
 //! tag objects,
 //! a delta other than a single offset delta over a complete commit of the same pack,
-//! a missing object)
-//! is an error that leaves the answer to Git.
+//! a missing object) is an error that leaves the answer to Git.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -393,8 +392,7 @@ pub(crate) fn inflate_complete(
 /// `fn canonical_size(text: &str) -> Option<usize>` reads a size the way Git's loose header does:
 /// decimal digits,
 /// no sign,
-/// and
-/// no leading zero unless the size is zero.
+/// and no leading zero unless the size is zero.
 /// Why:
 /// Review finding (4a 1):
 /// Rust's `parse` also takes `+12` and `012`.
@@ -421,8 +419,7 @@ fn canonical_size(text: &str) -> Option<usize> {
 /// a complete stream,
 /// a `commit <size>` header with a canonical size,
 /// exactly that many bytes of body,
-/// and a body Git's commit
-/// parser accepts.
+/// and a body Git's commit parser accepts.
 /// Why:
 /// A prefix that merely says `commit`,
 /// or a stream that is cut off,
@@ -496,8 +493,7 @@ fn loose_commit(
 
 /// What:
 /// `fn refs_replace_in_use(common_dir: &Path) -> Result<bool, String>` says whether any `refs/replace/` reference exists,
-/// loose or
-/// packed.
+/// loose or packed.
 /// Why:
 /// A replace reference changes what Git reads for an object name.
 ///

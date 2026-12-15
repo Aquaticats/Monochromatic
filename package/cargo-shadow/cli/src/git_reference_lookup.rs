@@ -149,8 +149,7 @@ fn read_reference(
 /// Why:
 /// Other namespaces include the worktree-private ones (`refs/worktree/`,
 /// `refs/bisect/`,
-/// `refs/rewritten/`) whose files are not in
-/// the common directory;
+/// `refs/rewritten/`) whose files are not in the common directory;
 /// they are Git's to read.
 ///
 /// In TS you'd write (pseudocode):
@@ -189,8 +188,7 @@ pub fn lookup_ref(
 /// `refs/name`,
 /// `refs/tags/name`,
 /// `refs/heads/name`,
-/// `refs/remotes/name` and `refs/remotes/name/HEAD` in that
-/// order and warns when several exist;
+/// `refs/remotes/name` and `refs/remotes/name/HEAD` in that order and warns when several exist;
 /// the reader answers only when exactly the remote-tracking reference exists and nothing earlier does.
 ///
 /// In TS you'd write (pseudocode):

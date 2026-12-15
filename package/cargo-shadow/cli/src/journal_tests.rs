@@ -288,8 +288,7 @@ fn a_killed_run_whose_lock_passes_the_policy_is_kept() {
 }
 
 /// Review finding (recovery destroys the remaining recovery copies):
-/// a second refusal must not overwrite the first saved
-/// lockfile,
+/// a second refusal must not overwrite the first saved lockfile,
 /// so every saved copy gets its own name.
 #[test]
 fn a_second_refused_lock_is_saved_under_its_own_name_and_the_first_copy_survives() {
@@ -415,8 +414,7 @@ fn a_second_refused_lock_is_saved_under_its_own_name_and_the_first_copy_survives
 
 /// Review finding:
 /// a recovery that could not finish keeps the journal,
-/// because the journal holds the only copy of the
-/// original lockfile.
+/// because the journal holds the only copy of the original lockfile.
 /// Here the crate directory cannot be written,
 /// so neither the refused copy nor the restore can happen.
 #[test]
@@ -512,8 +510,7 @@ fn an_unreadable_journal_is_kept() {
 
 /// Review finding (compare-before-replace):
 /// the policy judgement is slow,
-/// and another writer can publish a lockfile while
-/// it runs.
+/// and another writer can publish a lockfile while it runs.
 /// Recovery must compare again right before it replaces the file.
 #[test]
 fn recovery_leaves_a_lock_that_another_writer_published_while_the_policy_was_judged() {
@@ -567,8 +564,7 @@ fn a_lock_the_run_never_produced_is_left_alone_even_when_it_differs_from_the_sna
 /// Delegated pick 5 (2026-11-03):
 /// a restore compares and replaces in one atomic step (`renameat2` with `RENAME_EXCHANGE`) and
 /// undoes the swap when the file it displaced is not the one it expected.
-/// Another writer publishes a lockfile in the gap
-/// between the comparison and the replacement;
+/// Another writer publishes a lockfile in the gap between the comparison and the replacement;
 /// that lockfile must survive.
 #[test]
 fn a_lockfile_published_between_the_comparison_and_the_replacement_is_not_lost() {
@@ -736,8 +732,7 @@ fn manifest(root: &Path) -> String {
 
 /// Delegated pick 8 (2026-11-03):
 /// a killed `--breaking` run is recovered for the manifests it rewrote.
-/// When the lockfile it left
-/// holds refused versions,
+/// When the lockfile it left holds refused versions,
 /// the lockfile and the manifest both go back,
 /// and the text that was replaced is kept aside.
 #[test]
@@ -951,8 +946,7 @@ fn a_second_displaced_file_gets_its_own_name() {
 
 /// Review finding (2b 3):
 /// a filesystem that cannot exchange must make the restore fail visibly.
-/// The old fallback compared again and
-/// renamed over the target,
+/// The old fallback compared again and renamed over the target,
 /// which overwrites a file published after the comparison.
 #[test]
 fn a_filesystem_without_exchange_fails_the_restore_and_overwrites_nothing() {
@@ -1010,8 +1004,7 @@ fn a_filesystem_without_exchange_fails_the_restore_and_overwrites_nothing() {
 
 /// Review finding (2b 5):
 /// a live file that is not UTF-8 text is an error;
-/// it must not read as an empty file that matches an empty
-/// expectation and gets deleted.
+/// it must not read as an empty file that matches an empty expectation and gets deleted.
 #[test]
 fn a_live_file_that_cannot_be_read_as_text_is_an_error_and_is_left_alone() {
     use crate::journal::replace_if_holds;
@@ -1035,8 +1028,7 @@ fn a_live_file_that_cannot_be_read_as_text_is_an_error_and_is_left_alone() {
 
 /// Review finding (2b 2):
 /// an editor holds the live file open across the exchange and writes afterwards.
-/// The displaced inode keeps a
-/// name,
+/// The displaced inode keeps a name,
 /// so the write is not lost.
 #[test]
 fn a_write_through_a_descriptor_that_was_open_across_the_exchange_survives_in_the_kept_file() {
@@ -1381,8 +1373,7 @@ fn a_manifest_path_that_is_not_utf8_is_recovered_exactly() {
 /// third pass):
 /// a conflict found at the exchange boundary of a rollback (another process changes the
 /// file in place between the comparison and the exchange,
-/// so the exchange displaced a file that is not the expected one) leaves both
-/// writers' bytes intact,
+/// so the exchange displaced a file that is not the expected one) leaves both writers' bytes intact,
 /// keeps the replacement,
 /// and is reported as a warning that names the kept file.
 #[test]

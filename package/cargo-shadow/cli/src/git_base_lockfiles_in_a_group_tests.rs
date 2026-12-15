@@ -102,8 +102,7 @@ fn a_group_of_base_lockfiles_uses_one_blob_reader_and_checks_an_absence() {
 }
 
 /// The existing stand-in sleeps for every operation except show.
-/// In particular it
-/// never answers cat-file.
+/// In particular it never answers cat-file.
 /// A stop must not start a fresh Git wait for each path.
 #[test]
 fn a_group_that_reaches_its_bound_refuses_every_root_without_retrying_the_stalled_read() {

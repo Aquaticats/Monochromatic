@@ -204,8 +204,7 @@ fn names_of(words: &[&str]) -> Vec<String> {
 
 /// Review finding (`--package=foo`):
 /// the attached spelling names the package like `--package foo` does,
-/// and the plan must not
-/// widen into a full update.
+/// and the plan must not widen into a full update.
 #[test]
 fn the_attached_and_short_spellings_of_package_name_the_package() {
     // What:     `&x` lends `x` read-only to the callee, `&mut x` lends it for changes; nothing is copied and the caller keeps ownership. `*x` reads through such a reference.
@@ -344,8 +343,7 @@ fn every_option_of_cargo_update_help_is_still_accepted() {
 
 /// Review finding (2c 9):
 /// an option that needs a value and has none is cargo's argument error.
-/// The wrapper must not turn it into a
-/// full update of the current workspace.
+/// The wrapper must not turn it into a full update of the current workspace.
 #[test]
 fn an_option_without_its_value_is_refused_and_not_dropped() {
     // Borrow `&[`: lends the value without copying or giving it away.

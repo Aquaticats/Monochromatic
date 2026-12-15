@@ -1,8 +1,7 @@
 //! What:
 //! The manifest side of a recovery:
 //! the journaled manifests of a killed `--breaking` run,
-//! the decision each root's lockfile
-//! reached,
+//! the decision each root's lockfile reached,
 //! and putting back the manifests of the roots whose lockfile was restored.
 //! Why:
 //! `journal_recover.rs` holds the walk over journals and the lockfile decisions;

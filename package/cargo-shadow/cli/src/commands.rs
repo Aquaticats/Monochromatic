@@ -6,8 +6,7 @@
 //! They share one setup (repository root,
 //! real cargo under the pinned toolchain,
 //! crates.io registry) and one way of turning findings into an exit code.
-//! What those commands print was split into `command_report_printing.rs`
-//! to keep each file under the code-line limit;
+//! What those commands print was split into `command_report_printing.rs` to keep each file under the code-line limit;
 //! the printing is re-exported here,
 //! so every caller keeps the path it had.
 //!

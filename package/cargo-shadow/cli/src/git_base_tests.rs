@@ -179,8 +179,7 @@ fn repository_ahead_of_its_upstream() -> (tempfile::TempDir, PathBuf, String, St
 
 /// Delegated pick 1 (2026-11-03):
 /// a local run compares with the upstream branch,
-/// so a lockfile that arrived with a commit that is
-/// not on the upstream yet is new since the base.
+/// so a lockfile that arrived with a commit that is not on the upstream yet is new since the base.
 /// The remembered pass is keyed by the commit.
 #[test]
 fn a_local_run_compares_with_the_upstream_branch_not_head() {

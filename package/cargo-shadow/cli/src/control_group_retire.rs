@@ -13,8 +13,7 @@
 //! A run cannot make the manager re-read that state,
 //! but it can ask the manager to stop the unit it started:
 //! the stop job ends the unit,
-//! and `CollectMode=inactive-or-failed` (the `--collect` of the launcher)
-//! then frees it.
+//! and `CollectMode=inactive-or-failed` (the `--collect` of the launcher) then frees it.
 //! The end of a run calls it after the stop of the containment,
 //! in `bounded_run_end.rs`.
 //!
@@ -71,8 +70,7 @@ use crate::control_group_route_child_runs::run_asking;
 /// `use std::fs;` imports the standard library's file-system module so this file can name it unqualified.
 /// Why:
 /// The peak read's failure needs one more look at the group's directory,
-/// and `fs::metadata` is the only read that tells a
-/// directory that is there from one that is gone or unreadable.
+/// and `fs::metadata` is the only read that tells a directory that is there from one that is gone or unreadable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,8 +186,7 @@ pub(crate) enum Emptiness {
 /// or the failure a control arms in its place.
 /// Why:
 /// The read goes through one place,
-/// so a control can answer what a group the kernel is removing answers (`ENODEV`)
-/// at a moment a run cannot time.
+/// so a control can answer what a group the kernel is removing answers (`ENODEV`) at a moment a run cannot time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -487,8 +484,7 @@ fn the_absence_is_the_scope_going_away(
 /// a group that went away or that the kernel is removing is a group the manager is freeing,
 /// which no question settles better.
 /// A control drives both,
-/// because the race this comes from (the removal of the group between the two reads) cannot be
-/// staged from outside.
+/// because the race this comes from (the removal of the group between the two reads) cannot be staged from outside.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

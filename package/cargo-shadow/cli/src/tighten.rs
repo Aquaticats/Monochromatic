@@ -1,27 +1,22 @@
 //! What:
 //! The catalog half of `pnpm update --latest`:
 //! writes the new range of an updated dependency into `rust-catalog.toml`,
-//! then runs
-//! the sync that renders it into the manifests.
+//! then runs the sync that renders it into the manifests.
 //! Why:
 //! pnpm keeps `catalog:` in `package.json` and writes the updated range to the catalog entry in `pnpm-workspace.yaml`:
-//! the
-//! resolver collects `updatedCatalogs` for every wanted dependency with `updateSpec === true` and a catalog lookup
+//! the resolver collects `updatedCatalogs` for every wanted dependency with `updateSpec === true` and a catalog lookup
 //! (`pnpm11/installing/deps-resolver/src/index.ts:280-322`,
 //! `getUpdatedCatalogs`,
 //! `getCatalogUpdatesOfProject`;
 //! `pnpm11/installing/deps-resolver/src/wantedDepShouldUpdateCatalog.ts:3-5`:
-//! true when `updateSpec` is set and `saveSpec` is not
-//! false,
+//! true when `updateSpec` is set and `saveSpec` is not false,
 //! so `--no-save` turns it off).
 //! `--latest` is the update that moves ranges,
-//! so `cargo update --breaking` is the cargo
-//! command that gets the same treatment:
+//! so `cargo update --breaking` is the cargo command that gets the same treatment:
 //! every catalog entry whose highest locked version rose gets its `>=` floor raised to
 //! that version,
 //! and `file-enforcer write` renders the manifests.
-//! Entries in named catalogs (bounded requirements by design) are
-//! never touched.
+//! Entries in named catalogs (bounded requirements by design) are never touched.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

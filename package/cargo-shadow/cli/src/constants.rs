@@ -2,8 +2,7 @@
 //! The fixed values of the shadow:
 //! the name it answers to,
 //! the file that marks a catalog repository,
-//! the directories
-//! it never enters,
+//! the directories it never enters,
 //! the text every warning begins with,
 //! and the exit codes it uses when it cannot run cargo.
 //! Why:
@@ -35,8 +34,7 @@ pub const SHADOWED_NAME: &str = "cargo";
 
 /// The name of the binary itself.
 /// Cargo runs any `cargo-<name>` executable on PATH as `cargo <name>`,
-/// so this one
-/// also answers to `cargo shadow <command>`.
+/// so this one also answers to `cargo shadow <command>`.
 pub const OWN_NAME: &str = "cargo-shadow";
 
 /// The word cargo passes as the first argument when it runs `cargo-shadow` as the subcommand `cargo shadow`.

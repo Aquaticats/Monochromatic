@@ -475,8 +475,7 @@ fn a_caller_without_limits_gets_no_limit_properties() {
 }
 
 /// The discovery of the route refuses a caller whose limits cannot be read (the run then takes the weaker path,
-/// which stays in the
-/// caller's own group,
+/// which stays in the caller's own group,
 /// so its limits still apply),
 /// and names the limits in the reason.
 #[test]

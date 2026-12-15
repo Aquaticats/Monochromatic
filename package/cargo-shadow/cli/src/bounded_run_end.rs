@@ -171,8 +171,7 @@ fn retire_and_warn(
 /// the look asks the manager to stop the unit only for a group that never held a process.
 /// The direct child goes first:
 /// it is the process that becomes the program,
-/// so once it is reaped nothing of this program's can
-/// still start the program in a scope that is not there yet.
+/// so once it is reaped nothing of this program's can still start the program in a scope that is not there yet.
 /// A scope that cannot be stopped,
 /// and any failure to inspect or stop it,
 /// is "not shown gone",

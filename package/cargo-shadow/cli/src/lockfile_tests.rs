@@ -99,8 +99,7 @@ fn direct_dependencies_are_the_names_the_sourceless_packages_depend_on() {
 
 /// Review finding (registry identity):
 /// a package from any registry other than crates.io must be refused by name,
-/// because
-/// every lookup goes to crates.io and would approve an unrelated crate of the same name and version.
+/// because every lookup goes to crates.io and would approve an unrelated crate of the same name and version.
 #[test]
 fn a_package_from_another_registry_is_refused_naming_the_package_and_its_source() {
     // What:     `&x` lends `x` read-only to the callee, `&mut x` lends it for changes; nothing is copied and the caller keeps ownership. `*x` reads through such a reference.

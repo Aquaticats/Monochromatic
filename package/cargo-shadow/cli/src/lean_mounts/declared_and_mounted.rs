@@ -7,8 +7,7 @@
 //! a mount point a register names and the table does not is a file system that is not mounted,
 //! and a folder that is a mount point of the table now is a file system that is there.
 //! This machine's `/etc/fstab` names no ZFS dataset (measured 2026-11-29:
-//! `awk '$1 !~ /^#/ && NF >= 2 {print $2}' /etc/fstab` printed
-//! `/boot` and `none`,
+//! `awk '$1 !~ /^#/ && NF >= 2 {print $2}' /etc/fstab` printed `/boot` and `none`,
 //! while `findmnt --target ~/.cargo/build` showed that folder is a `zfs` mount point of its own),
 //! which is why the register is read for the sentence a line says and the empty folder is what decides.
 //!

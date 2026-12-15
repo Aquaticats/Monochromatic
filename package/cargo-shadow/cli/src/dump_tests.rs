@@ -1,7 +1,6 @@
 //! The unit tests of the CSV reader and the dump fill,
 //! ported from `dump.unit.test.ts`,
-//! `csv` cases and the tar cases against
-//! an archive built in memory.
+//! `csv` cases and the tar cases against an archive built in memory.
 
 use std::collections::BTreeSet;
 use std::io::{
@@ -470,8 +469,7 @@ fn a_row_whose_fields_add_up_over_the_row_budget_is_refused() {
 
 /// Review finding (padding of short rows):
 /// a row narrower than the header is a damaged table,
-/// and nothing may be cached
-/// from it.
+/// and nothing may be cached from it.
 #[test]
 fn a_short_row_refuses_the_table_and_nothing_is_cached() {
     let cache = scratch();

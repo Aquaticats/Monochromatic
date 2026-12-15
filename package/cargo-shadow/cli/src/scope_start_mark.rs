@@ -14,8 +14,7 @@
 //! by a program this tool puts between the launcher and the command.
 //! Where the byte comes from:
 //! `systemd-run --scope` moves its own process into the scope and then becomes the program (`execvpe`,
-//! line 2727 of
-//! `src/run/run.c` at v262),
+//! line 2727 of `src/run/run.c` at v262),
 //! so the program it was given runs as the scope's first process.
 //! That program is now `/bin/sh` with one line:
 //! it writes the byte,
@@ -331,8 +330,7 @@ impl ScopeStartMark {
     /// so the command did not start.
     /// A channel still open after the launcher ended,
     /// a worker that failed,
-    /// and a start that was never given a channel
-    /// answer `Unknown`:
+    /// and a start that was never given a channel answer `Unknown`:
     /// the caller then reports the first start's own result instead of running the command again.
     ///
     /// In TS you'd write (pseudocode):
@@ -368,8 +366,7 @@ impl ScopeStartMark {
 /// and a descriptor that lands above it would make the line dash refuses
 /// (issue 6849);
 /// a number of it that the caller already holds is the state issue 6879 names,
-/// so the number is taken from the free ones instead of
-/// being 9 alone.
+/// so the number is taken from the free ones instead of being 9 alone.
 /// A pipe or a descriptor that cannot be made in that range costs this start its mark,
 /// not its command where the host takes the scope's deadline:
 /// that command runs and a question about it stays open,

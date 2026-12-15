@@ -65,13 +65,11 @@ use std::rc::Rc;
 /// It is a flag that one caller wins with a swap,
 /// not a `Once`:
 /// a caller that loses returns at once,
-/// where `Once::call_once` would make
-/// it wait,
+/// where `Once::call_once` would make it wait,
 /// with no deadline,
 /// for the winner's write to standard error (fifth certification pass,
 /// V6:
-/// no wait the runner controls may
-/// depend on another run's slow write).
+/// no wait the runner controls may depend on another run's slow write).
 pub(crate) static WEAKER_NOTICE_GIVEN: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
@@ -102,8 +100,7 @@ thread_local! {
     pub(crate) static AFTER_LAUNCH_HOOK: RefCell<Option<Rc<dyn Fn(u32)>>> = const { RefCell::new(None) };
 
     /// A hook that runs right after the program has started and decides whether the completion of the startup fails:
-    /// it returns
-    /// `true` to make it fail,
+    /// it returns `true` to make it fail,
     /// after the test has waited for whatever it needs to be ready (a writer,
     /// for one).
     pub(crate) static STARTUP_HOOK: RefCell<Option<Rc<dyn Fn() -> bool>>> = const { RefCell::new(None) };
@@ -119,8 +116,7 @@ thread_local! {
 /// The order record write,
 /// durability barrier,
 /// launch is a property of the real boundaries,
-/// so the tests read an ordered trace of
-/// them (certification group 2).
+/// so the tests read an ordered trace of them (certification group 2).
 /// The event is a `format_args!` value:
 /// nothing is formatted unless a test build turns it into text,
 /// and a production build drops it unread.

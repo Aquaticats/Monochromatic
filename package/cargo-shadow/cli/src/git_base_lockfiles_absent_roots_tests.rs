@@ -192,8 +192,7 @@ fn a_group_of_roots_the_base_does_not_hold_costs_one_extra_git_process() {
 
 /// What:
 /// A stand-in for a `git` that answers every `cat-file` request with `missing`,
-/// and answers no `ls-tree` and no
-/// `show` at all:
+/// and answers no `ls-tree` and no `show` at all:
 /// each request line is echoed back with the missing marker,
 /// and the two other subcommands end at once with status 128.
 /// It is not a capture of any program,
@@ -215,8 +214,7 @@ const STAND_IN_FOLDER_VARIABLE: &str = "CARGO_SHADOW_ABSENT_ROOTS_STAND_IN";
 
 /// A group the batch answered `missing` for,
 /// behind an `ls-tree` that did not answer,
-/// keeps the individual
-/// reader's answer at every root:
+/// keeps the individual reader's answer at every root:
 /// a read that did not answer is never an absence.
 /// Why:
 /// The batch's `missing` reply means "the commit holds no such path" and "the object could not be read" alike,

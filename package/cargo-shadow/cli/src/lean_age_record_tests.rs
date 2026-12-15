@@ -265,8 +265,7 @@ mod the_parser_of_the_last_two_releases {
 
     /// What:
     /// `pub(super) fn parse_record(text: &str) -> Option<AccessRecord>` is the record a line block holds,
-    /// as the two
-    /// releases read it.
+    /// as the two releases read it.
     /// Why:
     /// The control asks these readers about the text this crate's writer wrote,
     /// and about a line a later version might add.

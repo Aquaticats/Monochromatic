@@ -144,8 +144,7 @@ fn rejected_entry(
 /// Why:
 /// Review finding (4a 3):
 /// Git loads all remote and branch configuration when it resolves an upstream,
-/// so a refspec that is
-/// invalid,
+/// so a refspec that is invalid,
 /// a boolean that is not one or a required string written without a value anywhere makes Git fail where a narrower check
 /// would not.
 /// A key this reader has no class for is Git's to judge.

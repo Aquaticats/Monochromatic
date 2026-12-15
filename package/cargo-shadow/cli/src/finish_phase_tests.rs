@@ -108,8 +108,7 @@ fn an_update_error_with_a_failed_mandatory_phase_reports_both() {
 /// the operational error of cargo (an `UpdateError::Cargo`) joined with a failed mandatory phase is
 /// not an operational error any more:
 /// it is the mandatory-failure error (`Other`,
-/// with the remedy to run the command again) that
-/// carries both diagnostics,
+/// with the remedy to run the command again) that carries both diagnostics,
 /// for each mandatory phase.
 /// An error that stayed `Cargo` would keep the classification that lets a caller treat it as an ordinary failure.
 #[test]

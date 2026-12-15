@@ -69,8 +69,7 @@ pub(crate) enum Record {
     /// The launcher of the scope with this path,
     /// noted right after it was spawned (round 11):
     /// its process id,
-    /// its start time (clock
-    /// ticks since boot,
+    /// its start time (clock ticks since boot,
     /// field 22 of `/proc/<pid>/stat`) and the inode of its process id namespace.
     /// A launcher that is gone can never join the scope later,
     /// so a recovery that finds it gone may read the scope as final.

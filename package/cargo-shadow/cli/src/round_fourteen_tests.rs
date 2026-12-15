@@ -8,8 +8,7 @@
 //! a recovery in another time namespace reads a live launcher's start time differently and must not take that for a reused id.
 //! Round 15:
 //! the namespace number that identifies the writer's time namespace is recycled once the namespace has no process,
-//! so it
-//! proves nothing;
+//! so it proves nothing;
 //! a start time that differs from the record is unknown,
 //! whatever the namespace numbers say.
 //!
@@ -131,8 +130,7 @@ const LEFT_BY_THE_KILLED_RUN: &str = "unchecked output of the killed run";
 
 /// Asserts what the helper's real recovery and admission did in the other time namespace:
 /// the live output is unchanged,
-/// the journal is
-/// kept (and is the only one:
+/// the journal is kept (and is the only one:
 /// the refused admission left none behind),
 /// and a new transaction is refused.
 fn assert_entry_points_held(result: &str) {
@@ -176,8 +174,7 @@ impl Drop for StopOnDrop {
 
 /// Contract A1 (round 15):
 /// the launcher line reads back as written;
-/// a line of the form of round 14 (a time namespace number before the
-/// path) is not understood,
+/// a line of the form of round 14 (a time namespace number before the path) is not understood,
 /// so it waits for an acknowledgement like any journal that cannot be read.
 #[test]
 fn a_launcher_record_reads_back_and_a_line_with_a_time_namespace_is_not_understood() {
@@ -477,15 +474,12 @@ fn run_time_fixture(
 /// V2 (13 section 3):
 /// the same process id namespace,
 /// procfs and journal,
-/// a recovery in another time namespace with a
-/// boot-time offset:
+/// a recovery in another time namespace with a boot-time offset:
 /// the live launcher's start time reads differently there,
 /// and the question and the recovery answer "unknown",
-/// never
-/// "gone".
+/// never "gone".
 /// The control is a recovery in the writer's own time namespace,
-/// where the same question answers "alive" and the start time is the one
-/// recorded;
+/// where the same question answers "alive" and the start time is the one recorded;
 /// the prerequisite is the shifted reader's own successful reading of a different start time,
 /// as a number.
 #[test]
@@ -577,8 +571,7 @@ fn a_recovery_in_another_time_namespace_never_reads_a_live_launcher_as_gone() {
 /// The helper that stands for the wrapper in the review's schedule (14 section 2):
 /// it runs in a time namespace T0 of its own and starts its launcher in another one,
 /// T1,
-/// so T0 is held by nothing but the wrapper and
-/// the helper process that waits for the launcher;
+/// so T0 is held by nothing but the wrapper and the helper process that waits for the launcher;
 /// it reads the launcher's start time on its own (T0) basis and writes the identity,
 /// which ends with its own process id so the reader can hold T0 once it has moved on.
 /// Run on its own it does nothing.
@@ -662,11 +655,9 @@ fn processes_in_time_namespace(inode: u64) -> Vec<i32> {
 /// Acceptance rows A1,
 /// V2 (14 section 2,
 /// the review's schedule):
-/// the writer's time namespace T0 is destroyed while the launcher lives in
-/// another (T1),
+/// the writer's time namespace T0 is destroyed while the launcher lives in another (T1),
 /// a new time namespace T2 is made and receives the freed inode number,
-/// and a recovery in T2 reads the live launcher's
-/// start time on another basis.
+/// and a recovery in T2 reads the live launcher's start time on another basis.
 /// A recorded number that names a later,
 /// different namespace must not make that difference a reused id:
 /// the question answers "unknown",

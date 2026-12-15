@@ -1,7 +1,6 @@
 //! The tests of the owner's rule of 2026-11-03,
 //! "nothing should ever wait forever or indefinitely",
-//! for the waits that are not
-//! journal locks:
+//! for the waits that are not journal locks:
 //! a cargo call,
 //! the file-enforcer sync and a registry pause.
 

@@ -4,8 +4,7 @@
 //! Why:
 //! Round 6 (fifth review 5b2 1 to 4):
 //! a survivor holds back every recovery and every new transaction,
-//! an unreadable record is
-//! uncertainty,
+//! an unreadable record is uncertainty,
 //! and a journal without a ready record is removed only when every payload is redundant and the live files are durable.
 //! Split out of `journal_recover.rs`,
 //! which holds the recovery of ready journals.
@@ -181,8 +180,7 @@ pub(crate) fn is_acknowledged(directory: &Path) -> bool {
 /// Any other uncertainty about the containment (a weaker-path run,
 /// a missing,
 /// unreadable or damaged record,
-/// a recorded scope that
-/// cannot be examined,
+/// a recorded scope that cannot be examined,
 /// another mount view) blocks until a person acknowledges the journal
 /// (`cargo-shadow acknowledge`),
 /// who thereby asserts that every process or worker of the run has stopped.

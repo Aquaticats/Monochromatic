@@ -185,10 +185,8 @@ pub(crate) fn age_refusals(
 /// `fn age_allows(record, refused, request) -> bool` says whether a release passes the release-age condition of the choice.
 /// Why:
 /// The final check (`check_release_age`) refuses only under `minimumReleaseAgeStrict`,
-/// skips crates listed in
-/// `minimumReleaseAgeExclude`,
-/// and refuses a release with no readable publish time unless
-/// `minimumReleaseAgeIgnoreMissingTime` is set.
+/// skips crates listed in `minimumReleaseAgeExclude`,
+/// and refuses a release with no readable publish time unless `minimumReleaseAgeIgnoreMissingTime` is set.
 /// A candidate is judged by the same function,
 /// so a release the final check accepts is never rejected here,
 /// and one it would refuse is never chosen.
@@ -309,8 +307,7 @@ fn sort_newest_first(list: &mut [String]) {
 /// not yanked,
 /// not already rejected,
 /// pass the release-age condition,
-/// and
-/// pass the trust policy against the full history with the crate's owners,
+/// and pass the trust policy against the full history with the crate's owners,
 /// as the final check does.
 /// Cargo takes the first one that fits the manifest's requirements,
 /// so the order puts the least surprising ones first;

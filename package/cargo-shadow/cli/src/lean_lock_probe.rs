@@ -5,8 +5,7 @@
 //! Cargo's builds hold `<profile>/.cargo-build-lock` exclusively with `flock` (the lock a container's cargo holds through a
 //! bind mount too,
 //! probed 2026-11-04 in `doc/planning/lean-build-dirs.md`),
-//! so a sweep that holds the same lock excludes every
-//! cooperating build of that directory.
+//! so a sweep that holds the same lock excludes every cooperating build of that directory.
 //! The attempt never waits ("nothing should ever wait forever or indefinitely"):
 //! the open of a lock file never waits either,
 //! so a name that is not a regular file is refused and never opened;
@@ -113,8 +112,7 @@ pub enum LockOutcome {
 /// Why:
 /// A build that already opened the lock file and waits for it would,
 /// once this probe lets go,
-/// build into paths that were
-/// moved away;
+/// build into paths that were moved away;
 /// seeing the queue first avoids that.
 ///
 /// In TS you'd write (pseudocode):

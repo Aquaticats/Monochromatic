@@ -4,8 +4,7 @@
 //! Why:
 //! The figures beside the constant are the whole reason its value is 500 ms,
 //! and the release read of `0.1.5-alpha.12` (Medium 3,
-//! 2026-11-27) found that nothing in the tree could reproduce
-//! them:
+//! 2026-11-27) found that nothing in the tree could reproduce them:
 //! the fixture they came from was not kept,
 //! so a reader could neither check the arithmetic nor measure the same shape again.
 //! This control is that fixture and that measurement,
@@ -61,8 +60,7 @@ use crate::test_scratch::scratch;
 /// What:
 /// `THREADS_SOURCE` is the C source of the fixture:
 /// a program that starts this many threads that sleep,
-/// writes its ready
-/// file,
+/// writes its ready file,
 /// and then lives until it is killed.
 /// Why:
 /// The listing reads one `stat` file per thread of each member,
