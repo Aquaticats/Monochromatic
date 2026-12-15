@@ -6,7 +6,7 @@
  
  Thin shim; the filter pipeline lives in
  `@monochromatic-dev/claude-code-plugin-source/handler/bash-output-filter/filter`.
- This file is the second tsdown entry of the bash-output-filter plugin and
+ This file is the second rolldown entry of the bash-output-filter plugin and
  builds to `bundle/node/filter.mjs`, which the hook's rewritten command
  invokes via `node <filterPath>`.
  

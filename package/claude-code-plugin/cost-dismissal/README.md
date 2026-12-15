@@ -1,6 +1,6 @@
 # cost-dismissal
 
-Claude Code hook that shadow-records cost dismissals found in the session's thinking blocks,
+Claude Code hook that shadow-records cost dismissals found in the session's thinking blocks and visible replies,
 at `PreToolUse`,
 `PostToolUse`,
 and `Stop` from one handler.
@@ -14,7 +14,7 @@ so one dismissal can be observed from three angles:
   and it is where a graduated gate could demand a proof first.
 - `PostToolUse` proves the action actually ran,
   since a denial at `PreToolUse` never produces one.
-- `Stop` is the only event that sees turn-ending thinking with no tool call after it.
+- `Stop` is the only event that sees a turn's last thinking and reply, with no tool call after them.
 
 Each observation is tagged with its event
 and kept once per event type,
@@ -26,7 +26,7 @@ joinable on the block hash.
 ## What it does
 
 Reads the tail of the session transcript at each event,
-looks at each thinking block's sentences,
+looks at the sentences of each thinking block and each visible text block,
 and flags the ones that carry algorithmic cost and a dismissal together
 (for example a quadratic scan waved away because the input is short).
 
@@ -35,7 +35,7 @@ The record carries a block hash,
 a sentence index,
 a pattern id,
 and on the tool events the tool name and call id;
-never reasoning text,
+never the text it scanned,
 because the log must stay safe to keep and read back.
 
 The hook only records.
