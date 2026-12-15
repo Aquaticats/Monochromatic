@@ -280,7 +280,10 @@ pub fn read_cpu_times(path: &Path) -> io::Result<CpuTimes> {
             // Name the truncated line so an operator can inspect the source.
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                format!("parse CPU line in {}: {line}: missing idle counters", path.display()),
+                format!(
+                    "parse CPU line in {}: {line}: missing idle counters",
+                    path.display()
+                ),
             ));
         }
         // What:
@@ -322,10 +325,13 @@ pub fn read_cpu_times(path: &Path) -> io::Result<CpuTimes> {
         // ```ts
         // cpus.set(number, { total, idle });
         // ```
-        cpus.insert(number, CpuCounters {
-            total,
-            idle,
-        });
+        cpus.insert(
+            number,
+            CpuCounters {
+                total,
+                idle,
+            },
+        );
     }
     // What:
     //     `Ok(CpuTimes { cpus })` wraps the finished snapshot in the success

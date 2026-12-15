@@ -203,4 +203,5 @@ fn main() -> ExitCode {
 
 /// Fixture tests exercise the same watcher and request functions as the installed binary.
 #[cfg(test)]
+#[path = "cpu_temperature_service_tests.rs"]
 mod tests;

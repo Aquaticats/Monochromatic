@@ -175,9 +175,7 @@ impl Fixture {
         fs::create_dir_all(&proc_dir).expect("create proc fixture");
         let mut stat = String::from("cpu 0 0 0 0 0 0 0 0 0 0\n");
         for cpu in 0..FIXTURE_CPUS {
-            stat.push_str(&format!(
-                "cpu{cpu} 0 0 0 {INTERVAL_TICKS} 0 0 0 0 0 0\n"
-            ));
+            stat.push_str(&format!("cpu{cpu} 0 0 0 {INTERVAL_TICKS} 0 0 0 0 0 0\n"));
         }
         fs::write(proc_dir.join("stat"), stat).expect("write CPU counters");
         // Store both paths after taking an owned copy of the chip's path.
@@ -232,8 +230,7 @@ impl Fixture {
                 return number.parse::<u32>().ok();
             })
             .unwrap_or(0);
-        fs::write(path.join("affected_cpus"), format!("{cpu}\n"))
-            .expect("write affected CPUs");
+        fs::write(path.join("affected_cpus"), format!("{cpu}\n")).expect("write affected CPUs");
         return path;
     }
 
@@ -343,7 +340,11 @@ impl Fixture {
         &self,
         name: &str,
     ) {
-        let path = self.runtime().join("cpufreq").join(name).join("scaling_max_freq");
+        let path = self
+            .runtime()
+            .join("cpufreq")
+            .join(name)
+            .join("scaling_max_freq");
         fs::remove_file(&path).expect("remove fixture ceiling before failing it");
         symlink("/dev/full", &path).expect("point fixture ceiling at full device");
     }
@@ -1107,13 +1108,7 @@ fn raises_from_the_ceiling_while_running_under_it() {
     let ceiling = MAXIMUM - 2_000_000;
     let sample = AIM - 3 * MILLIDEGREES;
     let running = ceiling - 1_000_000;
-    let next = law().next_ceiling(pass_at(
-        ceiling,
-        Some(sample),
-        sample,
-        AIM,
-        Some(running),
-    ));
+    let next = law().next_ceiling(pass_at(ceiling, Some(sample), sample, AIM, Some(running)));
     assert_eq!(next, ceiling + per_degree() * 3);
 }
 
@@ -1155,9 +1150,7 @@ fn reports_a_failed_release_at_the_hardware_maximum() {
 fn surfaces_survey_errors_in_the_release_branch() {
     let fixture = Fixture::new();
     fixture.policy("policy1");
-    let path = fixture
-        .runtime()
-        .join("cpufreq/policy1/scaling_min_freq");
+    let path = fixture.runtime().join("cpufreq/policy1/scaling_min_freq");
     fs::write(&path, (MAXIMUM + 1).to_string()).expect("write floor above maximum");
     let mut watcher = fixture.watcher();
     fixture.request("80");
@@ -1165,7 +1158,10 @@ fn surfaces_survey_errors_in_the_release_branch() {
     assert!(first.error.is_some());
     fixture.sample(AIM - 20 * MILLIDEGREES);
     let outcome = watcher.step();
-    let message = outcome.error.expect("report the survey failure").to_string();
+    let message = outcome
+        .error
+        .expect("report the survey failure")
+        .to_string();
     assert!(message.contains("policy1"), "{message}");
 }
 
@@ -1186,9 +1182,7 @@ fn reports_unreadable_policy_bounds() {
 fn reports_a_floor_above_its_maximum() {
     let fixture = Fixture::new();
     fixture.policy("policy1");
-    let path = fixture
-        .runtime()
-        .join("cpufreq/policy1/scaling_min_freq");
+    let path = fixture.runtime().join("cpufreq/policy1/scaling_min_freq");
     fs::write(&path, (MAXIMUM + 1).to_string()).expect("write floor above maximum");
     let result = survey(&fixture.runtime().join("cpufreq"), &BTreeSet::new())
         .expect("keep the valid policy");
