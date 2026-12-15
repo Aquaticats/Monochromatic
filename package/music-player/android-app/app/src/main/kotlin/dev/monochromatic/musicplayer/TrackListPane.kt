@@ -481,21 +481,6 @@ fun trackListPane(
     }
 }
 
-// What:     `internal fun folderScrollIndexFor(entries: List<TrackListEntry>, playingIndex: Int?): Int` finds the item
-//           the folder reveal scrolls to.
-// Why:      The folder's own tracks come before its subfolder headers, and each subfolder's tracks follow its header.
-//           So the nearest header above the playing row is the subfolder that holds it. A playing row with no header
-//           above it sits in the folder itself, and the first item is the target.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const folderScrollIndexFor = (entries: TrackListEntry[], playingIndex: number | null): number => {
-//   const current = currentPositionOf(entries, playingIndex);
-//   if (current === null) return 0;
-//   for (let i = current; i >= 0; i--) if (entries[i].kind === "header") return i;
-//   return 0;
-// };
-// ```
 /**
  * Runs one list command of the key table on the track list and reports whether it consumed the key.
  *
@@ -600,6 +585,21 @@ private fun listTextBlocks(
     )
 }
 
+// What:     `internal fun folderScrollIndexFor(entries: List<TrackListEntry>, playingIndex: Int?): Int` finds the item
+//           the folder reveal scrolls to.
+// Why:      The folder's own tracks come before its subfolder headers, and each subfolder's tracks follow its header.
+//           So the nearest header above the playing row is the subfolder that holds it. A playing row with no header
+//           above it sits in the folder itself, and the first item is the target.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const folderScrollIndexFor = (entries: TrackListEntry[], playingIndex: number | null): number => {
+//   const current = currentPositionOf(entries, playingIndex);
+//   if (current === null) return 0;
+//   for (let i = current; i >= 0; i--) if (entries[i].kind === "header") return i;
+//   return 0;
+// };
+// ```
 /** Index of the subfolder header that holds the playing row, or 0 when no header holds it or no row is playing. */
 internal fun folderScrollIndexFor(entries: List<TrackListEntry>, playingIndex: Int?): Int {
     /** Position of the playing row among the entries, or null when no row in this list is playing. */
