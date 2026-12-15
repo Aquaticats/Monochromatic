@@ -9,8 +9,7 @@
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The source:
 //! the probe dataset").
-//!  A name that is no dataset name would make every boot's attach arm fail
-//!  against a configuration the setup wrote,
+//!  A name that is no dataset name would make every boot's attach arm fail against a configuration the setup wrote,
 //!  so the rule is here and the record carries it as a step that did not run.
 //!
 //! In TS you'd write (pseudocode):

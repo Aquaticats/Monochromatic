@@ -49,8 +49,7 @@ const ENCRYPTION_ROOT: &str = "zpcachyos";
 ///  The facts of a managed clone,
 ///  which a control then breaks one field at a time.
 /// Why:
-///   One baseline is what proves each refusal came from the field the control
-///  changed rather than from another check.
+///   One baseline is what proves each refusal came from the field the control changed rather than from another check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,8 +233,7 @@ fn the_object_type_the_snapshot_flag_and_the_origin_are_each_checked() {
 ///  A clone of the container's own snapshot is refused,
 ///  and a checkout snapshot that is not the add route's is refused too.
 /// Why:
-///  A clone of the container's own snapshot is the origin the origin check
-///  refuses,
+///  A clone of the container's own snapshot is the origin the origin check refuses,
 ///  which is the one shape the design's add route never makes:
 ///  it snapshots the checkout and clones that snapshot,
 ///  and the snapshot's own name is the prefix the design gives
@@ -352,8 +350,7 @@ fn the_two_safety_properties_must_be_off() {
 ///  naming the encryption root,
 ///  and says it is neither an identity change nor a permission failure.
 /// Why:
-///  The measurement this step repeats saw the mount setup refuse with
-///  `EACCES` before attachment,
+///  The measurement this step repeats saw the mount setup refuse with `EACCES` before attachment,
 ///  which a report must not confuse with a folder another account replaced.
 #[test]
 fn an_unloaded_key_is_reported_apart_from_the_identity_checks() {

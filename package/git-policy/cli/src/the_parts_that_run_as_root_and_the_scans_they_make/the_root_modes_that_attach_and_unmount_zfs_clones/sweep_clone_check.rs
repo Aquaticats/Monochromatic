@@ -1,6 +1,5 @@
 //! What:
-//!  The checks one immediate child of the pinned parent passes before the sweep
-//!  attaches it:
+//!  The checks one immediate child of the pinned parent passes before the sweep attaches it:
 //!  the slot its name gives,
 //!  its filesystem type,
 //!  its GUID,
@@ -16,8 +15,7 @@
 //! results and ordering").
 //!  The key check comes before the claim and the walk so an unavailable key is
 //!  reported as itself rather than as an identity or permission failure:
-//!  item 5 of the design's VM measurements saw a clone made with the pool's key
-//!  unloaded,
+//!  item 5 of the design's VM measurements saw a clone made with the pool's key unloaded,
 //!  a detached mount refused with `EACCES` before attachment,
 //!  and the attach succeed after a manual key load.
 //!  Every refusal carries the word a receipt names the failed step with.
@@ -58,8 +56,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 /// Why:
 ///  The slot is what the walk and the store and the claim all key on,
 ///  and the GUID is the receipt's only file name,
-///  so a caller that holds both cannot act on a name and file a result under
-///  another dataset.
+///  so a caller that holds both cannot act on a name and file a result under another dataset.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,8 +107,7 @@ fn clone_slot_refusal(slot: &str) -> Option<String> {
 ///  The slot one child's name gives,
 ///  or the refusal of a name that gives none.
 /// Why:
-///  The slot is derived from one plain component below the pinned parent and
-///  from nothing else,
+///  The slot is derived from one plain component below the pinned parent and from nothing else,
 ///  so a name with a second component,
 ///  or one the grammar refuses,
 ///  never selects another folder.
