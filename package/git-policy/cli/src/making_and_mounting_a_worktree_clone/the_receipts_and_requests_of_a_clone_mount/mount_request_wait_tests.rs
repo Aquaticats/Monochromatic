@@ -159,6 +159,10 @@ fn a_stale_receipt_is_not_an_answer_and_is_reported() {
     );
     let message: String = refusal.message();
     assert!(message.contains(NONCE), "{message}");
+    assert!(
+        message.contains("journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0"),
+        "{message}"
+    );
     #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
     {
         assert!(message.contains("zfs-unanswered-requests"), "{message}");

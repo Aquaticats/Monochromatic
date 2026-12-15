@@ -30,7 +30,8 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::a
     MountIdentity,
     mount_identity_of,
 };
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::NEXT_RETRY_AFTER_A_DEADLINE;
+/// Recovery advice shared with commands that wait for a receipt.
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{MOUNT_EVENT_JOURNAL, NEXT_RETRY_AFTER_A_DEADLINE};
 use std::path::Path;
 use std::time::{
     Duration,
@@ -125,7 +126,7 @@ fn the_missing_mount_at_the_deadline(
     last: &str,
 ) -> String {
     return format!(
-        "the clone {clone} was not mounted at {} within {} milliseconds, so the fill cannot see the clone in this command's namespace; {last}. The durable mount request stays on the clone and a later sweep may still act on it.{NEXT_RETRY_AFTER_A_DEADLINE} Keep the slot unused because a later mount does not finish the add. The clone can still contain the checkout's copied `.git` directory. From the original checkout, inspect the mount and run `git monochromatic-git-policy-cli doctor`. Its `zfs: unresolved-requests:` check compares the requests it can read with this boot's receipts. Check the handler's journal (`journalctl -u reconcile-git-worktree-clone-mounts.service`) where installed. Once the requested clone is mounted at this slot and its request is answered, repeat the same `git worktree add` from the original checkout to finish preparing it. Check that command succeeds before using the slot.",
+        "the clone {clone} was not mounted at {} within {} milliseconds, so the fill cannot see the clone in this command's namespace; {last}. The durable mount request stays on the clone and a later sweep may still act on it.{NEXT_RETRY_AFTER_A_DEADLINE} Keep the slot unused because a later mount does not finish the add. The clone can still contain the checkout's copied `.git` directory. From the original checkout, inspect the mount and run `git monochromatic-git-policy-cli doctor`. Its `zfs: unresolved-requests:` check compares the requests it can read with this boot's receipts. {MOUNT_EVENT_JOURNAL} For startup check `journalctl --boot --unit=reconcile-git-worktree-clone-mounts.service` where installed. Once the requested clone is mounted at this slot and its request is answered, repeat the same `git worktree add` from the original checkout to finish preparing it. Check that command succeeds before using the slot.",
         slot.display(),
         MOUNT_WAIT.as_millis()
     );

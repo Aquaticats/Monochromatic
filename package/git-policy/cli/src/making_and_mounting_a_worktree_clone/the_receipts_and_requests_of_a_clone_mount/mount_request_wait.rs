@@ -78,6 +78,10 @@ pub const PROVISIONAL_MOUNT_REQUEST_DEADLINE: Duration = Duration::from_millis(3
 ///  a synthetic-load test.
 pub const MOUNT_REQUEST_POLL_INTERVAL: Duration = Duration::from_millis(50);
 
+/// The boot unit can finish long before a ZFS event reaches the handler.
+/// Match the root decision to this request even when the journal has no service field.
+pub(crate) const MOUNT_EVENT_JOURNAL: &str = "For event decisions run `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0` as an administrator and match the dataset and time.";
+
 /// What:
 ///  Advice shared by the caller watching a slot and the callers waiting for a receipt.
 ///
@@ -198,7 +202,7 @@ impl WaitRefusal {
                     None => String::from("No receipt was on the file at the deadline."),
                 };
                 format!(
-                    "no result for this request was filed within {deadline_millis} milliseconds, so the {operation} was not confirmed in the caller's view. The request is operation `{operation}` under nonce {} for dataset GUID {} in boot {}. {observed} A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{NEXT_RETRY_AFTER_A_DEADLINE} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and check the slot's mount state before resuming the command that requested this {operation}. {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
+                    "no result for this request was filed within {deadline_millis} milliseconds, so the {operation} was not confirmed in the caller's view. The request is operation `{operation}` under nonce {} for dataset GUID {} in boot {}. {observed} A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{NEXT_RETRY_AFTER_A_DEADLINE} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and check the slot's mount state before resuming the command that requested this {operation}. {MOUNT_EVENT_JOURNAL} {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
                     request.nonce.as_str(),
                     request.dataset.file_name(),
                     request.boot

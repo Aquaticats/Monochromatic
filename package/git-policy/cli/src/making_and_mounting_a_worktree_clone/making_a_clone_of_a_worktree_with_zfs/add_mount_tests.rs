@@ -42,6 +42,14 @@ fn a_mount_after_the_deadline_cannot_finish_the_add() {
     assert!(message.contains(clone), "{message}");
     assert!(message.contains(last), "{message}");
     assert!(
+        message.contains("journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0"),
+        "{message}"
+    );
+    assert!(
+        message.contains("journalctl --boot --unit=reconcile-git-worktree-clone-mounts.service"),
+        "{message}"
+    );
+    assert!(
         message.contains("a later mount does not finish the add"),
         "{message}"
     );

@@ -158,7 +158,9 @@ fn the_unmounted_action_names_the_property_and_the_sweep() {
         "{waited}"
     );
     assert!(
-        waited.contains("journalctl -u reconcile-git-worktree-clone-mounts.service"),
+        waited.contains("journalctl --boot --unit=reconcile-git-worktree-clone-mounts.service")
+            && waited
+                .contains("journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0"),
         "{waited}"
     );
 }

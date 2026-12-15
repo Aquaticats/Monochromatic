@@ -50,7 +50,10 @@ const GUIDE_DIGITS_PLACEHOLDER: &str = "<the last four decimal digits of cloneGu
 /// The placeholder a mount request's nonce is written as.
 const NONCE_PLACEHOLDER: &str = "<32 lowercase hex digits>";
 
-/// The unit whose journal explains a sweep that has not attached a requested mount.
+/// The event handler logs its own decisions independently of the boot unit.
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::MOUNT_EVENT_JOURNAL;
+
+/// The boot unit reports startup reconciliation.
 const SWEEP_UNIT: &str = "reconcile-git-worktree-clone-mounts.service";
 
 /// What:
@@ -103,7 +106,7 @@ fn intent_sentence(
         IntentFacts::Mounting {
             nonce,
         } => format!(
-            " A mount request under nonce `{nonce}` stands on the clone, and no sweep has attached it yet: the handler's next sweep does, and `journalctl -u {SWEEP_UNIT}` says when one ran. Do not add here and do not move the slot while it waits."
+            " A mount request under nonce `{nonce}` stands on the clone, and the clone is still unmounted. {MOUNT_EVENT_JOURNAL} For startup check `journalctl --boot --unit={SWEEP_UNIT}`. Do not add here and do not move the slot while it waits."
         ),
         IntentFacts::Unmounting {
             nonce,
