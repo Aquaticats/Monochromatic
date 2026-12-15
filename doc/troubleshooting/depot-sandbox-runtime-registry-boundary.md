@@ -42,11 +42,11 @@ A custom `runtime.imageRef` must be hosted on `registry.depot.dev` on either arc
 any other registry fails create with `InvalidArgument`.
 ```
 
-In `src/sandbox.ts:156`,
+In `src/sandbox.ts:159`,
 `Sandbox.create` forwards the selected runtime to the RPC:
 
 ```ts
-// depot/sandbox-sdk/src/sandbox.ts:160 at 0e740b788d2613128b2ba6ed9b4129333244ee56
+// depot/sandbox-sdk/src/sandbox.ts:159 at 0e740b788d2613128b2ba6ed9b4129333244ee56
 const response = await client.rpc.createSandbox({
   name: opts.name,
   resources: opts.resources,
@@ -141,10 +141,10 @@ The null list failed its positive control,
 so it was not used to prove that the rejected request allocated nothing.
 The cause of the list/get discrepancy remains unestablished.
 
-The client source at `src/sandbox.ts:193` forwards list filters without a local inventory:
+The client source at `src/sandbox.ts:194` forwards list filters without a local inventory:
 
 ```ts
-// depot/sandbox-sdk/src/sandbox.ts:193 at 0e740b788d2613128b2ba6ed9b4129333244ee56
+// depot/sandbox-sdk/src/sandbox.ts:194 at 0e740b788d2613128b2ba6ed9b4129333244ee56
 const response = await client.rpc.listSandboxes({
   pageSize: opts.pagination?.pageSize,
   pageToken: opts.pagination?.pageToken,

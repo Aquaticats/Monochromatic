@@ -242,6 +242,21 @@ so it does not prove external-contributor turnaround.
 All filing constraints pass.
 This report keeps a fileable draft but does not send it without separate authorization for external communication.
 
+Filing is the poster's decision.
+Posting puts a real person's account in front of trust and blocklist systems,
+such as Vouch and others this investigation did not survey,
+which can close or lock issues and pull requests from unvouched users;
+a maintainer can denounce the poster,
+and those lists can be shared or aggregated so a judgement can follow the person to other projects.
+An agent-written report can be judged low-effort;
+the reproduction and source trace lower that risk and do not remove it.
+The target repository was searched on 2026-12-15 at commit `cf077b0316ba484c5e357403e2aeb650b7b2695b`
+for trust or blocklist systems in its workflows,
+contribution policy,
+and README,
+and none was found;
+check the live repository again on the day of posting.
+
 ### Draft issue
 
 ~~~md

@@ -112,14 +112,14 @@ Installed binary:
 gh version 2.100.0 (2026-09-03)
 ```
 
-The reproducing public issue is [Monochromatic #542](https://github.com/Aquaticat/Monochromatic/issues/542).
+The reproducing public issue is [Monochromatic #542](https://github.com/Aquaticats/Monochromatic/issues/542).
 These read-only commands were exercised:
 
 ```bash
 # Readbacks pass through the same response sanitizer.
-gh issue view 542 --repo Aquaticat/Monochromatic --json body,title,state
+gh issue view 542 --repo Aquaticats/Monochromatic --json body,title,state
 
-gh api repos/Aquaticat/Monochromatic/issues/542
+gh api repos/Aquaticats/Monochromatic/issues/542
 ```
 
 ### Clean catalog
@@ -161,7 +161,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const response = await fetch(
-  'https://api.github.com/repos/Aquaticat/Monochromatic/issues/542',
+  'https://api.github.com/repos/Aquaticats/Monochromatic/issues/542',
   { headers: {
     'user-agent': 'Monochromatic integrity verification',
     accept: 'application/vnd.github+json',

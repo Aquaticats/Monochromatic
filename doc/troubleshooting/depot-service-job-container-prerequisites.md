@@ -48,11 +48,11 @@ if (!git) {
 }
 ```
 
-Its `src/git-source-provider.ts:356` catches initialization errors without preserving their diagnostic
+Its `src/git-source-provider.ts:366` catches initialization errors without preserving their diagnostic
 unless LFS requires propagation:
 
 ```ts
-// actions/checkout src/git-source-provider.ts:366.
+// actions/checkout src/git-source-provider.ts:366, abridged.
 } catch (err) {
   if (settings.lfs) {
     throw err

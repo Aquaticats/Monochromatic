@@ -11,17 +11,80 @@ The shape matches the rest of TROUBLESHOOTING,
 even though there is no upstream defect:
 the audit trail justifies each rule and the decision not to broaden the firewall.
 
----
+## Symptom
 
-## Bug 1: Tor onion service outbound; pool sizing for the dynamic top-N guard allowlist
+Eight independent operational failures of the outbound-allowlist firewall on Hetzner's cloud:
+Tor guard pool sizing (Bug 1),
+outbound ICMP (Bug 2),
+`apt-get update` over HTTP inside Docker (Bug 3),
+unlisted-host egress (Bug 4),
+DNS only through Hetzner resolvers (Bug 5),
+Storage Box SMB over TCP 445 (Bug 6),
+firewall rule-distribution limits (Bug 7),
+and Syncthing hosts moved outside stale Oracle ranges (Bug 8).
+Each Bug section under Incident details gives its own observed error or rejection.
 
-### Symptom
+## Root cause
+
+The shared boundary is the Hetzner cloud firewall's outbound allowlist:
+Hetzner accepts only IP/CIDR rules,
+caps a firewall at 500 effective rules and a rule at 100 CIDRs,
+and the applied posture allows only the specific destinations and ports listed in `package/config/tofu/hetzner.tf`.
+Each Bug section traces its own missing rule,
+stale range,
+product limit,
+or resolver restriction.
+
+## Verification
+
+Each Bug section carries its own verification commands and measured outputs.
+Package validation for the configuration is:
+
+```bash
+mise run //package/config/tofu:lint
+```
+
+## Verified workarounds
+
+Each Bug section states the verified workaround for its failure and its tradeoff;
+the summaries are:
+Bug 1 uses a dynamic top-N port-443 Tor guard allowlist (tradeoff:
+cuts the usable guard pool and needs Onionoo freshness),
+Bug 2 adds a temporary outbound ICMP rule (tradeoff:
+reopens ICMP egress),
+Bug 3 installs `ca-certificates` over HTTP then switches APT sources to HTTPS,
+Bug 4 adds the hostname to `local.resolvable_hostnames` or the relevant CIDR local and applies OpenTofu (tradeoff:
+deploy required),
+Bug 5 uses Hetzner resolvers explicitly in containers (tradeoff:
+no external resolvers),
+Bug 6 resolves concrete Storage Box hostnames into CIDRs (tradeoff:
+each host lists in local tfvars),
+Bug 7 uses five generic firewalls with 20-CIDR chunks and mixed rule classes (tradeoff:
+firewall names no longer describe a traffic class),
+and Bug 8 resolves `apt.syncthing.net` and seeds its current addresses (tradeoff:
+the greedy `/12` or `/40` widening remains).
+
+## What does not work
+
+Blanket egress opens such as allowing all port 443,
+all DNS,
+all ICMP,
+or all TCP 445,
+static pinning of movable Tor guards or Syncthing hosts,
+and hostnames in `destination_ips` do not satisfy the firewall posture or the hcloud schema;
+each Bug section lists the rejected approaches for its incident.
+
+## Incident details
+
+### Bug 1: Tor onion service outbound; pool sizing for the dynamic top-N guard allowlist
+
+#### Symptom
 
 A Tor v3 onion service deployed on the host must reach guards on port 443.
 A static allowlist drifts from the consensus as relays go down.
 A blanket "allow port 443 outbound" rule reintroduces the exposure that motivated the firewall in the first place.
 
-### Root cause
+#### Root cause
 
 The Hetzner firewall has a 500-rule cap.
 The `tor_out_rules` local in `hetzner.tf` builds an allowlist from a JSON file
@@ -32,7 +95,7 @@ Each IP is one effective firewall rule;
 the addition lifts `tofu` from ~50 to ~200 effective rules,
 well under the 500-rule cap.
 
-### Verification
+#### Verification
 
 ```bash
 # Refresh the cache (delete it, then re-run so the external data source refetches):
@@ -46,7 +109,7 @@ tr ',' '\n' < package/config/tofu/src/cache_tor_relays.txt | grep -c .
 The script caches Onionoo responses for one hour at `package/config/tofu/src/cache_tor_relays.txt`;
 delete to force a fresh fetch.
 
-### Verified workaround (the design itself)
+#### Verified workaround (the design itself)
 
 - Port 443 only:
    keeps the per-IP-per-port effective-rule count predictable (one rule per IP regardless of how many
@@ -65,7 +128,7 @@ delete to force a fresh fetch.
    pinning is brittle
   but is the failover if Onionoo is unreachable.
 
-### Pool-too-small remediation
+#### Pool-too-small remediation
 
 If Tor fails to bootstrap (`/var/log/tor/log` stuck below
 `Bootstrapped 100%`) or repeatedly cannot find a usable guard,
@@ -74,7 +137,7 @@ Raise `limit=` in `fetch_tor_relays.ts` (the URL constant) and re-run `tofu appl
 Each additional 100 fetched relays adds ~30 to 40 surviving IPs (~30 to 40 effective rules);
 doubling to `limit=1000` stays well under the 500-rule cap on `tofu`.
 
-### Why this does not reproduce the prior /24 sweep
+#### Why this does not reproduce the prior /24 sweep
 
 The original abuse report flagged sequential connections to `a.b.c.1` through `a.b.c.255`,
 the relay-mode behaviour where Tor extends circuits to many peers across a single subnet.
@@ -82,7 +145,7 @@ For a non-relay client (an onion service is a client to its three guards),
 Tor's path-spec /16 subnet diversity rule guarantees the selected guards land in different /16s;
 the outbound footprint never shows sequential per-/24 connections.
 
-### What does not work
+#### What does not work
 
 - Static `EntryNodes` pinning:
    drifts from the network when relays go down;
@@ -93,7 +156,7 @@ the outbound footprint never shows sequential per-/24 connections.
    per-IP-per-port count explodes (many relays advertise multiple ORPort values),
    risking the 500-rule cap.
 
-### Why we do not file this upstream
+#### Why we do not file this upstream
 
 Hetzner's firewall product is doing exactly what it advertises;
 the design constraints are ours.
@@ -101,9 +164,9 @@ No upstream report.
 
 ---
 
-## Bug 2: Outbound ICMP (ping) does not work
+### Bug 2: Outbound ICMP (ping) does not work
 
-### Symptom
+#### Symptom
 
 ```bash
 ping 1.1.1.1
@@ -112,7 +175,7 @@ ping 172.31.1.1
 # works (gateway sits inside Hetzner's local network segment)
 ```
 
-### Root cause
+#### Root cause
 
 The firewall has no outbound ICMP rule.
 ICMP is not in the allowlist;
@@ -120,7 +183,7 @@ all ICMP egress is dropped at the Hetzner perimeter.
 Pings to the gateway succeed because that traffic stays inside the local network segment,
 before the cloud firewall.
 
-### Verified workaround
+#### Verified workaround
 
 If outbound ICMP is needed for debugging,
 add an outbound ICMP rule in `hetzner.tf`.
@@ -128,14 +191,14 @@ Tradeoff:
 re-opens an egress vector;
 only add temporarily and remove after the debugging session.
 
-### What does not work
+#### What does not work
 
 - Using `tcping` against a known-allowlisted destination
   (port 443 via TCP):
    works as a connectivity check but cannot diagnose ICMP-specific issues (path MTU,
    fragmentation).
 
-### Why we do not file this upstream
+#### Why we do not file this upstream
 
 By-design;
 Hetzner allows arbitrary protocols on firewall rules.
@@ -143,9 +206,9 @@ No upstream report.
 
 ---
 
-## Bug 3: `apt-get update` fails inside Docker containers because Ubuntu sources default to HTTP
+### Bug 3: `apt-get update` fails inside Docker containers because Ubuntu sources default to HTTP
 
-### Symptom
+#### Symptom
 
 A fresh `ubuntu:latest` container on this host:
 
@@ -154,7 +217,7 @@ $ apt-get update
 # Connection refused / timeout on port 80
 ```
 
-### Root cause
+#### Root cause
 
 Ubuntu's default sources use HTTP (port 80);
 the firewall only allows outbound HTTPS (port 443) to whitelisted CDN IPs.
@@ -163,7 +226,7 @@ The Ubuntu ASN IPs **are** whitelisted on port 443.
 Port 80 is allowed only for the Ubuntu ASN IPs (`hetzner.tf` `ubuntu_http_out_rules`),
 but the base image's sources file points to a mirror that may not match.
 
-### Verified workaround
+#### Verified workaround
 
 Install `ca-certificates` over HTTP first (port 80 is allowed
 for Ubuntu ASN IPs),
@@ -188,7 +251,7 @@ Tradeoff:
 doubles the apt step.
 Acceptable because the ca-certificates install is small and only runs at image build time.
 
-### What does not work
+#### What does not work
 
 - Pinning the base image to one that already includes `ca-certificates`:
    most slim base images strip it precisely
@@ -197,7 +260,7 @@ Acceptable because the ca-certificates install is small and only runs at image b
 - Allowing port 80 outbound globally:
    contradicts the firewall's least-privilege posture.
 
-### Why we do not file this upstream
+#### Why we do not file this upstream
 
 Ubuntu's sources default is reasonable;
 the constraint is the firewall's.
@@ -205,16 +268,16 @@ No upstream report.
 
 ---
 
-## Bug 4: Outbound connections to unlisted hosts fail
+### Bug 4: Outbound connections to unlisted hosts fail
 
-### Symptom
+#### Symptom
 
 ```bash
 curl https://example.com
 # Connection refused / timeout
 ```
 
-### Root cause
+#### Root cause
 
 Only hosts whose IPs appear in the CDN allowlist (`cdn_ips` and
 related locals in `hetzner.tf`) can be reached on port 443.
@@ -229,7 +292,7 @@ Published or broad ranges that do not map to one host (Anthropic,
 Hetzner DNS,
 Chrome) stay hardcoded as locals.
 
-### Verified workaround
+#### Verified workaround
 
 For a single-host service,
 add its hostname to `local.resolvable_hostnames` in `hetzner.tf` and run `tofu apply`;
@@ -242,7 +305,7 @@ Tradeoff:
 new destinations still require a deploy,
 not just a code change.
 
-### What does not work
+#### What does not work
 
 - Using a HTTP proxy that itself is allowlisted:
    the proxy is one allowed destination,
@@ -254,16 +317,16 @@ not just a code change.
    `resolve_hosts.ts` bridges this by resolving names to CIDRs at plan time,
    but the rule itself still carries only the resolved CIDRs.
 
-### Why we do not file this upstream
+#### Why we do not file this upstream
 
 By-design firewall posture.
 No upstream report.
 
 ---
 
-## Bug 5: DNS works only through Hetzner resolvers
+### Bug 5: DNS works only through Hetzner resolvers
 
-### Symptom
+#### Symptom
 
 ```bash
 dig @1.1.1.1 example.com
@@ -272,12 +335,12 @@ dig @185.12.64.1 example.com
 # works
 ```
 
-### Root cause
+#### Root cause
 
 The firewall restricts outbound DNS (UDP 53) to Hetzner's own IP range (`185.12.64.0/24`).
 Other resolvers are blocked at the perimeter.
 
-### Verified workaround
+#### Verified workaround
 
 Containers must use the host's DNS configuration (which points
 to Hetzner resolvers) or explicitly set `dns: ["185.12.64.1", "185.12.64.2"]` in their Docker/Compose config.
@@ -289,7 +352,7 @@ Quad9).
 Acceptable for a hardened host;
 documented for container authors who otherwise default to public resolvers.
 
-### What does not work
+#### What does not work
 
 - DNS over HTTPS (DoH) to Cloudflare on port 443:
    would work in principle (port 443 is open to whitelisted CDNs) but
@@ -298,7 +361,7 @@ documented for container authors who otherwise default to public resolvers.
 - DNS over TCP (port 53):
    same restriction applies.
 
-### Why we do not file this upstream
+#### Why we do not file this upstream
 
 By-design;
 the resolver choice is the operator's.
@@ -306,9 +369,9 @@ No upstream report.
 
 ---
 
-## Bug 6: Hetzner Storage Box SMB needs outbound TCP 445 to changeable Storage Box IPs
+### Bug 6: Hetzner Storage Box SMB needs outbound TCP 445 to changeable Storage Box IPs
 
-### Symptom
+#### Symptom
 
 Mounting a Hetzner Storage Box over SMB/CIFS from the host fails
 while the outbound allowlist is active:
@@ -318,7 +381,7 @@ mount.cifs -o seal,user=<username>,pass=<password> //<username>.your-storagebox.
 # timeout / connection refused on TCP 445
 ```
 
-### Root cause
+#### Root cause
 
 Hetzner's Storage Box docs say SMB/CIFS uses the `<username>.your-storagebox.de` domain and that each Storage Box
 comes with IPv4 and IPv6 addresses that can change.
@@ -335,7 +398,7 @@ chunks them,
 and adds outbound TCP 445 rules to `hcloud_firewall.tofu` via `storagebox_smb_out_rules` in
 `package/config/tofu/hetzner.tf`.
 
-### Verification
+#### Verification
 
 DNS checks confirmed the public domain shape and lack of wildcard DNS:
 
@@ -371,7 +434,7 @@ Configuration validation passes through the package task:
 mise run //package/config/tofu:lint
 ```
 
-### Verified workaround (the design itself)
+#### Verified workaround (the design itself)
 
 Resolve configured concrete Storage Box hostnames into `/32` and `/128` CIDRs,
 optionally adding explicit CIDRs via `storagebox_destination_ips`.
@@ -380,7 +443,7 @@ each Storage Box hostname must be listed in local tfvars,
 because hcloud cannot express a DNS wildcard
 and the public wildcard does not resolve.
 
-### What does not work
+#### What does not work
 
 - Putting `*.your-storagebox.de` directly in `destination_ips`:
    hcloud firewall rules require IPs or CIDRs.
@@ -392,7 +455,7 @@ and the public wildcard does not resolve.
 - Opening TCP 445 globally:
    contradicts the outbound allowlist posture adopted after the original abuse report.
 
-### Why we do not file this upstream
+#### Why we do not file this upstream
 
 By-design product boundary.
 Hetzner's Storage Box domain is stable for clients,
@@ -401,9 +464,9 @@ No upstream report.
 
 ---
 
-## Bug 7: Hetzner Cloud firewall rule distribution exceeds product limits
+### Bug 7: Hetzner Cloud firewall rule distribution exceeds product limits
 
-### Symptom
+#### Symptom
 
 Applying the firewall can fail with both per-rule and per-firewall Hetzner API errors:
 
@@ -414,7 +477,7 @@ invalid input in fields 'rules[0].source_ips', 'rules[8].source_ips'
 firewall limit exceeded
 ```
 
-### Root cause
+#### Root cause
 
 Hetzner's Cloud Firewall FAQ lists two relevant limits:
 at most five active firewalls per server and at most 500 effective rules per firewall.
@@ -432,7 +495,7 @@ hcloud_firewall.web_out rules 54 effective 1014 max_src 0 max_dst 20
 
 That violated both the 100-CIDR rule input cap and the 500-effective-rule firewall cap.
 
-The current design encodes the Hetzner limits directly in `package/config/tofu/hetzner.tf:443-448`:
+The current design encodes the Hetzner limits directly in `package/config/tofu/hetzner.tf:562-567`:
 
 ```hcl
 firewall_count              = 5
@@ -443,7 +506,7 @@ firewall_assignment_cycle   = local.firewall_count * 2
 firewall_indexes            = range(local.firewall_count)
 ```
 
-Inbound home ISP and SSH source ranges are chunked before rule emission at `package/config/tofu/hetzner.tf:561-571`:
+Inbound home ISP and SSH source ranges are chunked before rule emission at `package/config/tofu/hetzner.tf:680-690`:
 
 ```hcl
 home_isp_ips_summarized = length(local.home_isp_ips) == 0 ? [] : (
@@ -469,7 +532,7 @@ All rule groups then feed one ordered list.
 The balancer computes each rule's effective-rule cost,
 sorts heavier rules first,
 then assigns them through a snake pattern across the five firewalls.
-The key sorting lives at `package/config/tofu/hetzner.tf:699-715`:
+The key sorting lives at `package/config/tofu/hetzner.tf:866-883`:
 
 ```hcl
 weighted_firewall_rule_keys = sort([
@@ -492,7 +555,7 @@ The snake pattern sends sorted rules to firewalls in this repeating order:
 `0, 1, 2, 3, 4, 4, 3, 2, 1, 0`.
 That keeps large 20-CIDR rules from systematically accumulating on one firewall.
 
-### Verification
+#### Verification
 
 A throwaway plan with a dummy 64-character hcloud token and empty state now creates five generic firewalls.
 The plan JSON measured these counts:
@@ -511,7 +574,7 @@ Package validation also passes:
 mise run //package/config/tofu:lint
 ```
 
-### Verified workaround (the design itself)
+#### Verified workaround (the design itself)
 
 Use five generic firewalls named `tofu-0` through `tofu-4`,
 chunk every large source or destination CIDR list to 20 entries per rule,
@@ -521,9 +584,9 @@ firewall names no longer describe a traffic class.
 All five firewalls must be applied to the server because Hetzner combines their allow rules.
 Set `firewall_server_ids` or `firewall_label_selectors` so OpenTofu manages
 those attachments without using the Hetzner web UI.
-The attachment resources are declared at `package/config/tofu/hetzner.tf:768-774`.
+The attachment resources are declared at `package/config/tofu/hetzner.tf:935-941`.
 
-### What does not work
+#### What does not work
 
 - Keeping descriptive firewalls such as `main`,
    `web_out`,
@@ -534,7 +597,7 @@ The attachment resources are declared at `package/config/tofu/hetzner.tf:768-774
 - Creating more than five server firewalls:
    Hetzner permits only five active firewalls per server.
 
-### Why we do not file this upstream
+#### Why we do not file this upstream
 
 By-design product limits.
 Hetzner documents the five-active-firewall
@@ -544,9 +607,9 @@ The consumer-side fix is to chunk and balance rules before sending them to hclou
 
 ---
 
-## Bug 8: Syncthing package hosts moved outside stale Oracle ranges
+### Bug 8: Syncthing package hosts moved outside stale Oracle ranges
 
-### Symptom
+#### Symptom
 
 On OpenTofu 1.12.5 with hcloud provider 1.60.1,
 the configured outbound firewall does not permit the current `apt.syncthing.net` HTTPS endpoints.
@@ -565,7 +628,7 @@ sudo curl -L -o /etc/apt/keyrings/syncthing-archive-keyring.gpg https://syncthin
 echo "deb [signed-by=/etc/apt/keyrings/syncthing-archive-keyring.gpg] https://apt.syncthing.net/ syncthing stable-v2"
 ```
 
-### Root cause
+#### Root cause
 
 Before commit `7fab53e54`,
 `package/config/tofu/hetzner.tf:445-449` represented the repository with
@@ -581,7 +644,7 @@ syncthing_apt_ips = [
 
 Those entries flowed through `small_cdn_ips` into `cdn_ips`,
 then each IPv4 destination was widened to a `/12` and each IPv6 destination to a `/40` at
-`package/config/tofu/hetzner.tf:578-592`:
+`package/config/tofu/hetzner.tf:588-599`:
 
 ```hcl
 cdn_ips_v4_greedy = distinct([
@@ -597,7 +660,7 @@ cdn_ips_v6_greedy = distinct([
 ])
 ```
 
-`web_out_rules` emits those chunks as outbound TCP and UDP 443 rules at `package/config/tofu/hetzner.tf:647-667`:
+`web_out_rules` emits those chunks as outbound TCP and UDP 443 rules at `package/config/tofu/hetzner.tf:658-678`:
 
 ```hcl
 web_out_rules = flatten([
@@ -658,7 +721,7 @@ for _, destinationIP := range tfRule["destination_ips"].(*schema.Set).List() {
 }
 ```
 
-### Verification
+#### Verification
 
 The diagnosis and prototype fix were verified against repository commit `7fab53e54bddfca7ea2f3b19313683785a059bcb`
 before investigation-only scope was restored by commit `866747c1b`.
@@ -713,7 +776,7 @@ configuration reports 32 pre-existing `eslint(one-var)` warnings in the package'
 The Syncthing change edits only HCL and JSON,
 and the OpenTofu and TypeScript gates passed.
 
-### Verified workaround
+#### Verified workaround
 
 Commit `1f507bb7d` replaces `syncthing_apt_ips` with `apt.syncthing.net` in `local.resolvable_hostnames`.
 It also adds current `/32` and `/128` seeds to `package/config/tofu/src/seed_resolved_hosts.json`.
@@ -728,7 +791,7 @@ Previously observed addresses remain accumulated intentionally,
 which favors availability when DNS changes over prompt removal of old addresses.
 The fix is present in the current main-branch configuration but has not been applied to the live firewalls.
 
-### What does not work
+#### What does not work
 
 - Keeping the Oracle CIDRs:
   DNS and WHOIS show that the current endpoints moved to Hetzner,
@@ -742,7 +805,7 @@ The fix is present in the current main-branch configuration but has not been app
 - Passing hostnames to `destination_ips`:
   hcloud provider 1.60.1 validates and sends only parsed IP networks.
 
-### Upstream filing decision
+#### Why we do not file this upstream
 
 No `.out-of-scope/` entry covers Syncthing,
 Hetzner,
@@ -789,3 +852,30 @@ The blanket "open ICMP / open all 443 / open all DNS / open all 445" alternative
 exposure that motivated the firewall.
 The audit trail above explains each rule's purpose;
 future maintainers can update one rule without reverting the posture.
+
+## Upstream filing decision
+
+No upstream issue,
+comment,
+or draft is proposed for any of the eight incidents.
+
+1.  **Is it really upstream's fault?**
+    No.
+    Hetzner's firewall enforces its documented limits and accepts IP/CIDR rules;
+    each incident is a consumer configuration or operational boundary.
+2.  **Can upstream fix it?**
+    No upstream change is needed;
+    the consumer-side configuration and its audit trail cover the failures.
+3.  **Are they supporting this use case?**
+    Yes;
+    Hetzner documents arbitrary protocols and IP/CIDR rules on its firewall.
+4.  **Would the repo welcome our contribution?**
+    Not evaluated because no upstream change is proposed.
+5.  **Will they likely fix it?**
+    Not applicable because there is no upstream defect.
+6.  **Have we prototyped a minimal compatible fix?**
+    The consumer-side fixes and their measurements are recorded in each Bug section;
+    the hcloud provider fixes nothing upstream because the rule model is intentional.
+
+Each Bug section records its own `Why we do not file this upstream` assessment;
+the shared conclusion is nothing to file.
