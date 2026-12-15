@@ -11,6 +11,7 @@ sudo setMaxCpuTemp off
 
 Temperatures are whole degrees Celsius.
 A numeric target enables feedback.
+The service aims just under the number, by `--margin` degrees of headroom.
 `off` releases the service's CPUFreq ceilings.
 The running service reads each change on its next pass.
 Temperature can briefly exceed the target.
@@ -68,21 +69,58 @@ sudo systemctl enable --now set-max-cpu-temp.service
 
 ## Sampling and release
 
-The watcher begins reducing frequency three degrees before the target,
-reduces faster at the target,
-and raises it gradually after cooling six degrees below the target.
-The starting sample interval is
-500 ms. The earlier four-second quota experiment crossed its target.
-Margin and interval can be adjusted
-in the service command with `--margin` and `--poll-ms`.
-Peak temperature and performance depend on the
-host and workload.
-[Temperature experiment](../../../doc/research/linux-cpu-temperature-target.md)
+Every 200 ms by default, inside the 100 to 250 ms period the accepted law names,
+the service reads the highest selected temperature and moves a frequency ceiling,
+in kilohertz, by the ACPI passive cooling law: a gain on the distance from the
+aim, less a gain on the change since the previous reading.
+The aim is `--margin` whole degrees under the target, one degree by default, so
+`setMaxCpuTemp 85` aims `Tctl` at 84 °C.
+The error term scales by the time that really passed between two passes,
+read from a monotonic clock, rather than by the configured period alone.
 
-The service requests the available frequency floors when a selected temperature input fails
-and retries sensor discovery on later passes.
-Read and write diagnostics are available with
-`journalctl --unit=set-max-cpu-temp.service`.
+The service reads `/proc/stat` on every pass and calls a CPU busy when at least
+half of the interval between passes was outside idle.
+When a cut is due and the ceiling is over the frequency a busy core runs at,
+the cut starts from the highest frequency reported by a policy whose CPUs were
+busy,
+and a reading at a policy's own floor never starts a cut.
+The `cpuinfo_avg_freq` attribute covers at most a few milliseconds of activity,
+while one pass spans the whole period;
+it is read as the documented hardware average, not as a summary of the interval.
+No workstation run has yet shown how far the first cut constrains the cores,
+or whether the ceiling settles on the frequency that holds the aim;
+the accepted law is expected to remove the sawtooth, and that remains to be
+measured on real work.
+The previous reading is kept across a release, so the rate term still applies
+while the policies run at their hardware maximum.
+
+The period and the two gains are options, and changing them needs no rebuild:
+change the service command and restart the unit.
+`--poll-ms` sets the period and accepts 100 to 250 ms;
+a value outside that interval is refused, following the owner's decision of
+2026-12-15.
+`--error-gain` sets the kilohertz per degree Celsius per second on the distance
+from the aim,
+and `--rate-gain` the kilohertz per degree Celsius on the change since the
+previous reading.
+The default gains, 20 MHz per degree, are the ones the `cputemp` daemon runs on
+the same sensor and actuator at its one-second period.
+They are provisional: the owner left the gains, the period and the size of the
+headroom to measurement on real work.
+
+A released policy's `scaling_max_freq` holds its own hardware maximum,
+so the kernel's own limits apply and the next cut starts again from the frequency
+busy cores run at.
+The service releases the policies when the law asks for the hardware maximum,
+when the target is `off`,
+and when the unit stops, using the release records.
+A selected temperature that fails to read holds every available frequency floor
+and retries sensor discovery on later passes;
+when readings return, the law resumes from the ceiling it held before the
+failure and starts with no previous reading.
+The service logs each target change and each change between holding and releasing
+the ceilings, beside its read and write diagnostics,
+which are available with `journalctl --unit=set-max-cpu-temp.service`.
 
 A root-only directory under `/run` holds the target and a release record for each affected policy.
 Stopping the service runs cleanup using those records.
@@ -91,15 +129,29 @@ Starting the service again uses the last target saved on that boot.
 
 ## Verification
 
-The nextest suite exercises target changes,
-sensor loss and recovery,
-policy discovery,
-and release against disposable sysfs fixtures.
+The nextest suite exercises the law's direction,
+its clamp at each end of the range,
+the rate term,
+where a cut starts when busy cores, idle cores and missing `affected_cpus`
+lists differ,
+the reading kept across a release and cleared on a sensor gap or `off`,
+zero and nonzero headroom,
+target changes,
+sensor loss and recovery from the ceiling held before the failure,
+policy discovery and its error paths,
+release and a failed release,
+stable repeated write errors,
+invalid target tokens,
+zero gains, saturation and periods other than the default,
+the period bound and elapsed-time scaling,
+and each logged transition against disposable sysfs, hwmon and `/proc/stat`
+fixtures.
 Workstation measurements of 2026-12-15 found that the kernel honours the ceilings.
-They also found that under sustained load these thresholds settle `Tctl` about six degrees under the target,
-while chiplet readings briefly pass it.
+They also found that the step law this package replaced settled `Tctl` about six degrees under the target under sustained load,
+and that chiplet readings passed the target for instants.
+The ACPI law has not been measured on real work yet.
 [Measurements](../../../doc/research/linux-cpu-temperature-target.md) ·
-[Proposed control law](../../../doc/planning/cpu-temperature-service-control-law-that-settles-on-its-target.md)
+[The control law's plan](../../../doc/planning/cpu-temperature-service-control-law-that-settles-on-its-target.md)
 
 ```bash
 # Monochromatic/

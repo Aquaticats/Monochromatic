@@ -1,13 +1,14 @@
 //! Provides the command line and systemd entry points.
 //!
-//! The independent modules are `feedback`,
-//! `sensor`,
-//! and `target`.
-//! `policy` uses `feedback`,
-//! `service` uses all four,
+//! `cpu_activity`, `sensor` and `target` stand alone,
+//! `feedback` uses `target` for its temperature unit,
+//! `policy` uses `cpu_activity` and `feedback` for the interval it keeps a ceiling in,
+//! `service` uses all of them,
 //! and this file connects them to Clap.
 
-/// Adjust a ceiling using one temperature sample.
+/// Read per-processor idle counters from `/proc/stat`.
+mod cpu_activity;
+/// Move a frequency ceiling using one temperature sample.
 mod feedback;
 /// Read and release CPUFreq policy ceilings.
 mod policy;
@@ -35,10 +36,6 @@ use clap::{
 /// process status and validated nonzero numbers.
 use std::{
     io,
-    num::{
-        NonZeroU16,
-        NonZeroU64,
-    },
     path::PathBuf,
     process::ExitCode,
     time::Duration,
@@ -48,6 +45,8 @@ use std::{
 const CPUFREQ: &str = "/sys/devices/system/cpu/cpufreq";
 /// Kernel hwmon class directory.
 const HWMON: &str = "/sys/class/hwmon";
+/// Kernel file holding per-processor time counters.
+const PROC_STAT: &str = "/proc/stat";
 
 /// Change the CPU temperature target of the running Linux service.
 #[derive(Parser)]
@@ -81,12 +80,28 @@ enum Service {
         /// Comma-separated driver:label or driver:tempN_input selectors.
         #[arg(long, value_delimiter = ',', value_parser = sensor::parse_sensor, required = true)]
         sensors: Vec<sensor::Sensor>,
-        /// Delay between passes in milliseconds.
-        #[arg(long, default_value = "500")]
-        poll_ms: NonZeroU64,
-        /// Degrees below the target at which to begin lowering the ceiling.
-        #[arg(long, default_value = "3")]
-        margin: NonZeroU16,
+        /// Delay between passes in milliseconds,
+        /// kept inside the 100 to 250 ms the owner's accepted option names
+        /// (doc/decision/owner-answers-of-2026-12-15-on-the-cpu-temperature-target-and-its-control-law.md).
+        #[arg(
+            long,
+            default_value_t = feedback::DEFAULT_PERIOD_MS,
+            value_parser = clap::value_parser!(u64)
+                .range(feedback::MIN_PERIOD_MS..=feedback::MAX_PERIOD_MS)
+        )]
+        poll_ms: u64,
+        /// Degrees of headroom under the target,
+        /// which is the temperature the law aims at.
+        #[arg(long, default_value_t = feedback::DEFAULT_HEADROOM_DEGREES)]
+        margin: u16,
+        /// Gain on the distance from the aimed temperature,
+        /// in kilohertz per degree Celsius per second.
+        #[arg(long, default_value_t = feedback::DEFAULT_ERROR_GAIN)]
+        error_gain: u64,
+        /// Gain on the change since the previous reading,
+        /// in kilohertz per degree Celsius.
+        #[arg(long, default_value_t = feedback::DEFAULT_RATE_GAIN)]
+        rate_gain: u64,
     },
     /// Release journaled ceilings after the watcher exits.
     Release,
@@ -112,22 +127,37 @@ fn run(cli: Cli) -> io::Result<()> {
             sensors,
             poll_ms,
             margin,
+            error_gain,
+            rate_gain,
         }) => {
             // `PathBuf::from` creates owned paths that stay with the watcher.
             let paths = service::Paths {
                 runtime: cli.runtime_dir,
                 hwmon: PathBuf::from(HWMON),
                 cpufreq: PathBuf::from(CPUFREQ),
+                proc_stat: PathBuf::from(PROC_STAT),
             };
-            // Take the positive numeric values out of Clap's validated wrappers.
-            let watcher = service::Watcher::new(paths, sensors, margin.get());
             // What
-            // Construct a duration from a count of milliseconds and give it to the watcher.
+            // Build the law from the values an operator can tune,
+            // then hand it and the headroom to the watcher.
+            // Why
+            // Neither gain needs a rebuild, and the period both scales the error
+            // term and sets the pause between passes.
+            // TypeScript pseudocode
+            // const law = { periodMs: pollMs, errorGain, rateGain };
+            let law = feedback::Law {
+                period_ms: poll_ms,
+                error_gain,
+                rate_gain,
+            };
+            let watcher = service::Watcher::new(paths, sensors, margin, law);
+            // What
+            // Construct a duration from the count of milliseconds the law uses.
             // Why
             // Polling takes place only in the service, with a delay after every pass.
             // TypeScript pseudocode
             // watch(watcher, pollMs);
-            service::run(watcher, Duration::from_millis(poll_ms.get()));
+            service::run(watcher, Duration::from_millis(poll_ms));
             // Successful exit lets systemd proceed to its post-stop action.
             return Ok(());
         }

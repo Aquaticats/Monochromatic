@@ -7,6 +7,11 @@ no other model vendor and no person has reviewed it.
 The owner answered its three decisions at 2026-12-15T08:00:18-05:00,
 choosing the first option of each;
 the answers are quoted in the decision record.
+A Claude Code session built the chosen law at 2026-12-15T08:16:08-05:00;
+its behaviour is recorded under "Steps left".
+A second-pass review of the design supplied the kernel's hardware average as the cut's starting point
+and the guard that keeps a reading at the floor from starting a cut;
+its suggestion to dead-band the ceiling writes waits on a measurement.
 The owner's interface constraint of the same day is:
 "We are not gonna use unofficial undocumented interfaces."
 [Owner answers of 2026-12-15][answers]
@@ -231,11 +236,44 @@ and the average clock beside it.
 ## Steps left
 
 - Measure the running service after the configuration change.
-- Build the ACPI passive cooling law in `package/cpu-temperature/cli`.
 - Find the gains,
   the period
   and the headroom from recorded responses to real work,
   then repeat the measurement.
+- Measure the write rate the new law produces and what it costs.
+
+The ACPI passive cooling law is built.
+Commit `42d462c22b` replaces the percentage steps in `package/cpu-temperature/cli`
+with a ceiling in kilohertz, an aim in millidegrees,
+a period and two gains settable on the service command,
+and a journal line for each target change and each change between holding and releasing the ceilings.
+The defaults are provisional:
+the gains are the 20 MHz per degree the `cputemp` daemon uses at its one-second period,
+the period is 200 ms,
+and the headroom is one degree.
+A cut starts from the highest frequency reported by a policy whose CPUs spent at least half of the interval between passes outside idle,
+read from `/proc/stat` over each policy's `affected_cpus`,
+preferring the kernel's hardware average `cpuinfo_avg_freq` over the last requested P-state;
+a policy resting at its own floor never starts a cut,
+and neither does an idle policy, whose hardware average is the sample of a recent brief burst.
+A gate review corrected the first build to take that base only from busy policies,
+to keep the previous reading across a release,
+to keep the ceiling held before a sensor gap,
+to keep a repeated write-failure message stable,
+to refuse `--poll-ms` outside 100 to 250 ms,
+to scale the error term by the measured elapsed time,
+and to surface survey failures from the release branch.
+
+Two measurements remain open.
+The first is the write rate this law produces:
+it can change the ceiling on almost every pass,
+where the measured service changed it about once in eight seconds.
+Nothing dead-banded the writes,
+because no run has measured their cost under this law;
+a band near the actuator's step would skip requests the hardware cannot tell apart,
+and sizing it needs `amd_pstate_highest_perf` or a chosen fraction of the range.
+The second is the resting distribution of `Tctl` against the aim,
+and with it the sizes of the gains and of the headroom.
 
 [research]: ../research/linux-cpu-temperature-target.md
 [answers]: ../decision/owner-answers-of-2026-12-15-on-the-cpu-temperature-target-and-its-control-law.md
