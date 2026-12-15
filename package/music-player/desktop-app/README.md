@@ -2,14 +2,11 @@
 
 A minimal native music player built with the Slint GUI toolkit.
 On Linux it pairs a winit window (Wayland,
-or X11 when no Wayland display is set) with a native
-PipeWire client;
-on macOS (Apple Silicon) and Windows it pairs a winit window with the OS audio engine through
-cpal (CoreAudio on macOS,
+or X11 when no Wayland display is set) with a native PipeWire client;
+on macOS (Apple Silicon) and Windows it pairs a winit window with the OS audio engine through cpal (CoreAudio on macOS,
 WASAPI on Windows).
 The window layer is winit on every platform,
-so only the audio
-backend differs by target.
+so only the audio backend differs by target.
 Scope is deliberately small:
 a single watched Source Root and broad codec coverage.
 
@@ -17,12 +14,10 @@ a single watched Source Root and broad codec coverage.
 
 - Output:
    the platform's native stack.
-   Linux uses a winit window and PipeWire audio (no
-  PulseAudio backend).
+   Linux uses a winit window and PipeWire audio (no PulseAudio backend).
    Builds made with the `alsa-fallback` cargo feature
   (the Alpine build,
-   see [Alpine Linux](#alpine-linux))
-  also open the default ALSA device when no PipeWire daemon answers.
+   see [Alpine Linux](#alpine-linux)) also open the default ALSA device when no PipeWire daemon answers.
    The window runs on Wayland when `WAYLAND_DISPLAY` (or `WAYLAND_SOCKET`) is set and otherwise on X11 when `DISPLAY` is
   set,
   because the Slint `backend-winit` feature turns on both of winit's Linux window systems;
@@ -32,8 +27,7 @@ a single watched Source Root and broad codec coverage.
   `libxcb`,
   `libxkbcommon-x11`) are loaded at run time,
   not linked.
-   macOS and Windows use a winit window and the OS audio engine via cpal (CoreAudio on
-  macOS,
+   macOS and Windows use a winit window and the OS audio engine via cpal (CoreAudio on macOS,
    WASAPI on Windows).
    The window is winit on every platform,
    so only the audio backend is platform-specific.
@@ -85,11 +79,9 @@ a single watched Source Root and broad codec coverage.
    A manual Next at the last track still wraps to the first.
    Shuffle the folder and Shuffle all start a new cycle when every track has played.
    Play with nothing selected starts the first track of the folder on screen.
-   This deliberately cannot
-  express non-shuffle with whole-queue repeat:
+   This deliberately cannot express non-shuffle with whole-queue repeat:
    when playing in order,
-   playback stays inside the current folder
-  rather than jumping to another artist once the folder ends.
+   playback stays inside the current folder rather than jumping to another artist once the folder ends.
 - Metadata:
    filesystem path only,
    with no tag parsing and no album art.
@@ -97,8 +89,7 @@ a single watched Source Root and broad codec coverage.
   (the length and the true peak by default,
   `$tf(mi(len), m:ss)$ $mi(peak)$`,
   editable in Settings).
-   The seek bar's position and duration come from the
-  decoder (frame count over sample rate),
+   The seek bar's position and duration come from the decoder (frame count over sample rate),
    not from tags.
 - Sample rate:
    each track is opened at its own native rate,
@@ -112,15 +103,12 @@ a single watched Source Root and broad codec coverage.
 - Output safety:
    per-track true-peak normalization,
    always on.
-   Each track's true (inter-sample) peak is
-  measured by oversampling,
+   Each track's true (inter-sample) peak is measured by oversampling,
    and the track plays at a single constant gain that brings that peak down to a
   -1 dBTP ceiling (the EBU R128 / ATSC A/85 true-peak ceiling).
    Normalization is attenuate-only:
-   tracks already
-  below the ceiling are left untouched,
-   and a quiet track is never boosted (which would risk a sudden loud
-  level).
+   tracks already below the ceiling are left untouched,
+   and a quiet track is never boosted (which would risk a sudden loud level).
    A hard clamp to the valid range backstops measurement error and any residual overshoot.
 - Peak cache:
    an exact true-peak measurement means decoding the whole file,
@@ -129,13 +117,11 @@ a single watched Source Root and broad codec coverage.
    keyed by an opaque fingerprint (a hash of path,
    size,
    and modified-time).
-   The database stores
-  only `fingerprint -> peak` rows;
+   The database stores only `fingerprint -> peak` rows;
    no filename,
    path,
    or tag is ever written,
-   so it reveals nothing about the
-  library.
+   so it reveals nothing about the library.
    On every queue load (an Open or the launch-time auto-load),
    a background sweep reads each track's cached result and header length at once,
    then measures the queue's non-current tracks into the cache with one worker per logical core at idle scheduling
@@ -171,8 +157,7 @@ apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-
 
 - `fontconfig` and a font:
   with no font installed the player panics at startup,
-  so install one (`font-dejavu`
-  is the small one;
+  so install one (`font-dejavu` is the small one;
   any font package works).
 - `pipewire-libs`,
   `libgcc`,
@@ -198,8 +183,7 @@ apk add pipewire wireplumber
 Optional:
 `dbus` (a session bus,
 for notifications and the appearance setting),
-`zenity` (the folder chooser when
-no desktop portal runs),
+`zenity` (the folder chooser when no desktop portal runs),
 and `xdg-desktop-portal`.
 
 ### Run
@@ -218,14 +202,12 @@ music-player path/to/music-folder
 
 - Sound:
   the player uses PipeWire when a daemon answers,
-  otherwise the default ALSA device (set it in
-  `/etc/asound.conf` or `~/.asoundrc`).
+  otherwise the default ALSA device (set it in `/etc/asound.conf` or `~/.asoundrc`).
   With neither,
   the player starts,
   shows "No sound output is available,
   so nothing will be heard.
-  Start a sound server
-  such as PipeWire,
+  Start a sound server such as PipeWire,
   or set up an ALSA sound card,
   then restart the player.",
   and stays silent.
@@ -234,8 +216,7 @@ music-player path/to/music-folder
   Without either,
   the window says "This computer has no folder chooser for the player to open.
   Install zenity,
-  or start
-  the player with a folder:
+  or start the player with a folder:
   music-player /path/to/music".
 - Notifications and the appearance setting need a D-Bus session bus.
   Without one the player logs a warning and runs.
@@ -261,11 +242,9 @@ SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo 
 ### Checking the Alpine build
 
 `mise run //package/music-player/desktop-app:test:alpine` builds `Containerfile.alpine` with podman,
-runs the unit
-tests,
+runs the unit tests,
 builds the app and the repository's nested compositor,
-and runs the app inside that compositor in three
-scenarios (no sound,
+and runs the app inside that compositor in three scenarios (no sound,
 ALSA,
 PipeWire),
 with explicit memory and CPU bounds.
@@ -310,8 +289,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    cursor,
    and the one playback mode),
    with a seedable PRNG for deterministic shuffle tests.
-   The playback scope is the current
-  track's page (In order and Shuffle the folder,
+   The playback scope is the current track's page (In order and Shuffle the folder,
    computed via `pagination`) or the whole queue (Shuffle all).
    In order stops at the end of its page;
   a manual Next wraps.
@@ -352,26 +330,22 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the libopus `Source` for Opus.
 - `src/output_pipewire.rs` and `src/output_cpal.rs`:
    the audio-output boundary,
-   selected by target in
-  `lib.rs` (PipeWire on Linux;
+   selected by target in `lib.rs` (PipeWire on Linux;
    cpal on every non-Linux target,
-   driving CoreAudio on macOS and WASAPI on
-  Windows).
+   driving CoreAudio on macOS and WASAPI on Windows).
    Both expose the identical `Output` surface (`new`,
    `set_playing`,
    `reconfigure`);
    `reconfigure`
   builds an output stream at a track's native format and returns the producer half of a lock-free ring buffer.
   Everything outside this boundary is platform-agnostic and only ever touches that producer,
-   so adding the cpal
-  backend changed no engine,
+   so adding the cpal backend changed no engine,
    controller,
    or decode code.
 - `src/playback.rs`:
    device-free playback helpers,
    kept apart so they are unit-testable:
-   the per-sample
-  gain-and-clamp stage,
+   the per-sample gain-and-clamp stage,
    frame-to-seconds conversion,
    recursive folder expansion,
    and the audio-file test.
@@ -411,12 +385,10 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and it is never cancelled (a newer queue load makes the controller drop the older sweep's reports).
    Every sweep thread first drops itself to the platform's
   lowest scheduling tier so its CPU-bound decoding never competes with the audio thread or the UI:
-   Linux
-  `SCHED_IDLE`,
+   Linux `SCHED_IDLE`,
    macOS background QoS (`pthread_set_qos_class_self_np`),
    and Windows `THREAD_PRIORITY_IDLE`,
-   with a
-  no-op on any other target.
+   with a no-op on any other target.
    That one request is written once per platform in `src/measure/thread_idle_priority.rs`.
 - `src/sweep_gate.rs`:
    the pause gate of the background sweep (D107).
@@ -453,8 +425,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   no action buttons,
    a `desktop-entry` hint),
   and the handle runs it on its own thread and connection,
-  separate from the analysis
-   indicator's,
+  separate from the analysis indicator's,
   so a failure of one never disables the other.
    Its tests run against a private `dbus-daemon` (`src/unplayable_notification_bus_support.rs`),
   never the session bus.
@@ -467,16 +438,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `src/controller.rs`:
    the playback state machine (state struct,
    the playing flag,
-   and the
-  background-measurement kickoff).
+   and the background-measurement kickoff).
    It owns the queue,
    the active decoder,
    the output,
    and the shared peak cache.
 - `src/controller/command_dispatch.rs`:
    the `impl Controller` block that answers every UI command in one exhaustive match,
-   split out to keep
-  `controller.rs` within the line budget.
+   split out to keep `controller.rs` within the line budget.
 - `src/controller_audio.rs`:
    the second `impl Controller` block (loading,
    gain resolution,
@@ -486,8 +455,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `src/engine.rs`:
    the worker-thread front door.
    `Engine::spawn` starts the background thread;
-   `run` builds a
-  `Controller` and drives it from the command channel.
+   `run` builds a `Controller` and drives it from the command channel.
 - `src/pagination.rs`:
    pure queue pagination.
    `paginate` groups each track's relative display path:
@@ -501,50 +469,41 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    plus a `#` catch-all for digits,
    symbols,
    CJK,
-   and
-  non-English letters).
+   and non-English letters).
    Search names the folder of such a track the same way (`root_level_folder_label`).
    Pages sort folder-pages-first (case-insensitively by label,
    so lowercase-led folder
   names like `daniwellP` and `r-906` interleave with the capitalized names instead of trailing after `Zedd`),
   then A-Z,
    then `#`.
-   `page_of_index` finds the page
-  holding a given track.
+   `page_of_index` finds the page holding a given track.
    No GUI or audio,
    so it is unit-tested directly.
 - `src/relpath.rs`:
    pure relative-path display.
    `relative_display_paths` strips the longest common directory
   prefix shared by all queued tracks (always leaving at least the filename),
-   so the UI shows `Artist/Album/01.flac`
-  rather than the full absolute path,
+   so the UI shows `Artist/Album/01.flac` rather than the full absolute path,
    or just `01.flac` when the whole queue is one folder.
    No I/O,
-   so it is
-  unit-tested directly.
+   so it is unit-tested directly.
 - `src/identity.rs`:
    the single source of truth for the platform identity strings (the Wayland app id,
-   the macOS
-  `CFBundleIdentifier`,
+   the macOS `CFBundleIdentifier`,
    and the config-dir reverse-DNS triple),
    so the three platforms' names cannot drift.
-   The
-  three reverse-DNS roots differ on purpose;
-   a unit test asserts the macOS `Info.plist` and the Linux `.desktop`
-  file still carry the centralized values.
+   The three reverse-DNS roots differ on purpose;
+   a unit test asserts the macOS `Info.plist` and the Linux `.desktop` file still carry the centralized values.
 - `src/launcher.rs`:
    Linux desktop-shell integration.
-   `set_window_app_id` is a winit window-attributes hook that
-  stamps the Wayland app id (`monochromatic.music-player`,
+   `set_window_app_id` is a winit window-attributes hook that stamps the Wayland app id (`monochromatic.music-player`,
   which winit also uses as the X11 `WM_CLASS`);
    `Launcher` emits the
   `com.canonical.Unity.LauncherEntry` `Update` signal on the session bus to drive the taskbar progress;
    what the bar shows is decided by the state machine in `src/launcher/taskbar_state.rs`,
    described in "Taskbar progress".
    Both are best-effort:
-   no session bus or an unsupporting
-  shell silently disables progress.
+   no session bus or an unsupporting shell silently disables progress.
    KDE Plasma renders it natively;
    GNOME needs Dash-to-Dock.
    Both are Linux-only
@@ -553,17 +512,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   Windows still gets a taskbar progress bar,
    driven natively through the `ITaskbarList3` COM interface in
   `src/ui_progress.rs` (the Windows counterpart to the Linux LauncherEntry signal);
-   macOS has no dock progress
-  API,
+   macOS has no dock progress API,
    so there the taskbar progress is genuinely a no-op.
 - `src/main.rs`:
    builds the Slint window,
    spawns the engine,
-   and wires callbacks to commands and updates to
-  properties.
+   and wires callbacks to commands and updates to properties.
    It installs the winit backend with the app-id hook before creating the window,
-   creates the
-  `Launcher`,
+   creates the `Launcher`,
    and hands every engine message to `src/ui_progress.rs`,
    which feeds the taskbar state machine and the seek bar.
    The callbacks are wired in `src/ui_wire.rs` and the other `src/ui_*.rs` files.
@@ -579,27 +535,20 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   rows in the right pane,
    each its own scroll container;
    narrow windows show one pane at a time.
-   The switch is an
-  explicit width breakpoint,
-   because the
-  breakpointless wrapping `FlexboxLayout` root created a Slint `Flickable` layout-info loop on Slint 1.17;
+   The switch is an explicit width breakpoint,
+   because the breakpointless wrapping `FlexboxLayout` root created a Slint `Flickable` layout-info loop on Slint 1.17;
    see `../../../doc/troubleshooting/slint-flickable-flexbox-layout-loop.md`.
-   Each scroll region except the folder picker is driven by a prominent custom
-  scrollbar in a right-hand gutter,
-   since the default
-  std-widgets scrollbar is a near-invisible hairline.
+   Each scroll region except the folder picker is driven by a prominent custom scrollbar in a right-hand gutter,
+   since the default std-widgets scrollbar is a near-invisible hairline.
    The folder picker has no scrollbar on either input (D125):
    the selected folder,
   the highlighted letter of the rail and the order of the list already say where the user is,
    and the wheel,
   a touch drag and the keys still scroll it.
-   Scrolling is animated by the
-  Flickable itself:
+   Scrolling is animated by the Flickable itself:
    touchpad and touchscreen gestures fling with momentum,
-   and mouse-wheel notches ease in over a
-  short duration rather than snapping.
-   The wheel animation is why the app depends on Slint 1.17 or newer (it is absent from
-  the 1.16 releases);
+   and mouse-wheel notches ease in over a short duration rather than snapping.
+   The wheel animation is why the app depends on Slint 1.17 or newer (it is absent from the 1.16 releases);
    see `../../../doc/troubleshooting/slint-flickable-smooth-scroll.md`.
    The track list shows one folder's rows:
    a track row has a cleaned title and a supporting line,
@@ -613,31 +562,26 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   or also starts it when the Auto-play on select setting is on (D129);
    a click on the already-highlighted row toggles play and pause in both modes.
    A Search result for a track follows the same rule (D127):
-  a result that is not the current track selects it (and
-   starts it with the setting on),
+  a result that is not the current track selects it (and starts it with the setting on),
   and the result of the current track toggles.
    The Play item of the track menu starts a row at once with the setting on or off.
    `src/row_activation.rs` holds the one pure rule,
   `row_activation_for`,
   used by `ui_wire::play_row` (click,
-  Enter and
-   Search result) and by `play_row_now` (the menu Play,
+  Enter and Search result) and by `play_row_now` (the menu Play,
   which always plays).
    A row whose file cannot be opened stays selected and paused,
   is reported once,
-  and the next click on it tries to
-   load it again (D128);
+  and the next click on it tries to load it again (D128);
   Next,
   Previous and the end of a track still walk past unreadable files.
    No double-click handling exists or is needed.
    The window title shows the playing track's title (the one the deck shows,
   without folder,
-  extension or the prefix
-  its folder's files share,
+  extension or the prefix its folder's files share,
   D86) while audio plays,
    and reverts to "Music Player" when paused.
-  The custom controls take their colours from the `Theme` roles in `ui/theme.slint`
-   rather than hardcoded values,
+  The custom controls take their colours from the `Theme` roles in `ui/theme.slint` rather than hardcoded values,
    so they follow the OS accent colour
   and the light/dark theme (see "Theme colours").
   Seek-bar movement is debounced through the Rust helper in `src/progress.rs` (a tick at most every 250 ms,
@@ -699,8 +643,7 @@ it needs no MinGW runtime DLL next to it.
 - Install `rustup` with the GNU host,
   so that build scripts are not linked by Visual Studio either:
   `rustup toolchain install nightly-YYYY-MM-DD-x86_64-pc-windows-gnu` with the date from `mise.lock`,
-  and make it the
-  default or set `RUSTUP_TOOLCHAIN` to it.
+  and make it the default or set `RUSTUP_TOOLCHAIN` to it.
 - Install `cmake` and `ninja` (the Windows builds of both work with the MSYS2 gcc);
   `opusic-sys` uses the Ninja generator whenever `ninja` runs.
 - Run `mise run //package/music-player/desktop-app:build:windows-gnu` or `:test:windows-gnu`.
@@ -781,8 +724,7 @@ or with nothing when the bar already shows the right thing.
   resuming,
   the first seek after ordinary playback,
   a new track,
-  going idle and every change while paused
-  are sent at once.
+  going idle and every change while paused are sent at once.
 - Within a track the percent never moves backward except through a seek.
 
 ## Isolated visual verification
@@ -800,40 +742,34 @@ The operating system's accent colour is the theme root (A3,
 D108),
 and it is the only thing taken from the platform.
 Slint reports it through `SlintInternal.accent-color`:
-the XDG portal `org.freedesktop.appearance` `accent-color` on
-Linux (live,
+the XDG portal `org.freedesktop.appearance` `accent-color` on Linux (live,
 through the portal's `SettingChanged` signal),
 DWM colorization on Windows and `NSColor` accent on macOS.
 A transparent accent (alpha 0) means none is available,
 and the root is then the Fold capture baseline `#4E5E8B`.
 `SlintInternal` needs Slint's experimental-features list (`SLINT_ENABLE_EXPERIMENTAL_FEATURES`)
 to name `internal-types`,
-which the package
-`mise.toml` and the repo `.cargo/config.toml` already do.
+which the package `mise.toml` and the repo `.cargo/config.toml` already do.
 
 Every other colour is derived from the root in OKLCH by `src/theme_roles.rs` (math in `src/oklch.rs`):
 each role has a lightness target,
 a chroma share and a hue offset,
-converted to sRGB with chroma reduction at constant
-lightness and hue (a binary search,
+converted to sRGB with chroma reduction at constant lightness and hue (a binary search,
 never per-channel clipping,
 which would shift the hue).
 Text roles are then moved in lightness until WCAG AA holds on every surface they are drawn on and under the hover layer,
 so contrast holds for any accent.
 The canvas stays pure black in dark and pure white in light (D41,
 D34),
-and the error roles are constants that follow no
-accent.
+and the error roles are constants that follow no accent.
 Every gray (deck,
 rows,
 surfaces,
 outlines,
 text variants) carries the root hue at its own tint
-unless the root is
-completely neutral,
+unless the root is completely neutral,
 meaning its three 8-bit channels are equal (D118);
-an accent role is never less chromatic than the
-strongest gray of its scheme,
+an accent role is never less chromatic than the strongest gray of its scheme,
 except under a completely neutral root,
 where every accent is gray.
 Hover and pressed fills of the selected segment and the search match fill (D59) are OKLCH roles too;
@@ -872,8 +808,7 @@ so the header,
 the heading and the rows are separated by spacing alone.
 Only state carries a fill:
 the hover and pressed layers,
-the 40 px icon circle (the secondary container role) and the
-selected row's pill.
+the 40 px icon circle (the secondary container role) and the selected row's pill.
 `src/settings_layout.rs` holds the layout numbers as pure functions,
 and the window tests compare the real layout with them.
 
@@ -888,8 +823,7 @@ A field the example track has no value for reads "None for this track" (D137);
 The window decides the form with the same 600 px switch as the player.
 Below 600 px Settings is one full-width page with no maximum column width and no centering:
 a 16 px side margin,
-rows 72 px tall with a 40 px circular icon at x = 32 px from the window edge and the title at
-x = 84 px,
+rows 72 px tall with a 40 px circular icon at x = 32 px from the window edge and the title at x = 84 px,
 2 px between rows and 16 px above the group heading,
 and the header with Back.
 A tap on a row opens that template's editor page,
@@ -897,15 +831,12 @@ and Back on the editor page returns to the list.
 From 600 px Settings is two panes.
 The list pane takes the default split ratio 0.3636 of the window width,
 rounded to a pixel,
-and the editor pane takes
-the rest,
+and the editor pane takes the rest,
 with only the ordinary 16 px insets (a desktop has no crease).
 The left pane is the list above,
 and the right pane shows the selected row's editor in place,
-so selecting never
-navigates and nothing moves:
-the selected row is a filled pill in the secondary container role with a bold title (two
-channels),
+so selecting never navigates and nothing moves:
+the selected row is a filled pill in the secondary container role with a bold title (two channels),
 the title's box is sized by a hidden bold copy,
 and the new content fades in over 150 ms.
 Slint 1.19 makes every animation honour the system's reduced-motion setting,
@@ -913,8 +844,7 @@ and only the Windows backend reports that setting:
 `i-slint-backend-winit` 1.19.1 `windows_settings.rs` reads `SPI_GETCLIENTAREAANIMATION`
 (the "Animation effects" switch under Settings,
 Accessibility,
-Visual effects)
-and `i-slint-compiler` 1.19.1 `llr/lower_expression.rs` `honor_reduced_motion`
+Visual effects) and `i-slint-compiler` 1.19.1 `llr/lower_expression.rs` `honor_reduced_motion`
 takes it out of every animation's `enabled`.
 No XDG setting exists for it on Linux and no macOS backend reads one,
 so the fade is always that short on those two platforms,
@@ -925,8 +855,7 @@ The first row is selected when Settings opens.
 Up,
 Down,
 Home and End move through the rows (selection follows in the wide form,
-and the single form shows the focused
-row with the focus ring),
+and the single form shows the focused row with the focus ring),
 and Enter or Space activates the focused row.
 Back (the header arrow) and Escape close Settings in both forms.
 Escape closes Settings only while Settings is the visible page and no template line is being edited.
@@ -944,27 +873,22 @@ a 24 px thumb).
 Click,
 Space and Enter toggle it in place and save `auto_play_on_select` at once;
 it opens no editor,
-is never a
-selected row,
+is never a selected row,
 and in the wide form the detail pane keeps the selected template's editor.
 The state is shown by the thumb position,
 the track fill (the accent when on,
-the canvas with an outline border when
-off) and the check or cross mark in the thumb.
+the canvas with an outline border when off) and the check or cross mark in the thumb.
 The keyboard position reaches the row as the last stop of the list (Down and End),
-with the focus ring of the group
-corners.
+with the focus ring of the group corners.
 Under 300 px of row width,
 which is the list pane of a window between 600 and about 910 px,
-the switch sits under the
-supporting line and the text wraps;
+the switch sits under the supporting line and the text wraps;
 `AutoPlaySwitch` in `ui/settings.slint` draws the switch for both places.
 
 The row icons are Material Symbols Outlined (weight 400,
 grade 0,
 24 px,
-unfilled) `queue_music` and `play_circle`
-from [google/material-design-icons][material-icons],
+unfilled) `queue_music` and `play_circle` from [google/material-design-icons][material-icons],
 commit `49d4db35df873165d6bd6ba09b063c7dafbac2f4`
 (`symbols/web/queue_music/materialsymbolsoutlined/queue_music_24px.svg` and
 `symbols/web/play_circle/materialsymbolsoutlined/play_circle_24px.svg`).
@@ -977,16 +901,13 @@ the embedded data is the same outline moved onto a 24 by 24 grid
 `Q` and `Z` commands,
 with a matching `viewbox` of 24.
 The files close each contour with a line back to its start before `Z`,
-which Slint's femtovg renderer draws as a wrong
-shape (the three bars of `queue_music` became one blob),
+which Slint's femtovg renderer draws as a wrong shape (the three bars of `queue_music` became one blob),
 so that redundant line is dropped;
-a test pins the form of the
-data.
+a test pins the form of the data.
 The icons are licensed under the Apache License 2.0.
 The text is `LICENSES/Apache-2.0.txt` in this package,
 next to the font license,
-and the same file sits at the
-repository root.
+and the same file sits at the repository root.
 
 [material-icons]: https://github.com/google/material-design-icons
 
@@ -994,8 +915,7 @@ repository root.
 
 Settings has a Text size group,
 between Playback and About,
-that sets the pixel size of four texts of the desktop
-window,
+that sets the pixel size of four texts of the desktop window,
 one size for each:
 
 - the pane titles,
@@ -1015,27 +935,22 @@ and a plus button.
 A press changes the size by 1 px,
 never below 10 px or above 32 px,
 shows at once in the live window,
-and saves the
-size to the session file.
+and saves the size to the session file.
 At an end of the range the button that would go past it is outlined instead of filled,
-draws its glyph 1 px thick
-instead of 2 px,
+draws its glyph 1 px thick instead of 2 px,
 and does nothing,
 so the end shows by fill,
 weight and color together.
 Each button is a 48 by 48 px target.
 In the keyboard model every stepper row is a stop of the Settings list:
-Left and Right on the row under the ring step
-its size,
+Left and Right on the row under the ring step its size,
 and Enter and Space on it do nothing.
 The Reset text sizes row puts all four sizes back to their defaults with one save;
 at the defaults it is faded,
-says so
-in its line,
+says so in its line,
 and does nothing.
 In a row narrower than 372 px,
-which is a window under about 404 px or the list pane of a window between 600 and
-about 1110 px,
+which is a window under about 404 px or the list pane of a window between 600 and about 1110 px,
 the stepper sits under the name.
 The list scrolls the row the keyboard reaches into view,
 with 8 px of margin,
@@ -1047,17 +962,14 @@ The four sizes are four flat keys of the session file (`text_size_pane_title_px`
 `text_size_folder_name_px` and `text_size_track_title_px`).
 A missing key,
 which is what a session file written before the setting has,
-is the default of that text and logs
-nothing.
+is the default of that text and logs nothing.
 A key that is not a whole number from 10 to 32 falls back to the default of that text alone,
-with a warning that names
-the key and the value,
+with a warning that names the key and the value,
 and never costs the other three sizes or the rest of the file.
 Saving a size reads the file,
 changes the four sizes and writes it whole,
 so the playback fields,
-the templates and the
-Auto-play on select flag stay as they were,
+the templates and the Auto-play on select flag stay as they were,
 and the shutdown save keeps the sizes.
 `src/text_size.rs` holds the limits,
 the defaults and the step rule.
@@ -1065,74 +977,61 @@ the defaults and the step rule.
 `ui/bars.slint` for the two pane titles,
 `ui/folders.slint` for the heading letter,
 the folder names and their hidden width probe,
-and `ui/tracks.slint` for the
-track titles.
+and `ui/tracks.slint` for the track titles.
 `src/ui_text_size.rs` writes the global from the session and handles the presses.
 The folder name and its width probe read the same size,
 so selecting a name,
 which draws it heavier,
-never re-wraps the
-names.
+never re-wraps the names.
 
 A larger size makes room instead of overlapping:
-a track title line grows from 24 px with the size (1.3 times the size
-from 19 px up),
+a track title line grows from 24 px with the size (1.3 times the size from 19 px up),
 the row keeps its 72 px pitch with a second line and its 48 px pitch without one,
-and the group heading
-row grows from 38 px with the letter.
+and the group heading row grows from 38 px with the letter.
 A title wider than the pane still ends in an ellipsis.
 Android is not part of this setting:
 it follows the system font size.
 `ui_text_size_window_tests.rs` checks the steppers,
 the limits,
-the saves and the layout at 10 and at 32 px in both
-forms,
+the saves and the layout at 10 and at 32 px in both forms,
 and the `text-size` session of the `desktop-e2e` package presses the steppers with real keys across a restart.
 
 ## Search and scale
 
 A library of 1,000 artists and 1,000,000 tracks is normal operation,
 so Search,
-the scan and the window projection are
-built to cost the size of what is shown or typed,
+the scan and the window projection are built to cost the size of what is shown or typed,
 not the size of the library.
 This section describes the pieces;
 the decisions behind them are D47 to D74 (Search behavior),
 D103,
-D111 (Search while
-the scan runs) and D112 (the in-memory index).
+D111 (Search while the scan runs) and D112 (the in-memory index).
 
 ### The Search page
 
 `ui/search.slint` draws the page (D126 restyled it to match the Android Search page;
-the specification is in
-`design/decisions.md`).
+the specification is in `design/decisions.md`).
 The header is the canvas color,
 72 px high,
 with a 1 px `outline-variant` divider under it.
 A result row is flat on the canvas and 72 px high.
 Its rounded shape (radius 21.3 px) starts 8 px before the content and ends 8 px after the end inset,
-and bounds the
-hover and pressed layer,
+and bounds the hover and pressed layer,
 the keyboard ring pair and the pointer target.
 The glyph sits in a 40 px `secondary-container` circle in the 48 px slot,
 so the circle,
-the Back arrow and the title
-keep their D58 columns.
+the Back arrow and the title keep their D58 columns.
 The match highlight keeps square corners (D59).
 The five empty and no-result states (empty query,
 no match,
 still scanning,
 unavailable,
-empty inventory) share one
-block that starts 72 px below the divider:
+empty inventory) share one block that starts 72 px below the divider:
 a 72 px `secondary-container` circle with a 32 px magnifier,
-the title in
-`title-medium` at weight 500,
+the title in `title-medium` at weight 500,
 and the support line.
 The cover centers the block and the inner panel aligns it to the content start;
-a window shorter than the block scrolls
-it with the wheel.
+a window shorter than the block scrolls it with the wheel.
 `src/ui_search_restyle_tests.rs` pins these numbers on the real window in both schemes.
 The result list's scrollbar track starts where the rounded shape ends.
 
@@ -1140,15 +1039,13 @@ The result list's scrollbar track starts where the rounded shape ends.
 
 `search_index.rs` holds one entry per track:
 the display path and the normalized title,
-each in one shared text buffer
-with end offsets (`search_index_text.rs`),
+each in one shared text buffer with end offsets (`search_index_text.rs`),
 and the title's length in UTF-16 units.
 Two buckets,
 by first character and by first two characters of every word,
 list the tracks a term can match.
 A query takes the smallest bucket among its terms,
-tiers each member with an allocation-free byte search at word
-starts,
+tiers each member with an allocation-free byte search at word starts,
 keeps the best five hundred in the order the replaced matcher used (tier,
 length,
 collation key,
@@ -1162,8 +1059,7 @@ only for the entries tied at the cut.
 A bucket of 32,768 members or more is tiered by four threads and joined in order,
 which returns the same list.
 The top five hundred of every first character is cached per character,
-and the cache is merged with the tracks
-appended since,
+and the cache is merged with the tracks appended since,
 so it is exact at every moment (`search_index_top.rs`);
 an answer is never stale.
 Normalization is unchanged:
@@ -1179,8 +1075,7 @@ The stream thread appends scan batches,
 and the warmer thread refreshes the one-character caches after a quiet moment.
 Batches are normalized and bucketed outside the lock,
 and only the push runs under the write lock,
-which waits for
-readers in short polls instead of blocking a keystroke.
+which waits for readers in short polls instead of blocking a keystroke.
 Every batch signals a refresh,
 throttled to one answer every 120 ms,
 so an open Search page updates in place.
@@ -1192,8 +1087,7 @@ name,
 library index,
 count,
 truncated flag and highlight ranges on hostile queries,
-on
-seeded random libraries,
+on seeded random libraries,
 on libraries that grow between batches,
 and on generated libraries.
 
@@ -1206,8 +1100,7 @@ Search therefore answers from the first batch,
 and results arrive in place while the scan continues.
 `apply_answer` in `ui_search_apply.rs` keeps the query,
 the caret and the scroll position,
-edits one rows model in
-place,
+edits one rows model in place,
 and anchors the list (`ui_search_anchor.rs`) so the first visible row keeps its place when a better match is
 inserted above it.
 A tap resolves its row in the list last shown,
@@ -1218,28 +1111,23 @@ because pages need every name.
 
 The walk uses the file type of each directory entry and calls `is_file` only for symlinks.
 A `stat` per file made the walk of 1,000,000 files take 10.6 seconds instead of 1.4 on a warm cache,
-and 55 seconds on
-the one cold run measured.
+and 55 seconds on the one cold run measured.
 The file watcher registers its recursive watch on its own thread (28 to 45 seconds at 1,000,000 files,
-where it used to
-run before the walk on the engine thread) and ignores open and close events,
+where it used to run before the walk on the engine thread) and ignores open and close events,
 which the walk itself raises.
 When a registration ends it asks for one full rescan,
 which catches a change made while it ran.
 The queue itself takes its names and page index from one pass each:
-`Queue::set_tracks` went from 2.2 seconds to 0.5
-at 1,000,000 tracks.
+`Queue::set_tracks` went from 2.2 seconds to 0.5 at 1,000,000 tracks.
 
 ### The window projection
 
 `ScreenState` keeps the names as one shared list and a page index (`page_index.rs`) built once per queue generation.
 A projection reads only the selected page,
 looks up measures only for that page,
-and shares names instead of cloning
-them.
+and shares names instead of cloning them.
 The sweep reports measures in chunks that are written in place;
-a projection is requested only when a chunk touches the
-selected page,
+a projection is requested only when a chunk touches the selected page,
 and at most four times a second.
 
 ### Numbers
@@ -1247,20 +1135,17 @@ and at most four times a second.
 All numbers are release builds on a shared 16-core host whose load average stayed near 40,
 so they are upper bounds.
 At 1,000,000 tracks the index builds in about 0.2 seconds from the names and holds 136 MiB,
-the slowest push under the
-write lock is about 4 ms,
+the slowest push under the write lock is about 4 ms,
 and a query of one letter takes about 2 ms.
 Queries of two to eight characters take 5 to 8 ms on the generated library,
 and 4 to 8 ms on 1,000,000 realistic names.
 Typed into the running app at 1,000,000 tracks while the scan was still running,
-a keystroke took 4 to 9 ms from the
-key to the applied rows (compute 4 to 7 ms,
+a keystroke took 4 to 9 ms from the key to the applied rows (compute 4 to 7 ms,
 apply under 1 ms).
 The window projection of a page of 970 tracks takes about 3 ms.
 A page of 30,000 loose tracks takes about 80 ms,
 because a projection is linear in the selected page,
-at about 2.8
-microseconds per row;
+at about 2.8 microseconds per row;
 the row template is parsed once per template and not once per row.
 
 ### Tests at scale
@@ -1281,8 +1166,7 @@ Run them with `--release` and `--no-capture` to read the numbers.
 
 The keyboard map and the focus model are decision D106 (extending D102) in `package/music-player/design/decisions.md`.
 `src/keymap_bindings.rs` holds the whole table (`BINDINGS`) and the pure classifier in `src/keymap.rs` reads it,
-so the
-key hint badges,
+so the key hint badges,
 the tooltips and the menu rows draw their texts from the same rows.
 Control is Ctrl on Windows and Linux;
 on macOS the primary modifier is Command (`held_modifiers` in `src/ui_keys.rs`
@@ -1312,20 +1196,17 @@ Browsing:
 
 - Ctrl+F opens Search;
   double Shift opens it too (two Shift taps,
-  the second released within 400 ms of the first
-  press,
+  the second released within 400 ms of the first press,
   on the player page only).
 - Ctrl+Alt+S opens Settings (macOS:
   Command+,).
 - Ctrl+O opens the folder picker (on the folded layout the picker overlay;
-  on the two-pane layout it focuses the
-  folder list);
+  on the two-pane layout it focuses the folder list);
   Ctrl+Shift+O asks for the system folder dialog.
 - Alt+1 and Alt+2 focus the folder list and the track list.
 - Alt+Up and Alt+Down show the previous and the next folder;
   Ctrl+G reveals the playing track (macOS:
-  Command+L) and
-  Ctrl+Shift+G shows the playing track's folder.
+  Command+L) and Ctrl+Shift+G shows the playing track's folder.
 - Ctrl+Q quits.
   There is no key for refreshing the library or for measuring a track again:
   both happen by themselves
@@ -1339,35 +1220,27 @@ In a focused list:
   End,
   PageUp and PageDown move the ring;
   Enter selects the row,
-  and on the selected row it plays or
-  pauses it (D124),
+  and on the selected row it plays or pauses it (D124),
   or shows the folder.
 - In the folder list a letter jumps to the first folder starting with it,
   and Left and Right move like Up and Down.
 - On a track row:
   Menu or Alt+Enter opens the row menu (Shift+F10 is not used,
   it is Run in JetBrains),
-  Delete moves the
-  file to the trash,
+  Delete moves the file to the trash,
   Ctrl+Shift+C copies the file name,
   Ctrl+Shift+E shows the file in the file manager.
-  File details
-  has no
-  key of its own;
+  File details has no key of its own;
   it is a menu row.
   While the menu is open Up,
   Down and Enter choose a row,
   Escape closes it,
-  and the access letter of a row runs it and
-  closes
-  the menu (D114).
+  and the access letter of a row runs it and closes the menu (D114).
   Every row draws its letter underlined:
   P Play,
   S Start shuffle from here,
   D File details,
-  F Show in
-  file
-  manager,
+  F Show in file manager,
   C Copy filename,
   M Move to trash.
   The letters are one table in `src/track_menu.rs`.
@@ -1380,10 +1253,8 @@ Pages:
   then the page (Search,
   Settings).
 - In Settings the template line's first Escape returns to its list row and the second leaves Settings;
-  on the
-  single-form editor page Escape returns to the Settings list.
-  Ctrl+Enter applies the template and Ctrl+Shift+Backspace
-  resets it.
+  on the single-form editor page Escape returns to the Settings list.
+  Ctrl+Enter applies the template and Ctrl+Shift+Backspace resets it.
   Ctrl+F and double Shift do nothing in Settings.
 - In the Search field bare keys are text;
   Up and Down still move through the results and Enter opens one.
@@ -1392,8 +1263,7 @@ Pages:
 
 Tab and Shift+Tab walk the folder picker (the Open pill;
 on the folded layout the folder trigger first),
-the folder and
-track lists,
+the folder and track lists,
 the deck controls (seek bar,
 Previous,
 Play,
@@ -1401,11 +1271,9 @@ Next,
 mode group),
 then Search and Settings,
 and wrap;
-no
-element traps the keyboard.
+no element traps the keyboard.
 Every focusable element draws the focus ring and nothing else (D117),
-only while the
-keyboard is in use:
+only while the keyboard is in use:
 a key press turns the ring on and a pointer press turns it off.
 The template text field shows it
 for any focus,
@@ -1415,10 +1283,8 @@ because its caret already shows where the typing goes.
 
 The ring is the pair Firefox paints for `:focus-visible`,
 hugging the element instead of its bounding box:
-a 2 px ring in
-the `primary` role flush against the element's edge and a 1 px ring in the `on-primary` role around it,
-so the ring is
-readable on any surface.
+a 2 px ring in the `primary` role flush against the element's edge and a 1 px ring in the `on-primary` role around it,
+so the ring is readable on any surface.
 Both follow the element's own shape:
 each corner's radius grows by the widths inside the ring,
 so a pill stays a pill,
@@ -1428,8 +1294,7 @@ a square corner becomes a 2 px one.
 One component draws it (`FocusRing` in `ui/focus.slint`;
 its widths,
 gap,
-colors and square-corner radius are named
-parameters in `FocusRingStyle`),
+colors and square-corner radius are named parameters in `FocusRingStyle`),
 placed where the element is and given its radius.
 It reaches 3 px outside the element,
 never moves content,
@@ -1437,8 +1302,7 @@ and sits above any sibling that could paint over it.
 Focus adds no fill,
 tint,
 state layer,
-bold or
-size change:
+bold or size change:
 hover and pressed keep their own state layers (`ui/state_layer.slint` has no focus state).
 
 One exception:
@@ -1446,20 +1310,16 @@ a row as wide as its pane (a track row,
 a template field row) has no room outside it,
 because its pane ends at the window's edge,
 so its two rings are drawn on the row's own edge,
-inside it (`inside` on
-the component).
+inside it (`inside` on the component).
 A Search result's ring is the same pair drawn inside the row's rounded shape,
-following its 21.3 px
-corners (D126).
+following its 21.3 px corners (D126).
 The track menu's rows are as wide as the card,
 so their ring reaches 3 px past the card's edge;
-the card
-is not clipped.
+the card is not clipped.
 A card pulled back against the window's edge has its ring cut by the window itself there.
 
 The track menu card is the canvas color itself,
-pure white in the light scheme and pure black in the dark scheme with no
-tint (D119),
+pure white in the light scheme and pure black in the dark scheme with no tint (D119),
 and is told apart from the page by a 1 px `outline-variant` outline.
 
 ### Key hint badges
@@ -1467,8 +1327,7 @@ and is told apart from the page by a 1 px `outline-variant` outline.
 Holding modifiers for 300 ms shows a small badge (the key letter) on each control that the held set triggers;
 holding more modifiers narrows the badges to the chords of exactly that set;
 releasing hides them.
-The badges take no
-pointer input and move no content;
+The badges take no pointer input and move no content;
 they are drawn from `Theme` roles.
 
 ### Known limits
@@ -1477,8 +1336,7 @@ they are drawn from `Theme` roles.
   0.6.0 for the headless default);
   the window tests press it too.
 - Ctrl+Shift+3 and 4 may be taken by the screenshot shortcuts of macOS,
-  and the digit chords assume a layout where
-  Shift+digit gives the usual symbol;
+  and the digit chords assume a layout where Shift+digit gives the usual symbol;
   neither is verified here,
   and the macOS and Windows key mapping is untested.
 
@@ -1585,26 +1443,20 @@ Rejected alternatives:
 ## Library states and messages
 
 Titles follow D86:
-a title is the file name without its extension and without the text that every file of its folder
-starts with,
+a title is the file name without its extension and without the text that every file of its folder starts with,
 cut back to a space or punctuation mark (`かめりあ(Camellia) - Aegis` shows as `Aegis`).
 Nothing is removed for a single file,
 from `01 Song` and `02 Song` (they share only `0`),
-or when a title would be
-left empty.
+or when a title would be left empty.
 The deck heading and the window title use the same cleaned title,
-so the deck reads `folder / title` without the
-folder twice.
+so the deck reads `folder / title` without the folder twice.
 Files and folders of a folder are listed in natural order (`Track 2` before `Track 10`,
 case ignored).
 A library with one top-level folder shows that folder's own name;
-files directly in the opened folder sit in virtual
-folders named by their first letter.
+files directly in the opened folder sit in virtual folders named by their first letter.
 
 While a folder is being read the window shows "Reading your library" (not "No folder is open"),
-the deck is dimmed and
-takes
-no input,
+the deck is dimmed and takes no input,
 and the folder button opens nothing.
 "No folder is open" appears only when neither a saved folder nor a music folder exists.
 Play with nothing selected starts the first track of the folder on screen;
@@ -1612,11 +1464,9 @@ with nothing to play it stays paused.
 
 The library and the true peaks follow the disk by themselves (D113);
 no key,
-button or menu row refreshes or
-re-analyzes.
+button or menu row refreshes or re-analyzes.
 The file watcher reports what changed under the opened folder after a short quiet time:
-the union of the paths its
-events named,
+the union of the paths its events named,
 or "everything" when it lost events (an overflow of the kernel queue,
 an error),
 after each registration,
@@ -1624,16 +1474,13 @@ and when a folder is opened.
 Reads of a watched folder are not changes.
 A refresh costs what changed,
 not the size of the library:
-the named paths are looked at with one `lstat` each and
-searched by binary search in the queue (`walk_order.rs`,
+the named paths are looked at with one `lstat` each and searched by binary search in the queue (`walk_order.rs`,
 `change_plan.rs`);
-a named folder has its direct entries
-compared with the queue's,
+a named folder has its direct entries compared with the queue's,
 and a folder that is new or was recreated is read once.
 Only an added or a removed file edits the list (in place,
 without a new load);
-a replaced file leaves the list alone and
-is measured again when its size or modified time differs from the cache.
+a replaced file leaves the list alone and is measured again when its size or modified time differs from the cache.
 Only "everything" walks and refreshes the whole library,
 and so does a set of more than 100,000 distinct paths.
 At most one refresh sweep runs;
@@ -1641,35 +1488,28 @@ requests that arrive meanwhile merge into one follow-up that covers their union
 (`refresh_coalescer.rs`).
 The refresh sweep shows no progress and decodes no file twice,
 because the sweep of the load
-and the refresh sweeps share
-the fingerprints they have taken.
+and the refresh sweeps share the fingerprints they have taken.
 A file that failed to decode has no stored result,
 so it is tried again at the next library change,
-whichever file
-changed (every refresh sweep also takes the small set of files recorded as failed),
+whichever file changed (every refresh sweep also takes the small set of files recorded as failed),
 and in every full refresh.
 The engine reports each file once until a peak is measured for it (a folder opened again reports it again,
-which marks
-its row again),
+which marks its row again),
 and the row keeps its mark until a peak is measured for it.
 The desktop notification is stricter:
 one per file for a run of the app (D122).
 
 The selected track follows its file (`controller_reload.rs`):
 when the file that is playing is replaced,
-the new file is
-opened first and swapped in at the same position (clamped to the new length),
+the new file is opened first and swapped in at the same position (clamped to the new length),
 the player keeps playing,
-the peak and the
-gain are worked out again,
+the peak and the gain are worked out again,
 the seek bar takes the new length,
 and no message is shown;
 a replacement
-that does not open yet
-changes nothing until the next event.
+that does not open yet changes nothing until the next event.
 A paused selected track keeps its position when the new file has it
-and starts again
-from zero when it does not.
+and starts again from zero when it does not.
 
 A file that cannot be decoded is skipped by Next,
 Previous and the end of a track,
@@ -1684,8 +1524,7 @@ if the file decodes by then it loads and plays,
 and the mark goes when a peak is measured for it.
 The window draws no message for it.
 On Linux the same report is one desktop notification titled "Cannot play a file",
-whose text is "`name` can't be
-played."
+whose text is "`name` can't be played."
 (several files collapse to a count that names the first) (D122).
 It is posted once per file for a run of the app,
 even if the engine reports the file again,
@@ -1694,24 +1533,20 @@ If no notification service answers,
 one warning goes to the log and nothing else is shown;
 the row mark is the only sign.
 macOS and Windows have no notification code yet (the analysis indicator has none either),
-so there the row mark is the
-only sign of an unplayable file,
+so there the row mark is the only sign of an unplayable file,
 and no message is shown.
 When the selected file leaves the folder,
 the row disappears,
 playback stops,
 the elapsed time resets,
-a message names
-the file,
+a message names the file,
 and the view moves to the neighboring folder if the folder on screen is gone.
 Undo of Move to trash finds the file even when the library was opened through a symbolic link
 (the folder is resolved before the comparison),
 and says plainly when the file is no longer in the trash.
 `Open folder` on Linux needs the desktop portal or `zenity`;
 with neither,
-a message says to install `zenity` or to
-start the player
-with a folder on the command line.
+a message says to install `zenity` or to start the player with a folder on the command line.
 
 ### Where a feedback message sits
 
@@ -1855,8 +1690,7 @@ the playback mode,
 and the two saved template texts to a JSON file under the platform config directory (`$XDG_CONFIG_HOME/musicplayer`
 on Linux,
 `~/Library/Application Support/dev.monochromatic.musicplayer` on macOS,
-the roaming AppData config directory on
-Windows,
+the roaming AppData config directory on Windows,
 all resolved by the `directories` crate).
 The file also carries a `volume` field,
 always `1.0` as written,
@@ -1872,8 +1706,7 @@ Because `run` executes on the host,
 this is the real `~/.config/musicplayer`,
 persisting naturally across runs.
 On launch,
-when no path
-argument is given,
+when no path argument is given,
 the saved session is restored by re-scanning the saved Source Root to rebuild the queue from what is on disk now,
 reselecting the saved track by path when it still exists,
 and loading paused at the saved position.
@@ -1886,8 +1719,7 @@ When the saved Source Root is missing or is no longer a directory,
 the user's music directory is restored instead (carrying the saved settings but no selection),
 so the queue is populated without playing.
 The directory is resolved from `XDG_MUSIC_DIR`,
-then the XDG
-user-dirs file,
+then the XDG user-dirs file,
 then the `xdg-user-dir MUSIC` command,
 then the `Music` folder inside the home folder (D95:
 a library is always open),
@@ -1895,27 +1727,20 @@ taking the first of these that is an existing folder;
 only when none exists does the window say that no folder is open;
 running on the host,
 these resolve directly,
-so no
-bind-mount or `XDG_MUSIC_DIR` injection is needed.
-On macOS the `directories` crate resolves `~/Music`
-directly,
+so no bind-mount or `XDG_MUSIC_DIR` injection is needed.
+On macOS the `directories` crate resolves `~/Music` directly,
 and the `xdg-user-dir` step simply falls through (that command does not exist there).
-On Windows the
-`directories` crate resolves the Music known-folder (`%USERPROFILE%\Music`) directly,
-and the `xdg-user-dir`
-fallback is compiled out entirely (it is gated `#[cfg(unix)]`).
+On Windows the `directories` crate resolves the Music known-folder (`%USERPROFILE%\Music`) directly,
+and the `xdg-user-dir` fallback is compiled out entirely (it is gated `#[cfg(unix)]`).
 
 ## Owner answers of 2026-11-10
 
 - Asked how the music player's design pages should carry React (issue 1441),
-  the owner answered at
-  2026-11-10T08:16:10-05:00:
+  the owner answered at 2026-11-10T08:16:10-05:00:
   "Bundle everything".
   So React,
   ReactDOM and Babel come along,
-  and the fonts
-  switch to the shipped ones.
+  and the fonts switch to the shipped ones.
 - Asked which of the two FLAC profilers to keep (issue 1464),
-  the owner answered at
-  2026-11-10T08:16:10-05:00:
+  the owner answered at 2026-11-10T08:16:10-05:00:
   "Keep only the Rust one (Recommended)".

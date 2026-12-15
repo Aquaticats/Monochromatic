@@ -1,8 +1,7 @@
 # Material Design 3: verified token values
 
 **Why this file exists.**
-Three spec numbers were built from memory in phase one and
-all three were wrong.
+Three spec numbers were built from memory in phase one and all three were wrong.
 Everything below was read from a source.
 If you need a value
 that is not here,
@@ -14,10 +13,8 @@ do not recall it.
 ## How to read the spec (m3.material.io cannot be fetched)
 
 `m3.material.io` is JavaScript-rendered;
-fetching it returns only
-"This website requires JavaScript."
-**Google publishes the generated token files in a
-public repo instead**,
+fetching it returns only "This website requires JavaScript."
+**Google publishes the generated token files in a public repo instead**,
 and those files **are** the spec data:
 
 ```text
@@ -28,17 +25,14 @@ path:  tokens/versions/latest/sass/     ← current values (design system v34.0.
 ```
 
 The `latest/sass/_md-comp-*.scss` files are plain `$name: value;` declarations.
-Search
-them by token name (for example `container-height`,
+Search them by token name (for example `container-height`,
 `handle-width`,
 `between-space`).
 The `v0_192` files wrap values in `if($exclude-hardcoded-values, null, 40px)`,
-the
-second argument is the value.
+the second argument is the value.
 
 Second-source cross-checks that proved reliable:
-the Flutter API docs and
-`material-components-android/docs/components/*.md`.
+the Flutter API docs and `material-components-android/docs/components/*.md`.
 
 ---
 
@@ -76,8 +70,7 @@ label-small         0.6875rem 11px  1rem     16px   medium
 There is also an **emphasized** typescale (`_md-sys-typescale-emphasized.scss`) with
 the same sizes but heavier weights (body/title/headline → medium,
 label → bold).
-Not
-used in this project;
+Not used in this project;
 MD3 baseline was chosen over Expressive.
 
 ---
@@ -97,12 +90,9 @@ supporting text = on-surface-variant,
 leading/trailing icon = on-surface-variant.
 
 Note:
-a widely repeated implementation caveat says deviating from these heights makes
-an app feel un-native,
-and explicitly names a music-player track list as the kind of
-custom component that may legitimately differ.
-This project chose to **comply** (72dp)
-rather than take that exception.
+a widely repeated implementation caveat says deviating from these heights makes an app feel un-native,
+and explicitly names a music-player track list as the kind of custom component that may legitimately differ.
+This project chose to **comply** (72dp) rather than take that exception.
 
 Re-check on 2026-10-05,
 at material-web commit `763a97326fc2d0f425366cc3fa87bd0eccfaabdc`
@@ -122,8 +112,7 @@ divider-leading-space / trailing        16px
 
 The three container heights are unchanged.
 `list-item-top-space` and `list-item-bottom-space` now read `10px`;
-the `12px` top/bottom value recorded in this section's first block does not
-match that file.
+the `12px` top/bottom value recorded in this section's first block does not match that file.
 No drawn surface was changed by this re-check.
 Read the token again before relying on either value.
 
@@ -155,15 +144,12 @@ This project uses the **default (16px track)**.
 
 **Do not use the v0.192 slider** (4px track,
 20×20 round handle),
-that is the
-previous generation and looks nothing like the current component.
+that is the previous generation and looks nothing like the current component.
 
 Implementation note for HTML mocks:
-a 44px handle inside a 16px track means the row
-needs to be ~44px tall,
+a 44px handle inside a 16px track means the row needs to be ~44px tall,
 with the track pieces 16px inside it,
-or the handle gets
-clipped or collides with neighbours.
+or the handle gets clipped or collides with neighbours.
 
 ---
 
@@ -183,13 +169,11 @@ disabled opacity         0.38 (text/icon), 0.12 (outline)
 
 **Status note:**
 the supplied 2026-09-03 archive says the segmented button is no
-longer recommended in the Material 3 Expressive update and directs Expressive products
-to the connected button group.
+longer recommended in the Material 3 Expressive update and directs Expressive products to the connected button group.
 This project remains on baseline Material 3 under A2
 and uses the segmented button under D1.
 Its four segments stay in one row:
-the same
-archive explicitly prohibits wrapping segments.
+the same archive explicitly prohibits wrapping segments.
 
 ---
 
@@ -197,8 +181,7 @@ archive explicitly prohibits wrapping segments.
 
 The current replacement for the segmented button.
 Five sizes;
-this project uses
-**medium**:
+this project uses **medium**:
 
 ```text
                         xsmall  small  medium  large  xlarge
@@ -213,16 +196,12 @@ pressed inner-corner     corner-extra-small (4px)
 Visually:
 separate buttons with 2px gaps;
 the outer ends of the group are pills;
-the
-inner corners are only slightly rounded;
-the selected button’s inner corners go fully
-round.
+the inner corners are only slightly rounded;
+the selected button’s inner corners go fully round.
 Button groups move through layouts together in one line and never wrap.
-Separate button
-groups may stack,
+Separate button groups may stack,
 but they do not interact vertically.
-The old two-row description was
-incorrect and is superseded by the supplied archive.
+The old two-row description was incorrect and is superseded by the supplied archive.
 
 ---
 
@@ -252,15 +231,13 @@ surface-container-highest   neutral22            #36343B    remapped, see B2
 The three ✗ values are corrected in unf-b/unf-c,
 cover-c/cover-d and desc-a/b/c.
 Older candidates still carry the old hexes.
-The true-black surface ladder (B2) is a
-deliberate project override,
+The true-black surface ladder (B2) is a deliberate project override,
 not a spec value.
 
 ## Scrollbar: Compose Material 3 (`compose/material3/.../Scrollbar.kt`, androidx-main)
 
 MD3 has **no scrollbar spec** on m3.material.io.
-The only Material source is the
-Compose Material3 modifier `Modifier.nonInteractiveScrollbar` (androidx repo,
+The only Material source is the Compose Material3 modifier `Modifier.nonInteractiveScrollbar` (androidx repo,
 `NonInteractiveScrollbarDefaults`):
 
 ```text
@@ -278,18 +255,14 @@ shown only if           content > viewport
 ```
 
 Everything above is verbatim from the source.
-**Desktop needs an interactive bar and
-Material has none**,
+**Desktop needs an interactive bar and Material has none**,
 this project's extension (candidate scroll-a B):
-same
-geometry and colour,
+same geometry and colour,
 no fade,
 a 12dp invisible grab zone at the end edge,
-thumb widens
-4→8dp on hover/drag with an 8% / 10% state layer behind the zone.
+thumb widens 4→8dp on hover/drag with an 8% / 10% state layer behind the zone.
 Slint:
-its
-`material` style ScrollView draws its own bar and pads content beside it (issue #7707);
+its `material` style ScrollView draws its own bar and pads content beside it (issue #7707);
 policy `as-needed | always-off | always-on` exists in the Slint Material components.
 
 ## Switch (`_md-comp-switch.scss`)
@@ -300,8 +273,7 @@ v0.192:   unselected handle 16px, selected handle 24px, pressed 28px,
           state-layer-size 40px
 ```
 The Settings mocks use a 52×32 track with a 24px selected handle,
-which matches the
-v0.192 selected-handle figure.
+which matches the v0.192 selected-handle figure.
 Re-check against `latest` if switches become prominent.
 
 Re-check on 2026-10-05 for the D11 Settings study,
@@ -330,8 +302,7 @@ unselected handle = `outline`.
 
 `latest` now carries the unselected,
 selected,
-pressed and state-layer figures that this section previously attributed
-to v0.192 only.
+pressed and state-layer figures that this section previously attributed to v0.192 only.
 The settings-a mock's selected switch matches these values.
 Its unselected switch does not:
 it draws a 24px handle and no track outline,
@@ -363,22 +334,18 @@ Measured from the local archive after the user caught an improvised dropdown fie
   top/bottom padding 8dp,
   left/right padding 16dp without icons and 12dp with icons,
   16dp between icon and text,
-  label vertically centered when empty and notched into the outline when populated with
-  4dp side padding,
+  label vertically centered when empty and notched into the outline when populated with 4dp side padding,
   container shape corner-extra-small (4dp),
   1dp outline in `outline`,
   trailing icon tinted `on-surface-variant`.
 - Baseline menu:
   container width 112dp min and 280dp max,
   corner radius 4dp,
-  label text
-  center-aligned vertically and start-aligned horizontally.
+  label text center-aligned vertically and start-aligned horizontally.
 - M3 Expressive recommends vertical menus (rounded corners,
-  standard and vibrant color
-  styles,
+  standard and vibrant color styles,
   shape-morphing selection states) for new designs;
-  the baseline variant remains
-  available.
+  the baseline variant remains available.
 - Project deviation,
   disclosed in the cover form:
   the picker's menu panel keeps the 4dp
@@ -395,12 +362,10 @@ Measured from the local archive after the user caught an improvised dropdown fie
 - **Elevation levels**:
   in `md-sys-elevation`.
    Barely relevant here:
-   a true-black
-  theme leans on outlines rather than shadows.
+   a true-black theme leans on outlines rather than shadows.
 - ~~Menu dimensions~~:
   baseline menu now read,
-  see "Outlined text field and baseline
-  menu" below;
+  see "Outlined text field and baseline menu" below;
   snackbar,
   FAB,
   icon-button and top-app-bar dimensions remain unread.

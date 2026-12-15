@@ -7,12 +7,10 @@ no owner has reviewed them.
 This is the visual proof E3 had none of.
 The rule kept the track list,
 the folder grid,
-the alphabet rail and the player deck off the hinge band since
-`20710fb077`,
+the alphabet rail and the player deck off the hinge band since `20710fb077`,
 and no emulator frame of it existed:
 the earlier round's launches failed while another run's emulator was stuck,
-and the README gallery's tabletop frames are 2076 px wide while the app logged its hinge across a window 2152 px
-wide,
+and the README gallery's tabletop frames are 2076 px wide while the app logged its hinge across a window 2152 px wide,
 so their band position was unproven.
 Every frame here is the whole 2152 by 2076 display,
 the same pixels the app's own window reports,
@@ -42,12 +40,10 @@ so the band's rows in the log are the band's rows in the frame.
   112 rows.
 - Each frame was captured with `screencap` and measured by counting,
   per row of pixels,
-  those darker than a canvas
-  near-white;
+  those darker than a canvas near-white;
   light mode is the posture shot,
   so glyph ink,
-  dividers and field outlines are all darker than the
-  canvas.
+  dividers and field outlines are all darker than the canvas.
   The column range of each measurement is the pane a reader is judging.
 
 ## What each frame shows
@@ -120,8 +116,7 @@ taken from the tree as it stood before this round's `PlayerHost` change.
   the Search page,
   Settings,
   the template editor,
-  the Licenses page and the first-run pane are drawn by the host
-  outside that provider,
+  the Licenses page and the first-run pane are drawn by the host outside that provider,
   so they read no band at all.
 
 ### `fold-tabletop-05-search-results-hopped.png`
@@ -187,8 +182,7 @@ so the menu itself spans it.
   Its rows come to rest below the band only because the band is first said in that window's pixels
   (`tabletopBandInPopup`):
   read in the host window's pixels,
-  the band would fall outside the menu's own frame and the heading would have
-  been drawn on the fold.
+  the band would fall outside the menu's own frame and the heading would have been drawn on the fold.
 
 ### `fold-tabletop-09-first-run-pane.png`
 
@@ -196,8 +190,7 @@ The first-run pane,
 shown after refusing the music permission:
 title,
 body,
-the three actions and the analysis
-explanation.
+the three actions and the analysis explanation.
 
 - glyph pixels inside the band,
   whole width:
@@ -209,8 +202,7 @@ explanation.
   row 1105,
   11 px below
 - The `Settings` action is the block the band would cut,
-  and it rests 11 px below the band with the explanation
-  under it.
+  and it rests 11 px below the band with the explanation under it.
 
 ## What these frames do not prove
 
@@ -221,8 +213,7 @@ explanation.
   so no frame put one on it;
   their hop is pinned by the wiring case.
 - The alphabet rail's own strip:
-  the rail column's cells were scrolled and none crossed the band in the frames kept
-  here,
+  the rail column's cells were scrolled and none crossed the band in the frames kept here,
   so the rail's numbers above measure the rail column beside the names,
   not a rail hop.
 - The feedback overlay:

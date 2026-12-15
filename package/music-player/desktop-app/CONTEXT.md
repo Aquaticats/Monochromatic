@@ -1,8 +1,7 @@
 # music-player
 
 Shared glossary for the music-player product (desktop here;
-the Android sibling at `package/music-player/android-app`
-shares this language,
+the Android sibling at `package/music-player/android-app` shares this language,
 with the platform deltas noted below).
 This file is a glossary of the product's language,
 not a spec and not an implementation record;
@@ -54,8 +53,7 @@ now-playing.
 The persisted snapshot used to restore on launch:
 the Source Root,
 the optional Selected Track,
-and playback
-settings (volume,
+and playback settings (volume,
 shuffle mode,
 repeat-track) plus the Selected Track's resume position.
 It does not store the Queue.
@@ -71,8 +69,7 @@ Keeping the Queue in sync with on-disk changes to the Source Root while the app 
 Re-deriving the Queue by re-scanning the Source Root at launch,
 so Tracks added,
 removed,
-or renamed inside the
-root are reflected without a stale saved list;
+or renamed inside the root are reflected without a stale saved list;
 only the Selected Track can need explicit repair when its file moved.
 
 ## Relationships
@@ -90,8 +87,7 @@ only the Selected Track can need explicit repair when its file moved.
 
 - **Source Root** on Android is resolved dynamically rather than stored:
    a held SAF document-tree grant,
-   else the
-  device-wide MediaStore collection,
+   else the device-wide MediaStore collection,
    else empty.
 - A **Track** on Android is identified by a content URI,
    not a filesystem path.

@@ -9,24 +9,18 @@ pagination,
 relpath,
 session,
 and normalization logic should stay re-implemented in Kotlin,
-keeping
-the JNI surface narrow and the Compose state native.
+keeping the JNI surface narrow and the Compose state native.
 It favored simplicity,
-fewer moving parts and
-no UI state crossing the boundary,
+fewer moving parts and no UI state crossing the boundary,
 over a single source of truth.
 
 That recommendation is now superseded.
-The team's direction is that maintainability beats
-simplicity.
+The team's direction is that maintainability beats simplicity.
 The same domain logic re-implemented in both Rust and Kotlin drifts (the two true-peak
 implementations already differ by hundreds of lines),
-so one shared Rust core consumed by thin
-platform adapters is the maintainable shape,
-even though it must marshal UI snapshots across the
-boundary once per user action.
-The reasoning below is kept as historical context for why the
-simpler split was once chosen;
+so one shared Rust core consumed by thin platform adapters is the maintainable shape,
+even though it must marshal UI snapshots across the boundary once per user action.
+The reasoning below is kept as historical context for why the simpler split was once chosen;
 it no longer reflects the intended architecture.
 
 Original scope:
@@ -136,11 +130,9 @@ The build configuration records this as a settled decision.
 which is why the Media3 and hybrid flavors were removed and only one variant remains.
 Aquaticat has accepted the full-Rust engine as the final architecture and does not plan to re-measure it:
 the raw head-to-head numbers were not retained,
-and the comparison cannot be reproduced anyway because the
-old engines are gone.
+and the comparison cannot be reproduced anyway because the old engines are gone.
 Anyone who later wants fresh numbers can rebuild and benchmark the current engine,
-but this decision does
-not wait on them.
+but this decision does not wait on them.
 
 ## Keep these parts in Kotlin
 

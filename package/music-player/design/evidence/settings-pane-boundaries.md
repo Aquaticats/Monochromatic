@@ -3,18 +3,14 @@
 ## Withdrawn on 2026-10-05
 
 This document describes a study that is no longer a current design.
-D86 made `Strip common prefixes from filenames` and `Resume where I left off`
-always-on behaviour and not settings,
+D86 made `Strip common prefixes from filenames` and `Resume where I left off` always-on behaviour and not settings,
 which withdrew the two-row pane the same day it was published.
-D87 keeps the Settings page and leaves it empty until D81's template
-configuration is designed,
+D87 keeps the Settings page and leaves it empty until D81's template configuration is designed,
 and the human said an empty page needs no study.
 The viewer carries a withdrawal notice,
-and everything from `Purpose and accepted pane` on is kept as the record of
-what was built and checked.
+and everything from `Purpose and accepted pane` on is kept as the record of what was built and checked.
 D88 removed the builder's digest rules on the same day.
-The rule and rejected-input counts given in this document are those of the
-publication.
+The rule and rejected-input counts given in this document are those of the publication.
 The builder now has 94 rules and its consumer test rejects 130 changed inputs;
 both passed on the withdrawn page,
 as did a four-context offline browser check,
@@ -26,11 +22,9 @@ and a Search image with a byte added after its end is accepted.
 
 ## Purpose and accepted pane
 
-This design-only study carries the accepted Settings pane into the current
-Fold player and its light/dark schemes.
+This design-only study carries the accepted Settings pane into the current Fold player and its light/dark schemes.
 It does not reopen Search or D81's template editor,
-whose fields and controls remain undesigned (section 11e of
-`open-questions.md`).
+whose fields and controls remain undesigned (section 11e of `open-questions.md`).
 
 D11 selects `candidates/settings-a.dc.html`:
 three flat switch rows and a closing sentence saying the pane is short.
@@ -64,13 +58,10 @@ not the mock's unoutlined 24dp handle;
 
 No accepted decision placed Settings on the Fold.
 D50 keeps the deck visible while unfolded,
-D51 puts the Search page on the right half with the same folder browser and
-deck kept on the left,
-and production Settings already replaces the track region while other
-chrome stays.
+D51 puts the Search page on the right half with the same folder browser and deck kept on the left,
+and production Settings already replaces the track region while other chrome stays.
 The study follows those:
-on the inner panel Settings takes the right half under a 72dp header with a
-48dp Back target and the page title,
+on the inner panel Settings takes the right half under a 72dp header with a 48dp Back target and the page title,
 and on the cover it is one full-width page with the same header.
 This placement was adopted from those decisions,
 not separately chosen;
@@ -78,14 +69,11 @@ the viewer says how to object to it.
 
 ## Isolated artifact and input owner
 
-The current source is prototype commit
-`67eae28d1f31689bcc9f132e4db97ec87426e572`,
-with APK SHA-256
-`5f3a23911f2a5c32859a78e533704298bfb5afa042cf968f4fc82691ef35e9ab`.
+The current source is prototype commit `67eae28d1f31689bcc9f132e4db97ec87426e572`,
+with APK SHA-256 `5f3a23911f2a5c32859a78e533704298bfb5afa042cf968f4fc82691ef35e9ab`.
 `SettingsPaneActivity` extends `ComponentActivity`,
 not the production activity.
-Its merged manifest disables production activity/services and removes
-WorkManager auto-initialization.
+Its merged manifest disables production activity/services and removes WorkManager auto-initialization.
 The player's own Settings button is not wired;
 the page opens from an authored scene or one explicit debug event.
 
@@ -97,8 +85,7 @@ and fresh unknown-scene,
 copy-drift,
 row-position-swap,
 unknown-event,
-cross-row-toggle and reinstated-analysis-toggle mutants each failed their
-intended test before exact restoration.
+cross-row-toggle and reinstated-analysis-toggle mutants each failed their intended test before exact restoration.
 Both authored scenes set the two switches equal,
 so the row-position test also checks a mixed record;
 only that record tells the rows' fields apart.
@@ -122,29 +109,24 @@ Its captures stay private.
 
 Prototype `483f16cdd4c0bda6269ae2e4666732db6407ce75`,
 APK `85e4a2080d1d737eb01a16bdcc5172bcc7103fe014770891d68d3cdf1854ca50`,
-fixed those defects and was inspected and published with three rows and the
-closing sentence.
+fixed those defects and was inspected and published with three rows and the closing sentence.
 D84 and D85 withdrew that publication;
 its files were replaced by the current cohort and remain in git history.
 
 Some visits supplied no evidence.
 The second,
 on the withdrawn build,
-and the fifth both met a 15 s `podman inspect` bound that expired under host
-load;
+and the fifth both met a 15 s `podman inspect` bound that expired under host load;
 both bounds are now 120 s.
-The fourth stopped when the guest killed a hierarchy dump during a startup
-dialog.
-The fifth also stopped a capture because a late configuration change
-recreated the host after its launch;
+The fourth stopped when the guest killed a hierarchy dump during a startup dialog.
+The fifth also stopped a capture because a late configuration change recreated the host after its launch;
 every launch is now watched and relaunched within a bound,
 and each capture records the attempts its launch used.
 The sixth captured and was inspected on both panels,
 then its emulator crashed in the GL translator during the input stage,
 before restoration;
 a recovery boot restored that visit's own recorded baseline.
-Each of those visits ended with every recorded field restored and no matching
-runtime remaining.
+Each of those visits ended with every recorded field restored and no matching runtime remaining.
 
 ## Native fit
 
@@ -166,12 +148,10 @@ Neither a switch position nor the theme changes any measured rectangle.
 No column scrolls on either panel at either text size,
 and both rows are wholly shown above the navigation area.
 Below the last row's separator,
-1324px of empty page remain on the inner panel at 100% text and 589px at
-200%;
+1324px of empty page remain on the inner panel at 100% text and 589px at 200%;
 on the cover,
 1599px and 967px.
-The viewer's builder re-measures from the images that this region is one
-uniform colour,
+The viewer's builder re-measures from the images that this region is one uniform colour,
 so nothing is drawn where the closing sentence used to be.
 Rectangles are device layout reports,
 not glyph bounds or accessibility acceptance.
@@ -187,8 +167,7 @@ and left every rectangle unchanged;
 toggling back restored the app pixels exactly.
 No row needed scrolling to be reached.
 The Back target closed the page once,
-and the closed player matched a freshly launched closed player in geometry and
-app pixels.
+and the closed player matched a freshly launched closed player in geometry and app pixels.
 One authored reopen restored the opened page exactly,
 then system Back closed it once and the closed player matched again.
 The host was created once across all of those inputs,
@@ -196,29 +175,24 @@ and a per-step event ledger matched every capture.
 Changed-pixel,
 changed-geometry and changed-count controls were rejected.
 
-Opening Settings changes about 79,000 of 2,011,644 left-half pixels at 100%
-text and about 70,000 at 200%:
+Opening Settings changes about 79,000 of 2,011,644 left-half pixels at 100% text and about 70,000 at 200%:
 the folder browser reflows narrower,
 as it does for the Search page.
-The live input matrix was recomputed offline from its 72 retained
-captures,
+The live input matrix was recomputed offline from its 72 retained captures,
 and every field of its manifest was reproduced.
 
 ## Fresh inspection
 
 All 12 light/dark full-region pairs were inspected on 2026-10-05,
-after every crop was re-derived from its private raw capture with a
-changed-byte control.
-An enlarged detail confirmed that the last separator has the same colour
-inside the fold connector as beyond it.
+after every crop was re-derived from its private raw capture with a changed-byte control.
+An enlarged detail confirmed that the last separator has the same colour inside the fold connector as beyond it.
 In dark the header and deck text are drawn in the theme's light text colour,
 as on the accepted Search page,
 and the page below the rows is true black.
 
 These observations are recorded for the human,
 not turned into a ballot:
-at 200% text on the inner panel `Resume where I left off` leaves `off`
-alone on its second line;
+at 200% text on the inner panel `Resume where I left off` leaves `off` alone on its second line;
 with two rows most of the page below them is empty,
 most visibly on the cover at 100% text;
 opening Settings narrows the left folder browser;
@@ -240,12 +214,10 @@ No new IME,
 TalkBack or keyboard-default experiment is included.
 
 Full Android lint is not passing.
-Its five inherited errors are three `MissingSuperCall` and two `NewApi`
-findings in unchanged files;
+Its five inherited errors are three `MissingSuperCall` and two `NewApi` findings in unchanged files;
 65 warnings and two hints remain,
 and no finding names a Settings study file.
-The measured adapter was LLVM 20.1.2 llvmpipe software rendering despite the
-requested host GPU path;
+The measured adapter was LLVM 20.1.2 llvmpipe software rendering despite the requested host GPU path;
 startup reported that the GPU cannot be used for hardware rendering.
 
 ## Privacy and restoration
@@ -263,8 +235,7 @@ shows no gesture handle in the system's navigation strip.
 It was the first capture of the visit;
 the same state captured later in the input stage shows the handle,
 and the cause was not established.
-That strip is below the measured application root and no rule or comparison
-reads it.
+That strip is below the measured application root and no rule or comparison reads it.
 
 Only the freshly recorded fields were restored and read back:
 font scale,
@@ -289,8 +260,7 @@ the superseded builds,
 the interrupted visits,
 fixture reports,
 lint totals and restoration.
-The publisher removed the withdrawn three-row files only after each matched
-the hash its own witness file recorded.
+The publisher removed the withdrawn three-row files only after each matched the hash its own witness file recorded.
 Publication preflights rejected eight changed inputs before any public write.
 The [offline viewer](../questions/settings-pane.html) states the measured
 findings from that data and the by-eye observations separately.
@@ -299,20 +269,16 @@ Its builder holds 99 named rules,
 one per line.
 Validation re-measures drawn switch positions,
 header contrast,
-the empty page after the rows and the retained left half from the embedded
-images;
+the empty page after the rows and the retained left half from the embedded images;
 the left half must match the published accepted Search images.
 The consumer test rejects 135 changed inputs,
 at least one per rule.
-Each of the 99 rules and the script-data encoding was deleted once in
-a disposable copy,
+Each of the 99 rules and the script-data encoding was deleted once in a disposable copy,
 and the test failed on that rule by name every time.
 The pixel rules decode the embedded PNGs in process;
-that decoder matched ImageMagick byte for byte on all 28 images it
-reads.
+that decoder matched ImageMagick byte for byte on all 28 images it reads.
 
-Four offline Chromium desktop/mobile light/dark contexts decoded and opened
-all 24 previews,
+Four offline Chromium desktop/mobile light/dark contexts decoded and opened all 24 previews,
 exercised every panel,
 scale and theme combination,
 optional blank observations,
@@ -321,8 +287,7 @@ stale-reply invalidation and modal zoom/pan/reset/focus.
 The sixteen resulting review,
 gallery,
 open-boundary and modal screenshots were inspected.
-Each closed-page axe audit had 22 passes and no violations or incomplete
-results.
+Each closed-page axe audit had 22 passes and no violations or incomplete results.
 Open-dialog axe,
 Firefox ESR140 and native accessibility acceptance were not exercised.
 The browser closed and its owned container is absent.

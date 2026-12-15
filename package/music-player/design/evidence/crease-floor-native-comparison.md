@@ -9,8 +9,7 @@ The first native replacement showed only positive-results and empty Search.
 Those historical six screenshots are indexed here,
 but the current [`questions/crease-floor-review.html`](../questions/crease-floor-review.html)
 now shows a separate **player with Search closed** capture for each floor too.
-The initial prototype lives only on branch `prototype/music-player-theme-compose`
-at commit `469819241` under
+The initial prototype lives only on branch `prototype/music-player-theme-compose` at commit `469819241` under
 `package/music-player/android-app/app/src/debug/kotlin/dev/monochromatic/musicplayer/SearchPersistentDeckStudy.kt`.
 No production Search implementation or accepted decision was changed.
 
@@ -26,8 +25,7 @@ only that guest's old debug app was uninstalled and the new debug APK installed.
 The installed guest APK bytes matched the built SHA-256
 `9e80c29ccfee72e82574a8884b3e4dca89361f05f73db3fc0231b546c971298c`.
 The original AVD and Gboard settings were not changed.
-The signature behavior is documented in
-`doc/troubleshooting/android-37-debug-apk-signature-update.md`.
+The signature behavior is documented in `doc/troubleshooting/android-37-debug-apk-signature-update.md`.
 
 ## Captured variants
 
@@ -55,21 +53,18 @@ Raw status-bearing captures and full UI hierarchies remain private.
 The debug prototype begins with the selected A's approximate 55px half-crease
 clearance plus its existing left 8dp and right 16dp content insets.
 When the proposed physical total exceeds that nominal spacing,
-it divides the additional inset evenly between the left deck/browser host and
-right Search pane,
+it divides the additional inset evenly between the left deck/browser host and right Search pane,
 then adds one dp per side to cover measured native rounding in this fixture.
 This is **one tested allocation**;
 E2 itself does not require equal exterior margins or an empty painted stripe.
-A 10mm floor would not visibly alter this sample because its current nominal
-separation already exceeds 10mm.
+A 10mm floor would not visibly alter this sample because its current nominal separation already exceeds 10mm.
 P14 and P20 were selected to show actual space and wrapping consequences,
 not because a standard supplies those thresholds.
 
 ## Measured sample and limits
 
 In the keyboard-closed **empty** captures,
-UI Automator reported the left timer `4:35` right edge and the right
-`Search your music` heading left edge as follows:
+UI Automator reported the left timer `4:35` right edge and the right `Search your music` heading left edge as follows:
 
 - P0:
   x `965` and `1132`,
@@ -82,8 +77,7 @@ UI Automator reported the left timer `4:35` right edge and the right
   projected gap `297px` (approximately 20.18mm).
 
 Those boxes occupy different vertical positions;
-the quoted gaps are **not** nearest same-height pairs or measurements of
-actual glyph ink.
+the quoted gaps are **not** nearest same-height pairs or measurements of actual glyph ink.
 The physical panel width and visible 7.5mm crease are estimates.
 All captured empty and positive states retained Folders,
 Open,
@@ -105,8 +99,7 @@ focus behavior,
 activation or accessibility traversal.
 The numeric floor required the user's design decision;
 compliance at that floor still needs separate later verification.
-The user stated **7.5mm total minimum even on a future narrower-crease
-device**,
+The user stated **7.5mm total minimum even on a future narrower-crease device**,
 then required re-asking because the form omitted views with Search closed.
 No numeric `min_padding` decision was recorded from that incomplete review;
 the later confirmation after player views is documented in the corrected set.
@@ -120,15 +113,13 @@ not structural surfaces,
 borders,
 padding or hit regions.
 Those player captures are withdrawn and must remain private.
-The next debug-only prototype (`c15a2d5b5`) retains full-size player
-surfaces,
+The next debug-only prototype (`c15a2d5b5`) retains full-size player surfaces,
 current-row backgrounds,
 dividers and hit regions;
 only the right-side title and track text receive extra information clearance.
 Its Search page likewise retains the full left browser/deck and right
 surface while shifting right-side informational content.
-Commit `678fd7d8f` also keeps the full 200% mode targets in the
-Search-closed player.
+Commit `678fd7d8f` also keeps the full 200% mode targets in the Search-closed player.
 A private P7.5 native sample shows no gray stripe,
 a complete last mode at `[73,1904][965,2035]`,
 and a right heading beginning at x `1106`,
@@ -144,11 +135,9 @@ On the player,
 the actual folder browser and full-height playback deck fill the left half.
 The right track surface,
 highlighted current-row background,
-row dividers and click bounds remain full-width while its title and track
-text use a right-side information inset.
+row dividers and click bounds remain full-width while its title and track text use a right-side information inset.
 The Search page keeps its full left browser/deck and right surface;
-right-side content and its associated control targets move where the floor
-demands it.
+right-side content and its associated control targets move where the floor demands it.
 Those hit bounds are not measured as part of E2's informational floor.
 There is no gray structural stripe in the corrected captures.
 The user explicitly reconfirmed **P7.5** after receiving the full player,
@@ -158,8 +147,7 @@ a future device with a narrower physical crease;
 if the crease is wider,
 its actual width still governs.
 
-The inspected installed APK bytes matched SHA-256
-`d301bebdd35d053ee63cbd9a8500949fb97b8be5dc26c9bb971be1493a3462b5`.
+The inspected installed APK bytes matched SHA-256 `d301bebdd35d053ee63cbd9a8500949fb97b8be5dc26c9bb971be1493a3462b5`.
 The same disposable unfolded AVD was used at 390dpi and 200% text,
 with the existing 6 GiB/2 CPU container cap.
 No keyboard was shown or changed;
@@ -173,8 +161,7 @@ EXIF and timestamp PNG chunks were removed.
 Only sanitized images are linked here:
 
 - P7.5,
-  **selected independent 7.5mm total** minimum even on narrower-crease
-  devices:
+  **selected independent 7.5mm total** minimum even on narrower-crease devices:
   [player, Search closed](../questions/render/search-e2-complete-7p5-player-inner-light-s200.png),
   [empty Search](../questions/render/search-e2-complete-7p5-empty-inner-light-s200.png),
   [positive results](../questions/render/search-e2-complete-7p5-results-inner-light-s200.png).
@@ -204,21 +191,18 @@ for projected gaps of 167px,
 207px and 295px (approximately 11.35mm,
 14.07mm and 20.05mm).
 The boxes are at different vertical positions;
-none is a nearest-pair glyph-ink measurement or proof of all-content E2
-compliance.
+none is a nearest-pair glyph-ink measurement or proof of all-content E2 compliance.
 The selected 7.5mm crease interval remains an approximation.
 
 A read-only inspector checked every captured app node with nonempty text or
 content description against approximate x `[983,1093)`.
 None of the nine states reported an intersecting labeled node box.
-An in-memory control moved the P7.5 player `Camellia` box from
-`[1106,159][1436,268]` to `[1000,159][1330,268]`;
+An in-memory control moved the P7.5 player `Camellia` box from `[1106,159][1436,268]` to `[1000,159][1330,268]`;
 the same inspector then reported exactly that crossing text node.
 The accepted debug track-row candidate starts with `dark-`,
 and `TrackRow` sets its leading icon slot to `null` for that family in
 `package/music-player/android-app/app/src/debug/kotlin/dev/monochromatic/musicplayer/DesignCandidateActivity.kt`.
-The P7.5 player hierarchy put the Search and Settings icon descriptions at
-x `[1788,1847]` and `[1906,1965]`,
+The P7.5 player hierarchy put the Search and Settings icon descriptions at x `[1788,1847]` and `[1906,1965]`,
 with Pause at x `[491,550]`;
 those icon bounds were not near the crease.
 This bounded node check does **not** certify paint enclosure,
@@ -239,8 +223,7 @@ painted glyph bounds,
 keyboard-open fit,
 scroll reachability,
 activation and screen-reader traversal still need separate verification.
-The selected P7.5 floor does not ratify these debug inset mechanics or
-require surfaces,
+The selected P7.5 floor does not ratify these debug inset mechanics or require surfaces,
 borders,
 padding and hit regions to avoid the crease.
 A naturally wider information gap remains permitted;

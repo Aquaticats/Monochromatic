@@ -17,8 +17,7 @@ this file records only the terms whose Android referent differs.
 The dynamically resolved source,
 never persisted:
 a held SAF document-tree grant,
-else the device-wide MediaStore
-collection,
+else the device-wide MediaStore collection,
 else empty.
 _Avoid_:
 library folder,
