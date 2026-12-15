@@ -19,6 +19,7 @@ import {
   AUTOFILL_DEBOUNCE_MS,
   type AutofillResult,
   METADATA_UNSET,
+  type MetadataState,
 } from './task-detail-types.ts';
 import { api, } from '../lib/api.ts';
 
@@ -51,12 +52,7 @@ export type AutofillCallbacks = {
   /**
    Returns current metadata values.
    */
-  readonly getState: () => {
-    readonly tags: readonly string[];
-    readonly locations: readonly string[];
-    readonly priority: TaskPriority | typeof METADATA_UNSET;
-    readonly complexity: TaskComplexity | typeof METADATA_UNSET;
-  };
+  readonly getState: () => MetadataState;
   /**
    Applies new metadata values; omitted fields are left unchanged.
    */
