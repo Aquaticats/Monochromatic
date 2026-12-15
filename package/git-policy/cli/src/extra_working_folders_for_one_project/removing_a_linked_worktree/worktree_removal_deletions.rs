@@ -10,8 +10,7 @@
 //!  A removal deletes those entries and no command afterwards can say what stood there,
 //!  so the record is written first and names each one.
 //!  The list comes from Git and never from a second reading of the ignore rules:
-//!  `git ls-files --others --ignored --exclude-standard --directory` is the query `git clean -fdX`
-//!  deletes by,
+//!  `git ls-files --others --ignored --exclude-standard --directory` is the query `git clean -fdX` deletes by,
 //!  so what the record names is what a removal takes,
 //!  from a `.gitignore` at any depth,
 //!  `.git/info/exclude` and `core.excludesFile` alike.

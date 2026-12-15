@@ -135,8 +135,7 @@ pub fn binding_name(slot: &str) -> String {
 ///  under one Git common directory.
 /// Why:
 ///  The writer and every reader of one binding spell the same two names,
-///  so a sentence that names the file a person must delete and the reader that
-///  finds it cannot disagree.
+///  so a sentence that names the file a person must delete and the reader that finds it cannot disagree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -230,14 +229,11 @@ pub fn is_known_staging_name(name: &str) -> bool {
 ///  or a record a writer is still putting there under its staging name.
 /// Why:
 ///  The unknown-global refusal protects a slot that has a record,
-///  so a folder the route made on an earlier command and holds nothing
-///  endangers no slot,
-///  and `SPEC.md` says the refusal applies "while the repository holds slot
-///  records".
+///  so a folder the route made on an earlier command and holds nothing endangers no slot,
+///  and `SPEC.md` says the refusal applies "while the repository holds slot records".
 ///  A record being written counts:
 ///  its staging name is the same home's record mid-write,
-/// and the refusal's
-///  readers look in that home.
+/// and the refusal's readers look in that home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,10 +1,8 @@
 //! Controls for the guards of the subvolume removal of a worktree,
-//! run on a stand-in for the kernel so that they hold on
-//!  any filesystem:
+//! run on a stand-in for the kernel so that they hold on any filesystem:
 //! a worktree of another repository,
 //! a name Git resolves by its last components,
-//! a lock that cannot be
-//!  looked up,
+//! a lock that cannot be looked up,
 //! and objects swapped between the proof of cleanliness,
 //! the destroy and the removal of the registration.
 
@@ -89,12 +87,10 @@ use std::path::{
 ///  and `DestroyedInPlace` when this command destroyed it.
 /// Why:
 ///   A stand-in here hands nothing to the service,
-/// so a served removal always destroys the subvolume in this
-///  command;
+/// so a served removal always destroys the subvolume in this command;
 /// a control whose subject is what the removal *did*
 /// (the worktree gone,
-/// a file of the person's left alone)
-///  states that,
+/// a file of the person's left alone) states that,
 /// and a control whose subject is the hand-over states the hand-over's ending alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -114,13 +110,11 @@ type Hook = RefCell<Option<Box<dyn FnOnce()>>>;
 
 /// A stand-in for the kernel and the cleanliness proof:
 /// the worktrees listed are "subvolume roots",
-/// the proof is the real
-///  one,
+/// the proof is the real one,
 /// and the destroy deletes the directory.
 /// Each hook runs once,
 /// at the named step,
-/// so a control can swap an object
-///  exactly where a concurrent process would.
+/// so a control can swap an object exactly where a concurrent process would.
 struct Stand {
     /// The directories the stand-in calls subvolume roots.
     subvolumes: Vec<PathBuf>,
@@ -346,8 +340,7 @@ fn worktree_ignoring_a_folder(
 ///  The whole record one removal wrote into the common Git directory.
 /// Why:
 ///  Every control of the record reads that file,
-///  and its absence is a failure of the record itself
-///  rather than of the removal the control is about.
+///  and its absence is a failure of the record itself rather than of the removal the control is about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -362,12 +355,9 @@ fn the_record_of_what_a_removal_took(common_dir: &Path) -> String {
 ///  A worktree that holds a change is destroyed when the person forced the removal,
 ///  and left to Git when they did not.
 /// Why:
-///   Git deletes a worktree that holds changes only with `-f`/`--force` (`remove_worktree` in
-/// `builtin/worktree.c`
-///  calls `check_clean_worktree` only when `force` is zero),
+///   Git deletes a worktree that holds changes only with `-f`/`--force` (`remove_worktree` in `builtin/worktree.c` calls `check_clean_worktree` only when `force` is zero),
 ///  so before this the forced removal,
-/// which the wrapper's own
-///  reports tell a person to run,
+/// which the wrapper's own reports tell a person to run,
 /// was the one removal that always unlinked every entry of the tree.
 #[test]
 fn a_forced_removal_of_a_changed_worktree_is_served_and_an_unforced_one_is_not() {
@@ -408,8 +398,7 @@ fn a_forced_removal_of_a_changed_worktree_is_served_and_an_unforced_one_is_not()
 /// Why:
 ///   Git requires the force twice for a locked worktree
 /// (`if (force < 2) reason = worktree_lock_reason(wt)`),
-/// and the
-///  wrapper reads one force only,
+/// and the wrapper reads one force only,
 /// so an entry left in the registration,
 /// or a lock taken meanwhile,
 /// has to stop the destroy.
@@ -633,8 +622,7 @@ fn an_ancestor_replaced_by_a_link_after_the_proof_does_not_redirect_the_destroy(
 }
 
 /// An ancestor replaced by another real directory after the proof is not the directory that held the worktree:
-/// the held
-///  parent still leads to the proven worktree,
+/// the held parent still leads to the proven worktree,
 /// but the path the person typed no longer does.
 #[test]
 fn an_ancestor_replaced_by_a_directory_after_the_proof_stops_the_removal() {
@@ -721,8 +709,7 @@ fn a_worktree_with_a_populated_submodule_is_left_to_git() {
 }
 
 /// What:
-///  A worktree whose registration keeps a submodule's own repository is left to Git
-///  without a force,
+///  A worktree whose registration keeps a submodule's own repository is left to Git without a force,
 ///  with its files and that repository untouched;
 ///  Git's own removal refuses the same worktree;
 ///  and one force removes the worktree and the folder with the registration.
@@ -730,8 +717,7 @@ fn a_worktree_with_a_populated_submodule_is_left_to_git() {
 ///  Git refuses to move or remove such a worktree before it reads any file
 ///  (`validate_no_submodules` in `check_clean_worktree`,
 ///  `builtin/worktree.c` at Git `v2.56.1`),
-///  because the folder is where `git submodule update` puts each submodule's own
-///  repository,
+///  because the folder is where `git submodule update` puts each submodule's own repository,
 ///  and a commit there can be the only copy that exists.
 ///  This route answers before Git does,
 ///  so a removal here would destroy the worktree and then empty the registration with
@@ -898,12 +884,9 @@ fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_o
 /// Why:
 ///  A pass that resumes its own earlier work makes no cleanliness proof at all,
 ///  because its first run read the worktree,
-///  so the folder's own question is what keeps the worktree from being destroyed for a
-///  state Git refuses to touch.
-///  The record a cut-short pass leaves and the entries missing from the tree are the
-///  state that pass is read from,
-///  and the file this control leaves standing is what
-///  proves nothing of the tree was deleted.
+///  so the folder's own question is what keeps the worktree from being destroyed for a state Git refuses to touch.
+///  The record a cut-short pass leaves and the entries missing from the tree are the state that pass is read from,
+///  and the file this control leaves standing is what proves nothing of the tree was deleted.
 #[test]
 fn a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands() {
     let root: PathBuf = fixture("remove-guard-submodule-repository-resumed");
@@ -1123,8 +1106,7 @@ fn the_snapshots_ahead_are_gone_before_the_subvolume_is_destroyed() {
 ///  and names the folder and the ways forward.
 /// Why:
 ///   The pool is the wrapper's own and the removal is the only thing that takes it,
-/// and the destroy cannot be
-///  undone,
+/// and the destroy cannot be undone,
 /// so a pool that cannot go first has to stop the removal while the worktree is still there
 ///  (a Sonnet finding,
 /// F1).
@@ -1308,8 +1290,7 @@ fn only_registration_id(common: &Path) -> std::ffi::OsString {
 
 /// What:
 ///  A worktree whose pathname ends with the bytes of the finished mark is not read as one whose destroy finished:
-///  the
-///  mark is the record's first line,
+///  the mark is the record's first line,
 ///  so no byte of a path can be taken for it,
 ///  and the registration and the worktree are kept.
 /// Why:
@@ -1359,8 +1340,7 @@ fn a_pathname_that_ends_with_the_finished_mark_is_not_proof_of_destruction() {
 /// Why:
 ///   The temporary name was the record's own name plus the process number,
 /// so another program could guess it,
-/// replace it
-///  with a link to a file of the person's own,
+/// replace it with a link to a file of the person's own,
 /// and have the writer truncate that file before the rename.
 #[test]
 fn a_link_at_the_mark_writers_temporary_name_is_not_written_through() {
@@ -1424,8 +1404,7 @@ fn named_pipe(path: &Path) {
 ///  and the record beside it is still finished.
 /// Why:
 ///   Every wrapped command reads that directory,
-/// so an entry that is not a plain file would make a commit wait for
-///  a writer that never comes,
+/// so an entry that is not a plain file would make a commit wait for a writer that never comes,
 /// before anything checks whether the entry names a registration.
 #[test]
 fn a_named_pipe_among_the_destroy_records_does_not_hold_the_command() {
@@ -1476,8 +1455,7 @@ fn a_named_pipe_among_the_destroy_records_does_not_hold_the_command() {
 /// Why:
 ///   The removal deletes the registration,
 /// and the journal that names the copy lives in it,
-/// so the person is sent
-///  to finish or discard the copy first,
+/// so the person is sent to finish or discard the copy first,
 /// which the report says with both commands.
 #[test]
 fn a_worktree_with_a_leftover_conversion_stage_is_refused() {
@@ -1539,8 +1517,7 @@ fn a_worktree_with_a_leftover_conversion_stage_is_refused() {
 ///   The destroy deletes the registration,
 /// and the conversion's journal lives in it,
 /// so the copy would be left with nothing naming it;
-/// `--force` answers for the worktree
-///  it was given and not for a copy that is not in it.
+/// `--force` answers for the worktree it was given and not for a copy that is not in it.
 #[test]
 fn a_forced_removal_of_a_worktree_with_a_leftover_conversion_stage_is_refused() {
     let root: PathBuf = fixture("remove-forced-leftover-stage");
@@ -1588,15 +1565,13 @@ fn a_forced_removal_of_a_worktree_with_a_leftover_conversion_stage_is_refused() 
 /// What:
 ///  A record whose stage is gone does not stop the removal:
 ///  the record alone says what a conversion may have left,
-///  not what is
-///  there now,
+///  not what is there now,
 ///  and nothing clears a stale record,
 /// so refusing on it would block the removal for good.
 /// Why:
 ///   `--abandon` removes the record after it destroys the stage,
 /// so a kill in that instant leaves the record behind;
-/// a removal
-///  must not be blocked by it.
+/// a removal must not be blocked by it.
 #[test]
 fn a_stale_record_whose_stage_is_gone_does_not_stop_the_removal() {
     let root: PathBuf = fixture("remove-stale-record-no-stage");
@@ -1628,8 +1603,7 @@ fn a_stale_record_whose_stage_is_gone_does_not_stop_the_removal() {
 
 /// What:
 ///  A record whose stage name holds another object does not stop the removal either:
-///  the object is not the one the
-///  record names,
+///  the object is not the one the record names,
 /// so it is the person's and the removal leaves it alone.
 #[test]
 fn a_record_whose_stage_name_holds_another_object_does_not_stop_the_removal() {
@@ -1774,8 +1748,7 @@ fn a_removal_records_a_destroy_it_could_not_finish_and_no_other() {
 /// Why:
 ///   The remedy is what the person acts on:
 /// a report that names a command which answers "past the swap:
-/// run the
-///  command again" leaves the removal blocked with no way forward.
+/// run the command again" leaves the removal blocked with no way forward.
 #[test]
 fn the_refusal_for_a_post_swap_stage_names_the_finishing_command() {
     let root: PathBuf = fixture("remove-leftover-stage-past-swap");
@@ -1832,16 +1805,14 @@ fn the_refusal_for_a_post_swap_stage_names_the_finishing_command() {
 
 /// What:
 ///  Recovery leaves the record of a removal whose owner may still be running,
-///  so that owner can still mark its
-///  success,
+///  so that owner can still mark its success,
 ///  and drops the record of one whose owner has ended.
 /// Why:
 ///   A removal writes its record,
 /// destroys the tree and marks it;
 /// a second command that read the record in that time
 ///  and forgot it took away the only place the first could mark its success,
-/// so a kill after the destroy left nothing for
-///  the next command to finish.
+/// so a kill after the destroy left nothing for the next command to finish.
 #[test]
 fn another_commands_recovery_leaves_the_record_of_a_running_removal() {
     let root: PathBuf = fixture("remove-record-running-owner");
@@ -1896,11 +1867,9 @@ fn another_commands_recovery_leaves_the_record_of_a_running_removal() {
 /// Why:
 ///   The record says which path the destroy was aimed at,
 /// not that no checkout claims the registration now:
-/// a repaired
-///  worktree keeps its index,
+/// a repaired worktree keeps its index,
 /// its reflog and its per-worktree refs in that registration,
-/// and emptying it leaves the restored
-///  worktree's `.git` pointing at nothing.
+/// and emptying it leaves the restored worktree's `.git` pointing at nothing.
 #[test]
 fn a_registration_a_repair_pointed_at_a_restored_checkout_is_kept() {
     let root: PathBuf = fixture("remove-record-then-repaired");
@@ -2038,11 +2007,9 @@ fn a_registration_whose_gitdir_cannot_be_read_is_kept_and_named() {
 /// Why:
 ///   The record is written before the kernel call,
 /// so an absent pathname proves only that nothing is at that name,
-/// not that
-///  the subvolume was destroyed;
+/// not that the subvolume was destroyed;
 /// emptying the registration of a worktree that still exists breaks it,
-/// and `git worktree
-///  repair` can only mend a worktree whose registration is still there.
+/// and `git worktree repair` can only mend a worktree whose registration is still there.
 #[test]
 fn a_worktree_moved_away_after_the_record_keeps_its_registration() {
     let root: PathBuf = fixture("remove-record-then-moved");
@@ -2232,8 +2199,7 @@ fn an_administrative_directory_replaced_during_the_destroy_is_kept_and_reported(
 ///  the worktree's path was reported once and left the registration for the person to prune (a review finding,
 /// F4).
 /// The mark is safe to write first:
-/// a worktree path that is still there when the next command reads the
-///  record is dropped with nothing changed.
+/// a worktree path that is still there when the next command reads the record is dropped with nothing changed.
 #[test]
 fn a_removal_marks_its_record_before_it_calls_the_destroy() {
     let root: PathBuf = fixture("remove-guard-marked-before-the-destroy");

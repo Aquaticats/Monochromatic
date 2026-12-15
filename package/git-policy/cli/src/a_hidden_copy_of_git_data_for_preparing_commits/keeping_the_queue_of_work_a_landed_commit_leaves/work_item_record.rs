@@ -7,11 +7,9 @@
 //! the reader of that line,
 //! and the claimed item a consumer works on.
 //! Why:
-//!  The steps that take an item (`work_item_claim_taking.rs`)
-//! and settle it (`work_item_settling.rs`),
+//!  The steps that take an item (`work_item_claim_taking.rs`) and settle it (`work_item_settling.rs`),
 //! every producer that queues work,
-//! and every consumer that drains it
-//! read and write this record,
+//! and every consumer that drains it read and write this record,
 //! so it sits in a file that uses none of them.
 //!
 //! In TS you'd write (pseudocode):
@@ -64,8 +62,7 @@ pub struct WorkItem {
     ///  for the main worktree,
     /// `<common>/worktrees/<name>` for a linked one.
     /// The work records are under it,
-    /// and
-    ///  `is_acceptable` refuses an item whose value is not the directory it is read from.
+    /// and `is_acceptable` refuses an item whose value is not the directory it is read from.
     pub git_dir: PathBuf,
     /// The branch reference that received the commit.
     pub branch_ref: String,
@@ -104,8 +101,7 @@ impl WorkItem {
     ///   A push names its branch,
     /// because the same commit on two branches is two pushes to two remotes,
     /// and a subvolume delete names the directory that held it,
-    /// because a
-    ///  subvolume id is unique on one filesystem only.
+    /// because a subvolume id is unique on one filesystem only.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -155,13 +151,10 @@ impl WorkItem {
     /// Why:
     ///   Such a record is on disk in a repository this release took over,
     /// and it is still this item's:
-    /// the record's
-    ///  name must not decide that a push,
+    /// the record's name must not decide that a push,
     /// or a subvolume delete,
-    /// left over from the release before this one is other
-    ///  work.
-    /// The
-    ///  current id is what this release writes,
+    /// left over from the release before this one is other work.
+    /// The current id is what this release writes,
     /// so the two are asked for together wherever a name is matched against a record.
     ///
     /// In TS you'd write (pseudocode):
@@ -201,8 +194,7 @@ impl WorkItem {
     /// Read a record;
     /// any other version,
     /// an unknown kind,
-    /// a missing field or an id that is not derived from the kind and
-    /// object is refused with a message.
+    /// a missing field or an id that is not derived from the kind and object is refused with a message.
     pub fn decode(text: &str) -> Result<WorkItem, String> {
         let value: Value = match serde_json::from_str(text) {
             Ok(parsed) => parsed,
@@ -308,8 +300,7 @@ fn text_field(
 ///   Finishing needs the claim's file name,
 /// not the id:
 /// the name carries the generation of the claim,
-/// so a settlement or a
-///  renewal reaches only the claim it was made for.
+/// so a settlement or a renewal reaches only the claim it was made for.
 /// The consumer needs the item.
 ///
 /// In TS you'd write (pseudocode):
