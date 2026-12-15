@@ -226,6 +226,14 @@ a stage that always wins may not be discriminating at all.
 The controls are what separate those two readings,
 and they are measurement four.
 
+Note added 2026-12-15T18:33:19-05:00:
+this section gives 11 decided slices for run 8 and 9 for run 9.
+Other sentences in this record say the pair holds 24 shipped consolidations
+and give seven of 12 in run 9;
+the counts disagree,
+no measurement in this repository resolves them,
+and all are kept as written.
+
 ### Two: consolidations are NOT structurally valid without a repair round
 
 Run 8 produced 77 candidates,
@@ -309,6 +317,13 @@ so a slice falling far outside it names either a mis-slicing
 or a deletion,
 and neither contest can see either.
 
+Note added 2026-12-15T18:33:19-05:00:
+`24` disagrees with the 11 for run 8 and 9 for run 9 in
+`One: the roster backs a consolidation over standing every time it decides`;
+11 plus 9 is 20,
+and no record here names the extra slices.
+The figure is kept as written.
+
 ### `#151` is a blocker for this wiring, and here is the size of it
 
 Both lanes emit one clause per line,
@@ -326,6 +341,11 @@ which is lane output and already wrapped.
 Those two runs contrast a consolidation with an untouched standing text,
 so they say nothing about the wrapping varying between runs,
 and the seven-of-eleven and seven-of-twelve counts carry the regression.
+
+Note added 2026-12-15T18:33:19-05:00:
+the run 9 denominator `12` disagrees with the 9 decided slices
+`One: the roster backs a consolidation over standing every time it decides` records;
+the recorded counts disagree and no measurement here resolves them.
 
 So wiring this stage as it stands would regress line structure on roughly three slices in five
 that it touches.
@@ -353,6 +373,12 @@ and re-derives whether a wrapped consolidation still differs from what stands.
 
 Applied to the 24 shipped consolidations of the band pair,
 not to a fixture written to agree with it.
+
+Note added 2026-12-15T18:33:19-05:00:
+`24` again disagrees with 11 plus 9,
+20,
+from `One: the roster backs a consolidation over standing every time it decides`;
+both counts are kept and no record here decides between them.
 
 Raw line counts are the wrong instrument for the after-state,
 because a consolidation is often shorter than the lanes it was built from

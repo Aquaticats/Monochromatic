@@ -12,6 +12,11 @@ and the counters renamed.
 Part of [The third rendering](the-third-rendering.md),
 which lists every file of this record.
 
+Note added 2026-12-15T18:32:14-05:00:
+the `#NNN` references in this record are task-tracker numbers from the session that wrote it,
+not GitHub issue numbers;
+`doc/decision/translation-repair-question-answers.md` records the same collision for its drafting session's answers.
+
 ## What the settled-artifact consumers actually read
 
 `#166` asked whether a graded sheet drawn from an accepted repair-lane issue describes text a later stage replaced,
@@ -66,6 +71,12 @@ In the version 1 pipeline that claim was exactly true,
 because the repair lane's returned document was the publication:
 no stage ran after it.
 
+Note added 2026-12-15T18:32:14-05:00:
+`repair-record.ts` remains the only writer,
+in `judgeDisposition` in `package/translation-repair/assembly/src/repair-record.ts`,
+which returns `'shipped'`;
+the cited line 351 now holds `&& outcome.changed` inside `replacementShipped`.
+
 Two stages run after it now.
 The lane contest chooses between the repair lane,
 the translate lane and the incumbent,
@@ -103,6 +114,12 @@ documented so a run whose probe never fired is distinguishable from one that had
 so the zero is reported rather than hidden.
 What no reader does is treat that zero as a refusal,
 which is what the port must add.
+
+Note added 2026-12-15T18:32:14-05:00:
+the figure is now `repairShippedRecords`;
+`probe-telemetry-report.ts` prints it in `reportProbeTelemetry`,
+and `score-probe-gather.ts` sums it into its gathered result;
+`score-probe.ts` is wiring only and delegates the report to `score-probe-run.ts`.
 
 ### Decided that every consumer names the question it asks
 
@@ -186,6 +203,15 @@ a string union naming which lanes changed the slice.
 an object discriminated on `kind` naming who won.
 Only the contest field answers a question about shipping.
 
+Note added 2026-12-15T18:32:14-05:00:
+`SliceLaneVerdict` is exported from `package/translation-repair/lane-contest/src/lane-comparison.ts`
+(line 42 when this note was written),
+and `comparison[].verdict` is now `laneRelation`,
+as `The comparison row's verdict is now a lane relation` records.
+`ArtifactContestVerdictV2` was renamed `ArtifactContestVerdict` on 2026-08-25 in `b6ea1cc518`,
+now in `package/translation-repair/lane-contest/src/corpus-run/artifact-two-lane-contest.ts`;
+`corpus-run/artifact-v2-contest.ts` became `corpus-run/artifact-two-lane-contest.ts`.
+
 Reading `row.verdict.kind` against the string form yields `undefined` on every row,
 which is not an error and not an obviously wrong answer.
 The first probe written to size the audit error did exactly that,
@@ -254,6 +280,11 @@ so none of them accounts for either decider.
 It collects `refinedIssueIds` for issues whose slice the naturalness lane rewrote after the probe ran,
 commenting that the probe's verdict is about wording that did not ship.
 
+Note added 2026-12-15T18:32:14-05:00:
+`score-probe.ts` is now wiring only and names `score-probe-run.ts` as the report;
+the `refinedIssueIds` collection now stands in `score-probe-gather.ts`,
+with its comment that the probe's verdict is about wording that did not ship.
+
 That is the right concept applied one stage too early.
 It watches a rewrite inside the repair lane and stops at the lane boundary,
 while the contest and the consolidation can each replace the same text afterwards.
@@ -286,6 +317,10 @@ deliberately,
 because it answers what a consolidation slate must beat.
 `ArtifactConsolidateShippedV2` already documents the consequence:
 a consumer reading a bare per-slice `text` and writing it into a document would delete every declined slice outright.
+
+Note added 2026-12-15T18:32:14-05:00:
+renamed `ArtifactConsolidateShipped` on 2026-08-25 in `b6ea1cc518`,
+now in `package/translation-repair/artifact/src/corpus-run/artifact-two-lane-consolidate.ts`.
 
 So a reading carries either wording plus the decider that settled it,
 or a named silence,
@@ -386,11 +421,28 @@ it vanishes.
 A would-ship-scoped builder keeps 30 of 378 regions and deletes every region from those 33 artifacts,
 because where the archive stands nothing replaced an incumbent and no region exists at all.
 
+Note added 2026-12-15T18:32:14-05:00:
+no record here derives `30 of 378`.
+The registered decomposition under the heading
+`Numbers, pre-registered before the field existed and reproduced through the built artifact`
+gives the 378 regions as undecided 306,
+displaced by the consolidation 38,
+displaced by the contest 16,
+survives 10,
+and displaced by the archive 8,
+and states that 62 of the 72 decided regions disagree with the would-ship text.
+The two accounts disagree on how many regions a would-ship-scoped builder keeps,
+and no measurement in this repository resolves them.
+
 The archive standing on an undecided artifact is not a decision.
 It is the absence of one,
 and it is pending `#175` with the owner.
 `ArtifactLaneSelectionV2` says as much in its own docblock:
 `pending-human-decision` means the contest has not run over this entry.
+
+Note added 2026-12-15T18:32:14-05:00:
+renamed `ArtifactLaneSelection` on 2026-08-25 in `b6ea1cc518`,
+now in `package/translation-repair/lane-contest/src/corpus-run/artifact-two-lane-contest.ts`.
 
 So both consumers keep their lane question and gain an annotation beside it,
 which is what this task's decision 1 said in the first place.
@@ -523,6 +575,12 @@ Item 1 of this task closed every path by which a misread reaches the printer.
 so an absent list,
 an absent field,
 and a disposition the pipeline never writes each raise rather than shrinking the count.
+
+Note added 2026-12-15T18:32:14-05:00:
+`parseSettledArtifactV2` was renamed `parseSettledTwoLaneArtifact` on 2026-08-25 in `b6ea1cc518`,
+now in `package/translation-repair/artifact/src/corpus-run/artifact-two-lane-read.ts`;
+`readArtifactProbe` reaches it through `repairLaneRecordsOf`.
+`parseSettledArtifact` in `artifact-v1-read.ts` is the version 1 reader.
 The reader's own docblock records why:
 both lists "used to be read off the artifact root,
 where version 2 writes neither,

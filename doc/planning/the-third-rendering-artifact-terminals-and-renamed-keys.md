@@ -10,6 +10,11 @@ and the archive read verified at the real boundary.
 Part of [The third rendering](the-third-rendering.md),
 which lists every file of this record.
 
+Note added 2026-12-15T18:31:37-05:00:
+the `#NNN` references in this record are task-tracker numbers from the session that wrote it,
+not GitHub issue numbers;
+`doc/decision/translation-repair-question-answers.md` records the same collision for its drafting session's answers.
+
 ## The settlement that cannot be counted, and the two opposite verdicts it hides
 
 `#165` asked for a count before deciding whether the consolidation should buy a
@@ -84,6 +89,9 @@ It is recorded only so the finished run can be compared against it.
     Against it:
     an artifact schema change,
     so `parseSettledArtifactV2` and its refusal tests move with it.
+    Note added 2026-12-15T18:31:37-05:00:
+    renamed `parseSettledTwoLaneArtifact` on 2026-08-25 in `b6ea1cc518`,
+    now in `package/translation-repair/artifact/src/corpus-run/artifact-two-lane-read.ts`.
 -   **Split the terminal into two names,
     one for a deliberate keep and one for a decline.**
     Makes the distinction impossible to miss,
@@ -128,6 +136,11 @@ and the sole-candidate case is the one that most distorts a count.
 under a comment reading that the judges choosing the incumbent ends it.
 That comment describes one of the three cases the condition admits.
 
+Note added 2026-12-15T18:31:37-05:00:
+the test still guards the settlement after `judgeConsolidationSlate` in `consolidate-settle.ts`,
+now assigning `SLATE_TERMINALS[decided.decision]` under that comment;
+the cited line 379 now holds a docblock sentence about an undecided gate.
+
 Judges heard a slate and chose the archive.
 `decision` is `judged` and `origin` is `incumbent`.
 This is a real endorsement of the standing wording,
@@ -146,6 +159,11 @@ which `translate-judge.ts:439` assigns when the panel could not agree or rejecte
 `Acheron` slice 0 took this path,
 its winner short of the minimum vote weight.
 
+Note added 2026-12-15T18:31:37-05:00:
+the assignment now stands in the `declined` binding of `translate-judge.ts`,
+which chooses `'declined-indecision'` or `'declined-rejection'`;
+the cited line 439 now holds the `shipPastDecline` field.
+
 ### Why the count cannot be taken
 
 A tally of `slate-kept-standing` adds an endorsement of the archive to a slice
@@ -160,6 +178,10 @@ in a comment saying a decline is not a keep where there is nothing to keep.
 The judge separates them.
 The settlement collapses them one call later.
 
+Note added 2026-12-15T18:31:37-05:00:
+that comment now stands above the `declined` binding in `translate-judge.ts`;
+the cited line 442 now holds a `translatedSlateCriteria` call.
+
 ### The ranking changes
 
 `#165` previously ranked an artifact field over a terminal split.
@@ -172,6 +194,12 @@ under a comment saying they are kept apart because they answer different questio
 Splitting the slate side the same way is the design this file already states,
 not a new mechanism.
 An artifact field would record the discriminator beside a terminal that still reports one state for three.
+
+Note added 2026-12-15T18:31:37-05:00:
+the gate-side split now lives in `consolidate-settle-gate.ts` in `gateAndShip`,
+where the terminal is `consolidated`,
+`wrap-erased-difference` or `gate-kept-standing`;
+the cited line 424 in `consolidate-settle.ts` now holds a `perCallTimeoutMs` field.
 
 The split is three terminals in place of one,
 distinguished by the `decision` the judge already produced.
@@ -497,6 +525,10 @@ The terminal half of the same batch had only its declaration:
 and no test anywhere carried the string,
 because the split had moved every fixture onto the three new names.
 
+Note added 2026-12-15T18:31:37-05:00:
+`parseComparisonRowV2` was renamed `parseComparisonRow` on 2026-08-25 in `b6ea1cc518`,
+now in `package/translation-repair/artifact/src/corpus-run/artifact-two-lane-read-rows.ts`.
+
 `parseSettledArtifactV2` is the real boundary.
 It runs `assertRecordedComparisonMatches` over the whole artifact and reads the consolidation beside it,
 so it is the only entry point that exercises a retired terminal at all.
@@ -505,6 +537,10 @@ Reading all of it through that function reports 47 version 2 artifacts,
 271 of them under the retired relation spelling,
 11 consolidation rows under the retired terminal across 9 artifact files spanning 4 entries,
 and zero refusals.
+
+Note added 2026-12-15T18:31:37-05:00:
+`parseSettledArtifactV2` was renamed `parseSettledTwoLaneArtifact` on 2026-08-25 in `b6ea1cc518`,
+now in `package/translation-repair/artifact/src/corpus-run/artifact-two-lane-read.ts`.
 
 The 11 rows and the 4 entries reconcile with the census this batch recorded earlier.
 The distinct-slice count is smaller than 11,

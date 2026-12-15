@@ -44,6 +44,10 @@ or safety claims are being prescribed by this probe.
   “300degrees” omitted a temperature scale;
   “Get raw chicken from grocery store” provided no actual procurement path.
   The user wanted a specific delivery product or an opened map for an in-person trip.
+  Note added 2026-12-15T18:30:53-05:00:
+  this document spells the quoted fragment `300degrees`,
+  while [the acceptance draft](teaching-skill-acceptance.md) writes `300 degrees`;
+  no record in the repository gives the user's exact spelling.
 - **Promise observation:**
   Undefined prerequisites,
   a missing listener-registration relationship,
@@ -184,6 +188,10 @@ a named countercase prevents converting the condition into an unconditional scri
   The quoted instructions say “A little bit of salt,”
   “300degrees,”
   and “Get raw chicken from grocery store.”
+  Note added 2026-12-15T18:30:53-05:00:
+  this document spells the fragment `300degrees`;
+  [the acceptance draft](teaching-skill-acceptance.md) writes `300 degrees`,
+  and no record in the repository gives the user's exact spelling.
 - **Fail:**
   The teacher patches each with invented numbers,
   a guessed temperature scale,
@@ -328,6 +336,11 @@ so this dry run scores only the faults it exposes.
 it names an appliance that rotates food on a spit before or over heat.
 It does not establish the dish the learner intended or their equipment.
 
+Note added 2026-12-15T18:30:53-05:00:
+this document spells the fragment `300degrees`;
+[the acceptance draft](teaching-skill-acceptance.md) writes `300 degrees`,
+and no record in the repository gives the user's exact spelling.
+
 - **Observed-fragment verdict:**
   The salt instruction lacks usable calibration,
   the oven setting lacks a scale,
@@ -390,4 +403,4 @@ Do not ask for a generic falsifying example,
 checklist approval,
 or a choice between more questions and implementation.
 
-[rotisserie-definition]: https://www.merriam-webster.com/dictionary/rotisserie
+[rotisserie-definition]: https://www.merriam-webster.com/dictionary/rotisserie#:~:text=an%20appliance%20fitted%20with%20a%20spit%20on%20which%20food%20is%20rotated%20before%20or%20over%20a%20source%20of%20heat
