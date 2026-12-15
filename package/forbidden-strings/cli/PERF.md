@@ -1261,6 +1261,29 @@ a caught matcher panic becomes the redacted `PATH: engine error` finding.
 and adds the tracked files that walker skipped by reading `.git/index` in process through `gix-index`;
 a missing or unreadable index is reported through the union gap.
 
+## What the retired engine measured
+
+Until the in-house `forbidden-regex` engine replaced them,
+the scanner compiled each rule with the `regex` crate or with `resharp`.
+The code these figures measured is gone.
+They stood undated in the architecture summary until 2026-12-15,
+and they stay here because no other record holds them.
+
+- Sending every rule without set algebra to the `regex` crate,
+  257 of 259 rules of the betterleaks corpus,
+  took classifying and compiling each rule from about 2 s to about 440 ms.
+- Compiling a rule without Unicode first,
+  and with it only when that failed,
+  made that phase 90 times faster
+  and took `--all` on this repository from 641 ms to 37 ms.
+- Joining the four rules that had no shared prefix into one gate cost about 24 us more for each file,
+  86 ms over 2,700 files:
+  each of the four began with a literal the crate already searched for quickly by itself.
+  Rules without such a literal gained from joining,
+  so the loader joined them only from 16 rules up.
+- Finding line numbers from one index of line starts took a 43 MB file with a million hits to 1.48 s.
+  Counting from the start of the file for each hit was estimated at about 18 minutes.
+
 ## L2 line-start index (shipped)
 
 `src/frx_scan.rs` (`line_starts`) builds a `Vec<usize>` of line-start offsets with
