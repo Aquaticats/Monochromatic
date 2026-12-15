@@ -39,8 +39,7 @@ use std::time::{
 ///  never "no limit",
 ///  so a typo cannot remove a bound.
 /// Every bounded value of this crate that a person may set is read through here,
-/// so none of them can be
-///  removed by a typo,
+/// so none of them can be removed by a typo,
 /// and a variable that sets bytes is read the same way as one that sets seconds.
 ///
 /// In TS you'd write (pseudocode):
@@ -68,8 +67,7 @@ pub fn positive_count(
 ///  Read a positive whole number of seconds from one environment value.
 /// Why:
 ///   A window a person sets is whole seconds;
-/// the reading of the number itself is shared with the values measured in
-///  bytes.
+/// the reading of the number itself is shared with the values measured in bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,10 +84,8 @@ pub fn positive_seconds(
 ///  Exempt from a citation under `LQM` (class:
 /// notice pacing):
 /// it times a line the person reads or a log threshold,
-/// and
-///  nothing waits on it beyond the wait that already exists.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// and nothing waits on it beyond the wait that already exists.
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -101,10 +97,8 @@ pub const DEFAULT_NOTICE_INTERVAL: Duration = Duration::from_secs(10);
 ///  Exempt from a citation under `LQM` (class:
 /// notice pacing):
 /// it times a line the person reads or a log threshold,
-/// and
-///  nothing waits on it beyond the wait that already exists.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// and nothing waits on it beyond the wait that already exists.
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -432,8 +426,7 @@ pub fn child_wait_line(facts: &ChildWaitFacts<'_>) -> String {
 ///   The line is built by the caller,
 /// from its own variables,
 /// only when a notice is due,
-/// so a poll that is not due costs a
-///  clock read and nothing else,
+/// so a poll that is not due costs a clock read and nothing else,
 /// and no closure has to carry the caller's variables into the reporter.
 ///
 /// In TS you'd write (pseudocode):
@@ -487,8 +480,7 @@ impl<'sink> WaitReporter<'sink> {
     }
 
     /// Say whether a notice is due now,
-    /// and how long the wait has lasted and whether an earlier notice of this wait was
-    ///  printed,
+    /// and how long the wait has lasted and whether an earlier notice of this wait was printed,
     /// which is what the caller needs to build the line.
     ///  A due notice is answered once;
     /// the caller then hands the line to `print_notice`.

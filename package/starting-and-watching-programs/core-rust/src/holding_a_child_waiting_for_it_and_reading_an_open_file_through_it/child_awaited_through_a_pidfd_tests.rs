@@ -1,7 +1,6 @@
 //! The child helper:
 //! a child started with the standard library is awaited without a thread,
-//! owned through every failure after
-//! its start,
+//! owned through every failure after its start,
 //! and reaped or handed over,
 //! never reported as a failed start.
 
@@ -34,8 +33,7 @@ use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::c
 ///  which is not the crate's bound).
 /// Why:
 ///  The child that ends by itself is awaited under the deadline the crate gives a test child,
-///  so a child that never
-///  answers fails this control by name instead of holding the module.
+///  so a child that never answers fails this control by name instead of holding the module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

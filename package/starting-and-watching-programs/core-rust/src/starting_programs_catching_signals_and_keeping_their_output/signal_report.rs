@@ -45,8 +45,7 @@ pub fn is_process_sender(code: c_int) -> bool {
 /// on macOS every signal does.
 /// Why:
 ///   The macOS kernel reports `si_code` 0 for `kill`,
-/// for a signal from a forked child and for a Ctrl-C written to a
-///  pseudo-terminal master (measured on Darwin arm64),
+/// for a signal from a forked child and for a Ctrl-C written to a pseudo-terminal master (measured on Darwin arm64),
 /// so the code cannot tell a terminal sender from a process one.
 ///  Relaying all of them is the safe side:
 /// a missed relay orphans the Git child,
@@ -86,8 +85,7 @@ const PROCESS_SENDER_CODES: &[c_int] = &[libc::SI_USER, libc::SI_QUEUE];
 ///  The two facts are read with the platform's own accessors,
 ///  never through a structure of this crate's:
 ///  a hand-written view of `siginfo_t` has to guess where the union starts,
-///  and a view one word off states no sender for every stop while agreeing with any report this crate
-///  builds itself
+///  and a view one word off states no sender for every stop while agreeing with any report this crate builds itself
 ///  (measured on this host with a report the kernel wrote:
 ///  the hand-written view read the padding and named no process,
 ///  `signal_report_tests.rs`).
@@ -147,8 +145,7 @@ pub unsafe fn sender_in_report(info: *mut libc::siginfo_t) -> Option<i32> {
 /// without the accessor the record says the signal and no sender.
 /// # Safety
 ///  `info` is null or a valid pointer to the `siginfo_t` a signal handler was given;
-///  no system but the kernel's own
-///  names a sender here,
+///  no system but the kernel's own names a sender here,
 ///  so nothing is read.
 #[cfg(not(target_os = "linux"))]
 pub unsafe fn sender_in_report(_info: *mut libc::siginfo_t) -> Option<i32> {

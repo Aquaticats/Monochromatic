@@ -30,8 +30,7 @@ use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::c
 /// Why:
 ///  The reaps here follow the control's own `kill`,
 ///  which is the one state that constant's doc sizes,
-///  so no new number is
-///  typed beside them.
+///  so no new number is typed beside them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,8 +166,7 @@ fn a_member_with_a_descriptor_is_signalled() {
 /// Why:
 ///   Finding 3 of the third review:
 /// a sandbox can permit `pidfd_open` and deny `pidfd_send_signal`,
-/// and a refusal there says nothing about whether the step
-/// is still running.
+/// and a refusal there says nothing about whether the step is still running.
 /// Reading it as gone takes the ceiling away from a step that is still there.
 ///  The refusal cannot be produced on demand,
 /// so the kernel's answer is injected.

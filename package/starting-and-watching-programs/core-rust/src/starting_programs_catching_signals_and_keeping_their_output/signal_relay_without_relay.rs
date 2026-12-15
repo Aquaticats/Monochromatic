@@ -5,8 +5,7 @@
 //!  because there is no handler to point.
 //! Why:
 //!  Callers keep one API on every platform (`passing_signals_to_the_child::SignalGuard`),
-//! and Windows ends a console child differently and is
-//!  not covered by these controls;
+//! and Windows ends a console child differently and is not covered by these controls;
 //! the platform's half stands in its own file so the relay's file passes the package's length limit
 //!  (`rust/max-lines`).
 //! UNTESTED ON WINDOWS:

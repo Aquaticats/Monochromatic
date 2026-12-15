@@ -56,11 +56,9 @@ fn signal_name(signal: libc::c_int) -> &'static str {
 ///  A number is a safe address only while the process it names is this process's own unreaped child,
 /// and the thread
 ///  that waits for the child reaps it as soon as it ends.
-/// A pin taken at stopping time therefore pins whatever process
-///  holds the number *then*:
+/// A pin taken at stopping time therefore pins whatever process holds the number *then*:
 /// the step can have ended and been reaped while its grace ran,
-/// the number can
-///  have passed to another command,
+/// the number can have passed to another command,
 /// and that command would receive the stop
 /// (the third review's finding 1).
 ///  Taken at the start,
@@ -86,8 +84,7 @@ pub(crate) struct RootPin;
 /// taken while its number is certainly its own.
 /// Why:
 ///   The child is this process's own unreaped child right after the start,
-/// so the record read here describes it and
-///  no other process;
+/// so the record read here describes it and no other process;
 /// the descriptor that record is proven against then names that child for good.
 ///
 /// In TS you'd write (pseudocode):
@@ -122,12 +119,10 @@ pub(crate) fn pin_at_start(_pid: u32) -> RootPin {
 /// and answer what the signal came to.
 /// Why:
 ///   A record that could not be read proves nothing about the process,
-/// and a number that was not pinned may
-///  name an unrelated process by now,
+/// and a number that was not pinned may name an unrelated process by now,
 /// so no number is signalled;
 /// the step is still waited for,
-/// and one line says it
-///  was not stopped.
+/// and one line says it was not stopped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,8 +176,7 @@ pub(crate) fn send_to_the_root(
 /// Why:
 ///   The pin names the child for good,
 /// so a pin that reports the process gone means the step itself ended;
-/// the status its wait
-///  collected is then the answer,
+/// the status its wait collected is then the answer,
 /// and nothing of a stop may replace it
 /// (the fourth review's finding 2).
 ///
@@ -206,8 +200,7 @@ pub(crate) fn the_root_is_still_there(pin: &RootPin) -> bool {
 ///  Whether the pin of a step's root proves which process to signal.
 /// Why:
 ///   A stop signals the root only through the descriptor taken when the child started,
-/// and a pin that proves nothing signals
-///  nothing:
+/// and a pin that proves nothing signals nothing:
 /// the watch then cannot end the step at its ceiling,
 /// and the wait for the step's output is what does,
 ///  at the ceiling itself rather than after the watch has had its ending.
@@ -235,8 +228,7 @@ pub(crate) fn the_root_is_proven(_pin: &RootPin) -> bool {
 /// read only while its pin proves the root is still the process it names.
 /// Why:
 ///  Once the root is reaped its number may name another process,
-/// and the children of that process are not this
-///  step's:
+/// and the children of that process are not this step's:
 /// enumerating them would signal a command of the person's that has nothing to do with the stop
 ///  (the fourth review's finding 1).
 ///

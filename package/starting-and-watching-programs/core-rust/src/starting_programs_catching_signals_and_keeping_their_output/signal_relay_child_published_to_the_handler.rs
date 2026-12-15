@@ -93,11 +93,9 @@ pub(super) fn relay_pending() {
 /// Why:
 ///   The call is a raw system call of `rustix`'s Linux backend,
 /// which neither allocates nor touches `errno`,
-/// so the handler leaves
-///  the interrupted code's `errno` as it found it.
+/// so the handler leaves the interrupted code's `errno` as it found it.
 /// A child that was reaped,
-/// or the `/dev/null` that stands in when none is
-///  published,
+/// or the `/dev/null` that stands in when none is published,
 /// makes the call fail,
 /// and the failure is ignored.
 ///
@@ -295,8 +293,7 @@ pub(super) async fn run_relayed(
 }
 
 /// Publish the child with this id to the handler and relay what was waiting for it;
-/// a failure to publish leaves the child
-/// unrelayed and is logged,
+/// a failure to publish leaves the child unrelayed and is logged,
 /// because the commit must go on.
 /// True when the child was published.
 #[cfg(target_os = "linux")]

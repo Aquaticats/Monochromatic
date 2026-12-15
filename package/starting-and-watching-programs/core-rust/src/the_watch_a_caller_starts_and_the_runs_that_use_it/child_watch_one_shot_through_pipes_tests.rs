@@ -1,6 +1,5 @@
 //! Controls for the one-shot watched run that ends at a ceiling (`StepBound::EndAt`):
-//! its output is read through pipes on the
-//!  runtime and comes back whole,
+//! its output is read through pipes on the runtime and comes back whole,
 //! a call from inside the runtime is refused before a child starts,
 //! no descriptor stays open
 //!  after a run,
@@ -71,8 +70,7 @@ fn open_descriptors() -> usize {
 
 /// A step that writes more than the kept tail on both streams returns every byte of both,
 /// in order:
-/// the one-shot run that ends at
-///  a ceiling returns all the output,
+/// the one-shot run that ends at a ceiling returns all the output,
 /// as `Command::output` does,
 /// and not the tail the captured files keep.
 #[test]
@@ -106,8 +104,7 @@ fn a_step_that_writes_far_more_than_the_kept_tail_returns_every_byte_of_both_str
 }
 
 /// A call from inside the runtime is refused with an error before any child starts,
-/// where waiting for the runtime from within it
-///  would never end:
+/// where waiting for the runtime from within it would never end:
 /// the marker the step would create is not there.
 #[test]
 fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
@@ -137,8 +134,7 @@ fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
 /// A run,
 /// finished or ended at its bound,
 /// leaves the descriptors of this process as it found them:
-/// a write end of a pipe kept
-///  open here would keep the reader from ever seeing the end of the output.
+/// a write end of a pipe kept open here would keep the reader from ever seeing the end of the output.
 ///  The table `/proc/self/fd` lists is every thread's,
 /// so this control's body runs in a child of its own
 ///  (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),

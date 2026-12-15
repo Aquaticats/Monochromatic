@@ -2,12 +2,10 @@
 //!  The processes below one process:
 //! found before it is stopped,
 //! and signalled afterwards,
-//! each only while it is still
-//!  the process that was found.
+//! each only while it is still the process that was found.
 //! Why:
 //!  Stopping a process does not stop what it started.
-//! A `git push` that is sent `SIGTERM` or `SIGKILL` leaves its
-//!  transport helper (`git-remote-http`,
+//! A `git push` that is sent `SIGTERM` or `SIGKILL` leaves its transport helper (`git-remote-http`,
 //! `ssh`) and the hooks it ran (`git-lfs`) alive,
 //! orphaned to the init process,
 //!  holding their connection until their own timeout ends them (measured:
@@ -15,11 +13,9 @@
 //! a `git-lfs`
 //!  that never exits stayed for good).
 //! The tree has to be read before the root dies,
-//! because a child's link to its
-//!  parent is gone once the parent has exited.
+//! because a child's link to its parent is gone once the parent has exited.
 //! A process number can be reused,
-//! so each process is identified by the
-//!  start time the kernel recorded for it,
+//! so each process is identified by the start time the kernel recorded for it,
 //! and a number whose start time changed is not signalled.
 //!  The list comes from `/proc`,
 //! so only Linux finds any;
@@ -49,8 +45,7 @@ pub struct TreeMember {
 /// and whether it is a zombie.
 /// Why:
 ///   The command name sits in parentheses and may hold spaces and parentheses,
-/// so the fields are read after the last
-///  closing parenthesis.
+/// so the fields are read after the last closing parenthesis.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,8 +167,7 @@ pub fn descendants_of(_root: i32) -> Vec<TreeMember> {
 /// Why:
 ///   A notice that reports what a step was doing needs all three from one read of one small file,
 ///  and a process in `D` (uninterruptible sleep,
-/// held by a stalled disk or a processor it is not given)
-/// is a different answer from one that is computing.
+/// held by a stalled disk or a processor it is not given) is a different answer from one that is computing.
 /// Limit:
 /// the name is the kernel's `comm`,
 /// which is cut to 15 characters.
@@ -497,12 +491,10 @@ pub fn still_running(member: &TreeMember) -> bool {
 /// Why:
 ///   A process in that state,
 /// held by a stalled disk call or a processor it is not given,
-/// cannot act on a signal until the call
-///  returns,
+/// cannot act on a signal until the call returns,
 /// and a `SIGKILL` then only cuts what follows it:
 /// Git's handler removes a lock's pid file and then the lock,
-/// and a kill
-///  between the two leaves a lock nothing proves stale.
+/// and a kill between the two leaves a lock nothing proves stale.
 /// A stop therefore waits while a member is in this state,
 /// up to its ceiling.
 ///

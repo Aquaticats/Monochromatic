@@ -1,15 +1,13 @@
 //! Controls for the meter and the clock of a push's progress,
 //! on real short-lived processes that write,
-//! sleep and start
-//! others at known times.
+//! sleep and start others at known times.
 //! Why:
 //!  The stop on no progress is only as exact as the bytes it counts and the limits it keeps,
 //! so each is pinned on both sides:
 //!  bytes of the root and of what it started count,
 //! an idle tree counts nothing,
 //! a moving tree never stalls,
-//! a stalled tree
-//!  stops at its window,
+//! a stalled tree stops at its window,
 //! no total time stops a moving tree,
 //! and where nothing is measured the window is a fixed deadline.
 //!
@@ -197,14 +195,12 @@ fn a_write_moved_since_the_idle_look(
 ///  and a write of the root shows at the first look that reads its bytes.
 /// Why the child says it has started before the tree is settled:
 ///   A tree is idle only once the child is:
-/// settling before the shell was scheduled makes the shell's own start the next
-/// look's movement,
+/// settling before the shell was scheduled makes the shell's own start the next look's movement,
 /// which read as a write of the root and failed this control once in a run of 1,183 tests while it passed
 ///  alone in under five seconds (report `kill-sweeps-reach-the-calls-they-name-1`,
 /// 2026-11-09).
 /// The child writes `started` first,
-/// and the
-///  control waits for that file,
+/// and the control waits for that file,
 /// so the order is the control's and never the scheduler's.
 ///
 /// In TS you'd write (pseudocode):
@@ -403,8 +399,7 @@ fn a_write_is_the_byte_moved_and_a_task_able_to_run_is_not_it() {
 /// a background subshell that outlives its leader
 ///  would write into the fixture while it is removed (`DirectoryNotEmpty`,
 /// seen in the gate of `85e6d2ab99`).
-/// The subshell here would
-///  create `log` 0.3 s after it starts,
+/// The subshell here would create `log` 0.3 s after it starts,
 /// so a `log` that shows up after the child was ended means it was left running.
 #[test]
 fn ending_a_child_ends_the_processes_it_started_too() {
@@ -575,8 +570,7 @@ fn process_runs(pid: u32) -> bool {
 /// The loop that leaked for 87 minutes,
 /// started by a test that then panics,
 /// is gone when the test ends:
-/// a failing test
-///  must not leave its helper behind,
+/// a failing test must not leave its helper behind,
 /// with its `sleep` either.
 #[test]
 fn a_loop_started_by_a_panicking_test_is_gone_when_the_test_ends() {
@@ -610,10 +604,8 @@ fn a_loop_started_by_a_panicking_test_is_gone_when_the_test_ends() {
 /// A process that product code started in the fixture,
 /// and that no guard of the test holds,
 /// is gone when the test ends:
-/// a
-///  hook that does `exec sleep` cannot watch its test without starting processes the meter would count as progress,
-/// so the
-///  fixture ends what works in it.
+/// a hook that does `exec sleep` cannot watch its test without starting processes the meter would count as progress,
+/// so the fixture ends what works in it.
 #[test]
 fn a_process_working_in_a_fixture_is_gone_when_the_test_ends() {
     let (sender, receiver) = std::sync::mpsc::channel::<u32>();
@@ -723,8 +715,7 @@ extern "C" fn sleep_for_the_hold(milliseconds: usize) {
 /// sleep in each of two phases,
 /// create the announcement between them,
 /// and end.
-/// The probe's thread is blocked in `clone` with
-///  `CLONE_VFORK`,
+/// The probe's thread is blocked in `clone` with `CLONE_VFORK`,
 /// which the kernel waits out in uninterruptible sleep (state `D`) without any disk,
 /// byte or processor time.
 ///  The announcement is created in the second phase,
@@ -756,8 +747,7 @@ extern "C" fn hold_in_vfork_child(note: *mut libc::c_void) -> libc::c_int {
 /// no I/O,
 /// no processor time,
 /// no byte moved,
-/// which is
-///  what a wait for a slow disk looks like to `/proc` and what no file system,
+/// which is what a wait for a slow disk looks like to `/proc` and what no file system,
 /// device or FUSE mount is needed to make.
 ///  `announce` is created from inside the hold,
 /// so whoever waits for that file knows the thread is suspended.
@@ -802,12 +792,10 @@ fn hold_in_disk_wait(
 
 /// The process the controls start when they need a tree in disk wait:
 /// not a test of its own,
-/// it does nothing unless the
-///  variable names a hold,
+/// it does nothing unless the variable names a hold,
 /// and then holds a thread in uninterruptible sleep for that long and either ends or sleeps on.
 ///  It creates the file `PROBE_ANNOUNCE_VARIABLE` names from inside the hold,
-/// so a control that reads it knows the tree is
-/// suspended rather than still starting up.
+/// so a control that reads it knows the tree is suspended rather than still starting up.
 #[test]
 fn disk_wait_probe() {
     let Some(hold) = std::env::var(PROBE_HOLD_VARIABLE).ok().and_then(|text| {
@@ -876,12 +864,10 @@ fn wait_for_announcement(announced: &std::path::Path) {
 
 /// A thread in uninterruptible sleep is a sign of life at every look,
 /// with nothing else moving:
-/// the wait of a process for
-///  its disk (the fsync of an object,
+/// the wait of a process for its disk (the fsync of an object,
 /// the update of a ref) is not a stall.
 /// The probe's hold ends and it sleeps on,
-/// and then
-///  the tree is idle at last.
+/// and then the tree is idle at last.
 ///  Every look falls inside the hold:
 /// the probe creates its announcement from inside the hold,
 /// and the look that  records the counters the others are measured against comes after it,
@@ -971,8 +957,7 @@ fn a_clock_does_not_stall_a_tree_in_disk_wait_and_stalls_it_after() {
 /// and the kernel charges it one tick every few seconds:
 /// measured on 2026-11-11 against a server that takes the connection and never answers,
 /// `git-remote-http` used one tick every three seconds and moved no byte.
-/// A clock that counts those ticks as work
-/// never reaches a connected window,
+/// A clock that counts those ticks as work never reaches a connected window,
 /// which is what the audit's F8 measured:
 /// 290 to 330 seconds of a service push that had a 150 second window.
 ///  The holder here does what that helper does:
@@ -1220,8 +1205,7 @@ fn a_stat_line_gives_its_state_and_its_processor_ticks() {
 /// processor ticks,
 ///  a task able to run or waiting for the disk.
 /// The bytes are told apart from the other two,
-/// because only they are work for a process that holds a
-/// connection.
+/// because only they are work for a process that holds a connection.
 #[test]
 fn each_sign_of_work_counts_alone_and_nothing_counts_for_nothing() {
     let key: (i32, u64) = (100, 1);
@@ -1298,15 +1282,12 @@ fn each_sign_of_work_counts_alone_and_nothing_counts_for_nothing() {
 }
 
 /// A child that ends before the first sample interval has passed is never looked for among the machine's processes:
-/// the
-/// listing reads the status file of every process the host runs (841 files,
+/// the listing reads the status file of every process the host runs (841 files,
 /// 7 ms on this host at a load of 40,
-/// and more where
-/// more run),
+/// and more where more run),
 /// and the wrapper watches every Git it starts,
 /// a dozen to two dozen for one commit,
-/// most of them ended within
-/// ten milliseconds.
+/// most of them ended within ten milliseconds.
 /// The first look at a child that has just started needs only the child itself.
 #[test]
 fn a_child_that_has_just_started_is_looked_at_without_listing_the_machine() {

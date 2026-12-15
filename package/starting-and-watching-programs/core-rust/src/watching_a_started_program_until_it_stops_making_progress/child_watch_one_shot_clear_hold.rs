@@ -5,8 +5,7 @@
 //!  the seam the runner waits at,
 //!  and the two calls a control makes on them.
 //! Why:
-//!   A control has to stand in that window to show that an abandon which comes there
-//!  is not erased by the clear,
+//!   A control has to stand in that window to show that an abandon which comes there is not erased by the clear,
 //!  and no fixture can make a real `git ls-tree` end at a chosen moment inside the runner;
 //!  the hold and its release sit in a file of their own,
 //!  because the run they hold is more than the package's length limit allows one file
@@ -75,8 +74,7 @@ static THE_HELD_CLEAR_LETS_GO: std::sync::Condvar = std::sync::Condvar::new();
 /// What:
 ///  Hold the runner between the child's end and the clear of the cell that published it.
 /// Why:
-///   A control has to stand in that window to show that an abandon which comes there
-///  is not erased by the clear;
+///   A control has to stand in that window to show that an abandon which comes there is not erased by the clear;
 /// no fixture can make a real `git ls-tree` end at a chosen moment inside the runner.
 ///
 /// In TS you'd write (pseudocode):

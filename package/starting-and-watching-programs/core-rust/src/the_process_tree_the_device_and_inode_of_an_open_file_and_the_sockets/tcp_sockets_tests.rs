@@ -82,14 +82,11 @@ fn pair() -> (TcpStream, TcpStream) {
 }
 
 /// A connected pair is reported established on both sides,
-/// and the bytes each side sent and had acknowledged and received grow
-///  by exactly the bytes the test moved.
+/// and the bytes each side sent and had acknowledged and received grow by exactly the bytes the test moved.
 /// The counts are compared as growth from the connected pair,
-/// because the kernel counts
-///  the opening side's `SYN` as an acknowledged byte (measured on 2026-11-03:
+/// because the kernel counts the opening side's `SYN` as an acknowledged byte (measured on 2026-11-03:
 /// 3073 for 3072 bytes on the client,
-/// 1024 for 1024 on
-///  the server),
+/// 1024 for 1024 on the server),
 /// and growth is what the push meter uses.
 #[test]
 fn a_connected_pair_reports_its_state_and_the_bytes_of_both_directions() {

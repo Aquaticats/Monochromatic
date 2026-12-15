@@ -1,16 +1,13 @@
 //! What:
 //!  Output of a child process captured into two anonymous files instead of two pipes,
-//! and read back from the start whenever the
-//!  caller asks.
+//! and read back from the start whenever the caller asks.
 //! Why:
 //!  A pipe lives only as long as the process that holds its read end.
 //! A step the wrapper leaves running (a write in place that
 //!  cannot be run twice and has outlasted its bound) would meet a closed pipe when it next wrote,
-//! if the command that started it
-//!  had exited:
+//! if the command that started it had exited:
 //! the write fails with `EPIPE` or the process dies of `SIGPIPE`,
-//! which is the cut the owner ruled out ("Never cut a
-//!  branch write (Recommended)").
+//! which is the cut the owner ruled out ("Never cut a branch write (Recommended)").
 //! A file the child holds open cannot be closed by the command,
 //! so the child outlives the command
 //!  and no thread has to read for it.
@@ -19,8 +16,7 @@
 //! with files,
 //! no reader waits for the helper.
 //! The files are anonymous (no name to remove,
-//! nothing left
-//!  behind),
+//! nothing left behind),
 //! the parent reads them by position so the offset the child moves is not disturbed,
 //! and a child that is still running
 //!  after the command has gone is reaped by the system's init or subreaper.
@@ -42,23 +38,19 @@ use std::process::Stdio;
 /// the largest output of a step the wrapper captures in full was the diffstat `git merge` prints for the merge with the most
 ///  changed files in the Monochromatic history (4096 files),
 /// 638,784 bytes;
-/// the others were far smaller (`cargo metadata --no-deps` of
-///  35 manifests,
+/// the others were far smaller (`cargo metadata --no-deps` of 35 manifests,
 /// at most 21,012 bytes;
 /// `pnpm install --offline --frozen-lockfile`,
 /// 634 bytes;
 /// `chromapm install --frozen-lockfile`,
-/// 639
-///  bytes;
+/// 639 bytes;
 /// a merge of the other repository on the host,
 /// 2,381 bytes).
 /// 8 MiB is 13.1 times the largest,
-/// about the output of a merge of
-///  50,000 files.
+/// about the output of a merge of 50,000 files.
 /// A step that writes more has the start of its output left out,
 /// said in words (`Captured::notes`),
-/// and a reader that
-///  parses an output (the `cargo metadata` of a repair) refuses one that was cut.
+/// and a reader that parses an output (the `cargo metadata` of a repair) refuses one that was cut.
 /// The coordinator's request for a cited value
 ///  (2026-11-04);
 /// the margin is open to the owner's veto.
@@ -107,16 +99,12 @@ fn anonymous_file() -> std::io::Result<File> {
 /// whatever offset the writer last left.
 /// Why:
 ///   The child and every process it starts share one open file with one offset,
-/// and a write at a position another process has
-///  moved past overwrites that process's line (measured on this host:
-/// a leader's line was gone in 5 of 150 runs of a leader and a
-///  helper writing to one such file at a 20% CPU quota,
+/// and a write at a position another process has moved past overwrites that process's line (measured on this host:
+/// a leader's line was gone in 5 of 150 runs of a leader and a helper writing to one such file at a 20% CPU quota,
 /// and in none of 300 runs in append mode).
-/// The mode is a property of the open
-///  file shared by every copy of the descriptor,
+/// The mode is a property of the open file shared by every copy of the descriptor,
 /// so the child inherits it.
-/// Emptying the file then lets what is written next start at
-///  the start,
+/// Emptying the file then lets what is written next start at the start,
 /// not after a hole of zero bytes.
 ///
 /// In TS you'd write (pseudocode):
@@ -162,14 +150,12 @@ impl Capture {
     /// Why:
     ///   A descendant that keeps appending,
     /// or a child that writes more than anyone wants,
-    /// must not make the reader chase the end
-    ///  of a file that grows ahead of it,
+    /// must not make the reader chase the end of a file that grows ahead of it,
     /// nor hold the whole of it in memory (sol-1 and sol-2 round 2):
     /// the length is read once and
     ///  that many bytes are read at most,
     /// from the end of the snapshot backwards by `limit`.
-    /// A read that fails is not the end of
-    ///  the output:
+    /// A read that fails is not the end of the output:
     /// the stream's note says it could not be read whole.
     /// The tail is kept because a tool prints its reason last.
     ///
@@ -206,8 +192,7 @@ impl Capture {
     /// `snapshot` of standard output,
     /// calling `after_chunk` after every chunk it read:
     /// a control appends to the file there,
-    /// which a
-    ///  reader that chases the end of the file would follow for ever.
+    /// which a reader that chases the end of the file would follow for ever.
     #[cfg(any(test, feature = "test-only-switches"))]
     pub fn snapshot_stdout_with(
         &self,
@@ -258,8 +243,7 @@ fn do_nothing() {}
 
 /// The last `limit` bytes of the first `length` bytes of `file`,
 /// where `length` is the size when the call began;
-/// a note for the bytes
-///  left out and for a read that failed.
+/// a note for the bytes left out and for a read that failed.
 fn snapshot_of(
     file: &File,
     name: &str,

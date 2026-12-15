@@ -4,8 +4,7 @@
 //!  and not before the stop's ceiling while a member is in uninterruptible sleep.
 //! Why:
 //!  A `SIGKILL` at the end of a grace cut Git's cleanup between its two unlinks in the gate of `85e6d2ab99`:
-//! the handler removes a lock's
-//!  pid file and then the lock,
+//! the handler removes a lock's pid file and then the lock,
 //! and the lock was left without its pid file,
 //! which nothing proves stale (plan,
 //!  `doc/planning/git-policy-cli-full-tokio.md`,
@@ -15,11 +14,9 @@
 //!  verbatim:
 //! "3x worst case",
 //! as the wait before giving up on something that is only slow,
-//! so the ceiling is three times the longest
-//!  delay measured (`foundation/worst_delay_seen_on_this_host.rs`).
+//! so the ceiling is three times the longest delay measured (`foundation/worst_delay_seen_on_this_host.rs`).
 //! Nothing waits for good:
-//! past the ceiling the end is forced whatever
-//!  the state.
+//! past the ceiling the end is forced whatever the state.
 //! Every stop that escalates `SIGTERM` to `SIGKILL` asks this module:
 //! `push/bounded_push.rs` `stop_push` (the push,
 //! and
@@ -43,8 +40,7 @@ use std::time::Duration;
 
 /// The longest a stop waits after its request for a member that cannot be interrupted,
 /// before it forces the end:
-/// the owner's multiple
-///  of the longest delay measured.
+/// the owner's multiple of the longest delay measured.
 pub const STOP_CEILING: Duration =
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
 
@@ -123,11 +119,9 @@ fn member_is_blocked(member: &TreeMember) -> bool {
 /// Why:
 ///   Inside the grace it always waits,
 /// as before.
-/// Past the grace it waits only while some member is in uninterruptible sleep and the
-///  ceiling has not passed,
+/// Past the grace it waits only while some member is in uninterruptible sleep and the ceiling has not passed,
 /// so a stop with every member able to act on its signal forces the end at the grace as it always did,
-/// and
-///  one that waits for a member stuck in a call is bounded by the ceiling.
+/// and one that waits for a member stuck in a call is bounded by the ceiling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

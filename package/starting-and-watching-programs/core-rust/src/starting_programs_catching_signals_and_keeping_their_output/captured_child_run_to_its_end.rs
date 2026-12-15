@@ -1,19 +1,16 @@
 //! What:
 //!  Runs a command to its end and returns its status and output,
 //! the way `Command::output` does,
-//! with the child started by the
-//!  standard library,
+//! with the child started by the standard library,
 //! awaited through its pidfd on the runtime,
 //! and its output read from anonymous files.
 //! Why:
 //!  The one-shot child waits of the wrapper (a question put to Git,
 //! a scan of lock holders) moved off `Command::output`,
-//! which
-//!  blocks a thread until the child ends,
+//! which blocks a thread until the child ends,
 //! onto the runtime (`doc/planning/git-policy-cli-full-tokio.md`,
 //! step T4).
-//! The files
-//!  mean no reader is needed and a child that writes a lot never waits for one.
+//! The files mean no reader is needed and a child that writes a lot never waits for one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,8 +33,7 @@ use std::time::Duration;
 /// What:
 ///  Runs `command` to its end.
 /// The start is the standard library's (a refused start leaves no child,
-/// and `EAGAIN` is retried
-///  within its budget);
+/// and `EAGAIN` is retried within its budget);
 /// everything after it is owned by the awaiting value.
 /// Why:
 ///  The output is the last `STEP_OUTPUT_LIMIT` bytes of each stream,
@@ -67,8 +63,7 @@ pub async fn output_of(command: &mut Command) -> std::io::Result<Output> {
 /// without entering the runtime.
 /// Why:
 ///   A read-only query is asked from code that may already be a task of the runtime,
-/// where entering it would never
-///  end,
+/// where entering it would never end,
 /// and a query that never answers held the command for good
 /// (`doc/planning/cli-git-process-and-child-lifetime-route-findings-on-main.md`,
 /// finding 5).
@@ -76,8 +71,7 @@ pub async fn output_of(command: &mut Command) -> std::io::Result<Output> {
 /// so no pipe can fill and no reader is needed;
 /// the wait is made by this thread,
 ///  which owns the child,
-/// so the ceiling ends the child here and no signal is ever sent to a number
-///  another thread could have reaped.
+/// so the ceiling ends the child here and no signal is ever sent to a number another thread could have reaped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

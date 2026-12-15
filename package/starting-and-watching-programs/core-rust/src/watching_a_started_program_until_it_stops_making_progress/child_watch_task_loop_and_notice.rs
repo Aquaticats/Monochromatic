@@ -48,17 +48,13 @@ use tokio::sync::mpsc::UnboundedReceiver;
 /// Why:
 ///   Between waits the task awaits the next mark without a timeout,
 /// so an idle watch costs nothing,
-/// and a dropped
-///  watch ends it because its sender is gone.
-/// During a wait it wakes at the notice cadence and at the sampling interval of
-///  the push meter,
+/// and a dropped watch ends it because its sender is gone.
+/// During a wait it wakes at the notice cadence and at the sampling interval of the push meter,
 /// whichever is sooner,
 /// and at the window itself when that is shorter.
-/// The notice is written on the blocking
-///  pool,
+/// The notice is written on the blocking pool,
 /// because a terminal that does not take a line must not hold a worker;
-/// where no thread can start the notices stop and the
-///  judgment goes on.
+/// where no thread can start the notices stop and the judgment goes on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,8 +219,7 @@ pub(crate) async fn watch_loop(
 /// from the microseconds the watch keeps it in.
 /// Why:
 ///  Zero is the watch's "no bound of its own",
-/// and a Duration of zero microseconds would say the command stops waiting at
-///  once,
+/// and a Duration of zero microseconds would say the command stops waiting at once,
 /// which is not what a step the landing waits for as long as it lives does.
 ///
 /// In TS you'd write (pseudocode):
@@ -244,13 +239,11 @@ fn left_running_after(micros: u64) -> Option<Duration> {
 /// Why:
 ///   A notice is advisory,
 /// so a failed write is ignored as it always was,
-/// and a terminal that never takes the line holds a pool
-///  thread,
+/// and a terminal that never takes the line holds a pool thread,
 /// not a worker of the runtime;
 /// with no thread to start the notices of this watch stop (the owner,
 /// 2026-11-07,
-/// "Fail
-///  plainly":
+/// "Fail plainly":
 /// no inline run of a call that can wait).
 ///
 /// In TS you'd write (pseudocode):

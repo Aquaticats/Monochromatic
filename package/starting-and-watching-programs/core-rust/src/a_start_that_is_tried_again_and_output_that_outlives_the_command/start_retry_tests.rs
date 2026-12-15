@@ -91,8 +91,7 @@ fn millis(pauses: &[Duration]) -> Vec<u128> {
 
 /// Check the retry's pause schedule:
 /// one pause per refusal,
-/// doubling from the first one and
-///  never longer than the longest.
+/// doubling from the first one and never longer than the longest.
 fn assert_growing_pauses(pauses: &[Duration]) {
     let mut expected: Duration = FIRST_PAUSE;
     for (index, pause) in pauses.iter().enumerate() {
@@ -296,8 +295,7 @@ fn a_failed_exec_returns_its_error_and_puts_the_signal_action_back() {
 /// The retry run on a current-thread runtime next to a ticking task:
 /// how often the ticker ran,
 /// how often the start was tried,
-/// and the
-///  result.
+/// and the result.
 /// A pause that blocks the thread leaves the ticker no turn.
 fn drive_awaiting_beside_a_ticker(budget: Duration) -> (Result<i32>, u32, u32) {
     let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
@@ -333,8 +331,7 @@ fn drive_awaiting_beside_a_ticker(budget: Duration) -> (Result<i32>, u32, u32) {
 
 /// The pause between two refused starts is the runtime's timer:
 /// a task beside the retry runs during every pause,
-/// which a pause that
-///  sleeps the thread never allows.
+/// which a pause that sleeps the thread never allows.
 #[test]
 fn a_pause_between_refused_starts_lets_other_tasks_run() {
     let (result, ticks, tries) = drive_awaiting_beside_a_ticker(Duration::from_millis(100));

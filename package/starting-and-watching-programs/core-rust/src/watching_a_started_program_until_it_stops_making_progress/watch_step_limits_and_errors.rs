@@ -1,15 +1,13 @@
 //! What:
 //!  How a watched step may be ended and the errors that say it was:
 //! the bound a step runs under,
-//! the error of a step ended at
-//!  its ceiling,
+//! the error of a step ended at its ceiling,
 //! the error of a step left running,
 //! and the text that names them.
 //! Why:
 //!  `child_watch.rs` runs the watched steps;
 //! callers and tests only need these names to tell the endings apart,
-//! and they do
-//!  not use the running code,
+//! and they do not use the running code,
 //! so they sit in a file of their own and `child_watch.rs` re-exports them.
 //!
 //! In TS you'd write (pseudocode):
@@ -29,8 +27,7 @@ use std::time::Duration;
 /// the window,
 /// where to change it and what to do next.
 ///  It sits beside the other wordings of a watch's ending,
-/// so the synchronous wait and the task that awaits it say
-///  the same (`child_watch.rs`,
+/// so the synchronous wait and the task that awaits it say the same (`child_watch.rs`,
 /// `child_watch_output_watched_on_the_runtime.rs`).
 ///
 /// In TS you'd write (pseudocode):
@@ -57,8 +54,7 @@ pub fn watched_timeout_text(
 /// Why:
 ///   A step with no watcher is announced by nobody,
 /// ended by nobody for being quiet,
-/// and has its ceiling carried by
-///  the wait itself,
+/// and has its ceiling carried by the wait itself,
 /// so the person has to be told that the reason is a refused thread and what to do about it.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,8 +76,7 @@ pub fn no_watcher_text(waiting_for: &str) -> String {
 ///   A step that can be run twice is ended at a ceiling (owner,
 /// 2026-11-03:
 /// "nothing should ever wait forever or indefinitely").
-/// A
-///  write in place that cannot be run twice is never ended (owner,
+/// A write in place that cannot be run twice is never ended (owner,
 /// 2026-11-04:
 /// "Never cut a branch write (Recommended)"):
 /// the
@@ -89,8 +84,7 @@ pub fn no_watcher_text(waiting_for: &str) -> String {
 ///  and the step is left running (owner,
 /// commit protocol revision 12,
 /// "Short extra wait (Recommended)");
-/// only the commit service's
-///  landing thread,
+/// only the commit service's landing thread,
 /// whose clients are told through the protocol,
 /// waits for it without a bound.
 ///
@@ -119,8 +113,7 @@ pub enum StepBound {
 
 /// The error of a step ended at its ceiling,
 /// which tells it apart from a step ended for being quiet:
-/// a step that may be run again
-///  is run again after the second and not after the first.
+/// a step that may be run again is run again after the second and not after the first.
 #[derive(Debug)]
 pub struct CeilingReached(
     /// The sentence that names the step and the ceiling.
@@ -181,8 +174,7 @@ pub(crate) fn output_of(
 /// Why:
 ///   The owner's rule for a write the command started and cannot confirm (commit protocol revision 12,
 /// "Short extra wait"):
-/// exit
-///  non-zero saying the result is not known and what to look at.
+/// exit non-zero saying the result is not known and what to look at.
 /// The step is a write in place,
 /// so the repository is what to check.
 ///
@@ -322,13 +314,11 @@ pub fn is_ended_by_stop(error: &std::io::Error) -> bool {
 /// What:
 ///  What a watch saw of a wait that has just ended:
 /// whether the service's stop ended the child,
-/// or its ceiling
-///  passed,
+/// or its ceiling passed,
 /// or it showed no sign of work.
 /// Why:
 ///   The wait itself is made two ways (a synchronous caller's bridge and a task of the runtime),
-/// and the endings must read the same
-///  from both,
+/// and the endings must read the same from both,
 /// so the checks that word them live here and both faces call them.
 ///
 /// In TS you'd write (pseudocode):
@@ -366,8 +356,7 @@ pub(crate) struct Outlived {
 /// and the wait for its output
 ///  that ended it when nothing else could,
 /// which alone knows whether the kernel let the step go.
-/// One wording keeps the two from
-///  disagreeing about the same ending.
+/// One wording keeps the two from disagreeing about the same ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -404,8 +393,7 @@ pub fn step_ended_at_its_ceiling_text(
 /// then the quiet window.
 ///  A watch that proved no process signalled nothing,
 /// so neither of its own endings is one it caused:
-/// the wait for the
-///  step's output ends the step instead and words it,
+/// the wait for the step's output ends the step instead and words it,
 /// and that answer stands here.
 ///
 /// In TS you'd write (pseudocode):

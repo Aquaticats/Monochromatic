@@ -25,8 +25,7 @@ use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets
 ///   The signs are kept apart because a process that holds the connection to the remote may be polling it,
 /// and a poll is not work the remote sees.
 ///  The count of the bytes is kept as well as the fact that there were some,
-/// because the least traffic a
-///  push's connection must carry is judged on their sum (`push_minimum_rate.rs`).
+/// because the least traffic a push's connection must carry is judged on their sum (`push_minimum_rate.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

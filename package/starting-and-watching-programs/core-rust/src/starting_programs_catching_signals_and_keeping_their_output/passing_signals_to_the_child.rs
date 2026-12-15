@@ -25,15 +25,13 @@
 //! Limits:
 //!  Handlers are process-wide,
 //! so the first guard of a process owns them and relays to its own child;
-//! a guard made while
-//!  another owns them,
+//! a guard made while another owns them,
 //! or in a process whose service owns its stop signals,
 //! relays nothing and refuses nothing
 //!  (owner,
 //! 2026-11-07,
 //! "Registry of children" with "Only that operation's children":
-//! a signal reaches only the children of
-//!  the operation it belongs to,
+//! a signal reaches only the children of the operation it belongs to,
 //! and a stop of the service is an operation of its own).
 //!  `SA_RESTART` keeps other system calls from failing with `EINTR`.
 //!  On Linux the relay signals the child through a pidfd that stands on one descriptor number kept for the life of the
@@ -274,8 +272,7 @@ impl SignalGuard {
     /// Why:
     ///   The handlers are process-wide,
     /// so a second owner would record the first one's handler as the old disposition.
-    /// Refusing or
-    ///  waiting for the first is the loop the registry replaces:
+    /// Refusing or waiting for the first is the loop the registry replaces:
     /// the second operation simply has no process signal of its own.
     ///
     /// In TS you'd write (pseudocode):
@@ -326,8 +323,7 @@ impl SignalGuard {
     ///  Start `command`,
     /// wait for it while relaying signals,
     /// and return how it ended;
-    /// the synchronous face of
-    ///  `run_child_awaiting`,
+    /// the synchronous face of `run_child_awaiting`,
     /// which refuses from inside the runtime.
     ///  The guard does not exit the process;
     /// the caller releases its locks and removes its state,
@@ -355,8 +351,7 @@ impl SignalGuard {
     /// and return how it ended.
     /// Why:
     ///   Signals that arrived before the child started are relayed as soon as it is published.
-    /// A guard that owns no handlers
-    ///  starts and waits the same way and publishes nothing.
+    /// A guard that owns no handlers starts and waits the same way and publishes nothing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

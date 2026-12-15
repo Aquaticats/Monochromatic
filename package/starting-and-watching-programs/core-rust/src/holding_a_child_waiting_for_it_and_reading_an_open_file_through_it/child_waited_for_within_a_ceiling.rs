@@ -4,19 +4,15 @@
 //! so a query that never answers is ended by its owner.
 //! Why:
 //!  A number is a safe address only while its process is this process's own unreaped child.
-//! A caller that
-//!  stopped waiting at its ceiling and signalled the number later could reach a successor of the child,
-//! because the
-//!  thread that waits for the child reaps it as soon as it ends
+//! A caller that stopped waiting at its ceiling and signalled the number later could reach a successor of the child,
+//! because the thread that waits for the child reaps it as soon as it ends
 //! (`doc/planning/cli-git-process-and-child-lifetime-route-findings-on-main.md`,
 //!  the numeric-signal findings of the second and third reviews).
 //! Here the thread that waits is the thread that kills:
-//! while it waits it has not
-//!  reaped the child,
+//! while it waits it has not reaped the child,
 //! so the number still names it,
 //! and nothing else can have it.
-//! A child that cannot be ended
-//!  therefore cannot exist on this path,
+//! A child that cannot be ended therefore cannot exist on this path,
 //! and no descriptor and no pin is needed to end one.
 //!
 //! In TS you'd write (pseudocode):
@@ -169,20 +165,16 @@ pub fn ceiling_reached_text(
 /// so the kill reaches the child and never a number that was reused
 ///  after it was reaped.
 ///  A child in an uninterruptible call cannot end until the kernel lets it go,
-/// so the wait after the kill is
-///  the stop's grace and no more:
+/// so the wait after the kill is the stop's grace and no more:
 /// a child that is still there then is left to be reaped by the thread that watches it,
 ///  and the sentence says which program was left
 /// (the third review's finding 3).
-/// The owner answered what a *commit* should do
-///  there,
-///  "Keep waiting and say so"
-/// (`package/git-policy/cli/SPEC.md`,
+/// The owner answered what a *commit* should do there,
+///  "Keep waiting and say so" (`package/git-policy/cli/SPEC.md`,
 /// "Git steps,
 ///  tools and checks end only on no progress"),
 /// and this is a read-only query,
-/// which says what it left and
-///  changes nothing.
+/// which says what it left and changes nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

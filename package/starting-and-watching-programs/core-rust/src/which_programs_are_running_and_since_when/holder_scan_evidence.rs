@@ -10,8 +10,7 @@
 //!  One record shape for every mechanism
 //!  (`/proc/<pid>/fd`,
 //!  `lsof`
-//!  and the Restart Manager)
-//!  keeps that judgement in one place.
+//!  and the Restart Manager) keeps that judgement in one place.
 //!  The reader of a descriptor's open file is a seam a control hands its own to,
 //!  because a control's `/proc` is a directory of links
 //!  and its numbers are not processes the kernel copies a descriptor for.

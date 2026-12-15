@@ -1,6 +1,5 @@
 //! What:
-//!  The device number and the inode number of the file an open descriptor of
-//!  a process refers to.
+//!  The device number and the inode number of the file an open descriptor of a process refers to.
 //! Why:
 //!  Two readers answer with it and a third reads it back:
 //!  this process's own `statx` on `/proc/<pid>/fd/<n>` (`open_file_of_a_descriptor`),

@@ -12,32 +12,25 @@
 //! sees the wait from outside:
 //!  the waiting thread marks where a wait begins and ends,
 //!  the watcher prints,
-//! and when the child has shown no sign of work for the window it ends the child so the blocked call
-//!  returns.
+//! and when the child has shown no sign of work for the window it ends the child so the blocked call returns.
 //!  Elapsed time never ends a child (owner,
 //! 2026-11-03:
 //! "Stop only on no progress";
-//! pick 4 of
-//!  `doc/planning/cli-git-shipped-limits-audit.md`,
-//! the coordinator's under the owner's delegation and open to the owner's
-//!  veto).
+//! pick 4 of `doc/planning/cli-git-shipped-limits-audit.md`,
+//! the coordinator's under the owner's delegation and open to the owner's veto).
 //! The signs of work are those the push reads (`push_progress.rs`):
 //! bytes moved,
 //! processor time,
-//! a task able to run or
-//!  waiting for the disk.
+//! a task able to run or waiting for the disk.
 //! A child that is slow and works is waited for however long it takes.
 //!  The window is not measured:
 //! no log held a quiet gap before this change,
-//! so the class numbers stay as labelled
-//!  unmeasured windows (`child_class.rs`),
+//! so the class numbers stay as labelled unmeasured windows (`child_class.rs`),
 //! and the longest quiet gap of every watched step is kept for the timing records
 //!  (`quiet_ledger.rs`) so a measured interval can replace them.
 //!  A person's hook is never below a watched child the wrapper starts for itself:
-//! every Git the wrapper starts carries `core.hooksPath` below `/dev/null` and the hook
-//!  switches (`hooks_off.rs`),
-//! so the stop signals the child and what
-//!  it started,
+//! every Git the wrapper starts carries `core.hooksPath` below `/dev/null` and the hook switches (`hooks_off.rs`),
+//! so the stop signals the child and what it started,
 //! never a process beside it.
 //!  A push to a local path or a `file://` remote is the one place a hook of the person runs below a watched child:
 //! the setting does not follow the push into the remote,
@@ -114,13 +107,11 @@ pub struct ChildWatch {
     /// which tells the watcher task to end.
     marks: Option<UnboundedSender<Mark>>,
     /// Whether a wait showed no sign of work for the window and the child was ended;
-    /// raised by the watcher before it signals
-    ///  the child.
+    /// raised by the watcher before it signals the child.
     expired: Arc<AtomicBool>,
     /// The watcher task and the signal that it ended,
     /// waited for when the watch is dropped;
-    /// nothing where no worker thread could
-    ///  run a task,
+    /// nothing where no worker thread could run a task,
     /// and the waits then run unwatched.
     task: Option<RunningWatcher>,
     /// The quiet window.
@@ -129,8 +120,7 @@ pub struct ChildWatch {
     /// which the sentence of a quiet ending names.
     variable: &'static str,
     /// Whether a child that shows no sign of work for the window may be ended;
-    /// cleared for a step that is not safe to run
-    ///  twice,
+    /// cleared for a step that is not safe to run twice,
     /// which is announced but only waited for.
     stoppable: Arc<AtomicBool>,
     /// The longest quiet gap of the waits so far,
@@ -209,8 +199,7 @@ impl ChildWatch {
     /// Why:
     ///  A task needs a worker thread of its own;
     /// where the runtime has none (the current-thread stand-in,
-    /// a build the system refused)
-    ///  nothing watches the child,
+    /// a build the system refused) nothing watches the child,
     /// and the wait must not be unbounded because of it
     /// (`doc/planning/cli-git-process-and-child-lifetime-route-findings-on-main.md`,
     /// finding 8).
@@ -324,10 +313,8 @@ impl ChildWatch {
     /// and whether it can end the child at its ceiling.
     /// Why:
     ///   The wait for a step's output keeps the step's ceiling as a backstop of its own,
-    /// so how much later than the watch it
-    ///  may fire depends on what the watch can do:
-    /// a watch whose pin proves the process ends the step itself and is given `THE_WATCH_HAS_ITS_ENDING`
-    ///  to do it,
+    /// so how much later than the watch it may fire depends on what the watch can do:
+    /// a watch whose pin proves the process ends the step itself and is given `THE_WATCH_HAS_ITS_ENDING` to do it,
     /// while one that can prove nothing ends nothing and leaves the ceiling to that wait.
     pub fn what_watches_the_step(
         &self
@@ -359,8 +346,7 @@ impl ChildWatch {
     }
 
     /// Announce the waits of this child but never end it for being quiet:
-    /// a step that is not safe to run twice (a reference
-    ///  update,
+    /// a step that is not safe to run twice (a reference update,
     /// a commit Git builds) is ended in the middle of its write only by the person.
     pub fn never_stop(&self) {
         self.stoppable.store(false, Ordering::Release);
@@ -480,19 +466,16 @@ impl ChildWatch {
     /// and the longest quiet gap is kept as a drop keeps it.
     /// Why:
     ///   Dropping a watch waits for its task on the calling thread,
-    /// which is the right wait for a synchronous caller and a wrong one for
-    ///  a task:
+    /// which is the right wait for a synchronous caller and a wrong one for a task:
     /// a worker that waits there for the bound of `WATCHER_END_BOUND` (nineteen seconds) is a worker no
     ///  other task of the process can use,
     /// and while the workers of a small runtime are all inside such a wait,
-    /// the very task that
-    ///  would end them cannot run,
+    /// the very task that would end them cannot run,
     /// so every watch of a round pays the whole bound.
     /// Measured on 2026-11-08 (`foundation/parallel_runner_on_the_runtime_awaiting_tests.rs`,
     /// `an_item_may_await_a_git_child`):
     /// four awaited Git steps took 38.2 s with the drop and 10.8 ms with this call,
-    /// and one awaited step alone took 19.1 s
-    ///  with the drop,
+    /// and one awaited step alone took 19.1 s with the drop,
     /// which is the whole of `WATCHER_END_BOUND`.
     ///
     /// In TS you'd write (pseudocode):

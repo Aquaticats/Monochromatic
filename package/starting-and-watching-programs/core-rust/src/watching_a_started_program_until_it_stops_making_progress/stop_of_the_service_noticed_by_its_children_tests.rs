@@ -5,13 +5,11 @@
 //! and the shutdown waits for the work in flight for at most its bound.
 //! The signal that began the stop,
 //! the pipe the handler wakes the shutdown through,
-//! the level every waiter reads and the count of unfinished work
-//! belong to the whole process,
+//! the level every waiter reads and the count of unfinished work belong to the whole process,
 //! so each control here runs its body in a child of its own
 //! (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 //! as issue 6530 found:
-//! a threaded run of this module answered
-//! `test result: FAILED. 2 passed; 8 failed`,
+//! a threaded run of this module answered `test result: FAILED. 2 passed; 8 failed`,
 //! because the stop one control recorded was the stop every other control then read.
 //! The container gate starts each test in a process of its own,
 //! so the gate never showed it.

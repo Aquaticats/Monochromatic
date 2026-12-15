@@ -24,8 +24,7 @@
 //!  and a kernel anonymous inode (`anon_inode:`:
 //! inotify,
 //! fanotify,
-//! epoll and their kind) is not a file any scan here
-//!  looks for,
+//! epoll and their kind) is not a file any scan here looks for,
 //!  so neither is opened.
 //!
 //! In TS you'd write (pseudocode):
@@ -47,8 +46,7 @@ use std::path::{
 /// (`pos:`,
 /// `flags:`,
 /// `mnt_id:`,
-/// `ino:`)
-/// and still a bound on what one scan holds in this process.
+/// `ino:`) and still a bound on what one scan holds in this process.
 pub const RECORD_BYTES_AT_MOST: usize = 4096;
 
 /// The text a kernel anonymous inode's link begins with.

@@ -2,8 +2,7 @@
 //! not a control:
 //! how long dropping a watch takes (the watcher task ends and,
 //! after a stop,
-//! sweeps
-//!  the lock files of the stopped step).
+//! sweeps the lock files of the stopped step).
 //! `WATCHER_END_BOUND` cites its result.
 //!  The sweep's own half of this measurement stands beside the sweep,
 //!  in `lock/stopped_git_locks_tests.rs` (`measure_how_long_a_lock_sweep_takes`),
@@ -54,16 +53,14 @@ use std::process::{
 
 /// The longest time a stopped step took past its window until the call returned,
 /// in microseconds,
-/// in any run of the measurements
-///  below on 2026-11-07 (a child that answers the stop request at once;
+/// in any run of the measurements below on 2026-11-07 (a child that answers the stop request at once;
 /// the signal,
 /// the 10 ms look,
 /// the lock sweep and the drop).
 const LONGEST_STOP_TAIL_SEEN_MICROS: u64 = 41_680;
 
 /// How many times that tail the end bound adds beyond the stop's grace:
-/// a stop that must wait out the grace still has to be
-///  followed by a kill,
+/// a stop that must wait out the grace still has to be followed by a kill,
 /// a sweep and the drop.
 const STOP_TAIL_MARGIN: u32 = 20;
 
@@ -77,8 +74,7 @@ const LONGEST_DELAY_SEEN_MICROS: u64 = 6_031_986;
 /// The owner's pick,
 /// 2026-11-07,
 /// "3x worst case",
-/// for how long a stop waits for a Git that cannot be interrupted before it forces the
-///  end.
+/// for how long a stop waits for a Git that cannot be interrupted before it forces the end.
 const OWNER_MARGIN: u32 = 3;
 
 /// Dropping a watch may wait for the watcher task for as long as a stop can legitimately last:

@@ -44,8 +44,7 @@ fn still_listed(pid: libc::pid_t) -> bool {
 /// and the command does not wait for it.
 /// Why:
 ///  A child in an uninterruptible call cannot be ended,
-/// so the command stops waiting and a thread of its own collects the
-///  end whenever the kernel releases it.
+/// so the command stops waiting and a thread of its own collects the end whenever the kernel releases it.
 #[test]
 fn a_child_kept_for_a_reaper_is_collected_when_it_ends() {
     let child: Child = quiet("sleep 0.2");

@@ -1,10 +1,8 @@
 //! Controls for open-holder scans:
 //!  the `/proc/<pid>/fd` scan against a fixture proc root,
-//!  a real
-//! child process holding the lock open,
+//!  a real child process holding the lock open,
 //!  the `lsof -F` and Restart Manager parsers,
-//!  and the
-//! number reader that `BigInt` text follows.
+//!  and the number reader that `BigInt` text follows.
 
 use super::*;
 use crate::which_programs_are_running_and_since_when::holder_scan_evidence::Holder;
@@ -398,8 +396,7 @@ fn the_proc_scan_matches_descriptors_by_identity() {
 ///  The holder of a lock made a moment ago is a recent process,
 /// and its number is the highest on the host.
 ///  On 2026-11-07 a live `git commit` held a lock for 62 minutes and 62 looks never named it,
-/// because every look walked the
-///  numbers upward and stopped at its time bound before it reached the newest ones.
+/// because every look walked the numbers upward and stopped at its time bound before it reached the newest ones.
 #[test]
 fn a_scan_cut_short_looks_at_the_newest_processes_first() {
     let root: PathBuf = fixture("holders-newest-first");

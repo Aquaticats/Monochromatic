@@ -2,8 +2,7 @@
 //!  The progress of a push:
 //! whether the push and everything it started are at work,
 //! sampled at a small interval,
-//! and the
-//!  clock that stops it on a stall (no sign of work for the stall window,
+//! and the clock that stops it on a stall (no sign of work for the stall window,
 //! and no open connection to a remote).
 //! Why:
 //!  A fixed deadline stops a slow push that is still working and lets a stuck push take its whole deadline.
@@ -16,8 +15,7 @@
 //! summed over the tree;
 //!  for the push,
 //! its fetch and its upload those bytes are traffic,
-//! so they count only once they add up to the least
-//!  traffic a connection must carry (`push_minimum_rate.rs`),
+//! so they count only once they add up to the least traffic a connection must carry (`push_minimum_rate.rs`),
 //! while every other run counts each byte as work;
 //!       processor time:
 //! `utime` plus `stime` of `/proc/<pid>/stat` growing;
@@ -27,16 +25,13 @@
 //! which decided the three:
 //!       a 30 MB push to a local bare remote moved 94 MB of `rchar` and 156 MB of `wchar` over its four processes while
 //!       `read_bytes` was 64 KB and `write_bytes` came late and in bursts,
-//! so the block-layer counters see neither pipes nor
-//!       sockets and lag behind the transfer;
+//! so the block-layer counters see neither pipes nor sockets and lag behind the transfer;
 //!       `rchar` and `wchar` count `read` and `write` calls,
-//! not `send` and `recv` (102 bytes for 100000 bytes through
-//!       `send`/`recv`,
+//! not `send` and `recv` (102 bytes for 100000 bytes through `send`/`recv`,
 //! 100102 through `read`),
 //! so a stretch that only curl performs shows through the pipe that feeds it;
 //! a server's keepalive for a remote that is a path arrives the same way,
-//! five bytes at a
-//!  time into the push's own standard input;
+//! five bytes at a time into the push's own standard input;
 //!       a `dd` of 64 MB with `conv=fsync` was in state `D` in six of seven looks and used 0 processor ticks (a tick is 10 ms),
 //!       so a wait for the disk shows in neither bytes nor processor time,
 //! only in the state;
@@ -78,33 +73,24 @@
 //!  What each costs:
 //! bytes miss work that moves none;
 //! processor time makes a process that spins or polls look alive,
-//! and its
-//!  resolution is a tick;
+//! and its resolution is a tick;
 //! state `D` makes a process wedged for ever in the kernel (a dead network file system) look alive,
-//! and
-//!  state `R` one that is only waiting for a processor;
+//! and state `R` one that is only waiting for a processor;
 //! no total time bounds them (owner decision,
 //! see below).
-//! None of them sees
-//!  a server that checks the push before it answers:
+//! None of them sees a server that checks the push before it answers:
 //! that tree is in state `S`,
-//! indistinguishable from a dead peer by its
-//!  processes alone.
+//! indistinguishable from a dead peer by its processes alone.
 //! What tells them apart is the connection:
-//! a process of the tree that holds a TCP socket in state
-//!  `ESTABLISHED` (read from the kernel's socket diagnostics,
+//! a process of the tree that holds a TCP socket in state `ESTABLISHED` (read from the kernel's socket diagnostics,
 //! `tcp_sockets.rs`) has a remote that has not closed it,
-//! and a tree
-//!  with such a socket is waited for while it works.
-//! The owner's answer "Wait while connected (Recommended)"
-//!  (2026-11-03) was replaced the same day by "Bound it,
+//! and a tree with such a socket is waited for while it works.
+//! The owner's answer "Wait while connected (Recommended)" (2026-11-03) was replaced the same day by "Bound it,
 //! keep retrying":
 //!  a connection that stays open with nothing moving for the connected window its caller states ends the run as a stall,
-//! and the
-//!  service's retry plan keeps the push and tries it again.
+//! and the service's retry plan keeps the push and tries it again.
 //! The rest is pick 5 of `doc/planning/cli-git-shipped-limits-audit.md`,
-//! which the coordinator made
-//!  under the owner's delegation ("Pick options as if I had picked them",
+//! which the coordinator made under the owner's delegation ("Pick options as if I had picked them",
 //! 2026-11-03) and the owner may veto:
 //! no ceiling
 //!  for a run that shows progress,
@@ -115,8 +101,7 @@
 //! keepalive probes for an idle connection),
 //! which the owner accepted.
 //!  Where `/proc/<pid>/io` does not exist (no `/proc`,
-//! or a kernel without task I/O accounting) nothing is measured and the
-//!  stall window is a fixed deadline,
+//! or a kernel without task I/O accounting) nothing is measured and the stall window is a fixed deadline,
 //! as before.
 //!
 //! In TS you'd write (pseudocode):
@@ -152,8 +137,7 @@ use std::time::{
 /// and one whose connection to a remote is open is waiting
 ///  for the remote and should wait too;
 /// one that shows nothing and holds no connection is stuck and should stop fast.
-/// A query has
-///  no transfer to measure and keeps a fixed bound.
+/// A query has no transfer to measure and keeps a fixed bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,8 +216,7 @@ pub struct Clock {
     /// has been taken.
     looked: bool,
     /// Whether a system that counts nothing falls back to the stall window as a fixed deadline;
-    /// a run that must never end by
-    ///  wall time clears it and then goes unjudged where nothing is counted.
+    /// a run that must never end by wall time clears it and then goes unjudged where nothing is counted.
     wall_fallback: bool,
     /// How long a tree with an open connection may show no sign of work before it is stopped,
     ///  which the caller states in the patience and may state again with `with_connected_window`.
@@ -340,8 +323,7 @@ impl Clock {
 
     /// The longest stretch with no sign of work and no open connection so far,
     /// the one still running included.
-    /// A step that ended by itself gives the
-    ///  figure of a healthy step,
+    /// A step that ended by itself gives the figure of a healthy step,
     /// which is what an interval must be set above.
     pub fn longest_quiet(&self) -> Duration {
         return self

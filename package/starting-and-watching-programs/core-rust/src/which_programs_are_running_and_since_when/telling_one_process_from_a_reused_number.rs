@@ -1,22 +1,17 @@
 //! What:
 //!  Process-birth identities:
-//!  a string that names one process for its whole life and
-//!       changes when its PID is reused,
+//!  a string that names one process for its whole life and changes when its PID is reused,
 //!  in the incumbent's exact spelling.
 //! Why:
 //!  Every lock and transaction records its owner's PID and birth identity;
-//!  an owner is
-//!      alive only while its PID names a process with the recorded identity.
+//!  an owner is alive only while its PID names a process with the recorded identity.
 //!  A record an earlier release wrote must still be judged by this one,
-//!  so the
-//!      spelling stays the one the TypeScript wrapper had in
+//!  so the spelling stays the one the TypeScript wrapper had in
 //!      `package/git-policy/cli/src/policy-engine/commit-transaction-process-identity.ts`,
 //!  deleted on 2026-10-13 in `642b6d72cb`
-//!  (the decision in
-//!      `doc/handover/cli-git-rust-implementation.md`,
+//!  (the decision in `doc/handover/cli-git-rust-implementation.md`,
 //!  "Adopted without a question";
-//!  that section moved on 2026-11-03 to
-//!  `doc/planning/cli-git-rust-open-decisions.md`).
+//!  that section moved on 2026-11-03 to `doc/planning/cli-git-rust-open-decisions.md`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,8 +25,7 @@ use std::sync::OnceLock;
 
 /// What:
 ///  Why a birth identity could not be decided.
-///  Absence (the process exited) is not an
-///       error;
+///  Absence (the process exited) is not an error;
 ///  these are states the incumbent also throws on.
 /// Why:
 ///   A lock acquirer that cannot tell whether an owner lives must stop,
@@ -164,8 +158,7 @@ pub struct MalformedStat;
 const EXITED_LINUX_STATES: &[&str] = &["Z", "X"];
 
 /// Index of the start-time field among the fields after the command name:
-///  field 22 is the
-/// 20th field counted from field 3,
+///  field 22 is the 20th field counted from field 3,
 ///  the state.
 const LINUX_START_FIELD_INDEX: usize = 19;
 
@@ -251,8 +244,7 @@ pub fn is_birth_identity(birth: &str) -> bool {
 ///  splits on single spaces,
 ///  treats states `Z` and `X` as exited
 ///       (a zombie under a container init that never reaps keeps its PID forever),
-///  and
-///       answers `linux:` plus the start tick.
+///  and answers `linux:` plus the start tick.
 ///  An empty start field is malformed.
 ///
 /// In TS you'd write (pseudocode):
@@ -296,8 +288,7 @@ pub fn linux_identity_from_stat(stat: &str) -> Result<Option<String>, MalformedS
 ///       `&[u8]` borrows the raw standard output.
 /// Why:
 ///   On macOS and Windows the incumbent runs a command and trims its output;
-///  empty output
-///       means the process is gone.
+///  empty output means the process is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -329,8 +320,7 @@ pub fn command_identity(
 ///       `Vec<String>` is an owned list of owned text.
 /// Why:
 ///   The Windows identity is whatever this exact command prints,
-///  so running the same
-///       command reproduces it by construction;
+///  so running the same command reproduces it by construction;
 ///  the conversion through `GetProcessTimes`
 ///       that would avoid PowerShell is unproven (`doc/handover/cli-git-native-transactions.md`).
 ///
@@ -352,8 +342,7 @@ pub fn windows_identity_arguments(pid: i64) -> Vec<String> {
 ///  The arguments the incumbent passes to `ps` for one PID on macOS.
 /// Why:
 ///   `ps -o lstart=` prints the start time in the C locale;
-///  running it reproduces the
-///       incumbent's string by construction.
+///  running it reproduces the incumbent's string by construction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -425,8 +414,7 @@ pub(crate) fn record_is_gone(error: &std::io::Error) -> bool {
 /// What:
 ///  Read `/proc/<pid>/stat` and decide the Linux identity.
 /// Why:
-///   A missing record (`ENOENT`) or a process that exits mid-read (`ESRCH`) is an exited
-///       process;
+///   A missing record (`ENOENT`) or a process that exits mid-read (`ESRCH`) is an exited process;
 ///  any other read failure is an error,
 ///  as in the incumbent.
 ///
@@ -522,8 +510,7 @@ static CURRENT_IDENTITY: OnceLock<String> = OnceLock::new();
 ///  computed once per process.
 /// Why:
 ///   Every lock this process takes records it,
-///  and on macOS and Windows each computation
-///       starts a process.
+///  and on macOS and Windows each computation starts a process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

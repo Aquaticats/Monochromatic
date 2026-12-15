@@ -135,8 +135,7 @@ fn holder_named(holders: &[ProcessUser]) -> String {
 ///   The caller decides what the loss costs:
 /// a step whose standard output was cut short has no answer,
 ///  while one whose standard error was cut short still has its exit status and its standard output,
-/// so the bytes
-///  taken before the drain ended have to reach that decision.
+/// so the bytes taken before the drain ended have to reach that decision.
 #[derive(Debug)]
 pub(super) struct OutputHeldOpen {
     /// The sentence that names the step,

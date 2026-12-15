@@ -1,13 +1,11 @@
 //! What:
 //!  Parsers of the holder-scan output that is not `/proc`:
-//!  `lsof -F pcDi` records and the
-//!       Restart Manager script lines,
+//!  `lsof -F pcDi` records and the Restart Manager script lines,
 //!  both matched to a lock by device and inode.
 //! Why:
 //!  The parsers are pure text functions,
 //!  so their controls run on every host,
-//!  whichever scan
-//!      produced the text.
+//!  whichever scan produced the text.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -89,8 +87,7 @@ fn positive_safe_integer(text: &str) -> Option<i64> {
 /// What:
 ///  One `lsof -F pcDi` process record:
 ///  its PID,
-///  command and the device and inode of every
-///       listed file (each field present when parsable).
+///  command and the device and inode of every listed file (each field present when parsable).
 /// Why:
 ///   `LsofProcess`.
 ///

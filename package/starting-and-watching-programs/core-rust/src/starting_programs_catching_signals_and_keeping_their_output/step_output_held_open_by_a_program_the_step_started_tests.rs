@@ -62,8 +62,7 @@ fn the_sentence_cannot_be_rewritten(
 }
 
 /// A program whose name holds an escape,
-/// a line break and a closing parenthesis is named by a sentence that stays one
-/// line,
+/// a line break and a closing parenthesis is named by a sentence that stays one line,
 /// and its number still says which process it is.
 #[test]
 fn an_adversarial_name_cannot_rewrite_the_held_open_sentence() {

@@ -8,8 +8,7 @@
 //! the run of a whole step uses it
 //!  and none of the watch's own parts,
 //! so it sits in a file of its own and `child_watch.rs` re-exports its face.
-//!  The hold a control takes between the step's end and its clear
-//! sits in `child_watch_one_shot_clear_hold.rs`,
+//!  The hold a control takes between the step's end and its clear sits in `child_watch_one_shot_clear_hold.rs`,
 //!  which this file re-exports for the controls that name it here.
 //!
 //! In TS you'd write (pseudocode):
@@ -126,12 +125,10 @@ pub fn output_watched(
 /// What:
 ///  `output_watched`,
 /// where `stoppable` says whether a child that shows no sign of work for the window is ended,
-/// and
-///  `ledger_step` names the step under which its longest quiet gap is kept.
+/// and `ledger_step` names the step under which its longest quiet gap is kept.
 /// Why:
 ///   A step that is not safe to run twice is announced at the usual interval and waited for as long as it lives;
-/// the caller
-///  starts a stoppable step again when this returns the `TimedOut` error.
+/// the caller starts a stoppable step again when this returns the `TimedOut` error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,20 +165,16 @@ pub fn output_watched_stopping(
 
 /// What:
 ///  `output_watched_stopping` where the step is ended at `ceiling` whatever it shows,
-/// or never ended for its length when there is
-///  none.
+/// or never ended for its length when there is none.
 /// Why:
 ///   The owner's rule is that nothing waits for ever;
-/// the ceiling is what ends a step that keeps working and one that may not be
-///  ended for being quiet.
+/// the ceiling is what ends a step that keeps working and one that may not be ended for being quiet.
 /// A step with no ceiling is a write in place that is not safe to run twice (owner,
 /// 2026-11-04:
-/// "Never cut
-///  a branch write (Recommended)";
+/// "Never cut a branch write (Recommended)";
 /// `transaction_git.rs`,
 /// `step_bound`):
-/// ending it in the middle of its write could cost the
-///  person's data,
+/// ending it in the middle of its write could cost the person's data,
 /// so only the person ends it.
 ///
 /// In TS you'd write (pseudocode):

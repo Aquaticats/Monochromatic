@@ -45,8 +45,7 @@ pub enum ChildOutcome {
 ///  Other systems report only an exit code.
 ///  One function serves both,
 ///  so the part every system shares is the part every test run exercises;
-///  a status that is neither
-///  cannot be reported faithfully and counts as a general failure.
+///  a status that is neither cannot be reported faithfully and counts as a general failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,6 @@
 //! What:
 //!  The TCP sockets of this machine that are connected,
-//! with the bytes each has sent and had acknowledged and the bytes it has
-//!  received,
+//! with the bytes each has sent and had acknowledged and the bytes it has received,
 //! and the sockets a process holds.
 //! Why:
 //!  `rchar` and `wchar` of `/proc/<pid>/io` count `read` and `write`,
@@ -9,16 +8,13 @@
 //! so a transfer done through `libcurl`
 //!  (`git-remote-http`) moves no byte the push meter can see,
 //! and `/proc/net/tcp` has queue lengths and no running count.
-//! The
-//!  kernel's own socket diagnostics (`NETLINK_SOCK_DIAG`,
+//! The kernel's own socket diagnostics (`NETLINK_SOCK_DIAG`,
 //! `man 7 sock_diag`,
 //! the interface `ss` reads) return,
-//! for every
-//!  socket,
+//! for every socket,
 //! its state,
 //! its inode and a `struct tcp_info` with `tcpi_bytes_acked` and `tcpi_bytes_received`;
-//! a socket a process
-//!  holds is the `socket:[<inode>]` link of its `/proc/<pid>/fd` (`man 5 proc_pid_fd`).
+//! a socket a process holds is the `socket:[<inode>]` link of its `/proc/<pid>/fd` (`man 5 proc_pid_fd`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -95,8 +91,7 @@ const NETLINK_HEADER: usize = 16;
 /// protocol,
 /// extension and pad (1 each),
 /// states (4),
-/// and a
-///  `struct inet_diag_sockid` of ports (2 + 2),
+/// and a `struct inet_diag_sockid` of ports (2 + 2),
 /// source and destination (16 + 16),
 /// interface (4) and cookie (8).
 #[cfg(target_os = "linux")]
@@ -116,8 +111,7 @@ const STATE_OFFSET: usize = 1;
 /// after the four bytes of family,
 /// state,
 /// timer and retransmits,
-/// the 48 of
-///  the socket id,
+/// the 48 of the socket id,
 /// and `idiag_expires`,
 /// `idiag_rqueue`,
 /// `idiag_wqueue` and `idiag_uid` of 4 each.
@@ -131,15 +125,13 @@ const ATTRIBUTE_HEADER: usize = 4;
 
 /// Where `tcpi_bytes_acked` sits in a `struct tcp_info` (`include/uapi/linux/tcp.h`):
 /// eight one-byte fields,
-/// then
-///  `tcpi_rto` to `tcpi_rcv_mss` (4 x 4),
+/// then `tcpi_rto` to `tcpi_rcv_mss` (4 x 4),
 /// `tcpi_unacked` to `tcpi_fackets` (5 x 4),
 /// the four `tcpi_last_*` times (4 x 4),
 ///  `tcpi_pmtu` to `tcpi_reordering` (8 x 4),
 /// `tcpi_rcv_rtt`,
 /// `tcpi_rcv_space` and `tcpi_total_retrans` (3 x 4),
-/// and the two
-///  eight-byte rates,
+/// and the two eight-byte rates,
 /// which puts the two eight-byte counters at 120 and 128.
 /// A control checks both against bytes it counted.
 #[cfg(target_os = "linux")]

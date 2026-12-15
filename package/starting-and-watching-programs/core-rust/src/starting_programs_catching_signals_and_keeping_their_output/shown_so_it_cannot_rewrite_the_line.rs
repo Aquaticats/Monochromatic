@@ -2,20 +2,17 @@
 //!  Text another program chose,
 //!  shown inside one line a person reads on a terminal,
 //!  escaped for the characters the sentence it lands in puts around it:
-//!  every control character and every character outside printable ASCII
-//!  written as an escape,
+//!  every control character and every character outside printable ASCII written as an escape,
 //!  the backslash escaped,
 //!  and the character that would end the wrapping escaped too
 //!  (a parenthesis,
 //!  or a backtick).
 //! Why:
-//!  A process sets the name this program prints for it (`/proc/<pid>/comm`)
-//!  to any bytes it likes,
+//!  A process sets the name this program prints for it (`/proc/<pid>/comm`) to any bytes it likes,
 //!  and a line belongs to the terminal that reads it:
 //!  an escape byte can move the cursor or erase the line this program is writing,
 //!  a line break starts a line this program never wrote,
-//!  and the character that closes the wrapping ends the name before the name
-//!  does,
+//!  and the character that closes the wrapping ends the name before the name does,
 //!  so the rest of it reads as this program's own words.
 //!  The name is shown as text that can do none of those things (`AGENTS.md`,
 //!  rule `SYB`:
@@ -73,12 +70,9 @@ pub enum TheWrappingAroundTheName {
 ///  an escape movement,
 ///  a line break,
 ///  a right-to-left override,
-///  a closing parenthesis or a closing backtick inside the name
-///  would change what the line says.
-///  The backslash is escaped in both wrappings because the escapes here are
-///  spelled with it:
-///  a name holding `\n` as two bytes must not read as the line break this
-///  program writes for a real one.
+///  a closing parenthesis or a closing backtick inside the name would change what the line says.
+///  The backslash is escaped in both wrappings because the escapes here are spelled with it:
+///  a name holding `\n` as two bytes must not read as the line break this program writes for a real one.
 ///  The escaped form reads back by eye,
 ///  so the person still knows which program holds the file.
 ///

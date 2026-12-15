@@ -1,8 +1,7 @@
 //! What:
 //!  Processes holding a lock file open,
 //!  found by device and inode:
-//!  `/proc/<pid>/fd` on
-//!       Linux,
+//!  `/proc/<pid>/fd` on Linux,
 //!  `lsof` on macOS,
 //!  the Restart Manager on Windows.
 //! Why:
@@ -14,8 +13,7 @@
 //!  and two files of two btrfs subvolumes are told apart,
 //!  which the mount number the kernel writes for a descriptor cannot do (audit of 2026-11-09,
 //!  finding 4).
-//!  Processes the scan
-//!      cannot read are partial evidence,
+//!  Processes the scan cannot read are partial evidence,
 //!  and they are reported as such rather than counted as absent.
 //!  A process another account owns is the one such case a removal may act through
 //!  (`OTHER_ACCOUNTS_PROCESS_REASON`):
@@ -66,8 +64,7 @@ pub const SILENT_DENIAL_NOTE: &str =
 /// How long the commit service's scan for the processes that have a lock open may take.
 ///
 /// Measured on 2026-11-07 on this host at load average 37 to 52:
-/// one walk of every process's open descriptors (list each
-///  `/proc/<pid>/fd` and `stat` each link,
+/// one walk of every process's open descriptors (list each `/proc/<pid>/fd` and `stat` each link,
 /// which the walk measured here does) over 1,000 processes and 54,500 descriptors took 313,
 /// 360 and 398 ms.
 /// The scan does less of that work now:
@@ -75,14 +72,11 @@ pub const SILENT_DENIAL_NOTE: &str =
 /// so this walk remains the upper bound.
 ///  The earlier budget,
 /// 250 ms,
-/// was measured on 2026-11-03 over 858 processes with `ls` (0.10 s) and was shorter than a whole walk
-///  on today's host,
+/// was measured on 2026-11-03 over 858 processes with `ls` (0.10 s) and was shorter than a whole walk on today's host,
 /// so a live holder past the cut read as an owner nothing proves alive.
-/// Two seconds is the smallest whole number
-///  of seconds that is at least five times the longest walk (1.99 s);
+/// Two seconds is the smallest whole number of seconds that is at least five times the longest walk (1.99 s);
 /// a scan that still runs out returns what it found,
-/// newest
-///  process first,
+/// newest process first,
 /// and the next look begins again.
 pub const HOLDER_SCAN_TIME_BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
 

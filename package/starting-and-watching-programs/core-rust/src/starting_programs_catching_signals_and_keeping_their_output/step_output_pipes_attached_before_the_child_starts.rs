@@ -42,8 +42,7 @@ pub struct StepPipes {
 /// so a failure is plain and leaves nothing running.
 /// A call from inside the runtime is refused,
 ///  because the later wait enters the runtime and would never end from within it.
-/// After the start the caller must call
-///  `release_write_ends`,
+/// After the start the caller must call `release_write_ends`,
 /// or the readers never see the end of the output.
 ///
 /// In TS you'd write (pseudocode):
@@ -87,8 +86,7 @@ pub async fn attach_pipes_awaiting(command: &mut Command) -> std::io::Result<Ste
 /// Why:
 ///  The command holds them until it is changed or dropped;
 /// while this process holds a write end,
-/// the readers wait for an end of
-///  output that never comes.
+/// the readers wait for an end of output that never comes.
 /// Call it after the start,
 /// whether or not the start worked.
 ///

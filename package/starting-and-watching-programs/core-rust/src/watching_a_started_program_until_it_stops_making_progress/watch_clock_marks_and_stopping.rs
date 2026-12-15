@@ -7,8 +7,7 @@
 //! Why:
 //!  `child_watch.rs` holds the watch itself and the running of watched steps;
 //! these pieces do not use it,
-//! so they sit in a
-//!  file of their own and `child_watch.rs` re-exports the public ones.
+//! so they sit in a file of their own and `child_watch.rs` re-exports the public ones.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -58,14 +57,11 @@ use tokio::sync::mpsc::UnboundedReceiver;
 ///  Citation:
 /// partial.
 /// The helpers of a stopped push were measured on 2026-11-03 to outlive it for 60 seconds,
-/// and a `git-lfs` that
-///  never answers for good,
+/// and a `git-lfs` that never answers for good,
 /// and empty tracking-ref locks appeared about 37 seconds after a stop;
-/// those justify the kill that
-///  follows the grace and the sweep,
+/// those justify the kill that follows the grace and the sweep,
 /// not five seconds,
-/// and no measurement of how long Git takes to remove its own locks on a
-///  polite stop exists.
+/// and no measurement of how long Git takes to remove its own locks on a polite stop exists.
 /// An open question for the owner.
 pub const STOP_GRACE: Duration = Duration::from_secs(5);
 
@@ -79,8 +75,7 @@ pub(crate) const SHORTEST_SLEEP: Duration = Duration::from_millis(1);
 /// Why:
 ///   The watcher is a library's job:
 /// it knows what a quiet window and a notice are,
-///  and nothing of the classes of step a Git wrapper runs or of the variable that sets one of those class's
-///  bounds.
+///  and nothing of the classes of step a Git wrapper runs or of the variable that sets one of those class's bounds.
 ///  So the caller states the quiet window,
 /// the notice grace,
 /// the quiet window of a connected transfer,
@@ -197,8 +192,7 @@ pub(crate) struct Marks {
 
 impl Marks {
     /// Take one mark from the waiting thread into account;
-    /// a wait that begins starts a clock on the child with the window as its
-    ///  stall and no wall-clock fallback,
+    /// a wait that begins starts a clock on the child with the window as its stall and no wall-clock fallback,
     /// because elapsed time alone never ends a step.
     pub(crate) fn apply(
         &mut self,
@@ -243,8 +237,7 @@ impl Marks {
     /// a stop of the service ends it,
     ///  and the watcher itself ends it after a quiet window or a ceiling.
     /// Every one of those ends the same way,
-    /// so the watcher
-    ///  waits for the next mark instead of taking the same branch again.
+    /// so the watcher waits for the next mark instead of taking the same branch again.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -273,8 +266,7 @@ impl Marks {
 ///  Whether the stop keeps waiting after it has killed what it could.
 /// Why:
 ///   The wait after the kill ends with a grace of its own,
-/// extended only while a member is in uninterruptible
-///  sleep and up to the stop's ceiling,
+/// extended only while a member is in uninterruptible sleep and up to the stop's ceiling,
 /// as the wait before the kill does,
 /// so nothing waits for good.
 ///
@@ -346,21 +338,16 @@ pub trait NoteTheChildStarted: Send + Sync {
 /// and then the removal of the lock files it could not remove itself.
 /// Why:
 ///   Git removes its lock files only when it is asked to end with a signal it catches,
-/// so a step that is killed at once
-///  leaves its `.lock` files and every later Git command on the same files fails.
-/// A step that answers the request ends
-///  in the grace;
+/// so a step that is killed at once leaves its `.lock` files and every later Git command on the same files fails.
+/// A step that answers the request ends in the grace;
 /// one that does not (it was stopped by the kernel in an uninterruptible call) is killed,
-/// and its locks are
-///  swept after it is gone.
+/// and its locks are swept after it is gone.
 /// The blocked read or wait on that process then returns,
-/// and the waiting thread reports the
-///  bound.
+/// and the waiting thread reports the bound.
 /// The processes the child started end with it.
 ///  Its root is pinned when the child starts,
 /// while it is this process's own unreaped child,
-/// so a signal reaches that
-///  process and never one that took its number afterwards,
+/// so a signal reaches that process and never one that took its number afterwards,
 /// and every wait of the stop is bounded.
 ///
 /// In TS you'd write (pseudocode):

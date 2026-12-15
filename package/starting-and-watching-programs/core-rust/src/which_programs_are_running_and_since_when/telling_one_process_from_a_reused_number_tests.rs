@@ -1,7 +1,6 @@
 //! Controls for birth identities:
 //!  the `/proc` parser,
-//!  the inspector formatting the incumbent
-//! uses on macOS and Windows,
+//!  the inspector formatting the incumbent uses on macOS and Windows,
 //!  and live processes on this host.
 
 use super::*;
@@ -255,8 +254,7 @@ fn the_current_process_has_a_stable_identity() {
 
 /// A running child has an identity;
 ///  once it exits and is reaped it has none,
-///  and while it
-/// is an unreaped zombie it has none either.
+///  and while it is an unreaped zombie it has none either.
 #[cfg(target_os = "linux")]
 #[test]
 fn children_lose_their_identity_when_they_exit() {
@@ -396,8 +394,7 @@ fn only_a_missing_record_or_an_exit_during_the_read_says_the_process_is_gone() {
 }
 
 /// A record that is missing or whose process exited during the read is an exited process;
-/// a refusal and an I/O error are
-/// errors naming the process,
+/// a refusal and an I/O error are errors naming the process,
 /// and a record that reads is parsed.
 #[cfg(target_os = "linux")]
 #[test]

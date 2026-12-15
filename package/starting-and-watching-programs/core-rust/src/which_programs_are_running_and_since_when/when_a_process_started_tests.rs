@@ -1,7 +1,6 @@
 //! Controls for process start times:
 //!  the `/proc` stat and uptime parsers,
-//!  the `ps -o lstart=`
-//! parser,
+//!  the `ps -o lstart=` parser,
 //!  and the Linux reader run against a fixture proc root and against this process.
 
 use super::*;

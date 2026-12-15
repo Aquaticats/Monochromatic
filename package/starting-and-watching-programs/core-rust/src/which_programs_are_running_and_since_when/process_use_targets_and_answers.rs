@@ -4,8 +4,7 @@
 //!  the processes found using one directory or one file,
 //!  and the reasons it could not see everything.
 //! Why:
-//!  The walk of the table (`process_use.rs`) and the callers that judge a record
-//!  share one shape,
+//!  The walk of the table (`process_use.rs`) and the callers that judge a record share one shape,
 //!  so a caller reads a scan's answer without knowing how the table was walked.
 //!  `rust/max-lines` splits a file by role,
 //!  and these are the shapes a caller names.

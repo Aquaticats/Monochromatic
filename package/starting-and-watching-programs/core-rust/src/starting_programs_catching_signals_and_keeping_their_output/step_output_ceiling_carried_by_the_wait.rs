@@ -26,17 +26,14 @@ use std::time::Duration;
 /// Why:
 ///   A watch announces a wait and ends the child at its ceiling,
 /// but the thread it needs can be refused,
-///  and a
-/// watch that runs is not allowed to end every step it waits for.
+///  and a watch that runs is not allowed to end every step it waits for.
 /// Whatever it could not do,
-/// the wait for the output keeps the
-///  ceiling,
+/// the wait for the output keeps the ceiling,
 /// so no step outlives it
 /// (the third review's finding 2).
 ///  A watch that can end the step has the ending,
 /// and this wait is then the backstop behind it,
-/// which is why the
-///  moment it fires is its own and not the ceiling's.
+/// which is why the moment it fires is its own and not the ceiling's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,10 +82,8 @@ pub enum CeilingWhy {
 ///   The watch and the wait for a step's output are given the same ceiling,
 /// and which of them ends the step there
 ///  decides both how much later than the ceiling the wait may fire and what its answer is:
-/// a watch whose pin proves the
-///  process ends the step itself,
-/// one that can prove nothing signals nothing and leaves the ending to the wait
-///  at the ceiling itself,
+/// a watch whose pin proves the process ends the step itself,
+/// one that can prove nothing signals nothing and leaves the ending to the wait at the ceiling itself,
 /// and one that never started leaves it there too.
 ///
 /// In TS you'd write (pseudocode):
@@ -114,18 +109,14 @@ pub enum TheWatchOfAStep {
 /// Why:
 ///   A step with a ceiling may have no watch (a refused thread),
 /// a watch that could not end it,
-/// or no watch of
-///  its own at all (a read-only query,
+/// or no watch of its own at all (a read-only query,
 /// whose ceiling is the longest one of those waits);
-/// or a watch that ends
-///  the step itself,
+/// or a watch that ends the step itself,
 /// which this wait then backs up rather than replaces.
-/// The reason is the watch's to tell and is
-///  known before the wait begins,
+/// The reason is the watch's to tell and is known before the wait begins,
 /// except for a watch that runs and can end the step:
 /// there the wait is only the backstop,
-/// later by
-///  `THE_WATCH_HAS_ITS_ENDING`,
+/// later by `THE_WATCH_HAS_ITS_ENDING`,
 /// and the answer it gives is the ceiling's own.
 /// `None` in,
 ///  `None` out:
@@ -185,11 +176,9 @@ impl CarriedCeiling {
     ///  The error of a step this wait ended at the ceiling it carried.
     /// Why:
     ///   Only this wait knows whether the kernel let the step go,
-    /// and only it knows whether the ceiling was the ending at
-    ///  all:
+    /// and only it knows whether the ceiling was the ending at all:
     /// a watch that could end the step may have ended it a moment after this wait fired,
-    /// and the ceiling's
-    ///  answer is then the same one the watch would have given,
+    /// and the ceiling's answer is then the same one the watch would have given,
     /// while a step no watch could end keeps the sentence that says so.
     ///
     /// In TS you'd write (pseudocode):
@@ -232,8 +221,7 @@ impl CarriedCeiling {
 /// Why:
 ///   The watch is what ends a step,
 /// and the system refused the thread that would have run it;
-/// this wait then gives the step the
-///  ceiling the watch would have given it and says why,
+/// this wait then gives the step the ceiling the watch would have given it and says why,
 /// so nothing waits for a step for ever without a word
 ///  (`doc/planning/cli-git-process-and-child-lifetime-route-findings-on-main.md`,
 /// finding 8).

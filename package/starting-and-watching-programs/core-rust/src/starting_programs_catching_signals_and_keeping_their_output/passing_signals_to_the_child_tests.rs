@@ -579,8 +579,7 @@ fn a_signal_pending_before_spawn_is_relayed_when_the_pid_is_published() {
 
 /// The first guard of a process owns the handlers;
 /// a guard made meanwhile is made all the same and relays nothing,
-/// and the handlers
-///  are free for the next owner once the first is dropped.
+/// and the handlers are free for the next owner once the first is dropped.
 #[test]
 fn a_second_guard_is_made_and_relays_nothing_while_the_first_owns_the_handlers() {
     let failures: Vec<String> = failures_of_the_moved_body("second-guard");
@@ -598,8 +597,7 @@ fn the_child_of_a_guard_without_handlers_is_never_published() {
 
 /// While a child runs the relay descriptor is its pidfd,
 /// and once it is retired the descriptor is `/dev/null` again,
-/// so a signal after
-///  the child's end reaches nothing and the number is never another process's.
+/// so a signal after the child's end reaches nothing and the number is never another process's.
 #[cfg(target_os = "linux")]
 #[test]
 fn the_relay_descriptor_names_the_child_while_it_runs_and_nothing_after() {
@@ -644,8 +642,7 @@ fn the_relay_descriptor_names_the_child_while_it_runs_and_nothing_after() {
 
 /// A process that is a service leaves its stop signals to the service:
 /// no guard takes the handlers there,
-/// so a stop reaches the service's
-///  own handling (here the default,
+/// so a stop reaches the service's own handling (here the default,
 /// which ends the helper) and the relay does not signal the child of the commit.
 /// Ending the Gits a service waits on is the service's own shutdown,
 /// not the relay's (`binary_service_stop_ends_its_gits_tests.rs`).
@@ -728,8 +725,7 @@ fn signal_during_start_is_relayed_after_the_child_starts() {
 /// and is not relayed again.
 ///
 /// The helper runs its child on a pseudo-terminal,
-/// and the test writes the interrupt character to the
-/// terminal's master side;
+/// and the test writes the interrupt character to the terminal's master side;
 /// the kernel then sends `SIGINT` to the foreground group with a kernel sender.
 #[cfg(target_os = "linux")]
 #[test]

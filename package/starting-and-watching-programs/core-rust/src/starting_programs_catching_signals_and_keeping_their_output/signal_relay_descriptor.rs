@@ -30,12 +30,10 @@ use std::os::raw::c_int;
 ///  process.
 /// This number is never closed,
 /// so it always names either the published child or `/dev/null`:
-/// publishing and
-///  retiring replace what it refers to with `dup3`,
+/// publishing and retiring replace what it refers to with `dup3`,
 /// atomically,
 /// and no other code can be handed this number.
-/// A signal that finds
-///  `/dev/null` fails harmlessly.
+/// A signal that finds `/dev/null` fails harmlessly.
 #[cfg(target_os = "linux")]
 pub(crate) static RELAY_FD: std::sync::OnceLock<std::os::fd::RawFd> = std::sync::OnceLock::new();
 
@@ -75,8 +73,7 @@ pub(crate) fn ensure_relay_descriptor() -> io::Result<()> {
 /// or `/dev/null` when `child` is nothing.
 /// Why:
 ///   `dup3` replaces what the number refers to in one step,
-/// so the handler never sees a closed number and never a descriptor of
-///  another process.
+/// so the handler never sees a closed number and never a descriptor of another process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

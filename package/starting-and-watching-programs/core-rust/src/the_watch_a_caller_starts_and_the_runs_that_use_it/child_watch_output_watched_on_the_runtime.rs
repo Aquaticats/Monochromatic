@@ -8,8 +8,7 @@
 //!  The owner's ruling is "Full on tokio.
 //! Multi-thread."
 //! (`doc/planning/git-policy-cli-full-tokio.md`),
-//! and a task that awaits a child must never
-//!  enter the runtime from inside it,
+//! and a task that awaits a child must never enter the runtime from inside it,
 //! where waiting for the runtime would never end
 //! (`lazy_runtime::run_on_runtime`,
 //! `RuntimeError::Nested`).
@@ -22,8 +21,7 @@
 //!  (`child_watch_step_bounds_and_errors.rs`),
 //! so a task and a synchronous caller cannot report a step differently.
 //! The watch,
-//! the lock ledger and the service's stop are shared with the synchronous face
-//! unchanged:
+//! the lock ledger and the service's stop are shared with the synchronous face unchanged:
 //! the watch is already a task of the runtime (`ChildWatch::start_under_stop`).
 //!
 //! In TS you'd write (pseudocode):
@@ -89,16 +87,13 @@ use std::time::Duration;
 ///   A write that cannot be run twice is never ended (owner,
 /// 2026-11-04:
 /// "Never cut a branch write (Recommended)"):
-/// the command stops
-///  waiting at its bound plus the short extra wait and says the result is not known,
+/// the command stops waiting at its bound plus the short extra wait and says the result is not known,
 /// and the step goes on.
 ///  The wait for the child is a task of the runtime,
 /// not a thread of its own as in the synchronous face,
-/// so
-///  a stop of the command leaves nothing blocked;
+/// so a stop of the command leaves nothing blocked;
 /// where no task can run (a runtime with no worker of its own),
-/// the wait is made
-///  with the runtime's timer and the child is left to run unreaped,
+/// the wait is made with the runtime's timer and the child is left to run unreaped,
 /// which ends the same way.
 ///
 /// In TS you'd write (pseudocode):
@@ -192,8 +187,7 @@ async fn output_of_a_step_left_running(
 ///  the pipes are made before the child starts,
 /// so a refusal starts nothing,
 /// and the service's stop,
-/// the lock ledger and
-///  the quiet window behave the same.
+/// the lock ledger and the quiet window behave the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

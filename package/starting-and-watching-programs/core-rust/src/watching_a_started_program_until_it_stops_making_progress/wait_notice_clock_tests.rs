@@ -346,8 +346,7 @@ fn the_reporter_prints_nothing_inside_the_grace() {
 }
 
 /// The reporter prints a line at the grace and at every interval after it,
-/// and the line builder runs only for a printed
-///  line and learns whether it is a repeat.
+/// and the line builder runs only for a printed line and learns whether it is a repeat.
 ///  It polls until three lines are out,
 /// so the count does not depend on how fast the host runs the loop.
 #[test]

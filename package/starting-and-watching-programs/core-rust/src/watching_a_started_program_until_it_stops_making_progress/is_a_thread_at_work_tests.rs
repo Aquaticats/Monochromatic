@@ -1,7 +1,6 @@
 //! Controls for the signs of a thread:
 //! a thread that sleeps is judged quiet after the window,
-//! a thread that keeps writing is
-//!  never judged quiet,
+//! a thread that keeps writing is never judged quiet,
 //! and a measured job leaves its longest gap in the ledger.
 #![cfg(target_os = "linux")]
 

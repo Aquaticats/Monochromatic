@@ -66,24 +66,17 @@ pub(crate) fn a_waiter_thread_is_refused_now() -> Option<std::io::Error> {
 }
 
 /// How long dropping a watch waits for its task to end:
-/// the bound of "nothing should ever wait forever" on a wait that is over in
-///  a few hundred microseconds.
+/// the bound of "nothing should ever wait forever" on a wait that is over in a few hundred microseconds.
 /// Measured on 2026-11-07 (`push/child_watch_drop_time_measurement_tests.rs`,
-/// three runs by hand under
-///  a load average of 15 to 40):
+/// three runs by hand under a load average of 15 to 40):
 /// dropping a watch between waits took at most 505 us and in the middle of a wait at most 389 us,
-/// the
-///  lock sweep alone at most 569 us,
+/// the lock sweep alone at most 569 us,
 /// and a whole stop of a child that answers the request at most 41680 us past the window.
-/// A task
-///  can legitimately outlast those only inside a stop that waits for a member in uninterruptible sleep,
-/// which is at most
-///  `STOP_CEILING` after the request (the owner's "3x worst case" of the longest delay measured;
-/// a descendant that ignores the request
-///  is killed when that wait ends),
+/// A task can legitimately outlast those only inside a stop that waits for a member in uninterruptible sleep,
+/// which is at most `STOP_CEILING` after the request (the owner's "3x worst case" of the longest delay measured;
+/// a descendant that ignores the request is killed when that wait ends),
 /// so the bound is that ceiling plus `STOP_TAIL_ALLOWANCE`:
-/// aborting earlier would cancel the kill of a
-///  stubborn descendant that holds no pipe.
+/// aborting earlier would cancel the kill of a stubborn descendant that holds no pipe.
 pub(crate) const WATCHER_END_BOUND: Duration =
     crate::watching_a_started_program_until_it_stops_making_progress::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
         .saturating_add(STOP_TAIL_ALLOWANCE);
@@ -95,15 +88,12 @@ pub(crate) const WATCHER_END_BOUND: Duration =
 ///  the grace it is given to remove its own lock files,
 /// the kill,
 /// the look at what is still there,
-/// and the sweep
-///  of the locks it left.
+/// and the sweep of the locks it left.
 /// That is the same work `WATCHER_END_BOUND` bounds for the drop of a watch,
-/// whose citation holds
-///  the measurement and the owner's margin behind the figure,
+/// whose citation holds the measurement and the owner's margin behind the figure,
 /// so a wait that is only the backstop gives the watch the same
 ///  time and never takes the ending away from a watch that is still at it.
-/// A stop that sits in uninterruptible I/O past
-///  this bound is taken over by that wait,
+/// A stop that sits in uninterruptible I/O past this bound is taken over by that wait,
 /// which ends the step at the same ceiling and says so.
 pub(crate) const THE_WATCH_HAS_ITS_ENDING: Duration = WATCHER_END_BOUND;
 
@@ -111,8 +101,7 @@ pub(crate) const THE_WATCH_HAS_ITS_ENDING: Duration = WATCHER_END_BOUND;
 /// the kill,
 /// the look at the processes,
 /// the lock sweep and the end of the task.
-/// One second is
-///  twenty-four times the longest tail measured (41680 us),
+/// One second is twenty-four times the longest tail measured (41680 us),
 /// see `WATCHER_END_BOUND`.
 const STOP_TAIL_ALLOWANCE: Duration = Duration::from_secs(1);
 

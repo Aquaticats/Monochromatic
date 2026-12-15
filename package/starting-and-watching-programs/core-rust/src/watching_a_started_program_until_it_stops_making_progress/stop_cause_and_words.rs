@@ -36,10 +36,8 @@ pub const PUSH_QUEUED_LINE: &str =
 /// and that the retry is what settles it.
 ///  A stopped push proves nothing about the remote:
 /// the wrapper cannot know which object Git really sent,
-/// which of a
-///  remote's push URLs went first or which configuration shaped the attempt,
-/// so the report says what is known and the retry
-///  answers the question,
+/// which of a remote's push URLs went first or which configuration shaped the attempt,
+/// so the report says what is known and the retry answers the question,
 /// because a push of something the remote already has succeeds.
 pub const STOPPED_DELIVERY_IS_NOT_KNOWN: &str =
     "the remote may or may not have taken the push, and only the next push settles which";
@@ -113,8 +111,7 @@ pub enum StopCause {
 ///  or too few bytes to count as progress,
 ///  with the least traffic the wrapper requires.
 /// Why:
-///   A silent remote and one that only sends keepalive packets look the same in a window that is judged on
-///  bytes,
+///   A silent remote and one that only sends keepalive packets look the same in a window that is judged on bytes,
 ///  and a person reading a stop must be able to tell which they met,
 ///  and to change the floor that decided it.
 ///
@@ -218,14 +215,11 @@ pub struct PushStopWords<'a> {
 /// naming the run and the server it waited for when the run knew it.
 /// Why:
 ///  A person reading a stop must be able to change the cause it names.
-/// The stall window is
-///  `CLI_GIT_PUSH_DEADLINE_SECONDS`,
+/// The stall window is `CLI_GIT_PUSH_DEADLINE_SECONDS`,
 /// and the connected window is fixed for every run,
-/// so advice to set the variable after a connected stop
-///  would name a limit that setting cannot move.
+/// so advice to set the variable after a connected stop would name a limit that setting cannot move.
 ///  A connected stop also says what the connection carried,
-///  because a remote that trickles a byte now and then
-///  reaches it as a silent one does,
+///  because a remote that trickles a byte now and then reaches it as a silent one does,
 ///  and only the floor is a setting there.
 ///
 /// In TS you'd write (pseudocode):

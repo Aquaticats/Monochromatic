@@ -5,8 +5,7 @@
 //!  while the child's end is awaited through its pidfd.
 //! Why:
 //!  `Command::output` and `Child::wait_with_output` block a thread until the child ends.
-//! The watched one-shot steps of the
-//!  wrapper (`push/child_watch.rs`) must return all of a step's output,
+//! The watched one-shot steps of the wrapper (`push/child_watch.rs`) must return all of a step's output,
 //! not the tail the captured files keep
 //!  (`output_capture.rs`),
 //! so they cannot use the captured run;
@@ -15,8 +14,7 @@
 //!  "Full on tokio.
 //! Multi-thread.";
 //! the coordinator's settlement of the T5 one-shot form).
-//! The pipes are made and registered
-//!  with the reactor before the child starts,
+//! The pipes are made and registered with the reactor before the child starts,
 //! so a refusal (a descriptor limit,
 //! a call from inside the runtime) leaves no child.
 //!
@@ -67,16 +65,13 @@ impl StepPipes {
     /// with no thread blocked on the child.
     /// Why:
     ///  Waiting first and reading after would deadlock a child that fills a pipe;
-    /// reading to the end of both while awaiting the
-    ///  exit is what `wait_with_output` does,
+    /// reading to the end of both while awaiting the exit is what `wait_with_output` does,
     /// so a descendant that keeps a pipe open keeps the read open,
     /// as before.
-    /// A read error
-    ///  ends the child,
+    /// A read error ends the child,
     /// because nothing is left to read what it writes.
     /// The child's input is closed first,
-    /// as `wait_with_output`
-    ///  closes it.
+    /// as `wait_with_output` closes it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -119,8 +114,7 @@ impl StepPipes {
     /// with no call into the runtime from inside it.
     /// Why:
     ///   A caller that is already a task (the asynchronous Git runner,
-    /// `transaction/transaction_git_awaiting.rs`) must not enter the runtime
-    ///  from inside it;
+    /// `transaction/transaction_git_awaiting.rs`) must not enter the runtime from inside it;
     /// this is the same wait those callers make.
     ///
     /// In TS you'd write (pseudocode):
@@ -148,14 +142,11 @@ impl StepPipes {
 ///  as `wait_with_output` closes it.
 /// A pipe ends at end of file,
 /// which needs every write end closed,
-/// so a program the step
-///  started keeps the read from ending though the step has;
-/// each read therefore ends
-///  `OUTPUT_DRAIN_AFTER_EXIT` after the step has ended,
+/// so a program the step started keeps the read from ending though the step has;
+/// each read therefore ends `OUTPUT_DRAIN_AFTER_EXIT` after the step has ended,
 /// and the wait says which program held it.
 ///  `ceiling` is the step's own ceiling when nothing else ends the step (the watch had no task):
-/// the wait then ends the
-///  child itself,
+/// the wait then ends the child itself,
 /// so a step is never waited for past the bound the watch would have given it.
 ///
 /// In TS you'd write (pseudocode):
@@ -245,8 +236,7 @@ async fn read_until_the_child_ends_awaiting(
 
 /// What:
 ///  The bytes read before the drain ended of a stream a program the step started still held open,
-/// and the sentence that
-///  names that program.
+/// and the sentence that names that program.
 /// Why:
 ///   Only that one loss may be forgiven;
 /// a read that failed for any other reason is still the error of the wait.
@@ -268,8 +258,7 @@ fn cut_short(error: &std::io::Error) -> Option<(Vec<u8>, String)> {
 /// or gives up `OUTPUT_DRAIN_AFTER_EXIT` after the step ended and says what still holds it.
 /// Why:
 ///   A pipe that a program the step started holds open never reaches end of file,
-/// so without this bound the
-///  command waits for as long as that program lives,
+/// so without this bound the command waits for as long as that program lives,
 /// past the step's own ceiling
 /// (`doc/planning/cli-git-process-and-child-lifetime-route-findings-on-main.md`,
 /// finding 2).
@@ -327,23 +316,18 @@ async fn read_until_the_step_has_ended(
 ///  Reads what `pipe` holds right now into `bytes` and answers whether that was its end of file.
 /// Why:
 ///  A read that is waiting on the reactor has not heard about a close yet,
-/// so the drain can end a moment after the last writer
-///  closed while the read still answers nothing;
+/// so the drain can end a moment after the last writer closed while the read still answers nothing;
 /// the writes that closed are the step's whole answer,
-/// and a step that finished inside its
-///  ceiling must not be reported as one whose output a program holds open.
+/// and a step that finished inside its ceiling must not be reported as one whose output a program holds open.
 ///  The descriptor is asked itself,
 /// and not the reactor:
 /// every operation of the runtime answers a read of a stream it has not
 ///  yet heard about with nothing,
 /// and the kernel's own answer is what decides here.
-/// The receiver put the descriptor in
-///  non-blocking mode when it was made (`Receiver::from_owned_fd`),
-/// so a writer that holds the stream open answers nothing
-///  rather than waiting.
+/// The receiver put the descriptor in non-blocking mode when it was made (`Receiver::from_owned_fd`),
+/// so a writer that holds the stream open answers nothing rather than waiting.
 ///  One pipe holds at most `PIPE_CAPACITY` bytes,
-/// so that much is the whole of what a stream that has closed can still
-///  answer,
+/// so that much is the whole of what a stream that has closed can still answer,
 /// and a writer that supplies more is writing,
 /// not closing:
 /// the stream stays one the drain ended.

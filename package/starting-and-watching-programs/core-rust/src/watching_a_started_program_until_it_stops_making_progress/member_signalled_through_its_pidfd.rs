@@ -300,8 +300,7 @@ impl PinnedMember {
     ///  Whether the process this pin names has ended.
     /// Why:
     ///   A stop must not read the tree of a root that is gone,
-    /// nor report a step that already ended as ended at its
-    ///  ceiling (the fourth review's findings 1 and 2),
+    /// nor report a step that already ended as ended at its ceiling (the fourth review's findings 1 and 2),
     /// and the descriptor answers that without a signal.
     ///
     /// In TS you'd write (pseudocode):

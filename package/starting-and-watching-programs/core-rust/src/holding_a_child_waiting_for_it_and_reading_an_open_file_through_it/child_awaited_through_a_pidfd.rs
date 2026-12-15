@@ -5,8 +5,7 @@
 //! Why:
 //!  The owner chose "std start + pidfd" (`doc/planning/git-policy-cli-full-tokio.md`,
 //! choice 7).
-//! `tokio::process` can report a
-//!  failed start after the child is running (`src/process/unix/mod.rs`,
+//! `tokio::process` can report a failed start after the child is running (`src/process/unix/mod.rs`,
 //! `build_child`,
 //! tokio 1.54.1),
 //! which the start retry of
@@ -82,8 +81,7 @@ pub struct OwnedChild {
 /// What:
 ///  Takes ownership of a child the standard library already started.
 /// It cannot fail:
-/// whatever goes wrong afterwards only
-///  changes how the wait is done (a timer instead of the pidfd).
+/// whatever goes wrong afterwards only changes how the wait is done (a timer instead of the pidfd).
 /// Why:
 ///  Once the start succeeded,
 /// no later step may report a failed start that the retry could repeat.
@@ -152,8 +150,7 @@ impl OwnedChild {
     ///  Waits for the child to exit and reaps it.
     /// The pidfd becomes readable at exit;
     /// with none,
-    /// the child is looked at every
-    ///  `POLL_INTERVAL` by a timer.
+    /// the child is looked at every `POLL_INTERVAL` by a timer.
     /// Why:
     ///  No thread waits and no signal handler is installed.
     ///
@@ -188,8 +185,7 @@ impl OwnedChild {
     /// the exit is still collected by `wait`.
     /// Why:
     ///  A stop that kills a child in an uninterruptible call must not wait for the kernel to release it,
-    /// so the kill and the wait
-    ///  are separate.
+    /// so the kill and the wait are separate.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -205,16 +201,13 @@ impl OwnedChild {
     /// What:
     ///  Ends the child with `SIGKILL` and reaps it;
     /// nothing happens when it is already reaped or handed over,
-    /// and answers whether a child
-    ///  the kernel would not let go was handed to a reaper,
+    /// and answers whether a child the kernel would not let go was handed to a reaper,
     /// which is what the caller reports as left running.
     /// Why:
     ///   The stop's grace is the whole of the wait for a child,
     /// so a caller must be able to say whether the child it ended is gone;
-    /// a
-    ///  child in an uninterruptible call is handed to a reaper,
-    /// which is the route `SPEC.md` states for a leader that does not end in
-    ///  `STOP_GRACE`.
+    /// a child in an uninterruptible call is handed to a reaper,
+    /// which is the route `SPEC.md` states for a leader that does not end in `STOP_GRACE`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -250,8 +243,7 @@ impl OwnedChild {
     /// and reaps the child.
     /// Why:
     ///  A ceiling that ends only the leader leaves what the leader started running:
-    /// a helper that holds the
-    ///  step's streams open,
+    /// a helper that holds the step's streams open,
     ///  or one that writes into the repository after the step was reported ended.
     /// The owner's rule is that a step ends with its whole process tree (`StepBound::EndAt`),
     ///  so the tree is read here,
@@ -315,8 +307,7 @@ impl OwnedChild {
     /// and nothing when it was.
     /// Why:
     ///  A stop hands a child that is still not collected to the task that waits for it,
-    /// and has nothing to hand over once the
-    ///  wait has collected it;
+    /// and has nothing to hand over once the wait has collected it;
     /// `into_std` would refuse the second case.
     ///
     /// In TS you'd write (pseudocode):

@@ -4,14 +4,11 @@
 //!  and what happens when the system refuses that thread.
 //! Why:
 //!  A child in an uninterruptible call (a stalled disk,
-//! a stopped network file system) ends only when the
-//!  kernel lets it go,
+//! a stopped network file system) ends only when the kernel lets it go,
 //! which can be long after the ceiling that ended the wait for it.
-//! The command must not
-//!  wait for that,
+//! The command must not wait for that,
 //! and a process nobody waits for stays a zombie while this process lives,
-//! so the child is handed
-//!  to a thread that collects it.
+//! so the child is handed to a thread that collects it.
 //!  Two handles name such a child,
 //! and both come to this file:
 //! the `Child` the standard library made (`reap_soon`),
@@ -26,11 +23,9 @@
 //!  and a job that never returns takes one of them for as long as this process lives.
 //!  A refused thread must not lose the child:
 //! the standard library's `spawn` consumes the closure,
-//! so a child moved
-//!  into a refused start would be dropped and never reaped,
+//! so a child moved into a refused start would be dropped and never reaped,
 //! and the panic of a bare `std::thread::spawn` would leave it the same way.
-//! The child is therefore
-//!  always held by this module:
+//! The child is therefore always held by this module:
 //! either by the reaper that was given it,
 //! or by the list of children waiting for a reaper,
 //!  which the next reaper that starts drains.
@@ -83,8 +78,7 @@ pub const REAPER_THREAD_NAME: &str = "child-reaper";
 ///  however long the kernel takes.
 /// Why:
 ///  It is a number reaper's whole work,
-/// and a number is a safe address here because
-///  the child is this process's own and unreaped,
+/// and a number is a safe address here because the child is this process's own and unreaped,
 ///  so the kernel cannot have given it to anything else.
 ///
 /// In TS you'd write (pseudocode):
@@ -140,8 +134,7 @@ fn keep(nowait: Nowait) {
 ///  Waits for every child a refused reaper start left behind.
 /// Why:
 ///  A reaper that starts is the only place that can collect them,
-/// and a child kept for ever is a zombie for as long as this
-///  process lives.
+/// and a child kept for ever is a zombie for as long as this process lives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,8 +155,7 @@ pub fn drain_the_registry() {
 /// or keeps it for the next reaper when no thread can start.
 /// Why:
 ///  The child is this command's own and unreaped,
-/// so a thread that waits for it collects its end whenever
-///  the kernel releases it;
+/// so a thread that waits for it collects its end whenever the kernel releases it;
 /// the command itself goes on.
 ///
 /// In TS you'd write (pseudocode):

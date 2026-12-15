@@ -10,8 +10,7 @@
 //!  Without this the first refusal ends a commit that the next attempt would have finished.
 //!  The wait is bounded,
 //! so the wrapper still never stalls:
-//! a shortage that outlasts the budget fails with the
-//!  same error as before plus how often the start was refused.
+//! a shortage that outlasts the budget fails with the same error as before plus how often the start was refused.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -183,8 +182,7 @@ pub fn retry_refused_start_with<T>(
 /// Why:
 ///   The caller is a task of the runtime,
 /// so the pause must not hold the worker it runs on:
-/// a worker that sleeps for the
-///  whole budget is a worker no other task can use.
+/// a worker that sleeps for the whole budget is a worker no other task can use.
 /// The schedule and the budget are those of `retry_refused_start_with`.
 ///
 /// In TS you'd write (pseudocode):
@@ -209,12 +207,10 @@ pub async fn retry_refused_start_awaiting_within<T, Start: RefusableStart<T>>(
 
 /// What:
 ///  One start that is awaited between two pauses of the runtime's timer,
-/// such as a Git step whose child is awaited rather than
-///  blocked on.
+/// such as a Git step whose child is awaited rather than blocked on.
 /// Why:
 ///   `RefusableStart` runs a start that returns at once and sleeps between tries;
-/// a start that itself awaits (a watched Git
-///  step on the runtime,
+/// a start that itself awaits (a watched Git step on the runtime,
 /// `transaction/transaction_git_awaiting.rs`) must be awaited by the same budget rather than blocked,
 ///  so it needs a face of its own.
 ///
@@ -230,18 +226,15 @@ pub trait RefusableAwaitingStart<T> {
 
 /// What:
 ///  Run an awaited `start` until it is not refused for lack of processes,
-/// pausing on the runtime's timer between
-///  tries,
+/// pausing on the runtime's timer between tries,
 /// and give Git's own last words when the budget is spent on a refusal.
 /// Why:
 ///   The same budget and the same schedule as `retry_refused_start_awaiting_within`,
 /// for a start that must itself be awaited;
-/// a worker thread that slept through the budget
-///  would be a worker no other task could use,
+/// a worker thread that slept through the budget would be a worker no other task could use,
 /// and one that blocked on the child would be worse.
 ///  A refusal whose last output says the system refused Git is the caller's answer once the budget is spent,
-/// as
-///  `run_git_pausing` reads it for a synchronous caller.
+/// as `run_git_pausing` reads it for a synchronous caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

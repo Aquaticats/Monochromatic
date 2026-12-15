@@ -1,14 +1,11 @@
 //! What:
 //!  A child this process started and handed to the signal relay:
 //!  a signal a process sends to the wrapper reaches that child until the token is dropped,
-//! and the
-//!  caller's own wait owns the child meanwhile.
+//! and the caller's own wait owns the child meanwhile.
 //! Why:
 //!  A bounded wait owns its child (the LFS upload before a typed push waits under the push's stall window),
-//! so the
-//!  guard's own start-and-wait cannot be the caller there;
-//! this token publishes the child for the whole wait and
-//!  stops the descriptor pointing at it afterwards,
+//! so the guard's own start-and-wait cannot be the caller there;
+//! this token publishes the child for the whole wait and stops the descriptor pointing at it afterwards,
 //! without the relay module growing past the package's length limit
 //! (`rust/max-lines`).
 //!

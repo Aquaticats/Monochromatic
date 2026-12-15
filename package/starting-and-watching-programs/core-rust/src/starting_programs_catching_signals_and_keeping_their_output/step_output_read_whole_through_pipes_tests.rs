@@ -1,7 +1,6 @@
 //! Controls for the read of a step's output that goes whole through two pipes:
 //!  an end of file that is ready at the same poll as the drain after the step ended is the answer,
-//! not a stream
-//!  a program was said to hold open.
+//! not a stream a program was said to hold open.
 #![cfg(unix)]
 
 use super::*;
@@ -35,22 +34,17 @@ const READS: usize = 64;
 ///  An end of file that is ready at the same poll as the drain after the step ended is the answer.
 /// Why:
 ///  `tokio::select!` polls its branches in a random order unless it is told which comes first,
-/// so the drain could win a
-///  poll at which every writer had closed and the whole answer was there,
-/// and the step was reported as one whose output a
-///  program still held open
+/// so the drain could win a poll at which every writer had closed and the whole answer was there,
+/// and the step was reported as one whose output a program still held open
 ///  (the fifth review's finding 5).
 ///  The drain is ready at its first poll here,
 /// because its moment is a whole drain and a second in the past,
-/// and the pipe holds
-///  the whole answer with every write end closed.
+/// and the pipe holds the whole answer with every write end closed.
 ///  A read the reactor has not yet woken for answers nothing at that poll,
-/// which is why telling the select which branch
-///  comes first is not what answers:
+/// which is why telling the select which branch comes first is not what answers:
 /// the answer is the read of the descriptor itself.
 ///  The read is made of sixty-four pipes,
-/// so one that
-///  answered nothing by luck would show.
+/// so one that answered nothing by luck would show.
 #[cfg(target_os = "linux")]
 #[test]
 fn end_of_file_wins_over_a_drain_that_is_ready_at_the_same_poll() {
@@ -110,13 +104,11 @@ fn end_of_file_wins_over_a_drain_that_is_ready_at_the_same_poll() {
 /// Why:
 ///  The sentence of that ending was built from the text the wait carried,
 /// so the structured answer never reached the caller:
-/// the
-///  wrapper said the query was ended though it had been left running
+/// the wrapper said the query was ended though it had been left running
 ///  (the fifth review's finding 6).
 ///  The kernel cannot be made to hold a process here,
 /// so the signal of the ceiling is what a control refuses:
-/// a child that is
-///  not signalled and does not end is the same state from this wait's side.
+/// a child that is not signalled and does not end is the same state from this wait's side.
 #[cfg(target_os = "linux")]
 #[test]
 fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
@@ -173,8 +165,7 @@ fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
 /// Why:
 ///   Both deadlines were the step's ceiling,
 /// so a watch that was scheduled a moment late lost to its own backstop:
-/// the
-///  wait then ended the step,
+/// the wait then ended the step,
 /// said its watch could not end it,
 /// and answered with an error that was not the ceiling's
 ///  (`push/child_watch_tests.rs`,
@@ -183,8 +174,7 @@ fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
 /// The watch
 ///  that can end the step needs its ending before the wait takes it,
 /// and that is the only watch whose backstop moves:
-/// one that
-///  can signal nothing and one that never started both leave the whole ending to this wait.
+/// one that can signal nothing and one that never started both leave the whole ending to this wait.
 #[test]
 fn only_a_watch_that_can_end_the_step_puts_the_backstop_behind_its_ceiling() {
     let ceiling: Duration = Duration::from_secs(7);
@@ -270,8 +260,7 @@ fn one_pipe_s_holding() -> usize {
 /// Why:
 ///  A pipe holds one fixed amount,
 ///  and a step that writes more waits at its next write until something reads.
-/// A wait that took the step's end before reading
-///  its output would never see that end,
+/// A wait that took the step's end before reading its output would never see that end,
 /// and the command would stand still for as long as the step's own ceiling allows:
 ///  the watched steps read the pipes on the runtime beside the wait for the child for exactly this reason.
 ///  The amount is the pipe's own capacity as the kernel reports it,

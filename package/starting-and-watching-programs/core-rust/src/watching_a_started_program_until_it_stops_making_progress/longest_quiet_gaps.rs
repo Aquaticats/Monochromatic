@@ -4,8 +4,7 @@
 //!  A quiet gap is a stretch in which the step showed no sign of work:
 //! no bytes moved,
 //! no processor time,
-//! no task running or
-//!  waiting for the disk (the signs of `push_progress.rs`).
+//! no task running or waiting for the disk (the signs of `push_progress.rs`).
 //! Why:
 //!  A step ends only when it has been quiet for a window,
 //! so the window must be set above the longest gap a healthy step
@@ -17,8 +16,7 @@
 //! never the gap.
 //!  The timing records (`commit_timing.rs`,
 //! `add_timing.rs`) take the figures when they are written,
-//! so a measurement
-//!  comes from the runs the person's own work makes.
+//! so a measurement comes from the runs the person's own work makes.
 //! A step that was ended for being quiet is kept apart from the steps
 //!  that ended by themselves,
 //! because only the steps that ended by themselves show how quiet a healthy step gets.

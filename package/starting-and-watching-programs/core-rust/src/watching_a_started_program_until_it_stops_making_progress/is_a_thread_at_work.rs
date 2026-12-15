@@ -1,18 +1,14 @@
 //! What:
 //!  Whether one thread of this process is at work,
 //! judged with the signs the push meter reads for a child process,
-//! and the
-//!  clock that says when the thread has shown none of them for a window.
+//! and the clock that says when the thread has shown none of them for a window.
 //! Why:
 //!  The Markdown linter runs on a thread of this process and the gateway call of the standards review blocks one,
-//! so neither
-//!  has a child process whose tree `push_progress.rs` could sample.
-//! Linux keeps the same counters for each thread under
-//!  `/proc/self/task/<tid>/`:
+//! so neither has a child process whose tree `push_progress.rs` could sample.
+//! Linux keeps the same counters for each thread under `/proc/self/task/<tid>/`:
 //! the bytes it read and wrote (`io`),
 //! and its processor ticks and state (`stat`).
-//! The thread being
-//!  judged is never the thread that reads these files,
+//! The thread being judged is never the thread that reads these files,
 //! so the reading does not count as the thread's work.
 //!  Where `/proc/self/task/<tid>/io` or `stat` cannot be read nothing is measured and the thread is never judged quiet.
 //!
@@ -127,8 +123,7 @@ fn thread_activity(_tid: i32) -> Option<(u64, bool)> {
 ///  for the disk is at work now.
 /// The connected sockets of the process count too,
 /// when asked:
-/// an HTTP client moves its bytes
-///  with `send` and `recv`,
+/// an HTTP client moves its bytes with `send` and `recv`,
 /// which the thread's `rchar` and `wchar` do not see.
 ///
 /// In TS you'd write (pseudocode):
@@ -297,8 +292,7 @@ impl ThreadClock {
 ///   A call that ends itself (the gateway call ends on its transport's own idle timeouts) still needs its quiet gap recorded.
 ///  Nothing here ends the call.
 /// The call runs in place between `begin` and `finish`,
-/// so it reads the caller's variables
-///  without a closure to carry them.
+/// so it reads the caller's variables without a closure to carry them.
 /// A measurement that is never finished leaves its sampling thread running,
 /// as a call
 ///  that panicked between the two always did.

@@ -1,7 +1,6 @@
 //! Controls for when a stop may force the end of its tree:
 //! inside the grace it waits,
-//! past it with every member interruptible it
-//!  forces,
+//! past it with every member interruptible it forces,
 //! and past it with a member in uninterruptible sleep it waits until the ceiling and then forces.
 
 use super::*;

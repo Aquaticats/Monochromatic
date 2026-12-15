@@ -61,8 +61,7 @@ use crate::watching_a_started_program_until_it_stops_making_progress::wait_notic
 ///  which bounds only the reap after a kill).
 /// Why:
 ///  The child the watcher stops and the `sh` this file runs end by themselves,
-///  so their waits take the deadline the crate
-///  gives a test child.
+///  so their waits take the deadline the crate gives a test child.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,8 +85,7 @@ use std::process::{
 /// Why:
 ///   The file exists from the redirection that makes it,
 /// and the number arrives after,
-/// so a control that
-///  reads on the file's existence alone can read nothing at all.
+/// so a control that reads on the file's existence alone can read nothing at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -227,8 +225,7 @@ mod statement {
 /// and the scan of the process table that names the program still holding the stream
 ///  (`PROCESS_SCAN_CEILING`).
 /// A control's own window is a multiple of what the code owes,
-/// so a host that wakes the
-///  control's own thread late spends its own slack and never the code's promise
+/// so a host that wakes the control's own thread late spends its own slack and never the code's promise
 /// (`doc/how-to-write-this-packages-code-and-tests.md`,
 /// "Every wait has a deadline").
 ///  Every control that timed this path before issue 6590 gave the wait three seconds of its own,
@@ -304,8 +301,7 @@ impl Write for LineSignal {
 /// then the child is stopped,
 /// which ends the blocked wait.
 ///  The notice that is due goes out before the bound is checked,
-/// so at least one notice is out
-///  however slowly the host runs the watcher.
+/// so at least one notice is out however slowly the host runs the watcher.
 #[test]
 fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
     let sink: ASharedSink = ASharedSink::default();
@@ -400,11 +396,9 @@ fn a_wait_that_ends_inside_the_grace_prints_nothing() {
 ///  The wait ends on its first notice.
 /// Then the ended wait is offered turns of the watcher,
 /// each an end mark that is read in order and that resets nothing,
-/// and the
-///  notices must stay at that count.
+/// and the notices must stay at that count.
 /// A watcher that went on counting the finished wait is due a notice on one of those turns,
-/// however slowly
-///  the host runs it,
+/// however slowly the host runs it,
 /// because the next wait's notice cannot come before every mark above it has been read.
 #[test]
 fn a_wait_that_has_ended_is_announced_no_more() {
@@ -531,8 +525,7 @@ fn each_wait_is_announced_from_its_own_start() {
 
 /// A command that runs long has its output collected untouched while the wait is announced.
 ///  The command waits for a release file that the second notice creates,
-/// so the wait ends on that event and at least
-///  two notices are out,
+/// so the wait ends on that event and at least two notices are out,
 /// however slowly the host runs the watcher.
 #[test]
 fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
@@ -762,11 +755,9 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
 /// and says so.
 /// Why:
 ///  A record that could not be read says nothing about which process holds the number,
-/// and a number that was not
-///  pinned may name an unrelated process by now.
+/// and a number that was not pinned may name an unrelated process by now.
 /// The stop says which signal the step was not sent,
-/// and finding 1 of
-///  the third review was a signal sent to whatever held the root's number *after* the root was reaped.
+/// and finding 1 of the third review was a signal sent to whatever held the root's number *after* the root was reaped.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_root_that_could_not_be_pinned_is_not_signalled() {
@@ -810,13 +801,11 @@ fn a_root_that_could_not_be_pinned_is_not_signalled() {
 /// and no stop pins a record it reads at stopping time.
 /// Why:
 ///  A pin taken at stopping time pins whoever holds the number then,
-/// and the thread that waits for the child reaps it as soon as it
-///  ends,
+/// and the thread that waits for the child reaps it as soon as it ends,
 /// so the child's number can name another command by the moment the stop begins
 /// (the third review's finding 1).
 /// The watch takes the pin at the start,
-/// while the child is this process's own unreaped
-///  child,
+/// while the child is this process's own unreaped child,
 /// and every signal of the stop goes through that pin.
 #[test]
 fn the_root_is_pinned_when_its_child_starts() {
@@ -865,8 +854,7 @@ fn the_root_is_pinned_when_its_child_starts() {
 /// by then the child can have ended and been reaped,
 /// and the number can name another command,
 ///  which the stop would then signal.
-/// A pin taken while the child is this process's own unreaped child names that
-///  child for good,
+/// A pin taken while the child is this process's own unreaped child names that child for good,
 /// so once the child has ended the pin sends nothing,
 /// whatever holds the number afterwards.
 #[cfg(target_os = "linux")]
@@ -917,11 +905,9 @@ fn a_root_pinned_at_its_start_never_follows_the_number() {
 /// Why:
 ///   A pipe ends at end of file,
 /// which needs every write end closed,
-/// so a program that inherited the step's streams and outlived
-///  it kept the read open for as long as it lived,
+/// so a program that inherited the step's streams and outlived it kept the read open for as long as it lived,
 /// past the step's ceiling,
-/// with the command holding its locks and its
-///  transaction meanwhile.
+/// with the command holding its locks and its transaction meanwhile.
 /// The holder lives longer than the window the control gives the wait
 /// (`THE_HOLDERS_LIFE` against `A_CONTROLS_WINDOW`),
 ///  so a wait that outlasts the step shows.
@@ -998,8 +984,7 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
 ///  A step's answer is its exit status and its standard output,
 /// so a program that inherited only the standard error must not
 ///  decide that the step failed and take the answer away with it.
-/// A program that holds the standard output open still yields no
-///  answer at all,
+/// A program that holds the standard output open still yields no answer at all,
 /// which the control above this one checks.
 /// The holder ends by itself (`sleep THE_HOLDERS_LIFE`),
 /// so nothing here is signalled,
@@ -1274,16 +1259,14 @@ fn processes_of_this_control_group() -> (u64, Option<u64>) {
 /// this account or this machine reached:
 ///  every limit the kernel reports had room where that refusal stood.
 /// Why:
-///  `a_step_that_finishes_inside_its_ceiling_is_answered` failed the container gate of
-///  2026-11-27T04:59:28-05:00,
+///  `a_step_that_finishes_inside_its_ceiling_is_answered` failed the container gate of 2026-11-27T04:59:28-05:00,
 /// and that child's own lines said
 ///  `a step with a holder on its standard error has no watcher: the system refused a thread for it`:
 /// the round that ran the gate read that line as the failure's cause and could not tell which limit refused
 ///  the thread (issue 6590).
 /// No limit did.
 /// The refusal is `monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::a_control_refuses_every_task`,
-/// the stand-in a control
-///  arms for a system that cannot make another thread,
+/// the stand-in a control arms for a system that cannot make another thread,
 /// and that gate's own suite container held 504 to 576 of its 1,024 processes
 ///  while the line was said.
 /// So a reader who meets the sentence in a log knows a control may have said it,
@@ -1292,8 +1275,7 @@ fn processes_of_this_control_group() -> (u64, Option<u64>) {
 /// with the system's own error beside it (issue 6476).
 ///  This control reads the three limits that sentence sends a person to,
 /// in the process the stand-in stands in,
-/// and
-///  fails naming the one that had no room.
+/// and fails naming the one that had no room.
 ///  The stand-in belongs to the whole process,
 /// so this body runs in a child of its own
 /// (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`).
@@ -1379,8 +1361,7 @@ fn a_command_that_finishes_at_once_prints_nothing() {
 
 /// The quiet window of the controls below:
 /// past the sampling interval of the meter,
-/// so a child that works shows its work
-///  at a sample before the window runs out.
+/// so a child that works shows its work at a sample before the window runs out.
 const WORKING_WINDOW: Duration = Duration::from_millis(1200);
 
 /// How often the working fixture shows a sign of work:
@@ -1477,8 +1458,7 @@ fn a_silent_child_is_ended_after_the_quiet_window_and_a_sibling_is_left_alone() 
 /// though the quiet window is an hour:
 /// the step that works is no longer waited for however long it takes.
 /// The error is the ceiling's,
-/// which a step that may be run
-/// again is not run again after.
+/// which a step that may be run again is not run again after.
 #[test]
 fn a_step_that_keeps_working_is_ended_at_its_ceiling() {
     let sink: ASharedSink = ASharedSink::default();
@@ -1544,11 +1524,9 @@ fn a_step_that_is_never_ended_for_being_quiet_is_ended_at_its_ceiling() {
 /// The hold ends with the step,
 ///  which is what "the watch was too late" means:
 /// the wait for the output has ended the step by then,
-/// and the watch
-///  has nothing left to do but read the marks.
+/// and the watch has nothing left to do but read the marks.
 /// A fixed hold would either end before the wait answered,
-/// and give the watch its
-///  ending after all,
+/// and give the watch its ending after all,
 /// or keep the drop of the watch waiting for as long again.
 struct AWriteTheControlHolds {
     /// Told once the watch is inside the write.
@@ -1612,8 +1590,7 @@ impl Write for AWriteTheControlHolds {
 /// and the error is the ceiling's.
 /// Why:
 ///   The watch and the wait for a step's output each had the step's ceiling as a deadline of their own,
-/// so a watch that was
-///  a moment late lost to its own backstop:
+/// so a watch that was a moment late lost to its own backstop:
 /// the wait then ended the step and reported that its watch could not end it,
 ///  and that reason was false,
 /// while its error was not the ceiling's (`is_ceiling`),
@@ -1685,8 +1662,7 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
 }
 
 /// A step with no ceiling (a write in place that is not safe to run twice) is waited for as long as it lives,
-/// though a ceiling of the
-/// length that ended the control above would have ended it,
+/// though a ceiling of the length that ended the control above would have ended it,
 /// and though it was quiet for longer than the window:
 /// it is never ended
 /// for being quiet either,
@@ -1710,8 +1686,7 @@ fn a_step_with_no_ceiling_is_waited_for_until_it_ends_by_itself() {
 }
 
 /// A step left running:
-/// the command stops waiting at its bound plus the extra wait and gets the error that says the result is not
-/// known,
+/// the command stops waiting at its bound plus the extra wait and gets the error that says the result is not known,
 /// the step is not ended,
 /// and it is reaped when it ends by itself.
 #[test]
@@ -1815,8 +1790,7 @@ const HELPER_DIRECTORY: &str = "CLI_GIT_LEFT_RUNNING_DIRECTORY";
 
 /// The command that leaves a step running and then exits,
 /// run in a process of its own by the control below.
-/// A test run without the
-/// variable does nothing,
+/// A test run without the variable does nothing,
 /// so this is a no-op in a normal run.
 #[test]
 fn left_running_helper() {
@@ -1853,8 +1827,7 @@ fn left_running_helper() {
 /// when it wrote):
 /// the step is started with output that outlives the command,
 /// the command is a real process that exits,
-/// and the step
-/// writes after that and finishes.
+/// and the step writes after that and finishes.
 /// The control runs the command as a separate process of this test binary.
 #[test]
 fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
@@ -1935,8 +1908,7 @@ fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
 
 /// What a step wrote is released once it is read (sol-1 round 3,
 /// P2 E):
-/// a descendant that keeps the files open cannot keep the pages
-/// the reader no longer needs.
+/// a descendant that keeps the files open cannot keep the pages the reader no longer needs.
 #[test]
 fn the_output_of_a_step_is_released_once_it_is_read() {
     let capture: Capture = Capture::new().expect("the files");
@@ -1991,8 +1963,7 @@ fn the_output_of_a_step_is_released_once_it_is_read() {
 /// so a member whose record could not be read kept the stop waiting for as
 ///  long as the process lived against a kill that was never sent.
 /// The three answers this has to give are the wait inside the grace,
-/// the wait
-///  past the grace with nothing in uninterruptible sleep,
+/// the wait past the grace with nothing in uninterruptible sleep,
 /// and the wait past the stop's ceiling.
 #[cfg(target_os = "linux")]
 #[test]
@@ -2057,20 +2028,16 @@ fn the_wait_after_the_kill_is_bounded() {
 /// Why:
 ///  A watch exists,
 /// so the wait for the output used to carry no ceiling of its own:
-/// when the watch's own signals
-///  proved nothing,
+/// when the watch's own signals proved nothing,
 /// the step ran for as long as it lived,
 /// which is the third review's finding 2.
-/// Whatever the
-///  watch could not do,
+/// Whatever the watch could not do,
 /// the wait for the output keeps the step's ceiling.
 ///  The watch's descriptor is refused here,
 /// which is the state its signals cannot leave:
-/// `refuse_the_next_descriptors` is
-///  armed on this thread,
+/// `refuse_the_next_descriptors` is armed on this thread,
 /// where the pin of the child is taken.
-/// The step runs on a thread of its own and is taken with a
-///  deadline,
+/// The step runs on a thread of its own and is taken with a deadline,
 /// so a wait that never ends is reported here rather than hanging the run.
 #[test]
 fn a_step_the_watch_cannot_end_is_ended_at_its_ceiling() {
@@ -2124,13 +2091,10 @@ fn a_step_the_watch_cannot_end_is_ended_at_its_ceiling() {
 /// and one that can act on its signal is not waited for after the grace at all.
 /// Why:
 ///  After the escalation ceiling and the kill,
-/// a loop with no elapsed-time check of its own waited for as long as a
-///  member sat in uninterruptible I/O,
-/// which is the third review's finding 2 in one place and the locks-and-transactions
-///  review's finding in another:
+/// a loop with no elapsed-time check of its own waited for as long as a member sat in uninterruptible I/O,
+/// which is the third review's finding 2 in one place and the locks-and-transactions review's finding in another:
 /// the stop waited without a bound after the last signal it could send.
-/// The state cannot be
-///  produced on this host,
+/// The state cannot be produced on this host,
 /// so the control says which members count as uninterruptible and how long the
 ///  ceiling is (`stop_waits_while_a_member_cannot_be_interrupted`).
 #[cfg(target_os = "linux")]
@@ -2205,14 +2169,12 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
 /// though a program it started still holds its standard error open.
 /// Why:
 ///  The fallback ceiling — the one this wait carries when no watch could run — wrapped the wait for the child
-/// *and* the
-///  reads of its streams,
+/// *and* the reads of its streams,
 /// so a step that ended inside the ceiling was reported as ended at it when a program held its
 ///  standard error past the ceiling
 /// (the third review's finding 5).
 /// The ceiling bounds the wait for the child;
-/// the
-///  drain after its end is bounded by `OUTPUT_DRAIN_AFTER_EXIT`,
+/// the drain after its end is bounded by `OUTPUT_DRAIN_AFTER_EXIT`,
 /// which is much shorter.
 /// The ceiling here is below
 ///  that drain,
@@ -2228,8 +2190,7 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
 /// is measured by `the_thread_a_watch_is_refused_is_no_limit_this_process_reached`:
 ///  no limit of this process is near,
 /// so the sentence the child says is the stand-in's and names no kernel limit.
-/// The window this
-///  control gives the wait is `A_CONTROLS_WINDOW`,
+/// The window this control gives the wait is `A_CONTROLS_WINDOW`,
 /// twice the bounds the release code owes the path,
 ///  because three seconds of its own was less than the four the code may spend
 /// (issue 6590).
@@ -2290,17 +2251,14 @@ fn a_step_that_finishes_inside_its_ceiling_is_answered() {
 /// Why:
 ///  A watcher exists here,
 /// so the watch's own ceiling fires while the wait is in its post-exit drain,
-/// and
-///  `ending_of_a_watched_step` replaced the collected status with `CeilingReached`
+/// and `ending_of_a_watched_step` replaced the collected status with `CeilingReached`
 /// (the fourth review's finding 2).
 ///  A status already collected decides:
 /// the pin of the child reports it has ended,
-/// so nothing of the stop
-///  replaces its answer.
+/// so nothing of the stop replaces its answer.
 ///  Its window is `A_CONTROLS_WINDOW`,
 /// twice the bounds the release code owes the wait for a held stream,
-/// because a
-///  hand-picked three seconds is less than the four the code may spend on that path (issue 6590).
+/// because a hand-picked three seconds is less than the four the code may spend on that path (issue 6590).
 #[test]
 fn a_watched_step_that_finished_inside_its_ceiling_is_answered() {
     let sink: ASharedSink = ASharedSink::default();
@@ -2347,15 +2305,12 @@ fn a_watched_step_that_finished_inside_its_ceiling_is_answered() {
 /// so a program holding only the standard error is found there.
 /// Why:
 ///  The identity of the standard output's pipe was given to the reader of the standard error too,
-/// so a program holding only
-///  the standard error was never found,
+/// so a program holding only the standard error was never found,
 /// and the sentence said it no longer shows in the process table
 /// (the third review's finding 7).
 /// The first half of this control reads the module's own wiring;
-/// the second shows that
-///  the identity of a pipe is what finds the program holding it,
-/// so the reader that is given the wrong pipe cannot
-///  find that program at all.
+/// the second shows that the identity of a pipe is what finds the program holding it,
+/// so the reader that is given the wrong pipe cannot find that program at all.
 #[cfg(target_os = "linux")]
 #[test]
 fn each_stream_is_found_by_its_own_pipe() {
@@ -2499,8 +2454,7 @@ fn the_tree_of_a_root_that_has_ended_is_not_read() {
 /// What:
 ///  A watcher whose child has ended,
 /// and whose ceiling has passed,
-/// waits for a mark instead of taking the ceiling
-///  branch again.
+/// waits for a mark instead of taking the ceiling branch again.
 /// Why:
 ///  The branch that stopped for a root the pin reports gone went round the loop without receiving a mark and without
 ///  sleeping,
@@ -2592,13 +2546,11 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
 ///  A step ended at the ceiling carried by its own wait takes the processes it started with it.
 /// Why:
 ///  The fallback ceiling ended the leader alone,
-/// and a helper the step started kept running after the wrapper
-///  reported the step ended,
+/// and a helper the step started kept running after the wrapper reported the step ended,
 /// though `StepBound::EndAt` says a step ends with its whole process tree
 ///  (the fifth review's finding 2).
 ///  The step's own shell waits for a helper that outlives every control here,
-/// so a helper still alive at the end of
-///  this control shows that nothing reached it.
+/// so a helper still alive at the end of this control shows that nothing reached it.
 ///  The stand-in that refuses every task belongs to this whole process,
 /// so this control's body runs in a child of its own
 ///  (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
@@ -2675,8 +2627,7 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
 ///  A step left running whose waiter thread the system refuses is still collected when it ends.
 /// Why:
 ///  The child was moved into the closure of the refused start,
-/// and the start's failure dropped that closure and the child
-///  with it.
+/// and the start's failure dropped that closure and the child with it.
 /// A dropped `Child` is neither ended nor reaped,
 /// so the step the command had just started ran on with an owner,
 ///  and became a zombie of this process for the rest of its life once it ended
@@ -2779,8 +2730,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
 /// and the waiter's start comes a moment after the child starts,
 ///  so a limit lowered once the child exists
 /// (measured:
-/// the step's number is visible 30 ms after it starts)
-///  never arrives before the start it has to refuse.
+/// the step's number is visible 30 ms after it starts) never arrives before the start it has to refuse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

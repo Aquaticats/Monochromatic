@@ -13,8 +13,7 @@
 //!  and two files of two btrfs subvolumes are told apart,
 //!  which the mount number the kernel writes for a descriptor cannot do (audit of 2026-11-09,
 //!  finding 4).
-//!  Processes the scan
-//!      cannot read are partial evidence,
+//!  Processes the scan cannot read are partial evidence,
 //!  and they are reported as such rather than counted as absent.
 //!  A process another account owns is the one such case a removal may act through
 //!  (`OTHER_ACCOUNTS_PROCESS_REASON`):
@@ -191,12 +190,10 @@ fn scan_process(
 /// What:
 ///  Every process other than this one holding a file open,
 ///  by device and inode,
-///  through a
-///       proc root.
+///  through a proc root.
 /// Why:
 ///   `scanProcFdHolders`;
-///  processes are scanned one after another (the incumbent runs 16 at
-///       once;
+///  processes are scanned one after another (the incumbent runs 16 at once;
 ///  the result is the same set).
 ///
 /// In TS you'd write (pseudocode):

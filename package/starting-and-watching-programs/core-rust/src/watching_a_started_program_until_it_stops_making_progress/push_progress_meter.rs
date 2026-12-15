@@ -9,17 +9,14 @@
 //!  (`rust/max-lines`),
 //! and it is the half that reads `/proc`:
 //! `rchar` plus `wchar` of `/proc/<pid>/io`,
-//! `utime` plus
-//!  `stime` of `/proc/<pid>/stat`,
+//! `utime` plus `stime` of `/proc/<pid>/stat`,
 //! and the state letter of every task of every process of the tree.
 //!  Measured on 2026-11-03,
 //! which decided the three signs:
 //! a 30 MB push to a local bare remote moved 94 MB of `rchar` and 156 MB of `wchar` over its four
 //!  processes while `read_bytes` was 64 KB,
-//! `rchar` and `wchar` count `read` and `write` calls and not
-//!  `send` and `recv`,
-//! and a `dd` of 64 MB with `conv=fsync` sat in state `D` through six of seven looks with no
-//!  processor tick.
+//! `rchar` and `wchar` count `read` and `write` calls and not `send` and `recv`,
+//! and a `dd` of 64 MB with `conv=fsync` sat in state `D` through six of seven looks with no processor tick.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -90,8 +87,7 @@ pub(crate) fn bytes_moved_by(_pid: i32) -> Option<u64> {
 ///  The state letter and the processor ticks (`utime` plus `stime`) of a `/proc/<pid>/stat` line.
 /// Why:
 ///   The command name sits in parentheses and may hold spaces and parentheses,
-/// so the fields are read after the last
-///  closing parenthesis;
+/// so the fields are read after the last closing parenthesis;
 /// the state is the first of them and the two times are the twelfth and thirteenth.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,8 +114,7 @@ pub fn is_working(state: char) -> bool {
 /// and whether any of its tasks is able to run or waiting for the disk.
 /// Why:
 ///   A thread that waits for the disk (an `fsync`) is in state `D` while the process's own state may be `S`,
-/// so every task
-///  is read.
+/// so every task is read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,10 +163,8 @@ pub(crate) fn system_measures() -> bool {
 /// Why:
 ///   A process that ends takes its counters with it,
 /// so each process is remembered by its number and start time,
-/// and only
-///  what it moved or used since it was last seen is added;
-/// a task able to run or waiting for the disk is a sign of work at
-///  the sample that finds it.
+/// and only what it moved or used since it was last seen is added;
+/// a task able to run or waiting for the disk is a sign of work at the sample that finds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,11 +190,9 @@ pub struct Meter {
     ///  which is the transport itself when the remote is a path.
     /// Why:
     ///   The least traffic a push's connection must carry is judged on this sum (`push_minimum_rate.rs`),
-    /// and the two
-    ///  belong together:
+    /// and the two belong together:
     /// a keepalive packet arrives on a socket or through a pipe,
-    /// and neither is progress of a
-    ///  transfer.
+    /// and neither is progress of a transfer.
     carried_last: u64,
     /// Whether the sample just taken found a sign of work that is not traffic:
     /// processor time of a process that holds no connection,
@@ -216,8 +207,7 @@ pub struct Meter {
     /// whose own bytes and processor time are not work.
     pub(crate) holders: Vec<(i32, u64)>,
     /// How many times a sample listed the processes of the whole machine to find the tree;
-    /// a stand-in for the cost of a
-    ///  sample,
+    /// a stand-in for the cost of a sample,
     /// which grows with the number of processes the machine runs.
     scans: u64,
 }
@@ -300,13 +290,11 @@ impl Meter {
     }
 
     /// Whether the last sample found the connection to a remote open:
-    /// some process of the tree holds a socket in state
-    ///  `ESTABLISHED`.
+    /// some process of the tree holds a socket in state `ESTABLISHED`.
     /// This is the whole evidence of "connected";
     /// the phase of the push (making the pack,
     /// sent,
-    /// checked)
-    ///  is not consulted,
+    /// checked) is not consulted,
     /// because a connection that is open is a remote that has not answered yet,
     /// whatever the phase.
     ///  Where the kernel's socket list cannot be read,
@@ -422,8 +410,7 @@ impl Meter {
     }
 
     /// Read the counters and the states of the root and everything below it;
-    /// true when any of them shows work since the last
-    ///  sample.
+    /// true when any of them shows work since the last sample.
     /// A root that cannot be read (it ended) shows nothing.
     pub fn sample(
         &mut self,
@@ -435,11 +422,9 @@ impl Meter {
     /// The first look at a child that has just been started:
     /// the root alone.
     ///  Nothing is below a process that has just been started,
-    /// and a process it starts later is found by the next sample and
-    ///  counted at the first sight,
+    /// and a process it starts later is found by the next sample and counted at the first sight,
     /// so the listing of every process the machine runs (a status file for each,
-    /// 7 ms for 841
-    ///  processes) would find nothing and be paid by every Git the wrapper starts,
+    /// 7 ms for 841 processes) would find nothing and be paid by every Git the wrapper starts,
     /// however briefly it lives.
     pub fn sample_root(
         &mut self,

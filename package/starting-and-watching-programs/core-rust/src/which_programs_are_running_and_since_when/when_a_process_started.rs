@@ -1,17 +1,13 @@
 //! What:
 //!  The wall-clock start time of a process,
 //!  with its resolution,
-//!  for comparing a Git lock
-//!       PID file's owner with the lock's change time.
+//!  for comparing a Git lock PID file's owner with the lock's change time.
 //! Why:
-//!  A PID file names a live owner only when that process started no later than the lock
-//!      changed;
+//!  A PID file names a live owner only when that process started no later than the lock changed;
 //!  a younger process reused the PID.
-//!  Linux derives the start from
-//!      `/proc/<pid>/stat` field 22,
+//!  Linux derives the start from `/proc/<pid>/stat` field 22,
 //!  `/proc/uptime` and the current time;
-//!  macOS reads
-//!      `ps -o lstart=`;
+//!  macOS reads `ps -o lstart=`;
 //!  Windows reads `Get-Process` `StartTime`.
 //!
 //! In TS you'd write (pseudocode):
@@ -99,8 +95,7 @@ pub enum ProcessStart {
 /// Why:
 ///   `parseLinuxStat`:
 ///  the command name ends at the last `)`;
-///  field 22 must be a safe
-///       integer as `Number` reads it.
+///  field 22 must be a safe integer as `Number` reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

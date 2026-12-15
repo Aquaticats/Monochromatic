@@ -75,20 +75,16 @@ fn a_child_that_never_ends_is_ended_and_reaped_at_its_ceiling() {
 /// the wait hands it to a reaper and says it was left running.
 /// Why:
 ///  A child in an uninterruptible call cannot end until that call returns,
-/// and the third review's finding 3 was the
-///  `wait()` after the kill,
+/// and the third review's finding 3 was the `wait()` after the kill,
 /// which had no bound of its own,
 /// so the command could be held for as long as the kernel took.
 ///  The kernel cannot be made to hold a process here,
 /// so the kill is what a control refuses:
-/// a child that is not
-///  signalled and does not end is the same state from this wait's side.
+/// a child that is not signalled and does not end is the same state from this wait's side.
 /// The child ends by itself once the grace is over,
 /// and the reaper collects it:
-/// no control
-///  signals a number here (the fourth review's finding 10),
-/// because the child is the reaper's from the moment it
-///  is handed over.
+/// no control signals a number here (the fourth review's finding 10),
+/// because the child is the reaper's from the moment it is handed over.
 #[test]
 fn a_child_that_cannot_be_ended_is_left_running_and_says_so() {
     // The child lives a little past the grace and then ends by itself, so the reaper collects a child no control had to kill.
