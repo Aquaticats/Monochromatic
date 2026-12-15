@@ -376,6 +376,11 @@ Both Compose MP and a Tauri app were independently built and run on the same Pix
 
 ### vs Compose Multiplatform (Kotlin/JVM) -- `/tmp/agent/vet-compose.md`
 
+Note 2026-12-15T17:35:07-05:00:
+`/tmp/agent/vet-compose.md` is the sibling report `vet-compose.md` in this folder;
+`/tmp/agent` is historical,
+and `~/temp/agent` is the current scratch path.
+
 - Repo fit:
    Compose MP is a JVM/Gradle island;
    it shares none of the repo's TS/Rust/oxlint/tsgo/dprint/tsdown toolchain (the decision doc says so).
@@ -385,6 +390,12 @@ Both Compose MP and a Tauri app were independently built and run on the same Pix
    proven above),
    reusable as a normal workspace crate.
    This is Tauri's decisive advantage for THIS repo.
+   Note 2026-12-15T17:35:07-05:00:
+   the repository carries neither `axum` nor `reqwest`;
+   its Rust HTTP crates in `rust-catalog.toml` are `hyper`,
+   `hyper-rustls`,
+   `hyper-util` and `tokio`;
+   `axum 0.8.9` and `reqwest 0.13.4` belong to the vet's own probe projects (`vet-rust-http-core.md`).
 - Android maturity:
    roughly even,
    both verified on the device.
@@ -429,6 +440,14 @@ Both Compose MP and a Tauri app were independently built and run on the same Pix
    I did not get an independent Slint-on-Pixel-6 run this session,
    so I am not claiming parity-of-evidence;
    on maturity-of-Android-target alone Tauri is ahead.
+   Note 2026-12-15T17:35:07-05:00:
+   the same-day sibling `vet-slint-rust.md` records in its `FULL VERIFICATION (build + run on Pixel 6)`
+   section that a Slint build fails hard on the owner's Pixel 6 (GrapheneOS) with a reproducible
+   startup crash and no UI,
+   from dynamic code loading (`InMemoryDexClassLoader`,
+   `SecurityException`);
+   Slint therefore does not run on the target device,
+   and the ranking below rests on that evidence as well as on maturity.
 - Where Slint wins:
    a pure-Rust,
    no-webview,

@@ -99,3 +99,8 @@ Its root cause and workaround survive here:
 
 [advisory]: https://github.com/advisories/GHSA-vfj7-8cjw-p6xm
 [issue]: https://github.com/Aquaticat/Monochromatic/issues/587
+
+Note 2026-12-15T17:35:07-05:00:
+the repository remote is `https://github.com/Aquaticats/Monochromatic`,
+so the issue is <https://github.com/Aquaticats/Monochromatic/issues/587>;
+the org in the link above is missing its final `s`.

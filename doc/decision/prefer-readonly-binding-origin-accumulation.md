@@ -201,6 +201,10 @@ so a source edit took effect with no build,
 while the workspace sweep ran a built sidecar
 (`package/config/oxlint/dist/final/node/plugin-prefer-readonly-parameter-type.mjs`,
 rebuilt by `ensureOxlintConfig` in `mise.no-env.toml:417` at every `lint:oxlint`).
+Note 2026-12-15T17:35:07-05:00:
+`mise.no-env.toml` became the hand-written `mise.toml` in `7bbe5719d5` (2026-10-31);
+`ensureOxlintConfig` is declared in `mise.toml`,
+and the `lint:oxlint` task template calls it.
 Two scopes,
 two artifacts,
 and rebuilding the plugin package updated only one of them.

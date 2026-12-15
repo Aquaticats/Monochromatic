@@ -48,6 +48,10 @@ so both directions were checked:
 -   Before 1447 warnings in `module-translation-repair`,
     after 0,
     and 0 repo-wide.
+    Note 2026-12-15T17:35:07-05:00:
+    no package carries the name `module-translation-repair` now;
+    `package/module/translation-repair` was split into the 36 packages under `package/translation-repair/`
+    on 2026-10-18 (`package/translation-repair/README.md`).
 -   Positive control:
     a deliberately combined `const alpha = 1, beta = 2;` is still flagged,
     now reading "Split 'const' declarations into multiple statements".

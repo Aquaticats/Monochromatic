@@ -114,6 +114,10 @@ Rejected:
 no per-model date exists in the catalog.
 
 Ordering via `compareVersions` in `@monochromatic-dev/pi-shared-model-selection`.
+Note 2026-12-15T17:35:07-05:00:
+the package moved in `b710410e81` (2026-10-20) to `@monochromatic-dev/agent-harness-shared-model-selection`
+(`package/agent-harness-shared/model-selection`),
+where `compareVersions` is defined in `src/version.ts`.
 Rejected on measurement:
 its documented alias-wins tiebreak retired `radius/claude-opus-5-5` in favor of `radius/claude-opus-5`,
 inverting three point releases on a provider in daily use.
