@@ -193,6 +193,20 @@ No glob,
 no path prefix,
 no rule-scoped exclusion exists.
 
+Note 2026-12-15T18:20:52-05:00:
+`is_skipped_file` was removed on 2026-05-16 in `da85b510e5`,
+which replaced basename matching with canonical-path skipping;
+`cfc33f680b` the same day moved the helpers into the library,
+which is at `package/forbidden-strings/cli/src/lib.rs` today.
+Today `build_skip_set` and `build_self_match_set` build the skip sets and `is_walker_skipped` applies them;
+the walker skips the loaded rules files and the three generated rule sources
+`package/forbidden-strings/cli/data/betterleaks-default-config.toml`,
+`package/forbidden-strings/cli/data/builtin-rules.txt` and
+`package/forbidden-strings/cli/src/port-betterleaks-relaxations.ts`;
+explicit positional arguments bypass the rules-file skip but not the self-match set.
+No glob,
+no path prefix and no rule-scoped exclusion exists.
+
 Three options for handling these self-matches:
 
 1.  Extend `is_skipped_file` with package paths or test-fixture basenames.

@@ -54,6 +54,15 @@ but there was never an additive-first checkpoint.
 >  run
 > `mise run //package/<path>:lint:types` manually after editing TypeScript.
 
+Note 2026-12-15T18:20:52-05:00:
+the `AGENTS.md` passage quoted here no longer exists;
+commit `bac269c136` (2026-05-06) removed it in the AGENTS.md restructure.
+The rule `CM6` in `AGENTS.md` is the surviving instruction:
+"After editing TypeScript,
+run `mise run //package/<path>:lint:types`;
+nothing type-checks automatically."
+No PostToolUse hook exists in `.claude/settings.local.json`.
+
 Extended idea:
 run `:lint` (not just `:lint:types`;
 user asked for oxlint too) on the edited package **plus all dependents** via pnpm workspace filter,
@@ -184,3 +193,8 @@ Resume here.
 The detailed plan file from the planning session lives at `~/.claude/plans/in-the-previous-session-zazzy-cupcake.md`.
 Still accurate for the hook-implementation details;
 just missing the final direction choice.
+
+Note 2026-12-15T18:20:52-05:00:
+the path `~/.claude/plans/in-the-previous-session-zazzy-cupcake.md` does not exist
+on this machine (the `~/.claude/plans` folder is absent),
+so the pointer cannot be followed and the claim that the file is still accurate cannot be verified.

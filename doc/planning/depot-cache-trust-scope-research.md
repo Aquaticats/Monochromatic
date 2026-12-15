@@ -24,6 +24,13 @@ Only one job in this campaign may be active.
 Cloud starts also require coordination with the parent research lanes.
 
 The uniform two-CPU reference proxy is `6 × 2 × USD 0.006 = USD 0.072`.
+
+Note 2026-12-15T18:20:52-05:00:
+`USD 0.006` is the smallest Linux Depot runner's rate per runner minute
+(`pricingSource.scope` in the machine receipt),
+not per CPU minute;
+the `2` in this product is the two-minute job limit,
+so the product is six jobs times two minutes times the runner-minute rate.
 One correction window adds `USD 0.012`,
 giving an admitted maximum of `USD 0.084`.
 This reference proxy is distinct from each product's nominal compute:
@@ -100,6 +107,12 @@ Branch deletion will not be treated as proof of cache deletion.
 
 The observed Depot job intervals total `25` seconds,
 giving an elapsed list-compute proxy of `USD 0.0025`.
+
+Note 2026-12-15T18:20:52-05:00:
+at the receipt's per-runner-minute rate of `USD 0.006`,
+25 seconds gives `25 / 60 × USD 0.006 = USD 0.0025`;
+the figure does not drop a CPU factor because the rate is per two-CPU runner minute,
+not per CPU minute.
 Standard public GitHub's nominal compute remains zero.
 The uniform two-CPU rounded-completed proxy is `USD 0.036`;
 all remaining reservations and the unused correction window are released.

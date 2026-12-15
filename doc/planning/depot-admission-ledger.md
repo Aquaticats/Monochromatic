@@ -120,6 +120,11 @@ The gate scenarios did not create paid allocations.
 The first weekly native matrix did.
 Its two attempts are recorded in the ledger.
 
+Note 2026-12-15T18:20:52-05:00:
+the ledger later grew the same day to thirteen attempts across twelve allocations,
+as `## Current state` and `doc/planning/depot-admission-ledger.json` record today;
+the two-attempt figure was true when this section was written in `eedccaa1af`.
+
 ## Current state
 
 The trial allowances are active.

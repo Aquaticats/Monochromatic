@@ -192,6 +192,11 @@ and an index dominates it for the sensitive local rules.
 
 ## Open forks awaiting the maintainer
 
+Note 2026-12-15T18:20:52-05:00:
+these forks were resolved on 2026-07-20 by the maintainer instruction recorded under `Status`;
+the list below is the pre-decision record,
+not open work.
+
 - Namespaced ids yes or no.
 - For the baseline:
   names,
@@ -212,3 +217,9 @@ so there is one publish,
 not two.
 That release will also turn the index.html full-tree finding green,
 since that finding is the same short-literal base64 collision the word-boundary gating resolves.
+
+Note 2026-12-15T18:20:52-05:00:
+this release state is historical;
+the scanner moved to 0.3.0 on 2026-07-20 in `2ff0ee2c5f`,
+and `package/forbidden-strings/cli/Cargo.toml` is at version 0.6.2 today,
+the version the scanner install in CI reads from that manifest.

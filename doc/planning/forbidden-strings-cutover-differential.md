@@ -315,6 +315,12 @@ the port requires line start or horizontal whitespace before the option.
  All eight distinct gains (six on `--all`,
    two of them repeated in the changed set) attribute to the rule-518 or rule-172 reshape.
 
+Note 2026-12-15T18:20:52-05:00:
+the Delta summary gives six gained findings on `--all`
+and two changed-set gains that are a subset of those six,
+so there are six distinct gains and eight gained-finding observations in all.
+The sentence above counts the eight observations as distinct gains.
+
 ## Reproduce
 
 From the repository root,

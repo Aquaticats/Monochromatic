@@ -303,6 +303,11 @@ The decision record draft is [`file-enforcer-rust-rewrite-decision.md`](file-enf
 it moves to `doc/decision/` only on the user's explicit acceptance (`DRR` in `AGENTS.md`).
 No code before acceptance.
 
+Note 2026-12-15T18:20:52-05:00:
+the draft was added at that relative path in `0441c33cdd`.
+On acceptance in `c5c3288efb` (2026-10-29) it moved to this record:
+[`doc/decision/file-enforcer-rust-rewrite.md`](../decision/file-enforcer-rust-rewrite.md).
+
 ## Superseded next action (2026-10-29, second review round)
 
 Asked how to close the grilling,

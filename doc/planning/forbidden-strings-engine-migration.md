@@ -1,5 +1,14 @@
 # Forbidden-strings migration to forbidden-regex
 
+Note 2026-12-15T18:20:52-05:00:
+the migration landed.
+`package/forbidden-strings/cli/Cargo.toml` depends on
+`forbidden-regex` at `package/forbidden-strings/core` (version 0.1.2),
+the old resharp machinery was torn down in `a85bf020f2` on 2026-07-17,
+`forbidden-strings` was at version 0.2.0 on 2026-07-17 and is at 0.6.2 today,
+and `doc/planning/forbidden-strings-cutover-differential.md` records the 0.1.9-to-0.2.0 validation.
+The status below is the 2026-07-16 plan.
+
 Date:
 2026-07-16.
 

@@ -68,6 +68,11 @@ and the reference run had `gpt-oss-120b` as the sole finder of a planted seed.
 Proposer counts must never influence acceptance.
 Attribution is for calibration only.
 
+Note 2026-12-15T18:20:52-05:00:
+the citation `aggregate-claims.ts:17` moved on 2026-10-18 to this file:
+`package/translation-repair/shared-contract/src/aggregate-claims.ts`,
+where the `Claim aggregation` region holds that reason.
+
 This is why attribution cannot simply be a field on `IssueClaim`.
 It rides alongside,
 keyed by the claim id `computeIssueClaimId` already assigns.
@@ -102,7 +107,10 @@ and `#65` is precisely the question of which of the two produces its duplicates.
 
 ## Where it is built and carried
 
-Built in `runCriticStage` inside the resolution loop at `repair-stages.ts:181-197`,
+Built in `runCriticStage` inside the resolution loop at `repair-stages.ts:181-197`
+(moved on 2026-10-18 to `package/translation-repair/repair/src/repair-stages.ts`,
+inside `runCriticStage`,
+where `emissions.push` and `collectClaimAttributions` build it),
 immediately after `resolution.resolved` succeeds,
 keyed by `computeIssueClaimId` over the RESOLVED claim.
 Not over the wire claim:
@@ -111,7 +119,9 @@ the deterministic id is defined over the resolved form including anchored spans.
 The input is already there.
 `gather.voices` carries `HeardVoice`,
 documented as "one heard voice with its speaker",
-and `repair-stages.ts:153` maps it to `voice.value`,
+and `repair-stages.ts:153` maps it to `voice.value`
+(now in `package/translation-repair/repair/src/repair-stages.ts`,
+in the `reports` mapping from `gather.voices`),
 discarding `modelId` one line after it arrives.
 
 Carried through `CriticStageResult`,
@@ -151,7 +161,9 @@ Attribution is joined onto accepted issues only AFTER the panel returns.
 -   **Accepted-only attribution is not full calibration.**
     It gives accepted-hit counts,
     not precision or opportunity rates.
-    Those additionally need heard critic model ids rather than the bare count at `repair-stages.ts:59-62`,
+    Those additionally need heard critic model ids rather than the bare count at `repair-stages.ts:59-62`
+    (moved on 2026-10-18 to `package/translation-repair/repair/src/repair-stages.ts`,
+    beside `CriticStageResult.heardCritics` and `heardCriticIds`),
     attribution for rejected resolved claims,
     and resolution failures tied to the critic that emitted them.
     Separate telemetry,
@@ -197,8 +209,17 @@ currently 9),
 and that bump was missed on the very commit that added the gate,
 so it is worth pricing rather than assuming.
 
+Note 2026-12-15T18:20:52-05:00:
+`SLICE_CACHE_VERSION` and its file moved on 2026-10-18:
+`package/translation-repair/repair/src/repair-slice-key.ts` holds it at 49 today,
+so the 9 above was its value on 2026-08-13.
+
 Measured:
-`corpus-pass.ts:566` discards an entry's slice cache the moment the entry settles,
+`corpus-pass.ts:566` discards an entry's slice cache the moment the entry settles
+(moved on 2026-10-18:
+`settleEntry` in `package/translation-repair/corpus-pass/src/corpus-run/pass-entry-settle.ts`
+calls `retireSettledEntryCache` in `pass-entry-caches.ts`,
+which calls `discardSliceCache`),
 so the cache only ever holds in-flight work.
 On `pass13`,
 12 settled artifacts against a slice cache holding one entry,
@@ -226,6 +247,10 @@ Each entry artifact now carries `chunkCritics`:
 one record per chunk holding `chunkIndex`,
 `heardCriticIds` and `claimAttributions`.
 `SLICE_CACHE_VERSION` moved to 10.
+
+Note 2026-12-15T18:20:52-05:00:
+`SLICE_CACHE_VERSION` today is 49 in `package/translation-repair/repair/src/repair-slice-key.ts`;
+the move to 10 recorded here was the value on 2026-08-13 (`bd2f4359c4`).
 
 IT ADDS NO CORPUS TEXT TO THE ARTIFACT,
 which is worth stating because the boundary matters and someone will ask.
@@ -274,6 +299,12 @@ A nonempty `heardCriticIds` says attribution was available for that chunk AND su
 so a separate per-entry boolean would be strictly weaker.
 
 ## What has landed, and two defects the building found
+
+Note 2026-12-15T18:20:52-05:00:
+this status is earlier than `## Landed in full`:
+the artifact carry and the bump landed on 2026-08-13 in `bd2f4359c4`,
+which added `chunkCritics` to entry artifacts and moved `SLICE_CACHE_VERSION` to 10,
+and `SLICE_CACHE_VERSION` is 49 in `package/translation-repair/repair/src/repair-slice-key.ts` today.
 
 Landed:
 `177f3e7b3` the collector and the stop to the discard,

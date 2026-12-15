@@ -7,9 +7,30 @@ not a decision:
 question 28 in `doc/planning/translation-repair-open-decisions.md` is still the user's,
 and nothing here has been landed.
 
+Note 2026-12-15T18:20:52-05:00:
+at this document's writing (commit `2119c46ac0`,
+2026-08-16),
+`doc/planning/translation-repair-open-decisions.md` held Questions 1 to 8 and no question 28;
+question 28 then lived in `doc/handover/translation-repair.md`,
+whose mentions of question 28 now sit in the re-filed handover history files,
+including `doc/handover/translation-repair-history-2026-08-15-to-19-section-census-and-coverage-probe.md`.
+The open-decisions file held question 28 only from 2026-08-23 (`bf28a39524`) until the 2026-10-12 split
+(`a2eb509e92`),
+and today it lists Questions 1 to 13.
+`doc/decision/translation-repair-absence-verdict.md` supersedes question 28's ranking,
+and `doc/decision/translation-repair-four-answers.md` records option A as unrun.
+
 ## The question
 
 `#106` records a measured weakness in the coverage prototype.
+
+Note 2026-12-15T18:20:52-05:00:
+`#106` and `#114` in this document are local translation-repair task-tracker items,
+not GitHub issues in this repository.
+`doc/planning/translation-repair-open-decisions-changes-by-night-2026-08-15-to-2026-08-19.md`
+records that those task-tracker ids collide with GitHub issue numbers:
+GitHub `#106` is the CLI scaffolding issue and GitHub `#114` is the pi-safeguard upstream fix,
+while local `#106` is the coverage-prototype weakness and local `#114` is the two-lane cost run.
 An anchored quote proves the English EXISTS,
 not that it renders the passage asked about.
 On `XingZ60` section 14,
@@ -196,3 +217,9 @@ Nothing here may run while the two-lane cost run holds the roster.
 The window trial and the corpus pass already competed for the same six models once,
 and a probe launched alongside would both slow that run and confound the voice-loss rate it reports.
 The task tracker carries the cost run as `#114`.
+
+Note 2026-12-15T18:20:52-05:00:
+`#114` here is the local translation-repair task-tracker item,
+not GitHub issue `#114`;
+`doc/planning/translation-repair-open-decisions-changes-by-night-2026-08-15-to-2026-08-19.md`
+records the numbering collision.
