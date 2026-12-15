@@ -6,8 +6,7 @@ and `expect` as suite and assertion primitives.
 We decided not to add a file-level runner:
 file discovery,
 per-file process isolation,
-and aggregate execution
-belong to the root `mise` `test:unit` template,
+and aggregate execution belong to the root `mise` `test:unit` template,
 which runs each `*.unit.test.ts` with `node`.
 Keeping this seam avoids duplicating orchestration policy inside the harness while preserving `module-test`'s
 small Interface for suite behavior.
