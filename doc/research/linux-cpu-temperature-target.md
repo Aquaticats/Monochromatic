@@ -255,7 +255,8 @@ The service barely moves those peaks.
 With the target `off` the highest reading peaked at 95.4 and 95.3 °C in the two control windows,
 against 93.5 °C at a target of 85:
 about two degrees,
-while the median of `Tctl` under load moved nine.
+while the median of `Tctl` under load moved nine against the 53-minute window
+and four against the window of 35 hours.
 
 `Tccd1` changed by as much as 31.9 °C between consecutive 100 ms samples.
 `Tctl` changed by at most 3.25 °C in 100 ms and 10.5 °C in 500 ms.
@@ -272,7 +273,7 @@ Under sustained work the ceiling repeated one cut followed by two restores about
 From 58 s to 66 s of the second capture it kept repeating one cut from 80 to 70 percent of the range
 and two restores back to 80 by way of 75.
 In frequency that is 5.31 GHz down to 5.02 and back by way of 5.17,
-while `Tctl` stayed between 82.8 and 85.9 °C against the 90 °C target.
+while `Tctl` stayed between 82.8 and 85.8 °C against the 90 °C target.
 In the first capture a similar stretch of 15 s moved between 60 and 80 percent with `Tctl` at a mean of 84.0 °C.
 
 #### The first cuts change nothing
@@ -332,7 +333,7 @@ two reads half a second apart gave 96 W.
   and 0.57 GHz,
   so the ceiling cannot rest at the frequency that holds the target.
 - `Watcher::step` in `package/cpu-temperature/cli/src/service.rs` releases at the full range,
-  so every cut starts from the hardware maximum instead of from the running frequency.
+  so the first cut after a release starts from the hardware maximum instead of from the running frequency.
 - `read_target` in `package/cpu-temperature/cli/src/target.rs` reads a missing file as `off`.
 - `run` in `package/cpu-temperature/cli/src/service.rs` logs errors and recovery only.
 
@@ -485,8 +486,32 @@ The highest chiplet reading was 92.5 °C.
 
 This matches the prediction and supports the cause given under "Causes in the code",
 on one episode.
+With one degree of slack `Tctl` can pass the number for an instant:
+in the captures it rose as much as 10.5 °C in 500 ms.
 The comparison of the ten-second samples under load is still owed:
 in the first eleven minutes after the change the watcher recorded no sample under load.
+
+## Second pass on the proposal 2026-12-15T08:12:34-05:00
+
+A Claude Sonnet subagent read the first commits of the proposal and this record against the code and the raw samples.
+It is the same vendor as the author,
+so it is a second pass and not an independent review.
+It recomputed the figures of "Measured accuracy of the step controller" from the capture files and the watcher's samples,
+and they matched apart from the corrections this record now carries:
+the sawtooth range,
+the wording on where a cut starts,
+and the four to nine degrees by which the service lowers `Tctl`.
+Its findings on the reboot,
+on `thermald`
+and on the meaning of the number had been corrected before it reported.
+Its remaining points are predictions the build has to test:
+that the law settles with no sawtooth,
+how often it writes a ceiling,
+and which attribute tells the running frequency.
+The kernel documents `cpuinfo_avg_freq` as hardware feedback,
+and `scaling_cur_freq` as possibly the last requested state.
+It also noted that chiplet readings rise with `Tctl`,
+so instants over 95 °C on a chiplet reading become more frequent as `Tctl` rests closer to the number.
 
 [amd-7950x]: https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html
 [hwmon-temps]: https://docs.kernel.org/hwmon/sysfs-interface.html#temperatures
