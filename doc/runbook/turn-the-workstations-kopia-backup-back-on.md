@@ -45,11 +45,29 @@ eleven build fixes and a Containerfile
 On 2026-12-15 the session built that tree in a container,
 ran the built client's `--help` in the container and on this workstation,
 and ran every command of Steps 1 to 4 once in its own scratch folder.
-It ran no step that installs,
-logs in,
-mounts or starts anything,
-so the built client has not yet met the pCloud account or the kept state folder.
-The Steps count fifteen now.
+
+State at 2026-12-15T15:51:33-05:00,
+after the owner answered "You run everything.
+You have sudo passwordless.
+And only ask me when I'm really needed.":
+the session ran Steps 5 to 11 and the start,
+each with its expected line,
+and the start met a refused login.
+The service read `active` with nothing mounted at `/mnt/pcloud`,
+and the client's debug log held `userinfo returned error 2000 Log in failed.`.
+Asked directly,
+pCloud's API gives the same answer for the session the database saved,
+so pCloud no longer accepts that session
+([the record](../troubleshooting/pcloud-console-client-stays-up-unmounted-when-pcloud-rejects-its-saved-session.md)).
+The session stopped the service,
+merged upstream's pull request 209 into the fork,
+which asks for the password and a login code,
+built and installed that client,
+and bounded the unit's restarts.
+What is left needs a person:
+step 12,
+one login by hand with the account's password.
+The Steps count sixteen now.
 The answer is recorded in
 [the decision record of the day](../decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md).
 
@@ -77,16 +95,25 @@ The What to check section gives the read-only checks to run after the Steps.
     link `~/.pcloud` to the kept state directory and create the `/mnt/pcloud` mountpoint.
     Expected:
     `readlink --canonicalize ~/.pcloud` prints `/mnt/encrypted/pcloud`.
-4.  Save `~/.config/systemd/user/pcloud.service` and start it,
+4.  Save `~/.config/systemd/user/pcloud.service`.
+    Expected:
+    the file exists.
+5.  Log in to pCloud once by hand in a terminal,
+    with the account's password and,
+    when pCloud asks,
+    a login code,
+    then stop that client with **Ctrl+C**.
+    Expected:
+    a status line ending `status is READY`.
+6.  Start the service,
     with no reload of the user service manager.
     Expected:
-    `systemctl --user is-active pcloud.service` prints `active` and
     `mountpoint /mnt/pcloud` prints `/mnt/pcloud is a mountpoint`.
-5.  Check that Kopia reads the repository and run one snapshot.
+7.  Check that Kopia reads the repository and run one snapshot.
     Expected:
     `kopia repository status --json | jq --raw-output '.storage.type'` prints `filesystem`,
     and `systemctl --user show kopia-snapshot-all.service --property=Result --value` prints `success`.
-6.  Enable the hourly timer.
+8.  Enable the hourly timer.
     Expected:
     `systemctl --user is-enabled kopia-snapshot-all.timer` prints `enabled`.
 
@@ -313,9 +340,14 @@ TODO | DONE
   all dated 2026-11-17T12:32:28-05:00.
   The drop-in's `ExecStartPre=/usr/bin/mountpoint --quiet /mnt/pcloud` is already present.
 - The pCloud state directory `/mnt/encrypted/pcloud` exists with `data.db`
-  (dated 2026-11-16T20:01:09-05:00) and `Cache`,
-  so these steps do not ask for the pCloud password.
-  Have the pCloud account name ready for the `<account>` placeholder in the unit.
+  (dated 2026-11-16T20:01:09-05:00 before these Steps) and `Cache`.
+  The session that database saved is no longer accepted by pCloud,
+  so step 12 asks for the pCloud password:
+  have it ready,
+  and have at hand the phone or other device pCloud sends login codes to.
+  Have the pCloud account name ready for the `<account>` placeholder in the unit;
+  it must be the name the database was made with,
+  because the client unlinks the database when another name is given.
 - `loginctl show-user "$(id -un)" --property=Linger` prints `Linger=yes`,
   so the user timer fires while no session is logged in.
 - The old system's `IOWeight` drop-ins under `~/.config/systemd/user.control/`
@@ -446,7 +478,13 @@ TODO | DONE
     The client upgrades this database in place when the version it stores is below 22
     ([the build record](../research/building-the-pcloud-console-client-from-source-on-cachyos-2026-12-15.md),
     section "What the source says about the state database"),
-    and nobody has read the version the kept file stores.
+    and the kept file stores version 24,
+    read on 2026-12-15,
+    so no upgrade runs.
+    The client kept from the previous operating system carries the same library,
+    version 1.5.1 with database version 22,
+    and ran on this database until 2026-11-16;
+    the settings the database holds for a desktop application suggest that pCloud's own application once raised its version.
     Should the first start go wrong,
     Restore step 2 stops the client and this copy is the database as the old client left it.
 
@@ -484,6 +522,9 @@ TODO | DONE
     # Data dir ~/.pcloud is a symlink onto the encrypted drive at /mnt/encrypted,
     # so the encrypted mount must be present before pcloudcc opens its database.
     RequiresMountsFor=/mnt/encrypted
+    # A crash may be followed by a new start, but only a few times: every start logs in to the account.
+    StartLimitIntervalSec=300
+    StartLimitBurst=3
 
     [Service]
     Type=forking
@@ -493,6 +534,9 @@ TODO | DONE
     ExecStop=/bin/sh -c 'echo finalize | /usr/local/bin/pcloudcc --commands_only'
     ExecStopPost=-/usr/bin/fusermount -u /mnt/pcloud
     Restart=on-failure
+    # The daemon exits 1 when it needs a person (pCloud rejected the saved session, or asks for a login
+    # code). Starting it again would only repeat a failed login against the account every few seconds.
+    RestartPreventExitStatus=1
     RestartSec=5
     TimeoutStopSec=20
 
@@ -510,8 +554,59 @@ TODO | DONE
     and the user manager reports `mnt-encrypted.mount` loaded and active.
     The `finalize` command is listed in the upstream pCloud Console Client README's Usage section
     as stopping the running daemon.
+    The three restart settings are the session's of 2026-12-15:
+    without them the manager's own limit,
+    five starts in ten seconds,
+    is never reached at one start every five seconds,
+    so a daemon that exits on a rejected session would be started,
+    and would log in,
+    without end.
 
-12. Start the pCloud service,
+12. Log in to pCloud once by hand.
+    Open a terminal of your own
+    (not a command typed into an agent's prompt,
+    whose output goes to its model provider) and run:
+
+    ```sh
+    # one login in the foreground; the account name is read from the unit file of step 11
+    bash -c '/usr/local/bin/pcloudcc --username "$(sed --quiet "s/^ExecStart=.* --username \([^ ]*\) .*/\1/p" ~/.config/systemd/user/pcloud.service)" --password --savepassword --mountpoint /mnt/pcloud'
+    ```
+
+    Expected:
+    the first line is `pCloud console client v.2.0.1`,
+    and the next is `Please, enter password`.
+    Type the pCloud account's password and press **Enter**;
+    the terminal shows nothing while you type.
+    When the client prints `Enter login code (prefix with 'r:' for recovery code):`,
+    type the code pCloud sent to your device and press **Enter**;
+    the line before that prompt says where the code went.
+    The login is done when a line ends `status is READY`,
+    and `mountpoint /mnt/pcloud`,
+    run in a second terminal,
+    then prints `/mnt/pcloud is a mountpoint`.
+    Press **Ctrl+C** in the first terminal to stop this client,
+    so that the service of the next step can take its place;
+    `mountpoint /mnt/pcloud` then prints `/mnt/pcloud is not a mountpoint` again.
+
+    What the options do,
+    by the client's source:
+    `--password` asks for the password at the start,
+    and `--savepassword` writes it to the database's `pass` setting and turns on saving the session.
+    After a login that pCloud accepts,
+    the client stores the new session as `auth` and deletes `pass`
+    (`pCloudCC/lib/pclsync/psynclib.c`,
+    `psync_set_user_pass`,
+    and `pCloudCC/lib/pclsync/pdiff.c`,
+    `get_connected_socket`).
+    So a login stopped before `READY` can leave the password in that database,
+    which lives on the encrypted drive:
+    `sqlite3 -readonly /mnt/encrypted/pcloud/data.db "select count(*) from setting where id='pass'"`
+    prints `0` when none is left.
+    Nobody has run this step yet:
+    the prompts are quoted from the source of the merged pull request,
+    and the first run of it is this one.
+
+13. Start the pCloud service,
     with no reload of the user service manager before it:
 
     ```sh
@@ -532,34 +627,30 @@ TODO | DONE
     at 2026-12-15T14:34:20-05:00.
 
     Expected:
-    `systemctl --user is-active pcloud.service` prints `active`.
+    `mountpoint /mnt/pcloud` prints `/mnt/pcloud is a mountpoint`,
+    within a few seconds of the start.
+    That line is the test:
+    `systemctl --user is-active pcloud.service` printing `active` proves nothing by itself,
+    since on 2026-12-15 the service read `active` for forty seconds with nothing mounted,
+    while pCloud refused its login.
     `systemctl --user show pcloud.service --property=LoadState --value` prints `loaded`.
     When the start prints
     `Warning: The unit file, source configuration file or drop-ins of pcloud.service changed on disk. Run 'systemctl --user daemon-reload' to reload units.`,
     the start still ran;
     do not run the command that line names
     ([why the line appears](../troubleshooting/systemctl-start-warns-that-a-unit-changed-on-disk-after-an-enable-set-needdaemonreload-manager-wide.md)).
-    `mountpoint /mnt/pcloud` prints `/mnt/pcloud is a mountpoint`.
     `findmnt --noheadings --output FSTYPE /mnt/pcloud` prints `fuse`.
-    If it does not become active,
+    If nothing is mounted,
     `/tmp/psync_err.log` holds the client's debug output
     and `journalctl --user --unit=pcloud.service --lines=100 --no-pager` shows the service's output.
-    The built client has never met the pCloud account:
-    it carries the same version number as the kept one,
-    2.0.1,
-    from newer source,
-    and upstream's issue 211,
-    `Login failing in cclient`,
-    opened 2026-11-28,
-    reports logins that fail.
-    When those two outputs show a login that failed or a prompt for a password,
-    stop here,
-    run Restore step 2,
-    and tell the session what they said:
-    a login fix belongs in the fork,
-    and the database copied aside in step 8 is untouched.
+    A line `userinfo returned error 2000 Log in failed.` in the first,
+    or `Saved login token rejected by pCloud (BAD_LOGIN_TOKEN)` in the second,
+    means pCloud rejected the saved session:
+    run step 12 again.
+    The unit does not start the client again after such an exit,
+    so one start is one login.
 
-13. Check that Kopia reads the repository and list the existing snapshots:
+14. Check that Kopia reads the repository and list the existing snapshots:
 
     ```sh
     # Read-only checks against the restored repository
@@ -574,7 +665,7 @@ TODO | DONE
     with the newest timestamp per source readable in each block.
     The checkout's newest record remains 2026-11-09T05:04:08Z because of its exclusion policy.
 
-14. Run one snapshot now and wait for it to finish:
+15. Run one snapshot now and wait for it to finish:
 
     ```sh
     # one snapshot run through the installed service
@@ -599,7 +690,7 @@ TODO | DONE
     the journal names the failing source;
     do not enable the timer until the run succeeds.
 
-15. Enable the hourly timer and start it,
+16. Enable the hourly timer and start it,
     with no reload of the user service manager:
 
     ```sh
