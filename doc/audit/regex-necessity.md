@@ -217,7 +217,7 @@ All timings are Node v26.11.1 on this machine,
 three runs per input size,
 reported as doubling series rather than absolute claims.
 
-- `package/typeface/aquaticat/src/parse-svg.ts:150` claims the element tokenizer is "Linear:
+- `package/typeface/aquaticat/src/parse-svg.ts` claims the element tokenizer is "Linear:
   every char is visited at most twice across the alternation".
   On a synthetic adversarial input,
   `"<rect "` repeated with no `/>` terminator anywhere,
