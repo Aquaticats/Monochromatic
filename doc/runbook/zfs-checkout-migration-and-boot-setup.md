@@ -362,6 +362,81 @@ This record cites no owner review of the installed revisions.
   ../../package/git-policy/cli/README.md#what-a-worktree-snapshot-holds-and-when-the-wrapper-removes-one
 [cargo-observation]: ../troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md
 
+### Git alpha.105 and the shadow releases at 2026-12-15T11:13:45+00:00
+
+The [project lock][pins-105] selects [Git alpha.105][git-105],
+[chromapm alpha.5][manager-5],
+[Cargo shadow alpha.54][cargo-54],
+[pnpm shadow alpha.12][pnpm-12] and [search shadow alpha.15][search-15].
+The account uses the same Git client.
+Codex verified each release tag,
+the 18 archive digests and their GitHub build attestations.
+Native runners executed the binaries on x86-64 and ARM64.
+All eight musl builds passed static linking checks.
+Git ships GNU builds on both architectures.
+All five GNU builds installed from the cache in a container with no network.
+A second frozen install kept the same executables.
+On the workstation both locks matched the staged copies.
+The signed manager resolved the same releases again against GitHub.
+
+#### Check the upgrade in an offline guest
+
+The guest began with the Git alpha.104 client and handler and Cargo alpha.53.
+Codex created a managed clone and left a tracked edit in it.
+The guest then took the new Git client,
+handler and Cargo shadow without restarting ZED.
+Git merged a second worktree and retained its branch.
+The [automatic removal checks][removal-checks] admitted the second clone.
+Its registration,
+dataset,
+own snapshot and origin snapshot disappeared.
+The first clone kept its dataset identity and edit.
+
+Cargo previewed retirement of the matching mount in a dry run.
+The [mount history][cargo-observation] and observed receipt stayed intact.
+The next pass retired just that mount and its evidence.
+A further pass left the original history unchanged.
+Codex discarded the guest and its private share and kept the cached image.
+
+#### Check the running workstation
+
+The Git clients and root handler matched the signed GNU x86-64 executable.
+Its SHA-256 is `ffae160c3ea701055f1d485f61825aac34e650df56cb910cdeb81de407e08537`.
+Codex checked the checkout and parent dataset identities,
+the 15 packaged ZED scripts and the absence of pending requests and staging claims.
+The atomic exchange kept the same ZED process and enforcing AppArmor profile.
+The new doctor preserved all 59 ZFS check outcomes and named the same 26 missing recorded folders.
+Keep these root records.
+The boot check still cannot see the directory under the active mount.
+The report could not confirm backup coverage.
+
+The live Cargo dry run retained all eight dated nightlies across 29 checkouts.
+The running Cargo service matched the published binary after a restart.
+The 67 protected mount entries and both comment lines stayed byte for byte the same.
+
+#### Reverse the release if needed
+
+Consult `~/.local/state/monochromatic-dev/shadow-milestone-20261215T104321Z/`.
+Check `activation/previous.sha256` against `activation/previous.tar` before restoring any file.
+The archive holds both original locks,
+the launchers and their corresponding programs.
+The root-owned `.provider-before-0.6.1-alpha.105` beside the handler contains alpha.104.
+Compare both root files with `match-the-installed-zfs-event-handler-to-the-verified-git-105.log`.
+Review any intervening changes and the checks in its companion `.record` before reversing the exchange.
+Keep the two clients,
+handler and locks together.
+Preserve all mount and identity evidence.
+This record describes the agent's checks.
+The owner requested publication.
+This record cites no owner review of the installed revisions.
+
+[pins-105]: https://github.com/Aquaticats/Monochromatic/commit/d074d9a132ce8108039ec524414438e60da13b58
+[git-105]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.105
+[manager-5]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.5
+[cargo-54]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.54
+[pnpm-12]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-pnpm-shadow-v0.1.3-alpha.12
+[search-15]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-search-shadow-v0.2.3-alpha.15
+
 ## What this page changes
 
 - Two sibling datasets under the home dataset:
