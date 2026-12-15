@@ -3,26 +3,26 @@
 ## Status 2026-10-20
 
 The package moved on 2026-10-20:
- original `package/pi-shared/model-selection`
- (`@monochromatic-dev/pi-shared-model-selection`),
- current `package/agent-harness-shared/model-selection`
- (`@monochromatic-dev/agent-harness-shared-model-selection`),
- per Q9 in [the advisor DSH variant grilling](../handover/pi-advisor-dsh-variant-grilling.md).
- Identifiers in this document were updated in place to the current values;
- the original values are the ones named in this note.
- The advisor DSH variant series also extracts a harness-neutral advisor core
- (`package/agent-harness-shared/advisor`) that consumes this package,
- and moves the advisor-specific selection wrapper into that core.
- Planned moves below that are not part of that series stay open.
+original `package/pi-shared/model-selection`
+(`@monochromatic-dev/pi-shared-model-selection`),
+current `package/agent-harness-shared/model-selection`
+(`@monochromatic-dev/agent-harness-shared-model-selection`),
+per Q9 in [the advisor DSH variant grilling](../handover/pi-advisor-dsh-variant-grilling.md).
+Identifiers in this document were updated in place to the current values;
+the original values are the ones named in this note.
+The advisor DSH variant series also extracts a harness-neutral advisor core
+(`package/agent-harness-shared/advisor`) that consumes this package,
+and moves the advisor-specific selection wrapper into that core.
+Planned moves below that are not part of that series stay open.
 
 The absence convention changed on 2026-05-31
- (commit `3bb4ce7f8c`,
+(commit `3bb4ce7f8c`,
 `2026-05-31T11:38:59-04:00`):
- the generic `ABSENT` symbol and `Maybe<T>` alias,
- which the original plan collected in `src/maybe.ts`,
- became one exported `unique symbol` per expected miss,
- and `src/maybe.ts` was deleted.
- The decisions here and the `Absence convention` section state the current convention.
+the generic `ABSENT` symbol and `Maybe<T>` alias,
+which the original plan collected in `src/maybe.ts`,
+became one exported `unique symbol` per expected miss,
+and `src/maybe.ts` was deleted.
+The decisions here and the `Absence convention` section state the current convention.
 
 ## Decisions captured here
 
@@ -41,17 +41,17 @@ The absence convention changed on 2026-05-31
 ## Problem
 
 Three pi plugins contain related model-selection logic,
- but the overlap is uneven.
+but the overlap is uneven.
 Advisor owns most of the current surface;
- auto-mode overlaps through budget selection and version ranking;
+auto-mode overlaps through budget selection and version ranking;
 thinking-defaults overlaps through model-id leaf parsing.
 The value of the extraction is therefore a reusable pi model-selection home first,
- and duplication removal second.
+and duplication removal second.
 
 Measured whole-file inventory on 2026-05-26:
- 3,431 lines across 16 source files.
+3,431 lines across 16 source files.
 This is inventory size,
- not a moved-line estimate.
+not a moved-line estimate.
 Some files contain consumer-specific adapters that become thinner rather than disappearing.
 
 - Advisor:
@@ -144,18 +144,18 @@ Some files contain consumer-specific adapters that become thinner rather than di
 ## Package placement
 
 `agent-harness-shared` is a top-level category for reusable harness and extension infrastructure
- that is not itself an extension.
+that is not itself an extension.
 A package belongs there when more than one agent harness consumes it and its public API is reusable outside
 one extension's command,
- rendering,
- or config surface.
+rendering,
+or config surface.
 Actual pi extensions stay under `package/pi-plugin/`.
 
 The repository has a nested-category precedent in `package/claude-code-plugin/hook-type/`,
- consumed by
+consumed by
 `package/claude-code-plugin/source/`.
 This plan intentionally chooses a top-level shared category instead,
- so the category rule above is part of
+so the category rule above is part of
 the extraction and should be kept with the package README.
 
 - Directory:
@@ -174,7 +174,7 @@ the extraction and should be kept with the package README.
 ## Public export policy
 
 The shipped manifest has two entries,
- read from `package/agent-harness-shared/model-selection/package.json` on 2026-11-08:
+read from `package/agent-harness-shared/model-selection/package.json` on 2026-11-08:
 
 - `.`:
    the built bundle `dist/final/node/index.mjs`,
@@ -188,14 +188,14 @@ The shipped manifest has two entries,
    the TypeScript source entry `src/index.ts`.
 
 `rolldown.node.config.ts` records why the per-feature bundles are gone:
- no consumer imports a feature subpath.
+no consumer imports a feature subpath.
 The feature modules (`core.ts`,
 `scope.ts`,
 `cost.ts`,
 `budget.ts`,
 `token-estimate.ts`) stay inside the package,
- and none of them is an export subpath,
- so `@monochromatic-dev/agent-harness-shared-model-selection/core` fails with
+and none of them is an export subpath,
+so `@monochromatic-dev/agent-harness-shared-model-selection/core` fails with
 `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 
 Every workspace consumer imports the `/ts` entry (rule ST3):
@@ -209,17 +209,17 @@ Thinking-defaults imports only `getModelIdLeaf` from that entry.
 ## Dependency policy
 
 One physical package,
- one dependency tier.
+one dependency tier.
 Commit `54cb3ef443` (2026-11-05) removed both Pi peer dependencies and both Pi development
- dependencies when the former `./pi-coding-agent` wrapper became the Pi-free
+dependencies when the former `./pi-coding-agent` wrapper became the Pi-free
 `src/token-estimate.ts`.
 The manifest now declares no `peerDependencies` and no `peerDependenciesMeta`,
- so the earlier policy "mark both platform peers optional" is retired:
- no peer is left to mark,
- and nothing in the package imports Pi.
+so the earlier policy "mark both platform peers optional" is retired:
+no peer is left to mark,
+and nothing in the package imports Pi.
 
 Runtime dependencies,
- as the manifest declares them:
+as the manifest declares them:
 
 - `@monochromatic-dev/caught-value-core: workspace:*`,
    error text for failed settings validation.
@@ -276,26 +276,26 @@ Use structural model types and generic return types rather than forcing all cons
 
 Functions should be generic over the minimum shape they need.
 For example,
- `canonicalSlug` needs only `provider` and `id`,
- while cost ranking needs pricing fields.
+`canonicalSlug` needs only `provider` and `id`,
+while cost ranking needs pricing fields.
 If a module must widen a `Model<Api>` to `ReadonlyModel`,
- expose a named conversion helper so the loss of
+expose a named conversion helper so the loss of
 narrowed `api` typing is explicit at the call site.
 
 ## Absence convention
 
 Shared APIs report an expected miss with one exported `unique symbol`,
- returning `T | typeof SENTINEL` and narrowing with `=== SENTINEL`.
+returning `T | typeof SENTINEL` and narrowing with `=== SENTINEL`.
 This avoids a banned `T | undefined` union while keeping no-match flows
- non-exceptional.
+non-exceptional.
 Name each sentinel after the miss it reports;
- a word that fits any miss,
+a word that fits any miss,
 such as `ABSENT`,
 names none.
 Declare it in the module that first returns it,
- unless a callback crosses the package boundary,
- where it belongs in a module both sides import without a cycle,
- as `NO_AUTH` does in `types.ts`.
+unless a callback crosses the package boundary,
+where it belongs in a module both sides import without a cycle,
+as `NO_AUTH` does in `types.ts`.
 
 Sentinels the package exports today:
 
@@ -317,15 +317,15 @@ Sentinels the package exports today:
    a registry lookup finds no model for a budget override slug.
 
 Three more stay internal to the module that raises them:
- `NO_PATTERN_MATCH`,
- `NO_THINKING_LEVEL`,
- and `NO_SETTINGS_FILE`.
+`NO_PATTERN_MATCH`,
+`NO_THINKING_LEVEL`,
+and `NO_SETTINGS_FILE`.
 
 Use thrown errors for invalid inputs,
- impossible internal states,
- and user-facing selection failures.
+impossible internal states,
+and user-facing selection failures.
 Use optional object fields for optional metadata,
- such as a thinking-level suffix or source path.
+such as a thinking-level suffix or source path.
 
 ## Shared modules
 
@@ -361,7 +361,7 @@ Use optional object fields for optional metadata,
    and major-version filtering.
 
 Core extraction also replaced the linear string recursion in the advisor's `scope-match.ts`,
- which the shared `pattern-match.ts` now holds:
+which the shared `pattern-match.ts` now holds:
 `parseModelPattern` and `isAsciiDigitString` scan iteratively rather than recurse over flat strings.
 
 Promote these currently private helpers to public exports because consumers and tests need them after extraction:
@@ -393,10 +393,10 @@ The narrow scope context should include only:
 - optional argv and home overrides for tests.
 
 `pi-ai`'s `modelsAreEqual` was replaced by canonical-slug deduplication after the source check
- recorded in `src/scope-patterns.ts`:
+recorded in `src/scope-patterns.ts`:
 provider and id equality is the same predicate.
 Any surviving `modelsAreEqual` use stays in the consumer that owns a Pi dependency;
- this package has none.
+this package has none.
 
 ### Cost modules
 
@@ -449,7 +449,7 @@ export type BudgetModelSelectionOptions<TModel extends ModelPricing> = {
 ```
 
 Auto-mode keeps the adapter that calls `ctx.modelRegistry.getApiKeyAndHeaders`,
- returns `NO_AUTH` when the registry reports no usable credentials,
+returns `NO_AUTH` when the registry reports no usable credentials,
 and passes registry-backed callbacks into shared budget selection.
 
 ## Consumer responsibilities after migration
@@ -504,7 +504,7 @@ Thinking-defaults imports `getModelIdLeaf` from the package's `/ts` entry only.
 ## Test strategy
 
 Move or rewrite tests by behavior,
- not by file name.
+not by file name.
 Each shared module gets tests that describe the public API after extraction.
 Consumer tests remain for consumer-specific wrappers.
 

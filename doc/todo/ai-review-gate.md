@@ -1,17 +1,17 @@
 # Gating changes with an AI review
 
 You want changes looked at by an AI before,
- or at least right after,
- they become permanent.
- This repo is
+or at least right after,
+they become permanent.
+This repo is
 just you,
- so there is no human reviewer;
- an AI is the realistic second pair of eyes.
- This file lays out
+so there is no human reviewer;
+an AI is the realistic second pair of eyes.
+This file lays out
 every realistic way to do that,
- in plain language,
- so you can pick later.
- Nothing here is built yet.
+in plain language,
+so you can pick later.
+Nothing here is built yet.
 
 ## Where things stand today
 
@@ -32,7 +32,7 @@ every realistic way to do that,
 ## Two decisions that shape everything
 
 First,
- when does the review run?
+when does the review run?
 
 - Per commit:
    too often.
@@ -52,7 +52,7 @@ First,
    not a gate.
 
 Second,
- does it block or just advise?
+does it block or just advise?
 
 - Advise:
    it shows findings and lets you proceed.
@@ -67,14 +67,14 @@ Second,
 ## One more idea: independent review
 
 There is a difference between the AI that wrote the code checking its own work,
- and a separate reviewer
+and a separate reviewer
 looking with fresh eyes.
- Your own repo rules (`doc/agent/self-review.md`,
- and the CKB rule in `AGENTS.md`)
+Your own repo rules (`doc/agent/self-review.md`,
+and the CKB rule in `AGENTS.md`)
 say self-review is not real evidence.
- So a separate engine is worth more as a gate than the same model
+So a separate engine is worth more as a gate than the same model
 re-reading its own diff.
- Keep that in mind when picking who does the reviewing.
+Keep that in mind when picking who does the reviewing.
 
 ## The engines (who does the reviewing)
 
@@ -137,8 +137,8 @@ re-reading its own diff.
 ### Option 1: CodeRabbit CLI at pre-push, advisory
 
 A hook runs `cr` on what you are about to push,
- prints the findings,
- and lets the push through.
+prints the findings,
+and lets the push through.
 
 - Good:
    an independent second opinion at the right moment;
@@ -158,7 +158,7 @@ A hook runs `cr` on what you are about to push,
 ### Option 2: Claude Code /code-review at pre-push, advisory
 
 Same shape,
- but the reviewer is the `/code-review` you already have.
+but the reviewer is the `/code-review` you already have.
 
 - Good:
    nothing new to install or sign up for;
@@ -172,9 +172,9 @@ Same shape,
 ### Option 3: pi-driven review at pre-push (DIY, fresh pi run on the diff)
 
 A hook hands the push diff to a fresh headless `pi` run (print or JSON mode) with a review prompt,
- using a
+using a
 model you choose,
- for example codex `gpt-5.5`.
+for example codex `gpt-5.5`.
 
 - Good:
    your harness,
@@ -192,7 +192,7 @@ model you choose,
 ### Option 4: any of the above, but blocking
 
 Same as 1 through 3,
- except the hook refuses the push when it finds serious issues.
+except the hook refuses the push when it finds serious issues.
 
 - Good:
    an actual hard gate,
@@ -229,7 +229,7 @@ Run `/code-review` or `cr` by hand when you remember.
 ## Which to pick
 
 Ranking by fit for you:
- **1 > 2 > 4 > 3 > 6 > 5.
+**1 > 2 > 4 > 3 > 6 > 5.
 **
 
 - 1 beats 2 because both are advisory pre-push checks,
@@ -258,24 +258,24 @@ Ranking by fit for you:
   mode is the heaviest change and fights your whole workflow.
 
 One sentence:
- try the CodeRabbit CLI as an advisory pre-push check first;
- if the cost or sending code out
+try the CodeRabbit CLI as an advisory pre-push check first;
+if the cost or sending code out
 bothers you,
- use your local `/code-review` the same way;
- tighten to blocking only once it has earned your
+use your local `/code-review` the same way;
+tighten to blocking only once it has earned your
 trust.
 
 ## Cost and your own guard rules
 
 Any push-time review spends money or tokens on every push,
- and per your SPG rule about runaway agent token
+and per your SPG rule about runaway agent token
 burn,
- the hook must be guarded:
- skip when already inside an agent session,
- skip trivially small or
+the hook must be guarded:
+skip when already inside an agent session,
+skip trivially small or
 enormous diffs,
- and only run when pushing to main.
- Those guards get baked in whichever engine you choose.
+and only run when pushing to main.
+Those guards get baked in whichever engine you choose.
 
 [cr-cli]: https://www.coderabbit.ai/cli
 [cr-blog]: https://www.coderabbit.ai/blog/coderabbit-cli-free-ai-code-reviews-in-your-cli

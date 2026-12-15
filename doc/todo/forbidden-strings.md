@@ -28,7 +28,7 @@ both locally and in CI.
 
 Release-readiness work for promoting the shipped crate to `1.0` lives in a separate
 checklist:
- [forbidden-strings.1.0.md](./forbidden-strings.1.0.md).
+[forbidden-strings.1.0.md](./forbidden-strings.1.0.md).
 This document deliberately does not name any of the forbidden terms,
 because every committed file in this repo (including this plan) is itself a place
 the rule must not appear.
@@ -36,19 +36,19 @@ the rule must not appear.
 ## Goal and threat model
 
 Block accidental introduction of a small,
- enumerable list of forbidden literal/regex strings
+enumerable list of forbidden literal/regex strings
 into any committed file:
- source,
- docs,
- configs,
- commit messages.
+source,
+docs,
+configs,
+commit messages.
 The defended-against case is **slip-ups by trusted contributors**,
- not adversarial commits.
+not adversarial commits.
 Pre-commit hooks are bypassable with `--no-verify`,
- and trivial obfuscation
+and trivial obfuscation
 (string concatenation,
- base64,
- lookalike Unicode) defeats literal scanning;
+base64,
+lookalike Unicode) defeats literal scanning;
 the CI mirror is the actual line of defense and must be required by branch protection on `main`.
 
 A defining constraint that separates this from generic deny-list tooling:
@@ -56,7 +56,7 @@ A defining constraint that separates this from generic deny-list tooling:
 including the file that defines the rules.
 This rules out the dogfooded gitleaks/hk pattern (where rule files contain the literal patterns
 and are simply excluded from scanning by glob),
- and forces an out-of-band storage architecture.
+and forces an out-of-band storage architecture.
 
 Out of scope:
 
@@ -109,26 +109,26 @@ not targets the implementation is striving toward.
 ## Historical decision: Rust scanner with a superseded hk adapter
 
 Adopt **hk** (`https://hk.jdx.dev/`,
- `jdx/hk`) as the git hook runner
+`jdx/hk`) as the git hook runner
 and implement the deny-list as a small **Rust binary** built on
 [**resharp**](https://github.com/ieviev/resharp) (RE#),
 a derivative-based,
- automata-backed regex engine with linear-time matching.
+automata-backed regex engine with linear-time matching.
 The deny-list contents live in a `.gitignore`'d **plain-text** file
 each contributor maintains locally;
 only the scanner crate,
- the loader,
- and an example template are committed.
+the loader,
+and an example template are committed.
 
 The deny-list file format is one rule per line,
- with two forms:
+with two forms:
 
 - A bare line is a case-sensitive literal substring match
 - A line of the shape `/PATTERN/FLAGS` is a regex match,
   delimited by the first `/` and the last `/`
 
 Example shape (illustrative;
- real contents do not appear in this document):
+real contents do not appear in this document):
 
 ```txt
 PlaceholderLiteral
@@ -140,7 +140,7 @@ Lines starting with `#` are ignored as comments.
 A literal that itself matches the shape `^/.+/[a-z]*$` must be expressed as a regex
 (e.g. ban `/etc/passwd` literally with `/\/etc\/passwd/`).
 There is no other syntax;
- the format is deliberately minimal.
+the format is deliberately minimal.
 Internally the loader escapes literals as regex source before feeding resharp,
 so the engine sees a single uniform input.
 
@@ -300,12 +300,12 @@ Options considered:
 
 The recommended starting point is option 1 for both local and CI.
 For CI,
- the file is provided as a GitHub Actions secret containing the plain-text deny-list,
+the file is provided as a GitHub Actions secret containing the plain-text deny-list,
 written to `forbidden-strings.local.txt` at job-start;
- same path,
- different source.
+same path,
+different source.
 This means CI enforces whatever the secret holds,
- even if a contributor's local file diverges.
+even if a contributor's local file diverges.
 
 ### Files to add (committed)
 
@@ -362,7 +362,7 @@ This means CI enforces whatever the secret holds,
 
 The scanner is a single-binary Rust CLI.
 Invocation shape:
- `forbidden-strings --rules <path> [--all] [FILE...]`.
+`forbidden-strings --rules <path> [--all] [FILE...]`.
 
 On startup:
 
@@ -407,16 +407,16 @@ On startup:
 
 Columns are 1-based code-unit offsets within the matched line.
 The range is inclusive on both ends;
- for a hit at column 14 spanning four characters,
+for a hit at column 14 spanning four characters,
 the report reads `path:42:14..17`.
 
 The scanner must explicitly **not** print the matched substring,
 the rule pattern,
- or any surrounding line context in failure messages:
+or any surrounding line context in failure messages:
 only the path,
- line number,
- column range,
- and the opaque rule index.
+line number,
+column range,
+and the opaque rule index.
 Otherwise the failing CI log itself becomes a leak surface.
 The column range leaks only the length of the match,
 which is an accepted tradeoff for editor-jumpable output.
@@ -432,7 +432,7 @@ fall back to two-stage matching:
 build an Aho-Corasick automaton over the rules' literal anchors (literals + regex `keywords`),
 and only invoke the full regex on files where the AC stage hits.
 This is a v1.1 optimization;
- v1 trusts the unified automaton and measures.
+v1 trusts the unified automaton and measures.
 
 ### Historical Pkl configuration sketch
 
@@ -471,7 +471,7 @@ A single GitHub Actions job on pull_request and push to main:
 
 The workflow YAML must not echo the secret.
 GitHub masks secret values in logs,
- but the materialization step must read from
+but the materialization step must read from
 an `env:` value piped to the file (e.g. `printenv FORBIDDEN_STRINGS_LIST > path`),
 not interpolate the secret into a `run:` block where shell expansion could leak it.
 

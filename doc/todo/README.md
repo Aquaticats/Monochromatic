@@ -41,7 +41,7 @@
 ### Critical priority
 
 Immediate action required:
- blocking development or production.
+blocking development or production.
 
 1.  **Build System Reliability** → [Build System Todo](build-system.md#critical-issues)
     - Fresh clone setup problems blocking new developers

@@ -9,7 +9,7 @@ The built-in Claude Code `Edit` tool rejected a write to `manager-defs.ts` with:
 >  Read it again before attempting to write it.
 
 The file was **not** modified.
- Re-reading confirmed identical content.
+Re-reading confirmed identical content.
 
 ## Reproduction timeline
 
@@ -35,14 +35,14 @@ No PostToolUse hooks are configured that modify `.ts` files
 
 The Edit tool's staleness check uses filesystem metadata (mtime or inode change) rather than content hash.
 Between the initial Read and the Edit,
- one of the intervening tools (dprint scanning,
- bun importing,
- tsgo building)
+one of the intervening tools (dprint scanning,
+bun importing,
+tsgo building)
 may have updated the file's `atime`,
- `ctime`,
- or caused the filesystem to report a different `mtime`
+`ctime`,
+or caused the filesystem to report a different `mtime`
 without changing content.
- On copy-on-write or overlay filesystems (e.g. ostree-based Fedora),
+On copy-on-write or overlay filesystems (e.g. ostree-based Fedora),
 metadata updates can be more aggressive than on ext4.
 
 ## Desired outcome
@@ -50,7 +50,7 @@ metadata updates can be more aggressive than on ext4.
 Replace the built-in `Edit` tool with an MCP-based edit server
 that uses **content hashing** (e.g. SHA-256 of the file at read time vs. at edit time)
 instead of mtime/inode for staleness detection.
- This eliminates false positives from:
+This eliminates false positives from:
 
 - Formatters scanning but not changing a file
 - Build tools writing artifacts in sibling directories

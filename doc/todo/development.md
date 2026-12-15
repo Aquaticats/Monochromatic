@@ -92,7 +92,7 @@ gh pr create --base dev --head feature/my-feature --title "feat: my feature" --b
     - Require branches to be up to date
 
 **Current configuration**:
- Prevent direct pushes only
+Prevent direct pushes only
 
 ### Initial Setup Commands
 
@@ -108,7 +108,7 @@ git push -u origin dev
 ```
 
 **Switch default branch** (optional,
- via GitHub web UI):
+via GitHub web UI):
 
 1.  Go to:
      Repository Settings → General → Default branch
@@ -163,11 +163,11 @@ remote: error: GH006: Protected branch update failed
 ```
 
 This is expected.
- Create a PR instead of pushing directly.
+Create a PR instead of pushing directly.
 
 **PR shows too many commits**:
 Ensure you're comparing the right branches (dev → main,
- not feature → main).
+not feature → main).
 
 **Merge conflicts**:
 

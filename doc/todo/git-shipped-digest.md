@@ -1,35 +1,35 @@
 # Reading what shipped this week
 
 The problem:
- in a busy week this repo gets a few hundred commits (383 in the last 7 days).
- Read as one
+in a busy week this repo gets a few hundred commits (383 in the last 7 days).
+Read as one
 long list,
- that is unreadable soup.
- The good news is that almost every commit you make starts with a
+that is unreadable soup.
+The good news is that almost every commit you make starts with a
 label like `fix(music-player):` or `feat(kv-store):`.
- Anything that groups commits by those labels turns
+Anything that groups commits by those labels turns
 hundreds of lines into a short,
- readable summary.
+readable summary.
 
 Here are the ways to get that summary,
- written for someone who knows `git commit` and `git push` and not
+written for someone who knows `git commit` and `git push` and not
 much else,
- ordered from least setup to most.
- The maintained helper script option is deliberately left
+ordered from least setup to most.
+The maintained helper script option is deliberately left
 out,
- because the goal is to not own more tooling.
+because the goal is to not own more tooling.
 
 ## Option 1: run one command when you are curious (owns nothing)
 
 This is the lowest-effort path.
- You paste a single line into the terminal and it prints the week's
+You paste a single line into the terminal and it prints the week's
 commits sorted,
- which groups all the `feat(...)` together,
- all the `fix(...)` together,
- and so on.
- There
+which groups all the `feat(...)` together,
+all the `fix(...)` together,
+and so on.
+There
 is nothing to install and nothing to maintain.
- The only thing to remember is that this file exists.
+The only thing to remember is that this file exists.
 
 ```bash
 # everything from the last week, grouped because sorting clusters the same labels together
@@ -37,7 +37,7 @@ git log --since='1 week ago' --pretty=format:'%s' | sort
 ```
 
 If you only want the headline ("how much of each kind shipped"),
- this prints a tally:
+this prints a tally:
 
 ```bash
 # count commits by their label type: feat, fix, docs, etc.
@@ -57,18 +57,18 @@ git log --since='1 week ago' --pretty=format:'%s' | sed -E 's/^([a-z]+).*/\1/' |
 
 git-cliff is a small program that reads those same commit labels and writes a tidy `CHANGELOG.md` file,
 split into sections like "Features" and "Bug fixes".
- You install it once,
- add a small settings file
+You install it once,
+add a small settings file
 (`cliff.toml`),
- and run one command to regenerate the changelog whenever you want.
+and run one command to regenerate the changelog whenever you want.
 
 Be warned:
- this is exactly the "own more tooling" you said you would rather avoid.
- It is a new program
+this is exactly the "own more tooling" you said you would rather avoid.
+It is a new program
 plus a settings file that needs tuning,
- especially because this repo produces a lot of `docs` commits
+especially because this repo produces a lot of `docs` commits
 that you would want the settings to fold away.
- It is included here only because you asked for every
+It is included here only because you asked for every
 option.
 
 - Good:
@@ -83,11 +83,11 @@ option.
 ## Option 3: weekly tags (one new command to learn)
 
 A tag is a sticky note you stick on a commit to mark a moment,
- like "end of this week".
- This teaches you
+like "end of this week".
+This teaches you
 exactly one new command,
- `git tag`,
- and reuses the `push` you already know.
+`git tag`,
+and reuses the `push` you already know.
 
 ```bash
 # once a week, mark the moment and push the mark
@@ -112,28 +112,28 @@ git log week-2026-05-29..week-2026-06-05 --oneline
 ## Option 4: squash-merge through GitHub (biggest change)
 
 Instead of committing straight to `main`,
- you would do a chunk of work on a side branch,
- then on GitHub
+you would do a chunk of work on a side branch,
+then on GitHub
 press the "Squash and merge" button,
- which collapses all those little commits into one tidy entry on
+which collapses all those little commits into one tidy entry on
 `main`.
- Then "what shipped" is simply the short list of those single entries.
+Then "what shipped" is simply the short list of those single entries.
 
 This is the cleanest possible history,
- but it is the biggest change to how you work:
- branch,
- push the
+but it is the biggest change to how you work:
 branch,
- open a pull request,
- click merge,
- every time.
- It fights your current habit of committing straight
+push the
+branch,
+open a pull request,
+click merge,
+every time.
+It fights your current habit of committing straight
 to `main`,
- which suits you fine.
- And because this repo is just you,
- the "review" part of a pull request
+which suits you fine.
+And because this repo is just you,
+the "review" part of a pull request
 is pointless,
- since there is no second person to review it.
+since there is no second person to review it.
 
 - Good:
    the cleanest "what shipped" view,
@@ -161,6 +161,6 @@ Ranking for a two-command setup that will not own tooling:
   while squash-merge makes you adopt branches and pull requests you currently never use.
 
 If you ever stop minding one tiny owned tool,
- the maintained helper script (left out here) or git-cliff
+the maintained helper script (left out here) or git-cliff
 would just run Option 1 for you automatically,
- so you would not paste it by hand.
+so you would not paste it by hand.

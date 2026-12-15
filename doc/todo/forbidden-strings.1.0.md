@@ -5,64 +5,64 @@ Release-readiness checklist for promoting `package/forbidden-strings/cli` from `
 
 This complements the original design rationale in [forbidden-strings.md](./forbidden-strings.md);
 that document covers why the tool exists and how it works.
- This one covers what is missing
+This one covers what is missing
 before a `1.0` semver commitment is honest.
 
 Current state verified 2026-05-28:
- `cargo test --release` passes (190 unit plus 19 integration,
+`cargo test --release` passes (190 unit plus 19 integration,
 0 failures),
- `cargo clippy --release -- -D warnings` is clean,
- and the crate publishes via the
+`cargo clippy --release -- -D warnings` is clean,
+and the crate publishes via the
 OIDC trusted-publishing workflow.
- Performance figures are recorded in `PERF.md` (most recent
+Performance figures are recorded in `PERF.md` (most recent
 recorded run 2026-05-16:
- 9.4 ms cold start,
- 56.6 ms full `--all` on this repo);
- a spot-check on
+9.4 ms cold start,
+56.6 ms full `--all` on this repo);
+a spot-check on
 2026-05-28 reproduced the same order of magnitude (sub-10 ms start,
- roughly 65 ms `--all`),
- which
+roughly 65 ms `--all`),
+which
 fits inside the pre-commit and pre-push budgets the README targets.
- The design doc's original
+The design doc's original
 5 s / 500 ms budgets are several tens of times larger than these numbers,
- but the perf docs
+but the perf docs
 themselves note those budgets are no longer the relevant yardstick,
- so this checklist treats
+so this checklist treats
 performance as well-characterized and not a 1.0 gap;
- the items below are about contract,
- coverage,
+the items below are about contract,
+coverage,
 and documentation.
 
 A `1.0` tag is a promise:
- a scanner whose security model is written down (what it guarantees and,
+a scanner whose security model is written down (what it guarantees and,
 just as importantly,
- what it explicitly does not),
- that does not leak the rules it is given,
- that
+what it explicitly does not),
+that does not leak the rules it is given,
+that
 takes a clear position on the content it does not scan,
- with a stable CLI surface,
- a stable
+with a stable CLI surface,
+a stable
 output contract,
- gated correctness,
- and a crate that installs and documents cleanly for someone
+gated correctness,
+and a crate that installs and documents cleanly for someone
 outside this monorepo.
- Items are tiered by how load-bearing they are.
- Tier 0 is the security
+Items are tiered by how load-bearing they are.
+Tier 0 is the security
 story:
- the one unambiguous correctness blocker (the load-path disclosure,
- which is undocumented
+the one unambiguous correctness blocker (the load-path disclosure,
+which is undocumented
 and contradicts the headline guarantee) plus the documentation that bounds expectations.
- Tier 1
+Tier 1
 is a set of already-documented false-negative tradeoffs that a 1.0 should consciously accept or
 tighten rather than a list of bugs to fix.
 
 ## Tracking
 
 GitHub milestone:
- [forbidden-strings 1.0](https://github.com/Aquaticat/Monochromatic/milestone/1).
+[forbidden-strings 1.0](https://github.com/Aquaticat/Monochromatic/milestone/1).
 This document stays the canonical detail;
- the issues link back to the tier items here.
- Item to
+the issues link back to the tier items here.
+Item to
 issue map:
 
 - Items 1 to 4 (load-path disclosure fix plus redaction test):
@@ -102,24 +102,24 @@ issue map:
 ## Tier 0: security model, guarantees, and disclosure
 
 The README's central promise is that the matched substring,
- the surrounding line,
- and the rule
+the surrounding line,
+and the rule
 pattern are never printed in failure output,
- so a sensitive rule body (a customer name,
- an
+so a sensitive rule body (a customer name,
+an
 unreleased codename,
- a pre-disclosure partner ID) can live in the gitignored appendix or the
+a pre-disclosure partner ID) can live in the gitignored appendix or the
 `FORBIDDEN_STRINGS_LIST` CI secret without leaking on public CI logs.
- The scan-time path honors
+The scan-time path honors
 this (`emit_hit` and the `rule={N} engine error` lines print only path,
- line/column,
- and the
+line/column,
+and the
 opaque rule index).
- The rule-load path does not.
- It runs on every invocation,
- local and CI,
+The rule-load path does not.
+It runs on every invocation,
+local and CI,
 before any file is scanned,
- and reproduces as follows (verified 2026-05-28 against the
+and reproduces as follows (verified 2026-05-28 against the
 `0.1.8` release binary with a throwaway rules file):
 
 ```text
@@ -132,9 +132,9 @@ forbidden-strings: rule on line 1 (resharp): Parse(ParseError { kind: ClassUnclo
 ```
 
 Both lines go to stderr,
- the exact stream the README markets as leak-safe and the stream CI
+the exact stream the README markets as leak-safe and the stream CI
 captures.
- Three distinct emission paths leak:
+Three distinct emission paths leak:
 
 1.  Redact the rule source from the pre-validator diagnostics.
      Eleven sites in `src/rules.rs`
@@ -250,26 +250,26 @@ captures.
 ## Tier 1: documented false-negative coverage gaps (accept or tighten)
 
 The scanner's other core job is to not miss forbidden content.
- It applies a fail-closed
+It applies a fail-closed
 principle to engine errors (a rule that panics inside resharp becomes a synthetic
 `rule={N} engine error` hit that fails the run),
- but it does not apply that principle to files
+but it does not apply that principle to files
 it cannot fully scan.
- Several paths drop content with no diagnostic and exit 0,
- so a forbidden
+Several paths drop content with no diagnostic and exit 0,
+so a forbidden
 string in an affected file passes the gate with no runtime signal.
- Unlike Tier 0,
- every one of
+Unlike Tier 0,
+every one of
 these is already described in the README "Walker behaviour" section,
- and the 8 KiB cap is a
+and the 8 KiB cap is a
 deliberate performance tradeoff,
- so this tier is not a bug list.
- The 1.0 decision is whether
+so this tier is not a bug list.
+The 1.0 decision is whether
 "documented in the README but silent at runtime" is an acceptable posture for a security gate,
- or
+or
 whether the fail-closed principle should extend to coverage so a skipped file is visible (a
 stderr diagnostic,
- optionally a configurable nonzero exit) and not only findable by reading the
+optionally a configurable nonzero exit) and not only findable by reading the
 docs.
 
 6.  Decide the posture on coverage gaps:
@@ -407,10 +407,10 @@ docs.
 ## Tier 3: correctness and UX foot-guns
 
 Each of these is already admitted in the README as a known quirk.
- For 1.0 they should be fixed,
+For 1.0 they should be fixed,
 or,
- where intentional,
- kept and documented with rationale rather than as a surprise.
+where intentional,
+kept and documented with rationale rather than as a surprise.
 
 14. Uppercase or otherwise invalid regex flags silently degrade to a literal scan.
      `/foo/i` is a
@@ -594,80 +594,80 @@ or,
 ## Suggested sequencing
 
 Tier 0 is the gate.
- Until the load path stops printing rule bodies (items 1 through 3,
- guarded
+Until the load path stops printing rule bodies (items 1 through 3,
+guarded
 by the redaction test in item 4) and the security model is written where users read it (item 5),
 the tool both breaks the guarantee it is sold on and leaves its non-guarantees implicit,
- so
+so
 no 1.0 ships.
- Tier 1 is a decision the 1.0 must make explicitly (accept the documented coverage
+Tier 1 is a decision the 1.0 must make explicitly (accept the documented coverage
 gaps,
- or extend fail-closed to them) rather than a set of fixes,
- with item 7 (unbounded memory)
+or extend fail-closed to them) rather than a set of fixes,
+with item 7 (unbounded memory)
 the one genuine latent fix in it.
- The Tier 2 items are the next true blockers:
- without CI gating
+The Tier 2 items are the next true blockers:
+without CI gating
 (8,
- 9),
- a license (10),
- and a stated stability contract (13),
- the version number is the only
+9),
+a license (10),
+and a stated stability contract (13),
+the version number is the only
 thing that would change at 1.0.
- Tier 3 foot-guns are cheap,
- individually small,
- and each removes
+Tier 3 foot-guns are cheap,
+individually small,
+and each removes
 a documented surprise.
- Tier 4 is a day of documentation work.
- Tier 5 and the scope lock in Tier 6
+Tier 4 is a day of documentation work.
+Tier 5 and the scope lock in Tier 6
 carry the most judgment and should be decided deliberately,
- since they define what the 1.0
+since they define what the 1.0
 promise actually covers.
 
 ## A note on completeness
 
 This list grew through review,
- and several corrections sharpened it.
- The first pass (22 items)
+and several corrections sharpened it.
+The first pass (22 items)
 missed the Tier 0 disclosure defect because it verified redaction only on the scan path and
 trusted the README's claim for the load path instead of reading the load,
- pre-validate,
- and
+pre-validate,
+and
 compile-error code;
- that is a genuine undocumented defect.
- A prompt to look past leak vectors
+that is a genuine undocumented defect.
+A prompt to look past leak vectors
 surfaced the Tier 1 coverage gaps.
- A further correction noted that those gaps are not undiscovered
+A further correction noted that those gaps are not undiscovered
 bugs:
- the 8 KiB tail cap is an intentional perf tradeoff,
- and every Tier 1 behavior is already
+the 8 KiB tail cap is an intentional perf tradeoff,
+and every Tier 1 behavior is already
 documented in the README "Walker behaviour" section,
- so Tier 1 was reframed from "soundness
+so Tier 1 was reframed from "soundness
 blocker" to an explicit accept-or-tighten decision.
- A final note added the security-model
+A final note added the security-model
 documentation (item 5):
- the threat model,
- including the explicit non-guarantees (Unicode
+the threat model,
+including the explicit non-guarantees (Unicode
 homoglyphs,
- normalization forms,
- zero-width characters,
- concatenation,
- encoding,
- all of which
+normalization forms,
+zero-width characters,
+concatenation,
+encoding,
+all of which
 defeat literal matching by design),
- lived only in the internal design doc and belongs in the
+lived only in the internal design doc and belongs in the
 shipped README.
- The lesson across these:
- distinguish an undocumented contradiction of a stated
+The lesson across these:
+distinguish an undocumented contradiction of a stated
 guarantee (a blocker) from a documented,
- deliberate tradeoff (a decision to ratify),
- and make the
+deliberate tradeoff (a decision to ratify),
+and make the
 tool's guarantees and non-guarantees explicit.
- The remaining tiers were derived from reading the
+The remaining tiers were derived from reading the
 code and config directly.
- This enumeration is not asserted to be exhaustive;
- the correctness
+This enumeration is not asserted to be exhaustive;
+the correctness
 items in Tier 0 and Tier 1 warrant a dedicated audit pass,
- and the redaction regression test in
+and the redaction regression test in
 item 4 is how the Tier 0 fix becomes durable.
- Append new findings rather than treating the count
+Append new findings rather than treating the count
 as final.

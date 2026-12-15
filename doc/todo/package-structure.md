@@ -1,7 +1,7 @@
 # Package structure review
 
 Review date:
- 2026-02-17
+2026-02-17
 
 > Stale as of 2026-05-13:
 >  several proposed moves have already happened
@@ -48,7 +48,7 @@ package/
 ## Structural constraint
 
 All packages must live exactly two levels deep:
- `package/<category>/<name>`.
+`package/<category>/<name>`.
 Category names are hyphenated multi-word when needed for clarity.
 The `package.json` "name" field follows `@monochromatic-dev/<category>-<name>`.
 
@@ -57,7 +57,7 @@ The `package.json` "name" field follows `@monochromatic-dev/<category>-<name>`.
 ### Naming inconsistencies in `package.json` "name" fields
 
 The convention `@monochromatic-dev/<category>-<name>` is used for most packages,
- but several break it:
+but several break it:
 
 - **`ai-tree`**:
    bare name,
@@ -151,7 +151,7 @@ These `package.json` files have empty or absent `description` fields:
    web applications centered on search and information retrieval
 
 Experiments and PoCs live as regular siblings in the category of the package they are experimenting for,
- distinguished by their `package.json` description (e.g. "Experimental companion to done").
+distinguished by their `package.json` description (e.g. "Experimental companion to done").
 New categories are created as needed when a hypothetical non-experiment package would warrant one.
 
 ## Proposed migration
