@@ -199,18 +199,17 @@ TODO | DONE
 
 Run each command in the local terminal.
 
-The URLs in steps 2 and 3 are the `0.1.0-alpha.11` root surface.
-On the `0.1.0-alpha.16` base and later the same paths live under `/npm`;
-the section "Move to a newer pnpr base" checks that surface.
+The URLs in steps 2 and 3 are the `/npm` surface the pinned `0.1.0-alpha.17` base serves;
+the root surface returned `404` from the `0.1.0-alpha.16` base on.
 
 1.  `curl --silent https://pnpr.c.aquati.cat/-/ping` prints `{}`.
-2.  `curl --silent --write-out ' %{http_code}\n' 'https://pnpr.c.aquati.cat/~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw'`
+2.  `curl --silent --write-out ' %{http_code}\n' 'https://pnpr.c.aquati.cat/npm/~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw'`
     prints `Not Found 404` before the first publish run,
     or a JSON document containing `"name":"@monochromatic-dev/or-throw-core"` after it.
-3.  `curl --silent --request PUT --header 'content-type: application/json' --data '{}' --write-out ' %{http_code}\n' 'https://pnpr.c.aquati.cat/~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw'`
+3.  `curl --silent --request PUT --header 'content-type: application/json' --data '{}' --write-out ' %{http_code}\n' 'https://pnpr.c.aquati.cat/npm/~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw'`
     prints `Authentication required for package "@monochromatic-dev/or-throw-core" 401`.
     The package name in that message proves the encoded slash reached pnpr through Caddy.
-4.  `curl --silent --write-out ' %{http_code}\n' https://pnpr.c.aquati.cat/left-pad` prints `Not Found 404`,
+4.  `curl --silent --write-out ' %{http_code}\n' https://pnpr.c.aquati.cat/npm/left-pad` prints `Not Found 404`,
     confirming the registry proxies nothing.
 5.  After the next push to `main` that does not touch `package/config/pnpr/`,
     the pnpr application's **Deployment Logs** list shows no new deployment for that commit.

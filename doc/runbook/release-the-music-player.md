@@ -573,7 +573,7 @@ create a new key:
 2.  Set the four secrets with `gh secret set <name> --repo Aquaticats/Monochromatic < <file>`
     (the keystore secret is the base64 of the file).
 3.  Replace `EXPECTED_ANDROID_CERT_SHA256` in the workflow with the new certificate fingerprint.
-4.  Back up the new keystore and passwords as described above.
+4.  Back up the new keystore and passwords as "The Android signing key" describes.
 5.  State in the next release's notes that the signing key changed and that the app must be reinstalled.
 
 If the key may have leaked,
