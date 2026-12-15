@@ -691,6 +691,13 @@ at a sudden start.
 
 The trial gains of 60 MHz per degree are the defaults since then.
 
+The corrected build was installed at 2026-12-15T12:23:13-05:00 with the target still at 85 °C.
+A second guarded capture of three hours started right after,
+as the user unit `set-max-cpu-temp-two-pass-cut-trial-guard`.
+It puts the first ACPI build back when `Tctl` stays at 88 °C or more for one second.
+What it has to show is that no cut falls near 3 GHz any more
+and that the pass given up at a sudden start does not raise the peaks.
+
 ### The system journal stored nothing until it was rotated
 
 Until 2026-12-15T09:20:56-05:00 the journal of this boot held no entry from PID 1,
