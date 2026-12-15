@@ -12,13 +12,13 @@ this repository switches its installed program and its settings file when it ins
 This record keeps the names of its time.
 
 How the forbidden-strings deny-list is assembled after the de-root cutover,
- and the maintainer-only and contributor-only steps that keep the sensitive
- rules out of version control.
+and the maintainer-only and contributor-only steps that keep the sensitive
+rules out of version control.
 
 ## Where the rules live
 
 Three layers feed the scanner,
- and only one of them is a checked-in rules file:
+and only one of them is a checked-in rules file:
 
 - The betterleaks-ported baseline ships inside the `forbidden-strings` binary.
   `package/forbidden-strings/cli/build.rs` precompiles
@@ -39,27 +39,27 @@ Three layers feed the scanner,
 
 There is no rules file at the repository root anymore.
 `.config/mise/conf.d/20-env.toml` points `FORBIDDEN_STRINGS_RULES` at the two appendixes directly,
- by absolute path through `{{config_root}}`,
- with a trailing `?` on the gitignored one so a clone without it still scans;
- `cli-git.config.jsonc` lists the same two files in its `rulesFile` array.
- Nothing is generated from them.
+by absolute path through `{{config_root}}`,
+with a trailing `?` on the gitignored one so a clone without it still scans;
+`cli-git.config.jsonc` lists the same two files in its `rulesFile` array.
+Nothing is generated from them.
 The design decision is recorded in `doc/decision/gitignore-negations.md`,
- and the de-rooting landed in commit `58995afff`.
+and the de-rooting landed in commit `58995afff`.
 
 ## Set up a local appendix (contributor)
 
 Create `forbidden-strings.append.local.txt` at the repository root if it is absent
- (nothing scaffolds it;
+(nothing scaffolds it;
 `file-enforcer` only keeps its mode at 0600 once it exists).
 
 Add one rule per line to `forbidden-strings.append.local.txt`;
- the next scan reads it.
+the next scan reads it.
 The file is already covered by `.gitignore`;
- confirm with `git check-ignore forbidden-strings.append.local.txt`
- before adding anything sensitive.
+confirm with `git check-ignore forbidden-strings.append.local.txt`
+before adding anything sensitive.
 Non-sensitive shared rules belong in the checked-in
- `forbidden-strings.append.txt` instead,
- so that every clone and CI run inherit them.
+`forbidden-strings.append.txt` instead,
+so that every clone and CI run inherit them.
 
 ## Refresh the CI secret (maintainer)
 
@@ -79,7 +79,7 @@ its source is still the maintainer's local appendix,
 and it still never enters version control.
 
 Continuous integration has no local appendix on disk,
- so its sensitive equivalent is the `FORBIDDEN_STRINGS_LIST` repository secret.
+so its sensitive equivalent is the `FORBIDDEN_STRINGS_LIST` repository secret.
 Note 2026-12-06T15:34:00-05:00:
 the workflow named in the paragraph below was deleted this day,
 when `.github/workflows/push-checks.yml` replaced the nine per-push workflows.
@@ -89,10 +89,10 @@ through the same program:
 `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`.
 
 `.github/workflows/forbidden-strings.yml` composes the runtime rules file
- from `forbidden-strings.append.txt` plus that secret under `RUNNER_TEMP`,
- through the scan program the note above names,
- which reads the secret from its own environment (never through shell
- interpolation) so its bytes never reach a logged command line.
+from `forbidden-strings.append.txt` plus that secret under `RUNNER_TEMP`,
+through the scan program the note above names,
+which reads the secret from its own environment (never through shell
+interpolation) so its bytes never reach a logged command line.
 
 The authoritative source for the secret is the maintainer's local appendix.
 Push it without displaying its contents:
@@ -102,16 +102,16 @@ gh secret set FORBIDDEN_STRINGS_LIST < forbidden-strings.append.local.txt
 ```
 
 GitHub secrets are write-only;
- there is no read-back.
+there is no read-back.
 Redirecting the file straight into `gh secret set` keeps the rule bytes off
- the terminal and out of shell history arguments.
+the terminal and out of shell history arguments.
 Refresh the secret whenever the local appendix changes,
- and after any dialect migration that rewrites the local rules.
+and after any dialect migration that rewrites the local rules.
 
 ## Dialect expectations
 
 The scanner runs the restricted `forbidden-regex` dialect,
- not full PCRE.
+not full PCRE.
 Both appendixes and the secret must obey it:
 
 - Two shapes per line.
@@ -150,33 +150,33 @@ Both appendixes and the secret must obey it:
   byte is `#` are ignored.
 
 The full construct list is in `package/forbidden-strings/cli/README.md`
- and the engine spec in
- `package/forbidden-strings/core/README.md`.
+and the engine spec in
+`package/forbidden-strings/core/README.md`.
 
 ## Porting existing out-of-band rules to the new dialect
 
 Rules written for the old resharp dialect (trailing `/i` flags,
- inline
- `(?i)` groups,
- unbounded quantifiers) do not load under the strict `0.2.0`
- loader and must be ported once.
+inline
+`(?i)` groups,
+unbounded quantifiers) do not load under the strict `0.2.0`
+loader and must be ported once.
 The porter that performed the committed-file port,
- `dialectport`,
- lives in the benchmark sidecar at
- `package/forbidden-strings/core.bench/src/bin/dialectport.rs`.
+`dialectport`,
+lives in the benchmark sidecar at
+`package/forbidden-strings/core.bench/src/bin/dialectport.rs`.
 Issue #390 removed it (and its `caseexpand` support module) after the cutover
- settled;
- both were recovered when the baseline adopted the tail rule-file
- format,
- and `dialectport` is now the standing stage two of
- `mise run //package/forbidden-strings/cli:generate:rules`
- (stage one is the TS porter `bin/port-betterleaks.ts`,
- which emits the tail-format intermediate the dialect port rewrites).
+settled;
+both were recovered when the baseline adopted the tail rule-file
+format,
+and `dialectport` is now the standing stage two of
+`mise run //package/forbidden-strings/cli:generate:rules`
+(stage one is the TS porter `bin/port-betterleaks.ts`,
+which emits the tail-format intermediate the dialect port rewrites).
 The per-rule semantics the port applies (quantifier bounding,
- three-casing
- expansion of inline case-insensitivity,
- the two reshapes) are documented in
- `doc/planning/forbidden-strings-rule-port-review.md`.
+three-casing
+expansion of inline case-insensitivity,
+the two reshapes) are documented in
+`doc/planning/forbidden-strings-rule-port-review.md`.
 
 ## Verify
 

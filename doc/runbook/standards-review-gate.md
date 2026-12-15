@@ -37,7 +37,7 @@ with the route named in it.
 ## Definitions
 
 Every term below is operational;
- nothing here is a label only.
+nothing here is a label only.
 
 - Landing:
   the step of a `cli-git` commit transaction

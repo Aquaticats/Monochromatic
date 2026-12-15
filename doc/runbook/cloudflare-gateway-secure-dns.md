@@ -6,21 +6,21 @@ systemd-resolved provides the encrypted transport;
 NetworkManager is told to stop handing the network's DHCP DNS to the resolver,
 so nothing competes with the Gateway servers.
 Written on Bazzite 44 (Fedora atomic,
- KDE),
+KDE),
 it applies to any host using systemd-resolved with NetworkManager.
 
 What this proves:
- after the procedure every DNS query leaves the host encrypted to the Gateway location's
+after the procedure every DNS query leaves the host encrypted to the Gateway location's
 resolver (the TLS certificate is validated against the location's unique DoT hostname,
 which is exactly how Cloudflare attributes the query to your location),
 no query falls back to the network's plaintext resolver,
 and the change survives reconnect and reboot.
 
 Bridges tried,
- so this is not an unconsidered handoff:
+so this is not an unconsidered handoff:
 the whole configuration is file and CLI driven (`tee`/`printf`,
- `nmcli`,
- `resolvectl`),
+`nmcli`,
+`resolvectl`),
 with no UI automation.
 Two points genuinely cannot be automated and are called out where they occur:
 
@@ -37,9 +37,9 @@ Two points genuinely cannot be automated and are called out where they occur:
    in "What to check".
 
 All host-specific addresses,
- the location id,
- the interface,
- and the connection names below
+the location id,
+the interface,
+and the connection names below
 are placeholders.
 Substitute your own values (see Setup).
 

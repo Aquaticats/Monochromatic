@@ -41,7 +41,7 @@ If Helium is absent,
 download the build for the machine's architecture from the
 [Helium for Linux 0.15.1.1 release][helium-release].
 For the x86-64 AppImage downloaded to `~/Downloads`,
- make it executable and start it with:
+make it executable and start it with:
 
 ```console
 chmod u+x "${HOME}/Downloads/helium-0.15.1.1-x86_64.AppImage"

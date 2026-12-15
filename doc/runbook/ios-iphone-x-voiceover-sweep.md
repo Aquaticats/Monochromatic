@@ -3,14 +3,14 @@
 ## What this proves
 
 Accessibility is an owner hard rule (the exact criterion that disqualified Slint).
- This sweep closes the one
+This sweep closes the one
 a11y dimension that cannot be automated:
- that VoiceOver actually speaks each control with its correct label,
+that VoiceOver actually speaks each control with its correct label,
 role,
- and value,
- in a sensible focus order,
- on the real iPhone X (iOS 16.7.16).
- Two a11y questions are distinct
+and value,
+in a sensible focus order,
+on the real iPhone X (iOS 16.7.16).
+Two a11y questions are distinct
 and only the second is open:
 
 - Crash-survival (does the framework's a11y code run on 16.7 or die on an iOS-17 symbol like Slint).
@@ -22,59 +22,59 @@ and only the second is open:
 
 The element-tree dumps in `../decision/ios-iphone-x-vet-report/vet-ui-automation.md` are the headless half of
 this:
- they show what each rendering model exposes (labels,
- roles,
- traits).
- This runbook is the audible half:
+they show what each rendering model exposes (labels,
+roles,
+traits).
+This runbook is the audible half:
 whether VoiceOver speaks those exposures and traverses them in order.
- The one load-bearing case is Compose
+The one load-bearing case is Compose
 Multiplatform,
- the self-drawn renderer that is a live contender for both apps and whose interactive a11y is
+the self-drawn renderer that is a live contender for both apps and whose interactive a11y is
 unverified,
- so a render PASS can still hide a gap there;
- the WebKit-native and native-UIKit groups are
+so a render PASS can still hide a gap there;
+the WebKit-native and native-UIKit groups are
 confirmations.
- The other self-drawn renderers,
- Avalonia and Uno-Skia,
- are .
+The other self-drawn renderers,
+Avalonia and Uno-Skia,
+are .
 NET:
- ruled out as the kopia host by
+ruled out as the kopia host by
 the Go-versus-Mono SIGKILL finding and bottom-ranked for the music-player,
- so their a11y does not gate a likely
+so their a11y does not gate a likely
 decision and they are optional here,
- not a must.
+not a must.
 
 Bridges tried and confirmed insufficient (so this handoff is a real obstacle,
- not an unconsidered one):
- the
+not an unconsidered one):
+the
 Appium / XCUITest accessibility-tree dump captures labels,
- roles,
- and traits but not the audible speech,
- the
+roles,
+and traits but not the audible speech,
+the
 spoken order,
- or whether focus can reach and escape every element;
- a simulator Accessibility Audit (Xcode
+or whether focus can reach and escape every element;
+a simulator Accessibility Audit (Xcode
 **Accessibility Inspector**) would run on iOS 26.5,
- not the 16.7 target,
- and on a simulator where Slint's killer
+not the 16.7 target,
+and on a simulator where Slint's killer
 symbols exist,
- so it is not a 16.7-device substitute.
- VoiceOver speech and live focus traversal genuinely need a
+so it is not a 16.7-device substitute.
+VoiceOver speech and live focus traversal genuinely need a
 human listening on the device.
 
 The phone work is all owner-driven (hold the iPhone X,
- listen,
- swipe).
- The Mac is used only to install each
+listen,
+swipe).
+The Mac is used only to install each
 gate;
- the agent can do those installs over SSH on request,
- so in practice the owner just holds the phone and
+the agent can do those installs over SSH on request,
+so in practice the owner just holds the phone and
 says which framework to load next.
 
 ## Setup
 
 Status:
- TODO
+TODO
 
 - The iPhone X (`iPhone10,3`,
    iOS 16.7.16) set up per `ios-iphone-x-codesign-setup.md` (Developer Mode on,
@@ -113,13 +113,13 @@ Status:
 ## Steps
 
 Status:
- TODO
+TODO
 
 Do Compose Multiplatform first (the one load-bearing self-drawn contender),
- then Flutter (the best interactive
+then Flutter (the best interactive
 test),
- then one representative of each remaining group;
- Avalonia and Uno are optional (see What this proves).
+then one representative of each remaining group;
+Avalonia and Uno are optional (see What this proves).
 Repeat steps 2 to 8 for each framework in the checklist under What to check.
 
 1.  Open the framework's gate app (tap its icon).
@@ -185,24 +185,24 @@ Repeat steps 2 to 8 for each framework in the checklist under What to check.
 ## What to check
 
 Status:
- TODO
+TODO
 
 A framework passes when,
- on its gate:
- every text item is spoken with its real label;
- every interactive control
+on its gate:
+every text item is spoken with its real label;
+every interactive control
 is spoken with its trait ("button",
- "heading") and,
- where it has one,
- its value;
- and swipe-right traverses all
+"heading") and,
+where it has one,
+its value;
+and swipe-right traverses all
 elements in a sensible order with no skip and no trap.
- A failure is a control spoken as a bare "button" with no
+A failure is a control spoken as a bare "button" with no
 name,
- a wrong or missing trait,
- a silent element,
- a nonsensical order,
- or a focus trap.
+a wrong or missing trait,
+a silent element,
+a nonsensical order,
+or a focus trap.
 
 Concrete spoken strings to expect per gate (you should hear these words):
 
@@ -254,7 +254,7 @@ Concrete spoken strings to expect per gate (you should hear these words):
   OK".
 
 Checklist (do the MUST group first;
- tick PASS or write the defect):
+tick PASS or write the defect):
 
 - [ ] Compose Multiplatform (self-drawn,
        MUST:
@@ -295,30 +295,30 @@ Checklist (do the MUST group first;
   reconsidered for the music-player)
 
 Known evidence limit (not a defect,
- record it as scope):
- the gate apps are render-proofs,
- and most carry no
+record it as scope):
+the gate apps are render-proofs,
+and most carry no
 interactive control;
- only the Flutter gate (counter) and the Cordova/Quasar gate (button) exercise interactive
+only the Flutter gate (counter) and the Cordova/Quasar gate (button) exercise interactive
 role,
- value,
- and activation announcements.
- So the self-drawn MUST group can be checked here for label and
+value,
+and activation announcements.
+So the self-drawn MUST group can be checked here for label and
 focus-order announcement,
- but a full interactive-control VoiceOver verdict for Compose,
- Avalonia,
- and Uno needs a
+but a full interactive-control VoiceOver verdict for Compose,
+Avalonia,
+and Uno needs a
 richer gate with real buttons,
- toggles,
- and a list.
- If the label-and-order pass is clean,
- build that richer gate
+toggles,
+and a list.
+If the label-and-order pass is clean,
+build that richer gate
 (or test the real app prototype) before declaring the self-drawn a11y fully cleared.
 
 ## Restore
 
 Status:
- TODO
+TODO
 
 - Turn VoiceOver off:
    **triple-click the side button** until you hear "VoiceOver off".

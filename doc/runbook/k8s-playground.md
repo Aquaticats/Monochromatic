@@ -1,35 +1,35 @@
 # Single-node Kubernetes playground (kind on rootless podman, mise-managed)
 
 How to stand up a throwaway single-node Kubernetes cluster to experiment with,
- driven entirely by
+driven entirely by
 mise,
- living in a self-contained directory outside this repo (`~/k8s-playground/`).
- The repo carries
+living in a self-contained directory outside this repo (`~/k8s-playground/`).
+The repo carries
 no Kubernetes config;
- this runbook is the reproducible record of the procedure,
- so the playground can
+this runbook is the reproducible record of the procedure,
+so the playground can
 be rebuilt from nothing on a fresh machine.
 
 Honesty note:
- this procedure is fully automated,
- not a last-resort manual handoff.
- Every step is a
+this procedure is fully automated,
+not a last-resort manual handoff.
+Every step is a
 mise command,
- and the cluster below was created and verified by running those commands,
- not by hand.
+and the cluster below was created and verified by running those commands,
+not by hand.
 The only "manual" actions are typing the mise commands and quitting the k9s TUI.
- There are no failed
+There are no failed
 bridges to report;
- the runbook exists because it was asked for as a durable,
- repeatable record.
+the runbook exists because it was asked for as a durable,
+repeatable record.
 
 ## What this proves
 
 Verified end to end on 2026-06-15,
- on Bazzite `44.20260608.0` (Fedora Kinoite 44,
- ostree-immutable),
+on Bazzite `44.20260608.0` (Fedora Kinoite 44,
+ostree-immutable),
 kernel `7.0.9-ogc3.2.fc44.x86_64`,
- with rootless podman `5.8.2` and mise `2026.6.9`:
+with rootless podman `5.8.2` and mise `2026.6.9`:
 
 - `mise run up` creates a single control-plane kind cluster named `play` running vanilla upstream
   Kubernetes `v1.36.1` (node image `kindest/node:v1.36.1`) inside rootless podman,
@@ -39,18 +39,18 @@ kernel `7.0.9-ogc3.2.fc44.x86_64`,
 - A real nginx workload serves HTTP through `kubectl port-forward`.
 
 Tool versions installed by mise on this instance (yours may float,
- since they are pinned to
+since they are pinned to
 `latest`):
- kind `v0.32.0`,
- kubectl `v1.36.2`,
- k9s `v0.51.0`,
- helm `v4.2.1`,
- node `26.3.0`.
+kind `v0.32.0`,
+kubectl `v1.36.2`,
+k9s `v0.51.0`,
+helm `v4.2.1`,
+node `26.3.0`.
 
 ## Setup
 
 Status:
- DONE
+DONE
 
 Prerequisites a fresh machine needs:
 
@@ -179,12 +179,12 @@ mise trust ~/k8s-playground
 ```
 
 Expected:
- `mise trusted /var/home/user/k8s-playground` (the path reflects your home).
+`mise trusted /var/home/user/k8s-playground` (the path reflects your home).
 
 ## Steps
 
 Status:
- DONE
+DONE
 
 1.  Run **`cd ~/k8s-playground`**.
     Expected:
@@ -247,7 +247,7 @@ Status:
 ## What to check
 
 Status:
- DONE
+DONE
 
 - Cluster exists:
    `mise exec -- kind get clusters` prints `play`.
@@ -270,7 +270,7 @@ Status:
 ## Restore
 
 Status:
- TODO
+TODO
 
 - Delete the cluster:
    run **`mise run down`**.

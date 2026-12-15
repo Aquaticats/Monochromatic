@@ -1,44 +1,44 @@
 # iPhone X code-signing for the iOS framework vet
 
 How development builds are signed and run on the owner's iPhone X over SSH,
- with no macOS login
+with no macOS login
 password stored anywhere,
- and how the 7-day free-team profile auto-renews.
- This is written to be
+and how the 7-day free-team profile auto-renews.
+This is written to be
 reproducible from zero:
- a fresh Mac and a person who has never done this.
- Everyday use is the reusable
+a fresh Mac and a person who has never done this.
+Everyday use is the reusable
 pattern;
- the full procedure rebuilds it from nothing.
+the full procedure rebuilds it from nothing.
 
 The build is driven from a separate Linux host that reaches the Mac through the ssh alias `m1`.
- On an
+On an
 all-Mac setup,
- run the lines marked "Linux host" directly on the Mac and drop the `ssh m1` wrapper.
+run the lines marked "Linux host" directly on the Mac and drop the `ssh m1` wrapper.
 
 ## What this proves
 
 Verified end to end on 2026-06-12:
- a signed build over SSH installs and launches on the iPhone X
+a signed build over SSH installs and launches on the iPhone X
 (`iPhone10,3`,
- iOS 16.7.16,
- build 20H392),
- with the DeveloperDiskImage mounting and the app running.
+iOS 16.7.16,
+build 20H392),
+with the DeveloperDiskImage mounting and the app running.
 Identity:
- `Apple Development: little.plan2433@fastmail.com`,
- team `HWLVAKDV4F`.
- These exact values are
+`Apple Development: little.plan2433@fastmail.com`,
+team `HWLVAKDV4F`.
+These exact values are
 this instance;
- a fresh Mac or Apple ID produces its own,
- and the procedure shows how to read each one.
+a fresh Mac or Apple ID produces its own,
+and the procedure shows how to read each one.
 
 ## Current state
 
 Status:
- DONE
+DONE
 
 Permanent artifacts on this instance,
- all surviving reboot:
+all surviving reboot:
 
 - Mac,
    signing:
@@ -115,12 +115,12 @@ Permanent artifacts on this instance,
 ## Build and run any vet app
 
 Status:
- DONE
+DONE
 
 From the repo root on the Linux host.
- Reuse the bundle id `dev.monochromatic.iosvet.hellodevice` so the
+Reuse the bundle id `dev.monochromatic.iosvet.hellodevice` so the
 existing profile and identity sign with no new provisioning.
- Set `UDID` to the value from
+Set `UDID` to the value from
 `idevice_id -l`:
 
 ```sh
@@ -142,69 +142,69 @@ printf '%s' "$PW" | ssh m1 "set -e
 ```
 
 Each build reads the throwaway from `.env.local`,
- pipes it over the encrypted SSH channel (never a
+pipes it over the encrypted SSH channel (never a
 command argument,
- never echoed),
- unlocks the vet keychain for that session,
- adds it to the codesign
+never echoed),
+unlocks the vet keychain for that session,
+adds it to the codesign
 search list so xcodebuild can resolve the identity (the `--keychain` flag alone satisfies only the
 codesign step,
- not identity resolution),
- signs,
- installs and launches,
- then resets the search list to
+not identity resolution),
+signs,
+installs and launches,
+then resets the search list to
 login-only.
- The reset keeps the locked vet keychain out of the idle search list,
- which is what would
+The reset keeps the locked vet keychain out of the idle search list,
+which is what would
 otherwise make the daily GUI renewal prompt for the throwaway.
- No GUI **Cmd+R**,
- no per-build owner
+No GUI **Cmd+R**,
+no per-build owner
 action.
 
 Wired or wireless:
- the iPhone X is currently attached over wifi (paired for network),
- so it enumerates
+the iPhone X is currently attached over wifi (paired for network),
+so it enumerates
 under `idevice_id -n` (`(Network)`) but not under `idevice_id -l` (USB only).
- `xcodebuild` and
+`xcodebuild` and
 `ios-deploy` use wifi by default;
- `ios-deploy --no-wifi` and the `UDID=$(idevice_id -l)` line above both
+`ios-deploy --no-wifi` and the `UDID=$(idevice_id -l)` line above both
 assume a USB cable,
- so drop `--no-wifi` and read the UDID from `idevice_id -n` when wireless.
- The
+so drop `--no-wifi` and read the UDID from `idevice_id -n` when wireless.
+The
 libimobiledevice tools need the `-n` flag explicitly.
- The verified wireless install-and-render chain this
+The verified wireless install-and-render chain this
 session was `ideviceinstaller -n install <app>` (or `-n upgrade`),
- then `idevicedebug -n run <bundleid>`
+then `idevicedebug -n run <bundleid>`
 held alive,
- then `idevicescreenshot -n` after the UI draws,
- then `idevicecrashreport -n` to scan for a
+then `idevicescreenshot -n` after the UI draws,
+then `idevicecrashreport -n` to scan for a
 crash.
- `--justlaunch` only proves the process was created under lldb,
- not that it rendered.
+`--justlaunch` only proves the process was created under lldb,
+not that it rendered.
 
 ## Keep the developer trust: the anchor app and gate churn
 
 Status:
- DONE
+DONE
 
 Failure observed 2026-06-12:
- the vet apps all reuse one bundle id
+the vet apps all reuse one bundle id
 (`dev.monochromatic.iosvet.hellodevice`),
- so swapping one for another means
+so swapping one for another means
 `ideviceinstaller -n uninstall` then `install`.
- During that gap the certificate had zero installed apps,
+During that gap the certificate had zero installed apps,
 which drops the device-wide developer trust.
- The reinstalled app then refused to launch with "Unable to
+The reinstalled app then refused to launch with "Unable to
 launch ... because it has an invalid code signature,
- inadequate entitlements or its profile has not been
+inadequate entitlements or its profile has not been
 explicitly trusted by the user,
 " and the owner had to re-approve the developer once in
 **Settings ▸ General ▸ VPN & Device Management**.
- The block clears for every app on the cert at once,
+The block clears for every app on the cert at once,
 not per app.
 
 Two defenses,
- used together:
+used together:
 
 - Permanent anchor app.
    `dev.monochromatic.iosvet.anchor` is a distinct bundle id signed by the same
@@ -235,57 +235,57 @@ Two defenses,
    so it never drops trust even on the shared id.
 
 Honesty caveat:
- the anchor is verified to prevent the uninstall-induced drop.
- Its behavior across the
+the anchor is verified to prevent the uninstall-induced drop.
+Its behavior across the
 7-day profile expiry is untested (it cannot be checked without waiting out a cycle).
- The renewal agent
+The renewal agent
 below refreshes the signing capability but does not reinstall device apps,
- so the anchor's on-device copy
+so the anchor's on-device copy
 still expires in 7 days like any free-team build;
- rebuild and reinstall it with the reusable pattern to
+rebuild and reinstall it with the reusable pattern to
 keep it launchable,
- and if trust ever drops anyway,
- re-approve once in Settings.
- This removes the
+and if trust ever drops anyway,
+re-approve once in Settings.
+This removes the
 churn-induced blocks,
- not every possible block.
+not every possible block.
 
 ## Black-box UI automation on the device (WebDriverAgent)
 
 Status:
- PARTIAL,
- not pursued further by owner decision.
- Every step up to the XCTest session is proven on the
+PARTIAL,
+not pursued further by owner decision.
+Every step up to the XCTest session is proven on the
 iPhone X (provision,
- build,
- sign,
- install,
- launch);
- the final on-device drive is blocked by a host-toolchain
+build,
+sign,
+install,
+launch);
+the final on-device drive is blocked by a host-toolchain
 gap,
- not a missing image:
- the installed Xcode 26 cannot stand up an XCTest session against iOS 16.7 (it is four
+not a missing image:
+the installed Xcode 26 cannot stand up an XCTest session against iOS 16.7 (it is four
 major versions newer than the device),
- and Appium's WDA v13 dropped the iOS-16 launch path.
- This is uniform
+and Appium's WDA v13 dropped the iOS-16 launch path.
+This is uniform
 across every framework.
- Full detail and evidence:
+Full detail and evidence:
 `../decision/ios-iphone-x-vet-report/vet-ui-automation.md`.
- The simulator leg (next subsection) is unblocked
+The simulator leg (next subsection) is unblocked
 and complete.
 
 WebDriverAgent (WDA) is the iOS black-box-automation primitive that both Appium and Maestro wrap.
- On the
+On the
 simulator it builds without signing;
- on the device it must be signed like any app,
- then launched as an XCTest
+on the device it must be signed like any app,
+then launched as an XCTest
 runner.
- Build,
- sign,
- and install it with the same keychain mechanism as any vet app,
- plus a new provisioned
+Build,
+sign,
+and install it with the same keychain mechanism as any vet app,
+plus a new provisioned
 app id (minted headlessly by `-allowProvisioningUpdates`,
- the same autonomous path as the anchor app):
+the same autonomous path as the anchor app):
 
 ```sh
 # WDA project ships inside the appium xcuitest driver
@@ -301,15 +301,15 @@ ideviceinstaller -n install <dd>/Build/Products/Debug-iphoneos/WebDriverAgentRun
 ```
 
 This ends `** TEST BUILD SUCCEEDED **` and installs `dev.monochromatic.iosvet.wda.xctrunner`,
- signed by the vet
+signed by the vet
 identity.
- Launching the XCTest runner needs a tool that drives testmanagerd over usbmux,
- not `idevicedebug`
+Launching the XCTest runner needs a tool that drives testmanagerd over usbmux,
+not `idevicedebug`
 (which only runs plain apps).
- Two work and both see the wireless device:
- `go-ios` (Go,
+Two work and both see the wireless device:
+`go-ios` (Go,
 `go install github.com/danielpaulus/go-ios@latest`) and `tidevice` (Python,
- `pip install tidevice`):
+`pip install tidevice`):
 
 ```sh
 go-ios runwda --bundleid=dev.monochromatic.iosvet.wda.xctrunner \
@@ -321,38 +321,38 @@ curl -s http://127.0.0.1:8100/status # WDA serves once its XCTest session is up
 ```
 
 The blocker (host toolchain,
- not pursued):
- on this iPhone X (16.7.16) the runner launches with the correct
+not pursued):
+on this iPhone X (16.7.16) the runner launches with the correct
 identity and a real pid,
- then exits without binding 8100,
- because the installed Xcode 26 cannot stand up an
+then exits without binding 8100,
+because the installed Xcode 26 cannot stand up an
 XCTest session against iOS 16.7 (`xcodebuild test-without-building` reports `build number "" incompatible with
 DVTBuildVersion` and `Logic Testing Unavailable`).
- It is not a device-support image:
- 16.4 is the last
+It is not a device-support image:
+16.4 is the last
 per-version DeveloperDiskImage Apple ships (both Xcode 26 and Xcode 15.2 carry support only to 16.4,
- reused for
+reused for
 all 16.
 x),
- and that image is enough for plain app debug,
- which is why every render gate works.
- Closing it would
+and that image is enough for plain app debug,
+which is why every render gate works.
+Closing it would
 mean driving the device from an Xcode that natively supported iOS 16.7 (14.3.1 to 15.2):
- Xcode 15.2 was
+Xcode 15.2 was
 downloaded and expanded,
- but using it needs its platform components installed via a sudo-plus-GUI first launch
+but using it needs its platform components installed via a sudo-plus-GUI first launch
 (`iOS 17.2 is not installed`) and an iOS-16-compatible WebDriverAgent (the bundled v13 dropped iOS 16).
- The owner
+The owner
 judged that yak-shave not worth it.
- Wireless works for install and process-launch,
- but
+Wireless works for install and process-launch,
+but
 `xcodebuild`/`xctrace`/`devicectl` only see the device over USB,
- so wire it for any xcodebuild-driven step.
+so wire it for any xcodebuild-driven step.
 
 ### Simulator leg (unblocked, signing-free)
 
 On a booted simulator WDA builds and launches with no signing.
- Drive any app with Appium (XCUITest driver) or
+Drive any app with Appium (XCUITest driver) or
 Maestro:
 
 ```sh
@@ -363,43 +363,43 @@ maestro --device <sim-udid> test flow.yaml                  # declarative; match
 ```
 
 The first Appium session triggers a one-time `xcodebuild` of WDA (do not set `usePrebuiltWDA` on that run).
- The
+The
 captured `/source` trees double as the headless half of the VoiceOver evidence.
 
 ## Auto-renew of the 7-day profile
 
 Status:
- DONE
+DONE
 
 Facts:
- the signing certificate is valid one year;
- only the provisioning profile is 7 days (free
+the signing certificate is valid one year;
+only the provisioning profile is 7 days (free
 personal team).
- Regenerating the profile needs `xcodebuild -allowProvisioningUpdates`,
- which needs the
+Regenerating the profile needs `xcodebuild -allowProvisioningUpdates`,
+which needs the
 Apple ID session in the login keychain.
- The SSH session cannot reach the login keychain (locked for
+The SSH session cannot reach the login keychain (locked for
 key-auth SSH;
- `launchctl asuser` into the GUI session is `Operation not permitted` without sudo),
- but a
+`launchctl asuser` into the GUI session is `Operation not permitted` without sudo),
+but a
 LaunchAgent runs inside the GUI login session where the login keychain is already unlocked,
- so it
+so it
 renews with no password on disk.
 
 `~/Library/LaunchAgents/dev.monochromatic.iosvet.profilerenew.plist` (Appendix C) runs
 `xcodebuild -allowProvisioningUpdates` daily and at load,
- logging to `~/ios-vet/renew.log`.
- Verified:
+logging to `~/ios-vet/renew.log`.
+Verified:
 its first run exited 0 with `** BUILD SUCCEEDED **`.
- It is loaded with `launchctl bootstrap gui/<uid>`
+It is loaded with `launchctl bootstrap gui/<uid>`
 and auto-loads at every login,
- so it survives reboot.
- It runs unattended:
- it signs with the login
+so it survives reboot.
+It runs unattended:
+it signs with the login
 keychain (whose key already authorizes codesign from the initial **Cmd+R**),
- and the build pattern
+and the build pattern
 above leaves a login-only search list,
- so the locked vet keychain is not present to prompt for.
+so the locked vet keychain is not present to prompt for.
 
 Behavior and limits:
 
@@ -425,18 +425,18 @@ Behavior and limits:
 ## Full setup from scratch (fresh Mac, fresh person)
 
 Status:
- DONE on this instance;
- this section reproduces it on a new machine or Apple ID.
+DONE on this instance;
+this section reproduces it on a new machine or Apple ID.
 
 Bring:
- a Mac on current macOS,
- the iPhone X and a USB cable,
- an Apple ID (free is enough) with access
+a Mac on current macOS,
+the iPhone X and a USB cable,
+an Apple ID (free is enough) with access
 to its two-factor codes,
- and the build-driver repo checked out (here on a Linux host reached as
+and the build-driver repo checked out (here on a Linux host reached as
 `ssh m1`).
- Run on the Mac unless a step says "Linux host".
- For brevity each command assumes
+Run on the Mac unless a step says "Linux host".
+For brevity each command assumes
 `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` is set in the shell.
 
 ### Why some steps are the owner's, not automatable
@@ -594,12 +594,12 @@ to its two-factor codes,
     `launchctl print gui/$(id -u)/dev.monochromatic.iosvet.profilerenew` shows `last exit code = 0`.
 
 From here,
- the reusable build pattern at the top signs any app for the device.
+the reusable build pattern at the top signs any app for the device.
 
 ## What to check
 
 Status:
- DONE
+DONE
 
 - `ssh m1 'security find-identity -v -p codesigning ~/ios-vet/vet.keychain-db'` prints
   `1 valid identities found` and `Apple Development: <you>`.
@@ -616,7 +616,7 @@ Status:
 ## Restore
 
 Status:
- DONE
+DONE
 
 - Remove the test app:
    `ssh m1 'ideviceinstaller -n uninstall dev.monochromatic.iosvet.hellodevice'`,
@@ -741,16 +741,16 @@ real home):
 ## Appendix D: trust anchor project files
 
 Identical to Appendix A apart from the name,
- bundle id,
- the explicit team,
- and the on-screen text.
- Write
+bundle id,
+the explicit team,
+and the on-screen text.
+Write
 these under `~/ios-vet/Anchor`,
- run `xcodegen generate`,
- then build with the reusable pattern (scheme
+run `xcodegen generate`,
+then build with the reusable pattern (scheme
 `Anchor`).
- `DEVELOPMENT_TEAM` is set explicitly here because the spec carries no other team hint;
- use the
+`DEVELOPMENT_TEAM` is set explicitly here because the spec carries no other team hint;
+use the
 value from `security find-identity` or the existing profile (here `HWLVAKDV4F`).
 
 `project.yml`:

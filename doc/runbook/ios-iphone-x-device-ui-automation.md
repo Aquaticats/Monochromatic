@@ -4,61 +4,61 @@
 
 This runbook is the manual close-out for the one iOS vetting step that could not be automated over SSH:
 running black-box UI automation (XCUITest / WebDriverAgent) against the physical iPhone X (iOS 16.7.16).
- The
+The
 simulator leg is already complete (`../decision/ios-iphone-x-vet-report/vet-ui-automation.md`,
- section 3).
- The
+section 3).
+The
 device leg is blocked by a host-toolchain gap,
- not a framework or signing limit:
- the installed Xcode 26 cannot
+not a framework or signing limit:
+the installed Xcode 26 cannot
 stand up an XCTest test-host session against iOS 16.7 (four major versions older),
- and Appium's WebDriverAgent
+and Appium's WebDriverAgent
 v13 dropped the iOS-16 launch path.
- The fix is to drive the device from Xcode 15.2,
- which natively supported iOS
+The fix is to drive the device from Xcode 15.2,
+which natively supported iOS
 16.7,
- but using Xcode 15.2 needs an admin (sudo) first launch plus a GUI device-preparation that an SSH session
+but using Xcode 15.2 needs an admin (sudo) first launch plus a GUI device-preparation that an SSH session
 cannot perform.
 
 Honesty note:
- the steps below could not be run end to end from the vetting session,
- because every blocking step
+the steps below could not be run end to end from the vetting session,
+because every blocking step
 needs the admin password this agent does not hold;
- the expected outputs come from observed behaviour this
+the expected outputs come from observed behaviour this
 session (the `xctrace` device line,
- the WDA build success) and from documented WebDriverAgent and Xcode behaviour
+the WDA build success) and from documented WebDriverAgent and Xcode behaviour
 (the `ServerURLHere` line,
- the `/status` JSON).
- Treat the WDA-runs-on-iOS-16 outcome as expected-but-unverified;
+the `/status` JSON).
+Treat the WDA-runs-on-iOS-16 outcome as expected-but-unverified;
 the Fallback section covers the one way it can still fail.
 
 Bridges already tried and confirmed not to work (so this handoff is a real obstacle,
- not an unconsidered one):
+not an unconsidered one):
 `go-ios runwda` and `tidevice xctest` both launch the WDA process on the device (correct vet identity,
- real pid)
+real pid)
 but its XCTest session never engages and it exits without binding port 8100;
- `tidevice wdaproxy` additionally
+`tidevice wdaproxy` additionally
 hits a Python 3.14 proxy bug;
- Appium `usePreinstalledWDA` is rejected ("only supported on iOS/tvOS 17.0 and
+Appium `usePreinstalledWDA` is rejected ("only supported on iOS/tvOS 17.0 and
 newer");
- building WDA with Xcode 26 and launching via `xcodebuild test-without-building` fails with
+building WDA with Xcode 26 and launching via `xcodebuild test-without-building` fails with
 `build number "" incompatible with DVTBuildVersion` and `Logic Testing Unavailable`;
- rebuilding WDA with Xcode
+rebuilding WDA with Xcode
 15.2 fails because its platform is not installed (`iOS 17.2 is not installed`),
- which is exactly what step 2
+which is exactly what step 2
 below fixes.
- `iproxy` forwarding works;
- there is just nothing serving behind it until WDA's session starts.
+`iproxy` forwarding works;
+there is just nothing serving behind it until WDA's session starts.
 
 All commands run in a terminal on the Mac itself (the M1 MacBook Air),
- because the sudo steps need an interactive
+because the sudo steps need an interactive
 admin password.
- The agent drives everything else over SSH once the admin steps are done.
+The agent drives everything else over SSH once the admin steps are done.
 
 ## Setup
 
 Status:
- TODO
+TODO
 
 Bring the machine to this starting state before the steps.
 
@@ -102,7 +102,7 @@ Bring the machine to this starting state before the steps.
 ## Steps
 
 Status:
- TODO
+TODO
 
 1.  Open **Terminal** on the Mac (**Spotlight** with **Cmd+Space**,
      type `Terminal`,
@@ -202,7 +202,7 @@ Status:
 ## What to check
 
 Status:
- TODO
+TODO
 
 - `xcode-select -p` prints `/Volumes/MacData/Xcodes/Xcode.app/Contents/Developer` (Xcode 15.2 is active).
 - `xcrun xctrace list devices` includes the exact line
@@ -219,7 +219,7 @@ Status:
 ## Restore
 
 Status:
- TODO
+TODO
 
 - Switch the active toolchain back to Xcode 26,
    so the daily provisioning-renewal LaunchAgent and any other build
@@ -250,7 +250,7 @@ Status:
 
 If step 7 launches the runner but never prints `ServerURLHere` and the process exits (the v13 WDA refusing iOS
 16 outright rather than the toolchain mismatch),
- install an iOS-16-era WebDriverAgent and rebuild it:
+install an iOS-16-era WebDriverAgent and rebuild it:
 
 1.  Swap the Appium xcuitest driver for a v5 line (its bundled WDA 5.
     x still supports iOS 16):

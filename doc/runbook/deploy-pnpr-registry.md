@@ -1,10 +1,10 @@
 # Runbook: deploy the private pnpr registry
 
 Deploys `package/config/pnpr/` as a Coolify Docker Compose resource,
- publishes it at `https://pnpr.c.aquati.cat/` through the Coolify host's self-managed Caddy,
- and wires Coolify to redeploy only when that package changes.
+publishes it at `https://pnpr.c.aquati.cat/` through the Coolify host's self-managed Caddy,
+and wires Coolify to redeploy only when that package changes.
 Design:
- `doc/decision/private-npm-registry.md`.
+`doc/decision/private-npm-registry.md`.
 
 ## What this proves
 
@@ -19,18 +19,18 @@ Design:
 ## Why a person runs this
 
 The owner decided that no host SSH access,
- Coolify API token,
- or Njalla DNS token is shared with agents.
+Coolify API token,
+or Njalla DNS token is shared with agents.
 The bridges that would automate these steps (SSH to the Coolify host,
- the Coolify API,
- the Njalla API)
- are withheld by that authorization choice,
- not by a missing capability.
+the Coolify API,
+the Njalla API)
+are withheld by that authorization choice,
+not by a missing capability.
 Before writing this,
- the container,
- the generated config,
- unauthenticated publish refusal,
- and `%2f` pass-through behind Caddy 2.11.4 were verified locally with podman.
+the container,
+the generated config,
+unauthenticated publish refusal,
+and `%2f` pass-through behind Caddy 2.11.4 were verified locally with podman.
 
 ## Setup
 
@@ -188,10 +188,10 @@ TODO | DONE
 ### Stage D: push events
 
 No manual repository webhook is needed:
- the GitHub App delivers push events to Coolify,
- and Coolify filters them by **Watch paths**.
+the GitHub App delivers push events to Coolify,
+and Coolify filters them by **Watch paths**.
 Do not add a repository webhook as well,
- or matching pushes deploy twice.
+or matching pushes deploy twice.
 
 ## What to check
 
@@ -201,8 +201,8 @@ TODO | DONE
 Run each command in the local terminal.
 
 The URLs in steps 2 and 3 are the `0.1.0-alpha.11` root surface.
- On the `0.1.0-alpha.16` base and later the same paths live under `/npm`;
- the section "Move to a newer pnpr base" checks that surface.
+On the `0.1.0-alpha.16` base and later the same paths live under `/npm`;
+the section "Move to a newer pnpr base" checks that surface.
 
 1.  `curl --silent https://pnpr.c.aquati.cat/-/ping`
     prints `{}`.
@@ -262,20 +262,20 @@ Only if the registry must be removed.
 ## Move to a newer pnpr base
 
 Moves the deployed registry onto a newer `pnpr` base
- (for example `0.1.0-alpha.16`),
- including the store conversion that base requires
- and the URL move it brings.
- Repository-side steps live in
- `package/config/pnpr/README.md` "To move to a newer pnpr";
- measured hazards and evidence live in
- `doc/troubleshooting/pnpr-base-move.md`.
- The container CLI and the registry's own `pnpr upgrade-storage` subcommand were exercised here
- against throwaway stores with podman;
- the Coolify host itself stays with the owner
- (bridges named in "Why a person runs this"),
- so a person runs these steps.
- Expect the registry to answer `502` or refuse connections from the first step
- until the last check passes.
+(for example `0.1.0-alpha.16`),
+including the store conversion that base requires
+and the URL move it brings.
+Repository-side steps live in
+`package/config/pnpr/README.md` "To move to a newer pnpr";
+measured hazards and evidence live in
+`doc/troubleshooting/pnpr-base-move.md`.
+The container CLI and the registry's own `pnpr upgrade-storage` subcommand were exercised here
+against throwaway stores with podman;
+the Coolify host itself stays with the owner
+(bridges named in "Why a person runs this"),
+so a person runs these steps.
+Expect the registry to answer `502` or refuse connections from the first step
+until the last check passes.
 
 ### Setup
 
@@ -396,10 +396,10 @@ Status:
 TODO | DONE
 
 Only if the converted base must be rolled back.
- Under the standing no-backup decision there is no store snapshot,
- so the earlier base gets an empty store
- and the publish workflow republishes current versions
- (the same recovery the top-level Restore section uses).
+Under the standing no-backup decision there is no store snapshot,
+so the earlier base gets an empty store
+and the publish workflow republishes current versions
+(the same recovery the top-level Restore section uses).
 
 1.  Stop the pnpr application.
 2.  Empty the converted store,

@@ -14,29 +14,29 @@ It creates independent commands and desktop launchers without layering packages 
 The direct shell bridge was tried and worked.
 The installation and headless browser verification require no GUI automation.
 The final launcher,
- window grouping,
- and profile checks remain visual because they exercise the user's live desktop
+window grouping,
+and profile checks remain visual because they exercise the user's live desktop
 session.
 
 The procedure was verified on x86_64 Bazzite 44,
- a Fedora Kinoite derivative.
+a Fedora Kinoite derivative.
 The same commands select Mozilla's `linux64-aarch64` artifacts on AArch64.
 Verification covered both current product redirects,
- both detached OpenPGP signatures,
- archive layout,
- desktop-file
+both detached OpenPGP signatures,
+archive layout,
+desktop-file
 validation,
- executable versions,
- and headless page rendering.
+executable versions,
+and headless page rendering.
 
 Mozilla publishes the [ESR Linux downloads][firefox-esr-downloads] and
 [Nightly Linux downloads][firefox-nightly-downloads] used here.
 The desktop entries follow Mozilla's [Linux desktop template][mozilla-desktop-template].
 Their filenames and `StartupWMClass` values match each build's `RemotingName`,
- as required for correct Firefox
+as required for correct Firefox
 identity on [Wayland desktops][mozilla-wayland-launcher] and especially [KDE Wayland][mozilla-kde-wayland].
 Firefox selects defaults per install directory,
- so these distinct directories receive distinct default profiles,
+so these distinct directories receive distinct default profiles,
 as described by the [Firefox Profiles Service][firefox-profiles].
 
 [firefox-esr-downloads]: https://www.firefox.com/en-US/download/all/desktop-esr/
@@ -53,8 +53,8 @@ TODO | DONE
 
 Prerequisites include HTTPS access to Mozilla's download hosts and free space in the user's home directory for both
 archives,
- extracted browsers,
- and any rollback copy retained from an earlier installation.
+extracted browsers,
+and any rollback copy retained from an earlier installation.
 
 1.  Confirm that the host is Fedora Atomic or a Fedora-derived immutable desktop and uses a supported architecture.
 
