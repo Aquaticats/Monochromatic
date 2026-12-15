@@ -15,8 +15,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import type { PackageProbe, } from './probe.ts';
-import { renderHtml, } from '../dist/final/node/index.mjs';
+import {
+  type PackageProbe,
+  renderHtml,
+} from '../dist/final/node/index.mjs';
 
 /**
  One complete probe so the page has valid embedded data while the real
