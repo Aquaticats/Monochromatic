@@ -1,10 +1,8 @@
 //! Reconciles the live target with temperatures,
 //! CPUFreq and release records.
 
-/// What
-/// Imports the path and synchronization types used by one service process.
-/// Why
-/// Sample the sensors and apply ceilings in order,
+/// What Imports the path and synchronization types used by one service process.
+/// Why Sample the sensors and apply ceilings in order,
 /// with a pause between passes.
 /// TypeScript pseudocode
 /// ```ts
@@ -35,7 +33,8 @@ use crate::feedback::{
     Law,
     Pass,
 };
-/// Linux policy scan, updates and release.
+/// Linux policy scan,
+/// updates and release.
 use crate::policy::{
     limit_all,
     release_all,
@@ -67,12 +66,10 @@ pub struct Paths {
     pub proc_stat: PathBuf,
 }
 
-/// What
-/// What one pass reports,
+/// What What one pass reports,
 /// keeping the lines it produced when the pass then failed.
-/// Why
-/// A target change must reach the journal even on a pass whose sensor or
-/// policy write failed, so the lines travel beside the error and not inside it.
+/// Why A target change must reach the journal even on a pass whose sensor or policy write failed,
+/// so the lines travel beside the error and not inside it.
 /// TypeScript pseudocode
 /// ```ts
 /// type Outcome = { lines: string[]; error?: Error };
@@ -86,10 +83,8 @@ pub struct Outcome {
     pub error: Option<io::Error>,
 }
 
-/// What
-/// A watcher owns the values it carries between one temperature sample and the next.
-/// Why
-/// A stale sensor or a failed policy write can be retried without restarting the process.
+/// What A watcher owns the values it carries between one temperature sample and the next.
+/// Why A stale sensor or a failed policy write can be retried without restarting the process.
 /// TypeScript pseudocode
 /// ```ts
 /// type Watcher = { paths: Paths; headroom: number; law: Law; ceiling?: number;

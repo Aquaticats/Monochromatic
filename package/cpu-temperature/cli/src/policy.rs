@@ -1,9 +1,7 @@
 //! Applies ceilings to Linux CPUFreq policies and records which ceilings must be released.
 
-/// What
-/// Imports the filesystem types and an ordered map from the standard library.
-/// Why
-/// Keep the last successful request for each policy and retry writes that failed.
+/// What Imports the filesystem types and an ordered map from the standard library.
+/// Why Keep the last successful request for each policy and retry writes that failed.
 /// TypeScript pseudocode
 /// ```ts
 /// import * as fs from "node:fs";
@@ -132,11 +130,9 @@ fn write_ceiling(
     });
 }
 
-/// What
-/// One CPUFreq policy's identity and bounds,
+/// What One CPUFreq policy's identity and bounds,
 /// read once per pass.
-/// Why
-/// The law needs the interval before it can clamp,
+/// Why The law needs the interval before it can clamp,
 /// and one read per attribute per pass keeps a rescan cheap.
 /// TypeScript pseudocode
 /// ```ts
@@ -156,11 +152,9 @@ pub struct Policy {
     pub maximum: u64,
 }
 
-/// What
-/// Every policy visible in one scan,
+/// What Every policy visible in one scan,
 /// with the interval their ceilings share.
-/// Why
-/// Read the policies before moving the ceiling,
+/// Why Read the policies before moving the ceiling,
 /// so a policy that appears mid-run joins on the next pass with its own bounds.
 /// TypeScript pseudocode
 /// ```ts

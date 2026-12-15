@@ -337,7 +337,8 @@ impl Fixture {
         fs::write(path, next).expect("write updated CPU counters");
     }
 
-    /// Point one policy's ceiling write at `/dev/full`, which fails after opening.
+    /// Point one policy's ceiling write at `/dev/full`,
+    /// which fails after opening.
     fn fail_ceiling_writes(
         &self,
         name: &str,
@@ -1056,7 +1057,8 @@ fn clears_the_previous_reading_on_a_sensor_gap() {
     assert_eq!(fixture.ceiling("policy0"), MAXIMUM - per_degree() * 4);
 }
 
-/// Sensor loss holds the floor, and recovery resumes from the ceiling held before it.
+/// Sensor loss holds the floor,
+/// and recovery resumes from the ceiling held before it.
 #[test]
 fn resumes_from_the_ceiling_held_before_a_sensor_gap() {
     let fixture = Fixture::new();

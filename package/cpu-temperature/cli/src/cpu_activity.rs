@@ -1,20 +1,19 @@
 //! Reads per-processor counters from `/proc/stat` and decides which processors
 //! spent at least half of the interval between two reads outside idle.
 //!
-//! The research record
-//! `doc/research/linux-cpu-temperature-target.md`
+//! The research record `doc/research/linux-cpu-temperature-target.md`
 //! defines a busy CPU that way for its 100 ms capture.
 //! This module applies the same test to the interval between two service passes.
 
 /// What:
 ///     Imports the ordered map and set and the filesystem types needed to
 ///     parse `/proc/stat` and compare two reads of it.
-///     `BTreeMap` keeps processor numbers in a deterministic order, unlike
-///     the hash map `HashMap`; `BTreeSet` answers membership without a
-///     second collection type.
+///     `BTreeMap` keeps processor numbers in a deterministic order,
+///     unlike the hash map `HashMap`;
+///     `BTreeSet` answers membership without a second collection type.
 /// Why:
-///     One read of the kernel's text file becomes one map, and the second
-///     read is compared against it to list the processors that were busy.
+///     One read of the kernel's text file becomes one map,
+///     and the second read is compared against it to list the processors that were busy.
 ///
 /// TypeScript pseudocode:
 /// ```ts
@@ -32,15 +31,15 @@ use std::{
 };
 
 /// What:
-///     `CpuCounters` holds two unsigned 64-bit counters for one processor as
-///     `/proc/stat` reports them: total time across every state, and time
-///     spent idle or waiting for I/O.
-///     `u32` holds a processor number, narrower than `u64` or `usize`;
+///     `CpuCounters` holds two unsigned 64-bit counters for one processor as `/proc/stat` reports them:
+///     total time across every state,
+///     and time spent idle or waiting for I/O.
+///     `u32` holds a processor number,
+///     narrower than `u64` or `usize`;
 ///     `u64` holds the counters because kernel times are unsigned long
 ///     values whose width must not follow the machine's pointer size.
 /// Why:
-///     Subtracting two reads of these two counters gives the processor's
-///     fraction of the interval spent outside idle.
+///     Subtracting two reads of these two counters gives the processor's fraction of the interval spent outside idle.
 ///
 /// TypeScript pseudocode:
 /// ```ts
@@ -48,21 +47,25 @@ use std::{
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct CpuCounters {
-    /// Time counted across user, nice, system, idle, iowait, interrupt,
-    /// softirq and steal states, in kernel clock ticks.
+    /// Time counted across user,
+    /// nice,
+    /// system,
+    /// idle,
+    /// iowait,
+    /// interrupt,
+    /// softirq and steal states,
+    /// in kernel clock ticks.
     total: u64,
     /// Time spent in the idle state plus time spent waiting for I/O.
     idle: u64,
 }
 
 /// What:
-///     `CpuTimes` is one read of `/proc/stat`: a map from processor number
-///     to the two counters above.
-///     The map is ordered by number so a test or diagnostic reads in a
-///     stable order.
+///     `CpuTimes` is one read of `/proc/stat`:
+///     a map from processor number to the two counters above.
+///     The map is ordered by number so a test or diagnostic reads in a stable order.
 /// Why:
-///     The watcher keeps one read from the previous pass and compares the
-///     next pass's read with it.
+///     The watcher keeps one read from the previous pass and compares the next pass's read with it.
 ///
 /// TypeScript pseudocode:
 /// ```ts
@@ -75,10 +78,10 @@ pub struct CpuTimes {
 }
 
 /// What:
-///     `read_cpu_times` reads `/proc/stat` at `path` and returns the counters
-///     of every numbered `cpuN` line.
-///     Lines that do not name one processor, such as the aggregate `cpu`
-///     line or `btime`, are skipped.
+///     `read_cpu_times` reads `/proc/stat` at `path` and returns the counters of every numbered `cpuN` line.
+///     Lines that do not name one processor,
+///     such as the aggregate `cpu` line or `btime`,
+///     are skipped.
 /// Why:
 ///     One call per pass gives the cumulative counters whose difference
 ///     from the previous pass marks the processors that were busy.
@@ -342,13 +345,12 @@ pub fn read_cpu_times(path: &Path) -> io::Result<CpuTimes> {
 
 /// What:
 ///     `busy_cpus` compares two snapshots and returns the set of processor
-///     numbers that spent at least half of the interval between them outside
-///     idle.
-///     The set uses `BTreeSet` for stable ordering; a `Vec` would allow
-///     duplicates and a linear membership test for every policy CPU.
+///     numbers that spent at least half of the interval between them outside idle.
+///     The set uses `BTreeSet` for stable ordering;
+///     a `Vec` would allow duplicates and a linear membership test for every policy CPU.
 /// Why:
-///     The controller starts a cut only from policies whose processors were
-///     busy, so a set answers each policy's membership question directly.
+///     The controller starts a cut only from policies whose processors were busy,
+///     so a set answers each policy's membership question directly.
 ///
 /// TypeScript pseudocode:
 /// ```ts

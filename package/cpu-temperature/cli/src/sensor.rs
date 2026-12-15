@@ -1,11 +1,9 @@
 //! Resolves configured Linux hwmon channels and reports their highest sample.
 
-/// What
-/// Imports I/O,
+/// What Imports I/O,
 /// paths and the filesystem.
 /// `Path` borrows a path and `PathBuf` owns one.
-/// Why
-/// Borrow configured directories when scanning and own the resolved input paths across samples.
+/// Why Borrow configured directories when scanning and own the resolved input paths across samples.
 /// TypeScript pseudocode
 /// ```ts
 /// import * as fs from "node:fs";
@@ -20,11 +18,9 @@ use std::{
     },
 };
 
-/// What
-/// A struct groups two owned strings.
+/// What A struct groups two owned strings.
 /// `String` owns bytes that would only be borrowed by `&str`.
-/// Why
-/// Keep the chip and channel names after the argument parser drops its input.
+/// Why Keep the chip and channel names after the argument parser drops its input.
 /// TypeScript pseudocode
 /// ```ts
 /// type Sensor = { driver: string; channel: string };

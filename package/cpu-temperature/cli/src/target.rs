@@ -4,10 +4,8 @@
 use std::io::Write;
 /// Borrows paths while clients and the daemon keep ownership of their runtime directory.
 use std::path::Path;
-/// What
-/// Imports Rust's filesystem and input/output modules.
-/// Why
-/// Keep the command protocol in a file that can be replaced in one operation.
+/// What Imports Rust's filesystem and input/output modules.
+/// Why Keep the command protocol in a file that can be replaced in one operation.
 /// TypeScript pseudocode
 /// ```ts
 /// import * as fs from "node:fs";
@@ -19,15 +17,12 @@ use std::{
 /// Creates a private temporary file in the destination directory so a rename is atomic.
 use tempfile::NamedTempFile;
 
-/// What
-/// An enum is a value with exactly one of the listed cases.
-/// `u16` holds an unsigned
-/// 16-bit integer,
+/// What An enum is a value with exactly one of the listed cases.
+/// `u16` holds an unsigned 16-bit integer,
 /// compared with wider `u32`,
 /// signed `i32`,
 /// and index-sized `usize`.
-/// Why
-/// Whole degrees fit this representation and convert to signed millidegrees without overflow.
+/// Why Whole degrees fit this representation and convert to signed millidegrees without overflow.
 /// TypeScript pseudocode
 /// ```ts
 /// type Target = { kind: "off" } | { kind: "celsius"; degrees: number };
@@ -51,11 +46,9 @@ const TARGET_FILE: &str = "target";
 /// the units Linux hwmon reports.
 pub const MILLIDEGREES: i32 = 1_000;
 
-/// What
-/// Takes a borrowed string and returns a `Result`,
+/// What Takes a borrowed string and returns a `Result`,
 /// either the target or an owned error string.
-/// Why
-/// Clap and the service apply the same validation when they receive a target.
+/// Why Clap and the service apply the same validation when they receive a target.
 /// TypeScript pseudocode
 /// ```ts
 /// function parseTarget(value: string): Target // throws on invalid input

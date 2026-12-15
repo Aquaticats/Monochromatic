@@ -1,12 +1,10 @@
 //! Computes the next frequency ceiling from one temperature sample.
 //!
-//! What
-//! The ACPI specification moves a cooling level each period by
+//! What The ACPI specification moves a cooling level each period by
 //! `_TC1 * (current - previous) + _TC2 * (current - trip point)`,
 //! so heating lowers the level and cooling raises it.
-//! Why
-//! A level that reacted only to the distance from the trip point would swing
-//! around it, because the sensor answers a frequency change one period late.
+//! Why A level that reacted only to the distance from the trip point would swing around it,
+//! because the sensor answers a frequency change one period late.
 
 /// Millidegrees in one degree Celsius,
 /// the unit Linux hwmon reports temperatures in.
@@ -28,8 +26,9 @@ pub const MAX_PERIOD_MS: u64 = 250;
 /// Default gain on the distance from the aim,
 /// in kilohertz per degree Celsius per second.
 ///
-/// Provisional: 20 MHz per degree at the one-second period the `cputemp` daemon
-/// samples at, so this value and its period reproduce that daemon's law.
+/// Provisional:
+/// 20 MHz per degree at the one-second period the `cputemp` daemon samples at,
+/// so this value and its period reproduce that daemon's law.
 /// The research record's section on prior art records the source,
 /// and the owner left the value to measurement on real work.
 pub const DEFAULT_ERROR_GAIN: u64 = 20_000;
@@ -47,11 +46,9 @@ pub const DEFAULT_PERIOD_MS: u64 = 200;
 /// provisional until the resting swing is measured on real work.
 pub const DEFAULT_HEADROOM_DEGREES: u16 = 1;
 
-/// What
-/// The frequency interval a ceiling is kept in,
+/// What The frequency interval a ceiling is kept in,
 /// in kilohertz.
-/// Why
-/// Linux policies report their own floor and hardware maximum,
+/// Why Linux policies report their own floor and hardware maximum,
 /// so the law needs both ends before it can clamp a result.
 /// TypeScript pseudocode
 /// ```ts
@@ -66,10 +63,8 @@ pub struct FrequencyRange {
     pub maximum: u64,
 }
 
-/// What
-/// The tuning values and the period of the passive cooling law.
-/// Why
-/// The owner keeps both gains adjustable,
+/// What The tuning values and the period of the passive cooling law.
+/// Why The owner keeps both gains adjustable,
 /// so they can be found from recorded responses to real work.
 /// TypeScript pseudocode
 /// ```ts
@@ -86,10 +81,8 @@ pub struct Law {
     pub rate_gain: u64,
 }
 
-/// What
-/// One pass's inputs to the law.
-/// Why
-/// Keeping the inputs in one value lets a test call the law directly,
+/// What One pass's inputs to the law.
+/// Why Keeping the inputs in one value lets a test call the law directly,
 /// and stops the arithmetic from reaching for the service's state.
 /// TypeScript pseudocode
 /// ```ts
@@ -118,14 +111,12 @@ pub struct Pass {
     pub elapsed_ms: Option<u64>,
 }
 
-/// What
-/// A method on a struct groups the arithmetic with the values it needs.
-/// `i128` holds a signed 128-bit integer, wider than the `i64` that would wrap
-/// a large tuning value times a large error.
-/// Why
-/// A ceiling in kilohertz times a gain times a temperature stays a number even
-/// when an operator passes a nonsensical gain, because every product saturates
-/// at `i128`'s ends instead of wrapping.
+/// What A method on a struct groups the arithmetic with the values it needs.
+/// `i128` holds a signed 128-bit integer,
+/// wider than the `i64` that would wrap a large tuning value times a large error.
+/// Why A ceiling in kilohertz times a gain times a temperature stays a number even
+/// when an operator passes a nonsensical gain,
+/// because every product saturates at `i128`'s ends instead of wrapping.
 ///
 /// TypeScript pseudocode
 /// ```ts

@@ -1,6 +1,7 @@
 //! Provides the command line and systemd entry points.
 //!
-//! `cpu_activity`, `sensor` and `target` stand alone,
+//! `cpu_activity`,
+//! `sensor` and `target` stand alone,
 //! `feedback` uses `target` for its temperature unit,
 //! `policy` uses `cpu_activity` and `feedback` for the interval it keeps a ceiling in,
 //! `service` uses all of them,
@@ -19,10 +20,8 @@ mod service;
 /// Validate and exchange the desired Celsius target.
 mod target;
 
-/// What
-/// `Parser` and `Subcommand` provide Clap's command-line parser and subcommand declarations.
-/// Why
-/// Generate the entry points and help from the argument structure.
+/// What `Parser` and `Subcommand` provide Clap's command-line parser and subcommand declarations.
+/// Why Generate the entry points and help from the argument structure.
 /// TypeScript pseudocode
 /// ```ts
 /// import { parseArgs } from "node:util";
@@ -64,10 +63,8 @@ struct Cli {
     service: Option<Service>,
 }
 
-/// What
-/// This enum holds either the watch configuration or the release operation.
-/// Why
-/// A running watcher and its post-stop cleanup have distinct entry points.
+/// What This enum holds either the watch configuration or the release operation.
+/// Why A running watcher and its post-stop cleanup have distinct entry points.
 /// TypeScript pseudocode
 /// ```ts
 /// type Service = { kind: "watch"; sensors: Sensor[]; pollMs: number; margin: number }
