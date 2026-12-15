@@ -2623,33 +2623,38 @@ never say that sentence:
 `main.rs` chooses each of them before the wrapper's entry runs,
 and nothing of them reads the identity file.
 
-The doctor ends its standard error with a filesystem section for the main checkout of the repository Git selects
-(so `-C`,
-`--git-dir` and a linked worktree report the main checkout;
-a bare repository has none).
-It is informational:
-it never changes the exit status and starts no program.
+The doctor prints a filesystem section on standard error for the main checkout of the repository Git selects.
+With `-C` or `--git-dir`,
+and from a linked worktree,
+this section still describes the main checkout.
+A bare repository has no checkout.
+The section is informational and leaves the exit status unchanged.
 It reads `statfs`,
 the checkout's inode number,
 `/proc/self/mountinfo`,
 `/run/ostree-booted` and `/proc/cmdline`.
 Every line of the section after the first is indented,
 and the first begins with `git monochromatic-git-policy-cli doctor: filesystem:`.
-Four cases are told apart:
-a checkout on a filesystem that is neither btrfs nor overlayfs gets one line saying that `git worktree add` uses Git's
-own checkout and no faster method applies;
-a checkout on overlayfs gets the detection,
-that cloning file data inside the overlay works and a snapshot does not apply,
-and no command;
-a checkout on btrfs that is an ordinary directory is told that making it a subvolume can help with performance
-(worktrees can then be made from btrfs snapshots,
-which took a median of 0.35 s to 1.09 s in the design measurements against 2.1 s to 2.7 s for Git's checkout,
-see `doc/planning/cli-git-btrfs-worktree.md`,
-and until then are made by
-clones of the tracked files) and is given `git monochromatic-git-policy-cli migrate-to-subvolume --dry-run` and
-`git monochromatic-git-policy-cli migrate-to-subvolume`;
-a checkout that already is a subvolume gets what a worktree add and a worktree remove do there,
-and the commands that set `user_subvol_rm_allowed` when the mount lacks it.
+
+The section distinguishes five cases.
+
+- On ZFS,
+  an eligible `git worktree add` under `.claude/worktrees/<name>` on the configured `monochromatic-git-checkout` dataset
+  takes a snapshot of the checkout and mounts a clone of that snapshot.
+  The separate ZFS checks describe the current setup.
+  The ordinary file cloning path needs both files in the same dataset and block cloning support.
+  A mounted clone is a separate dataset.
+- On overlayfs the wrapper can clone file data inside the same overlay.
+  A btrfs snapshot of the underlying filesystem is unavailable from inside the overlay.
+- For an ordinary directory on btrfs the section explains how making it a subvolume can help.
+  The design measurements in `doc/planning/cli-git-btrfs-worktree.md` put the median time at 0.35 to 1.09 seconds for snapshots
+  and 2.1 to 2.7 seconds for Git's checkout.
+  Review `git monochromatic-git-policy-cli migrate-to-subvolume --dry-run`
+  before using `git monochromatic-git-policy-cli migrate-to-subvolume`.
+- For an existing btrfs subvolume the section explains how the wrapper adds and removes worktrees there.
+- For other filesystems the section describes Git's checkout and the XFS exception.
+  A clean worktree on XFS with reflink support can share file data.
+
 On btrfs it also checks the mount option `user_subvol_rm_allowed`,
 which lets a regular user delete a subvolume in one call.
 When it is absent,
@@ -2919,6 +2924,9 @@ including when it resumes a previous attempt.
 If the command is interrupted,
 check `git monochromatic-git-policy-cli doctor` before retrying.
 A completed removal can leave a protected slot record after its worktree folder has gone.
+The doctor lists every missing path.
+The first missing folder with a matching record gets the recovery instructions for that report.
+A missing folder alone cannot confirm a successful removal.
 Keep the record.
 Choose a fresh name for a new ZFS clone.
 Reusing a free recorded name takes the reflink or ordinary Git route.
@@ -3142,6 +3150,25 @@ Once the copies are gone,
 retry ordinary removal.
 A retry checks whether a rollback has already put the clone back at the worktree path.
 An empty staging folder alone cannot prove that the unmount finished.
+
+In the holder report,
+`doctor` lists each confirmed mount with its namespace and a representative process.
+It counts incomplete reads separately.
+For consecutive unreadable namespace links it shows `/proc/PID/task/TID` once,
+followed by each process and thread as `PID/TID`.
+A single number means the IDs match.
+For example,
+`42` and `42/47` name `/proc/42/task/42` and `/proc/42/task/47`.
+The report counts entries.
+When more links are unreadable than the scan can list,
+one summary entry gives the number listed,
+the total and how many it omitted.
+For example,
+if the scan lists 1,024 of 1,051 links,
+a single entry accounts for the 27 omitted names.
+These entries identify gaps in the check.
+If the scan finds no holder and a read failed,
+the result remains unknown.
 
 A successful removal can also report incomplete reads of mount namespaces.
 The Git command reports the highest count from one of its checks before deletion.

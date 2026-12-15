@@ -5,8 +5,7 @@
 //!  and a scan that could not read everything.
 //! Why:
 //!  A removal's destructive steps rest on this answer,
-//!  so a holder must be a finding that names where it lives and an incomplete
-//!  scan must never pass for a clean one.
+//!  so a holder must be a finding that names where it lives and an incomplete scan must never pass for a clean one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -111,6 +110,7 @@ fn an_incomplete_scan_with_no_holder_is_unknown() {
         panic!("an incomplete scan is unknown");
     };
     assert!(reason.contains("task 90"), "{reason}");
+    assert!(reason.contains("1 report entry"), "{reason}");
 }
 
 /// A holder beside an incomplete read stays a finding,
@@ -130,4 +130,5 @@ fn a_holder_beside_an_incomplete_read_stays_a_finding() {
         panic!("a holder is a finding");
     };
     assert!(detail.contains("could not be completed"), "{detail}");
+    assert!(detail.contains("1 report entry"), "{detail}");
 }

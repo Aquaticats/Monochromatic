@@ -2,10 +2,8 @@
 //!  The namespaces that hold a clone,
 //!  read from the all-namespace scan's result.
 //! Why:
-//!  "Unmounted" means absent in every mount namespace holding the clone's ZFS
-//!  source,
-//!  so a removal asks the root handler for the scan before each destructive
-//!  step,
+//!  "Unmounted" means absent in every mount namespace holding the clone's ZFS source,
+//!  so a removal asks the root handler for the scan before each destructive step,
 //!  and `doctor` names the holders the same result holds
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Mounts held by other namespaces";
@@ -81,6 +79,19 @@ pub struct HolderFacts {
     pub incomplete: Vec<String>,
 }
 
+impl HolderFacts {
+    /// A summary of links past the listing limit is a single entry for many failed reads.
+    /// Count the entries and leave the number of unreadable links to the scan's summary.
+    pub(super) fn incomplete_read_report(&self) -> String {
+        let count = self.incomplete.len();
+        let noun = if count == 1 { "entry" } else { "entries" };
+        return format!(
+            "Some reads could not be completed ({count} report {noun}) [{}]",
+            self.incomplete.join("; ")
+        );
+    }
+}
+
 /// What:
 ///  Whether any namespace holds the clone,
 ///  and whether the scan could read every task.
@@ -116,19 +127,15 @@ pub fn check_holders(facts: &HolderFacts) -> CheckOutcome {
             described.join("; ")
         );
         if !facts.incomplete.is_empty() {
-            detail.push_str(&format!(
-                "; {} further read(s) could not be completed ({})",
-                facts.incomplete.len(),
-                facts.incomplete.join("; ")
-            ));
+            detail.push_str(". ");
+            detail.push_str(&facts.incomplete_read_report());
         }
         return finding("holder", detail);
     }
     if !facts.incomplete.is_empty() {
         return unknown(format!(
-            "the scan found no holder of `{clone}` and could not read {} task(s) or table(s) ({}), so absence in every namespace is unproved",
-            facts.incomplete.len(),
-            facts.incomplete.join("; ")
+            "The scan found no holder of `{clone}`. {}. Absence in every namespace is unproved.",
+            facts.incomplete_read_report()
         ));
     }
     return pass(format!(

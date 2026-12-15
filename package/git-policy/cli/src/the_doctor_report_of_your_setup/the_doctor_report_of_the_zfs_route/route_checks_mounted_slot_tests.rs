@@ -22,7 +22,14 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     Check,
     CheckOutcome,
 };
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::SlotIdentityFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::{
+    SlotIdentityFacts,
+    check_slot_identity,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::store_listing::{
+    RecordFacts,
+    SlotRecordFacts,
+};
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts::healthy_route_facts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_clone::{
     CLONE_SLOT,
@@ -115,6 +122,64 @@ fn doctor_explains_the_slot_hidden_under_its_verified_clone() {
 
 /// The guest kept the protected record after a successful removal.
 /// A new add with the same name then used an ordinary checkout.
+/// Put an unrecorded folder first so that the ordinary walk refusal cannot use up the advice.
+/// Each call must start a fresh report even when another one ran in this process.
+#[test]
+fn doctor_explains_missing_recorded_folders_once_per_report_and_keeps_each_finding() {
+    let mut facts = covered_slot();
+    facts.mounts.rows.pop().expect("the clone was unmounted");
+    facts
+        .datasets
+        .retain(|dataset| return dataset.name != CLONE_DATASET);
+    facts.store.slots.push(SlotRecordFacts {
+        name: String::from("two"),
+        facts: RecordFacts::Read {
+            recorded: String::from("two"),
+        },
+    });
+    facts.slots.clear();
+    let names = ["unrecorded", CLONE_SLOT, "two"];
+    for name in names {
+        let path = clone_slot_path().with_file_name(name);
+        let relative = path
+            .strip_prefix(&facts.mounts.checkout_path)
+            .expect("slot under checkout");
+        facts.slots.push(SlotIdentityFacts {
+            slot: String::from(name),
+            refusal: Some(CloneSlotRefusal::Walk(WalkRefusal {
+                component: relative.display().to_string(),
+                reason: WalkRefusalReason::Missing,
+                detail: String::new(),
+            })),
+        });
+    }
+    for _report in 0..2 {
+        let lines = route_checks(&facts);
+        let mut slots = lines
+            .iter()
+            .filter(|line| return line.check == Check::SlotIdentity);
+        for name in names {
+            let line = slots.next().expect("one finding per folder");
+            let CheckOutcome::Finding {
+                field,
+                detail,
+            } = &line.outcome
+            else {
+                panic!("all three folders are missing: {line:?}");
+            };
+            let expected = clone_slot_path().with_file_name(name);
+            assert_eq!(facts.mounts.checkout_path.join(field), expected);
+            if name == "unrecorded" {
+                assert_eq!(line.outcome, check_slot_identity(&facts.slots[0]));
+            }
+            for words in ["new worktree name", "ordinary Git"] {
+                assert_eq!(detail.contains(words), name == CLONE_SLOT, "{line:?}");
+            }
+        }
+        assert!(slots.next().is_none());
+    }
+}
+
 #[test]
 fn a_missing_recorded_slot_names_the_new_clone_and_ordinary_checkout_choices() {
     let mut facts = covered_slot();

@@ -5,15 +5,13 @@
 //!  the mounts of the reader's own namespace,
 //!  and every read the scan could not complete.
 //! Why:
-//!  A removal is blocked by every namespace that holds the clone and by the
-//!  caller's own mount,
+//!  A removal is blocked by every namespace that holds the clone and by the caller's own mount,
 //!  and the caller's own is the one a reader must see,
 //!  so the scan's two halves travel into one fact
 //!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`;
 //!  plan step 18,
 //!  "the holders of a clone by namespace ID and representative PID").
-//!  A task number nobody can read still names the namespace that holds the
-//!  clone,
+//!  A task number nobody can read still names the namespace that holds the clone,
 //!  because a holder whose task is unreadable still stops a removal.
 //!
 //! In TS you'd write (pseudocode):
@@ -43,8 +41,7 @@ pub(crate) const THE_READERS_OWN_NAMESPACE: &str =
 ///  from one all-namespace scan,
 ///  the reader's own namespace's mounts among them.
 /// Why:
-///  A removal is blocked by every namespace that holds the clone and by the
-///  caller's own mount,
+///  A removal is blocked by every namespace that holds the clone and by the caller's own mount,
 ///  and the caller's own is the one a reader must see,
 ///  so the scan's two halves travel into one fact.
 pub(crate) fn holders_of(
@@ -73,12 +70,12 @@ pub(crate) fn holders_of(
         }
     };
     let mut holders: Vec<NamespaceHold> = Vec::new();
-    for held in &scan.holders {
+    for held in scan.holders {
         holders.push(NamespaceHold {
-            namespace: held.namespace.clone(),
+            namespace: held.namespace,
             representative_pid: held.task,
             source: String::from(clone),
-            mount_point: held.mount_point.clone(),
+            mount_point: held.mount_point,
         });
     }
     if !scan.own_mounts.is_empty() {
@@ -86,18 +83,18 @@ pub(crate) fn holders_of(
             .own_namespace
             .as_deref()
             .unwrap_or(THE_READERS_OWN_NAMESPACE);
-        for mount_point in &scan.own_mounts {
+        for mount_point in scan.own_mounts {
             holders.push(NamespaceHold {
                 namespace: String::from(own),
                 representative_pid: caller_task,
                 source: String::from(clone),
-                mount_point: mount_point.clone(),
+                mount_point,
             });
         }
     }
     return HolderFacts {
         clone: String::from(clone),
         holders,
-        incomplete: scan.incomplete.clone(),
+        incomplete: scan.incomplete,
     };
 }

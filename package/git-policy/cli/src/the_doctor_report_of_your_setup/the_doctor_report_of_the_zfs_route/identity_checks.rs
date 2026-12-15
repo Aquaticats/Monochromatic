@@ -2,19 +2,16 @@
 //!  The recorded parent and slot identities against the live folders,
 //!  naming the failing field or path component.
 //! Why:
-//!  The route attaches a clone to the folder whose identity the store
-//!  recorded,
+//!  The route attaches a clone to the folder whose identity the store recorded,
 //!  compares it field by field and refuses on any difference,
 //!  and `doctor` reports the same comparison without attaching anything
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount";
 //!  plan step 18,
-//!  "the recorded parent and slot identities with the failing field or
-//!  component").
+//!  "the recorded parent and slot identities with the failing field or component").
 //!  A changed identity is never permission to refresh the record,
 //!  so a finding names the field and the administrator's adoption command,
-//!  and a walk that could not read a folder is unknown rather than a
-//!  difference.
+//!  and a walk that could not read a folder is unknown rather than a difference.
 //!  The refusals are the route's own,
 //!  so a control hands in the one it built and no folder is walked.
 //!
@@ -55,8 +52,7 @@ use super::zfs_checks_dataset_roles::{
 ///  What the store's `.parent` record answered.
 /// Why:
 ///  A store with no parent record,
-///  a record this account could not read and a record that parsed are three
-///  states,
+///  a record this account could not read and a record that parsed are three states,
 ///  and only the last can be compared with a live folder.
 ///
 /// In TS you'd write (pseudocode):
@@ -83,8 +79,7 @@ pub enum RecordedIdentity {
 ///  What the walk to the live `.claude/worktrees` folder answered.
 /// Why:
 ///  A folder that is not there,
-///  one a link stands in the way of and one this account could not open are
-///  different answers,
+///  one a link stands in the way of and one this account could not open are different answers,
 ///  and the walk's own refusal already names the component.
 ///
 /// In TS you'd write (pseudocode):
@@ -139,8 +134,7 @@ pub struct SlotIdentityFacts {
 /// Why:
 ///  A missing folder,
 ///  a planted link and a name no slot may hold are findings a person fixes,
-///  while a permission refusal or an unread `/proc` entry proves nothing
-///  about the folder and must stay unknown.
+///  while a permission refusal or an unread `/proc` entry proves nothing about the folder and must stay unknown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,8 +155,7 @@ pub fn walk_refusal_is_unproved(reason: WalkRefusalReason) -> bool {
 /// Why:
 ///  A difference names the fields and the administrator's adoption command,
 ///  because the record is never refreshed by this route,
-///  and a store with no parent record sends a person to the same
-///  administrator.
+///  and a store with no parent record sends a person to the same administrator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -273,16 +266,18 @@ pub fn check_slot_identity(facts: &SlotIdentityFacts) -> CheckOutcome {
 ///  A live mount hides the identity of that folder.
 ///  A parent boundary,
 ///  extra mount or unproved clone keeps the walk's original finding.
+///  Only a missing folder with a matching store record uses the advice for this report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const advice = recordedSlotExplanation(slot, store, mounts, datasets);
+/// const advice = recordedSlotExplanation(slot, store, mounts, datasets, report);
 /// ```
 pub(super) fn recorded_slot_explanation(
     slot: &SlotIdentityFacts,
     store: &StoreListingFacts,
     mounts: &MountCheckFacts,
     datasets: &[DatasetFacts],
+    give_missing_slot_advice: &mut bool,
 ) -> Option<CheckOutcome> {
     let Some(CloneSlotRefusal::Walk(walk)) = &slot.refusal else {
         return None;
@@ -306,6 +301,13 @@ pub(super) fn recorded_slot_explanation(
         return None;
     }
     if walk.reason == WalkRefusalReason::Missing {
+        // The field already names this path. Give the full instructions on the first such finding.
+        if !std::mem::take(give_missing_slot_advice) {
+            return Some(finding(
+                walk.component.clone(),
+                "The recorded folder is missing. Keep the record. See the first missing recorded folder above.",
+            ));
+        }
         return Some(finding(
             walk.component.clone(),
             format!(

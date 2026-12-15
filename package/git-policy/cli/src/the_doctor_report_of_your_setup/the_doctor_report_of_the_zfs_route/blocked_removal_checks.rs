@@ -16,14 +16,10 @@
 //!  "What it builds").
 //!  An incomplete scan cannot establish absence.
 //!  When a holder is visible,
-//!  explain the difference between passing
-//!  a cleanliness check and stopping a process.
-//!  A session match does
-//!  not establish protection.
-//!  Two forces can reach the caller's own
-//!  shell if it holds the clone.
-//!  See the amendment in
-//!  `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`.
+//!  explain the difference between passing a cleanliness check and stopping a process.
+//!  A session match does not establish protection.
+//!  Two forces can reach the caller's own shell if it holds the clone.
+//!  See the amendment in `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`.
 //!  Show cancellation before destruction for both kinds of refusal.
 //!
 //! In TS you'd write (pseudocode):
@@ -47,14 +43,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// Why:
 ///  The intent,
 ///  the plan's names,
-///  the scan and the caller's session are four
-///  different reads of one clone,
+///  the scan and the caller's session are four different reads of one clone,
 ///  and a line that took three of them would describe a state nobody saw.
 ///  The plan's presence is its own fact beside its lines,
-///  because a removal of a clone that holds no snapshot of its own writes a
-///  plan whose line set is empty,
-///  and reading "no lines" as "no plan" would call a removal in flight an
-///  intent with nothing behind it.
+///  because a removal of a clone that holds no snapshot of its own writes a plan whose line set is empty,
+///  and reading "no lines" as "no plan" would call a removal in flight an intent with nothing behind it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,15 +93,12 @@ fn the_cancel_way_back(slot: &str) -> String {
 ///  a finding that names the blocked state,
 ///  or unknown when the scan could not prove the absence of holders.
 /// Why:
-///  A person who finds a clone unmounted with a plan beside it needs to know
-///  what is already gone,
+///  A person who finds a clone unmounted with a plan beside it needs to know what is already gone,
 ///  what still stands,
 ///  what stops the removal,
 ///  and whether anything in this release can finish or undo it.
-///  A removal that is in flight and not blocked is the plan's own line and not
-///  this one,
-///  so this check answers only the blocked state and the state where an intent
-///  stands with no plan.
+///  A removal that is in flight and not blocked is the plan's own line and not this one,
+///  so this check answers only the blocked state and the state where an intent stands with no plan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,9 +125,8 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
     }
     if facts.holders.holders.is_empty() && !facts.holders.incomplete.is_empty() {
         return unknown(format!(
-            "a destruction plan stands for `{clone}` and the scan found no holder of it, and {} task(s) or table(s) could not be read ({}), so whether this removal is blocked is unproved",
-            facts.holders.incomplete.len(),
-            facts.holders.incomplete.join("; ")
+            "A destruction plan stands for `{clone}` and the scan found no holder of it. {}. Whether this removal is blocked is unproved.",
+            facts.holders.incomplete_read_report()
         ));
     }
     if facts.holders.holders.is_empty() {

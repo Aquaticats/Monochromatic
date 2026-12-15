@@ -5,23 +5,17 @@
 //!  the mounts of the reader's own namespace,
 //!  and every read the scan could not complete.
 //! Why:
-//!  A scan's own value keeps the reader's table apart from the other
-//!  namespaces' and counts in the scan's words,
+//!  A scan's own value keeps the reader's table apart from the other namespaces' and counts in the scan's words,
 //!  and `doctor` names a holder by its namespace and a representative task
 //!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`;
 //!  plan step 18,
 //!  "the holders of a clone by namespace ID and representative PID,
 //!  read from step 9's all-namespace scan result").
-//!  The mapping lives here rather than at each report because the scan's own
-//!  types are this crate's removal-side ones:
-//!  a caller that names them would name this folder's dependence on the
-//!  namespace scan,
-//!  and the removal's own refusal and the report must name one holder in one
-//!  way.
-//!  A task that ended between the scan's listing and its table read leaves no
-//!  task to name,
-//!  so the scan's own incomplete list carries the namespace instead and no
-//!  holder is invented for it.
+//!  The mapping lives here rather than at each report because the scan's own types are this crate's removal-side ones:
+//!  a caller that names them would name this folder's dependence on the namespace scan,
+//!  and the removal's own refusal and the report must name one holder in one way.
+//!  A task that ended between the scan's listing and its table read leaves no task to name,
+//!  so the scan's own incomplete list carries the namespace instead and no holder is invented for it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -70,8 +64,7 @@ pub struct AProvenHolder {
 ///  One scan's answer,
 ///  as the lines that name holders read it.
 /// Why:
-///  The reader's own mounts are not a namespace a removal must unmount
-///  elsewhere,
+///  The reader's own mounts are not a namespace a removal must unmount elsewhere,
 ///  and they are the first thing a person acts on,
 ///  so they are kept apart from the other namespaces' holders.
 ///
@@ -89,7 +82,8 @@ pub struct TheHoldersOfOneClone {
     /// and nothing when it could not be read.
     pub own_namespace: Option<String>,
     /// Every read the scan could not complete,
-    /// in the scan's own words.
+    /// in order.
+    /// Consecutive task paths can share the cause and the path pattern.
     pub incomplete: Vec<String>,
 }
 
@@ -98,8 +92,7 @@ pub struct TheHoldersOfOneClone {
 ///  as the lines that name holders read it.
 /// Why:
 ///  The report and a removal ask the same question of the same machine,
-///  so both take the scan from `TheLiveHolderScan` and only the shape the
-///  answer is printed in differs.
+///  so both take the scan from `TheLiveHolderScan` and only the shape the answer is printed in differs.
 ///
 /// # Errors
 ///
@@ -152,7 +145,7 @@ pub fn holders_of(scan: &HolderScan) -> TheHoldersOfOneClone {
             .map(|mount| return mount.mount_point.clone())
             .collect(),
         own_namespace: scan.own_namespace.clone(),
-        incomplete: scan.incomplete.iter().map(the_scans_own_words).collect(),
+        incomplete: describe_incomplete_reads(&scan.incomplete),
     };
 }
 
@@ -174,13 +167,98 @@ fn a_task_number(task: &Path) -> u32 {
 }
 
 /// What:
+///  Recognize exactly a numeric process and thread in an unreadable Linux namespace link.
+/// Why:
+///  A different path or a different failure must keep its own explanation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function taskNumbers(read: IncompleteRead): [string, string] | undefined
+/// ```
+fn task_numbers(read: &IncompleteRead) -> Option<(&str, &str)> {
+    let IncompleteRead::NamespaceLinkUnreadable {
+        thread,
+        ..
+    } = read
+    else {
+        return None;
+    };
+    let (process, task) = thread
+        .to_str()?
+        .strip_prefix("/proc/")?
+        .split_once("/task/")?;
+    for number in [process, task] {
+        if number.is_empty() || !number.as_bytes().iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+    }
+    return Some((process, task));
+}
+
+/// What:
+///  Keep one entry per failed read.
+///  Adjacent unreadable thread paths share their explanation.
+/// Why:
+///  The report counts the entries before joining them.
+///  One real scan had 1,023 such paths,
+///  and every process and thread number matters when a person checks what the scan missed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function describeIncompleteReads(reads: IncompleteRead[]): string[]
+/// ```
+fn describe_incomplete_reads(reads: &[IncompleteRead]) -> Vec<String> {
+    let mut lines = Vec::with_capacity(reads.len());
+    let mut group_started = false;
+    let mut remaining = reads.iter().peekable();
+    while let Some(read) = remaining.next() {
+        if let Some((process, task)) = task_numbers(read)
+            && (group_started
+                || remaining
+                    .peek()
+                    .is_some_and(|next| return task_numbers(next).is_some()))
+        {
+            let mut entry = if group_started {
+                String::new()
+            } else {
+                format!(
+                    "{} at /proc/PID/task/TID (PID/TID, one number when the IDs match) ",
+                    read.kind()
+                )
+            };
+            entry.push_str(process);
+            if task != process {
+                entry.push('/');
+                entry.push_str(task);
+            }
+            lines.push(entry);
+            group_started = true;
+        } else {
+            lines.push(the_scans_own_words(read));
+            group_started = false;
+        }
+    }
+    return lines;
+}
+
+/// What:
 ///  One incomplete read in the scan's own words.
 /// Why:
 ///  The report says which cause kept it from proving an absence,
 ///  and the reason a reader of the scan's own result reads is the same one,
-///  so the cause's own word is printed with the namespace and the task it
-///  belongs to.
+///  so the cause's own word is printed with the namespace and the task it belongs to.
 fn the_scans_own_words(read: &IncompleteRead) -> String {
+    if let IncompleteRead::RefusedLinksPastTheBound {
+        counted,
+        bound,
+    } = read
+    {
+        return format!(
+            "{} (listed {bound} of {counted} unreadable namespace links, {} omitted)",
+            read.kind(),
+            counted.saturating_sub(*bound)
+        );
+    }
     let mut words: String = String::from(read.kind());
     if let Some(namespace) = read.namespace() {
         words.push_str(format!(" in the namespace {namespace}").as_str());
