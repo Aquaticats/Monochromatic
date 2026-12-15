@@ -43,6 +43,12 @@ Acceptance requires separate release-binary measurements for:
 - A source-content change that selects a new cache slot.
 - A planted match proving the timed artifact enforces the intended rule.
 
+The accepted hybrid block below records first compilation and publication,
+repeated validated artifact load,
+the unchanged-build run-to-run band,
+and a planted match;
+a source-content change that selects a new cache slot has no recorded measurement.
+
 ### Rejected all-rules `RegexSet` artifact
 
 A bounded reproduction used the issue author's actual fixture:
@@ -229,11 +235,12 @@ The release profile is `lto = true`,
 `panic = "unwind"`,
 `overflow-checks = true`,
 `strip = true`.
-The unwind + overflow-checks pair is load-bearing for the resharp-panic safety wrapper in
-`src/rule/engine.rs` and `src/rule.rs`:
-under `panic = "abort"` the process dies before `catch_unwind` runs (silent fail-open on a corrupt rule);
-without overflow checks Rust's `+` silently wraps and resharp builds a wrong DFA (also silent fail-open).
-See `Cargo.toml:49-97` for the full rationale.
+The unwind + overflow-checks pair is load-bearing for the engine's fail-closed boundary in
+`src/frx_scan.rs` (`scan_one_set`):
+under `panic = "abort"` the process dies before `catch_unwind` runs (silent fail-open on an engine panic);
+without overflow checks Rust's `+` silently wraps and the matcher can resolve the wrong verdict
+(also silent fail-open).
+See the release-profile rationale in `Cargo.toml` for the full story.
 
 The `--all` walker reads `.git/index` in process via `gix-index`;
 the previous `git ls-files --cached --ignored --exclude-standard -z` subprocess
@@ -413,7 +420,7 @@ from this package's `src/` after two perf changes landed on top of the soundness
   forking `git ls-files --cached --ignored --exclude-standard -z`.
    The subprocess cost (88.7 ± 0.8 ms standalone on Mono,
    350.7 ± 3.6 ms on Linux per invocation) is replaced with a single-digit-millisecond index read.
-- `main.rs::read_with_binary_check` caps per-file scan at 8 KiB for
+- `src/lib.rs::read_with_binary_check` caps per-file scan at 8 KiB for
   files larger than that whose first 8 KiB contains a NUL byte.
    The first 8 KiB is always scanned,
    so secrets in the leading window still fire (closes BUG 5's soundness intent);
@@ -974,7 +981,7 @@ Test coverage:
 the escape branch,
 the alternation branch,
 anchor strip,
-the `MIN_PREFIX_LEN` byte-length semantic,
+the minimum-prefix-length byte semantic,
 and end-to-end `extract -> AhoCorasick -> match` round-trips for 2-byte,
 3-byte,
 and 4-byte leading characters.
@@ -1107,12 +1114,12 @@ Per-rule promotion analysis:
 
 - **L114**:
    single required substring `Q~` (2 chars,
-   below `MIN_PREFIX_LEN = 4`),
+   below the four-byte minimum prefix length),
    no top-level alternation.
    The regex crate's literal-prefix optimisation already memchr-scans for `Q~` internally.
   Promoting to AC moves the same filter earlier in the pipeline;
    the expensive part (full regex verification on each candidate window) is unchanged.
-   Not promotable without lowering MIN_PREFIX_LEN,
+   Not promotable without lowering the minimum prefix length,
    which would create AC false-positive storms on `Q~` in arbitrary source.
 - **L251**:
    no usable literal substring at all.
@@ -1210,7 +1217,7 @@ The simplest correct rule is "all-Singles when total residual count is small,
 
 - **Multi-substring AC gating per rule.
   ** Would help if a future ruleset has alternation-bearing residuals where each branch's
-  required literal is >= MIN_PREFIX_LEN.
+  required literal is at least the minimum prefix length.
    The current 4 production residuals do not match this profile (analysed above).
    Not worth building speculatively.
 - **Per-file residual contention reduction.
@@ -1227,128 +1234,42 @@ The simplest correct rule is "all-Singles when total residual count is small,
 
 ## Architecture summary
 
-The hot path runs **two** Aho-Corasick `find_overlapping_iter` passes per file:
+The scan path runs each file's bytes against the rule sets `frx_load::load_listed` builds.
+`src/lib.rs` owns CLI dispatch and the parallel per-file fan-out;
+`src/candidate_file_scan.rs` reads each file through `read_with_binary_check`,
+scans its pathname,
+and hands its bytes to `frx_scan::scan_content`.
 
-1. **Case-sensitive AC**:
-    emits user-authored literal-rule hits AND queues
-   regex-rule prefix matches whose required substring is case-sensitive
-   (e.g. `\b(p8e-(?i)[a-z0-9]{32})`:
-    the leading `p8e-` is case-sensitive).
-2. **Case-insensitive AC** (`AhoCorasickBuilder::ascii_case_insensitive(true)`):
-   queues regex-rule prefix matches whose required substring is case-insensitive
-   (e.g. the betterleaks shape `(?i)[\w.-]{0,50}(?:adafruit)...` puts `adafruit` here).
-    Literal rules NEVER live in this bucket;
-    user literals are always case-sensitive.
+`src/runtime_matcher.rs` owns the hybrid runtime matcher.
+Exact literals compile into one Aho-Corasick automaton,
+whose `find_overlapping_iter` pass runs per line;
+bare literals under eight bytes apply the word-boundary check at both ends.
+Explicit regex rules compile into one `RegexSet` in the in-house `forbidden-regex` engine,
+whose `line_matches` resolves per-line rule ids through its set-level prefilter.
+Both subsets map their local ids back to original runtime rule ids before findings.
+A valid runtime cache artifact reloads this matcher without recompiling rule text.
 
-Shipped optimisations in load order:
+The builtin baseline is embedded as a precompiled `RegexSet`
+(`to_bytes` at build time,
+`from_bytes` at load) and appended after the runtime set under `--builtin-rules`,
+with its own rule-id offset and name sidecar.
 
-- **Substring-extracting prefix walker.
-  ** `rule.rs::extract_required_prefix` walks the regex source past optional/required atoms (character classes,
-  perl-classes,
-   `(?:...)` groups),
-   recursing into required group bodies to pull out literal substrings that must appear in any match.
-   Examples:
-  `[a-z]{4}_RESID_<tag>_[A-Za-z0-9]{12}` extracts `_RESID_<tag>_`;
-  `(?i)[\w.-]{0,50}(?:adafruit)...` extracts `adafruit` (ci=true).
-- **`(?i)` flag handling.
-  ** Leading `(?i)` flag groups and `(?i)` inline flag changes set the extracted substring's case-insensitive bit;
-   the loader routes the substring onto the case-insensitive AC bucket.
-- **Escape-character soundness.
-  ** The walker treats `\<non-alphanumeric>`
-  as a literal of the second char (`\_` -> `_`,
-   `\=` -> `=`,
-   etc.).
-  Previously `\_` ended the walk;
-   ~25 betterleaks-shape rules with `doo\_v1\_` style bodies now route onto AC.
-- **Alternation-soundness bail.
-  ** When the walker encounters a top-level `|` (alternation in the current scope),
-   it returns `None`.
-   Without this,
-   `/foobar|barfoo/` would extract "foobar" and AC-gate on it,
-  silently missing files that contain only "barfoo".
-- **Scoped flag-group skip.
-  ** `(?flags:body)` and `(?-flags:body)` are skipped without extraction (the body's flag context may invert outer ci;
-   merging into the outer accumulator would require multi-ci tracking).
-   Rules whose only required substring lives inside a scoped flag group land in residual.
-- **Hybrid engine (`CompiledRegex::{Resharp, Plain}`).
-  ** Each rule compiles via the standard `regex` crate when its source contains no
-  set-algebra operators (`A&B` intersection,
-   `~(A)` complement,
-   class- level `[A&&B]` / `[A~~B]`).
-   Rules using set-algebra fall back to resharp.
-   The combined gate for residual shards picks the engine per chunk via `uses_set_algebra`,
-   a shallow string scan over the chunk's rules.
-   On the betterleaks corpus this routes 257 of 259 rules to the regex crate;
-   phase 1 (classify + per-rule compile) drops from ~2 s on resharp-only to ~440 ms on hybrid.
-   Live in `src/rule/engine.rs`.
-- **Unicode-off compile with try-and-fallback.
-  ** Each non-set-algebra rule compiles first with `unicode(false)`;
-   on failure the loader retries with `unicode(true)`.
-   Disabling unicode strips case-folding tables,
-   codepoint-range expansion,
-   and unicode-aware `\b`/`\d`/`\w` semantics from the compile and per-byte scan.
-   Bench-verified 90x Phase 1 speedup AND 17x Mono `--all` wall-time speedup (641 ms -> 37 ms).
-   Soundness preserved:
-   rules using unicode-property classes
-  (`\p{Han}`,
-   etc.),
-   multi-byte chars inside `[...]` classes,
-   or the `(?u)` flag transparently fall through to unicode-on.
-   Literal multi-byte UTF-8 sequences in the regex source compile fine in bytes-mode without unicode:
-   the parser treats them as the matching byte sequence,
-   so they take the fast path.
-   Lives in `src/rule.rs::compile_plain_rule` and the matching combined-gate
-  fallback in `src/rule/shards.rs::try_compile_combined`.
-- **Greedy combine-partition for residual shards.
-  ** `src/rule/shards.rs::build_residual_shards` now uses divide-and- conquer:
-   try compiling all positions into one combined-alternation gate;
-   on success emit one Combined shard;
-   on failure split in half
-  and recurse via `rayon::join`.
-   Bottom-out at len=1 emits a Single shard reusing the Phase-2a-compiled per-rule regex (no fresh Regex:
-  :
-  new).
-   Threshold guard `GREEDY_COMBINE_THRESHOLD=16`:
-   below it,
-   all positions are emitted as Singles directly.
-   The threshold is bench-derived on Mono's 4-residual case,
-   where each rule has a strong literal-prefix anchor (`SK`,
-   `Q~`,
-   `\d{15,16}`,
-   `hvs.`) that the regex crate accelerates with memchr/Teddy;
-   combined into one gate,
-   that optimisation is lost and per-byte scan cost rises ~24 us per file (+86 ms across 2700 files).
-   For larger residual buckets where individual rules already lack a usable literal prefix,
-   the trade flips and Combined wins.
+`src/frx_scan.rs` builds `line_starts` for each file's bytes
+and calls each set's `line_matches` under a `catch_unwind` boundary;
+a caught matcher panic becomes the redacted `PATH: engine error` finding.
+`src/walk.rs` walks the working tree with the `ignore` crate
+and adds the tracked files that walker skipped by reading `.git/index` in process through `gix-index`;
+a missing or unreadable index is reported through the union gap.
 
 ## L2 line-start index (shipped)
 
-`scan.rs` builds a `Vec<usize>` of newline byte offsets via `memchr::memchr_iter` the first time any hit fires,
-and shares it through a `OnceLock` across the AC literal-emit path,
-the prefix-matched `par_iter`,
-and every residual-shard `par_iter`.
-`line_and_col` and `end_in_line` are now `partition_point` lookups on that vec instead of walks from byte 0.
-
-Why this matters in the worst case:
-a single file with **N hits** previously paid 2 walks per hit,
-each O(file_size),
-so total cost was O(N * file_size).
-The pathological case "rogue agent wrote one forbidden
-literal a million times in one 43 MB file" would have taken ~18 minutes
-of pure column-counting at 10 GiB/s memory bandwidth.
-
-With L2:
-
-```text
-1M hits in a 43 MB file:    1.48 s wall  (99% CPU)
-                            outputs 1M correct redacted lines
-```
-
-The clean-path numbers are unchanged:
-in 99% of files no hit fires,
-so `build_line_index` never runs and the pre-L2 cost shape holds.
-The L2 build itself is SIMD memchr + an `i + 1` push per newline,
-and lookups are `partition_point` (O(log L)).
+`src/frx_scan.rs` (`line_starts`) builds a `Vec<usize>` of line-start offsets with
+`memchr::memchr_iter` once per non-empty file,
+before the rule sets run.
+The offsets begin at 0 and hold the byte just past each `\n`,
+omitting a final offset equal to the buffer length so every offset stays in bounds.
+`scan_content` passes the same `starts` slice to every set's `line_matches`,
+and findings carry the one-based line index the matcher reports.
 
 ## Mmap experiment (rejected)
 
@@ -1465,27 +1386,23 @@ Generators for synthetic rulesets and the sweep variants live under `/tmp/claude
 
 ## Engine constraint
 
-The scanner uses [resharp][resharp] for regex matching.
-Resharp is **load-bearing for the rule grammar**,
-not just a performance choice:
+The scanner uses the in-house `forbidden-regex` engine
+(`package/forbidden-strings/core`) for regex matching.
+Its restricted dialect supports set algebra,
+which is load-bearing for the rule grammar
+and has no equivalent in `regex` / `regex-automata` / PCRE:
 
-- `A&B` set intersection
+- `A & B` set intersection
 - `~(A)` complement
-- Class-level `[A&&B]` intersection and `[A~~B]` symmetric difference
 
-These operators have no equivalent in `regex` / `regex-automata` / PCRE.
 The package README documents the worked example `/key_[0-9]{5}&~(key_0{5})/`,
 which flags any five-digit `key_` value except the all-zeros placeholder without lookaround.
 Switching engines would require either dropping support
 for these rule shapes or maintaining two parsers and routing rules between them.
 
-Concretely:
-any plan or rationale that proposes "swap the combined gate to
-`regex-automata` to enable DFA serialization" is rejected.
-The combined-regex compile cost is bounded by sharding (see Architecture summary)
-and is now a small fraction of overall runtime.
-
-[resharp]: https://github.com/ieviev/resharp
+The engine already serializes its compiled sets with `to_bytes` and reloads them with `from_bytes`;
+the embedded baseline is precompiled that way at build time,
+and the runtime cache stores the compiled runtime matcher artifact.
 
 ## Comparison with betterleaks v1.1.2
 
@@ -1605,10 +1522,11 @@ Three architectural choices account for most of the per-byte gap:
     goroutine scheduler,
    config parse).
     For the pre-commit hook use case (scan a handful of staged files,
-    sub-5 ms budget),
+    sub-100 ms budget),
     the startup gap alone makes betterleaks unsuitable regardless of per-byte throughput.
-    The unwind + overflow-checks pair is load-bearing for the resharp-panic safety wrapper;
-    see `Cargo.toml:49-97`.
+    The unwind + overflow-checks pair is load-bearing for the engine's
+    fail-closed `catch_unwind` boundary in `src/frx_scan.rs`;
+    see the release-profile rationale in `Cargo.toml`.
 
 ### What betterleaks does that forbidden-strings does not
 
@@ -1690,33 +1608,32 @@ cd /path/to/monochromatic && time betterleaks dir .
 
 ## When to re-bench
 
-Re-run the commands above and append a dated block to **Last benched** / **Results** (do not overwrite:
+Re-run the commands above and append a dated block to **Last benched** (do not overwrite:
 regressions need history) when **any** of:
 
-- A change touches `src/lib.rs` (CLI dispatch + file fan-out;
-   `src/main.rs` is a five-line wrapper around `run_cli_from_env`),
-   `src/scan.rs` (per-file scan logic),
+- A change touches `src/lib.rs` (CLI dispatch + file fan-out),
+   `src/main.rs` (logging init and process boundary),
+   `src/candidate_file_scan.rs` and `src/frx_scan.rs` (per-file scan logic),
+   `src/runtime_matcher.rs` (hybrid literal and regex matcher),
   `src/walk.rs` (walker + gix-index union),
-   or `src/rule.rs` (rule loading and bucketing)
+   or `src/frx_load.rs` (rule loading)
 - A change touches `Cargo.toml` profile or dependency versions
 - The repo grows past ~5000 tracked files or ~100 MiB total
-- Realistic `--all` exceeds **180 ms** in casual use (~3x current 58.6 ms),
-  startup-only exceeds **30 ms** (~3x current 8.8 ms),
-   or synthetic-1k `--all` exceeds **500 ms** (~3.5x current 139 ms)
+- Realistic `--all` exceeds **180 ms** in casual use,
+  startup-only exceeds **30 ms**,
+   or synthetic-1k `--all` exceeds **500 ms**
 
 If none of the above hold,
 the numbers in this file are still trustworthy.
 
 The deferred opportunity catalog (extension/size pre-filter,
 chunked-concat,
-bucketed alternation) lives in `~/.claude/plans/dapper-coalescing-horizon.md`.
-Do not re-derive that analysis on every session:
-read the plan,
-then decide.
+bucketed alternation) has no analysis recorded in this repository;
+derive it before deciding.
 
 Items already resolved in this code base:
 
-- **L2 (line-start index for `line_and_col`)**:
+- **L2 (line-start index)**:
    shipped 2026-05-02 evening.
   See `## L2 line-start index (shipped)` above.
 - **E2 (`mmap` for `--all`)**:

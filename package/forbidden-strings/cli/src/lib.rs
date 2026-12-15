@@ -172,11 +172,11 @@ pub const BUILTIN_NAMES: &str = include_str!(concat!(env!("OUT_DIR"), "/builtin-
 /// Re-exports the forbidden-regex rule compiler's public surface.
 // What:     `pub use rule::frx::{...}` lifts the engine's rule-compiler entry
 //           points to the crate root so they are reachable crate-public API.
-//           `frx_load::load` calls the runtime cache and `load_precompiled`;
+//           `frx_load::load_listed` calls the runtime cache and `load_precompiled`;
 //           `frx_scan::scan_file` runs the resulting sets against each file.
-// Why:      These are the live load-path construction functions and the redacted
+// Why:      These are the rule-compiler construction functions and the redacted
 //           error they return. Exposing them at the crate root lets the loader,
-//           the build script's sibling parser, and the fuzz surface share one API.
+//           the bench binary, and the fuzz surface share one API.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -829,10 +829,10 @@ pub fn run_cli_from_env() -> Result<i32> {
     //   all ? listFiles(".") : Promise.resolve(null),
     // ]);
     // ```
-    // What:     The first closure picks the loader by the `--builtin-rules`
-    //           flag: `load_ruleset_with_builtin` appends the embedded
-    //           baseline (and tolerates a missing implicit default file);
-    //           `load_ruleset` is the unchanged flagless path.
+    // What:     `run_startup_work` picks the loader by the `--builtin-rules`
+    //           flag: `frx_load::load_listed` appends the embedded baseline and
+    //           tolerates a missing implicit default file; without the flag the
+    //           runtime rules file is required.
     // Why:      Existing users see byte-identical behavior unless they opt in.
     //
     // In TS you'd write (pseudocode):
@@ -841,12 +841,14 @@ pub fn run_cli_from_env() -> Result<i32> {
     //   ? loadRulesetWithBuiltin(rulesPath, explicitRulesSource)
     //   : loadRuleset(rulesPath);
     // ```
-    // What:     `frx_load::load(rules_path, builtin_rules, explicit, BUILTIN_PRECOMPILED)`
-    //           is the stage-two engine loader. It compiles the resolved runtime rules
-    //           file from text and, under `--builtin-rules`, appends the embedded
-    //           precompiled baseline; it returns a `LoadedRules` holding the ordered
-    //           sets with their rule-id offsets. Errors are redacted (an I/O error
-    //           names only the path; a compile error carries only an opaque index).
+    // What:     `startup_work::run_startup_work` calls
+    //           `frx_load::load_listed(rules_entries, builtin_rules, quiet_absence,
+    //           CacheAccess::ReadWrite, BUILTIN_PRECOMPILED, BUILTIN_NAMES)`.
+    //           It loads the resolved runtime rules (from the per-user cache or by
+    //           compiling their text) and, under `--builtin-rules`, appends the
+    //           embedded precompiled baseline; it returns a `LoadedRules` holding the
+    //           ordered sets with their rule-id offsets. Errors are redacted (an I/O
+    //           error names only the path; a compile error carries only an opaque index).
     // Why:      Replaces the resharp/`regex`/aho-corasick `load_ruleset` pipeline with
     //           the in-house engine while keeping this coordination point unchanged.
     //

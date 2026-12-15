@@ -25,23 +25,6 @@ use crate::{
     unique_tmp,
 };
 
-// What:     `#[test] fn nul_byte_in_file_does_not_skip_scan()`. BUG 5
-//           regression test. Creates a file whose content begins with
-//           the deny-listed literal then a NUL byte. Pre-fix, the
-//           presence of NUL in the first 8 KiB caused `is_likely_binary`
-//           to return true and the entire scan to short-circuit, so
-//           the literal was never detected even though it appeared
-//           BEFORE the NUL. Post-fix the binary-skip is removed and AC
-//           scans raw bytes content-agnostic.
-// Why:      A redacted secret in a binary blob (lockfile sidecar,
-//           bundled artifact, accidentally-committed image) is exactly
-//           the kind of thing a deny-list scanner should catch. The
-//           skip-on-NUL heuristic was an unsound shortcut.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// test("NUL byte does not skip scan", () => { ... });
-// ```
 // What:     `#[test] fn explicit_arg_with_skip_basename_is_still_scanned()`.
 //           BUG 6 regression test. The pre-fix `is_skipped_file` matched
 //           by basename anywhere in the tree, so an explicit argument
@@ -208,7 +191,7 @@ fn config_file_at_cwd_is_skipped_even_as_explicit_arg() {
 }
 
 // What:     `--all` mode must skip the configured rules file. The skip
-//           set in main.rs canonicalizes the resolved rules path; the
+//           set in lib.rs canonicalizes the resolved rules path; the
 //           walker's output is filtered against that set. Setup: git-
 //           init a fresh repo, write rules containing a deny-listed
 //           literal that ALSO appears literally inside the rules file

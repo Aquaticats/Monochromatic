@@ -9,7 +9,7 @@
 //! Each fixture prefix is the raw `Component::Prefix` byte prefix the standard library produces for its path:
 //! `parse_prefix` in `library/std/src/sys/path/windows_prefix.rs` selects the prefix kind,
 //! and `Prefix::len` in `library/std/src/path.rs` fixes how many leading path bytes it spans.
-//! Both were read in the installed `nightly-2026-09-22` standard library source.
+//! Both were read in the installed `nightly-2026-12-15` standard library source.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

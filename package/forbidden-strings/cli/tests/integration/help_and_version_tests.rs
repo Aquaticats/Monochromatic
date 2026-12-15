@@ -63,9 +63,9 @@ fn help_long_flag_exits_zero_and_lists_usage() {
 }
 
 // What:     `-h` short alias must behave identically to `--help`.
-// Why:      Argv parsing in main.rs is a manual while-loop. A typo or
-//           dropped branch on `-h` would silently fall through to the
-//           "unknown flag" arm and exit 2; this test pins the alias.
+// Why:      Argv parsing is delegated to clap declared in `src/cli.rs`.
+//           A dropped alias or changed parser configuration would make
+//           `-h` fail as an unknown flag and exit 2; this test pins the alias.
 #[test]
 fn help_short_flag_exits_zero_and_lists_usage() {
     let output = Command::configured(BIN)
