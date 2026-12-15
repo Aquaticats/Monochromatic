@@ -31,7 +31,8 @@ Nothing in this package depends on it.
 
 All paths are matched case-insensitively,
 so `/UUIDV4` and `/INT` serve exactly as their lowercase spellings do.
-Only `GET` and `HEAD` are served.
+Only `GET`,
+`HEAD` and `OPTIONS` are served.
 
 - `GET /uuidv4`:
   a lowercase canonical version 4 UUID,
