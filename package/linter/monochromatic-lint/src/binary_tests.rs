@@ -5041,6 +5041,38 @@ fn only_the_content_flag_joins_a_break_at_no_boundary() {
     }
 }
 
+/// A fenced listing quotes source word for word and no fix rewrites one,
+///  so the class reports nothing inside it,
+///  as `markdown/semantic-line-breaks` already does:
+///  a finding there would name a flag that joins nothing.
+/// The paragraph above the listing is the positive control,
+///  and it is the only text the run changes.
+#[test]
+fn the_class_at_no_boundary_reports_nothing_inside_a_fenced_listing() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        CONFIG,
+        r#"[{ "files": ["**/*.md"], "rules": { "markdown/semantic-line-breaks-at-no-boundary": { "severity": "warn" } } },
+{ "files": ["**/*.rs"], "rules": { "rust/max-lines": { "severity": "error", "max": 300 } } }]"#,
+    );
+    let listing: &str = "```rust\n/// the longest\n/// self-released wait with a margin of five,\npub const WAIT_CEILING: u8 = 0;\n```\n";
+    fixture.write(
+        "quoted.md",
+        format!("The runner keeps its record in the folder\n`keep/` holds it.\n\n{listing}").as_str(),
+    );
+    let reported: Run = run(&fixture.path, &["quoted.md"], b"");
+    assert_eq!(
+        located(reported.stdout.as_str()),
+        ["quoted.md markdown/semantic-line-breaks-at-no-boundary 1 42"]
+    );
+    let fixed: Run = run(&fixture.path, &["quoted.md", "--fix-content"], b"");
+    assert_eq!((fixed.status, fixed.stdout.as_str()), (0, ""));
+    assert_eq!(
+        fixture.read("quoted.md"),
+        format!("The runner keeps its record in the folder `keep/` holds it.\n\n{listing}")
+    );
+}
+
 /// The unit-test scratch root,
 /// shared with the library test build and placed in the build directory.
 #[path = "test_scratch.rs"]
