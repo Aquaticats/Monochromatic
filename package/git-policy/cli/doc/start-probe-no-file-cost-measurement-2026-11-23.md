@@ -9,8 +9,7 @@ Only the owner declares the cost settled.
 
 ## What was measured
 
-The probe with no configuration file against the probe with a file naming the
-same dataset and the same checkout,
+The probe with no configuration file against the probe with a file naming the same dataset and the same checkout,
 interleaved in the same round.
 The harness is a round file,
 not part of the branch:
@@ -48,8 +47,7 @@ rotated,
   per-round range 0.775 to 1.747.
 
 A single round therefore resolves nothing,
-and only the medians of many paired
-rounds carry a claim.
+and only the medians of many paired rounds carry a claim.
 
 ## The arms, 40 rounds, before the change
 
@@ -94,8 +92,7 @@ later in the same round,
 40 rounds,
 shuffled,
 on the tree merged from `main`,
-with the pre-change arm rebuilt from `main`'s own version of the four touched
-files:
+with the pre-change arm rebuilt from `main`'s own version of the four touched files:
 
 - `base:f1` 120.0 ms,
   `base:f2` 120.5 (0.995 of `f1`),
@@ -110,17 +107,14 @@ So the ratio of the no-file arm to the file-named arm went 1.147,
 then 1.115 and 1.123,
 then 0.974 and 0.976 across the three phases of one guest,
 and the change itself moved it by nothing measurable in either pair.
-So the second read of the mount table that the change removed moved the whole
-command by no measurable time.
+So the second read of the mount table that the change removed moved the whole command by no measurable time.
 
 ## Where the cost is, by the probe's own steps
 
 One patch,
 made only inside the guest's tree copies and never in the branch,
-prints `SystemTime::now()` on every probe pipe write (all three writers go
-through `probe_pipe_lines::write_all`),
-so each step line carries a clock any
-process can be compared on.
+prints `SystemTime::now()` on every probe pipe write (all three writers go through `probe_pipe_lines::write_all`),
+so each step line carries a clock any process can be compared on.
 Twelve rounds,
 four arms,
 one guest,
@@ -131,33 +125,27 @@ whose look-up code is the code under test:
 - `old-inst:n`:
   worker phase 33.2 ms,
   of which look-up 12.98,
-  holder start
-  10.83,
+  holder start 10.83,
   verify 0.11,
   all other windows 0.9 to 2.0;
 - `old-inst:f1`:
   22.39 ms,
   of which look-up 0.08,
   holder start 0.98,
-  verify
-  12.20;
+  verify 12.20;
 - `new-inst:n`:
   32.72 ms,
   of which look-up 12.89,
   holder start 10.85,
-  verify
-  0.12;
+  verify 0.12;
 - `new-inst:f1`:
   23.02 ms,
   of which verify 13.37.
 
 The no-file arm's cost is two stalls of the same size,
-one in its look-up and
-one in its holder's start,
-while the file-named arm pays one of them at its
-mount verify.
-The second read the change removed was the difference between the
-source windows:
+one in its look-up and one in its holder's start,
+while the file-named arm pays one of them at its mount verify.
+The second read the change removed was the difference between the source windows:
 0.11 ms before,
 0.02 after.
 
@@ -179,36 +167,28 @@ with the same patch method:
   the dataset look-up:
   86.1 us,
   and the two together 161.5 us,
-  which is the no-file look-up's own work before
-  the change and 75.4 after it,
+  which is the no-file look-up's own work before the change and 75.4 after it,
 - the first open of the table in the worker:
-  93,285 us in the loaded guest and
-  12,000 to 17,000 in the quiet one,
+  93,285 us in the loaded guest and 12,000 to 17,000 in the quiet one,
   with 3,824 page faults inside that open,
-  while the read after it was 146 us and a second open and read in the same
-  process 44 and 81 us with no faults.
+  while the read after it was 146 us and a second open and read in the same process 44 and 81 us with no faults.
 
 A plain `python3` process in the same guest reads the same file in 33 to 47 us,
 also inside an unshared mount namespace with a tmpfs and a bind mount,
-so the
-stall is not a property of the file or of the namespace alone.
+so the stall is not a property of the file or of the namespace alone.
 It is a per-process first touch of the mount table,
-it is what the tens of
-milliseconds in the arms are,
+it is what the tens of milliseconds in the arms are,
 and this round places it without explaining it.
 
 ## The change measured against its control
 
-`no_file_asks_the_mount_table_once` counts the two questions a look-up can ask
-the table,
+`no_file_asks_the_mount_table_once` counts the two questions a look-up can ask the table,
 one row listing and one path question,
-and requires `(1, 0)` of the
-no-file look-up:
+and requires `(1, 0)` of the no-file look-up:
 one listing and no path question.
 Red without the change,
 with the second read planted back,
-the same control
-failed as `left: (1, 1)`,
+the same control failed as `left: (1, 1)`,
 `right: (1, 0)`
 (`~/temp/agent/zfs-start-probe-no-file-cost-2026-11-23/keep/control-red-second-read.log`);
 green restored,
@@ -219,7 +199,6 @@ deleted on 2026-11-27;
 what this record uses from it is stated here).
 
 A file that names the checkout alone still asks the table once,
-for the dataset
-only the table holds:
+for the dataset only the table holds:
 `(0, 1)`,
 the second control.

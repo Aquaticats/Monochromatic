@@ -1141,8 +1141,7 @@ You type the command above and read:
 "two forces were given,
 and the scan that names the holders of fix-flaky-test could not read every namespace it meant to (no-task-at-the-namespace-root in `<the namespace>`),
 so the removal does not know what stands:
-nothing was ended"
-and then "Nothing was changed and nothing was ended:
+nothing was ended" and then "Nothing was changed and nothing was ended:
 the clone,
 its snapshots and the Git registration are as they were,
 the worktree stands mounted at 'fix-flaky-test',
@@ -1754,8 +1753,7 @@ in the words the neighbouring refusals use (the wording of the reason is a round
 "two forces were given,
 and this removal could not name the processes that hold the clone in mount namespace `<the namespace>`:
 the mount namespace link of task 4321 could not be read (`<the file and the kernel's answer>`).
-Nothing was ended and nothing else was changed"
-and then "Nothing was changed and nothing was ended:
+Nothing was ended and nothing else was changed" and then "Nothing was changed and nothing was ended:
 the clone,
 its snapshots and the Git registration are as they were,
 the worktree stands mounted at 'fix-flaky-test',

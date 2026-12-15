@@ -249,22 +249,19 @@ Each run is named here with the tree it ran on.
   14 failed,
   6 skipped,
   and the run took 297.198 s;
-- after `origin/main` at `593d1bb132d0a8badb93d56e04502afdc5f897dc`
-  was merged in:
+- after `origin/main` at `593d1bb132d0a8badb93d56e04502afdc5f897dc` was merged in:
   1,451 tests run,
   1,442 passed,
   9 failed,
   6 skipped,
   and the run took 304.859 s;
-- after `origin/main` at `ee7ba827e11235f4e646e8137082465d93a115d6`
-  was merged in:
+- after `origin/main` at `ee7ba827e11235f4e646e8137082465d93a115d6` was merged in:
   1,451 tests run,
   1,442 passed,
   9 failed,
   6 skipped,
   and the run took 303.273 s;
-- after `origin/main` at `fcec072cb92f4ca5baa05a157e5364fabbe592d9`
-  was merged in:
+- after `origin/main` at `fcec072cb92f4ca5baa05a157e5364fabbe592d9` was merged in:
   1,451 tests run,
   1,442 passed,
   9 failed,

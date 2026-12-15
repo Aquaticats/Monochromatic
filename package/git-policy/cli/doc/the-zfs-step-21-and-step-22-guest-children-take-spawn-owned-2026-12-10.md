@@ -16,15 +16,13 @@ The ledger `src/source_guard/test_children_not_yet_owned.txt`
 held 28 site lines when the round began and 23 when it ended
 (`grep --count --invert-match '^#\|^$'` of that file).
 The five lines the round deleted were lines 25 to 29:
-three for
-`the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_step_22_measurement_guest_tests.rs`,
+three for `the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_step_22_measurement_guest_tests.rs`,
 one for `.../binary_zfs_step_21_guest_fixture.rs`,
 and one for `.../binary_zfs_step_21_queued_service.rs`.
 The ledger lines 30 to 36 belong to another round that is active beside this one,
 so they are untouched and now stand at lines 25 to 31.
 
-Each of the five starts now goes through
-`monochromatic_disposable_test_folders::...::test_process_owner::spawn_owned`:
+Each of the five starts now goes through `monochromatic_disposable_test_folders::...::test_process_owner::spawn_owned`:
 
 - `binary_zfs_step_22_measurement_guest_tests.rs:681`,
   the wrapper's own `git worktree add` that the add arm watches while it mounts the clone;
@@ -40,11 +38,8 @@ Each of the five starts now goes through
 ## Why no site needed `spawn_for_the_process_lifetime`
 
 `doc/troubleshooting/pdeathsig-fires-when-the-parent-thread-ends.md`
-records that a service started from a worker thread is killed by
-`PR_SET_PDEATHSIG`
-the moment that thread returns,
-which is why round 840 moved the fixture services onto
-`spawn_for_the_process_lifetime`
+records that a service started from a worker thread is killed by `PR_SET_PDEATHSIG` the moment that thread returns,
+which is why round 840 moved the fixture services onto `spawn_for_the_process_lifetime`
 (commit `29587836e6`).
 
 None of the five sites has that shape.
@@ -76,8 +71,7 @@ and the arm kills the service and reaps it under `DRAIN_WAIT`.
 
 ## The guard, red and then green, on the guest
 
-`checking_the_source_tree_against_the_rules::test_children_owned_tests`
-was run in `zs-zfs-2`'s own tree,
+`checking_the_source_tree_against_the_rules::test_children_owned_tests` was run in `zs-zfs-2`'s own tree,
 first in the release profile the guest built and then again in the tree the pinned nightly builds:
 
 - green,
@@ -91,8 +85,7 @@ first in the release profile the guest built and then again in the tree the pinn
   and its refusal names exactly the five sites:
   `binary_zfs_step_21_guest_fixture.rs:345`,
   `binary_zfs_step_21_queued_service.rs:116`,
-  and `binary_zfs_step_22_measurement_guest_tests.rs:673`
-  with "the ledger names 0 of 3 sites here"
+  and `binary_zfs_step_22_measurement_guest_tests.rs:673` with "the ledger names 0 of 3 sites here"
   (`keep/guard-red-zs-zfs-2.log`);
 - the committed files put back:
   green again,
@@ -115,8 +108,7 @@ created and destroyed by this round:
   and the arms 22.6 s.
   All 20 expected `STEP21` markers are in the pulled log,
   no line begins with `SKIP`,
-  and the suite line is
-  `test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1574 filtered out`
+  and the suite line is `test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1574 filtered out`
   (`keep/guest-step-21/step-21-arms.log`).
 - `zs-zfs-1`,
   plan step 22:
@@ -136,8 +128,7 @@ The condition is already recorded
 so it is not this round's.
 The arm was then run from the test binary the guest had built,
 whose path is the crate's build script's output
-(`target/release/build/monochromatic-git-policy-cli/<hash>/out/native_binary-<hash>`)
-and never `target/release/deps`,
+(`target/release/build/monochromatic-git-policy-cli/<hash>/out/native_binary-<hash>`) and never `target/release/deps`,
 under `timeout 3600` and the environment the driver sets:
 
 ```text
@@ -147,8 +138,7 @@ under `timeout 3600` and the environment the driver sets:
 That run is green:
 all 23 expected `STEP22` markers,
 no line beginning with `SKIP`,
-and
-`test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1574 filtered out; finished in 484.87s`
+and `test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1574 filtered out; finished in 484.87s`
 (`keep/step22-arm-zs-zfs-1.log`).
 The lines this round's three step 22 sites are read through are these:
 
@@ -175,8 +165,7 @@ under the pinned `nightly-2026-12-10`:
   7 of 7 tests passed.
 Both statuses and the guard's summary are in `keep/checks-nightly-zs-zfs-2.log`.
 
-The round's own files were also read by
-`monochromatic-lint` on this machine,
+The round's own files were also read by `monochromatic-lint` on this machine,
 before and after the round's changes:
 both runs report 38 findings over the four files,
 with the same codes and the same numbers per file,
@@ -188,8 +177,7 @@ and `keep/lint-touched-files-after-format.jsonl`.
 ## What the guest needed that the snapshot omits
 
 `cargo fmt --check` in a guest fails on files this round never touched,
-because the snapshot the drivers push holds the crates and not the repository's root
-`rustfmt.toml`,
+because the snapshot the drivers push holds the crates and not the repository's root `rustfmt.toml`,
 so the guest's rustfmt lays those files out with its defaults.
 The guest's stable toolchain's rustfmt lays them out differently again,
 because the layout the owner set uses unstable options.

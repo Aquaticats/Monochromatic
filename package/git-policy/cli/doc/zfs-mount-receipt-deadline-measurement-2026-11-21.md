@@ -35,15 +35,13 @@ interleaved in one test with the arms above it.
 ## What the deadline is and is not sized from
 
 `PROVISIONAL_MOUNT_REQUEST_DEADLINE` in
-`package/git-policy/cli/src/native/worktree_clone_mount_protocol/mount_request_wait.rs`
-stays 30,000 milliseconds.
+`package/git-policy/cli/src/native/worktree_clone_mount_protocol/mount_request_wait.rs` stays 30,000 milliseconds.
 The plan leaves this value to step 22,
 so it is provisional and the code says so.
 The rounds below are context for it and not its derivation:
 no round in this document exercised a product handler that attaches a mount,
 because the attaching sweep is step 8's,
-and the receipt here is written by the product's receipt code from the test
-rather than by a handler mode.
+and the receipt here is written by the product's receipt code from the test rather than by a handler mode.
 The provisional value is therefore not read as a measured latency finding.
 
 ## Where
@@ -62,15 +60,13 @@ It appends its own arrival time and the event's `ZEVENT_CLASS`,
 `ZEVENT_HISTORY_DSNAME`,
 `ZEVENT_POOL` and `ZEVENT_HISTORY_INTERNAL_STR`.
 A `zfs set` is an internal history record,
-so the property and its value are in
-`history_internal_str` and `ZEVENT_HISTORY_CMD` is empty;
+so the property and its value are in `history_internal_str` and `ZEVENT_HISTORY_CMD` is empty;
 the arm matches the nonce inside that string,
 so only the clone's own property change starts a round.
 
 ## The rounds
 
-Four runs of
-`worktree_clone_mount_protocol::mount_protocol_arm_tests::mount_protocol_arm_intent_receipt_and_nudge`
+Four runs of `worktree_clone_mount_protocol::mount_protocol_arm_tests::mount_protocol_arm_intent_receipt_and_nudge`
 on the guest above passed on 2026-11-21,
 each printing one round.
 Three rounds are kept:
@@ -78,8 +74,7 @@ Three rounds are kept:
 `round-3.log` and `round-4.log`,
 and `keep/guest/step7-suite.log` is the same run as `round-4.log`,
 pulled again with the whole suite around it.
-A fourth passing run's suite log was overwritten inside the guest before it was
-pulled,
+A fourth passing run's suite log was overwritten inside the guest before it was pulled,
 so its one round is not kept.
 
 - Round 2:
@@ -102,8 +97,7 @@ That reading was wrong,
 the helper now takes the round's start from its caller,
 and the run was discarded rather than recorded.
 
-The three kept rounds put the test zedlet's arrival 10,218 to 10,581
-microseconds after the property change was issued,
+The three kept rounds put the test zedlet's arrival 10,218 to 10,581 microseconds after the property change was issued,
 the product receipt 11,171 to 12,113 microseconds after it,
 and the product wait's answer 36 to 64 microseconds after the receipt.
 The wait's answer is not one poll later:
@@ -119,8 +113,7 @@ The same test covers every step 7 arm in one run:
 a malformed local intent,
 an oversized one,
 an inherited one,
-each followed by checks that the clone is not mounted and the slot folder is
-empty;
+each followed by checks that the clone is not mounted and the slot folder is empty;
 a stale receipt that the product wait refuses;
 the nudge delivered to the delegated account with only
 `mount,userprop` on the parent's descendants and refused on the parent itself;

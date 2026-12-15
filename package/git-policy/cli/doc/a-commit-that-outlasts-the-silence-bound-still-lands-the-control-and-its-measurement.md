@@ -221,8 +221,7 @@ the same checks answered on that tree:
   and this control 11.314 s;
 - `native:rented:test` with the whole `source_guard` module and `--no-fail-fast`,
   `263 tests run: 263 passed, 11831 skipped`,
-  so the one failure of the tree above was mended by
-  another round's merge,
+  so the one failure of the tree above was mended by another round's merge,
   not by this one;
 - `format:rust -- --check` zero.
 

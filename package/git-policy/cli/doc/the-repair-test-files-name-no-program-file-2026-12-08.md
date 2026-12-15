@@ -9,41 +9,31 @@ Written by the round of 2026-12-08;
 the owner declares completion.
 
 The tip this page describes is `2d98a96c9c`,
-on branch
-`refactor/git-policy-cli-the-repair-test-files-name-no-program-file`,
-whose base is `main` at `3ebca85667` plus the
-test-folders library's branch,
+on branch `refactor/git-policy-cli-the-repair-test-files-name-no-program-file`,
+whose base is `main` at `3ebca85667` plus the test-folders library's branch,
 merged first as the coordinating session's note of 2026-12-08 ordered.
 
 Three things come first because they decide how every number below reads.
 
 1. **The base branch's tip did not parse,
    and this round mended part of that.**
-   `e595100333` is called "the doubled
-   brace the fixture import rewrite left in 482 files" and 31 of them still hold
+   `e595100333` is called "the doubled brace the fixture import rewrite left in 482 files" and 31 of them still hold
    `use ...::disposable_test_folders::{{fixture, remove};` followed by a stray `};`;
-   the crate's own test target then
-   stops with `error: expected one of , or }, found ;` 31 times
+   the crate's own test target then stops with `error: expected one of , or }, found ;` 31 times
    (`keep/rented-check-4-at-d13c8798f6.log`,
    exit 101).
    Two more shapes of the same damage followed,
-   and the exact
-   import that a fourth file lost was restored by hand.
-   Nine files and 31 lines of another round's work stand in
-   commits `0fd0f7e605` and `b439d5974e`.
+   and the exact import that a fourth file lost was restored by hand.
+   Nine files and 31 lines of another round's work stand in commits `0fd0f7e605` and `b439d5974e`.
    This round stopped after three passes,
-   because the rest is the base round's
-   own file-by-file repair;
+   because the rest is the base round's own file-by-file repair;
    the base branch's report is where it belongs.
 2. **`origin/main` was not merged into this branch**,
    and the merge was attempted and abandoned.
-   `main` at
-   `3d70c55d60` still holds the program's own `crate::testing::disposable_test_folders` module,
-   where this branch holds
-   the lifted package;
+   `main` at `3d70c55d60` still holds the program's own `crate::testing::disposable_test_folders` module,
+   where this branch holds the lifted package;
    the merge therefore conflicts in 35 files,
-   all of them the base branch's lift against main's
-   older layout (`layout-placement/decided/native__testing.json`,
+   all of them the base branch's lift against main's older layout (`layout-placement/decided/native__testing.json`,
    `source_guard/test_waits_not_yet_bounded/*.txt`,
    `merge/*_tests.rs`,
    `worktree/*_tests.rs` and the rest).
@@ -52,13 +42,11 @@ Three things come first because they decide how every number below reads.
    aborted with the guard's own hatch and the tree is exactly at `d13c8798f6`'s content plus this round's later
    commits.
    The coordinating session's note of 2026-12-08 provides for this:
-   a stacked round is run once more when its
-   base has merged,
+   a stacked round is run once more when its base has merged,
    for the merge of `main` and the runs only.
 3. **Because of (1) and (2),
    the whole-run controls could not all be made on one tree that builds.**
-   The runs that
-   prove this round's work are on `728e6aca1e`,
+   The runs that prove this round's work are on `728e6aca1e`,
    whose tree built (`keep/rented-check-3-at-576d00f2e6-plus-uncommitted.log`,
    exit 0);
    the last runs are on `4366e62e99`,
@@ -102,22 +90,18 @@ so they count nothing this round can use,
 and the reason is the placement page:
 `scan.py` reads `doc/planning/cli-git-source-layout-target-tree-files.md` with
 `^package/([a-z0-9-]+)/(?:core-rust|cli)/src/(.*?)/?$`,
-and that page now writes each row as
-`<file>.rs  <- src/native/<folder>/<file>.rs`,
+and that page now writes each row as `<file>.rs  <- src/native/<folder>/<file>.rs`,
 so no line matches and `placed` is 0 for every file.
-The 59 rows are a
-fact of the 2026-12-07 tree;
+The 59 rows are a fact of the 2026-12-07 tree;
 the page has been rewritten since and the scripts were never updated with it.
 
 So this round counted its own tree with the split command's own reader instead,
-which is what
-`mise run //package/git-policy/cli:split:left` counts round 5 with:
+which is what `mise run //package/git-policy/cli:split:left` counts round 5 with:
 a probe in the run's scratch folder
 (`probe/program-uses-of-one-library.ts`) calls `placementDataOf`,
 `placementTreeOf`,
 `placementsIn`,
-`orderOf` and
-`countedPathsOfACrateFile` exactly as `bin/the-crate-split-rounds-left-round-five.ts` does,
+`orderOf` and `countedPathsOfACrateFile` exactly as `bin/the-crate-split-rounds-left-round-five.ts` does,
 once per file,
 and prints the paths whose use it names the program.
 On the base that is:
@@ -129,8 +113,7 @@ On the base that is:
   35 program uses in 9 files**.
 
 The 59 and the 35 are two counts of two things:
-the JSON's rows are `(file, module, path)` triples of a scanner of its
-own,
+the JSON's rows are `(file, module, path)` triples of a scanner of its own,
 and the 35 are the split command's own written paths.
 Shell_quote's six rows are part of both counts.
 
@@ -170,8 +153,7 @@ with what it held at this base and what it holds now:
   two controls moved and five stay.
 
 Four of the nine named zero program uses at this base before this round touched them,
-because other rounds had already
-paid their rows;
+because other rounds had already paid their rows;
 the round's own count is the 35 above,
 and the number of files it had to change is six.
 
@@ -180,22 +162,18 @@ and the number of files it had to change is six.
 Each new file is a sidecar that stands beside the program file it needs and is declared by a `#[path]` line from that
 file,
 so the sidecar rule places it in the program folder the placement data gives its subject.
-The placement of each
-was read back with the same reader (`probe/placement-of.ts`):
+The placement of each was read back with the same reader (`probe/placement-of.ts`):
 
 - `foundation/a_program_is_found_where_the_start_directory_points_tests.rs` (3 controls) and
   `foundation/the_pnpm_repair_of_a_worktree_that_starts_there_tests.rs` (5) and
   `foundation/the_toolchain_repair_of_a_worktree_that_starts_there_tests.rs` (20) and
-  `transaction/../the_repairs_a_new_worktree_gets_tests.rs` (13) are declared from
-  `foundation/start_directory.rs`,
+  `transaction/../the_repairs_a_new_worktree_gets_tests.rs` (13) are declared from `foundation/start_directory.rs`,
   and their placement is `cli/the_words_meant_for_this_wrapper`,
-  the folder the
-  placement data gives `foundation/start_directory.rs`.
+  the folder the placement data gives `foundation/start_directory.rs`.
 - `transaction/the_repairs_a_new_worktree_gets_tests.rs` (13 controls) and
   `transaction/the_manifest_folders_a_repair_is_given_tests.rs` (2) are declared from
   `transaction/the_git_facts_a_package_repair_is_given.rs`,
-  and their placement is
-  `cli/repairs_the_service_runs_for_a_new_worktree`,
+  and their placement is `cli/repairs_the_service_runs_for_a_new_worktree`,
   the row that file's own decided row gives it.
 - `repair/a_staged_workspace_waits_at_its_prewarm_name_tests.rs` (1 control) is declared from
   `repair/package_repair_prewarm_job.rs`,
@@ -211,8 +189,7 @@ was read back with the same reader (`probe/placement-of.ts`):
   placement `text-time-and-log-line-formats/text_time_and_records_written_like_javascript`.
 
 `worktree/shell_quote_tests.rs`'s Git-needing control found no home in `clearing_leftover_reference_locks/`:
-that folder
-holds the stale-ref-lock files of `lock/`,
+that folder holds the stale-ref-lock files of `lock/`,
 and the sentence the control proves (`git worktree remove --force <operand>`)
 is printed by `worktree/worktree_finish_commands.rs` (`format!("git worktree remove --force {operand}")` at line 78,
 built from `shell_quote` and `operand_after_the_end_of_options`),
@@ -220,13 +197,11 @@ whose placement row is `making_a_worktree_quickly`.
 A cheaper home therefore exists at this base and is the one used.
 
 Every control kept its own fixture folder and its own bound as it moved:
-each new file still calls `fixture(<its own
-name>)` and `remove(&root)`,
+each new file still calls `fixture(<its own name>)` and `remove(&root)`,
 and the two waits that moved needed no new bound,
 because their ledger lines followed them
 (`a_repository_at` left `repair.txt` for `transaction.txt`,
-`dead_process_number` left `repair.txt` for
-`foundation.txt`),
+`dead_process_number` left `repair.txt` for `foundation.txt`),
 each written at its file's new path.
 
 ## Step 4: the count at 0 on the tip
@@ -250,18 +225,15 @@ and so on).
 The control `bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts` holds this count and the move:
 its real-tree cases are red at the base
 (`keep/control-red-4-the-repair-librarys-test-files-name-no-program-file-at-c01511280d.log`,
-two cases failing from
-their own assertions;
+two cases failing from their own assertions;
 the first line of the failure names `repair/package_repair_cargo_tests.rs: crate::testing::test_support::...`)
 and green at `728e6aca1e`
 (`keep/control-green-summary-the-repair-librarys-test-files-name-no-program-file.txt` holds the harness's own
 `[PASS] reads the test files ..., finds no test file ..., places the toolchain repair's controls in the program, and
-reads no test file of the library by that name, ... reads no library test file in a tree that holds none (948ms)`
-line,
+reads no test file of the library by that name, ... reads no library test file in a tree that holds none (948ms)` line,
 exit 0).
 Its three planted fixture cases pass on both arms,
-so the reader is proved able to report a use and to
-read a tree that has none.
+so the reader is proved able to report a use and to read a tree that has none.
 
 ## Step 5: the runs on the rented machine
 
@@ -292,11 +264,9 @@ and every log is under `keep/`.
 - **`native:rented:clippy`**
   - `keep/rented-clippy-1-at-25ff974712.log`:
     exit 101,
-    3 findings in files this round wrote (mended in `728e6aca1e`)
-    and 6 in files it did not.
+    3 findings in files this round wrote (mended in `728e6aca1e`) and 6 in files it did not.
   - `keep/rented-clippy-2-at-25ff974712-plus-uncommitted.log`:
-    **exit 101 with all 6 remaining findings in files this
-    round did not change**:
+    **exit 101 with all 6 remaining findings in files this round did not change**:
     `src/testing/test_support.rs:37` (empty line after doc comment) and `:314`
     (`run_fixture_root` is never used),
     `src/candidate/candidate_consumer_tests.rs:66` (the same clippy lint),
@@ -305,8 +275,7 @@ and every log is under `keep/`.
     `src/binary/binary_support_fixture_directories.rs:48` and `:241` (the same lint).
     Every one of those files differs
     from `origin/main` only by the base branch's work (`git diff --stat origin/main...HEAD` names all five),
-    so they are
-    the base round's to mend and not this round's.
+    so they are the base round's to mend and not this round's.
 - **`native:rented:test`,
   filtered by the top folder of every file this round changed**
   (`foundation::start_directory::`,
@@ -318,19 +287,15 @@ and every log is under `keep/`.
   `worktree::worktree_finish_commands::`):
   `keep/rented-test-1-at-728e6aca1e.log`,
   **exit 0**,
-  its own summary line
-  `Summary [ 14.367s] 231 tests run: 231 passed, 12380 skipped`.
+  its own summary line `Summary [ 14.367s] 231 tests run: 231 passed, 12380 skipped`.
 - **`native:rented:test` with the whole `source_guard` module** added to those filters:
   `keep/rented-test-2-at-4366e62e99.log`,
   exit 100,
-  `Summary [ 37.538s] 524 tests run: 523 passed, 1 failed, 12088
-  skipped`.
+  `Summary [ 37.538s] 524 tests run: 523 passed, 1 failed, 12088 skipped`.
   The one FAIL is `source_guard::lists_are_slices_tests::no_constant_list_of_text_carries_a_hand_counted_length`,
   panicking at `src/source_guard/lists_are_slices_tests.rs:310` with `testing/the_statements_of_the_run.rs:49` :
-  the
-  base branch's `pub(crate) const THE_FOUR_PID_NAMESPACE_CONTROLS: [&str; 4]`,
-  a list of text carrying a hand-counted
-  length.
+  the base branch's `pub(crate) const THE_FOUR_PID_NAMESPACE_CONTROLS: [&str; 4]`,
+  a list of text carrying a hand-counted length.
   That file is the base branch's and this round did not touch it;
   the line came with `8f8657bf25`.
   `every_test_wait_is_bounded` PASSED in that run,
@@ -365,24 +330,20 @@ The count of 0 for a module is not reachable here:
 the one filter that matched nothing,
 `repair::a_staged_workspace_waits_at_its_prewarm_name_tests::`,
 is a module path that does not exist,
-and the file ran
-under `repair::package_repair`,
+and the file ran under `repair::package_repair`,
 where the PASS line above names it.
 
 **`format:rust -- --check`**,
 in this worktree:
 `keep/format-check-2.log` exit 1 with 52 diffs (the base branch's
 import rewrite left the group indented for a block that no longer stands),
-then the task without `--check` in
-`4366e62e99` (`keep/format-write-1.log`),
+then the task without `--check` in `4366e62e99` (`keep/format-write-1.log`),
 and `keep/format-check-3-after-write.log` **exit 0 with no diff**.
 
 **The repository linter** on every file this round changed:
 one finding on a line this round wrote,
-an error of
-`markdown/semantic-line-breaks` at `a_program_is_found_where_the_start_directory_points_tests.rs:4`,
-mended in
-`2d98a96c9c`.
+an error of `markdown/semantic-line-breaks` at `a_program_is_found_where_the_start_directory_points_tests.rs:4`,
+mended in `2d98a96c9c`.
 What remains on those files is `markdown/semantic-line-breaks-at-no-boundary` at `severity: warn`,
 on text moved verbatim from files that already held it.
 
@@ -402,8 +363,7 @@ on text moved verbatim from files that already held it.
   that the base branch added;
   `git diff origin/refactor/git-policy-cli-split-test-folders-library HEAD -- package/git-policy/cli/Cargo.toml
   package/git-policy/cli/Cargo.lock` is **empty**,
-  so the tree is unchanged between the two arms and the listing is the
-  same on both.
+  so the tree is unchanged between the two arms and the listing is the same on both.
   The base branch's own change to those two files is `git diff origin/main
   origin/refactor/git-policy-cli-split-test-folders-library`:
   `9 +` lines in each.
@@ -421,11 +381,9 @@ each pushed:
   `bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts`,
   committed red.
 - `edd5663c52` + `576d00f2e6` **refactor(git-policy-cli)**:
-  the nine new test files and the six library test files left
-  with only what a library may name;
+  the nine new test files and the six library test files left with only what a library may name;
   `repair/package_repair_pnpm_tests.rs`,
-  `repair/package_repair_tests.rs` and
-  `repair/package_repair_toolchain_tests.rs` deleted with their `mod` lines;
+  `repair/package_repair_tests.rs` and `repair/package_repair_toolchain_tests.rs` deleted with their `mod` lines;
   the two ledger lines moved.
   The second commit carries the nine files the first one's pathspec left out,
   and says so.
@@ -433,20 +391,17 @@ each pushed:
   nine names the first check refused :
   `pub(crate) mod tests` in `worktree/shell_quote.rs` and `repair/package_repair_cargo.rs`,
   `pub(crate)` on `LOCK_FILE`/`LONGEST_RECORD` and on `names_and_bounds`,
-  `pub(crate)` on
-  `the_repairs_a_new_worktree_gets_tests` and on `Scene::destination`,
+  `pub(crate)` on `the_repairs_a_new_worktree_gets_tests` and on `Scene::destination`,
   and `OsStrExt` in the two moved shell controls.
 - `728e6aca1e` **refactor(git-policy-cli)**:
   three imports nobody used.
 - `d13c8798f6` **merge**:
   the base branch again,
-  resolving its fixture-import rewrite against the two files this round
-  emptied of program imports.
+  resolving its fixture-import rewrite against the two files this round emptied of program imports.
 - `0fd0f7e605`,
   `b439d5974e` **fix(git-policy-cli)**:
   the base branch's doubled braces and its stray `};`,
-  `{` and lost
-  `use` line,
+  `{` and lost `use` line,
   as step 0 describes.
 - `4366e62e99` **style(git-policy-cli)**:
   `format:rust` without `--check`,
@@ -457,90 +412,68 @@ each pushed:
 Against the base branch's tip (`git diff origin/refactor/git-policy-cli-split-test-folders-library HEAD`) the branch is
 504 files,
 2461 insertions and 1023 deletions;
-most of that is the merge of that branch's own tip `e595100333` and the
-48-file format commit.
+most of that is the merge of that branch's own tip `e595100333` and the 48-file format commit.
 **Outside test files this round adds 62 lines and removes 38**:
-21 and 0 in
-`foundation/start_directory.rs`,
+21 and 0 in `foundation/start_directory.rs`,
 14 and 0 in `transaction/the_git_facts_a_package_repair_is_given.rs`,
-7 and 0 in
-`worktree/add_timing.rs`,
+7 and 0 in `worktree/add_timing.rs`,
 6 and 0 in `worktree/worktree_finish_commands.rs`,
-7 and 0 in
-`foundation/hexadecimal_of_bytes.rs`,
+7 and 0 in `foundation/hexadecimal_of_bytes.rs`,
 6 and 0 in `repair/package_repair_prewarm_job.rs`,
-2 and 2 in
-`repair/package_repair_toolchain_names_and_bounds.rs`,
+2 and 2 in `repair/package_repair_toolchain_names_and_bounds.rs`,
 1 and 1 in `worktree/shell_quote.rs`,
-1 and 1 in
-`repair/package_repair_cargo.rs`,
+1 and 1 in `repair/package_repair_cargo.rs`,
 1 and 0 in `repair/package_repair_toolchain.rs`,
-0 and 5 in
-`repair/package_repair.rs`,
+0 and 5 in `repair/package_repair.rs`,
 0 and 5 in `repair/package_repair_pnpm.rs`,
-and the rest is the base branch's
-`testing/test_support.rs` and the format commit.
+and the rest is the base branch's `testing/test_support.rs` and the format commit.
 
 ## What this brief left to me, and what each choice costs
 
 1. **A new test file in a target folder that holds no subject gets no placement,
-   and a test-only file that is not a
-   `_tests.rs` sidecar is a linter error.**
+   and a test-only file that is not a `_tests.rs` sidecar is a linter error.**
    The brief asks for "a test file of its own named for what it controls,
    declared by a `#[path]` line from the program file it exercises",
-   standing in the program folder the placement data
-   gives.
+   standing in the program folder the placement data gives.
    Two probes at this base decided the shape:
    a `_tests.rs` in a folder with no subject is placed by nothing
    (measured with `probe/placement-of.ts` on the base's `testing/the_words_a_printed_command_holds_tests.rs`,
    which reads `NO ROW`),
    and a file that is not a `_tests.rs` sidecar and holds a `#[test]` is
    `rust/tests-in-sidecars` from the repository's linter.
-   So each moved control is a sidecar that stands **beside** the
-   program file it needs and is declared from it:
+   So each moved control is a sidecar that stands **beside** the program file it needs and is declared from it:
    its placement is that file's placement,
-   which is the program folder the
-   data names,
+   which is the program folder the data names,
    and it stands where 1747 other sidecars of this crate stand until round 7's mover carries it.
    *Way not taken:*
    a file standing in the target folder itself,
    with a decided row of its own.
    *Its cost:*
-   a new
-   top-level target folder with a `mod.rs`,
-   a `uses/` folder of links and a `pub mod` line in a group index that does not
-   stand yet,
+   a new top-level target folder with a `mod.rs`,
+   a `uses/` folder of links and a `pub mod` line in a group index that does not stand yet,
    all of which is round 7's mover's work,
-   and one reading of round 7 turns red for each sidecar whose
-   subject is not in its folder.
+   and one reading of round 7 turns red for each sidecar whose subject is not in its folder.
 2. **Whole test files moved rather than split.**
    `package_repair_pnpm_tests.rs`,
    `package_repair_tests.rs` and
    `package_repair_toolchain_tests.rs` each build one `Scene` that every one of their controls reads,
-   and that `Scene`
-   hands the repair a `RepairEnvironment`,
-   whose `start_directory` is the program's own `StartDirectory` and has no
-   default.
+   and that `Scene` hands the repair a `RepairEnvironment`,
+   whose `start_directory` is the program's own `StartDirectory` and has no default.
    Splitting them would have needed a shared helper file of the program and `pub(crate)` on a dozen items.
    *Way not taken:*
    the split.
    *Its cost:*
-   a helper file in one program folder that the other program folders' controls
-   name,
+   a helper file in one program folder that the other program folders' controls name,
    and three files of the library shrinking instead of being deleted.
 3. **One control moved to the file that prints the sentence it proves.**
-   The brief names
-   `clearing_leftover_reference_locks/` for shell_quote's Git-needing control.
-   That folder's files are the stale-ref-lock
-   files of `lock/`,
+   The brief names `clearing_leftover_reference_locks/` for shell_quote's Git-needing control.
+   That folder's files are the stale-ref-lock files of `lock/`,
    and the sentence the control proves is printed by `worktree/worktree_finish_commands.rs`.
    *Way not taken:*
    a sidecar in `src/lock/`.
    *Its cost:*
-   a placement folder (`clearing_leftover_reference_locks`) whose
-   files have nothing to do with the control,
-   and a `#[path]` line in `stale_ref_lock_killed_git.rs` naming a control of
-   quoting.
+   a placement folder (`clearing_leftover_reference_locks`) whose files have nothing to do with the control,
+   and a `#[path]` line in `stale_ref_lock_killed_git.rs` naming a control of quoting.
 
 ## What was not run, and why
 
@@ -548,16 +481,14 @@ and the rest is the base branch's
   this round changed no file under `src/binary/`.
 - A whole run of the library target:
   the tree at the tip holds the base branch's lift,
-  whose own controls other rounds
-  prove;
+  whose own controls other rounds prove;
   this round filtered by the top folder of every file it changed,
   as the brief asks.
 - The merge of `origin/main`,
   as step 0 (2) says.
 - A second mend pass over the base branch's remaining parse damage:
   three passes were spent,
-  and the rest is the base
-  round's file-by-file repair.
+  and the rest is the base round's file-by-file repair.
 
 ## Nothing of this round is left running
 
@@ -584,8 +515,7 @@ WHICH HAS NOT MERGED.
 
 The tip this section describes is `a21cc55274`.
 The two tips merged:
-the lift's branch at `98c7e002c5` (it holds
-`201cd4ea68`,
+the lift's branch at `98c7e002c5` (it holds `201cd4ea68`,
 which the session's note names),
 and `origin/main` at `27c4c9058f`.
 
@@ -593,8 +523,7 @@ and `origin/main` at `27c4c9058f`.
 
 **The lift at `98c7e002c5`** (`d9b4f139b4`) conflicted in ten files.
 Kept the lift's side,
-because it adds the bound a
-control's child is now waited for under where this round's side was empty:
+because it adds the bound a control's child is now waited for under where this round's side was empty:
 `commit/commit_preparation_tests.rs`,
 `commit/commit_worktree_records_tests.rs`,
 `landing/service_index_claim_tests.rs`,
@@ -605,8 +534,7 @@ control's child is now waited for under where this round's side was empty:
 Kept this
 round's side in `repair/package_repair_cargo_tests.rs` (two regions) and `repair/package_repair_command_tests.rs`,
 because those are the two files whose program imports the controls moved to the program took away.
-The ledger's
-`transaction.txt` stays with the one line whose site this round moved into it,
+The ledger's `transaction.txt` stays with the one line whose site this round moved into it,
 and loses the entry the lift paid.
 
 **`origin/main` at `27c4c9058f`** (`62764ec718`) merged without a conflict left in the tree.
@@ -624,12 +552,10 @@ each mended in `ed2e5772e6`:
   `object_identity` `pub(crate)` and its `read_at_most` and `read_text_at_most` are `pub(crate)`,
   because the moved
   toolchain control stood inside `repair/` when `super::` reached them and now stands in `foundation/`.
-  The four from
-  `main` folding `StartDirectory` into a plain `Result`:
+  The four from `main` folding `StartDirectory` into a plain `Result`:
   the controls of finding a program hand `find_program`
   `&Ok(PathBuf::from(...))` in place of `&StartDirectory::at(...)`,
-  which is what
-  `repair/package_repair_request.rs:284` now holds.
+  which is what `repair/package_repair_request.rs:284` now holds.
 - second check:
   2 left (`keep/resume-check-2-...log`),
   the two functions' own visibility;
@@ -640,18 +566,15 @@ each mended in `ed2e5772e6`:
   `notice_after`,
   `start`,
   `notice_write_ceiling`) with `main`'s own values for a control that reaches none of them,
-  and handed
-  `repair_workspace_awaiting` its seventh argument,
+  and handed `repair_workspace_awaiting` its seventh argument,
   `crate::foundation::private_storage::write_exclusive_synced`,
   which is what `main`'s own `package_repair_cargo_tests.rs:443` hands it.
 
 **The seven re-exports (point 2).**
 `run_progress.rs` on the lift's branch holds no `pub use` line at all,
-and no file
-this round changed or wrote names `run_progress`.
+and no file this round changed or wrote names `run_progress`.
 Nothing to move:
-the fifth run's take-them-out leaves this round
-untouched.
+the fifth run's take-them-out leaves this round untouched.
 
 ### 2. The runs, each once, on `a21cc55274`
 
@@ -695,20 +618,17 @@ every log is in `keep/`.
     `the count of attempts is the one the budget allows: owner=1:ended / tries=2` at
     `worktree_removal_leavings_a_command_queues_again_tests.rs:507`.
     Not on the note's list,
-    so named with its cause
-    from its own log:
+    so named with its cause from its own log:
     the delete was attempted twice where the budget allows one,
     after the first attempt had ended.
     The control's file is not one this round changed,
-    and the same assertion was red in another round's log at
-    `e6afbce41c`.
+    and the same assertion was red in another round's log at `e6afbce41c`.
 - **the whole executable target**:
   **exit 0**,
   `Summary [ 329.515s] 1568 tests run: 1568 passed (5 slow), 4 skipped`
   (`keep/resume-whole-executable-at-a21cc55274.log`).
   No red,
-  so the two `worktree_removal_held_commit` controls the
-  note names passed on this tree.
+  so the two `worktree_removal_held_commit` controls the note names passed on this tree.
 
 ### 3. The split's readings, on two `git archive` exports
 
@@ -723,8 +643,7 @@ every log is in `keep/`.
   tree today:
   it exits 1 with a conflict in
   `package/git-policy/cli/src/binary/binary_service_program_link_of_a_leftover_unit_tests.rs`,
-  which is why the merge
-  was made in a worktree and its tree exported.
+  which is why the merge was made in a worktree and its tree exported.
 
 **`split:left`,
 line by line** (`keep/split-left-arm1-lift-and-main-4b556da993.log`,
@@ -748,12 +667,10 @@ that arm 1 reads done reads not done on arm 2 (rounds 1,
 6 and 8 are done on both,
 rounds 5,
 7,
-11 and 12 are not
-done on both).
+11 and 12 are not done on both).
 The other differing lines are the count of source files read,
 4525 to 4531,
-which is the six test files
-this round adds.
+which is the six test files this round adds.
 
 The 33 is the split's own count of written paths;
 the session's note measured 42 rows of a read-only round's own list,
@@ -763,26 +680,22 @@ as the round's own report says of 59 and 35.
 **`split:loops -- --json`** on both arms (`keep/loops-arm1.json`,
 `keep/loops-arm2.json`):
 pairs **48 on both**,
-loops
-between files 1 holding 4 files,
+loops between files 1 holding 4 files,
 between target folders 1 holding 108 folders,
 between groups 1,
 on both arms.
 The printed text differs in one line,
 the count of source files read (4525 against 4531).
-No pair is new and no loop is
-larger.
+No pair is new and no loop is larger.
 
 ### 4. Nothing of this resume is left running
 
 The rented machine is destroyed (`keep/resume-destroy-1.log`:
 `nothing of the prefix 'gl-' is left standing: 1 ended,
 and the listing read again named none`),
-and `mise exec -- mvm --backend ovh list --prefix gl-` printed no line holding
-the prefix (kept in a private file,
+and `mise exec -- mvm --backend ovh list --prefix gl-` printed no line holding the prefix (kept in a private file,
 never a committed one).
-The merge worktree
-`/home/user/Monochromatic/.claude/worktrees/tmp-arm1-lift-and-main` is removed,
+The merge worktree `/home/user/Monochromatic/.claude/worktrees/tmp-arm1-lift-and-main` is removed,
 and the worktree is clean.
 
 ## The run that brings the round up to the lift, 2026-12-08 late
@@ -792,8 +705,7 @@ The lift's tip merged:
 (2026-12-08T22:35:41-05:00,
 which holds `main` as of `3e4c77f79d`).
 The merge is `a18a153be8`.
-No `origin/main` of its
-own was merged:
+No `origin/main` of its own was merged:
 the lift's tip holds it,
 as the session's note orders.
 
@@ -801,8 +713,7 @@ as the session's note orders.
 one.**
 
 - `package/git-policy/cli/src/transaction/the_repairs_a_new_worktree_gets_tests.rs`:
-  the lift moved two items and the
-  wrapper's own word-level pass took the lift's lines:
+  the lift moved two items and the wrapper's own word-level pass took the lift's lines:
   `landing::service_work_acceptable_records_and_claims::work_directory`
   became `landing::work_item_record::work_directory`,
   and `landing::service_work_handlers_and_verdicts::Verdict` became
@@ -814,8 +725,7 @@ one.**
 
 The lift's five own mends came with it and needed nothing of mine:
 `run_progress_tests.rs`'s compile,
-its package's
-formatting,
+its package's formatting,
 the three waits `main` had bounded,
 the four container-only controls' skips,
 and the one test-name string
@@ -892,38 +802,31 @@ exit 0) stand:
    lints and keeps its guards**:
    check,
    clippy,
-   the format check and the whole `source_guard`
-   module,
+   the format check and the whole `source_guard` module,
    each exit 0 on `a18a153be8`,
    above.
 3. **This round's own modules pass on the tip**:
    the filtered run above,
    243 of 243.
 4. **Nothing the merges brought leans on what this round changed.**
-   The items whose reach this round widened are
-   `read_at_most`,
+   The items whose reach this round widened are `read_at_most`,
    `read_text_at_most`,
    `LONGEST_RECORD`,
    `LOCK_FILE`,
    `names_and_bounds` and `object_identity`,
-   each
-   `pub(super)` becoming `pub(crate)`,
-   and the files this round added are five `#[cfg(test)] #[path]` sidecars and one
-   ledger file.
+   each `pub(super)` becoming `pub(crate)`,
+   and the files this round added are five `#[cfg(test)] #[path]` sidecars and one ledger file.
    The 336 files the merge brought that this round did not change were searched for those six names:
    four hold one of the words,
    and none of them uses an item:
-   `doc/planning/cli-git-source-layout-groups.json` and
-   `package/git-policy/cli/SPEC.md` are data and prose,
-   `repair/package_repair_prewarm_job_tests.rs` names them in
-   comments,
+   `doc/planning/cli-git-source-layout-groups.json` and `package/git-policy/cli/SPEC.md` are data and prose,
+   `repair/package_repair_prewarm_job_tests.rs` names them in comments,
    and `source_guard/items_nameable_from_outside_release.txt` is the published-names list,
    whose control
    (`source_guard`) is green in point 2.
    A widening of a reach and a `mod` line add no name another file can now break.
 5. **This round changed no behaviour a test outside its modules asserts**:
-   every line its release files changed is a
-   `mod` declaration,
+   every line its release files changed is a `mod` declaration,
    a `#[cfg(test)] #[path]` line,
    or `pub(super)` becoming `pub(crate)`.
    No wait,
@@ -953,13 +856,11 @@ and nothing else does:
 - **round 5** `split-libraries-stand-alone`:
   the lift reads `286 library files`,
   `1727 paths in library files`,
-  of which
-  **`149 name the program`**;
+  of which **`149 name the program`**;
   this tip reads `283 library files`,
   `1644 paths`,
   **`116 name the program`**.
-  So round 5's
-  count is lower by **33 paths that name the program** and 83 in all,
+  So round 5's count is lower by **33 paths that name the program** and 83 in all,
   and no other part of the line changes.
 - **rounds 1,
   4,
@@ -977,14 +878,11 @@ No line that the lift's arm reads done reads not done on this tip.
 ### What this run did not verify
 
 - The whole library and whole executable targets were not made again on `a18a153be8`;
-  their `a21cc55274` runs stand
-  under the five points above.
-  What no run covers is this round's tests under a whole run's load on the lift's newer
-  `main`.
+  their `a21cc55274` runs stand under the five points above.
+  What no run covers is this round's tests under a whole run's load on the lift's newer `main`.
 - The lift's branch moved while this run went;
   if its tip is no longer `33eca03047`,
-  this branch does not hold the
-  newer commit,
+  this branch does not hold the newer commit,
   and nothing was chased.
 
 ### Nothing of this run is left running
@@ -992,8 +890,7 @@ No line that the lift's arm reads done reads not done on this tip.
 The machine `gl-r2` is destroyed (`keep/lift-destroy-1.log`:
 `nothing of the prefix 'gl-' is left standing: 1 ended, and
 the listing read again named none`) and a fresh listing of the prefix names none,
-kept in a private file in the scratch
-folder and never in a committed one.
+kept in a private file in the scratch folder and never in a committed one.
 The worktree is clean.
 
 ## The run that makes the count 0, 2026-12-09
@@ -1003,11 +900,9 @@ and this branch holds its branch's tip.
 The two tips merged in this run:
 the lift's branch at `33eca03047` (the tip it already held),
 `origin/main` at `e9bcc74c9f` (`ca73c3fe60`,
-which met no
-file),
+which met no file),
 and `origin/main` again before the runs (`2c4a42685f`,
-the commit the runs stand on after the re-home commit
-`fc9b871963` and the format commit `c1120db9e7`).
+the commit the runs stand on after the re-home commit `fc9b871963` and the format commit `c1120db9e7`).
 
 ### 1. The control's red first, then its green
 
@@ -1015,10 +910,8 @@ the commit the runs stand on after the re-home commit
   on the tip as it stood**,
   `c24e99409a`:
   `keep/control-red-on-tip-c24e99409a-full.log`,
-  its first line the
-  commit and its last `EXIT=1`;
-  the FAIL line names `finds no test file of the repair library that names a program
-  module`.
+  its first line the commit and its last `EXIT=1`;
+  the FAIL line names `finds no test file of the repair library that names a program module`.
   The ten paths,
   read from the tree at those lines:
   - `repair/package_repair_cargo_lock_tests.rs:18`,
@@ -1043,19 +936,14 @@ the commit the runs stand on after the re-home commit
 
 The four fixtures,
 the five ceilings and the one writer are three shapes of one answer:
-the test belongs on the
-program's side.
+the test belongs on the program's side.
 What the wrapper does that the package's own function does not is
 `crate::testing::the_statements_of_the_run::the_run_states_this()`,
-the call that hands the run's statements to the
-package once per process;
-the package's `fixture` is `fixture_with_prefix("native-unit", name)` under
-`fixture_root()`,
+the call that hands the run's statements to the package once per process;
+the package's `fixture` is `fixture_with_prefix("native-unit", name)` under `fixture_root()`,
 and that root is the one the statements name,
-so a library test calling it directly would make its
-fixture beside the build output and not where the run states.
-No way keeps a library test's fixture where the run
-states,
+so a library test calling it directly would make its fixture beside the build output and not where the run states.
+No way keeps a library test's fixture where the run states,
 so the five files re-homed:
 
 - `repair/package_repair_cargo_lock_tests.rs` becomes `testing/the_cargo_lock_a_clean_displaces_tests.rs`
@@ -1067,8 +955,7 @@ so the five files re-homed:
   the same;
 - `repair/package_repair_command_tests.rs` becomes `testing/the_tool_a_repair_runs_tests.rs` (29),
   the same,
-  and with
-  it the five `wait_ceilings` names,
+  and with it the five `wait_ceilings` names,
   which are the program's own folder `how_long_the_program_waits_for_git_steps`;
 - `repair/package_repair_cargo_tests.rs` becomes `testing/the_cargo_repair_of_a_worktree_tests.rs` (15),
   for `write_exclusive_synced`,
@@ -1077,10 +964,8 @@ so the five files re-homed:
 Each keeps its fixture and its bound;
 no control asserts less.
 Where a changed test's fixture landed,
-shown by one
-control of each kind in the filtered run:
-`testing::the_cargo_lock_a_clean_displaces_tests::*` and
-`testing::the_tool_a_repair_runs_tests::*` both passed,
+shown by one control of each kind in the filtered run:
+`testing::the_cargo_lock_a_clean_displaces_tests::*` and `testing::the_tool_a_repair_runs_tests::*` both passed,
 and each builds its root through the program's wrapper,
 so its fixture stands under the root the run states and not under the build's target folder.
 
@@ -1099,8 +984,7 @@ It names constants again:
 `testing/the_cargo_repair_of_a_worktree_tests.rs`,
 made `pub(crate)`),
 and `crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW` for the connected window,
-which is the program's own
-150 s.
+which is the program's own 150 s.
 The test stands on the program's side,
 so the program's constants are the ones it names.
 
@@ -1136,32 +1020,26 @@ Every log's first line is the commit and its last line the exit.
   No FAIL.
 - **the executable's target**:
   not owed.
-  No file this run changed is mounted by a `#[path]` line of the executable's
-  target:
+  No file this run changed is mounted by a `#[path]` line of the executable's target:
   the only `#[path = "../testing/..."]` mount there is `binary_support_fixture_directories.rs:373`
   `#[path = "../testing/the_statements_of_the_run.rs"]`,
   a file this run did not change,
-  and the five new files are
-  declared from `testing/test_support.rs`,
+  and the five new files are declared from `testing/test_support.rs`,
   which the executable reaches as a library dependency and not by a mount.
 
 ### 5. `split:left` on two exports
 
 `git archive` of `origin/main` (`keep/final-split-main.log`) and of the tip (`keep/final-split-tip.log`),
-each alone in
-a capped scope.
+each alone in a capped scope.
 Round 5's two numbers:
 `main` reads **66** paths that name the program in **285** library files,
 of which **1630** paths in all;
 the tip reads **23** in **277**,
 of which **1480**.
-Both arms read
-`thirteen rounds: 6 read done, 7 not done`,
+Both arms read `thirteen rounds: 6 read done, 7 not done`,
 and no line `main` reads done reads not done on the tip.
-The other differing
-lines are the counts of source files read (4532 to 4537) and round 12's files read (4746 to 4752),
-the six test files
-this round adds and the five it re-homes.
+The other differing lines are the counts of source files read (4532 to 4537) and round 12's files read (4746 to 4752),
+the six test files this round adds and the five it re-homes.
 
 ### 6. The page
 
@@ -1169,8 +1047,7 @@ this round adds and the five it re-homes.
 repository linter on the lines this round added.
 It now reads **0** (`keep/page-lint-12.log`,
 empty):
-the pipe table
-became a heading and two bullets per file,
+the pipe table became a heading and two bullets per file,
 every fence names its language,
 and every prose line breaks after a comma,
 colon,
@@ -1181,8 +1058,7 @@ and the page is rendered once below.
 ### 7. What the note corrected, corrected
 
 The counts and the list are corrected in the page's own section "Corrections to the numbers above":
-21 toolchain
-controls,
+21 toolchain controls,
 15 controls of the repairs plus one to the add's timing record,
 six new test files and three renamed,
 and the seventeen items whose reach widened,
@@ -1194,22 +1070,18 @@ each with why it has to be that wide and no wider.
   for the reason given.
 - The lift's branch moved while this run went;
   this branch does not chase a newer commit,
-  and its tip at the end is the
-  one the runs name.
+  and its tip at the end is the one the runs name.
 - The five re-homed files are the library's whole test set for `repair/`;
   what remains in the library's `repair/` folder
   is `package_repair_cargo_concurrent_tests.rs` and `package_repair_report_tests.rs`,
-  and that is the count the control
-  now asserts.
+  and that is the count the control now asserts.
 
 ### 9. Nothing of this run is left running
 
 The machine `gl-r3` is destroyed (`keep/final-destroy.log`:
-`nothing of the prefix 'gl-' is left standing: 1 ended, and
-the listing read again named none`),
+`nothing of the prefix 'gl-' is left standing: 1 ended, and the listing read again named none`),
 and a fresh listing of the prefix names none,
-kept in a private file and never in a
-committed one.
+kept in a private file and never in a committed one.
 The worktree is clean at `c1120db9e7`.
 
 ## The fifth run, 2026-12-09: both rounds settled and the count is 0 on the tree that holds them
@@ -1219,11 +1091,9 @@ THE TWO WAITS THE THREE LEDGERS NAMED,
 BOUNDED ON THE MERGED TREE:
 `testing/the_tool_a_repair_runs_tests.rs:942`,
 in `a_stopped_tool_is_reaped_through_the_budgeted_reaper_after_its_output_is_released`,
-and
-`testing/the_tool_a_repair_runs_tests.rs:1015`,
+and `testing/the_tool_a_repair_runs_tests.rs:1015`,
 in `a_wait_that_fails_stops_the_tool_and_releases_its_output`,
-each a
-`reap_within_stop_grace(leader, captured).await` where a bare `leader.wait()` stood.
+each a `reap_within_stop_grace(leader, captured).await` where a bare `leader.wait()` stood.
 No wait is left unbounded,
 so nothing stopped.
 
@@ -1242,36 +1112,29 @@ Tip:
 - the waits round at `c9ac34d9ce` (`2528d429c0`):
   four files met.
   `foundation.txt`,
-  `repair.txt` and `testing.txt` stay
-  deleted,
+  `repair.txt` and `testing.txt` stay deleted,
   as does the `transaction.txt` this round had moved a line into,
-  because that round bounds every wait they
-  listed;
+  because that round bounds every wait they listed;
   the ledger folder now holds `README.md` alone.
-  `transaction/the_repairs_a_new_worktree_gets_tests.rs` keeps
-  both sides:
+  `transaction/the_repairs_a_new_worktree_gets_tests.rs` keeps both sides:
   this round's `repair_copied_folder` and `Finding`,
-  that round's `finished_within_at` and
-  `FIXTURE_GIT_BOUND`,
+  that round's `finished_within_at` and `FIXTURE_GIT_BOUND`,
   and `a_repository_at` keeps this round's `pub(crate)` reach with that round's bounded body.
 - the repair round at `50ad781379` (`a4c35f4beb`):
   three files met.
   `repair/package_repair.rs` keeps this round's side
   without the `#[path = "package_repair_tests.rs"] mod tests;` that round re-adds,
-  because that file's controls stand in
-  `testing/the_repairs_a_new_worktree_gets_tests.rs`.
+  because that file's controls stand in `testing/the_repairs_a_new_worktree_gets_tests.rs`.
   `testing/the_cargo_repair_of_a_worktree_tests.rs` keeps this
   round's side where that round changes a control this side moved out.
   `transaction/the_repairs_a_new_worktree_gets_tests.rs`
   keeps both sides' imports and that round's `the_repair_of_with(..., &the_program())` seam,
   with `the_program` stated in
   that file (`affacc814d`),
-  and `repair/package_repair_relink_hand_over_tests.rs` names the helper file where the tests
-  stand.
+  and `repair/package_repair_relink_hand_over_tests.rs` names the helper file where the tests stand.
   `foundation/the_toolchain_repair_of_a_worktree_that_starts_there_tests.rs` merged by itself.
 - `main`'s re-export removal in `src/health/doctor_zfs_route/mod.rs` met nothing of this round;
-  the check for every
-  target is what shows it,
+  the check for every target is what shows it,
   and it is green.
 
 ### The measure: `split:left` on the merged tree
@@ -1280,8 +1143,7 @@ Tip:
 `round 12 split-test-waits-<folder>: done (read 4749 files; the ledger of unbounded waits
 is empty and its guard stands ...)`,
 and `thirteen rounds: 7 read done, 6 not done`.
-Both ledger controls of the
-`source_guard` module pass by name in the guard run below.
+Both ledger controls of the `source_guard` module pass by name in the guard run below.
 
 ### The corrections, each done
 
@@ -1290,21 +1152,18 @@ Both ledger controls of the
    exit 0 (`five-oxlint-2.log`).
 2. Every log of this run names in its first line the commit it ran on,
    and that commit is the tip it ran on;
-   the
-   check,
+   the check,
    clippy,
    format,
    guard,
-   whole library and modules runs are each on `4b95b940ad` except where a log's own first
-   line says otherwise.
+   whole library and modules runs are each on `4b95b940ad` except where a log's own first line says otherwise.
 3. The filtered run of the five re-homed modules uses their real paths
    (`testing::test_support::<stem>::`):
    `Summary [ 5.229s] 73 tests run: 73 passed` (`five-final-modules.log`).
 4. The control is green on the merged tree with its per-case lines:
    `five-control-2.log`,
    `EXIT=0`,
-   and the PASS line
-   naming all seven cases.
+   and the PASS line naming all seven cases.
 5. The counts of the five files are 13,
    2,
    11,
@@ -1316,17 +1175,13 @@ Both ledger controls of the
 6. The page's list of widened items gains `reap_within` and `NO_NOTICE_INSIDE_A_CONTROL`,
    `A_START_NO_CONTROL_REACHES` and `A_NOTICE_WRITE_NO_CONTROL_REACHES`.
 7. The page's eight broken bold labels are mended (a lone marker was joined to its label;
-   where a marker's span still
-   crossed a line,
+   where a marker's span still crossed a line,
    the marker was dropped),
-   and the page renders with 0 literal `**` and 0 backticks outside its code
-   spans.
-8. The six doc comments that said `package_repair_command_tests.rs` name
-   `testing/the_tool_a_repair_runs_tests.rs`.
+   and the page renders with 0 literal `**` and 0 backticks outside its code spans.
+8. The six doc comments that said `package_repair_command_tests.rs` name `testing/the_tool_a_repair_runs_tests.rs`.
 9. Commit history,
    named and never amended:
-   `fc9b871963` deletes the five old files and adds the mounts but does not
-   hold the five new files;
+   `fc9b871963` deletes the five old files and adds the mounts but does not hold the five new files;
    `af90aa9105` adds those five files whole.
    A bisect meets one commit that does not build;
    the tip is the unit.
@@ -1336,10 +1191,8 @@ Both ledger controls of the
 The control reads **0**:
 its case `finds no test file of the repair library that names a program module` PASSES,
 and its case for the library's test files names the six the placement data now places there,
-the two the repair round
-brought (`package_repair_prewarm_entry_tests`,
-`package_repair_relink_words_tests`) being the ones the control had to
-learn.
+the two the repair round brought (`package_repair_prewarm_entry_tests`,
+`package_repair_relink_words_tests`) being the ones the control had to learn.
 Neither of those names a program file.
 
 ### The runs, each once, on `4b95b940ad`
@@ -1372,8 +1225,7 @@ Neither of those names a program file.
   and **oxlint 0 and 0**,
   exit 0 (`five-oxlint-2.log`).
 - the executable's whole target is not owed:
-  none of this round's files is mounted by its four `#[path]` lines outside
-  `src/binary/`.
+  none of this round's files is mounted by its four `#[path]` lines outside `src/binary/`.
 
 ### Not verified
 
@@ -1391,8 +1243,7 @@ The worktree is clean at `4b95b940ad`.
 ## The sixth run, 2026-12-09: main merged, one file settled, every run green
 
 Both rounds this round stood on have merged:
-the waits round as `ff78c1aca4` and the repair's own work as
-`c45ea5d3d7`.
+the waits round as `ff78c1aca4` and the repair's own work as `c45ea5d3d7`.
 Tip:
 **`8ca2cf0be9`**,
 the merge of `origin/main` at `c45ea5d3d7`.
@@ -1409,8 +1260,7 @@ use crate::repair::package_repair_report::Finding;
 ```
 
 and main's side of that hunk is empty,
-because main's own copy of the controls stands in
-`repair/package_repair_tests.rs`.
+because main's own copy of the controls stands in `repair/package_repair_tests.rs`.
 Everything else stays as the fifth run settled it:
 the bounded `finished_within_at(FIXTURE_GIT_BOUND, move || return command.output())` for the fixture Git's `git init`,
 `a_repository_at`'s `pub(crate)` reach,
@@ -1420,8 +1270,7 @@ and the `the_program()` seam that hands
 The repair round's fifth run (`268265f1e5`,
 merged as `7e2165158b`) changed
 `repair/package_repair_prewarm_job_names.rs` and `repair/package_repair_prewarm_job_tests.rs`,
-neither of which this
-round moved,
+neither of which this round moved,
 so no control this round re-homed carries a change of that run.
 
 ### The runs, each once, on `8ca2cf0be9`, commit first and exit last in each log
@@ -1453,11 +1302,9 @@ so no control this round re-homed carries a change of that run.
   **exit 0** with its cases PASS,
   the count still reading **0**
   (`six-control.log`;
-  its own line `[PASS] reads every test file the placement data places in the repair library, finds
-  no test file ...`).
+  its own line `[PASS] reads every test file the placement data places in the repair library, finds no test file ...`).
 - the executable's whole target is not owed:
-  none of this round's files is mounted by its `#[path]` lines outside
-  `src/binary/`.
+  none of this round's files is mounted by its `#[path]` lines outside `src/binary/`.
 
 ### Not verified
 
@@ -1477,8 +1324,7 @@ The worktree is clean at `8ca2cf0be9`.
 Tip:
 **`5ad9ea32ef`**.
 The merge of `origin/main` at `6985ef0738` is `e1c48b7205`;
-the four moved test files name the
-job-budget package in `3c423ac0ee`;
+the four moved test files name the job-budget package in `3c423ac0ee`;
 the count control names the start directory's new folder in `5ad9ea32ef`.
 
 ### 1. The files that met, and the stale paths
@@ -1494,8 +1340,7 @@ and one merged by itself.
   `transaction/the_manifest_folders_a_repair_is_given_tests.rs`.
 - `transaction/the_repairs_a_new_worktree_gets_tests.rs`:
   its one hunk keeps this round's side,
-  because `unique` and the
-  add's timing record control stand on this side in
+  because `unique` and the add's timing record control stand on this side in
   `worktree/a_repairs_steps_reach_the_adds_own_timing_record_tests.rs`.
 - `repair/package_repair_tree_clone_entries_and_places.rs`:
   merged by itself,
@@ -1507,17 +1352,14 @@ Four of this round's files named the job-budget paths through the program and no
 `testing/the_tool_a_repair_runs_tests.rs`,
 `transaction/the_manifest_folders_a_repair_is_given_tests.rs` and
 `worktree/a_repairs_steps_reach_the_adds_own_timing_record_tests.rs`.
-The crate reads **0** paths of
-`crate::foundation::lazy_runtime`,
+The crate reads **0** paths of `crate::foundation::lazy_runtime`,
 `crate::testing::parallel_test_support`,
 `crate::testing::process_wide_state_child_test_support`,
-`crate::foundation::blocking_jobs_within_the_budget` and
-`crate::testing::disposable_test_folders`,
+`crate::foundation::blocking_jobs_within_the_budget` and `crate::testing::disposable_test_folders`,
 so no stale path of either lifted package stands.
 
 `no-look`'s staging-file checks stand in `repair/package_repair_relink_notice.rs` and its sidecar,
-neither of which this
-round moved,
+neither of which this round moved,
 so nothing of them is lost and no re-homed control carries a change of them.
 
 ### 2. The runs, each once, on `5ad9ea32ef`, commit first and exit last
@@ -1541,8 +1383,7 @@ so nothing of them is lost and no re-homed control carries a change of them.
   0 FAIL (`seven-library.log`).
 - **the executable's whole target**:
   not owed.
-  `git diff --name-only origin/main..HEAD` names no file under
-  `package/git-policy/cli/src/binary/`,
+  `git diff --name-only origin/main..HEAD` names no file under `package/git-policy/cli/src/binary/`,
   and no file this round changed is mounted by that target's `#[path]` lines.
 
 ### 3. The mover's data test, `split:left`, and the count
@@ -1553,22 +1394,18 @@ so nothing of them is lost and no re-homed control carries a change of them.
 - `bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts`:
   **PASS**,
   exit 0,
-  the count still reading
-  **0**;
+  the count still reading **0**;
   its constant for the start directory's folder was the one thing main's `new-folders` merge moved
   (`the_words_meant_for_this_wrapper` became `the_control_words_policy_names_and_process_start_directory`).
 - `split:left`:
   `thirteen rounds: 7 read done, 6 not done`,
-  and round 12 reads
-  `done (read 4704 files; the ledger of unbounded waits is empty and its guard stands ...)`.
-  Round 5 reads
-  `289 library files`,
+  and round 12 reads `done (read 4704 files; the ledger of unbounded waits is empty and its guard stands ...)`.
+  Round 5 reads `289 library files`,
   `1456 paths`,
   of which **1** names the program.
   That one is not this round's and not a test file:
   `repair/package_repair_cargo.rs: self::hand_over::hand_the_filling_over`,
-  a release file of the library that the repair
-  round's `hand_over` split brought.
+  a release file of the library that the repair round's `hand_over` split brought.
   This round's own count,
   over the library's test files,
   reads 0.

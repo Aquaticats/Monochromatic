@@ -123,13 +123,11 @@ rule `THR`),
 so no control touches `package/git-policy/cli/src/` and no two share a folder.
 The fixture crate the first control builds is named `native-write-uses-links-<six random characters>`
 under `~/temp/agent`,
-and its own folders are
-`src/native/alpha`,
+and its own folders are `src/native/alpha`,
 `src/native/beta`,
 `src/native/household`,
 `layout-allow-list/folder-rule.txt` and,
-where a control
-needs one,
+where a control needs one,
 a `uses` folder holding a link that already stands.
 
 The file was committed first with a skeleton tool,
@@ -212,8 +210,7 @@ Four more controls hold what a review of the tool found:
 the entry whose link already stands as that entry wants it (the line is closed and no second link is made),
 a `summary-missing` line whose group is a folder the tree does not hold as a group while the tree holds one,
 a folder standing where a link must go,
-and a target inside a group
-written as the path from its own `uses` folder with every other line of the list kept.
+and a target inside a group written as the path from its own `uses` folder with every other line of the list kept.
 
 ## What the tool is, and what it does not touch
 
@@ -223,8 +220,7 @@ and the command is the fourth:
 - `native-write-uses-links.ts` is the command.
   It reads the list,
   asks for one answer per entry,
-  writes the links the
-  record allows,
+  writes the links the record allows,
   deletes those lines,
   and prints the report.
   A dry run is the default and `--write` acts.
@@ -241,8 +237,7 @@ and the command is the fourth:
 - `native-link-answers.ts` answers one entry:
   the link the record allows,
   the refusal the record decides,
-  or the fault
-  the tree makes.
+  or the fault the tree makes.
 
 A line of the report is one entry,
 in the order the list holds it:
@@ -267,8 +262,7 @@ it deletes the lines whose links it wrote and leaves every other byte of the fil
 
 ## The rule it applies, and each refusal shape word for word
 
-A `missing-link X -> Y` line is written only when
-the list holds no `uses X -> Y` line,
+A `missing-link X -> Y` line is written only when the list holds no `uses X -> Y` line,
 the two folders do not sit in one loop the `uses` lines tolerate,
 and Y is neither X nor an ancestor of X.
 A `summary-missing G E` line is written only when G is a group folder of the tree
@@ -294,8 +288,7 @@ word for word,
 in the unit test file.
 The exit status is 0 when every entry was written or refused,
 and non-zero when a run that writes meets a fault,
-or when the list or a line of a shape the tool acts on cannot be
-read;
+or when the list or a line of a shape the tool acts on cannot be read;
 a dry run always answers 0,
 because it changed nothing.
 
@@ -346,16 +339,14 @@ each left to the round that applies the tool:
   line 391,
   wait for the round that writes real links,
   because this round writes none:
-  writing one here would put this
-  round's commit in the path of the rounds writing the allow list today.
+  writing one here would put this round's commit in the path of the rounds writing the allow list today.
 
 No link was written on this branch and `layout-allow-list/` was not changed.
 
 ## The merge that moved the numbers
 
 `origin/main` moved while this round ran,
-and the merge brought
-the policy folder's split into `safe_file_saving` and `understanding_the_git_command_you_typed`
+and the merge brought the policy folder's split into `safe_file_saving` and `understanding_the_git_command_you_typed`
 (`d451a78a36`) and a fix to the fuzz package's planted entries (`b3d06ae037`).
 Every number of the list moved with it,
 so the ones above are quoted beside the log that read them
@@ -406,8 +397,7 @@ from `package/git-policy/cli` unless the line says otherwise.
   Its output holds no `error TS` line.
   The task prints no count of the files it checked:
   its own words say so,
-  and this round read that line rather than a
-  count.
+  and this round read that line rather than a count.
   Two earlier runs of it exited 1:
   the first on two `Expected 1 arguments, but got 2` lines of this round's own
   error class (`keep/step-6-lint-types.log`),
@@ -420,8 +410,7 @@ from `package/git-policy/cli` unless the line says otherwise.
   `Found 0 warnings and 0 errors.` and `Finished in 1.2s on 5 files with 492 rules using 8 threads.`
   (`keep/step-6-format-oxlint-five-files-thirteenth-pass.log`).
   The passes before it are kept too,
-  each under its own
-  name:
+  each under its own name:
   the findings they reported were this round's own and every one was mended in the code rather than silenced.
 - `mise run //package/git-policy/cli:test:unit` (6000M,
   800%,
@@ -432,27 +421,22 @@ from `package/git-policy/cli` unless the line says otherwise.
   with `[writeUsesLinks]` and its fifteen controls named in the output
   (`keep/step-6-test-unit-whole-package-third-run.log`).
   This is the whole package run:
-  the task walks every
-  `*.unit.test.ts` the package holds,
+  the task walks every `*.unit.test.ts` the package holds,
   103 files,
-  and it takes `--no-fail-fast` in no form because it is a `node` run
-  of files and not a `cargo nextest` run;
+  and it takes `--no-fail-fast` in no form because it is a `node` run of files and not a `cargo nextest` run;
   a failing file ends it nonzero and names the file,
-  which is what the first
-  red run of this round's own file did.
+  which is what the first red run of this round's own file did.
 - The package's `lint:oxlint` over the whole tree (4000M,
   800%,
   1024 tasks):
   exit 1,
   `Found 714 warnings and 397 errors.` (`keep/step-6-lint-oxlint.log`).
-  None of them is on a line of this round's
-  final code:
+  None of them is on a line of this round's final code:
   the findings name `bin/native-source-folder-move.ts` 572 times,
   `bin/native-source-folder-placement.ts` 176 times,
   and this round's files as they stood at that first pass.
   The mover's own two files are `main`'s and belong to the rounds writing them,
-  so this round mended its own files and
-  left theirs;
+  so this round mended its own files and left theirs;
   that is a red the mover's rounds own,
   named here rather than fixed here.
 - The repository's linter from the worktree's root on each of the five files:
@@ -461,13 +445,11 @@ from `package/git-policy/cli` unless the line says otherwise.
   exit 0 and nothing to rewrite
   (`keep/step-6-format-rust-check.log`).
   No Rust file of this round's changed,
-  so the check had nothing of this round's
-  to lay out.
+  so the check had nothing of this round's to lay out.
 
 Nothing under `src/` changed,
 so nothing of this crate was compiled,
-no `source_guard` module ran and no rented machine
-was made.
+no `source_guard` module ran and no rented machine was made.
 The brief's own words for this round are the reason:
 this round changes no Rust.
 See "What was not run" for what that leaves unverified.
@@ -563,8 +545,7 @@ and that the round may shape it as its own.
   Way not taken:
   writing by default with `--dry-run` to look,
   which costs a run that ends another round's allow list by accident,
-  and the allow list is written by rounds running
-  now.
+  and the allow list is written by rounds running now.
   Cost of the choice:
   the round that applies the tool types one more word.
 - One line per entry,
@@ -577,24 +558,20 @@ and that the round may shape it as its own.
   which is what `use_loops`
   (`layout_folder_uses.rs:174`,
   over `layout_loops::find_loops`) computes.
-  It refuses nothing more than the pair test
-  does on today's list,
+  It refuses nothing more than the pair test does on today's list,
   and it is the record's rule in the record's terms.
   It also names,
-  for a loop no single line
-  names,
+  for a loop no single line names,
   the lines inside the loop.
   Way not taken:
   the pair test alone,
-  which a list could pass while its two folders
-  reach each other through a third.
+  which a list could pass while its two folders reach each other through a third.
   Cost:
   one graph read per run,
   which is a map of 51 folders on this list.
 - The brief said a `summary-missing` line is the tool's to close exactly as a `missing-link` line is.
   Chosen,
-  and the
-  tool checks the group against the crate's group folders,
+  and the tool checks the group against the crate's group folders,
   so a line about a folder that is no group is refused rather
   than carried out.
 
@@ -602,20 +579,17 @@ Beyond what the brief decided,
 the round chose three things:
 
 - The list is written to a file beside it and renamed into place,
-  so a write that stops halfway leaves the list as it
-  stood.
+  so a write that stops halfway leaves the list as it stood.
   A review of this round found the state:
   the allow list is a file rounds write at the same time,
-  and a short
-  write would take their lines.
+  and a short write would take their lines.
   Cost:
   one more file under `layout-allow-list/` during a run,
   gone by its own rename.
 - An entry whose link already stands as that entry wants it has its line closed instead of being a fault,
   so a run that stopped halfway is finished by the next one.
   Cost:
-  a link the entry itself wants is no longer named as a
-  fault,
+  a link the entry itself wants is no longer named as a fault,
   which a reader of the exit status might have wanted;
   the line still goes,
   which is the record's rule.
@@ -626,17 +600,14 @@ the round chose three things:
 
 - No Rust was compiled and no `source_guard` module ran:
   nothing under `src/` changed,
-  and the brief's own words for
-  this round are that nothing is compiled.
-  The cost is that this round cannot show that `main`'s guards are green on
-  its tip;
+  and the brief's own words for this round are that nothing is compiled.
+  The cost is that this round cannot show that `main`'s guards are green on its tip;
   the guards read Rust sources,
   and this branch differs from `main` in none of them.
 - No rented machine was made,
   for the same reason:
   the package's decision is that this crate's check,
-  clippy and tests
-  run on one,
+  clippy and tests run on one,
   and there is nothing of this round's for them to compile.
   Nothing of a machine's label,
   address or identifier went into any file,
@@ -646,11 +617,9 @@ the round chose three things:
   with or without keys,
   and a round that made no machine has none to match to its prefix or to destroy.
 - The command itself was not run as a program by a control:
-  every control calls `writeUsesLinks` and reads the status it
-  answers,
+  every control calls `writeUsesLinks` and reads the status it answers,
   and the program's own exit path (the `parseArgs` default of `--write` false,
-  and the status it assigns) was
-  read by this round rather than driven.
+  and the status it assigns) was read by this round rather than driven.
   A control that starts `node` over the file costs a child process per control
   and holds the same code;
   the state it would catch,
@@ -658,8 +627,7 @@ the round chose three things:
   has met no run.
 - A short write,
   a link whose target cannot be read,
-  and a list that grows between two reads have no control of their
-  own.
+  and a list that grows between two reads have no control of their own.
   The first is answered by the rename,
   the second by a fault that names it,
   the third is no state the tool can see.
@@ -673,8 +641,7 @@ the round chose three things:
 - The `zfs_compatibility_gate` entries wait for the round that renames that folder.
 - `mise.toml` holds no task for this tool,
   because three rounds running now name that file;
-  a later round may add
-  `node bin/native-write-uses-links.ts` as one.
+  a later round may add `node bin/native-write-uses-links.ts` as one.
 - The whole-tree `lint:oxlint` is red on `main`'s own mover files,
   which this round did not touch.
 - No issue is closed by this round:
@@ -703,8 +670,7 @@ in the order they were made:
   this page.
 
 Two merges of `origin/main` came after that:
-the first brought the policy folder's split and a fix to the fuzz
-package's planted entries,
+the first brought the policy folder's split and a fix to the fuzz package's planted entries,
 and the second brought a cargo-shadow round's commit and three read-only rounds' reports.
 None of them touched this round's files.
 

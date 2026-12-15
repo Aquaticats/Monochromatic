@@ -85,8 +85,7 @@ so a provider outside the crate cannot spell "nothing is hidden".
 Such a form therefore stops as one whose facts are unavailable instead of being forwarded,
 and the two questions behind that listing
 (an untracked file at a path the tree writes,
-and the entry a forced `git mv` writes over)
-are answered empty and reached by no mode.
+and the entry a forced `git mv` writes over) are answered empty and reached by no mode.
 A write of the settings every worktree shares is refused in a linked worktree,
 naming the main checkout the fixed location puts beside it,
 and left to Git where no other checkout shares them.
@@ -176,8 +175,7 @@ and is itself left alone.
 Runs the copy owner token reader,
 the readers of the owner token in a journal name and a temporary file name,
 the transaction owner record reader
-and the `/proc/<pid>/stat` start-time reader
-over raw bytes and over tokens,
+and the `/proc/<pid>/stat` start-time reader over raw bytes and over tokens,
 names,
 records and stat lines built from the input.
 A copy's journal,
@@ -266,8 +264,7 @@ A built file chooses its first line
 (the current folder spelling,
 the earlier one,
 the current one in capitals,
-or the header with no folder name)
-and then one of six shapes:
+or the header with no folder name) and then one of six shapes:
 a released claim,
 the same followed by a line no reader acts on,
 a whole owned claim,
@@ -477,8 +474,7 @@ so it resolves the subject's whole dependency graph,
 and a dependency the subject gains,
 drops or moves makes this lock stale.
 The subject's `lint:sidecar-locks`
-(`package/git-policy/cli/bin/native-sidecar-lock-check.ts`)
-fails on a lock that fell behind,
+(`package/git-policy/cli/bin/native-sidecar-lock-check.ts`) fails on a lock that fell behind,
 and the subject's container gate runs the same check before it builds anything;
 the root `lint` still reaches this package's own `lint`,
 which compiles the targets against the subject,
@@ -512,8 +508,7 @@ example and seeds
 and `package/git-policy/cli/bin/native-rented-machine-sidecar-check.unit.test.ts` fails when the check action stops
 naming this package,
 when the words drift from this package's task,
-or when the snapshot stops carrying the files its
-compile reads.
+or when the snapshot stops carrying the files its compile reads.
 `mise run //package/git-policy/cli.fuzz:lock:members` records the versions again,
 and `lock:subject` seeds this lock from the subject's,
 so both lock the same registry versions.
@@ -522,8 +517,7 @@ so both lock the same registry versions.
 on every pull request and push that touches either one
 (Note 2026-12-06T15:40:00-05:00:
 that workflow was deleted this day,
-and the `git-policy-cli-fuzz` check of `.github/workflows/push-checks.yml`
-compiles it instead,
+and the `git-policy-cli-fuzz` check of `.github/workflows/push-checks.yml` compiles it instead,
 on a push whose plan selects it:
 when anything under this package,
 `package/git-policy/cli`,
@@ -533,8 +527,7 @@ and on a day the scheduled run covers,),
 by running `lint:types` through the task CLI CI uses
 (`package/git-policy/cli.fuzz/task.ts` is its mise-free definition,
 `doc/decision/mise-free-ci.md`).
-So a stale lock and a subject change that moved a public type
-both fail CI before a campaign would have hit them;
+So a stale lock and a subject change that moved a public type both fail CI before a campaign would have hit them;
 the failure was measured in `doc/planning/catching-a-stale-fuzz-sidecar-lockfile.md`,
 and the local path stays the root `lint` and this package's `lint`.
 
@@ -566,8 +559,7 @@ which is why a seed's name is the scenario it must spell.
 
 `mise run //package/git-policy/cli.fuzz:smoke` builds AddressSanitizer targets with the read-only nightly compiler,
 runs the controls and Clippy in the same bounded container,
-then fuzzes each target for 30 seconds without host mounts
-under the shared container bounds
+then fuzzes each target for 30 seconds without host mounts under the shared container bounds
 (`defaultContainerLimits`,
 re-exported by `package/git-policy/cli/bin/container-limits.ts`:
 2 CPUs,
@@ -653,8 +645,6 @@ and a scan of this sidecar's scripts
 ## Owner answers of 2026-11-10
 
 - Asked whether the wrapper's checked-in fuzz seeds should be replayed in normal tests,
-  the owner answered
-  at 2026-11-10T08:24:33-05:00:
+  the owner answered at 2026-11-10T08:24:33-05:00:
   "Leave them to campaigns".
-  So the seeds stay a fuzz-campaign input and no
-  normal test replays them.
+  So the seeds stay a fuzz-campaign input and no normal test replays them.

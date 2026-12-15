@@ -1,7 +1,6 @@
 # Second-pass measurements of the wrapper's releases
 
-What the second passes over a release measured with more than one built
-binary,
+What the second passes over a release measured with more than one built binary,
 and the one figure of a release that no pass explains.
 
 Status:
@@ -19,13 +18,11 @@ Of 61 commands run through `0.6.1-alpha.48`,
 The four that differed are the merge pass's intended change.
 The pass read the two merges that claim to change no behaviour
 (`02d0a6e8e6` and `97d9afb21c`),
-and what it argued about them it argued from the source text and not from a
-build.
+and what it argued about them it argued from the source text and not from a build.
 
 ## The release binary's size between alpha.48 and alpha.49
 
-The release binary's code grew by about 112 KiB between `0.6.1-alpha.48` and
-`0.6.1-alpha.49`.
+The release binary's code grew by about 112 KiB between `0.6.1-alpha.48` and `0.6.1-alpha.49`.
 Neither of the two second passes over `0.6.1-alpha.49` says which merge grew it,
 so the figure stands with no cause beside it.
 No record measures this binary's size before these two releases,

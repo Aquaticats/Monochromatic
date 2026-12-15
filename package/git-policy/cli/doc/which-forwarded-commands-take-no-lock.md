@@ -131,12 +131,10 @@ stated so nobody reads more into it:
 - the source reading covers each word's own file,
   not every library function that file calls.
 
-So a word whose option or repository state takes a lock outside those shapes would be a defect of
-this list,
+So a word whose option or repository state takes a lock outside those shapes would be a defect of this list,
 and the remedy is a probe of that shape and,
 if it locks,
-that word's removal from the
-list.
+that word's removal from the list.
 Keep the command traces alongside the source checks.
 The conditional lock request in `cmd_status` requires a separate check of the global options and environment.
 
@@ -215,8 +213,7 @@ see [Checking status in the background](../README.md#checking-status-in-the-back
 
 ## What the pass costs, from a trace
 
-The issue's trace of one wrapped `git --version` in this repository's main checkout shows two
-long silences,
+The issue's trace of one wrapped `git --version` in this repository's main checkout shows two long silences,
 and each is a named piece of work:
 
 - 465 ms after the last listing of the record folder:
@@ -226,8 +223,7 @@ and each is a named piece of work:
   It makes no syscall,
   so a trace shows nothing where it runs.
   Measured for this page on a fixture of 100,000 records:
-  the folder's last `getdents64` is
-  followed by the first record's `openat` 7.2 ms later and no call in between.
+  the folder's last `getdents64` is followed by the first record's `openat` 7.2 ms later and no call in between.
   Note 2026-12-06:
   the reading lists a bounded window of the folder now,
   so it sorts a window's names and not every name in the folder
@@ -239,19 +235,16 @@ and each is a named piece of work:
   `read_plain_file` opens the record,
   `statx`s its open descriptor with `AT_EMPTY_PATH`,
   and reads it,
-  so the silence after that
-  `statx` is that read.
+  so the silence after that `statx` is that read.
   In a fixture whose records are cached it is 0.5 ms;
-  on that checkout the
-  records are 1,756,015 small files on a loaded pool.
+  on that checkout the records are 1,756,015 small files on a loaded pool.
 
 ## What the walk's bound does to the sweep
 
 `MOST_ENTRIES` (`abandoned_locks.rs`) counts entries across the whole pass,
 not per folder:
 `walked` keeps one counter for every root and every directory,
-and once it passes 8,192 every
-remaining folder is opened,
+and once it passes 8,192 every remaining folder is opened,
 read for one entry and left,
 and the walk reports itself incomplete.
 
@@ -283,8 +276,7 @@ and it no longer buys the cleanup's absence in exactly the repositories that nee
 
 This page does not change that bound.
 It records what the bound does,
-because it is one of the
-issue's open questions and because a change to it needs its own measurement.
+because it is one of the issue's open questions and because a change to it needs its own measurement.
 
 ## The commands that are not in the list
 

@@ -67,10 +67,8 @@ fish and dash print the word.
 
 ## What the old form gave, per shell
 
-The control is `worktree/shell_quote_tests.rs`'s
-`every_shell_reads_every_kind_of_word_to_the_same_bytes`,
-run on the round's rented machine (Ubuntu 24.04)
-with the pre-change quoter put back beside it.
+The control is `worktree/shell_quote_tests.rs`'s `every_shell_reads_every_kind_of_word_to_the_same_bytes`,
+run on the round's rented machine (Ubuntu 24.04) with the pre-change quoter put back beside it.
 It hands each shell `printf '%s\0' <the printed word>` and compares the bytes before the NUL with the value.
 The shells and the versions it printed:
 
@@ -241,13 +239,11 @@ which names the wrong file rather than running anything.
 - `worktree/shell_quote.rs`:
   the three kinds of piece,
   the bare rule with `=` excluded,
-  and a module doc that names
-  the four shells,
+  and a module doc that names the four shells,
   the versions measured,
   why each other form fails,
   the `printf` requirement,
-  the fish floor and the
-  literal line break.
+  the fish floor and the literal line break.
 - `testing/a_printed_command_and_its_words.rs`:
   the parser a control reads a printed command with now reads that one
   escaped run and refuses every other command substitution,

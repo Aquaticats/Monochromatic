@@ -103,8 +103,7 @@ Low: 13.
 "No High" comes from reading only:
 no test,
 build or program ran,
-and the test files (about 42,000 diff lines in my part)
-were sampled.
+and the test files (about 42,000 diff lines in my part) were sampled.
 M1 names the one path I found that could become High.
 
 ## Medium
@@ -126,8 +125,7 @@ the cases below are reasoned.
 
 What the code does:
 after a removal that reported success it opens the parent of the removed path by descriptor and,
-while
-anything stands at the name,
+while anything stands at the name,
 removes that tree with the trash walk (it refuses a mount it did not make and follows no link).
 It checks nothing about who put the folder there:
 the records of this wrapper are read only to word a refusal
@@ -135,8 +133,7 @@ the records of this wrapper are read only to word a refusal
 `the_package_state`),
 never to decide;
 it does not ask whether the folder is empty or registered.
-When the walk
-succeeds the look returns `None` and the command ends with the removal's own success and no line.
+When the walk succeeds the look returns `None` and the command ends with the removal's own success and no line.
 README says the removal
 "takes what stands there with the same walk the trash uses" and gives as the reason a program of this wrapper writing into a
 new worktree;
@@ -153,12 +150,9 @@ So the common spellings (a unique suffix,
 a path,
 a link) name the worktree Git removed.
 They diverge only where the wrapper declines and Git picks:
-the code says a
-name that differs from the registered path only by case under `core.ignorecase` "picks nothing here".
-Then the plan falls
-back to `start/operand`,
-and if an unrelated folder of that name exists the look deletes it after Git removed another
-worktree.
+the code says a name that differs from the registered path only by case under `core.ignorecase` "picks nothing here".
+Then the plan falls back to `start/operand`,
+and if an unrelated folder of that name exists the look deletes it after Git removed another worktree.
 That path would be High.
 It needs `core.ignorecase=true`,
 which Git sets on a case-insensitive file system
@@ -170,8 +164,7 @@ nothing.
 Another session or tool that creates the same path in the window
 between Git's exit and the look (for example a second `git worktree add` of the same name) has its new folder removed
 and its checkout then writes into a deleted tree under a registration that stays.
-Content is lost only if something put it
-there in that window,
+Content is lost only if something put it there in that window,
 so Medium.
 
 Red:
@@ -185,8 +178,7 @@ and an unrelated `./Hotfix` directory.
 The existing controls
 (`worktree_removal_the_folder_a_removal_left_tests.rs:209`,
 `:252`) assert the opposite for a writer's folder;
-none plants a
-person's file.
+none plants a person's file.
 
 What was done about it,
 recorded by the round that mended it on 2026-12-01:
@@ -219,10 +211,8 @@ Where:
 named after the claim) then `:247`
 (`remove_pending_journal`);
 recovery `worktree_copy_recovery.rs:150` to `:290` (`recover_transaction`,
-`Outcome::Installed`
-at `:260`) and `worktree_copy_transaction.rs:362` (`forget_unfilled(state.pending.path)`,
-the record named after the
-journal).
+`Outcome::Installed` at `:260`) and `worktree_copy_transaction.rs:362` (`forget_unfilled(state.pending.path)`,
+the record named after the journal).
 Read:
 `recover_transaction` whole,
 `StageClaim::release` and `settle`
@@ -230,18 +220,15 @@ Read:
 `:379`:
 they remove the claim,
 its marker and the `.add` record,
-never
-a `.unfilled` file),
+never a `.unfilled` file),
 `token_owner_is_dead` (a record with no owner counts as dead,
 so it is always reported).
 Reasoned:
 that the next command's recovery is the one that finds the journal.
 
 The order that mended the earlier read's first finding (record before the removal) is right.
-But a kill after the record is
-durable and before the journal's first unlink leaves the record (`ended=1`,
-nothing tries again) and a whole journal with its
-stage.
+But a kill after the record is durable and before the journal's first unlink leaves the record (`ended=1`,
+nothing tries again) and a whole journal with its stage.
 Recovery then sees phase `Staged`,
 a registered destination and a stage,
 installs it with a fresh ceiling
@@ -255,18 +242,15 @@ a different file from the journal's `<uuid>...`,
 Every later command in the repository then prints "holds less than <source> ignores ... ended before it finished" for a
 worktree that holds the files,
 with a line recommending hand copying and then `git worktree remove --force`.
-No work is lost
-by the program;
+No work is lost by the program;
 a person can be misled into a removal.
 
 Why the round's control does not see it:
-`binary/binary_fault_trace_owed_copy_tests.rs:173` returns Ok as soon as the worktree
-holds its ignored entry,
+`binary/binary_fault_trace_owed_copy_tests.rs:173` returns Ok as soon as the worktree holds its ignored entry,
 and looks only at the first command after the kill.
 Red:
 after that recovery command,
-run a second
-command and require its standard error not to hold "holds less than" when the entry exists.
+run a second command and require its standard error not to hold "holds less than" when the entry exists.
 
 ### M3. A printed `--force` removal command prints the typed operand bare, in one file the quoting round did not reach
 
@@ -283,51 +267,41 @@ Read.
 `operand` is the bytes the person's shell gave Git,
 already unquoted.
 Printed bare,
-a path with a space pastes as two
-operands (Git refuses;
+a path with a space pastes as two operands (Git refuses;
 nothing is removed),
 and one with `;`,
 `$(`,
-a backtick or a leading `-` pastes as syntax or an
-option.
+a backtick or a leading `-` pastes as syntax or an option.
 The earlier read's F4 was closed by quoting sixty-six sites and listing thirty-four bare ones
 (`release-pass-findings-2026-11-27.md:5862`);
 this file is in neither group.
-The other places my search of backticked commands
-with placeholders turned up (`worktree_clone.rs:222`,
+The other places my search of backticked commands with placeholders turned up (`worktree_clone.rs:222`,
 `worktree_copy_owed_copy_notices.rs:133`,
 `package_repair_toolchain_copy_removal.rs:420`,
 `cancel_command_checks.rs:77`,
-`entry_zfs_slot_commands.rs:313`) are quoted or
-are not pasted paths,
+`entry_zfs_slot_commands.rs:313`) are quoted or are not pasted paths,
 so this is the only unlisted bare site I found;
 the search is not exhaustive.
-Medium because these are
-forced removals and the release says every such line is quoted.
+Medium because these are forced removals and the release says every such line is quoted.
 Red:
-the style of `a_printed_command_and_its_words.rs`
-with `HOSTILE_VALUES` as the operand of each of the four reports.
+the style of `a_printed_command_and_its_words.rs` with `HOSTILE_VALUES` as the operand of each of the four reports.
 
 ## Low
 
 L1.
 `landing/push_record_waiting_for_its_programs.rs:171` calls `service_push_programs_held_in_memory::held`,
-a static of the
-calling process.
+a static of the calling process.
 The service calls it in its own memory and is right.
 `queued_push_notices`
 (`service_handoff_push_notices.rs:423`) calls the same function in a command,
 whose memory never holds a value,
-so `waits`
-there means only "the command lives":
+so `waits` there means only "the command lives":
 the sentence "has not handed them over yet" can be false for the moments in which the
 service already holds the programs,
 and the command then skips both the line and the wake for that record.
-While a command
-lives (stopped,
+While a command lives (stopped,
 hung) its push waits unbounded;
-the service looks again every 5 s (`LOOK_AGAIN_AFTER_DEFERRING`) and writes
-one journal line per look;
+the service looks again every 5 s (`LOOK_AGAIN_AFTER_DEFERRING`) and writes one journal line per look;
 other records and commits are not blocked.
 A killed command is handled (`proven_gone`:
 boot,
@@ -336,27 +310,23 @@ pid and birth,
 Read for the code,
 reasoned for the window.
 Red:
-a control that
-puts a value in the service memory of a stand-in,
+a control that puts a value in the service memory of a stand-in,
 runs `queued_push_notices` in another process and expects no waiting line.
 
 L2.
 `push/push_address_that_cannot_be_a_remote.rs:134` (`shape_of`) calls every address with no colon before a slash,
-no
-leading `/` or `~` and no `..` "below the worktree".
+no leading `/` or `~` and no `..` "below the worktree".
 A symbolic link or a mount point inside the worktree whose target is
 absent gives Git's "does not appear to be a git repository" and ends the plan at the first refusal (the person is told
 once;
 the next commit tries again).
 The doc's claim that no mount can put a repository there is false for such a name.
-It
-follows the owner's decision of 2026-11-13,
+It follows the owner's decision of 2026-11-13,
 so it is a documentation point.
 Read;
 the case is reasoned.
 Red:
-a control with a
-link below the worktree whose target is absent,
+a control with a link below the worktree whose target is absent,
 asserting the plan keeps its retry.
 
 L3.
@@ -372,12 +342,10 @@ L4.
 The login shell on this workstation is fish;
 the fish language reference (master,
 fetched with `gh` 2026-12-01,
-2,179 lines)
-names no `$'...'` form,
+2,179 lines) names no `$'...'` form,
 and says a variable name holds letters,
 digits and underscores,
-so such a printed command very
-probably errors there (not run in fish,
+so such a printed command very probably errors there (not run in fish,
 so not verified).
 The module doc names bash,
 zsh and ksh,
@@ -395,8 +363,7 @@ not measured.
 `worktree/worktree_process_inside.rs:409` `THE_KERNEL_S_COMM_LIMIT` = 64 is named like the kernel's limit (16 including the
 end) while its doc says it is the program's own read bound.
 `CONTROL_PARK_CEILING` (60 s) is test-only.
-The new
-`SWEEP_CEILING` (1250 ms) cites a measurement and its share of `STOP_GRACE`,
+The new `SWEEP_CEILING` (1250 ms) cites a measurement and its share of `STOP_GRACE`,
 which is the standard to meet.
 Read.
 Red:
@@ -405,8 +372,7 @@ a record of more than 1 MiB written by the stage and read by recovery.
 L6.
 The wait guard proves proximity,
 not a bound.
-`source_guard/every_test_wait_is_bounded_scan_tests.rs:286` (`bounded_near`)
-accepts a wait when any of `Duration`,
+`source_guard/every_test_wait_is_bounded_scan_tests.rs:286` (`bounded_near`) accepts a wait when any of `Duration`,
 `BOUND`,
 `CEILING`,
 `DEADLINE`,
@@ -416,15 +382,12 @@ accepts a wait when any of `Duration`,
 `passed(`) stands one line above to two below it,
 and
 `a_planted_wait_with_a_duration_the_scan_sees_is_not_reported` (`every_test_wait_is_bounded_tests.rs:633`) pins that.
-The
-ledger (780 lines,
+The ledger (780 lines,
 the binary folder not moved) is counted per file,
-so a new unbounded wait in a ledger file fails only if the
-file's count rises.
+so a new unbounded wait in a ledger file fails only if the file's count rises.
 It can fail (naked waits,
 new files and stale lines have controls),
-but the name
-`every_test_wait_is_bounded` overstates it.
+but the name `every_test_wait_is_bounded` overstates it.
 Read.
 Red:
 a bare `.wait()` with an unrelated `Duration` on the line below.
@@ -434,23 +397,19 @@ L7.
 "the earliest" (the doc says:
 the one the command that first saw the end wrote).
 Names start with a random uuid,
-so which
-record's reason a line shows is arbitrary.
+so which record's reason a line shows is arbitrary.
 Read.
 Red:
 two records of one worktree with different reasons,
-the later one with
-the lower name.
+the later one with the lower name.
 
 L8.
 `merge/merge_second_pass_worktree.rs:321` writes the pass's lines into `MERGE_MSG` when `a_merge_is_waiting`,
-and that
-function counts a stale `SQUASH_MSG` (`merge_second_pass_message.rs:62`).
+and that function counts a stale `SQUASH_MSG` (`merge_second_pass_message.rs:62`).
 A cherry-pick or revert with no finish plan while a
 stale `SQUASH_MSG` stands gets the merge's lines in its own message;
 README says a pick's message carries none.
-A real squash
-is fine:
+A real squash is fine:
 Git reads `SQUASH_MSG` then `MERGE_MSG` (Git 2.50.1 `builtin/commit.c` lines 837 to 852,
 fetched with `gh`).
 Read;
@@ -471,16 +430,14 @@ the `/var/run` spelling or a link to it passes.
 Close to the other reader's finding 15.
 Read.
 Red:
-a control naming
-`/var/run/dbus/system_bus_socket`.
+a control naming `/var/run/dbus/system_bus_socket`.
 
 L11.
 `binary/binary_support_observation_tests.rs` `a_bound_counts_from_the_commands_own_start` has no clock but still sleeps 4.2 s
 of a 5.8 s command:
 a control thread delayed by more than 1.6 s sees the command end by itself and goes red on correct code.
 The push control that now waits on a release (`service_work_items_side_by_side_tests.rs`) is sound:
-if the push waits behind
-slow work it lands after the claim lease with no slow item inside,
+if the push waits behind slow work it lands after the claim lease with no slow item inside,
 and the assertion fails.
 Read;
 the load case is reasoned.
@@ -493,12 +450,10 @@ two bullets after "an entry of the walk's own mount is copied".
 The code (`worktree_copy_other_file_systems.rs`,
 `decide`:
 same mount id returns `Copy`),
-SPEC and the control
-`a_file_of_the_checkouts_own_overlay_is_copied_though_it_answers_a_layers_device` all copy it.
+SPEC and the control `a_file_of_the_checkouts_own_overlay_is_copied_though_it_answers_a_layers_device` all copy it.
 Also
 `landing/service_index_prestage_making_control_window.rs` says the point is "compiled into the release executable":
-the call
-is,
+the call is,
 the read is not (`test_only_switches::value` returns `None` without the feature).
 Read.
 Red:
@@ -509,22 +464,18 @@ that reads the README bullet against `decide`.
 L13.
 The sentence for `NoRoute::NoServiceAndNoManager` leads with a hypothesis the wrapper's own observation makes unlikely.
 `landing/service_route.rs:323` builds it only when no session bus socket exists and nothing listens;
-a program that a manager
-starts and that cannot load needs a manager,
+a program that a manager starts and that cannot load needs a manager,
 hence a bus,
-and then the route is `Ok` and fails as `DidNotStart` or
-`CouldNotStart`.
+and then the route is `Ok` and fails as `DidNotStart` or `CouldNotStart`.
 `landing/service_messages_of_no_service_and_no_manager.rs` says "run `<program> --version`,
-and if it fails the
-limit on open files is too low" before the `loginctl enable-linger` clause,
+and if it fails the limit on open files is too low" before the `loginctl enable-linger` clause,
 and the sentence does hedge ("nothing here says
 which of the two it is").
 The 2026-11-30 measurement in the commit (`fdecbd65e3`,
 control
 `a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit`) is a fixture that starts the service itself
 with no manager ("no manager answers a session that has none to ask"),
-so the old platform sentence was true for the
-measured state,
+so the old platform sentence was true for the measured state,
 and the commit's claim that it sent a person with a manager after one is not shown by the control.
 Read;
 the reading of what states reach the branch is reasoned.
@@ -541,8 +492,7 @@ a program) asserting that the missing manager leads.
    `ClientFailure::Unavailable { built }` is answered only before the branch moves (after the move
    `finish_the_attempt` answers `Landed` whatever the head read gives),
    so "no branch names it,
-   it is in this repository" is
-   true of every path I traced;
+   it is in this repository" is true of every path I traced;
    I did not trace every `FailureCode::Unavailable` site.
    Removal that reports success:
    M1.
@@ -552,8 +502,7 @@ a program) asserting that the missing manager leads.
    strip trailing CR and LF only,
    empty refused,
    relative resolved against the worktree).
-   Ten readers call
-   it or `without_the_line_ends` (eight in my part).
+   Ten readers call it or `without_the_line_ends` (eight in my part).
    Five readers keep their own copy of the same rule (worktree_audit,
    worktree_add_binding_registration_path,
    worktree_registration_proof,
@@ -561,20 +510,17 @@ a program) asserting that the missing manager leads.
    repo_read_layout_git_entry_and_head);
    all strip only CR and LF;
    the last declines a name holding a newline,
-   which falls back
-   to Git.
+   which falls back to Git.
    Pathspec:
    only controls changed (`binary_commit_tests.rs`);
    I read their names and prose,
    not their bodies;
-   no release code
-   in my part changed for it.
+   no release code in my part changed for it.
    Lock a killed Git left:
    `lock/abandoned_lock_proving.rs` clears an equal-stamp PID file only with a record naming the number
    and `proved_gone` (process table plus every recorded identity gone),
    then the unchanged inode,
-   change-time and byte
-   re-checks run around the unlink.
+   change-time and byte re-checks run around the unlink.
    A live Git is kept by number,
    by record and by lease.
    The residual (an earlier holder's PID
@@ -589,8 +535,7 @@ a program) asserting that the missing manager leads.
    New waits:
    the stop's sweep (bounded,
    1250 ms),
-   the
-   push record waiting for a live command (L1),
+   the push record waiting for a live command (L1),
    `until_next_wake` (never past the ceiling).
    One read of the records per pass
    (`RecordedHolders`) removes a cost that grew with the lock count.
@@ -600,11 +545,9 @@ a program) asserting that the missing manager leads.
    a lost race leaves a record naming a generation nothing reads as newest.
 3. Kills between steps.
    Push record plus `programsFrom`:
-   a killed command is proven gone and its push runs (control
-   `a_record_whose_command_ended_is_claimed`).
+   a killed command is proven gone and its push runs (control `a_record_whose_command_ended_is_claimed`).
    Claim take-over:
-   a parent that hands over and dies leaves a claim naming a dead
-   process.
+   a parent that hands over and dies leaves a claim naming a dead process.
    Sweep at the stop:
    markers left are the next acquisition's.
    Ceiling stop:
@@ -628,20 +571,17 @@ a program) asserting that the missing manager leads.
    The quoting function is whole and correct
    for a space,
    a quote and a newline (`$'a\nb'`);
-   a leading `-` is printed bare (safe where the path is absolute or follows
-   `--`;
+   a leading `-` is printed bare (safe where the path is absolute or follows `--`;
    relative operands are not,
    see M3).
    The parser in `a_printed_command_and_its_words.rs` does not share the quoter's
    code or tables (its own bare set and `$'` reader),
    so its controls can fail on a quoter fault;
-   its `-rf` value checks the
-   word,
+   its `-rf` value checks the word,
    not option injection.
    Sites left bare in my part,
    per the findings record:
-   `health/doctor_zfs_route` (four) and
-   `start_probe/probe_configuration_refusal.rs:157`,
+   `health/doctor_zfs_route` (four) and `start_probe/probe_configuration_refusal.rs:157`,
    the layout rule's residue,
    unchanged.
 5. Controls that cannot fail:
@@ -707,12 +647,10 @@ not the record's words.
   mended (`Ended::AnEarlierReleaseWroteIt`).
 - Forced-act findings 4 and 5,
   `0592e6e03b`,
-  in `lock/single_owner_claim*.rs` and
-  `foundation/the_holders_a_forced_removal_hands_over.rs`:
+  in `lock/single_owner_claim*.rs` and `foundation/the_holders_a_forced_removal_hands_over.rs`:
   I read the claim take-over (rename,
   second listing,
-  `hand_over`) and the
-  trace seam;
+  `hand_over`) and the trace seam;
   the detached child itself is the other reader's.
 - Finding 10,
   `7c58725b23`,
@@ -744,14 +682,12 @@ push,
 lock,
 worktree,
 worktree_copying,
-binary and testing (about
-42,000 diff lines;
+binary and testing (about 42,000 diff lines;
 I read the controls named above and outlines of others);
 the `binary/` support code (1,782 diff lines,
 test infrastructure behind `cfg(test)`);
 `testing/` except the words parser;
-the 780-line ledger and the second half of
-`every_test_wait_is_bounded_tests.rs`;
+the 780-line ledger and the second half of `every_test_wait_is_bounded_tests.rs`;
 `health/` and `subvolume/` beyond their diffs;
 `service/service_provision_which_program_the_install_is.rs` beyond its diff;
 the SPEC and README hunks about forced removal;

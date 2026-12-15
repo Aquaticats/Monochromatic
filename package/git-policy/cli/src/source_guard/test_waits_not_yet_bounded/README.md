@@ -40,8 +40,7 @@ every folder's file had been paid and deleted,
 and the folders `testing/`,
 `foundation/`,
 `repair/`,
-`lock/` and `worktree/` with their sites of the test-folders library paid at the paths those files
-stand at now,
+`lock/` and `worktree/` with their sites of the test-folders library paid at the paths those files stand at now,
 so this folder holds this page alone and round 12 of the split reads done.
 
 A round that meets a wait it cannot bound writes one line in this folder in the same commit,

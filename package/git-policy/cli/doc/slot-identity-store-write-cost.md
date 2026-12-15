@@ -110,8 +110,7 @@ nothing but a wait as long as the fsync sample: n=60 ms 0.136 / 0.192 / 0.794;  
 ```
 
 So each `fsync` sample moved the pool's partition by a median of 8 sectors (4096 bytes,
-one 4 KiB log block)
-and caused two ZIL commits (the file and the folder),
+one 4 KiB log block) and caused two ZIL commits (the file and the folder),
 while three controls of the same window length moved the pool's partition not once.
 The kernel's block statistics count 512-byte sectors
 (`https://www.kernel.org/doc/html/latest/block/stat.html`).
@@ -135,8 +134,7 @@ which is what the design's assumption asked the guest to settle for `linkat`,
 `unlinkat`,
 `renameat2` and a folder's `fsync`.
 
-One run of 2026-11-21 in the throwaway `mvm` libvirt guest
-`git-policy-cli-store-per-slot-files-2`,
+One run of 2026-11-21 in the throwaway `mvm` libvirt guest `git-policy-cli-store-per-slot-files-2`,
 Ubuntu 24.04 on kernel `6.8.0-147-generic`,
 OpenZFS 2.4.4,
 Rust 1.100.0,
@@ -156,8 +154,7 @@ Read:
 
 - The publication's whole sequence took `1.764` to `7.021 ms`,
   median `3.201 ms`,
-  and every one of the 60 samples moved the pool's partition by a median of 128 sectors and caused
-  two ZIL commits:
+  and every one of the 60 samples moved the pool's partition by a median of 128 sectors and caused two ZIL commits:
   one for the staging file's bytes,
   one for the folder's entries,
   which is the same pair the append's two `fsync` calls commit.
@@ -193,8 +190,7 @@ the store takes no lock,
 no write waits for another,
 and the only bound the publication enforces is `RECORD_MAXIMUM_BYTES`,
 which is derived from the kernel's own limits on one extended attribute value and one file name
-(`src/native/worktree_clone_mount/slot_identity_store_reading.rs`)
-and not from a timing.
+(`src/native/worktree_clone_mount/slot_identity_store_reading.rs`) and not from a timing.
 
 ## What this does not show
 

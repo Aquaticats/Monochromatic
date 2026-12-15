@@ -10,8 +10,7 @@ placement data names,
 and the coordinating session decided on 2026-12-07T19:51:43-05:00 that a tool makes each move rather
 than a person (`doc/planning/cli-git-source-layout-target-tree.md`,
 section "How round 7 runs:
-one placement table and one
-mover").
+one placement table and one mover").
 This round built that tool,
 proved it against a fixture crate of its own,
 and moved one real folder:
@@ -21,8 +20,7 @@ Every log this page names is a file of the round's kept folder,
 `/home/user/temp/agent/git-policy-cli-the-placement-data-moves-a-source-folder-through-one-tool-that-refuses-an-unplaced-file-scratch/keep/`,
 under the name given beside the claim.
 The scratch folder expires a day after its last change,
-so what must outlast the round is in this page and in the commits
-it names.
+so what must outlast the round is in this page and in the commits it names.
 
 The round that taught the mover the whole path a file takes,
 the shelf,
@@ -46,14 +44,12 @@ and what it did.
   its command and both unit tests.
 - `8580cd918e` (2026-12-07T21:14:49-05:00):
   a declaring path is named under `src/`,
-  and the tool's examples name no
-  folder this branch moves.
+  and the tool's examples name no folder this branch moves.
 - `6c1db2cc8b` (2026-12-07T21:14:54-05:00):
   the first merge of `origin/main`.
 - `8ec0016095` (2026-12-07T21:15:57-05:00):
   the mover stages its paths one by one,
-  because the wrapper refuses
-  `git add --all`.
+  because the wrapper refuses `git add --all`.
 - `4b7285ba0e` (2026-12-07T21:16:06-05:00):
   the real move,
   made by the tool,
@@ -79,8 +75,7 @@ and what it did.
 
 Measured first on `55a7db5b2d` (2026-12-07T20:44:07-05:00,
 the commit the worktree was made at),
-and again at the tip in
-`step-1-numbers-at-the-tip.log`.
+and again at the tip in `step-1-numbers-at-the-tip.log`.
 The command is beside each answer.
 
 - `ls -a package/git-policy/cli/layout-placement/`:
@@ -91,10 +86,8 @@ The command is beside each answer.
 - `git grep -l --fixed-strings 'layout-placement' -- package/`:
   printed nothing,
   and exited 1.
-  At the tip it names the
-  three files this round added (`bin/native-move-source-folder.ts`,
-  `bin/native-source-folder-placement.ts` and its unit
-  test),
+  At the tip it names the three files this round added (`bin/native-move-source-folder.ts`,
+  `bin/native-source-folder-placement.ts` and its unit test),
   which is the difference this round makes.
 - `ls -a package/git-policy/cli/src/native/checkout_underlay_entry/`:
   `mod.rs`,
@@ -102,8 +95,7 @@ The command is beside each answer.
   `underlay_entry_verdict.rs`,
   three `_tests.rs` sidecars and a `uses/` folder holding one link,
   `testing`,
-  which is the
-  six files and the link the brief names.
+  which is the six files and the link the brief names.
 - `ls -d package/git-policy/cli/src/native/the_dataset_the_checkout_sits_on`:
   failed with `No such file or directory`.
 - `grep -n 'pub mod checkout_underlay_entry;' package/git-policy/cli/src/native/lib.rs`:
@@ -125,16 +117,13 @@ The command is beside each answer.
   which is why the mover's own report says `945 -> 945`.
 - `wc -l package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt`:
   `13666`,
-  as the brief
-  says at the start.
+  as the brief says at the start.
   After this round's merge of `main` (`6c1db2cc8b`) the same command answered `13678`,
-  so another round
-  had added twelve lines between the brief's reading and this round's merge.
+  so another round had added twelve lines between the brief's reading and this round's merge.
 
 At the tip the same commands answer:
 `lib.rs:412` is `pub mod the_dataset_the_checkout_sits_on;`,
-line 74 of the allow
-list names the new folder,
+line 74 of the allow list names the new folder,
 the items list holds 22 `the_dataset_the_checkout_sits_on::` keys and 13,680 lines,
 and
 `git grep 'checkout_underlay_entry' -- package/` outside `package/git-policy/cli/doc/` names only a linter survey under
@@ -157,15 +146,12 @@ and they count different things.
   `claim_time_machine_id_test_support`,
   `started_by_the_service_manager`,
   `service_busy_step_record_on_this_thread`,
-  and the two
-  `service_messages_of_...` rows.
+  and the two `service_messages_of_...` rows.
 - The data's own `rows_whose_file_is_gone` holds 20 names,
   and none of the 16 stands on it.
-  Twelve of the 20 are not
-  placement keys at all any more,
+  Twelve of the 20 are not placement keys at all any more,
   so their rows were removed with their files,
-  and eight name a module the tree holds
-  somewhere else:
+  and eight name a module the tree holds somewhere else:
   `blob_batch` in `candidate`,
   `command_commit` and `command_options_types` in `command`,
   `current_step_record` in `foundation`,
@@ -174,15 +160,13 @@ and they count different things.
 
 So this round read the 16:
 a current row whose module name no file holds.
-A row on the data's 20 is a row the data
-already knows it lost,
+A row on the data's 20 is a row the data already knows it lost,
 and no move can act on it.
 
 ## Step 2: the controls, red first and green after
 
 The controls are two unit test files beside the tool,
-each running it against a crate of its own under a folder the test
-makes with `mkdtempDisposable` under `~/temp/agent`:
+each running it against a crate of its own under a folder the test makes with `mkdtempDisposable` under `~/temp/agent`:
 
 - `bin/native-source-folder-placement.unit.test.ts`:
   ten controls over the placement order,
@@ -191,17 +175,14 @@ makes with `mkdtempDisposable` under `~/temp/agent`:
 - `bin/native-source-folder-move.unit.test.ts`:
   eight controls over the dry run,
   the real run of a one-target folder,
-  the
-  file list an index keeps or is given,
-  the several-target folder with its `super::` rewrite and its one added allow-list
-  line,
+  the file list an index keeps or is given,
+  the several-target folder with its `super::` rewrite and its one added allow-list line,
   and the refusals a move makes.
 
 The fixture crate is the test's own,
 made under `~/temp/agent/` with a name `mkdtempDisposable` gives
 (`native-source-folder-placement-` or `native-source-folder-move-` and six random characters,
-so no two tests share one
-folder):
+so no two tests share one folder):
 its own `src/native/`,
 its own `layout-allow-list/folder-rule.txt`,
 its own `doc/planning`-shaped `data.json`,
@@ -209,38 +190,30 @@ a `decided/` folder,
 a target tree's page,
 a `README.md`,
 a `SPEC.md`,
-a
-`bin/fixture_paths.ts` and a `source_guard` list.
+a `bin/fixture_paths.ts` and a `source_guard` list.
 `git` in it is a stand-in the fixture writes:
-it appends its words to
-`git.jsonl` and answers `rev-parse` with a made-up hash.
+it appends its words to `git.jsonl` and answers `rev-parse` with a made-up hash.
 The stand-in says nothing about a real repository,
-and no claim
-about Git's behaviour rests on it;
+and no claim about Git's behaviour rests on it;
 what it proves is the shape of the commit the mover makes,
-whose pathspecs a control
-reads.
+whose pathspecs a control reads.
 No test touches `package/git-policy/cli/src/`.
 
 The brief asks the red log to be taken before the guarded code exists or with that code taken out for one run.
-This round
-wrote the controls beside the tool,
+This round wrote the controls beside the tool,
 so every red here is the second kind:
 the guarded code taken out,
-the whole test file
-run,
+the whole test file run,
 the log kept,
 the code put back.
 Each red names its control and the failed assertion.
 
 - `unit-test-placement-red-with-the-path-reading-taken-out.log`:
-  with the `#[path]` reading of a sidecar's subject taken
-  out,
+  with the `#[path]` reading of a sidecar's subject taken out,
   `follows a sidecar whose name is not its subject's, by the subject's #[path] line` fails by name:
   `AssertionError: expected undefined to equal 'native/other_target/odd_guest_tests.rs'`.
 - `unit-test-move-red-with-the-super-rewrite-and-the-collision-refusals-taken-out.log`:
-  with the `super::` rewrite and
-  the two collision refusals taken out,
+  with the `super::` rewrite and the two collision refusals taken out,
   three controls fail by name:
   `rewrites a super:: path whose sibling ends in another target folder`
   (`expected '//! The alpha module, ...' to not include 'super::beta'`),
@@ -253,12 +226,10 @@ Each red names its control and the failed assertion.
 - `unit-test-move-red-with-the-index-list-reading-taken-out.log`:
   with the list reading broken as it was in the real move
   (it stopped at the marker's second line),
-  `keeps a file list that already stands in the dependency order` fails by
-  name:
+  `keeps a file list that already stands in the dependency order` fails by name:
   `expected true to equal false` on `report.index[0]?.wroteList`.
 - `unit-test-move-red-with-the-link-target-rewrite-taken-out.log`:
-  with a renamed link's target left pointing at the old
-  folder,
+  with a renamed link's target left pointing at the old folder,
   `moves the folder, rewrites its paths, its link, its keys and its index, and commits them` fails by name:
   `expected '../../source_folder' to equal '../../target_folder'`.
 
@@ -290,34 +261,26 @@ Both files end with exit status 0 and no `[FAIL]` line.
 
 - `native-source-folder-placement.ts`:
   reads `doc/planning/cli-git-source-layout-groups.json`,
-  reads
-  `layout-placement/decided/`,
+  reads `layout-placement/decided/`,
   reads one source folder through `bin/source-tree-files.ts` (one visit per folder,
-  never
-  through a link),
+  never through a link),
   reads the crate's `#[path]` lines,
   and places every file by the order the placement README gives:
-  a
-  row of the data,
+  a row of the data,
   then the split rule at its longest module name on an underscore boundary,
-  then the one target of the
-  source folder,
+  then the one target of the source folder,
   then a decided row.
   A sidecar follows its subject,
-  found from the `#[path]` line that declares it before
-  its name,
+  found from the `#[path]` line that declares it before its name,
   and a folder's index goes to the folder's one target.
 - `native-source-folder-move.ts`:
   works out every write before anything on disk changes,
   moves the files,
-  rewrites every
-  `crate::` module path,
+  rewrites every `crate::` module path,
   every `super::` path whose sibling ends in another target folder,
-  every source path and the bare
-  folder name;
+  every source path and the bare folder name;
   renames and re-points the `uses/` links;
-  rewrites the folder rule's allow list and the published-name
-  list;
+  rewrites the folder rule's allow list and the published-name list;
   writes an index's file list only where the moved list was wrong;
   runs the check command it is given;
   stages its paths;
@@ -337,8 +300,7 @@ The dry run over the real folder (`dry-run-over-the-real-folder.log` and,
 after the first merge of `main`,
 `dry-run-over-the-real-folder-after-the-first-merge-of-main.log`) printed six lines and `placements: 6 placed, 0 refused`:
 `mod.rs` and the two release files by the folder's one target and their rows,
-and the three sidecars by the rule that
-follows their subject.
+and the three sidecars by the rule that follows their subject.
 
 The rule sentence of each line is the data's own,
 and the two merges of the data before the move were read,
@@ -364,18 +326,15 @@ folders the data's `folder_placement` names:
   and the refusal names the crate and says the crate split has not lifted it.
 - One folder answered no placement because it no longer exists:
   `native/checkout_underlay_entry`,
-  the folder this round
-  moved.
+  the folder this round moved.
 
 The 35 refused files are the table's remaining work,
 not a defect of the tool:
 32 stand under `native/health/`,
-one in
-`candidate`,
+one in `candidate`,
 one in `invocation` and one in `repo_read`,
 and each refusal names the file and says no row,
-no split and no
-one target reaches it,
+no split and no one target reaches it,
 and no decided row stands for it.
 
 ## Step 5: the four refusals, shown by hand
@@ -401,8 +360,7 @@ and the log holds the three exact lines:
   `'native/split_folder/mod.rs' is the index of a folder the data places into 2 target folders (target_one, target_two)`.
 
 Each of the first three has its own control in `native-source-folder-move.unit.test.ts`,
-and each control's red is named in
-the section above.
+and each control's red is named in the section above.
 
 ## Step 6: the four checks the decision names
 
@@ -412,8 +370,7 @@ the section above.
   after writing and before committing,
   and stops with `SourceFolderMoveRefusal` (`SourceFolderMoveRefusalError` from 2026-12-11,
   round 852's rename) naming the command and its last lines when it exits nonzero.
-  Its control fails
-  by name on the code before that stop.
+  Its control fails by name on the code before that stop.
   The real move was given none,
   because the crate's check,
   its clippy and its tests
@@ -427,32 +384,26 @@ the section above.
 - The commit:
   `git commit --message <the message> -- <every path the move wrote>`,
   with no `git add` of anything else.
-  The
-  mover stages its paths with `git add -- <paths>` first,
-  because Git does not take an untracked path from a pathspec
-  alone and because the wrapper refuses `git add --all`.
+  The mover stages its paths with `git add -- <paths>` first,
+  because Git does not take an untracked path from a pathspec alone and because the wrapper refuses `git add --all`.
 - A dry run:
   prints every file with the rule that placed it,
   writes nothing,
-  commits nothing and exits 0 when every file
-  is placed.
+  commits nothing and exits 0 when every file is placed.
 
 One reading this round chose:
 an allow-list line may be added for a use that stood before the move,
-and only with the
-files that made it.
+and only with the files that made it.
 The decision at 2026-12-07T20:28:39-05:00 allows exactly that,
 and a flat refusal on any growth would
 make the several-target case impossible without refusing a use the tree already held.
-The mover refuses a line it cannot
-prove,
+The mover refuses a line it cannot prove,
 and this round's own move added none.
 
 ## Step 7: the real move
 
 `the-real-move-of-checkout_underlay_entry-second-run.log` is the tool's own output,
-and `the-move-name-status.log` holds
-`git diff --name-status -M` of the move's commit `4b7285ba0e`.
+and `the-move-name-status.log` holds `git diff --name-status -M` of the move's commit `4b7285ba0e`.
 
 The six files of the folder,
 every one a rename:
@@ -483,28 +434,22 @@ underlay_entry_verdict.rs; job sentence: The immutable covered entry of the chec
 takes before it attaches a clone.; uses row: none`.
 The block's order is the reverse of the order the code asks for
 (`underlay_entry_verdict.rs` uses `underlay_entry_read.rs`'s `CoveredEntryFacts`),
-so the list the hand-written doc
-already carried is the one the top-doc rule reads;
+so the list the hand-written doc already carried is the one the top-doc rule reads;
 the mover's first run wrote the block's cut sentences over it,
-the
-mend in `1c42fc441d` made it keep a correct list,
+the mend in `1c42fc441d` made it keep a correct list,
 and `7a64eb902b` put the hand-written entries back.
-At the tip the module
-is a `R100` rename of the file it was,
+At the tip the module is a `R100` rename of the file it was,
 whose top doc lists the two files in the order their uses ask for.
-The block has no
-`uses/` row and the tool reports that as `none`,
+The block has no `uses/` row and the tool reports that as `none`,
 which is how it tells a block with a `uses/` row from one without.
 
 The sidecar whose name is not its subject's:
 `underlay_entry_immutable_guest_tests.rs` is declared at
 `underlay_entry_verdict.rs:251` by `#[path = "underlay_entry_immutable_guest_tests.rs"]`,
-and no module name of its folder
-is a prefix of its own.
+and no module name of its folder is a prefix of its own.
 A name-only rule would have refused it;
 the `#[path]` reading placed it.
-370 of the crate's 1,770
-`#[path]`-declared sidecars are declared by a file whose name is not their own prefix,
+370 of the crate's 1,770 `#[path]`-declared sidecars are declared by a file whose name is not their own prefix,
 and `src/native/binary/binary_tests.rs` alone holds 273 `#[path]` lines.
 
 ## Step 8: every path that came with it
@@ -520,8 +465,7 @@ and each verified in the diff:
   `boot_protection_checks_tests.rs:24`,
   `route_test_facts_boot_and_sanoid.rs:50`.
 - `machine_route_facts/one_fixtures_places_and_readers.rs:54`,
-  `the_covered_entry_read.rs:14` and `:39` (the doc line
-  names the module in backticks and came with the move),
+  `the_covered_entry_read.rs:14` and `:39` (the doc line names the module in backticks and came with the move),
   `the_covered_entry_read_tests.rs:63`,
   `the_machines_route_facts.rs:114`.
 - `worktree_clone_mount_handler/sweep_covered_entry.rs:56` and `:60`,
@@ -533,8 +477,7 @@ and each verified in the diff:
   not three.
   `health/uses/`,
   `health/doctor_zfs_route/uses/`,
-  `machine_route_facts/uses/` and `worktree_clone_mount_handler/uses/` were renamed and
-  re-pointed,
+  `machine_route_facts/uses/` and `worktree_clone_mount_handler/uses/` were renamed and re-pointed,
   and the moved folder's own `uses/testing` link moved into the target folder.
 - `layout-allow-list/folder-rule.txt:74`,
   one line renamed in place.
@@ -572,8 +515,7 @@ prepared and built by
 - `rented-check-gf-r1.log`:
   exit 0,
   `Checking monochromatic-git-policy-cli v0.6.1-alpha.67`,
-  then
-  `Finished `dev` profile ... in 50.95s`.
+  then `Finished `dev` profile ... in 50.95s`.
   The only `error:` lines in the log are rustup's own note while the machine was
   prepared (`$HOME differs from euid-obtained home directory`),
   which the preparation went on from.
@@ -585,11 +527,9 @@ prepared and built by
   the first run,
   exit 100,
   `Summary [3.791s] 966 tests run: 878 passed, 88 failed, 11637 skipped`.
-  Every one of the 88 failures names the same
-  cause,
+  Every one of the 88 failures names the same cause,
   `cannot resolve the link .../uses/the_dataset_the_checkout_sits_on`,
-  which is the mover leaving a renamed link
-  pointing at the old folder.
+  which is the mover leaving a renamed link pointing at the old folder.
   That defect is mended in `f8d4bac8a4` and has its own control,
   named above.
 - `rented-test-the-changed-modules-and-source_guard-second-run.log`:
@@ -600,8 +540,7 @@ prepared and built by
   The filters were `source_guard`,
   `the_dataset_the_checkout_sits_on`,
   `health::doctor_zfs_route`,
-  `machine_route_facts` and
-  `worktree_clone_mount_handler`,
+  `machine_route_facts` and `worktree_clone_mount_handler`,
   and `--no-fail-fast` stands in the task's own line.
   PASS lines by module:
   `source_guard` 272,
@@ -610,11 +549,9 @@ prepared and built by
   `machine_route_facts` 81,
   `worktree_clone_mount_handler` 285.
   The whole library target holds 12,603 tests,
-  so the run was the changed modules and
-  the whole `source_guard` module,
+  so the run was the changed modules and the whole `source_guard` module,
   not the whole target;
-  `native:rented:test:binary` was not run because no file of the
-  executable's test target changed.
+  `native:rented:test:binary` was not run because no file of the executable's test target changed.
 - The layout lint:
   `mise exec -- monochromatic-lint package/git-policy/cli`,
   kept as `layout-lint-the-moved-package.log`
@@ -625,20 +562,16 @@ prepared and built by
   45 `rust/folder-uses-links`,
   14 `rust/max-lines`,
   3 `rust/require-rustdoc`,
-  one
-  `rust/file-order-in-folder`,
-  one `core/processing-failure` and 22,270 `markdown/semantic-line-breaks-at-no-boundary`
-  warnings.
+  one `rust/file-order-in-folder`,
+  one `core/processing-failure` and 22,270 `markdown/semantic-line-breaks-at-no-boundary` warnings.
   Compared as sets of code,
   file and message,
   the only difference is the six moved files' own markdown warnings,
   which changed their path and not their text.
   No Rust finding names either the old folder or the new one,
-  so the move
-  added none and removed none.
+  so the move added none and removed none.
   The Rust findings the lint reports are `main`'s:
-  rounds merged uses into tolerated loops
-  the list does not record,
+  rounds merged uses into tolerated loops the list does not record,
   and no line of this round wrote them.
 
 The allow list,
@@ -650,14 +583,12 @@ before the move at `8ec0016095` and at the tip (both `952` lines,
 335 `missing-link`,
 34 `names-group`,
 17 `summary-missing`,
-1 `unused-link` and 490
-`uses`,
+1 `unused-link` and 490 `uses`,
 before and after.
 One line was renamed and none was deleted or added:
 `link src/native/checkout_underlay_entry/uses/testing not-a-source-folder` became
 `link src/native/the_dataset_the_checkout_sits_on/uses/testing not-a-source-folder`,
-and it stands in the same place in
-the sorted list.
+and it stands in the same place in the sorted list.
 
 The published-name list stayed at 13,678 lines,
 with 22 keys renamed and 22 lines rewritten in place.
@@ -666,29 +597,23 @@ with 22 keys renamed and 22 lines rewritten in place.
 
 - `mise run //package/git-policy/cli:format:rust -- --check` first printed ten files it would rewrite
   (`format-rust-check.log`):
-  the move rewrote module paths in place and `the_dataset_the_checkout_sits_on` sorts after
-  `testing`,
+  the move rewrote module paths in place and `the_dataset_the_checkout_sits_on` sorts after `testing`,
   so `use` items stood out of order.
   `format:rust` without `--check` (`format-rust-write.log`) reordered them
   and changed nothing else,
-  and the check after it (`format-rust-check-after-the-format-write.log`) printed nothing and
-  exited 0.
+  and the check after it (`format-rust-check-after-the-format-write.log`) printed nothing and exited 0.
 - The repository's linter,
   one file at a time,
   on every path the branch changes
   (`linter-on-every-changed-path.log`):
-  the three production TypeScript files and the two test files exit 0 with no
-  finding;
+  the three production TypeScript files and the two test files exit 0 with no finding;
   `layout-allow-list/folder-rule.txt`,
-  both `source_guard` text lists and `e2e/step-19-guest-arms/fixture.ts`
-  exit 0 with no finding;
+  both `source_guard` text lists and `e2e/step-19-guest-arms/fixture.ts` exit 0 with no finding;
   `README.md` exits 0 with its 509 markdown warnings,
   none on line 3749,
-  and `SPEC.md` exits 0
-  with its 1,597,
+  and `SPEC.md` exits 0 with its 1,597,
   none on line 10745;
-  the Rust files exit 1 or 2 with the package-wide findings the section above compares
-  with `main`'s,
+  the Rust files exit 1 or 2 with the package-wide findings the section above compares with `main`'s,
   and none of them names a line this round wrote.
 - `mise run //package/git-policy/cli:lint:types` exits 0 on the tip
   (`lint-types-after-the-missing-folder-guard.log`),
@@ -708,8 +633,7 @@ as `zfs-gate-hand-move-name-status.log`).
   and each old path reported beside its new one.
 - The folder's index:
   read and written.
-  The tool keeps a list that stands in the dependency order and writes one that does
-  not;
+  The tool keeps a list that stands in the dependency order and writes one that does not;
   the real move's list stood,
   so the file moved as a rename after the mend.
 - `src/native/lib.rs`:
@@ -719,8 +643,7 @@ as `zfs-gate-hand-move-name-status.log`).
   rewritten,
   in `use` trees,
   single-item lines and bodies,
-  11 files plus the moved
-  files themselves.
+  11 files plus the moved files themselves.
 - `super::` paths between files that end in different folders:
   rewritten,
   and the real move exercised none,
@@ -747,8 +670,7 @@ as `zfs-gate-hand-move-name-status.log`).
   move rewrote the guest arm's test filter in `e2e/step-19-guest-arms/fixture.ts` and the two `source_guard` ledgers,
   and reported that no file of `bin/`,
   `cli.fuzz/bin/` or `mise.toml` names the folder.
-  A test filter the tool cannot
-  place is refused rather than respelled,
+  A test filter the tool cannot place is refused rather than respelled,
   and no such filter came up.
 - `SPEC.md` and `README.md`:
   one line each,
@@ -767,8 +689,7 @@ across `boot_protection_checks.rs` (2 and 2),
 `the_covered_entry_read.rs` (9 and 9),
 `the_machines_route_facts.rs` (6 and 6),
 `sweep_covered_entry.rs` (6 and 6),
-`sweep_preconditions.rs` (1 and 1) and
-`underlay_entry_verdict.rs` (1 and 1).
+`sweep_preconditions.rs` (1 and 1) and `underlay_entry_verdict.rs` (1 and 1).
 `underlay_entry_read.rs` and `mod.rs` moved with no line changed.
 Rust in test files:
 22 added and 22 removed.
@@ -785,15 +706,12 @@ The tool's own code is new code of the package and counts:
 3,516 lines of production TypeScript
 (`native-source-folder-placement.ts` 960,
 `native-source-folder-move.ts` 2,376,
-`native-move-source-folder.ts` 180) and
-1,596 lines of unit test (`native-source-folder-placement.unit.test.ts` 491,
+`native-move-source-folder.ts` 180) and 1,596 lines of unit test (`native-source-folder-placement.unit.test.ts` 491,
 `native-source-folder-move.unit.test.ts` 1,105),
 none removed.
 Much of the production count is TSDoc,
-which this package's
-linter requires on every declaration and which the rule's examples and refusals need;
-the code without its comments is
-far smaller.
+which this package's linter requires on every declaration and which the rule's examples and refusals need;
+the code without its comments is far smaller.
 Nothing was cut from the crate,
 because no state this round met made a cut safe.
 
@@ -801,58 +719,47 @@ because no state this round met made a cut safe.
 
 - The index's list.
   The mover reports the block's order and the order it wrote,
-  keeps a hand-written list that stands in
-  the dependency order,
+  keeps a hand-written list that stands in the dependency order,
   and writes one only where the list names a file the folder does not hold,
   leaves a file out,
-  or
-  lists a file before a file it uses.
+  or lists a file before a file it uses.
   The block's order for this folder contradicts the code,
-  so writing it would fail the
-  top-doc rule;
+  so writing it would fail the top-doc rule;
   the block's job sentence is reported,
-  and the index keeps the fuller hand-written statement of the same
-  job.
+  and the index keeps the fuller hand-written statement of the same job.
   The way not taken,
   writing the block's order and its cut sentences verbatim,
   is what the first run did,
   and it cost two mends.
 - An allow-list line may be added with a proof,
   as the decision at 2026-12-07T20:28:39-05:00 allows,
-  rather than refusing
-  every growth.
+  rather than refusing every growth.
   The cost:
   a reader must check the printed proof,
   and the mover refuses a line it cannot prove.
 - The commit's staging:
   a rename on disk then `git add -- <every path>`,
-  because Git does not take an untracked path from
-  a pathspec alone and this wrapper refuses `git add --all`.
+  because Git does not take an untracked path from a pathspec alone and this wrapper refuses `git add --all`.
   The way not taken,
   `git mv` per path,
-  would stage renames
-  itself but would leave a broken tree behind a refused second rename.
+  would stage renames itself but would leave a broken tree behind a refused second rename.
 - A folder that holds an index and goes to several target folders is refused,
-  because its `pub use` lines and its file
-  list have to be split by a round that reads the re-exports.
+  because its `pub use` lines and its file list have to be split by a round that reads the re-exports.
   The cost:
-  those folders stay for later rounds of the
-  queue;
+  those folders stay for later rounds of the queue;
   the fixture shows the several-target case without an index.
 - Only crate `cli` is moved.
   A file the data places into a library crate is refused with a sentence naming the crate,
   and the cost is that the 11 folders of the sweep wait for their own round after the libraries are lifted.
 - The fixture commits through a stand-in `git`,
   not a real repository:
-  a fixture that commits through this wrapper starts
-  a service of the account's manager,
+  a fixture that commits through this wrapper starts a service of the account's manager,
   and the stand-in proves the commit's shape without that.
 
 ## What could not be judged
 
 - Nobody ran the crate's clippy or its tests on the *merged* tree after the last merge of `main`,
-  only on the tree of the
-  last machine run;
+  only on the tree of the last machine run;
   if a later merge brings Rust into the crate,
   the logs below rest on the tree named beside them.
 - The whole library target was not run:
@@ -863,31 +770,25 @@ because no state this round met made a cut safe.
   so what is checked is that it names the module path the test now has,
   not that a guest finds it.
 - The data's 275 rows whose file name differs from their module name are placed by the tool's row reading,
-  and no move of
-  this round renamed a module,
-  so the `#[path]` rewriting for a renamed sidecar is covered by the fixture and not by a
-  real move.
+  and no move of this round renamed a module,
+  so the `#[path]` rewriting for a renamed sidecar is covered by the fixture and not by a real move.
 - The linter's 45 `rust/folder-uses-links` findings stand on `main` and are nobody's here;
-  whether a later round may
-  record them is the coordinator's question,
+  whether a later round may record them is the coordinator's question,
   and this round added no line to that list.
 
 ## The last merge of main, and the checks after it
 
 `9cf7054016` merged `origin/main` (`2b0bded0a5`) with no conflict.
 What it brought into the places this round writes:
-two lines another round added to
-`source_guard/items_nameable_from_outside_release.txt`,
-which the merge put beside the 22 keys this round renamed (the
-list stands at 13,680 lines,
+two lines another round added to `source_guard/items_nameable_from_outside_release.txt`,
+which the merge put beside the 22 keys this round renamed (the list stands at 13,680 lines,
 with no `checkout_underlay_entry::` key and 22 `the_dataset_the_checkout_sits_on::` keys),
 new files under `src/native/commit/`,
 and `layout-placement/the-libraries-the-split-lifts.json`.
 It changed no line of the moved folder,
 of the allow list,
 or of any file the move rewrote,
-and every link under
-`src/native` still resolves.
+and every link under `src/native` still resolves.
 
 The checks after that merge:
 
@@ -900,8 +801,7 @@ The checks after that merge:
   exit 0,
   `Summary [23.398s] 966 tests run: 966 passed, 11642 skipped`,
   no `FAIL` line,
-  and the same PASS counts by module as the
-  run before the merge:
+  and the same PASS counts by module as the run before the merge:
   `source_guard` 272,
   `the_dataset_the_checkout_sits_on` 15,
   `health::doctor_zfs_route` 313,
@@ -1007,8 +907,7 @@ no address and no identifier is written here or in any commit of the branch.
 A second round on this tool made it move every folder the data places,
 one whole move at a time,
 and format what it rewrote:
-its page is
-`package/git-policy/cli/doc/the-mover-moves-every-folder-one-whole-move-at-a-time-2026-12-08.md`,
+its page is `package/git-policy/cli/doc/the-mover-moves-every-folder-one-whole-move-at-a-time-2026-12-08.md`,
 which holds the two `mise` tasks,
 the order,
 what a stop leaves,

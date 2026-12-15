@@ -41,8 +41,7 @@ pins every signal by number and start time,
 and a detached child holds the slot's claim.
 What is left is mostly what a person is told and what is recorded:
 a detached removal that finishes throws its report away (M1),
-three refusals of the act still say "nothing else was changed"
-after the clone was unmounted and the plan written (M2),
+three refusals of the act still say "nothing else was changed" after the clone was unmounted and the plan written (M2),
 the hand-over line gives the wrong reason for most holders it is printed for (M3)
 and the refusals the command could make before forking are made by the child instead (M4),
 the child's own refusal of the manager and the first process has no control (M5),
@@ -160,8 +159,7 @@ the root rule is `the_never_end_set.rs:408-410, 440-468`):
 - Person in a container whose own cgroup namespace makes its group `0::/`:
   no unit is named;
   the set's own-group half is "/",
-  and
-  `runs_in_the_units_cgroup` answers yes for every holder path that starts with "/" (:453-455).
+  and `runs_in_the_units_cgroup` answers yes for every holder path that starts with "/" (:453-455).
   Every holder except the command and pid 1 is a route:
   the command always forks,
   prints the hand-over line,
@@ -379,8 +377,7 @@ and its record is from before the weighing.**
 Reasoned from the arm's source and the weighing;
 not run.
 `binary/binary_zfs_removal_force_guest_holders_tests.rs:660-671` requires `holder_ended`,
-exit 0 and the clone gone for a child started by
-`unshare --mount --propagation private sleep 600` (:304-313),
+exit 0 and the clone gone for a child started by `unshare --mount --propagation private sleep 600` (:304-313),
 with no working directory in the clone and no file of it open.
 The weighing marks that task `DoesNotHold` (not locked:
 no user namespace) and refuses the whole act,
@@ -548,8 +545,7 @@ the reread returns `()` (`removal_act_the_order_asks_for.rs:152-163`) and the re
 A control whose result depends on where it runs.**
 Reasoned.
 `a_holder_in_the_removal_s_own_group_takes_the_detach` (`the_holders_a_force_ends_tests.rs:234-290`) gives the holder the fixture group `/a-fixture-group` (`a_task_of_the_table`,
-:454)
-but the set reads the runner's real `/proc/self/cgroup` (`the_requesters_unit.rs:407-411`).
+:454) but the set reads the runner's real `/proc/self/cgroup` (`the_requesters_unit.rs:407-411`).
 It is green only where the runner is in a named unit that lists the child,
 or in a root group (the gate's container,
 which is why the root rule was added);

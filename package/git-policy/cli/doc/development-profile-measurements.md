@@ -5,8 +5,7 @@ and a build tree of this package was between 5 and 8 GiB earlier in November 202
 so the size of one tree is what limits how many agents can work at once
 (the brief that commissioned this page measured the volume filling from 251 GiB to 107 GiB while
 about thirty-five agents ran).
-This page holds the measurements behind the development and test profile of
-`package/git-policy/cli/Cargo.toml`,
+This page holds the measurements behind the development and test profile of `package/git-policy/cli/Cargo.toml`,
 so a later change can be argued with them instead of re-deriving them.
 
 ## What was measured
@@ -21,16 +20,14 @@ Each round ran `cargo clean` first,
 then the builds an agent of this package runs:
 
 - `mise run //package/git-policy/cli:native:build`,
-  which is
-  `cargo build --locked --offline --bin monochromatic-git-policy-cli`.
+  which is `cargo build --locked --offline --bin monochromatic-git-policy-cli`.
 - the library test compile,
   `cargo nextest list --locked --offline --lib --message-format json`,
   which compiles the whole `--lib` test binary and runs nothing.
 - the consumer test compile,
   `cargo nextest list --locked --offline --test native_binary --message-format json`.
 - a backtrace probe:
-  one failing equality assertion and one `panic!` in a temporary
-  `tests/backtrace_probe.rs`,
+  one failing equality assertion and one `panic!` in a temporary `tests/backtrace_probe.rs`,
   run with `RUST_BACKTRACE=1` and then removed.
 
 Every step ran in its own `systemd-run --user --scope` with `CPUQuota=600%`,
@@ -46,8 +43,7 @@ so including it in every round would have made the comparison cost more than it 
 
 ### How the sizes were taken
 
-Host configuration on this machine sets `build.build-dir` to
-`/var/mnt/encrypted/cargo-build/{workspace-path-hash}`,
+Host configuration on this machine sets `build.build-dir` to `/var/mnt/encrypted/cargo-build/{workspace-path-hash}`,
 so a build tree is two places,
 not one:
 
@@ -58,8 +54,7 @@ not one:
   which holds intermediates.
 
 `cargo metadata` reports only the first,
-so the build directory was read from the test binary path
-`cargo nextest list` prints:
+so the build directory was read from the test binary path `cargo nextest list` prints:
 `<build dir>/debug/build/monochromatic-git-policy-cli/<unit>/out/<binary>`.
 `cargo clean` deletes both places,
 and the trees below are the two added together.
@@ -183,8 +178,7 @@ because wall time on this machine also holds whatever the host was doing.
 
 The two split forms do not shrink the tree:
 they move debug information out of the executables
-(the four large executables fall from 1627 MiB to 601 MiB)
-into separate files (795 MiB for `packed`,
+(the four large executables fall from 1627 MiB to 601 MiB) into separate files (795 MiB for `packed`,
 641 MiB for `unpacked`),
 and cost the same compile time.
 Reducing debug information for dependencies only is the weakest lever,
@@ -222,8 +216,7 @@ which `line-tables-only` drops as well:
 Cargo's own profile reference describes the difference as
 "minimal amount of debug info for backtraces with filename/line number info,
 but not anything else,
-i.e. no variable or function parameter info"
-(<https://doc.rust-lang.org/cargo/reference/profiles.html>).
+i.e. no variable or function parameter info" (<https://doc.rust-lang.org/cargo/reference/profiles.html>).
 
 Regarding `split-debuginfo`,
 the frames still resolve while the separate debug files sit beside the binary.
@@ -251,16 +244,14 @@ so it is not a number to compare candidates with.
 
 The full library suite on this host,
 2026-11-13,
-gives the same result under Cargo's defaults and under the
-setting below:
+gives the same result under Cargo's defaults and under the setting below:
 7550 tests run,
 7540 passed,
 10 failed,
 22 skipped,
 and the same ten tests fail both times.
 The consumer suite (`native_binary`) fails six of its tests both times as well,
-each after a 60 s ceiling
-in `commit_timing` and `fault_remote`.
+each after a 60 s ceiling in `commit_timing` and `fault_remote`.
 None of the sixteen is about the profile,
 so a run that meets them is not meeting a change of this file.
 
@@ -270,8 +261,7 @@ so a run that meets them is not meeting a change of this file.
   `[profile.release]` keeps `panic = "unwind"`,
   `overflow-checks = true` and `strip = "symbols"`,
   and `[profile.release.build-override]` keeps `opt-level = 3`,
-  which
-  `package/file-enforcer/config` owns and this change does not move.
+  which `package/file-enforcer/config` owns and this change does not move.
   `[profile.dev.build-override] opt-level = 3` is also untouched.
 - `package/git-policy/cli.fuzz` has profiles of its own and is its own workspace root,
   and Cargo reads profiles only from the workspace root of the build,
@@ -282,14 +272,12 @@ so a run that meets them is not meeting a change of this file.
   neither of which touches a Cargo profile,
   and the image the gate builds is made from a copy of the sources:
   `bin/test-native-container.ts` copies them into a disposable build context
-  (`copySourceSnapshot`)
-  and `bin/native-test-containerfile.ts` copies that into the image with `COPY`,
+  (`copySourceSnapshot`) and `bin/native-test-containerfile.ts` copies that into the image with `COPY`,
   so nothing of the worktree is mounted.
   Two environment settings of that test image override this manifest's profile for every step it runs:
   `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_INCREMENTAL=0`
   (`bin/native-test-containerfile.ts`,
-  in the `environment` list of the one `ENV` line that
-  `builderPreludeLines` emits in `bin/native-layered-build.ts`).
+  in the `environment` list of the one `ENV` line that `builderPreludeLines` emits in `bin/native-layered-build.ts`).
   They predate this change,
   so the gate already compiled without debug information and without incremental data,
   and this change leaves its build as it was.
@@ -303,8 +291,7 @@ so a run that meets them is not meeting a change of this file.
   So a backtrace inside the gate names frames and gives no file and line,
   because `debug = 0` leaves no line tables to read,
   whatever this package's development profile says.
-- `cargo-shadow`'s clean build folders pass reads the profile directories
-  `build`,
+- `cargo-shadow`'s clean build folders pass reads the profile directories `build`,
   `deps`,
   `incremental`,
   `.fingerprint` and `examples`
@@ -346,15 +333,13 @@ running one `cargo build --locked --offline` that has nothing to compile:
   lock held:
   14.8 s,
   waited for the holder,
-  and printed
-  `Blocking waiting for file lock on package cache`
+  and printed `Blocking waiting for file lock on package cache`
 - shared cargo home with `-Z fine-grain-locking`,
   lock held:
   14.8 s,
   the same wait
 - a cargo home of the run's own,
-  with `registry` and `git` linked to the shared ones and the same
-  `config.toml`,
+  with `registry` and `git` linked to the shared ones and the same `config.toml`,
   lock held:
   no wait,
   and the build left the artifacts it found
@@ -369,16 +354,13 @@ The flag did not change what is built:
 with it the build compiled nothing and wrote the same binary.
 
 A cargo home of the run's own does remove the wait,
-and the Cargo book describes the layout a build
-may share (<https://doc.rust-lang.org/cargo/guide/cargo-home.html>).
+and the Cargo book describes the layout a build may share (<https://doc.rust-lang.org/cargo/guide/cargo-home.html>).
 What it does not yet do is leave the same artifacts under the wrapper's own `cargo`:
 with that launcher in front,
-switching homes recompiled 266 units and produced a binary with another
-sha256,
+switching homes recompiled 266 units and produced a binary with another sha256,
 while the real cargo at the same commit,
 given the same two homes,
-produced one binary with the
-same md5 in all three arms.
+produced one binary with the same md5 in all three arms.
 That points at the launcher's per-home stamp rather than at Cargo,
 so a cargo home per run is worth adopting only after its owner says why the bytes move.
 Until then a run can only bound each step,
@@ -392,8 +374,7 @@ and say how long it waited.
   (`doc/decision/cargo-build-dir-host-cache.md`),
   so two worktrees never share one today.
   Sharing needs every agent of a commit to compile in the same worktree,
-  or a
-  `build.build-dir` that ignores the worktree path,
+  or a `build.build-dir` that ignores the worktree path,
   which the host configuration cannot express.
   Nothing in this repository does it today,
   and the write side is the obstacle:
@@ -412,8 +393,7 @@ and say how long it waited.
   so sharing them can at most remove that,
   and it needs identical profiles,
   features,
-  target and
-  compiler for every consumer,
+  target and compiler for every consumer,
   plus a way to hand the artifacts to a build that did not compile them.
   This machine already shares `build.build-dir` per workspace,
   not per dependency,
@@ -428,8 +408,7 @@ measured here on 2026-11-25 by one agent,
 unapproved and not final.
 It tests the memory questions the research of the same day left open
 (`rust-build-peak-across-worktrees-research-2026-11-25`,
-in that round's folder)
-and changes no profile setting,
+in that round's folder) and changes no profile setting,
 no `Cargo.toml` and no launcher;
 the numbers are for its owner to choose from.
 
@@ -590,8 +569,7 @@ from the 1.9 to 2.4 GiB gap between the check and codegen forms of this unit.
     and measured:
     leaving out 49.9% of the library test unit's test lines
     (165,191 of 331,058 lines,
-    265 module declarations in 253 files)
-    brought the compared peak to 0.700 times the control and the build to 47.1 s
+    265 module declarations in 253 files) brought the compared peak to 0.700 times the control and the build to 47.1 s
     against a control median of 103.5 s.
     The research's guess of 4 to 5 GiB for half the test code measured 4,663 MiB of `anon`
     and 4,875 MiB of `memory.peak`.
@@ -674,16 +652,13 @@ and no container ran.
 
 Since 2026-11-28 this package's development and test profile is form D of
 `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`:
-the two lines below plus
-`[profile.dev.package.monochromatic-git-policy-cli] incremental = true`,
+the two lines below plus `[profile.dev.package.monochromatic-git-policy-cli] incremental = true`,
 which writes incremental data for this crate's own units and for no other crate,
 taken as that file's pick with the owner's veto open from his answers of 2026-11-28
-(recorded in
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+(recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "The wrapper's development profile and the cleanup service"),
 so every figure in this section is the two lines alone as measured on 2026-11-13,
-and the form's own figures are under the heading
-"The recommended form measured on its own,
+and the form's own figures are under the heading "The recommended form measured on its own,
 2026-11-28".
 
 ```toml
@@ -694,17 +669,13 @@ incremental = false
 
 It is the smallest tree measured,
 1562 MiB against 5885 MiB,
-and it is also the fastest of the
-candidates for every step an agent runs,
-because less debug information is emitted and no incremental
-data is written.
+and it is also the fastest of the candidates for every step an agent runs,
+because less debug information is emitted and no incremental data is written.
 It keeps file and line in every backtrace frame,
-which is the part a person or an agent reading a
-failure uses.
+which is the part a person or an agent reading a failure uses.
 It costs the rebuild after an edit:
 with incremental compilation off,
-one edit rebuilt the control binary
-in 23.5 s wall and 26.9 s CPU,
+one edit rebuilt the control binary in 23.5 s wall and 26.9 s CPU,
 against a few seconds with incremental data present,
 and that is the price of 2813 MiB that no longer exists.
 
@@ -722,8 +693,7 @@ Status:
 unapproved and not final.
 This section changes no setting and no source,
 and it measures the setting above against incremental compilation on.
-The proposal it supports is
-`doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`
+The proposal it supports is `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`
 at the repository root.
 The owner declares completion,
 and what is open is listed in that proposal.
@@ -737,8 +707,7 @@ and what is open is listed in that proposal.
 - The crate is 1,298,623 lines in 4,012 Rust files below `src/native`,
   and the 1,565 files named `*_tests.rs` hold 680,703 of those lines,
   52.4%.
-  Counted with
-  `find src/native -type f -name '*.rs' -exec cat {} + | wc -l`
+  Counted with `find src/native -type f -name '*.rs' -exec cat {} + | wc -l`
   and the same command with `-name '*_tests.rs'`,
   and the file count with `find src/native -type f -name '*.rs' | wc -l`.
 - Memory is the limit now:
@@ -805,8 +774,7 @@ and `<tree>/target` holds only `CACHEDIR.TAG`,
 the two lock files and an empty `examples` directory (177 bytes).
 
 The arms were gated:
-a build started only when the `full` line of `/proc/pressure/memory` read
-`avg60` below 10,
+a build started only when the `full` line of `/proc/pressure/memory` read `avg60` below 10,
 and the reading at each start is recorded beside the arm.
 That gate waited 782 s before one control,
 481 s before one restore build
@@ -826,8 +794,7 @@ and the counts are the measurement:
 - the leaf file,
   `src/native/candidate/candidate_store_commit_listings.rs`,
   is named by no other Rust file:
-  `rg -l '\bcandidate_store_commit_listings\b' src/native --glob '*.rs' | wc -l`
-  answers 1,
+  `rg -l '\bcandidate_store_commit_listings\b' src/native --glob '*.rs' | wc -l` answers 1,
   and that one is its parent's `pub mod` line in `src/native/candidate/mod.rs`
   (the folder's own doc lines name it as a file),
   and the parent re-exports nothing from it.
@@ -1111,8 +1078,7 @@ against a peak at 24.1 s of 24.3 s in the other.
 That is the shape of code generation starved of threads rather than of different work,
 and the run that got the least processor time per second of wall reached the highest peak
 (1.22 cores against 1.62).
-The five other runs without incremental data of that same unit
-sit between 2798 and 2855 MiB.
+The five other runs without incremental data of that same unit sit between 2798 and 2855 MiB.
 So the peak is stable to about 2% when the host schedules a build the same way twice,
 and moves by up to 17% when it does not,
 which is the uncertainty to carry into a cap set from these numbers.
@@ -1175,8 +1141,7 @@ which is about 1,200 such trees without incremental data and 400 with it.
 Nothing of a build.
 `cargo-shadow` sets `CARGO_BUILD_BUILD_DIR` for the child Cargo to
 (erratum below:
-only when `RUSTUP_TOOLCHAIN` or `+toolchain` is present)
-`<base>/toolchain/<toolchain>/<two hex>/<fourteen hex>`,
+only when `RUSTUP_TOOLCHAIN` or `+toolchain` is present) `<base>/toolchain/<toolchain>/<two hex>/<fourteen hex>`,
 where the key is SHA-256 of the canonical workspace root
 (`package/cargo-shadow/cli/src/lean_keyed_folder.rs`,
 `workspace_key` and `keyed_build_dir`),
@@ -1192,8 +1157,7 @@ Measured on 2026-11-28:
 
 - the main checkout's crate,
   `/home/user/Monochromatic/package/git-policy/cli`,
-  keys to `toolchain/nightly-2026-11-16/a6/5cc5a0dacf91e3` under
-  `/home/user/.cargo/build`,
+  keys to `toolchain/nightly-2026-11-16/a6/5cc5a0dacf91e3` under `/home/user/.cargo/build`,
   2,174,623,752 bytes,
   and its ledger names that path;
 - another worktree's crate keys to `61/70104e8fe7cae1`,
@@ -1215,8 +1179,7 @@ no incremental data and no final artifact.
 (Erratum below:
 this is the case with no prewarmed clone in the keyed folder.)
 
-Sharing the dependencies' builds across worktrees would save
-572 MiB per tree and that dependency phase,
+Sharing the dependencies' builds across worktrees would save 572 MiB per tree and that dependency phase,
 whose largest `rustc` peaked at 466 MiB with six of them running at once
 (measured in one extra first build whose sampler kept a timeline:
 the dependency phase ran 185.5 s until this crate's unit started at 255.0 s of wall).
@@ -1268,8 +1231,7 @@ Status:
 unapproved and not final.
 This section changes no setting and no source.
 It measures form D,
-`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside
-`[profile.dev] incremental = false`,
+`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside `[profile.dev] incremental = false`,
 which is the form the proposal recommends,
 in its own first build and its own rebuild of the library build and of the library test build,
 each beside two form A controls run between them in the same round.
@@ -1681,8 +1643,7 @@ In the first command of both `-vv` rounds,
 the detector finds 21 and 20 build-script run lines and 33 build-script compile lines,
 (erratum below:
 the true count is 33 compile lines,
-36 run tokens and 33 distinct run paths)
-which is the positive control:
+36 run tokens and 33 distinct run paths) which is the positive control:
 it can see a run it should see.
 In the second command:
 
@@ -1795,8 +1756,7 @@ never a walk of the base:
 ## Errata, 2026-11-28T09:17:57-05:00
 
 Five sentences of this page are wrong or incomplete,
-found by the third gate read of
-`doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`
+found by the third gate read of `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`
 and checked again in this round.
 The figures beside them stand;
 only what they were said to mean changes.
@@ -1804,8 +1764,7 @@ only what they were said to mean changes.
 ### What `debug/build` holds
 
 The heading "What a live tree holds now,
-and what removes it" says
-"every one of those trees holds only `debug/build` and `release/build`:
+and what removes it" says "every one of those trees holds only `debug/build` and `release/build`:
 the build scripts' outputs ...
 No tree holds `deps` or `.fingerprint`,
 so the compiled units a first build makes are not in a build directory at all".
@@ -1815,8 +1774,7 @@ and the survey behind it never looked inside a tree.
 Cargo's nightly build-cache reference describes `<build-dir>/debug/build/` as
 "Build step results including compilation artifacts and build script output",
 and `doc/decision/cargo-build-dir-host-cache.md`
-("The build-dir layout is internal") lists
-`debug/build/<package>/<meta-hash>/out` and `.../fingerprint`.
+("The build-dir layout is internal") lists `debug/build/<package>/<meta-hash>/out` and `.../fingerprint`.
 This page's own `-vv` logs say the same of a real build:
 in the form D round 327 rustc lines write `--out-dir` under `debug/build/`,
 the registry crate `itoa`'s among them,
@@ -1835,8 +1793,7 @@ and no size was taken of any of them.
 ### Apparent bytes
 
 The heading "Disk,
-from this round's trees" says the figures are
-"Apparent bytes,
+from this round's trees" says the figures are "Apparent bytes,
 which on this filesystem equal the block count the same `du` reports".
 That equality is the flag's:
 the harness runs `du --summarize --bytes`,
@@ -1846,8 +1803,7 @@ so nothing on this page says what the ZFS pool compresses or what a snapshot kee
 
 ### The build-script counts under form C
 
-The heading "Whether a build script runs a second time" says
-"In the first command of both `-vv` rounds,
+The heading "Whether a build script runs a second time" says "In the first command of both `-vv` rounds,
 the detector finds 21 and 20 build-script run lines and 33 build-script compile lines"
 and that the second command of the form C round has "two build-script run lines,
 `monochromatic-catalog-specifier`'s and `forbidden-strings`'s".
@@ -1870,8 +1826,7 @@ The counts this round re-took from the same four logs:
   none of either.
 
 So the conclusion stands (under form C the test command compiles the build script again and runs it again,
-and under form D it does neither)
-and what changes is the count:
+and under form D it does neither) and what changes is the count:
 one build script,
 not two.
 The detector in the arm harness was `/Running .*build-script-build/`,
@@ -1881,8 +1836,7 @@ so `scriptRuns` is 0 in every arm record and the control the earlier text claime
 ### Which build folder a round's cargo names
 
 The heading "What the worktrees of this repository share today" says
-`cargo-shadow` sets the child Cargo's build directory to
-`<base>/toolchain/<toolchain>/<two hex>/<fourteen hex>`.
+`cargo-shadow` sets the child Cargo's build directory to `<base>/toolchain/<toolchain>/<two hex>/<fourteen hex>`.
 `apply_keyed_build_dir` (`package/cargo-shadow/cli/src/lean_keyed_folder.rs`)
 does that only when `RUSTUP_TOOLCHAIN` or a `+toolchain` argument is present;
 otherwise the folder is keyed by workspace,

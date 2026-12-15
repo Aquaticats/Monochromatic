@@ -11,8 +11,7 @@ Both rounds' sources and findings are on `main` from merge `96d965f9f8`,
 in `package/git-policy/cli/src/native/repo_read/repo_read_odb.rs`,
 `package/git-policy/cli/src/native/landing/service_object_questions_left_to_git.rs`
 and this note.
-A follow-up round on 2026-11-22
-answered an integration pass's findings:
+A follow-up round on 2026-11-22 answered an integration pass's findings:
 it gave the memory of commits read the landing that made it,
 drove the declined questions through their callers,
 made a failed or cut input file a failure of the question,
@@ -28,8 +27,7 @@ A round of 2026-11-28 changed one of those questions for issue 6684:
 before it asks `rev-list --objects --missing=print` what lies below the trees,
 because the walk's cost grows with each name it reports gone.
 "The cost of asking Git which objects are gone" holds its measurement and its controls,
-and `doc/troubleshooting/git-rev-list-missing-print-costs-per-missing-object.md`
-holds the cost itself.
+and `doc/troubleshooting/git-rev-list-missing-print-costs-per-missing-object.md` holds the cost itself.
 
 ## The defect on `main`
 
@@ -61,8 +59,7 @@ built in a scratch folder with real Git:
   and 172 bytes with `--no-replace-objects`,
   the commit the files hold.
 
-A probe built against this branch's base called `ObjectDatabase::open` and then `read` on that
-fixture's Git directory,
+A probe built against this branch's base called `ObjectDatabase::open` and then `read` on that fixture's Git directory,
 in process,
 with no Git started:
 
@@ -80,8 +77,7 @@ entry `refStorage`),
 and the payload is where the tables live:
 a store moved out of the common directory leaves no `reftable` folder behind,
 so a refusal keyed on the folder alone declined nothing there.
-Measured on the same fixture with the tables moved and
-`extensions.refstorage = reftable://<absolute path>`:
+Measured on the same fixture with the tables moved and `extensions.refstorage = reftable://<absolute path>`:
 `for-each-ref` lists the replace ref,
 `cat-file -s` gives 221 for the replaced name and 172 with `--no-replace-objects`,
 and `.git/reftable` does not exist.
@@ -110,8 +106,7 @@ Every shipped caller was read for what it does with that `None`:
   answers through `commit_content`,
   so Git's parents now,
   where its callers used to run `rev-list --parents` after the decline.
-  The callers' own fallback stays for a repository whose history is rewritten by a shallow or
-  graft file.
+  The callers' own fallback stays for a repository whose history is rewritten by a shallow or graft file.
 - `adds_only_present_objects` (`service_built_checks.rs`,
   used in `service_land_objects_of_batch.rs`):
   answers `false`,
@@ -145,8 +140,7 @@ Every shipped caller was read for what it does with that `None`:
   does not reach the reader either,
   for the same `head_commit` refusal;
   the rung is reached only from a clean source and checks the new worktree's `HEAD` first.
-  On a files repository holding a replace ref the rung refuses and the add falls back to Git's
-  copy.
+  On a files repository holding a replace ref the rung refuses and the add falls back to Git's copy.
 - The index reset (`index_reset_file.rs`),
   the LFS plan (`lfs_object_plan.rs`),
   the push trigger (`auto_push_trigger.rs`) and the query context
@@ -334,8 +328,7 @@ The controls in the default build:
   the four variables above,
   each set for the service and not the client,
   landing as Git reads them or failing where Git cannot read the base.
-- The controls that drive each declined question through its caller are listed under
-  "The call sites,
+- The controls that drive each declined question through its caller are listed under "The call sites,
   driven through their callers".
 
 Each was run failing before its fix was in place,
@@ -344,17 +337,14 @@ each red run printed a `panicked at` line and the assertion it failed on,
 and none was a build that did not compile.
 
 - the configuration control failed with
-  `a ref store the configuration names outside the common directory is outside what this reader
-  scans`,
+  `a ref store the configuration names outside the common directory is outside what this reader scans`,
   after its positive control showed Git reading the replacement from the moved store;
-- the reflog control failed on the reftable arm with
-  `left: "commit:"` against `right: "commit: editor subject"`,
+- the reflog control failed on the reftable arm with `left: "commit:"` against `right: "commit: editor subject"`,
   then on the files arm with the same pair,
   then with `left: "commit (amend):"` against `right: "commit (amend): editor subject"`,
   then with `left: "commit:"` against `right: "commit (merge): merged"`;
 - the two pruned arms failed with
-  `left: ["fast_import_crash_1865805"]` and `left: ["fast_import_crash_1865832"]` against
-  `right: []`,
+  `left: ["fast_import_crash_1865805"]` and `left: ["fast_import_crash_1865832"]` against `right: []`,
   and before that assertion was moved first,
   with the service's general words in place of the content-pruned ones;
 - the four question controls,
@@ -366,8 +356,7 @@ and none was a build that did not compile.
   `built_commits_missing_asks_every_commit`,
   and the two controls that read them;
 - with the names back on the command line,
-  `a_request_too_large_for_one_command_line_reaches_git` failed with
-  `a request this large still reaches Git`;
+  `a_request_too_large_for_one_command_line_reaches_git` failed with `a request this large still reaches Git`;
 - with the landing's memory of a commit it read removed,
   `a_landing_reads_a_commit_once` failed with
   `["cat-file commit <name>", "cat-file commit <name>"]` where one start was expected;
@@ -471,8 +460,7 @@ the reader would scan the files under the common directory and answer the older 
 while Git reads the replacement from the store the environment names.
 `repo_read_odb.rs` therefore declines the database when the variable is set to anything but exactly `files`
 (`environment_names_another_read`),
-and its control is
-`repo_read_odb::tests::an_environment_that_moves_the_ref_store_declines_the_database`,
+and its control is `repo_read_odb::tests::an_environment_that_moves_the_ref_store_declines_the_database`,
 which runs its body in a child process because the variable belongs to one process.
 The second arm needs no separate rule:
 the same decline covers it,
@@ -496,8 +484,7 @@ so naming it there would change no answer.
   which prints one record per name it is given,
   `<name> missing` for an object it cannot read,
   and the object's own type for one it can;
-  only when every name is present does it ask
-  `git rev-list --objects --no-object-names --missing=print <names>`,
+  only when every name is present does it ask `git rev-list --objects --no-object-names --missing=print <names>`,
   which prints `?<name>` for each object it cannot read and exits zero,
   for the blobs a request names and the trees it embeds.
   Git pays for every object the walk reports gone
@@ -623,8 +610,7 @@ and the binary amendment control fails because the amendment lands over the gone
 With the built-commit call site deleted,
 its two controls fail:
 the service answers the request as refused,
-which is not the plain content-pruned words the
-person met.
+which is not the plain content-pruned words the person met.
 With the client's commit question deleted,
 `a_gone_commit_git_built_is_removed_content_where_the_reader_declines` fails on the client's own answer.
 
@@ -644,15 +630,13 @@ For the four variables that move a read the reader declines
 - Set for the client alone,
   a value that changes nothing (the repository's own store,
   an empty cache directory,
-  a replacement base with nothing
-  under it,
+  a replacement base with nothing under it,
   a reftable store naming what it is) lands the commit as `main` lands it,
   and `service_commit::a_setting_the_command_or_the_service_holds_still_lands` holds those rows.
   An effective setting the command alone holds is the one row that does not land as Git reads it:
   see "An effective setting the command alone holds" below.
 - Set for the service alone,
-  a `refs/probe/` replacement base is read by the service's Git through
-  `history_is_plain`,
+  a `refs/probe/` replacement base is read by the service's Git through `history_is_plain`,
   which lists the variable,
   and the amend lands on the parents Git reads,
   which are none;
@@ -682,12 +666,10 @@ Read on this branch:
   `the object database has a layout the reader does not know`,
   which is the refusal `main` already gives on a reftable repository.
   `checked_source` hands that refusal to `choose_snapshot_source`,
-  which answers it as the reason the source cannot
-  be taken,
+  which answers it as the reason the source cannot be taken,
   and the snapshot rung is not entered.
 - The ladder target (`worktree_ladder_target.rs`):
-  `prepare_target` opens the reader from
-  `source.common_dir`,
+  `prepare_target` opens the reader from `source.common_dir`,
   and its `source` is the `SnapshotSource` the clean check produced.
   A source the clean check refused never reaches it,
   so the rung's own open is not reached either;
@@ -695,8 +677,7 @@ Read on this branch:
   (`worktree_ladder_finish.rs`,
   `serve_snapshot`).
   No control here forces the rung past the clean check,
-  so both callers are covered by the reader's decline and by the
-  refusal their callers already handle,
+  so both callers are covered by the reader's decline and by the refusal their callers already handle,
   not by a control of their own.
 - A proof that settles a worktree's files by content does not refuse under these variables:
   `read_state` opens with `ObjectDatabase::open_of_the_repository_alone` when the proof is by content
@@ -733,8 +714,7 @@ Read on this branch:
   (`An effective replacement base the command names on the worktree-add path`).
   The controls are one per variable
   (`worktree_add_source_proof::a_worktree_add_proves_its_source_under_the_object_store_a_command_names`,
-  `..._under_the_alternate_directories_a_command_names` and
-  `..._under_the_replacement_base_a_command_names`),
+  `..._under_the_alternate_directories_a_command_names` and `..._under_the_replacement_base_a_command_names`),
   each counting the routes one add states,
   and red together with the environment-aware open planted again.
   A btrfs guest measured the route an add takes,
@@ -893,8 +873,7 @@ this branch's unproved open is 0.989 of `main`'s (0.789 to 1.267,
 25 rounds),
 and the proved open 0.763 of `main`'s (0.550 to 0.968).
 Two parts,
-measured separately in paired runs on one files-backend fixture of two commits with loose
-objects:
+measured separately in paired runs on one files-backend fixture of two commits with loose objects:
 
 - the `reftable` folder check alone:
   ns per open,
@@ -924,8 +903,7 @@ A landing opens the database a few times,
 so the price of one commit is tens of microseconds against the milliseconds its Git starts cost.
 
 The alternative was tried and did not help:
-a case-insensitive byte scan for `refstorage` before the parse measured 1.438 of `main` against
-1.463,
+a case-insensitive byte scan for `refstorage` before the parse measured 1.438 of `main` against 1.463,
 inside the noise of the identical pair,
 because the file read and its system calls are the cost and not the parse.
 It was left out.
@@ -987,8 +965,7 @@ about 4.2 microseconds of the 7.2 the share still saves.
 The effect is wider than the identical pair's spread,
 so it is the finding;
 the absolute counts are this host's under other sessions' load,
-and larger than the 16.5 to 24.0 microseconds the
-second round measured for the same opens.
+and larger than the 16.5 to 24.0 microseconds the second round measured for the same opens.
 The replicate is not a separate `main` binary:
 the unproved open is the same code `main` runs,
 and running it in the same binary removes the code-layout difference the first round had to bound separately.
@@ -996,10 +973,8 @@ and running it in the same binary removes the code-layout difference the first r
 ## What the refusal costs a reftable repository
 
 The database is declined whole,
-because a reader that cannot list a ref store cannot tell a store with replace refs from one
-without.
-On a reftable repository the landing's object reads therefore ask Git where they used to answer
-in process,
+because a reader that cannot list a ref store cannot tell a store with replace refs from one without.
+On a reftable repository the landing's object reads therefore ask Git where they used to answer in process,
 and so does the client's own content check:
 
 - one `git cat-file commit` for the reflog row's subject and kind;
@@ -1009,8 +984,7 @@ and so does the client's own content check:
   so a one-commit batch that reads the same commit for its objects and again for its row starts Git once;
 - one `git rev-list --objects` over the objects and trees a request names,
   and one `git cat-file -e` for a commit Git built,
-  in the landing and again in the client's check when the service answered that it could not
-  finish;
+  in the landing and again in the client's check when the service answered that it could not finish;
 - one `git rev-list --parents` when an amend's base is read with the history left to Git
   (the first round's recorded amend spent 3 ms in `reads_parents_ms`).
 
@@ -1033,8 +1007,7 @@ and a scan that misses a name would answer wrongly instead of slowly.
 A landing reads one commit for the objects a batch lands and again for its reflog row.
 On a reftable repository,
 and on a files repository holding a replace ref,
-those were two
-`git cat-file commit` starts for the same commit;
+those were two `git cat-file commit` starts for the same commit;
 the landing keeps the bytes of the first read and the second asks nothing.
 
 The memory belongs to one landing and ends when the next landing begins:
@@ -1049,8 +1022,7 @@ which is what Git answers for that name by then.
 Without it the memory outlived its landing,
 and an amend of a replaced commit landed on the commit's own parents where Git and `main` read none,
 in a reftable repository and in a files repository holding an unrelated replace ref.
-The control is
-`service_commit::a_replace_ref_added_between_two_landings_reaches_the_second_landing`,
+The control is `service_commit::a_replace_ref_added_between_two_landings_reaches_the_second_landing`,
 whose two landings are one service's:
 it lands a commit,
 adds a replacement that stands on no parent,

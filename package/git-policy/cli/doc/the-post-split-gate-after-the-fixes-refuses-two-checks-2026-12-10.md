@@ -5,8 +5,7 @@ a Pi run measured this page's subject and the owner declares completion.
 It is one run of the whole gate and no more,
 and nothing named here was mended by the run that measured it.
 
-The round's brief asked for a page named
-`the-green-gate-after-the-split-2026-12-10.md`.
+The round's brief asked for a page named `the-green-gate-after-the-split-2026-12-10.md`.
 The call did not end 0,
 so this page is named for what the run measured:
 two of the gate's parts refused,
@@ -55,15 +54,13 @@ mise exec -- mise run //package/git-policy/cli:native:rented:gate \
 Status:
 **1**,
 the call's own,
-which its last line printed as
-`[//package/git-policy/cli:native:rented:gate] ERROR task failed`,
+which its last line printed as `[//package/git-policy/cli:native:rented:gate] ERROR task failed`,
 2,086 s after this workstation started it.
 
 The machine was made from the catalogue's `Ubuntu 26.04`,
 whose kernel it answered as `7.0.0-28-generic`,
 sized `c3-16-flex`,
-which `mise exec -- mvm --backend ovh list --prefix pg` prints as
-`(8 vCPUs, 16 GiB) in BHS5`,
+which `mise exec -- mvm --backend ovh list --prefix pg` prints as `(8 vCPUs, 16 GiB) in BHS5`,
 and its containers booted from
 `docker.io/cachyos/cachyos-v3:latest (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41)`,
 whose loader reports `x86-64-v3` and not `x86-64-v4`.
@@ -88,8 +85,7 @@ The call leaves the machine standing,
 and this run destroyed it in a second call,
 which answered
 `git-policy rented machine: nothing of the prefix 'pg-' is left standing: 1 ended, and the listing read again named none`.
-The first destroy of the same call ended
-`mvm --backend ovh destroy pg-gate-1 exited null; see mvm-destroy.log`,
+The first destroy of the same call ended `mvm --backend ovh destroy pg-gate-1 exited null; see mvm-destroy.log`,
 and that log held one line,
 `Warning: Failed to load CA certificates off thread: resource temporarily unavailable`,
 which is the cgroup this round's own command ran inside being too small for `mvm`'s threads;
@@ -185,9 +181,7 @@ the counts above are deduplicated by nextest's number and not by reading lines.
 checking_the_source_tree_against_the_rules::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
 ```
 
-It panicked at
-`src/checking_the_source_tree_against_the_rules/every_test_wait_is_bounded_tests.rs:1331:5`
-with:
+It panicked at `src/checking_the_source_tree_against_the_rules/every_test_wait_is_bounded_tests.rs:1331:5` with:
 
 ```text
 give the wait a bound of its own: a query of real Git goes through `real_git_within`, a command through `output_of_within_bound`, a child through `wait_within`, and a control of this test binary through `passed`; a `Duration` this line hands the wait needs nothing:
@@ -262,9 +256,7 @@ Found 0 warnings and 0 errors.
 Finished in 100.4s on 715 files with 492 rules using 8 threads.
 ```
 
-The gate of 2026-12-10 before the fixes read
-`Found 2226 warnings and 1070 errors.`
-on 610 files,
+The gate of 2026-12-10 before the fixes read `Found 2226 warnings and 1070 errors.` on 610 files,
 so this count is the tree's own change and the machine read the same tree.
 
 ## Issue 6898, the logger's file sink under `node_modules/.monochromatic`
@@ -366,6 +358,5 @@ the ownership probe,
 the destroy calls' output,
 and the one repeat of the failing TypeScript file on this workstation.
 The rented machine is destroyed,
-`mise exec -- mvm --backend ovh list --prefix pg` answers
-`no VM begins this round's prefix`,
+`mise exec -- mvm --backend ovh list --prefix pg` answers `no VM begins this round's prefix`,
 and no failing test was mended.

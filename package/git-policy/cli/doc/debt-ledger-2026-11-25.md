@@ -29,8 +29,7 @@ the command is named.
 "Inferred" means from reading code,
 with no run.
 Scripts,
-raw outputs and lists are in the audit's scratch folder (not kept)
-(called (audit scratch,
+raw outputs and lists are in the audit's scratch folder (not kept) (called (audit scratch,
 not kept) in this ledger).
 
 Release against test code is decided by declaration,
@@ -170,8 +169,7 @@ three read sites,
 one function.
 Label:
 measured by reading (`rg -n "pathspec_file\b"`);
-the process-substitution effect and the client-side run
-are inferred.
+the process-substitution effect and the client-side run are inferred.
 
 ### Item 2. Raw file reads bypass the plain-file helper, and the same read is written many times
 
@@ -205,8 +203,7 @@ Examples that a person or another program can replace with a named pipe:
 
 The `commondir` read alone is written seven ways.
 `foundation/common_directory_of_a_git_directory.rs:35` is the shared answer (11 callers,
-itself a raw
-`read_to_string`),
+itself a raw `read_to_string`),
 and five more raw reads of the same file exist:
 `repo_read/git_directory_roots.rs:37`,
 `landing/service_work_common_directory.rs:93`,
@@ -312,8 +309,7 @@ Item 3b,
 the descriptor limit.
 `testing/test_support.rs:609-658` (`set_soft_limit`,
 `restore_limit`,
-`leave_free`) lowers `RLIMIT_NOFILE` of the
-whole process,
+`leave_free`) lowers `RLIMIT_NOFILE` of the whole process,
 and `leave_free(0)` fills every remaining descriptor,
 so a concurrent thread's `open`,
 `pipe`,
@@ -370,8 +366,7 @@ nine `sigaction` hits),
 all claim `SIGTERM` or `SIGINT` in one process with no shared lock.
 `service/service_client_interrupted_tests.rs:104` is the process-directed shape of issue 6463:
 `kill(getpid(), SIGINT)` reaches any thread,
-and the binary dies if another test has put the default action back
-at that moment (inferred,
+and the binary dies if another test has put the default action back at that moment (inferred,
 not run).
 
 Item 3g,
@@ -411,8 +406,7 @@ the size read's module whose twenty-two controls armed or read one of the six pi
 (the add timing record,
 the failed-step note,
 the repository's holder record,
-the size read's holds and free
-counters,
+the size read's holds and free counters,
 the watched run's clear hold,
 and the process's own environment,
 runtime and fork);
@@ -428,8 +422,7 @@ branch `fix/git-policy-cli-issue-6487-one-process-wide-room-for-blocking-jobs`:
 issue 6487 is fixed.
 The room a control gives a process,
 and the bound on blocking jobs it holds,
-are read by the one function a process
-plans with (`runtime_plan::workers_for_this_process`),
+are read by the one function a process plans with (`runtime_plan::workers_for_this_process`),
 so `budgeted_workers` and `plan_runtime` are functions of the host and limits a caller states again.
 Every control that sets either owns a child process of its own (`testing/process_wide_state_child_test_support.rs`),
 and the setters refuse anywhere else,
@@ -500,8 +493,7 @@ from 6 passed and 6 failed on `main` at `f9096f7531`,
 and `lock::single_owner_claim::tests` answered `ok. 16 passed; 0 failed`,
 from 15 passed and 1 failed.
 The `hold_the_only_place` sites of other modules stay as measured:
-`worktree::worktree_clean::tests` fails
-`the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool`
+`worktree::worktree_clean::tests` fails `the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool`
 in three of four threaded runs on `main` itself.
 
 Round of 2026-11-26,
@@ -545,8 +537,7 @@ nothing of the release changed.
 answered `test result: ok. 16 passed; 0 failed` in three runs after the change,
 from `9 passed; 7 failed` in both runs before it,
 and each of the nine controls passed alone with `--exact` before and after.
-`source_guard/no_control_takes_the_production_runner_tests.rs` refuses a test-only source that calls
-`run_contained(`,
+`source_guard/no_control_takes_the_production_runner_tests.rs` refuses a test-only source that calls `run_contained(`,
 `review_item(`,
 `review_item_within(`,
 `review_item_awaiting(`
@@ -570,8 +561,7 @@ and a point names the instance its own control owns in the point text,
 as `collection_point` already did for a repository's scratch collection:
 `instance_read_point`,
 `note_read_point`,
-`read_at_a_start_point` and
-`next_service_note_point`.
+`read_at_a_start_point` and `next_service_note_point`.
 The registry refuses a second live hold of one point and names the composition the control must make,
 and `service/service_fault_hooks_test_support_tests.rs` holds both controls:
 two holds of one process each taken by its own point,
@@ -581,13 +571,11 @@ the two controls of `landing/service_claim_watch_note_within_a_ceiling_tests.rs`
 `landing/service_land_watch_note_tests.rs` run their bodies in a child of their own,
 because the place of the one note write of a process
 (`A_NOTE_WRITE_IS_OUTSTANDING`,
-a shipped static)
-and a control's refusal of a thread belong to the whole process:
+a shipped static) and a control's refusal of a thread belong to the whole process:
 before the change,
 two runs of `landing::service_claim_watch_note_within_a_ceiling::tests` answered `1 passed; 1 failed`
 (`left: AnEarlierWriteHasNotEnded`),
-and `landing::service_land::watch_note_tests` answered `1 passed; 2 failed`
-with the write's reach never awaited.
+and `landing::service_land::watch_note_tests` answered `1 passed; 2 failed` with the write's reach never awaited.
 Measured after:
 `service::service_server_connection_handling::tests` answers `test result: ok. 13 passed; 0 failed`,
 from `FAILED. 10 passed; 3 failed` at `3a88fa9ce5`;
@@ -644,8 +632,7 @@ so a body back in the parent fails at once,
 naming the cause,
 instead of at the holder's ten-second patience.
 That fixes the one site and not the shared helper:
-`hold_the_only_place` holds the process's only place only where it is the process's first
-blocking-job user,
+`hold_the_only_place` holds the process's only place only where it is the process's first blocking-job user,
 which is issue 6477,
 and the other call sites of it are unchanged.
 
@@ -653,11 +640,9 @@ Round of 2026-11-26,
 branch `fix/git-policy-cli-issue-6505-queued-rewrite-controls-drain-every-shard`:
 issue 6505 is fixed,
 and the blocking pool's queue was not why those two controls measured nothing.
-They are
-`subvolume::subvolume_index_files::parallel_tests`'s
+They are `subvolume::subvolume_index_files::parallel_tests`'s
 `a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewrite_it`
-and
-`subvolume::subvolume_index_refresh_of_every_worktree::tests`'s
+and `subvolume::subvolume_index_refresh_of_every_worktree::tests`'s
 `an_index_rewrite_reported_as_never_started_does_not_run_afterwards`.
 Measured:
 with `RewriteEachIndex::run`'s claim check removed,
@@ -670,8 +655,7 @@ so one awaited blocking job does drain the queue.
 tokio 1.54.1's blocking queue is one `VecDeque` unless `TOKIO_UNSTABLE_SHARDED_BLOCKING_QUEUE` names a
 value other than zero (`runtime/builder.rs`,
 `sharded_blocking_queue_default`,
-and
-`runtime/blocking/pool.rs`,
+and `runtime/blocking/pool.rs`,
 which picks `LockedImpl`),
 pushed at the back before a thread is asked for and popped at the front (`spawn_task`,
 `run_worker`).
@@ -722,14 +706,12 @@ two threaded runs of `commit::commit_index::tests` answered
 and `ok. 32 passed; 0 failed` twice after the change;
 one process holding `commit::commit_index::tests::explicit_path_stages_only_the_named_paths`
 beside the three `prepare_work_spans` controls answered `1 passed; 1 failed`
-(the empty start read five steps of the neighbour)
-and beside the timing record's control `1 passed; 1 failed`
+(the empty start read five steps of the neighbour) and beside the timing record's control `1 passed; 1 failed`
 (four steps of the neighbour in its record),
 and `6 passed` and `2 passed` after the change;
 the issue's filter
 (`index::`,
-guest and arm tests skipped)
-answered `ok. 230 passed; 0 failed` twice,
+guest and arm tests skipped) answered `ok. 230 passed; 0 failed` twice,
 from `ok. 230` once and one run the run's watchdog aborted after 229 passed,
 where no `test result` line was printed.
 That abort is a second defect of the module and not this cause:
@@ -752,11 +734,9 @@ After merging `origin/main` (`68af165851`):
 `cargo fmt --check`,
 `cargo check --locked --offline --all-targets` and
 `cargo clippy --locked --offline --all-targets -- -D warnings` answered nothing to fix;
-the four module runs answered
-`commit::commit_index::tests::` `test result: ok. 32 passed; 0 failed`,
+the four module runs answered `commit::commit_index::tests::` `test result: ok. 32 passed; 0 failed`,
 `commit::prepare_work_spans::tests::` `ok. 5 passed; 0 failed`,
-`commit::commit_timing::tests::` `ok. 21 passed; 0 failed` and
-`source_guard::` `ok. 141 passed; 0 failed`;
+`commit::commit_timing::tests::` `ok. 21 passed; 0 failed` and `source_guard::` `ok. 141 passed; 0 failed`;
 and the locked linter (`monochromatic-lint` 0.5.2-alpha.15) found no `rust/folder-uses-links` and no
 `rust/file-order-in-folder` finding over this package.
 A second merge of `origin/main` (`6e3768d93a` held handover documents only) answered the same numbers.
@@ -765,12 +745,10 @@ the rest of the `commit/` folder is still red in a threaded run for the same sha
 record drains:
 two runs of the whole `commit::` filter answered
 `test result: FAILED. 464 passed; 10 failed` and `FAILED. 463 passed; 11 failed`,
-and the failures are
-`commit::commit_index_builds::tests` (3 followed by 4),
+and the failures are `commit::commit_index_builds::tests` (3 followed by 4),
 `commit::commit_prepare_part_durations::tests` (2 and 2),
 `commit::commit_build_part_durations::tests` (1 and 2),
-`commit::commit_preparation::tests` (2 and 2) and
-`commit::native_commit_waiting_notice::tests` (2 and 2,
+`commit::commit_preparation::tests` (2 and 2) and `commit::native_commit_waiting_notice::tests` (2 and 2,
 which may be the descriptor limit of mechanism 3b rather than a ledger).
 The index-builds ledger alone failed 5 of its 11 controls in a threaded run of its own module,
 and 3 of them in one process that had run one preparation first,
@@ -796,22 +774,18 @@ the durability switch and the preparation's steps do,
 and `source_guard/no_control_reads_the_commit_ledgers_in_the_run_tests.rs`
 refuses a control that names one of them without a child.
 The two causes of the same run that are no ledger are fixed beside them:
-the two `commit::commit_preparation::tests` controls that assert this process has no descendant left own a
-process too,
+the two `commit::commit_preparation::tests` controls that assert this process has no descendant left own a process too,
 and every control that steps a notice takes the two control windows before it starts
 (`source_guard/notice_controls_take_their_window_tests.rs`).
 All three guards share one scan,
 `source_guard/process_wide_fact_readers_tests.rs`,
 which issue 6507's guard now uses as well.
 Measured on this host:
-two threaded runs of `commit::` answered
-`test result: FAILED. 464 passed; 10 failed` both times before the change,
-and the same baseline answered `FAILED. 467 passed; 7 failed` and `FAILED. 464 passed; 10 failed`
-in two later runs,
+two threaded runs of `commit::` answered `test result: FAILED. 464 passed; 10 failed` both times before the change,
+and the same baseline answered `FAILED. 467 passed; 7 failed` and `FAILED. 464 passed; 10 failed` in two later runs,
 so the count holds while which controls fail moves;
 after the change `ok. 474 passed; 0 failed` in each of two runs;
-the modules answered
-`commit::commit_index_builds::tests` `ok. 11 passed` (from `4 passed; 7 failed`),
+the modules answered `commit::commit_index_builds::tests` `ok. 11 passed` (from `4 passed; 7 failed`),
 `commit::commit_prepare_part_durations::tests` `ok. 5 passed` (from `3 passed; 2 failed`),
 `commit::commit_build_part_durations::tests` `ok. 5 passed`;
 it answered `ok. 5 passed` alone before the change and failed only beside other modules,
@@ -821,8 +795,7 @@ so its count did not move,
 `transaction::transaction_step_durations::tests` `ok. 6 passed` (from `5 passed; 1 failed` in a threaded
 run of its own module),
 `repo_read::git_metadata::tests` `ok. 11 passed`,
-`shadow::shadow_pool::tests` `ok. 29 passed` and
-`source_guard::` `ok. 147 passed`.
+`shadow::shadow_pool::tests` `ok. 29 passed` and `source_guard::` `ok. 147 passed`.
 The step ledger's own module was measured red in a threaded run of itself:
 `a_slow_step_names_its_arguments_and_a_short_one_does_not` read no arguments for a step another
 control's drain had taken.
@@ -846,8 +819,7 @@ the ledger guard gains that note as a fifth requirement,
 and the module answers `ok. 4 passed; 0 failed` alone and `commit::` `ok. 474 passed; 0 failed` twice after it.
 The causes and all three guards' failing proofs,
 before and after that merge,
-are in
-`doc/troubleshooting/git-policy-cli-commit-index-span-control-counts-another-tests-spans.md`.
+are in `doc/troubleshooting/git-policy-cli-commit-index-span-control-counts-another-tests-spans.md`.
 Status:
 incomplete,
 unapproved and not final.
@@ -879,8 +851,7 @@ every one `test result: ok. 15 passed; 0 failed`;
 where the one run this round made before it failed three `git_version_cache` controls with
 `Text file busy` and not this one.
 Those failures are a fault of that module's own controls and are issue 6516.
-The reds and greens are in
-`doc/troubleshooting/git-policy-cli-controls-that-arm-state-the-whole-process-shares.md`.
+The reds and greens are in `doc/troubleshooting/git-policy-cli-controls-that-arm-state-the-whole-process-shares.md`.
 Status:
 incomplete,
 unapproved and not final;
@@ -901,8 +872,7 @@ and the same control alone answered `1 passed; 0 failed`,
 so neither the run nor one process per test saw a body that built the runtime the whole run shares;
 with every guard of that module inverted the run answered `FAILED. 14 passed; 1 failed; 1 ignored`,
 at `this control is the first need of a runtime in its own process`.
-`foundation::blocking_jobs_within_the_budget::tests` with one guard inverted answered
-`FAILED. 10 passed; 1 failed`,
+`foundation::blocking_jobs_within_the_budget::tests` with one guard inverted answered `FAILED. 10 passed; 1 failed`,
 at the refusal of the room a control gives the process.
 `source_guard/only_the_process_wide_starter_reads_its_marker_tests.rs` is the guard:
 it refuses a source that names the child marker outside the helper's file,
@@ -910,8 +880,7 @@ and a read planted in `foundation/lazy_runtime_tests.rs` made it answer
 `FAILED. 2 passed; 1 failed` at `foundation/lazy_runtime_tests.rs:37`.
 Measured after the change,
 after a merge of `origin/main` at `6dcf87146f`,
-each module the round touched answered its own run with no failure
-except `worktree::worktree_trash_entries::tests`,
+each module the round touched answered its own run with no failure except `worktree::worktree_trash_entries::tests`,
 which answers `FAILED. 7 passed; 1 failed` on the tree before this change as well
 (`the_removals_take_places_of_the_processs_bound_on_blocking_jobs`,
 issue 6477's shape,
@@ -929,8 +898,7 @@ Measured on this host,
 those two controls in one process (`--test-threads=2`)
 answered `test result: FAILED. 1 passed; 1 failed` in each of three runs,
 with the refused control varying between them,
-and the service's own line said
-"the standards review of <oid> was not started because an earlier review,
+and the service's own line said "the standards review of <oid> was not started because an earlier review,
 stopped at its ceiling,
 is still running".
 The module threaded answered `ok. 117 passed; 0 failed` before the change as well,
@@ -952,8 +920,7 @@ a test-only source that points the real handlers' review at a gateway must also 
 With the two controls' runner calls taken out it answered `FAILED. 2 passed; 1 failed`
 and named the four sites of `landing/service_work_tests.rs`,
 and with the route check itself taken out the planted-route control failed on its fixture.
-The measurement is in
-`doc/troubleshooting/git-policy-cli-service-work-controls-share-the-review-runner.md`.
+The measurement is in `doc/troubleshooting/git-policy-cli-service-work-controls-share-the-review-runner.md`.
 Status:
 incomplete,
 unapproved and not final.
@@ -1008,8 +975,7 @@ the issue's `index::` filter with a terminal on the run's standard input answere
 `commit::commit_index::` `ok. 52 passed; 0 failed`,
 `source_guard::` `ok. 157 passed; 0 failed`
 and `testing::process_wide_state_child_test_support` `ok. 2 passed; 0 failed`;
-the guarded control without its child answered `FAILED. 2 passed; 1 failed`
-naming `commit/commit_index_tests.rs:981`,
+the guarded control without its child answered `FAILED. 2 passed; 1 failed` naming `commit/commit_index_tests.rs:981`,
 and the starter was restored.
 The other controls that start a Git were audited for the same input:
 every step of `run_git` gives its Git the null device unless the request carries input,
@@ -1080,8 +1046,7 @@ then calls `create_dir` (`:332`),
 which panics if another thread created it between the check and the call.
 `binary/binary_support_fixture_directories.rs:213-227` repeats it as `native-binary-<pid>-<name>`.
 Measured:
-3,955 literal `fixture("...")` calls (`rg -o 'fixture\("([^"]+)"\)'`) and 402 non-literal sites in 309
-files;
+3,955 literal `fixture("...")` calls (`rg -o 'fixture\("([^"]+)"\)'`) and 402 non-literal sites in 309 files;
 names are unique only by convention.
 Confirmed repeats in one test executable,
 each checked by reading the helper chain:
@@ -1108,8 +1073,7 @@ the binary target's helper names its own the same way,
 and the folder is made with `create_dir` only,
 so no call deletes another's live folder.
 The three controls that failed threaded went with it,
-and their causes are in
-`doc/troubleshooting/git-policy-cli-controls-that-name-one-fixture-folder.md` and
+and their causes are in `doc/troubleshooting/git-policy-cli-controls-that-name-one-fixture-folder.md` and
 `doc/troubleshooting/git-policy-cli-control-windows-taken-in-two-orders.md`.
 
 Cost:
@@ -1136,8 +1100,7 @@ two function bodies cover 4,357 sites and the nine known repeats.
 Category 2,
 tests.
 `testing/test_support.rs:287-293` (`spawn_owned`) sets a process group and registers it;
-the only cleanup is
-`ThreadFixtures::drop` (`:255-268`),
+the only cleanup is `ThreadFixtures::drop` (`:255-268`),
 which runs `killpg`.
 `testing/run_progress.rs:830-834` ends a stuck run with `std::process::abort()`,
 which runs no destructor,
@@ -1150,8 +1113,7 @@ the lib's copy does not.
 So every child the lib's tests started survives such an end.
 Measured:
 214 lines in tests start long-sleeping stand-ins (`sleep` of 30 s or more,
-`HOLD_SECONDS` 3,000 at
-`lfs/lfs_upload_tests.rs:443`,
+`HOLD_SECONDS` 3,000 at `lfs/lfs_upload_tests.rs:443`,
 `sleep 600` at `push/push_patience_tests.rs:77`,
 `sleep 120` at 24 lines in 14 files);
 194 raw `.spawn()` lines in 109 test and support files against 87 `spawn_owned` lines in 52 files;
@@ -1176,8 +1138,7 @@ one function fixes all 87 current users;
 about 100 files with raw spawns need triage.
 Label:
 the abort and the missing death signal are measured by reading both files;
-the survival of children is
-inferred.
+the survival of children is inferred.
 
 ### Item 6. The fix for issue 6463 exists but is not merged, and main still has the signal at `getpid()`
 
@@ -1193,8 +1154,7 @@ which is also on origin and is not an ancestor of main
 `git merge-base --is-ancestor 898bdaa86b HEAD` says not an ancestor;
 `git log --all --oneline -S'libc::kill(libc::getpid(), libc::SIGTERM)' -- <file>`).
 Drift:
-`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` says the control "once sent" the
-signal,
+`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` says the control "once sent" the signal,
 which is true only on that branch.
 Fix:
 merge the branch (no new round);
@@ -1231,8 +1191,7 @@ six seconds),
 310 shorter.
 The bounded helpers exist (`testing/test_support_wait_bounds.rs`:
 `wait_until`,
-`finished_within`)
-and have 145 uses in 48 files.
+`finished_within`) and have 145 uses in 48 files.
 Wall-clock upper bounds:
 99 single-line assertions `elapsed < Duration::from_*`
 (`rg -n "assert!\([^;]*(elapsed|waited|took|spent|lasted)[^;]*<..."`),
@@ -1247,8 +1206,7 @@ hangs of the run (the watchdog then aborts after 120 s,
 which feeds item 5) and failures under load.
 Fix:
 replace each fixed sleep with `wait_until`;
-replace each tight bound with an order of events or a ratio to a
-control run in the same round;
+replace each tight bound with an order of events or a ratio to a control run in the same round;
 give the four open loops a deadline.
 Size:
 4 loops,
@@ -1265,10 +1223,8 @@ Category 3,
 release;
 needs an owner decision.
 `service/service_fault.rs:1-17,92-105` says the fault point "is compiled into the release executable,
-and only the
-explicit variable arms it";
-`reach` then sends the process `SIGKILL` when `CLI_GIT_TEST_ONLY_SERVICE_FAULT` names
-the point.
+and only the explicit variable arms it";
+`reach` then sends the process `SIGKILL` when `CLI_GIT_TEST_ONLY_SERVICE_FAULT` names the point.
 Likewise `transaction/transaction_phase.rs:34,372-376,517` (`CLI_GIT_TEST_ONLY_PHASE_SIGNAL`:
 kill or pause),
 `foundation/lazy_runtime.rs:136-149` (a sleep),
@@ -1316,8 +1272,7 @@ Four `SPEC.md` citations name files that do not exist:
 `:13475` `push/push_failure_notice_wording.rs` (probably `push/push_failure_notice_words.rs`),
 `:15887` `service/service_work_push_environment.rs` (now `landing/service_work_push_environment.rs`),
 `:3637` `worktree/worktree_removal_refuses_a_nested_volume.rs` (no file of that name;
-the refusal text is in
-`worktree/worktree_remove_hand_over.rs` near `:995` and `:1118`).
+the refusal text is in `worktree/worktree_remove_hand_over.rs` near `:995` and `:1118`).
 Two more in `doc/` are historical (`doc/step-5-second-executable-2026-11-20.md:27`,
 `doc/planted-control-and-durable-survivors-resume.md:14`).
 
@@ -1326,8 +1281,7 @@ all four passages are corrected in `SPEC.md` by `52f55a54db`
 (2026-11-25T16:57:53-05:00),
 which rewrote the nested-volume bullet to point at
 `worktree/worktree_removal_goes_around_a_foreign_volume.rs` and its `volumes_below`;
-the words this item placed in `worktree/worktree_remove_hand_over.rs` moved in
-`05c202a266` (2026-11-27) to
+the words this item placed in `worktree/worktree_remove_hand_over.rs` moved in `05c202a266` (2026-11-27) to
 `worktree/worktree_remove_hand_over_around_a_foreign_volume.rs`
 (`remove_around_what_is_not_this_removals` and its sentence about a volume that is not the removal's);
 the boundary's own refusal words are in
@@ -1346,19 +1300,16 @@ five passages.
 Checked and consistent (measured):
 289 cited source paths (6 missing,
 the ones named in this item),
-191 bare `.rs`
-names (1 missing,
+191 bare `.rs` names (1 missing,
 the example `a.rs`),
 44 numeric statements beside 34 constants (no real disagreement;
 two hits were a test-local `ANSWER_CEILING`),
-53 `CLI_GIT_*` names (two absent from code are stated as removed at
-`SPEC.md:13212` and `:15765`).
+53 `CLI_GIT_*` names (two absent from code are stated as removed at `SPEC.md:13212` and `:15765`).
 Method:
 (audit scratch,
 not kept),
 `rg -o "src/native/[A-Za-z0-9_./-]+\.rs"`;
-the 25,451 lines of prose were
-not read.
+the 25,451 lines of prose were not read.
 
 ### Item 10. The test binary is started as a child in 35 places with six helper shapes and little ownership
 
@@ -1374,8 +1325,7 @@ others write their own:
 `testing/file_size_limit_child_test_support.rs`,
 `testing/root_namespace_test_support.rs`,
 and `binary/binary_merge_mode_tests.rs:55-95`,
-a copy of the umask one (seven identical code lines at `:74-81` and
-`umask_child_test_support.rs:27-34`).
+a copy of the umask one (seven identical code lines at `:74-81` and `umask_child_test_support.rs:27-34`).
 Only 9 of the 32 files use `spawn_owned`;
 `testing/child_test_process.rs:58` waits with `.output()`
 (no deadline,
@@ -1387,8 +1337,7 @@ plus the hangs and leaks of items 5 and 7.
 Fix:
 one helper in `testing/` that starts the child with `spawn_owned`,
 a deadline,
-piped output and the `1 passed`
-check;
+piped output and the `1 passed` check;
 migrate the 35 sites;
 this is the runner item 3 needs.
 Size:
@@ -1406,14 +1355,12 @@ with a deadline,
 the two pipes read once the child is gone,
 and the check that exactly one test ran and passed;
 `testing/test_process_owner.rs` holds the ownership those children stand on,
-which the binary controls' crate and the
-candidate consumer's crate include by path,
+which the binary controls' crate and the candidate consumer's crate include by path,
 because the library's test-only modules are invisible to them.
 The umask,
 no-threads,
 file-size-limit,
-root-namespace and merge-mode bodies keep their caller-facing functions and
-hold no child start of their own,
+root-namespace and merge-mode bodies keep their caller-facing functions and hold no child start of their own,
 and `rg -n -- '"--exact"' src` answers one line:
 the runner's own argument list.
 Each of the five moved sites that started a child with no owner lost its line in
@@ -1449,8 +1396,7 @@ Cost:
 a fix lands in one target and not the other (items 4 and 5 are two such).
 Fix:
 one file included by `#[path]` in both targets;
-`binary/binary_tests.rs:33` already includes
-`../testing/real_git_lfs_the_run_requires.rs` this way.
+`binary/binary_tests.rs:33` already includes `../testing/real_git_lfs_the_run_requires.rs` this way.
 Size:
 8 helpers.
 
@@ -1514,8 +1460,7 @@ Category 5,
 release.
 Method:
 for every `fn name` in a release file,
-count the word's occurrences in all `.rs` files under `B` (comments
-stripped),
+count the word's occurrences in all `.rs` files under `B` (comments stripped),
 then in `cli.fuzz`,
 `cli/e2e`,
 `cli/perf`,
@@ -1575,8 +1520,7 @@ release and test support.
 The rule is `rust/max-lines` 300 as error (`monochromatic-lint.config.jsonc`);
 `*_tests.rs` files are exempt.
 The count is of lines holding a non-comment token,
-which mirrors
-`package/linter/monochromatic-lint/src/rust_source.rs:98-132`
+which mirrors `package/linter/monochromatic-lint/src/rust_source.rs:98-132`
 (approximated with `rg -c -v '^\s*(//.*)?$'`;
 the linter was not run;
 (audit scratch,
@@ -1678,8 +1622,7 @@ The 352 code lines the brief carried is the count before `1466cd124c`
 merged as `817cc3bb4c`,
 whose own message records "352 code lines before the move,
 298 after"):
-that commit moved `GuardedCommand` and its `ALL` list into
-`command/the_guarded_commands.rs` and re-exported the name,
+that commit moved `GuardedCommand` and its `ALL` list into `command/the_guarded_commands.rs` and re-exported the name,
 so no caller changed and the file came to 298 code lines.
 Measured on the branch,
 level with `origin/main` at `caeeb3d2ad`
@@ -1710,13 +1653,11 @@ the owner declares completion.
 Category 6,
 release.
 Measured with (audit scratch,
-not kept) (references `crate::name` and `use crate::{...}` mapped to folders
-through each `mod.rs`;
+not kept) (references `crate::name` and `use crate::{...}` mapped to folders through each `mod.rs`;
 1,534 modules;
 the 1,524 release files only,
 so `testing/` is out):
-one strongly connected set
-holds 29 folders over 378 folder edges,
+one strongly connected set holds 29 folders over 378 folder edges,
 and 97 pairs of folders use each other
 ((audit scratch,
 not kept)).
@@ -1724,8 +1665,7 @@ The base folder `foundation` uses `invocation` (4 files),
 `landing` (3),
 `lfs` (1),
 `policy` (3),
-`service` (4) and
-`worktree` (1),
+`service` (4) and `worktree` (1),
 and is used by `landing` in 115 files and `worktree` in 142.
 The repository rules LYD,
 LYL and LYF ask for `uses/` folders,
@@ -1748,13 +1688,11 @@ Size:
 Label:
 measured by script;
 `crate::name` can be a type or function that shares a module's name,
-which would
-over-count (inferred,
+which would over-count (inferred,
 small).
 
 The round of 2026-11-25 switched the rules on.
-The two rules now run for the whole crate
-in the block `layout-git-policy-cli` of `monochromatic-lint.config.jsonc`.
+The two rules now run for the whole crate in the block `layout-git-policy-cli` of `monochromatic-lint.config.jsonc`.
 The findings of that day stood in two lists beside the crate,
 and the lists have moved since as rounds untangled them,
 so read the counts below as that day's:
@@ -1763,8 +1701,7 @@ so read the counts below as that day's:
   524 `uses <folder> -> <folder>` lines for that day's folder and entry loop edges;
   49 lines for the `pub use folder::*` re-exports,
   which keep the crate's flat module paths;
-  20 lines for the findings that `health/` is a group folder
-  with module files beside its child folder;
+  20 lines for the findings that `health/` is a group folder with module files beside its child folder;
   and 421 lines for the `uses` links the crate does not hold.
 - `layout-allow-list/file-rule.txt` held 604 entries:
   544 `file-uses <folder> <file> -> <file>` lines for that day's file loops;
@@ -1817,8 +1754,7 @@ already tracked.
 2 `unretried-start` (macOS and Windows only).
 Each row names its removal condition.
 The scan's own header says it follows no call,
-so a synchronous helper that reads a file and is called from an
-`async fn` is invisible to it (inferred;
+so a synchronous helper that reads a file and is called from an `async fn` is invisible to it (inferred;
 not measured).
 
 Round of 2026-11-25,
@@ -1829,12 +1765,10 @@ The ledger's "eight" was seven by the time the round started
 (`rg -c 'rule: "storage-read-on-a-task"'` printed 7 before the first edit):
 `merge_second_pass_worktree.rs`,
 which this item named too,
-has held no row and no file call inside an `async fn` since
-an earlier round,
+has held no row and no file call inside an `async fn` since an earlier round,
 so the round met seven files and the guard held 61 rows then.
 Each file's row went in the commit that moved its calls,
-and every call moved is a job of
-`run_blocking_job_within_the_budget`,
+and every call moved is a job of `run_blocking_job_within_the_budget`,
 the crate's own way onto the blocking pool:
 
 - `713b8c1f53` `merge_isolation_carry_place.rs`:
@@ -1856,13 +1790,11 @@ the crate's own way onto the blocking pool:
   as one job.
 - `91658658b3` `merge_isolation_recovery_steps.rs`:
   every path's identity in one job before any content is read,
-  and the
-  look and the walk of each path a directory may stand at in one job.
+  and the look and the walk of each path a directory may stand at in one job.
 - `7a09da710e` `merge_isolation_take_asides.rs`:
   every file call there;
   `put_back` is `put_back_awaiting`,
-  and its only
-  caller `install_entries_awaiting` awaits it.
+  and its only caller `install_entries_awaiting` awaits it.
 - `7304e3db72` `merge_second_pass_tree.rs`:
   the scratch directory and its sweep,
   and the removal of the scratch index.
@@ -1874,12 +1806,10 @@ and green again once the plant was restored.
 What is still read on a task in these files:
 the holders scan of `index_lock_holders` (`/proc` reads,
 which the plan allows inline),
-and the folder readers
-`kept_copies`,
+and the folder readers `kept_copies`,
 `asides_of`,
 `live_merge_keys`,
-`stale_carry_names_of` and `list_merge_intents` where another merge file
-calls them;
+`stale_carry_names_of` and `list_merge_intents` where another merge file calls them;
 the calls inside the seven files were moved,
 the helpers were not made awaited.
 
@@ -1893,8 +1823,7 @@ Size:
 
 Category:
 magic numbers (`AGENTS.md`'s MGN),
-added 2026-11-25T19:45-05:00 on the owner's "Isn't 95 a magic number that can
-be avoided?"
+added 2026-11-25T19:45-05:00 on the owner's "Isn't 95 a magic number that can be avoided?"
 about the raw-read guard's `const KEPT_SITES: [(&str, usize, &str); 95]`.
 Measured with `rg 'const [A-Z_]+: \[[^\]]*; [0-9]+\] = \['` on `main`:
 277 such constants in 187 files of the crate's `src`,
@@ -1906,16 +1835,13 @@ The raw-read guard's three lists became slices on its branch (`&[...]`),
 as other guards already write them.
 Not every match is a list:
 an array whose length is its meaning (a header of a fixed byte width,
-a table indexed by an
-enum) keeps it.
+a table indexed by an enum) keeps it.
 Fix:
 one round,
 after the live rounds touching those files merge,
 that turns every list of names,
-sites or words into a
-slice and leaves meaningful lengths,
-plus a `source_guard` control that refuses a new `const` list of string literals
-with a numeric length;
+sites or words into a slice and leaves meaningful lengths,
+plus a `source_guard` control that refuses a new `const` list of string literals with a numeric length;
 the package guide states the rule since this item.
 Size:
 up to 277 constants,
@@ -1977,8 +1903,7 @@ unapproved and not final.
 item 6,
 unmerged.
 `fix/git-policy-cli-lock-controls-that-fail-only-in-a-threaded-run`:
-commit `841d20b762` gives two forward controls
-their own folders (an item 4 instance,
+commit `841d20b762` gives two forward controls their own folders (an item 4 instance,
 3 files);
 not an ancestor of main
 (`git log main..<branch> --oneline` lists three commits).
@@ -2001,8 +1926,7 @@ No test calls `set_current_dir` (a source guard enforces it:
 `source_guard/no_test_changes_the_process_directory_tests.rs`).
 The three release group-kill functions (`account_companion/companion_process_calls.rs:205`,
 `start_probe/probe_processes.rs:244`,
-`repair/package_repair_start.rs:567`) take a pid that comes from a checked
-`fork` result or `Child::id`,
+`repair/package_repair_start.rs:567`) take a pid that comes from a checked `fork` result or `Child::id`,
 so no path to `kill(0)` or `kill(-1)` was found (inferred from the callers).
 Literal `/tmp` appears in test data strings;
 the one fixed path is `binary/binary_zfs_step9_m_arms_tests.rs:635,653`
@@ -2018,8 +1942,7 @@ test or linter was run,
 so every "fails threaded" statement is inferred from code,
 not seen.
 The 402 non-literal `fixture(...)` sites were not all resolved;
-only helper chains for the nine confirmed names
-were read.
+only helper chains for the nine confirmed names were read.
 The 138 raw reads,
 the 99 bounds and the 625 candidate waits were counted,
 not each classified.
@@ -2027,13 +1950,11 @@ Release-code waits on children and channels were scanned by pattern (`rg`),
 not read one by one.
 The SPEC's 25,451 prose lines and the README's 9,427 were not read;
 only paths,
-constants and variable names were
-compared.
+constants and variable names were compared.
 Module and folder names were judged from file and folder lists,
 not from the contents of each.
 Only three in-flight branches and the open issues named in the practices guide were checked;
-the other worktrees under
-`.claude/worktrees/` may already touch these files.
+the other worktrees under `.claude/worktrees/` may already touch these files.
 The release set is decided by declarations;
 a release file that only tests call can still sit in it
 (item 14 counts such functions).
@@ -2073,8 +1994,7 @@ Items that wait name what they wait on.
   its own round.
 - Items 10 and 11:
   one round after the threaded-test and test-child rounds merge,
-  since all three edit
-  `testing/test_support.rs`.
+  since all three edit `testing/test_support.rs`.
 - Item 13:
   with the move of each pair to the async runtime.
 - Item 14:

@@ -18,8 +18,7 @@ and landed no move of a real folder:
 the plan says a folder moved today would move again once the group data stands,
 so the sweep waits for that data,
 and this round made the tool the sweep needs.
-The tool's own page is
-`package/git-policy/cli/doc/the-mover-that-moves-a-source-folder-by-the-placement-data.md`;
+The tool's own page is `package/git-policy/cli/doc/the-mover-that-moves-a-source-folder-by-the-placement-data.md`;
 this page holds what the second round on that tool added.
 
 ## The six findings the reader named, as the tree answered them
@@ -59,12 +58,10 @@ and each stands as the reader described it.
 
 `package/git-policy/cli/mise.toml` now names the tool in two tasks:
 
-- `native:move:source-folder`
-  moves one folder:
+- `native:move:source-folder` moves one folder:
   `-- --source-folder <path under src/native> (--message <text> | --message-file <path>) [--dry-run]
   [--check-command <words>]`.
-- `native:move:every-source-folder`
-  moves every folder the placement data places,
+- `native:move:every-source-folder` moves every folder the placement data places,
   one folder and one commit at a time:
   `-- [--dry-run] [--check-command <words>]`.
 
@@ -168,8 +165,7 @@ Two controls hold that:
   where the stand-in refuses the index and the move stops after writing,
   and compares the whole tree byte for byte.
 
-Both are shown red by `red-move-puts-every-path-back.log` and
-`red-every-folder-a-stopped-move-puts-its-tree-back.log`.
+Both are shown red by `red-move-puts-every-path-back.log` and `red-every-folder-a-stopped-move-puts-its-tree-back.log`.
 
 ## The formatter
 
@@ -354,8 +350,7 @@ and the wrapper's own commit is the earlier page's subject.
 - `step-7-the-real-move-of-worktree_clone_move_refusal.log`:
   the first attempt,
   refused before its first write,
-  because the folder rule held
-  `names-group src/native/worktree_clone_move_refusal src/native/invocation`,
+  because the folder rule held `names-group src/native/worktree_clone_move_refusal src/native/invocation`,
   a shape the tool did not rewrite.
 - `step-7-the-real-move-of-worktree_clone_move_refusal-second-run.log`:
   the move after that shape was learnt,
@@ -365,8 +360,7 @@ and the wrapper's own commit is the earlier page's subject.
 - `step-7-rented-check-the-moved-tree-gt-r1.log`:
   exit 101,
   `error[E0432]: unresolved import` naming `crate::worktree_clone_move_refusal`,
-  in `src/native/invocation/entry_zfs_slot_commands.rs:46` and
-  `entry_slot_refusals_read_every_spelling_tests.rs:97`:
+  in `src/native/invocation/entry_zfs_slot_commands.rs:46` and `entry_slot_refusals_read_every_spelling_tests.rs:97`:
   a folder named with its items in a brace group,
   or with one item it re-exports,
   held no `folder::module` pair to rewrite.
@@ -611,8 +605,7 @@ and each log begins with `git rev-parse HEAD`:
   four `[PASS]` lines and no `[FAIL]`:
   `bin/native-source-layout.unit.test.ts` (8 controls),
   `bin/native-source-folder-placement.unit.test.ts` (10),
-  `bin/native-source-folder-move.unit.test.ts` (12)
-  and `bin/native-move-every-source-folder.unit.test.ts` (8).
+  `bin/native-source-folder-move.unit.test.ts` (12) and `bin/native-move-every-source-folder.unit.test.ts` (8).
 - `final-lint-types.log`:
   exit 0,
   no `error TS` line.
@@ -648,6 +641,5 @@ and each log begins with `git rev-parse HEAD`:
   no `[FAIL]` line,
   and 280 `PASS` lines under the module path `source_guard`.
 
-The machine was destroyed by
-`mise run //package/git-policy/cli:native:rented:destroy -- gt-r1`,
+The machine was destroyed by `mise run //package/git-policy/cli:native:rented:destroy -- gt-r1`,
 and the listing of the round's prefix names no machine.

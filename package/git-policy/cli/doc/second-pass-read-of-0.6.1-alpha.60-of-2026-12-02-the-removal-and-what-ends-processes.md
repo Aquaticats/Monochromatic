@@ -13,8 +13,7 @@ nothing here was run.
 
 Second pass (same vendor),
 not an independent review;
-unapproved and non-final
-FINDINGS:
+unapproved and non-final FINDINGS:
 2 High,
 2 Medium,
 7 Low
@@ -63,8 +62,7 @@ no clock change.
   C2,
   C3 (seat only),
   E2,
-  and the issue rounds
-  6793,
+  and the issue rounds 6793,
   6808,
   6810,
   6814,
@@ -106,8 +104,7 @@ and neither met by a real run on record.
 H1:
 round B6 bounded the command's wait for the detached child,
 and the refusal it produced does not hand the claim over,
-so a slow child that has already taken the claim
-has it overwritten as "released" by its own parent,
+so a slow child that has already taken the claim has it overwritten as "released" by its own parent,
 and the person is told "nothing was ended" and offered `cancel-worktree-removal`,
 the second writer the claim exists to stop.
 H2:
@@ -419,8 +416,7 @@ M2 and L2 to L4 and L6.
 - Where (read):
   the order is `order/removal_entry.rs:enter_the_removal_over` (:336-389).
   `prepare_the_removal_over_a_plan` (:480-511) calls `the_locks_answer` (`order/the_lock_a_removal_refuses.rs:113-131`),
-  which for two forces calls
-  `delete_the_persons_lock` (`order/removal_forced_acts.rs:110-134`:
+  which for two forces calls `delete_the_persons_lock` (`order/removal_forced_acts.rs:110-134`:
   `std::fs::remove_file(path)` of the lock file);
   only afterwards (:358-364) `refuse_the_holders_a_read_sees_before_the_unmount` runs.
   Its refusal is `RemovalStop::TheForcedArmMadeNoEnding { said }` (`order/the_holder_refusals_before_the_unmount.rs:165-170`) with the clause `what_the_removal_has_changed(slot, NothingYet)` (`forced/the_refusal_sentences.rs:350-353`):

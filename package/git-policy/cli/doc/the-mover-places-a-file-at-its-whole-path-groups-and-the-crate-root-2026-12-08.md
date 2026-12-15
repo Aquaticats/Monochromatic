@@ -26,8 +26,7 @@ and taught two readings the level makes necessary:
 a file that already stands where its row sends it moves nothing,
 and an index takes the one target its own rows name when the data gives its folder no entry.
 
-The pages it stands beside are
-`the-mover-that-moves-a-source-folder-by-the-placement-data.md`,
+The pages it stands beside are `the-mover-that-moves-a-source-folder-by-the-placement-data.md`,
 which holds the tool,
 its first real move and its refusals,
 and `the-mover-moves-every-folder-one-whole-move-at-a-time-2026-12-08.md`,

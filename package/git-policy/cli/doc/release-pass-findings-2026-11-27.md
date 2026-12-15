@@ -1,8 +1,7 @@
 # What the wrapper's release passes found
 
 The first part is the round of 2026-11-27 over `0.6.1-alpha.48`.
-The part about the alpha.52 second pass is the round of 2026-11-28
-over `0.6.1-alpha.52`.
+The part about the alpha.52 second pass is the round of 2026-11-28 over `0.6.1-alpha.52`.
 The part about the removal no real pool could finish is the round of 2026-11-28
 over `0.6.1-alpha.53` and `0.6.1-alpha.54`.
 The part before that is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
@@ -46,8 +45,7 @@ nothing here was re-measured for this record.
 
 The behaviour the release rests on is the code,
 the gate,
-and the service-manager install proof named under
-"No change of behaviour is not demonstrated" below.
+and the service-manager install proof named under "No change of behaviour is not demonstrated" below.
 
 ## The behaviour pass found no High finding
 
@@ -110,10 +108,8 @@ THE PROOF PASSED: the instance the older release loaded started as this release,
 At least 31 definitions became nameable from outside the crate,
 seven of them private helpers a split made bare `pub`,
 one of which removes directories.
-The list of published names is
-`src/native/source_guard/items_nameable_from_outside_release.txt`,
-and its control is
-`src/native/source_guard/nothing_becomes_nameable_from_outside_tests.rs`,
+The list of published names is `src/native/source_guard/items_nameable_from_outside_release.txt`,
+and its control is `src/native/source_guard/nothing_becomes_nameable_from_outside_tests.rs`,
 which fails on a published name that has no line there.
 
 ## The splits pass: refactor commits read and not read
@@ -130,8 +126,7 @@ found each equivalent by reading
 `f4e8d2fb9b`,
 `8af8f56255`).
 One guard covers less than its name says:
-`src/native/source_guard/hook_self_invocation_tests.rs` reads 263 of the 699 code lines
-the commit preparation spans,
+`src/native/source_guard/hook_self_invocation_tests.rs` reads 263 of the 699 code lines the commit preparation spans,
 which the list-guards round took first.
 About three hundred refactor commits stay unread.
 
@@ -190,8 +185,7 @@ and it searched for each shape in the tree rather than planting one.
 
 ### What the read found on the surface control
 
-`nameable_items_of_a_source_tree_tests.rs` compared the whole of an attribute with the text
-`#[macro_export]`,
+`nameable_items_of_a_source_tree_tests.rs` compared the whole of an attribute with the text `#[macro_export]`,
 took every line starting with `#[` for an attribute,
 and read an `impl`'s type from the `impl` line alone.
 So it answered nothing for three shapes,
@@ -204,8 +198,7 @@ named none of them:
 - an attribute and a `pub` item on one line,
   `#[inline] pub fn f() {}`;
 - an `impl<` whose generics run over several lines,
-  which is the header a long generic list is
-  formatted with.
+  which is the header a long generic list is formatted with.
 
 Each shape published a name with no line in `items_nameable_from_outside_release.txt`,
 which is what that list exists to stop.
@@ -237,16 +230,13 @@ an_impl_whose_generics_run_over_several_lines_publishes_its_members
 ### What the reading reads now
 
 Commit `819bc743ee` reads all three,
-so the reader's doc lists exactly the shapes it still
-cannot see and none of these.
+so the reader's doc lists exactly the shapes it still cannot see and none of these.
 An attribute on the declaration's line is split from it by `leading_attributes`,
 which counts square brackets and skips string literals;
 `is_a_macro_export` reads the attribute with or without its parentheses;
-and an `impl` whose own generics run over several lines is held as one header text until its
-`{` arrives,
+and an `impl` whose own generics run over several lines is held as one header text until its `{` arrives,
 and the type is read from all of it.
-`nothing_becomes_nameable_from_outside_tests` compares the whole real surface against the list
-green,
+`nothing_becomes_nameable_from_outside_tests` compares the whole real surface against the list green,
 so the widening published nothing and the list needs no new line.
 
 The same split moved into `source_scan_declaration_tests.rs` in commit `57d381c4cc`,
@@ -259,8 +249,7 @@ with nothing said.
 The control in `source_scan_checks_tests.rs` was shown red without the split:
 `left` held no `gated_on_its_attribute_line` and no `renamed_on_its_attribute_line`,
 `right` held both,
-and the same run failed `declarations_refuse_what_they_cannot_place` on a `mod` visibility the
-reading does not place,
+and the same run failed `declarations_refuse_what_they_cannot_place` on a `mod` visibility the reading does not place,
 written on its attribute's line.
 
 ### What the read found on the three guards
@@ -304,8 +293,7 @@ no_start_at_login_tests                              test result: ok. 10 passed;
 
 The plants were a `std::fs::soft_link(..)` call in `commit/commit_command.rs`,
 an `eprintln!`,
-a `File::create("/dev/stderr")` and a `std::fs::write("/dev/fd/2", ..)`
-in `commit/commit_command_words.rs`,
+a `File::create("/dev/stderr")` and a `std::fs::write("/dev/fd/2", ..)` in `commit/commit_command_words.rs`,
 and the rename plus the next-line literal in `service/service_instance.rs`.
 They were reverted and never committed.
 
@@ -343,12 +331,9 @@ The `Command as` finding's banned text ends with the space between the two words
 
 One cell failed in each module,
 `7 passed; 1 failed`,
-`5 passed; 1 failed` and
-`11 passed; 1 failed` in that order.
-With the plants reverted the same three modules answer
-`ok. 8 passed`,
-`ok. 6 passed` and
-`ok. 12 passed`.
+`5 passed; 1 failed` and `11 passed; 1 failed` in that order.
+With the plants reverted the same three modules answer `ok. 8 passed`,
+`ok. 6 passed` and `ok. 12 passed`.
 
 ### Which other rule refuses a spelling
 
@@ -366,15 +351,13 @@ the crate's `[lints.clippy]` turns on `disallowed_methods`,
 `shadow_reuse`,
 `shadow_same` and `shadow_unrelated` and no group,
 so `clippy::print_stderr` stays as allow-by-default as it ships;
-and the repository linter's Rust rules are
-`avoidable-closure`,
+and the repository linter's Rust rules are `avoidable-closure`,
 `file-order-in-folder`,
 `folder-uses-links`,
 `max-lines`,
 `no-anonymous-functions`,
 `require-explicit-types`,
-`require-rustdoc` and
-`tests-in-sidecars`,
+`require-rustdoc` and `tests-in-sidecars`,
 none of which names a link,
 a stream,
 a path or a start.
@@ -385,15 +368,13 @@ The reader's own top doc keeps the list,
 and each line of it is still a shape no line covers:
 
 - a `pub` field in a tuple-like struct's parentheses;
-- a member of a type a facade names through an inline `mod` body or a module the tree cannot
-  resolve;
+- a member of a type a facade names through an inline `mod` body or a module the tree cannot resolve;
 - a `pub trait`'s methods and a `pub enum`'s variants;
 - an item inside an inline `mod name { ... }`;
 - the names a glob carries out of a module no `pub mod` chain reaches
   (the guide said "a glob's own names",
   which is broader than the reading,
-  and now says what the
-  reading does);
+  and now says what the reading does);
 - the second path a re-export adds when it keeps the name it re-exports;
 - a signature or a value that changes under a name that stays.
 
@@ -417,8 +398,7 @@ excuses and anchor now say the same things as those docs.
 Round of 2026-11-28,
 unapproved and non-final.
 
-A second pass by another agent read `0.6.1-alpha.52` (`bf46e60f6d`)
-against `0.6.1-alpha.51` (`81b06993bd`).
+A second pass by another agent read `0.6.1-alpha.52` (`bf46e60f6d`) against `0.6.1-alpha.51` (`81b06993bd`).
 That agent is of the same vendor as some of the authors,
 so the pass is not an independent review.
 It reported four things about the hint a `final-newline` finding carries.
@@ -429,8 +409,7 @@ Everything below is this round's own measurement unless it names the pass.
 
 The pass's other findings about the reading of a `!` alias
 (M1,
-L1 and L2 in its report)
-belong to the round that holds that subject.
+L1 and L2 in its report) belong to the round that holds that subject.
 Nothing here says anything about them.
 
 ### The answers a finding can carry about a commit
@@ -532,8 +511,7 @@ this choice is superseded.
 The read of `0.6.1-alpha.53` found the clause about an index that already holds the bytes false
 where a direct check prints it,
 and that round gave the check its own sentence
-(`CommitCorrection::CorrectsWhatNothingHasStagedUnlessTheSelectionIsReadOnly` in
-`src/native/policy/event_hints.rs`,
+(`CommitCorrection::CorrectsWhatNothingHasStagedUnlessTheSelectionIsReadOnly` in `src/native/policy/event_hints.rs`,
 found in the section "The alpha.53 second pass" of this file):
 
 ```text
@@ -745,8 +723,7 @@ before-main: after SIGINT to the driver's group: driver exit code null signal SI
 before-main: the step outlived the driver, and this reading killed it
 ```
 
-`01cb2ed4c9` holds the step commands this process is still waiting for in
-`bin/mvm-guest-live-steps.ts`,
+`01cb2ed4c9` holds the step commands this process is still waiting for in `bin/mvm-guest-live-steps.ts`,
 and a signal that ends the driver stops each through the group stop its own deadline uses
 (`stopProcessGroup`),
 says one line naming the command and its process group,
@@ -755,8 +732,7 @@ the handlers go first,
 so the re-raised signal has its default action.
 SIGHUP,
 SIGINT and SIGTERM are the three signals,
-because a terminal that went away is the same
-hazard as one that was interrupted.
+because a terminal that went away is the same hazard as one that was interrupted.
 The same driver,
 the same signal,
 after the change:
@@ -872,8 +848,7 @@ the log the step file left: "the script itself ran\nDONE=0\n"
 
 `85213b9623` makes the shape refuse,
 and writes the status line the host already waits for before it exits,
-because a step file that exited without one would leave the host asking until the script's bound
-passed:
+because a step file that exited without one would leave the host asking until the script's bound passed:
 
 ```text
 test "$(hostname)" = guest-a || { echo "DONE=1" >> /mnt/shared/build.log; exit 1; }
@@ -918,8 +893,7 @@ and this record says they were checked.
 
 ### L5: two sentences that did not say what their own code says
 
-`e2e/README.md` said four drivers "hold no plain long command at all"
-(and five on `main` by 2026-11-28,
+`e2e/README.md` said four drivers "hold no plain long command at all" (and five on `main` by 2026-11-28,
 because another round added `cancel-and-settle-commands-guest.ts` to that list)
 over a list that names three plain `guest()` commands of one of them,
 each bounded at 900 s and none timed on its own
@@ -941,8 +915,7 @@ The guide names the commit and its time now.
 ### What the read's own ground did not cover
 
 No guest was started,
-so none of these readings says what a real `mvm` does with a signal
-sent to its own client,
+so none of these readings says what a real `mvm` does with a signal sent to its own client,
 and the two scripts a launcher runs were never executed inside a guest.
 The step-shaped check was read with `sh` of this host,
 with the guest's shared folder replaced by a folder of the round's own.
@@ -966,8 +939,7 @@ and every fixture the round re-ran is described in full so a reader can rebuild 
 
 The round that acted on it is this worktree's branch,
 whose commits are `ef2206f5eb`,
-`503c681ea9` and
-`c87f309101`.
+`503c681ea9` and `c87f309101`.
 Nothing in this section is approved or final.
 
 ### The fixture every row below was measured in
@@ -984,9 +956,7 @@ never the `git` on this machine's `PATH`:
   and `u.txt` untracked;
 - linked worktrees `wt1` (clean tracked content),
   `wt2` (dirty,
-  with an unstaged edit and a staged `s2.txt`)
-  and
-  `wt3` (completely clean);
+  with an unstaged edit and a staged `s2.txt`) and `wt3` (completely clean);
 - `g = !git` in the fixture's global configuration.
 
 Every wrapper run had `env --unset=DBUS_SESSION_BUS_ADDRESS`,
@@ -1057,8 +1027,7 @@ which with `core.worktree` set to the checkout are the same directory,
 so it answered that Git gave the alias's shell nothing and passed no `--git-dir`.
 
 What changed:
-`external_git_command_the_git_dir_the_shell_reads.rs` asks Git
-`git config --show-scope --get-all core.worktree`,
+`external_git_command_the_git_dir_the_shell_reads.rs` asks Git `git config --show-scope --get-all core.worktree`,
 and counts only a value the `local` or `worktree` scope set,
 because discovery reads the repository's own files and never a `-c` on the command line.
 The question is asked only where the comparison has already read the shape as the plain `.git` at the top,
@@ -1077,13 +1046,11 @@ beside the seven places it held;
 `a_checkout_naming_its_own_work_tree_is_the_state_the_shell_has`
 holds the alias spelling of every guarded form to the direct spelling of the state the nested Git acts in.
 With the new clause taken out,
-the first control failed with
-`left: false` against `right: true` at the checkout's own top,
+the first control failed with `left: false` against `right: true` at the checkout's own top,
 and the second failed at its first response.
 
 The citations these files carried before the round,
-`setup.c:1126` to `:1129` and
-`setup.c:1657` to `:1662`,
+`setup.c:1126` to `:1129` and `setup.c:1657` to `:1662`,
 name other code in Git 2.56.1;
 the round replaced them with the lines above in every file it touched.
 
@@ -1106,8 +1073,7 @@ with the same `printgitdir` alias and a row through alpha.52:
   The alias shell is given `.git` at the top and `<repo>/.git` in `sub/`,
   and `git config --show-scope --get-all core.worktree` prints `worktree\t<repo>`.
   The reading as shipped answered "none",
-  and the row `g -C <clean linked worktree> reset --hard` typed in `sub/` reset the dirty checkout and lost
-  its work,
+  and the row `g -C <clean linked worktree> reset --hard` typed in `sub/` reset the dirty checkout and lost its work,
   which is M1's loss by another route.
   The question added for M1 accepts that scope,
   so this shape is covered by the same change;
@@ -1153,8 +1119,7 @@ with the wrapper first on the fixture's `PATH` under the name `git`:
   and an installed wrapper is then that shell's `git`.
   Measured with `GIT_EXEC_PATH` naming an empty directory:
   `command -v git` printed the wrapper's link,
-  and running it from the alias's shell failed with exit 126 and
-  `<fixture>/bin/git: Permission denied`
+  and running it from the alias's shell failed with exit 126 and `<fixture>/bin/git: Permission denied`
   in the run whose log ends at 2026-11-28T03:07:24-05:00.
   This machine's AppArmor profile `git` allows executing `@{bin}/git`,
   `@{lib}/git*` and a few named programs,
@@ -1186,8 +1151,7 @@ with one worktree's Git directory and another worktree's files,
 `git -C <wt1> status --porcelain=v1 --untracked-files=no` answered `AD s2.txt`,
 and `git -C <wt1> reset --hard` in that state dropped the staged entry of the index it kept,
 so the state is dirty and the two places are real.
-`rev-parse --show-toplevel` in that state prints the `-C` directory and
-`--git-dir` the Git directory the shell kept,
+`rev-parse --show-toplevel` in that state prints the `-C` directory and `--git-dir` the Git directory the shell kept,
 which is why the identity the guard reads carries two places.
 
 What changed:
@@ -1195,17 +1159,14 @@ What changed:
 and lives in `command/rule_linked_worktree_dirty_refusal.rs`,
 the two places being read in `policy/policy_linked_worktree_the_places_it_judged.rs`,
 because both files that held them would otherwise pass the linter's line limit,
-and the text names the Git directory whose index and `HEAD` the form rewrites and the worktree whose files
-it writes.
+and the text names the Git directory whose index and `HEAD` the form rewrites and the worktree whose files it writes.
 When they are one worktree the text says so and names that worktree;
 when they are not,
 it says the place is two,
 names both,
-and says the work that would be lost is that
-index's staged entries and those files' own edits.
+and says the work that would be lost is that index's staged entries and those files' own edits.
 The function became crate-private with that signature,
-and its line left
-`src/native/source_guard/items_nameable_from_outside_release.txt`,
+and its line left `src/native/source_guard/items_nameable_from_outside_release.txt`,
 which records one name leaving and none joining.
 
 Controls:
@@ -1234,8 +1195,7 @@ and their costs are:
   linked worktree are refused where real Git changes nothing.
   The cost is that restoring one path from another worktree is refused,
   and the person has to copy the file or pass `--no-enforce-worktree`.
-- An alias whose own `-C` names a worktree
-  typed in a Git directory or in a bare repository,
+- An alias whose own `-C` names a worktree typed in a Git directory or in a bare repository,
   is refused with the uncommitted-changes finding where alpha.51 let Git print
   "this operation must be run in a work tree".
   The cost is a refusal that names a policy instead of Git's own reason,
@@ -1243,8 +1203,7 @@ and their costs are:
 
 ### The environment half of the reading
 
-The read's sixth point was that no control gave an alias row `GIT_DIR` or `GIT_WORK_TREE` in the caller's
-environment,
+The read's sixth point was that no control gave an alias row `GIT_DIR` or `GIT_WORK_TREE` in the caller's environment,
 so the loop that reads them could be deleted with every test green.
 
 What the round measured:
@@ -1255,8 +1214,7 @@ was in the environment is still refused,
 because the facts' own Git inherits that variable and names the same state.
 Measured against real Git:
 an absolute `GIT_DIR` names that index over the `-C` worktree's files,
-a relative `GIT_DIR=.git` is rebased by the command's own `-C` so that it acts in that worktree with no pair
-at all,
+a relative `GIT_DIR=.git` is rebased by the command's own `-C` so that it acts in that worktree with no pair at all,
 and a `GIT_WORK_TREE` makes `--show-toplevel` differ from the Git directory,
 which the comparison already reads as an export.
 
@@ -1294,8 +1252,7 @@ and changed what the records and the runs support.
 Everything below is this round's own measurement unless it names the pass,
 and no guest ran:
 every claim rests on the value layer and the package's own fixtures.
-A quoted line of a program's output is wrapped for this page and keeps its
-words.
+A quoted line of a program's output is wrapped for this page and keeps its words.
 
 ### M1: a resumed removal whose clone is gone read the lock after it wrote
 
@@ -1305,24 +1262,21 @@ a removal resumed from a plan whose head word is `requested`,
 with the clone already gone,
 took the head-gone path,
 and that path answered `TheStart::Gone` without reading a person's lock.
-The path then published the plan's own lines and sent the origin snapshot's
-destroy,
+The path then published the plan's own lines and sent the origin snapshot's destroy,
 and only the Git settle read `locked` afterward.
 
 What was there,
 on the merged tree:
 `removal_resume.rs`'s `start_the_removal_with_force` returned `TheStart::Gone`
 from the `CloneAbsence::Gone` arm and called nothing that reads a lock,
-while every other path reads it in
-`removal_entry.rs`'s `prepare_the_removal_over_a_plan`.
+while every other path reads it in `removal_entry.rs`'s `prepare_the_removal_over_a_plan`.
 `removal_completion_head_gone.rs` then ran `publish_the_plan` and
 `attempt_the_origin_cleanup` before `settle_the_registration`.
 
 The control that showed it,
 `removal_completion::tests::a_persons_lock_refuses_a_resumed_removal_whose_clone_is_gone_before_any_write`:
 it plants the plan a killed removal leaves with each of the three head words,
-plants the origin cleanup record an earlier run left so a removal that ran would
-destroy the origin snapshot,
+plants the origin cleanup record an earlier run left so a removal that ran would destroy the origin snapshot,
 gives the pool a clone that does not answer,
 writes a person's lock on the registration,
 and reads what the run left.
@@ -1343,8 +1297,7 @@ The order before and after,
 in the file and the lines that hold it:
 
 - before:
-  `removal_resume.rs`'s `start_the_removal_with_force` builds
-  `TheStart::Gone` from the plan and returns it;
+  `removal_resume.rs`'s `start_the_removal_with_force` builds `TheStart::Gone` from the plan and returns it;
   `removal_completion_head_gone.rs` proves the clone's absence,
   pushes a `destroyed` line for each name the plan still records,
   sets `head = HeadWord::Gone`,
@@ -1353,23 +1306,20 @@ in the file and the lines that hold it:
   and only then `settle_the_registration`.
 - after:
   `removal_completion_head_gone.rs` reads the lock first,
-  through `the_lock_a_removal_refuses::the_locks_answer` with the run's own force
-  count,
+  through `the_lock_a_removal_refuses::the_locks_answer` with the run's own force count,
   before it proves anything and before `publish_the_plan`;
   a person's lock refuses the run there,
   and a two-force run deletes the lock as every other path does,
   with its line carried into the report's forced acts.
 
 A second control holds the same order from the other side:
-`removal_completion::tests::a_persons_lock_refuses_the_removal_before_any_request`
-still refuses on the fresh path,
+`removal_completion::tests::a_persons_lock_refuses_the_removal_before_any_request` still refuses on the fresh path,
 and both are green on the tree this round commits.
 
 ### L1: the sentence promised a removal that wrote nothing
 
 What the pass said:
-the sentence a person's lock is refused with said the removal "stops before its
-first write",
+the sentence a person's lock is refused with said the removal "stops before its first write",
 and the order's first write is the slot's claim file,
 which the removal takes before it reads anything.
 
@@ -1405,11 +1355,9 @@ the sentence says before it unmounts or destroys anything: the Git registration 
 ```
 
 The records were changed to say what the code does,
-because the code and the tests are what the claim is about and the words were
-wrong:
+because the code and the tests are what the claim is about and the words were wrong:
 `SPEC.md` ("Removal of a ZFS worktree clone",
-and the lock's paragraph in
-the typed-network section),
+and the lock's paragraph in the typed-network section),
 `README.md`,
 `the_lock_a_removal_refuses.rs` and `removal_entry.rs`.
 
@@ -1417,8 +1365,7 @@ the typed-network section),
 
 What the pass said:
 the two steps that follow a removal were keyed to `ForwardedRun::Ran(0)`,
-and a bound slot's removal answers `ForwardedRun::Failed` with
-`REMOVED_EXIT_CODE`,
+and a bound slot's removal answers `ForwardedRun::Failed` with `REMOVED_EXIT_CODE`,
 so a finished ZFS removal stopped no unit and cleared no pool.
 
 What was there,
@@ -1449,19 +1396,16 @@ Both steps keep their own proof that the worktree is gone
 (`worktree_is_gone` over the registration the removal deletes),
 so a removal that answered `0` without taking the worktree still stops nothing,
 and a `Killed` or refused removal reaches neither.
-The module documents of `worktree_copy_forward` and
-`worktree_removal_stops_units` name the third removal,
+The module documents of `worktree_copy_forward` and `worktree_removal_stops_units` name the third removal,
 and `README.md`'s passage about the units names it beside the subvolume destroy
 and Git's own removal.
 
 ### L4: the line saying the removal runs was printed after it ran
 
 What the pass said:
-`worktree_removal_of_a_bound_clone.rs` built the line
-"the removal of `<slot>` runs here:
+`worktree_removal_of_a_bound_clone.rs` built the line "the removal of `<slot>` runs here:
 a whole managed clone is bound to this slot,
-and ... Git does not run"
-into the answer's standard error before running the removal,
+and ... Git does not run" into the answer's standard error before running the removal,
 and returned it after the removal ended.
 
 What was there:
@@ -1475,8 +1419,7 @@ The change:
 which writes the line and the slot's report to the stream it is given and flushes,
 then runs the removal it is given and answers what that answered;
 a stream that refuses the line is dropped and the removal runs all the same.
-The live arm of `the_removal_with` hands it standard error and
-`complete_the_bound_clones_removal`,
+The live arm of `the_removal_with` hands it standard error and `complete_the_bound_clones_removal`,
 and returns only the removal's own report,
 so the person reads the line before the work starts and the report after it.
 `SPEC.md` and `README.md` say so.
@@ -1485,23 +1428,18 @@ Three controls hold it.
 `worktree_removal_said_before_it_runs::tests::the_line_is_out_before_the_removal_runs`
 reads the stream's text at the moment the removal is entered,
 so it fails when the two are swapped;
-`::a_terminal_that_refuses_the_line_still_lets_the_removal_run`
-is the closed terminal;
-and `::each_arm_says_what_it_promises` holds what the live line and the refused
-line say,
+`::a_terminal_that_refuses_the_line_still_lets_the_removal_run` is the closed terminal;
+and `::each_arm_says_what_it_promises` holds what the live line and the refused line say,
 which no host control could read from the live arm before.
 The order control's own guard was shown failing:
 with the two statements of `say_then_run_the_removal` swapped by hand and run,
 it failed with an empty text at the removal,
 and the two statements were restored.
 
-The opening lines themselves moved out of
-`worktree_removal_of_a_bound_clone.rs` into the same file,
-because that file's code lines passed the linter's limit of 300 with the live
-line,
+The opening lines themselves moved out of `worktree_removal_of_a_bound_clone.rs` into the same file,
+because that file's code lines passed the linter's limit of 300 with the live line,
 its force count and the resume sentence inside it,
-and the linter's `rust/max-lines` finding was the one finding this round would
-otherwise have added.
+and the linter's `rust/max-lines` finding was the one finding this round would otherwise have added.
 The words are unchanged by the move,
 except that the live line's force count is now said from the struct's field.
 The live arm itself is what no host control can run,
@@ -1543,15 +1481,12 @@ No control or change was made there.
 Code:
 
 - `removal_completion_head_gone.rs`:
-  the person's lock is read first on the
-  head-gone path,
+  the person's lock is read first on the head-gone path,
   through `the_locks_answer` with the run's force count,
-  and the line a two-force run prints about the lock it deleted goes into the report's
-  forced acts.
+  and the line a two-force run prints about the lock it deleted goes into the report's forced acts.
   The module doc no longer says nothing is destroyed on this path.
 - `removal_force_refusal_sentences.rs`:
-  the sentence a person's lock refuses
-  with.
+  the sentence a person's lock refuses with.
 - `worktree_copy_forward.rs`:
   `the_removal_ended_well` decides the two steps
   after a removal,
@@ -1560,37 +1495,30 @@ Code:
   new:
   the two opening lines,
   `say_then_run_the_removal`,
-  and their controls in
-  `worktree_removal_said_before_it_runs_tests.rs`,
+  and their controls in `worktree_removal_said_before_it_runs_tests.rs`,
   new.
 - `worktree_removal_of_a_bound_clone.rs`:
-  the live arm says its lines before it
-  runs the removal and returns only the removal's report,
+  the live arm says its lines before it runs the removal and returns only the removal's report,
   and the opening lines
   and the resume sentence moved to the file above.
 - `worktree_copying/mod.rs`:
-  the folder's list of its files and the `pub mod`
-  line for the new file.
+  the folder's list of its files and the `pub mod` line for the new file.
 - `removal_completion_tests.rs`:
   the two lock controls,
-  one of them red before
-  the change.
+  one of them red before the change.
 - `worktree_copy_forward_tests.rs`:
   the finished-removal control,
-  red before the
-  change.
+  red before the change.
 
 Records:
 
 - `SPEC.md`:
   the lock's paragraph in the typed-network section,
   the lock's paragraph in "Removal of a ZFS worktree clone",
-  and a paragraph saying the
-  removal says it runs before it runs.
+  and a paragraph saying the removal says it runs before it runs.
 - `README.md`:
   the lock's paragraph,
-  the passage about a removed worktree's
-  units,
+  the passage about a removed worktree's units,
   and the paragraph about what a bound slot's removal says and does.
 - `the_lock_a_removal_refuses.rs` and `removal_entry.rs`:
   the two code documents
@@ -1601,13 +1529,11 @@ Records:
 ### The checks this round ran
 
 Every build,
-lint and test ran in its own `systemd-run --user --scope --slice=agent-work.slice`
-with a memory,
+lint and test ran in its own `systemd-run --user --scope --slice=agent-work.slice` with a memory,
 CPU,
 task and I/O bound and a deadline.
 Every wrapper test and every run of a built wrapper carried
-`env --unset=DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR=<a folder of this round's
-own>`.
+`env --unset=DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR=<a folder of this round's own>`.
 
 - `cargo fmt --check`:
   no output.
@@ -1617,8 +1543,7 @@ own>`.
 - `cargo clippy --locked --offline --all-targets -- -D warnings`:
   finished,
   exit 0.
-- `cargo clippy --locked --offline --all-targets --features test-only-switches
-  -- -D warnings`:
+- `cargo clippy --locked --offline --all-targets --features test-only-switches -- -D warnings`:
   finished,
   exit 0.
 - The modules this round changed,
@@ -1651,8 +1576,7 @@ own>`.
 ### What could not be run, and why
 
 - No guest:
-  this machine's home is on a ZFS pool and no record authorizes a run
-  to work on it,
+  this machine's home is on a ZFS pool and no record authorizes a run to work on it,
   and the brief asks for no guest.
 - No command opened `/dev/zfs`,
   changed ZFS,
@@ -1674,8 +1598,7 @@ carried both causes.
 
 ### What a person met
 
-`git worktree remove <slot>` of a whole managed clone ran the wrapper's own
-removal,
+`git worktree remove <slot>` of a whole managed clone ran the wrapper's own removal,
 and the removal stopped before its first destroy with:
 
 ```text
@@ -1689,13 +1612,11 @@ the binding,
 the inventory and the claim stood,
 and no removal finished.
 Nothing was lost,
-which is why no invariant of the container gate and no guest arm asserted
-otherwise.
+which is why no invariant of the container gate and no guest arm asserted otherwise.
 
 ### Cause A: the removal's own moment was one its record's reader refuses
 
-`src/native/worktree_clone_removal_proof_and_plan/removal_command_path.rs` read
-`foundation::iso_time::now_iso()`,
+`src/native/worktree_clone_removal_proof_and_plan/removal_command_path.rs` read `foundation::iso_time::now_iso()`,
 a millisecond stamp ending `Z`,
 and handed it to the origin cleanup record as `startedAt` and,
 on a blocked attempt,
@@ -1717,14 +1638,12 @@ the function the plan's `started=` header already writes through.
 
 ### Cause B: nothing in release code made the folder the unmount binds
 
-The handler's unmount turn opens
-`<the account's cache>/monochromatic-git-policy-cli-staging-<guid>` first and
+The handler's unmount turn opens `<the account's cache>/monochromatic-git-policy-cli-staging-<guid>` first and
 answers `cancelled` at `staging-folder` when it is absent.
 The accepted staging design gives that folder's creation to the wrapper
 (`doc/decision/cli-git-zfs-staging-under-cache.md`,
 "The wrapper creates one folder per removal"),
-`SPEC.md` says it is made "with mode `0700` only after the `user-cache` pin
-check",
+`SPEC.md` says it is made "with mode `0700` only after the `user-cache` pin check",
 and `src/native/worktree_clone_unmount/staging_cleanup.rs` held
 `create_the_staging_folder` for it with no release caller.
 So a removal that reached its unmount met a folder nothing had made,
@@ -1735,8 +1654,7 @@ The order makes that folder now,
 at the step the records give:
 before the removal intent and the unmount request,
 on both ways into the order (a fresh entry and an adopted plan),
-through the seam
-`worktree_clone_removal_proof_and_plan::removal_staging_folder`,
+through the seam `worktree_clone_removal_proof_and_plan::removal_staging_folder`,
 whose release answer reads this account's passwd home and the root-written pin.
 A folder that already stands is no second folder,
 which is what `SPEC.md` already said,
@@ -1746,8 +1664,7 @@ in a sentence naming the step.
 
 ### The third finding, in the words
 
-`removal_origin_step::refusal_field` built the stop's path out of the refused
-field's name,
+`removal_origin_step::refusal_field` built the stop's path out of the refused field's name,
 so the sentence promised a path and printed a field:
 "the origin cleanup record at startedAt could not be written".
 Every refusal of that record now names the record's own file,
@@ -1762,12 +1679,9 @@ Read from the controls:
   `removal_completion_fixtures::NOW` is `2026-11-25T09:12:44-05:00`,
   the offset form already,
   and `RemovalCompletion::now` is a `&str` the control states.
-  So each control agreed with the record's reader whatever the command path's
-  own clock wrote,
-  and the one value the release reads was never handed to that reader on this
-  host.
-- The command path itself (`complete_the_bound_clones_removal`) runs only in a
-  live removal.
+  So each control agreed with the record's reader whatever the command path's own clock wrote,
+  and the one value the release reads was never handed to that reader on this host.
+- The command path itself (`complete_the_bound_clones_removal`) runs only in a live removal.
   A control answers the pool itself instead,
   so no host test entered the function that reads the clock.
 - The staging folder had the same shape of gap:
@@ -1783,8 +1697,7 @@ and the guest arm is what did catch them.
 
 ### What now holds it
 
-- `removal_command_path_tests.rs` reads the moment through the same function the
-  command calls,
+- `removal_command_path_tests.rs` reads the moment through the same function the command calls,
   puts it through the origin record's writer,
   its reader and a read back,
   for `startedAt` and for a blocked attempt's `attemptedAt`.
@@ -1799,14 +1712,12 @@ and the guest arm is what did catch them.
 - `removal_origin_step_tests.rs` asserts the words of a refused record's stop:
   the record's file and the field the reader refused.
 - `e2e:zfs-slot-state` runs both spellings of the removal in a guest,
-  and its scene asks the release's own creation for the folder its own unmount
-  binds,
+  and its scene asks the release's own creation for the folder its own unmount binds,
   so no fixture writes a directory anywhere:
   the handler binds a folder the release made,
   at the mode the route records.
   What this arm cannot show in a guest is the removal's own call:
-  the scene's own unmount is answered by the handler and leaves the staged record
-  beside the folder,
+  the scene's own unmount is answered by the handler and leaves the staged record beside the folder,
   and the handler answers the removal's later request from that record,
   so the removal meets a folder that already stands.
   The host control above is what holds that call.
@@ -1816,23 +1727,19 @@ and the guest arm is what did catch them.
 - No release code writes the `user-cache` pin
   (`/var/lib/monochromatic-git-policy-cli/user-cache-pin`).
   The one-time setup that writes it is plan step 19's and is not built,
-  so on a machine that never ran it a removal now stops before its unmount with
-  the staging sentence,
+  so on a machine that never ran it a removal now stops before its unmount with the staging sentence,
   naming the pin,
   where before it stopped at the handler's `cancelled`.
   The guest arm writes the pin through the producer's own writer.
 - No release code writes the staging claim beside the folder,
   and the wrapper's cleanup reads one.
-  So this release's removal leaves one empty `0700` folder per removed clone
-  under the account's `.cache`,
+  So this release's removal leaves one empty `0700` folder per removed clone under the account's `.cache`,
   and a removal that cancels itself finds no claim,
   keeps the folder and says so.
   The design's own rule for a folder that is not the account's
   (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
-  "the wrapper's creation refuses `EEXIST` and it reports the entry as one it did
-  not make")
-  needs that claim to tell the wrapper's own leftover from an entry the account
-  put there,
+  "the wrapper's creation refuses `EEXIST` and it reports the entry as one it did not make")
+  needs that claim to tell the wrapper's own leftover from an entry the account put there,
   so it is not implemented here.
 - The arms for force on a removal are another round's
   (`zfs-removal-that-reads-force-guest-arms-against-a-real-pool`),
@@ -1892,13 +1799,10 @@ and in "Removal of a ZFS worktree clone":
 > `-f -f` included,
 
 while `README.md` said the same:
-`git worktree remove` of a slot the binding record proves is a whole worktree
-removes that clone,
+`git worktree remove` of a slot the binding record proves is a whole worktree removes that clone,
 whatever options the command carries.
-A slot whose folder a person moved aside or deleted keeps its registration and
-its binding record,
-so a command Git does read as that worktree was the one command the records
-promised and the code left to Git,
+A slot whose folder a person moved aside or deleted keeps its registration and its binding record,
+so a command Git does read as that worktree was the one command the records promised and the code left to Git,
 whose removal deletes the registration while the clone and its record stand.
 That is the loss `worktree_removal_of_a_bound_clone.rs` names,
 and the decision of 2026-11-12 is the one it breaks:
@@ -1912,8 +1816,7 @@ the code was the wrong one.
 The states section of `SPEC.md` already calls the record's proof,
 not the folder's contents,
 what decides a slot's state
-("the wrapper reads which of them a slot is in from its own records rather than
-from the folder's contents"),
+("the wrapper reads which of them a slot is in from its own records rather than from the folder's contents"),
 the design proposal asks for a refusal instead of falling through to Git's
 removal "for a managed slot" wherever an inspection cannot prove its result
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -1928,8 +1831,7 @@ at commit `069283a9a0`,
 each failing on the tree before the fix for the reason the finding gives.
 
 `worktree::worktree_remove_plan::tests::a_registered_worktree_whose_folder_is_gone_is_still_the_one_the_command_names`
-builds one registration whose folder is then moved aside and asks the removal's
-reader what the command names:
+builds one registration whose folder is then moved aside and asks the removal's reader what the command names:
 
 ```text
 assertion `left == right` failed: ["worktree", "remove", "topic"]
@@ -1982,8 +1884,7 @@ Sixty rows of the pass's own table,
 run against four arms in one round:
 real Git (`git`),
 the released `0.6.1-alpha.53` (`a53`),
-this tree before the
-fix (`before`),
+this tree before the fix (`before`),
 and this tree after it (`after`).
 The two states of one slot are measured:
 its folder standing,
@@ -2075,8 +1976,7 @@ With the slot's folder gone:
   which Git's own component reader refuses
   (`fatal: '...' is not a working tree`,
   exit 128) and which the wrapper now answers with the bound slot's refusal,
-  because a folder that stands answers that spelling through
-  `canonicalize`,
+  because a folder that stands answers that spelling through `canonicalize`,
   and the reading keeps that answer when the folder is gone.
   Nothing is removed either way.
 - One row is unchanged and refused earlier by the root rule:
@@ -2103,20 +2003,16 @@ the table was run twice,
 once before the merge of `origin/main` and once after it,
 and answered the same in every row.
 Each run went under its own capped scope and under
-`env --ignore-environment` with a runtime directory of the round's own and no
-session bus at all.
+`env --ignore-environment` with a runtime directory of the round's own and no session bus at all.
 Real Git is `/usr/bin/git` at `2.56.1`;
-the `git` on this session's search path is an older wrapper build and was never
-run.
+the `git` on this session's search path is an older wrapper build and was never run.
 
 ### The step the operand now reaches, and what the records say it does
 
 The step is `worktree_copying::worktree_removal_of_a_bound_clone::the_removal_with`,
 which is the step every spelling of a standing folder reaches.
-What it does with a slot whose folder is gone is what the records say of a
-removal of an unmounted or pruned slot,
-because the state is read from the record and the mount table and not from the
-folder:
+What it does with a slot whose folder is gone is what the records say of a removal of an unmounted or pruned slot,
+because the state is read from the record and the mount table and not from the folder:
 
 `SPEC.md`,
 "Unmounted,
@@ -2161,8 +2057,7 @@ step 13 of the order:
 > nothing.
 
 So the record's `phase=filled`,
-the clone mounted nowhere and nothing standing at
-the slot answer `known unmounted clone`,
+the clone mounted nowhere and nothing standing at the slot answer `known unmounted clone`,
 which is one of the two states whose removal is the wrapper's own;
 the routine a person whose clone is unmounted meets is the removal's.
 That is what the control of this round reads:
@@ -2176,13 +2071,11 @@ and the way not taken.
 Where no record said what a slot whose folder is gone should do,
 the coordinating session picked the wrapper's own removal,
 because the binding record names the clone and Git's removal would orphan it.
-The way not taken is a refusal that names `git worktree repair` instead of
-running:
+The way not taken is a refusal that names `git worktree repair` instead of running:
 a person would read that their slot's folder is gone,
 that the clone's record and registration still name it,
 that nothing was removed,
-and that `git worktree repair <slot>` rebuilds the pointer while the record
-stands,
+and that `git worktree repair <slot>` rebuilds the pointer while the record stands,
 after which the removal could be run again.
 That way changes nothing and needs no pool,
 so it is cheaper for a host whose pool cannot be read,
@@ -2190,13 +2083,11 @@ and it destroys nothing when the folder's absence was never a person's doing;
 it costs the person a second command and leaves the clone standing,
 and it would print a sentence no record of this route owns today.
 The removal's own report already names a slot whose clone cannot be proved,
-so a repair sentence would have to be written beside the removal's refusals and
-pinned by its own control.
+so a repair sentence would have to be written beside the removal's refusals and pinned by its own control.
 
 ### The sentences a person now reads
 
-A removal of a slot whose folder is gone reads exactly what the removal of a
-folder that stands reads,
+A removal of a slot whose folder is gone reads exactly what the removal of a folder that stands reads,
 and this round adds no sentence:
 
 - the opening line,
@@ -2221,8 +2112,7 @@ On this host the live arm of that step was not run,
 because it opens `/dev/zfs`,
 which no round may do here;
 the controls read the same sentences from the caller's own pool answer,
-whose arm says
-"the pool here is the caller's own answer and not this machine's device".
+whose arm says "the pool here is the caller's own answer and not this machine's device".
 
 Two sentences keep a caveat this round does not decide:
 
@@ -2247,8 +2137,7 @@ because the code was what disagreed with them and with the rest of the records:
   while a path whose folder is gone answers only when Git's list holds it.
 - `SPEC.md`,
   "Removal of a ZFS worktree clone":
-  every spelling takes this path "whether the slot's folder stands or a person
-  moved it aside or deleted it,
+  every spelling takes this path "whether the slot's folder stands or a person moved it aside or deleted it,
   because Git's own list still holds the registration that names it".
 - `README.md`,
   the removal passage:
@@ -2256,8 +2145,7 @@ because the code was what disagreed with them and with the rest of the records:
   in the page's own words.
 
 The module docs of the two readers say what they read and why:
-`worktree_remove_plan::parse_removal_target` and
-`worktree_remove_registry::the_worktree_path_git_would_remove`.
+`worktree_remove_plan::parse_removal_target` and `worktree_remove_registry::the_worktree_path_git_would_remove`.
 
 ### What this round did not do
 
@@ -2265,13 +2153,11 @@ The module docs of the two readers say what they read and why:
   M1 (a resumed removal whose clone is gone read a person's lock after it wrote)
   and L3 (the steps after a finished removal) are the round
   "the removal's resumed lock and what follows a finished one";
-  L1 (the claim written before the lock is read) and the sentences belong to the
-  rounds named above;
+  L1 (the claim written before the lock is read) and the sentences belong to the rounds named above;
   M2 (no record of a green guest arm) is a guest round's.
 - The removal's live arm was not run on a real pool,
   because no guest ran and no command here may open `/dev/zfs`.
-- The one spelling where a symbolic link's own chain is longer than Git follows
-  is Git's own refusal,
+- The one spelling where a symbolic link's own chain is longer than Git follows is Git's own refusal,
   as Git refuses it.
 - No whole container gate and no independent review ran.
 
@@ -2404,8 +2290,7 @@ What it changes:
   (`checkout_boot_units/boot_unit_facts.rs`,
   `mod tests;` to `pub(crate) mod tests;` under `#[cfg(test)]`,
   and `checkout_underlay_entry/underlay_entry_verdict.rs`,
-  a `#[cfg(test)] mod guest_tests;` and its doc)
-  and five `_tests.rs` files,
+  a `#[cfg(test)] mod guest_tests;` and its doc) and five `_tests.rs` files,
   two of them new;
 - `README.md` (six lines) and `SPEC.md` (32 lines) at the package root;
 - and `doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
@@ -2431,8 +2316,7 @@ with a control that fails on the merge for the reason the finding gives.
 
 The no-change pass's L6,
 one start of the manager's program answered three times.
-`source_guard/no_start_at_login_tests.rs` checked a line for `Command::new("systemctl")` in the
-whole-tree reading,
+`source_guard/no_start_at_login_tests.rs` checked a line for `Command::new("systemctl")` in the whole-tree reading,
 and then the next-line reading found that same start at its own line and again at the line before it,
 joined with it.
 A one-line start planted in `service/service_instance.rs` was answered three times:
@@ -2453,13 +2337,11 @@ asserts one finding at the start's own line where the merge answered two.
 
 The no-change pass's L3,
 a literal a comment line was said to hide.
-The guard's top doc and the next-line reading's doc said a literal a comment line separates from
-the call is not read,
+The guard's top doc and the next-line reading's doc said a literal a comment line separates from the call is not read,
 and the reading joins the next code line,
 so it is read.
 Both docs say what the code does now,
-and a plant in `the_manager_s_program_is_read_when_its_literal_is_on_the_next_line`
-holds the shape:
+and a plant in `the_manager_s_program_is_read_when_its_literal_is_on_the_next_line` holds the shape:
 `Command::new(`,
 a comment line,
 then `"systemctl"`,
@@ -2511,8 +2393,7 @@ the built executable's control `a_direct_check_gives_the_hint_whose_commit_corre
 reads the same four wordings through the printed finding.
 
 The two reads' L1 and L2 are the two sections above:
-what `74f34f6af9` and `18327d05f6` do is stated there in place of "moves code" and
-"TypeScript and records".
+what `74f34f6af9` and `18327d05f6` do is stated there in place of "moves code" and "TypeScript and records".
 
 ### What this round left
 
@@ -2540,14 +2421,12 @@ with the evidence text "no round shows this kind's end",
 and its control asserts that text.
 `SPEC.md` said "A kind the evidence does not show is identified and refused,
 never ended".
-The accepted record is
-`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`
+The accepted record is `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`
 (the first answer,
 "B:
 root handler",
 and the fourth,
-the pinned signal)
-and the design it accepts,
+the pinned signal) and the design it accepts,
 `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`:
 the two kinds are kinds (b) and (c) of "Who ends each kind of holder",
 and one forced removal meets them by unmounting the clone inside the holder's namespace,
@@ -2588,8 +2467,7 @@ so nothing a person meets changed.
   `policy/policy_final_newline.rs` and their controls:
   the check's own `CommitCorrection` and its sentence.
 - `src/native/invocation/management_tests.rs`,
-  `src/native/invocation/wrapped_command_tests.rs` and
-  `src/native/binary/binary_final_newline_hint_steps_tests.rs`:
+  `src/native/invocation/wrapped_command_tests.rs` and `src/native/binary/binary_final_newline_hint_steps_tests.rs`:
   the hint each place expects,
   and the words each reads.
 - `src/native/worktree_clone_forced_removal/holder_endings.rs` and its control:
@@ -2603,8 +2481,7 @@ so nothing a person meets changed.
 
 Each once,
 in `package/git-policy/cli`,
-in its own `systemd-run --user --scope --slice=agent-work.slice`
-with `MemoryMax`,
+in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
 `TasksMax`,
 `IOWeight=1` and `RuntimeMaxSec`:
@@ -3186,8 +3063,7 @@ and a control cannot make a directory of another uid without root.
 
 ### The points of the two alpha.55 reads, one line each
 
-The read of `0.6.1-alpha.55` counted the points of the two alpha.55 reads that `4c12613fd1` had called half
-closed,
+The read of `0.6.1-alpha.55` counted the points of the two alpha.55 reads that `4c12613fd1` had called half closed,
 open or not re-examined.
 The round of 2026-11-30 took the six that no round had taken.
 Each line below gives the finding's own words,
@@ -3749,8 +3625,7 @@ The state,
 built here by real Git on both worktrees of one fixture:
 a submodule is added and committed,
 a commit is made in the submodule's own repository,
-and the worktree then goes back with `reset --hard HEAD~1` and its cloned folder is
-removed.
+and the worktree then goes back with `reset --hard HEAD~1` and its cloned folder is removed.
 `git status --porcelain --ignore-submodules=none` prints nothing,
 `git ls-files --stage` names no gitlink,
 `<the registration>/modules/lib` holds a repository whose library remote never saw
@@ -3768,10 +3643,8 @@ What this round changed:
   on both faces,
   through one reading
   (`worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository`),
-  and refuses with the kind "a `modules` folder"
-  (`CleanRefusalKind::SubmoduleRepository`),
-  whose sentence names the folder and says to copy each repository out before the one
-  force that takes it;
+  and refuses with the kind "a `modules` folder" (`CleanRefusalKind::SubmoduleRepository`),
+  whose sentence names the folder and says to copy each repository out before the one force that takes it;
 - the btrfs route leaves such a removal to Git,
   whose own words refuse it,
   and the pass that resumes one an earlier command cut short,
@@ -3780,8 +3653,7 @@ What this round changed:
 - the step that empties a registration whose files are already gone,
   which is what a forced removal runs on as when a command killed it,
   keeps the folder and reports it,
-  refusing `git worktree prune` in the same breath because that command deletes the
-  same folder;
+  refusing `git worktree prune` in the same breath because that command deletes the same folder;
 - the removal's settle asks the folder before the recipe removes its first name,
   so a refusal there changes nothing at all,
   and deletes the folder only when the command carried the force Git asks for.
@@ -3789,8 +3661,7 @@ What this round changed:
 The force count is the record's own and not this round's:
 Git runs its cleanliness proof only while the count is zero
 (`builtin/worktree.c:1464` at `v2.56.1`),
-the owner's answer of 2026-11-28 says one force passes what the removal can answer for
-itself and two pass everything
+the owner's answer of 2026-11-28 says one force passes what the removal can answer for itself and two pass everything
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "Two force does everything.
 One force - you pick."),
@@ -3813,22 +3684,18 @@ that is this round's choice and it is named here as such.
   `0 passed; 1 failed`.
 - `worktree::worktree_remove::guard_tests::a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force`
   reads `LeftToGit` for the unforced removal with the worktree,
-  the registration and
-  the repository untouched,
+  the registration and the repository untouched,
   stock Git's refusal of the same tree,
   and a served removal at one force that takes the folder with the registration.
 - `worktree::worktree_remove::guard_tests::a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands`
   plants the record a cut-short pass leaves and one missing tracked file,
-  which is the
-  state a pass resumes from,
+  which is the state a pass resumes from,
   and reads the refusal with a file it did not delete still standing.
   Red without that guard:
-  the pass destroyed the worktree and answered
-  `Incomplete(...)` from the step that empties the registration.
+  the pass destroyed the worktree and answered `Incomplete(...)` from the step that empties the registration.
 - `worktree_clone_binding_record::registration_recipe::tests::a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one`
   reads the refusal with the registration's `HEAD`,
-  its lock and the slot's pointer all
-  standing,
+  its lock and the slot's pointer all standing,
   and the folder's own commit still there,
   and reads the run told the force removing both.
   Red without the recipe's first question:
@@ -3839,12 +3706,10 @@ that is this round's choice and it is named here as such.
   refusing `git worktree prune`,
   with the repository and the registration standing.
   Red without that check:
-  the registration and the repository were emptied and the
-  command reported nothing to do (`left: 0, right: 1`).
+  the registration and the repository were emptied and the command reported nothing to do (`left: 0, right: 1`).
 - `worktree_copying::a_worktrees_cleanliness_sentence::tests::every_kind_is_named_by_its_own_words`
   now reads the new kind against the sentence,
-  so a kind told as another kind's state
-  fails there.
+  so a kind told as another kind's state fails there.
 
 ### What this round did not run, and why
 
@@ -3859,8 +3724,7 @@ that is this round's choice and it is named here as such.
 - A btrfs subvolume:
   this host's scratch is on ZFS,
   so the btrfs controls of `worktree::worktree_remove::tests` and
-  `worktree::worktree_slow_route::tests` printed `BTRFS CONTROL NOT RUN` under
-  `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`.
+  `worktree::worktree_slow_route::tests` printed `BTRFS CONTROL NOT RUN` under `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`.
   The btrfs route's decision is covered on a stand-in for the kernel,
   which is how every other control of that route runs here.
 - The container gate:

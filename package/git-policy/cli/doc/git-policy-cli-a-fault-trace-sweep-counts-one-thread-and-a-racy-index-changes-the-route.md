@@ -10,8 +10,7 @@ Measured 2026-12-01T11:30:07Z to 11:30:20Z on one `c3-16-flex` rented machine,
 whose fixture root is a btrfs image
 (`CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture`).
 The probe that made the runs is `fault_trace::probe_the_copy_flow_ioctls`,
-written and removed in this round before the
-control was final;
+written and removed in this round before the control was final;
 its output is the round's kept file `call-3-probe-count.log`,
 and it is no part of the tree this doc lands in.
 
@@ -22,8 +21,7 @@ so a call a job of the process's blocking pool makes is neither counted nor kill
 Measured here on this workstation at 2026-12-01T04:46:47-05:00 with a `python3` program asking `TCGETS` once on its
 main thread and once on a second one:
 the trace without the flag held the main thread's call alone,
-and the trace with
-it held both.
+and the trace with it held both.
 
 The copy flow's `FICLONE` calls are jobs of that pool when a blocking thread is free
 (`foundation/side_by_side_on_the_runtime.rs`),
@@ -35,8 +33,7 @@ showed both shapes:
 
 - counting round 0 of the probe,
   whose index was as new as its files:
-  `BTRFS_IOC_SUBVOL_CREATE` and `FIONBIO`
-  on the traced thread,
+  `BTRFS_IOC_SUBVOL_CREATE` and `FIONBIO` on the traced thread,
   and the three staged `FICLONE`s invisible:
   `[worktreeCopyStage] staged 5 entries (3 cloned under a stamp)` while the trace held no clone at all;
 - counting round 1 of the same probe,
@@ -52,8 +49,7 @@ never of the file system.
 ## The racy index changes the route as well
 
 A fixture that writes its files,
-stages and commits them inside one second leaves every tracked entry as new as the
-index,
+stages and commits them inside one second leaves every tracked entry as new as the index,
 and Git's rule for that is `stored.mtime_seconds >= index_seconds`
 (`worktree_clean_stat_verdicts::stat_finding`,
 `CleanRefusalKind::Racy`).
@@ -70,8 +66,7 @@ clones before Git writes the rest.
 ```
 
 A whole run of 1,434 controls writes its fixtures at every second of the suite,
-so some rounds of the flow take the
-rung and some do not,
+so some rounds of the flow take the rung and some do not,
 and the counting run and the killing run of one sweep are two runs,
 taken seconds apart.
 The fix in the fixture is to write the index a whole second after its files
@@ -111,8 +106,7 @@ and a kill at each of them was measured:
   ```
 
   because the file the clone never filled is the repository's own configuration,
-  and every command of the wrapper reads
-  it before it does anything;
+  and every command of the wrapper reads it before it does anything;
 - 5,
   the `FIONBIO`:
   the recovery ends with the ignored state copied.
@@ -125,8 +119,7 @@ Two answers were taken,
 and one was not.
 
 - The recovery finishes such a checkout itself:
-  a file of no bytes at a name the source holds a file at is the add's own
-  copy,
+  a file of no bytes at a name the source holds a file at is the add's own copy,
   because the clone creates the destination file and then fills it,
   so filling it replaces no byte of anyone's.
   A file of one byte of other bytes is still named and never replaced
@@ -134,14 +127,12 @@ and one was not.
 - The control follows the report for a destination it cannot prove:
   it reads `registered and possibly incomplete` and the reset line,
   runs the reset,
-  asks a command in the worktree for
-  the copy,
+  asks a command in the worktree for the copy,
   and only then requires the ignored state.
 - Not taken:
   accepting any file the source does not hold byte for byte,
   which would overwrite a person's work,
-  and not
-  taken:
+  and not taken:
   making the wrapper read the repository's configuration from somewhere other than the worktree,
   which would apply another checkout's policies to the command.
 
@@ -151,9 +142,7 @@ The probe of this round prints,
 for one fixture root:
 the `ioctl` lines of two counting runs,
 the count,
-and for each
-ordinal the killed run's trace,
+and for each ordinal the killed run's trace,
 the recovery's verdict and the worktree's listing.
-It is thirty lines of test code
-beside the control,
+It is thirty lines of test code beside the control,
 and the round removed it once the measurement was written here.

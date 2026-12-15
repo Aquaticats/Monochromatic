@@ -1,7 +1,6 @@
 # Step 5, the second executable: what this round built and measured
 
-Written 2026-11-20T05:00:00-05:00 in
-`.claude/worktrees/zfs-step-5-second-executable`
+Written 2026-11-20T05:00:00-05:00 in `.claude/worktrees/zfs-step-5-second-executable`
 (branch `feat/git-policy-cli-zfs-second-executable`,
 from `main`'s `dd752b10cf`),
 for `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
@@ -12,10 +11,8 @@ and nothing here was merged.
 
 **Note,
 2026-11-25:**
-the second executable this record built was removed by the owner's answer
-"One program only,
-ever"
-(`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`),
+the second executable this record built was removed by the owner's answer "One program only,
+ever" (`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`),
 and the root modes are modes of `monochromatic-git-policy-cli` now,
 reached through the words `monochromatic-git-policy-cli zfs-root <mode>` or
 through one root-owned file under the installed ZED history event's name
@@ -31,8 +28,7 @@ and `mount-git-worktree-clone-datasets` is no program and no path any more.
   `attaching_sweep_mode` (no argument,
   plan step 8),
   `boot_reconcile_mode` (step 6),
-  `shutdown_unmount_mode` (step 9)
-  and `adopt_worktree_parent_mode`,
+  `shutdown_unmount_mode` (step 9) and `adopt_worktree_parent_mode`,
   the one mode this build performs end to end in the guest
   (`worktree_clone_mount::parent_adoption_decision`,
   step 4),
@@ -43,8 +39,7 @@ and `mount-git-worktree-clone-datasets` is no program and no path any more.
   `/usr/libexec/monochromatic-git-policy-cli/mount-git-worktree-clone-datasets`
   and `/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets`,
   are constants in `handler_install_paths.rs` and are stated in `SPEC.md` and `README.md`.
-- The wrapper's path dependency on
-  `monochromatic-zfs-request-to-openzfs-kernel-device`,
+- The wrapper's path dependency on `monochromatic-zfs-request-to-openzfs-kernel-device`,
   pinned `=0.1.0-alpha.1`.
 - One archive carrying both executables:
   the workflow builds one `--bin` each,
@@ -55,13 +50,11 @@ and `mount-git-worktree-clone-datasets` is no program and no path any more.
   `releasable-crates.json`,
   `toolchain.plan.jsonc` with its lock,
   the fuzz sidecar's lock and `native:install` all name both.
-- `SPEC.md`'s `## Single executable and shipped policies` became
-  `## The two executables and shipped policies`,
+- `SPEC.md`'s `## Single executable and shipped policies` became `## The two executables and shipped policies`,
   and the README's install,
   requirements and source-layout text names both.
 - The adoption arm's end-to-end driver,
-  `e2e/mount-git-worktree-clone-datasets-guest.ts` with the task
-  `e2e:mount-git-worktree-clone-datasets`,
+  `e2e/mount-git-worktree-clone-datasets-guest.ts` with the task `e2e:mount-git-worktree-clone-datasets`,
   and the guest-only control `binary_zfs_adoption_guest_tests.rs`.
 
 ## Each new control, red first on committed code
@@ -121,8 +114,7 @@ and `mount-git-worktree-clone-datasets` is no program and no path any more.
   and the zedlet copy passes a `grep` pipe.
 
 The two new binary controls that need no guest,
-`neither_executable_links_an_openzfs_cddl_library` and
-`both_executables_start_without_the_zfs_device`,
+`neither_executable_links_an_openzfs_cddl_library` and `both_executables_start_without_the_zfs_device`,
 passed in the final gate image (`/dev/zfs` is absent there,
 so the second really ran and printed no `SKIPPED`).
 On this machine the second arm prints `SKIPPED`,
@@ -193,8 +185,7 @@ What this means for the project:
   IOWeight 10,
   image tag `zfs-step-5-final-20261120T0942`):
   `Summary [ 798.611s] 9272 tests run: 9270 passed (6 slow), 2 failed, 28 skipped`.
-  The two failures are the cause-H pair of
-  `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`.
+  The two failures are the cause-H pair of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`.
   The gate stops before its Clippy step when the suite fails,
   so the Clippy evidence of this round is the host run above.
 - The adoption arm in the throwaway guest (`git-policy-adoption-20261120T0905`,
@@ -203,8 +194,7 @@ What this means for the project:
   OpenZFS `2.4.4-1`),
   step `run` against the kept guest:
   `1 passed, 1242 skipped`,
-  with the six markers
-  `ADOPTION guest=`,
+  with the six markers `ADOPTION guest=`,
   `recorded device=64769 inode=318343`,
   `refused=wrong-device`,
   `refused=link`,
@@ -260,8 +250,7 @@ What this means for the project:
   and `cargo package --list` carries no `uses` entry.
 - The first commit of the branch,
   `aea55bd922`,
-  left the handler's module files out of its pathspec and does not
-  compile;
+  left the handler's module files out of its pathspec and does not compile;
   `da0612a297` completes it.
 - The two cause-H failures still fail;
   no change of this round touches them.

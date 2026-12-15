@@ -9,8 +9,7 @@ Only the owner declares the value settled.
 M4's whole-probe timing (`doc/planning/cli-git-zfs-start-probe-design.md`,
 "M4:
 what the probe costs"),
-as the ratio of the root start probe to a control arm of the same binary with
-the probe disabled,
+as the ratio of the root start probe to a control arm of the same binary with the probe disabled,
 interleaved in the same rounds.
 `CLI_GIT_TEST_ONLY_START_PROBE=disabled` is the control:
 it writes a skipped record and mounts nothing.
@@ -53,8 +52,7 @@ Ubuntu 24.04,
 kernel `6.8.0-147-generic`,
 module and userspace OpenZFS `2.4.4-1`,
 pool `zpcachyos` on a 1 GiB file-backed image,
-probe dataset `zpcachyos/nosnap/git-worktree-probe` with its empty `ready`
-snapshot.
+probe dataset `zpcachyos/nosnap/git-worktree-probe` with its empty `ready` snapshot.
 The host's own storage and namespace count were not measured,
 which the design says is the owner's act on the owner's authorisation.
 
@@ -92,8 +90,7 @@ Five interleaved rounds on the already-used binary and pool:
   control 75,889,
   difference 27,341.
 
-The warm green arm's own five rounds were probe 98,888 to 112,342 and
-control 79,754 to 87,688,
+The warm green arm's own five rounds were probe 98,888 to 112,342 and control 79,754 to 87,688,
 differences 15,805 to 31,692.
 
 ### After dropping caches
@@ -121,12 +118,9 @@ Each round is followed by a warm round.
   difference 26,203;
   after-cold probe 90,527.
 
-Dropping the caches moved the whole probe by 4,842 to 14,385 microseconds over
-the warm round that followed it:
-less than the 75 milliseconds the probe's integration pass measured in its own
-cold arm,
-and far less than the 231 milliseconds the earlier draft attributed to a cold
-binary.
+Dropping the caches moved the whole probe by 4,842 to 14,385 microseconds over the warm round that followed it:
+less than the 75 milliseconds the probe's integration pass measured in its own cold arm,
+and far less than the 231 milliseconds the earlier draft attributed to a cold binary.
 Neither of those figures is this document's reading:
 the 75 milliseconds was taken on a host that pass's gate loaded,
 and this document does not reconcile it with these rounds.
@@ -134,14 +128,12 @@ and this document does not reconcile it with these rounds.
 ### The first run after a guest boot
 
 The guest was rebooted,
-the built `2.4.4` module was loaded again from
-`/lib/modules/$(uname --kernel-release)/extra`,
+the built `2.4.4` module was loaded again from `/lib/modules/$(uname --kernel-release)/extra`,
 the pool was imported,
 and the first probe run of that boot was kept:
 145,525 microseconds,
 verdict `passed`.
-The five warm rounds after it were probe 99,415 to 119,242 and
-control 78,581 to 164,744;
+The five warm rounds after it were probe 99,415 to 119,242 and control 78,581 to 164,744;
 one high control round makes its differences range from -46,415 to 21,125,
 which is the control noise this document refuses to read as worker time.
 
@@ -200,8 +192,7 @@ five interleaved rounds:
 
 Every run in both sets passed.
 The scan reads one table per namespace three times,
-so the worker phase grows with the number of namespaces and with each table's
-size.
+so the worker phase grows with the number of namespaces and with each table's size.
 
 ## What the value is
 
@@ -213,26 +204,21 @@ and the slowest worker-phase estimate is 118,503 microseconds.
 The value is retained rather than derived:
 350 milliseconds was chosen in the earlier round and kept here,
 and the 231-millisecond `PROBE_DEADLINE_MARGIN` is back-solved from it,
-because 350 milliseconds minus the slowest phase estimate of 118.503
-milliseconds leaves 231.497 milliseconds,
+because 350 milliseconds minus the slowest phase estimate of 118.503 milliseconds leaves 231.497 milliseconds,
 which the constant records as 231.
 The two add to 349.5 milliseconds.
-That margin is larger than the 109,642-microsecond spread between the
-slowest and fastest phase estimates.
-A run inside the range these rounds saw therefore does not fail closed on
-noise.
+That margin is larger than the 109,642-microsecond spread between the slowest and fastest phase estimates.
+A run inside the range these rounds saw therefore does not fail closed on noise.
 The mode kills the worker's process group and the holder at the deadline,
 reaps the worker with `WNOHANG`,
 and writes a timed-out record naming the step in flight and the last step
 that finished,
 which the green arm checks with the `hold-move` arm,
 the kill matrix checks at every step,
-and the raised-deadline control checks with the same hold and a bound above
-it.
+and the raised-deadline control checks with the same hold and a bound above it.
 
 The earlier draft's 230,892-microsecond slowest round,
-its 116,570-microsecond fastest round and its "first run after a build" row
-are not in any kept log.
+its 116,570-microsecond fastest round and its "first run after a build" row are not in any kept log.
 This document replaces them with the rounds above.
 
 ## Limits
@@ -240,8 +226,7 @@ This document replaces them with the rounds above.
 - The guest's pool is a file-backed image,
   so these numbers are the guest's semantics rather than this host's storage;
   the design says a reading on this host's storage is the owner's act.
-- The same guest could not combine a cold cache with several hundred
-  namespaces,
+- The same guest could not combine a cold cache with several hundred namespaces,
   and it did not run on this host's storage.
   The two effects were measured apart,
   so their sum is not measured here.
@@ -252,9 +237,7 @@ This document replaces them with the rounds above.
   the record names each step's outcome but carries no arrival time,
   so the arm that dominates the run is not measured.
 - The boot-and-login half of M4 is step 19's,
-  where the unit that carries the probe measures the delay it adds to the
-  first login.
-- The difference between the probe and control rounds is an estimate of the
-  worker phase,
+  where the unit that carries the probe measures the delay it adds to the first login.
+- The difference between the probe and control rounds is an estimate of the worker phase,
   not a direct reading,
   and a noisy control round makes it negative or too high.

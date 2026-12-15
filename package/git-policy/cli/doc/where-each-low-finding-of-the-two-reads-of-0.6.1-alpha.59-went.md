@@ -179,8 +179,7 @@ so no round holds it.
 
 State:
 settled by a round,
-on the coordinating session's pick under the owner's standing word on choices that destroy
-nothing;
+on the coordinating session's pick under the owner's standing word on choices that destroy nothing;
 no decision of the owner's own,
 and the owner's veto stays open
 (`doc/handover/questions-for-the-owner.md`,
