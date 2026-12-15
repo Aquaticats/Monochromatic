@@ -26,24 +26,27 @@ pub const MAX_PERIOD_MS: u64 = 250;
 /// Default gain on the distance from the aim,
 /// in kilohertz per degree Celsius per second.
 ///
-/// Provisional:
-/// 20 MHz per degree at the one-second period the `cputemp` daemon samples at,
-/// so this value and its period reproduce that daemon's law.
-/// The research record's section on prior art records the source,
-/// and the owner left the value to measurement on real work.
-pub const DEFAULT_ERROR_GAIN: u64 = 20_000;
+/// Measured on a Ryzen 9 7950X over three hours of real work on 2026-12-15:
+/// while the law held the ceiling for ten seconds or more,
+/// the temperature mostly stayed within a degree of where it rested,
+/// and it never ran past a target of 85 degrees by more than 1.4
+/// or for longer than 1.1 seconds
+/// (doc/research/linux-cpu-temperature-target.md,
+/// "Trial of the ACPI law on the workstation").
+/// It is three times the gain the `cputemp` daemon uses on the same sensor.
+pub const DEFAULT_ERROR_GAIN: u64 = 60_000;
 
 /// Default gain on the change since the previous reading,
 /// in kilohertz per degree Celsius,
-/// the same provisional size as [`DEFAULT_ERROR_GAIN`].
-pub const DEFAULT_RATE_GAIN: u64 = 20_000;
+/// the same size as [`DEFAULT_ERROR_GAIN`] and measured with it.
+pub const DEFAULT_RATE_GAIN: u64 = 60_000;
 
 /// Default delay between passes in milliseconds,
 /// chosen inside the 100 to 250 ms the owner named.
 pub const DEFAULT_PERIOD_MS: u64 = 200;
 
 /// Default headroom under the target in whole degrees Celsius,
-/// provisional until the resting swing is measured on real work.
+/// which kept the same three hours of real work at or under the target in 99.9% of readings.
 pub const DEFAULT_HEADROOM_DEGREES: u16 = 1;
 
 /// What The frequency interval a ceiling is kept in,
@@ -101,8 +104,8 @@ pub struct Pass {
     /// Temperature the law aims at in millidegrees,
     /// which is the target less the headroom.
     pub aim: i32,
-    /// Highest frequency the policies report in kilohertz,
-    /// or none when no policy reports one.
+    /// Highest frequency the policies reported over this pass and the one before in kilohertz,
+    /// or none unless both reported one.
     pub running: Option<u64>,
     /// Interval the result is kept in.
     pub range: FrequencyRange,

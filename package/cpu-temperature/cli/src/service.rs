@@ -107,6 +107,9 @@ pub struct Watcher {
     /// Per-processor counters read on the previous pass,
     /// or none before the first pass and after `off`.
     previous_cpu_times: Option<CpuTimes>,
+    /// Running frequency the previous pass read in kilohertz,
+    /// or none when no processor was busy then and after `off`.
+    previous_running: Option<u64>,
     /// User-selected driver and channel pairs.
     selectors: Vec<Sensor>,
     /// Cached real sysfs paths,
@@ -152,6 +155,7 @@ impl Watcher {
             ceiling: None,
             previous_sample: None,
             previous_cpu_times: None,
+            previous_running: None,
             selectors,
             inputs: Vec::new(),
             requested: BTreeMap::new(),
@@ -272,6 +276,7 @@ impl Watcher {
                 self.ceiling = None;
                 self.previous_sample = None;
                 self.previous_cpu_times = None;
+                self.previous_running = None;
                 self.release()?;
                 self.record_mode(false, lines);
                 return Ok(());
@@ -286,6 +291,20 @@ impl Watcher {
         self.previous_cpu_times = Some(current_cpu_times);
         // Read every policy once: its bounds, its busy-processor frequency and its errors.
         let policies = survey(&self.paths.cpufreq, &busy)?;
+        // What
+        // `match` on the pair gives a frequency only when both passes read one,
+        // and then the higher of the two.
+        // Why
+        // A core that has just woken reports a low frequency for one pass. A cut
+        // that started there held every core near 3 GHz while the reading stood
+        // ten degrees under the aim.
+        // TypeScript pseudocode
+        // const running = before !== undefined && now !== undefined ? Math.max(before, now) : undefined;
+        let running = match (self.previous_running, policies.running) {
+            (Some(before), Some(now)) => Some(before.max(now)),
+            _ => None,
+        };
+        self.previous_running = policies.running;
         // What
         // Branch on the sample result to control behavior on temperature read failure.
         // Why
@@ -326,7 +345,7 @@ impl Watcher {
             previous_sample: self.previous_sample,
             sample,
             aim,
-            running: policies.running,
+            running,
             range: policies.range,
             elapsed_ms,
         });

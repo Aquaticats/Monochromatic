@@ -84,16 +84,19 @@ rather than by the configured period alone.
 The service reads `/proc/stat` on every pass and calls a CPU busy when at least
 half of the interval between passes was outside idle.
 When a cut is due and the ceiling is over the frequency a busy core runs at,
-the cut starts from the highest frequency reported by a policy whose CPUs were busy,
+the cut starts from the highest frequency a policy with a busy CPU reported on this pass and the one before,
 and a reading at a policy's own floor never starts a cut.
+Both passes have to report one:
+a core that has just woken can report about 3 GHz for a single pass,
+and a cut that started there held every core at 3.05 GHz
+while the reading stood ten degrees under the aim.
 The `cpuinfo_avg_freq` attribute covers at most a few milliseconds of activity,
 while one pass spans the whole period;
 it is read as the documented hardware average,
 not as a summary of the interval.
-No workstation run has yet shown how far the first cut constrains the cores,
-or whether the ceiling settles on the frequency that holds the aim;
-the accepted law is expected to remove the sawtooth,
-and that remains to be measured on real work.
+The accepted law removes the sawtooth:
+in three hours of real work the temperature mostly stayed within a degree of where it rested
+while the law held the ceiling.
 The previous reading is kept across a release,
 so the rate term still applies
 while the policies run at their hardware maximum.
@@ -107,11 +110,11 @@ following the owner's decision of 2026-12-15.
 `--error-gain` sets the kilohertz per degree Celsius per second on the distance from the aim,
 and `--rate-gain` the kilohertz per degree Celsius on the change since the previous reading.
 The default gains,
-20 MHz per degree,
-are the ones the `cputemp` daemon runs on the same sensor and actuator at its one-second period.
-They are provisional:
-the owner left the gains,
-the period and the size of the headroom to measurement on real work.
+60 MHz per degree,
+and the default headroom of one degree were measured on a Ryzen 9 7950X over three hours of real work,
+at a target of 85 °C:
+see "Trial of the ACPI law on the workstation" in `doc/research/linux-cpu-temperature-target.md`.
+A machine whose cooler answers much faster or slower may need others.
 
 A released policy's `scaling_max_freq` holds its own hardware maximum,
 so the kernel's own limits apply and the next cut starts again from the frequency busy cores run at.
