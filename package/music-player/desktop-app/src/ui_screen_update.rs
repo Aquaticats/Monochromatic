@@ -267,12 +267,6 @@ pub(crate) fn apply_update(
 }
 
 /// What:
-/// `set_now_playing` records and shows the playing track's name,
-/// duration and queue index.
-/// Why:
-/// the window title,
-/// the seek bar and the row highlight all read these values.
-/// What:
 /// `reset_position` puts the seek bar and the elapsed label back to the start.
 /// Why:
 /// when the playing file leaves the folder no `NowPlaying` follows,

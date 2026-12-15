@@ -1415,7 +1415,10 @@ so Japanese and other scripts still fall back to a system font.
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
 Text sizes are the logical pixel sizes in `ui/theme.slint`,
 and main text is 16px.
-The template editor's code fields keep `Noto Sans Mono`.
+The template editor's template field,
+help signature and field insert column ask for `Noto Sans Mono`,
+which the package does not bundle;
+a machine without it draws them in its own fallback family.
 
 ## Folder navigation UX choices
 
