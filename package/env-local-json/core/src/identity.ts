@@ -1,5 +1,7 @@
 /**
- Decryption identity resolution that mirrors mise's sops/age configuration.
+ Decryption identity resolution from mise's sops/age environment variable precedence,
+ then the configuration directory's `age.txt`; mise's `sops.age_key` and
+ `sops.age_key_file` settings are not read.
 
  The order is `MISE_SOPS_AGE_KEY`, an existing `MISE_SOPS_AGE_KEY_FILE`, an
  existing `SOPS_AGE_KEY_FILE`, `SOPS_AGE_KEY`, then the mise configuration
@@ -235,7 +237,9 @@ function miseConfigurationBase({
 //region Identity resolution
 
 /**
- Resolves the decryption identity by the same precedence mise uses.
+ Resolves the decryption identity from the environment variables in mise's order,
+ then the configuration directory's `age.txt`; mise's settings-file identity
+ sources are not read.
 
  @param env - environment holding identity variables
 
