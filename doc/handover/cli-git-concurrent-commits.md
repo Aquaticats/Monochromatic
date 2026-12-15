@@ -54,6 +54,10 @@ This record keeps the names of its time.
 
 Updated 2026-09-26.
 
+Note 2026-12-15T17:48:19-05:00:
+the feature landed on `main` at `cf2bf70d2` on 2026-09-26 (see the `Landed` section);
+the `Status` section records the state before that merge.
+
 ## Landed
 
 The feature branch `feat/cli-git-concurrent-commits` fast-forwarded `main` to `cf2bf70d2` on 2026-09-26
@@ -391,27 +395,10 @@ and `createManualPushCandidates` in `package/git-policy/cli/src/policy-engine/ma
 
 ## Next actions
 
-1.  Review the `SPEC.md`,
-    slice 1,
-    and end-to-end suite results as they arrive.
-2.  Choose the private `HEAD` shape from the prototype,
-    then implement slice 2.
-3.  Implement the remaining slices in the plan's order:
-    per-transaction journals and recovery,
-    private `HEAD` preparation with the hook dispatcher shim,
-    landing critical section with replay,
-    policy read-set tracking and `inputs`,
-    starvation reservation,
-    foreign `index.lock` classification and index-writer waits,
-    single-flight auto-push,
-    concurrent fixtures and benchmarks,
-    and the container end-to-end suite replaying realistic workloads against fresh dummy repositories
-    (see the decision record section "Container end-to-end verification";
-    inherent to this design,
-    omitted until the owner pointed it out,
-    agent-behavior gap tracked in #572).
-4.  Verify at the user boundary with the packed shadow-bin fixtures,
-    then merge `feat/cli-git-concurrent-commits` into `main`.
+None remain for the concurrent-commits feature:
+the branch `feat/cli-git-concurrent-commits` fast-forwarded `main` to `cf2bf70d2` on 2026-09-26
+and all slices of the feature landed there.
+The open item left for the owner is the upstream Git report in "Open items for the owner".
 
 ## Open items for the owner
 
