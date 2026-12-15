@@ -135,7 +135,7 @@ pub(crate) fn record_the_entries_a_removal_takes(
         return;
     }
     let log: PathBuf = common_dir.join(DELETIONS_LOG);
-    let at: String = now_iso();
+    let at: String = quote(&now_iso());
     let worktree: String = quote(target.to_string_lossy().as_ref());
     for entry in output
         .stdout

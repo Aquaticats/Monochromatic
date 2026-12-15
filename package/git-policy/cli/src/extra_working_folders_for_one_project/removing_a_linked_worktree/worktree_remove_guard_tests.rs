@@ -2698,7 +2698,6 @@ fn a_removal_names_each_ignored_entry_it_takes() {
         !written.contains("output.bin"),
         "a whole ignored directory is one entry: {written}"
     );
-    remove(root.as_path());
     for line in written.lines() {
         let entry: serde_json::Value = serde_json::from_str(line).expect("one JSON value per line");
         assert!(
@@ -2708,6 +2707,7 @@ fn a_removal_names_each_ignored_entry_it_takes() {
         );
         assert_eq!(entry["worktree"].as_str(), worktree.to_str());
     }
+    remove(root.as_path());
 }
 
 /// What:
@@ -2786,12 +2786,11 @@ fn a_removal_names_the_tips_of_a_nested_repository_it_takes() {
         entry_at < tip_at,
         "the entry is named before the tips of its branches, so a kill between them still names the directory: {written}"
     );
-    remove(root.as_path());
-    let rows = the_record_of_what_a_removal_took(&common_dir);
-    for line in rows.lines() {
+    for line in lines {
         let entry: serde_json::Value = serde_json::from_str(line).expect("JSON with nested refs");
         assert!(entry["at"].is_string());
     }
+    remove(root.as_path());
 }
 
 /// What:
