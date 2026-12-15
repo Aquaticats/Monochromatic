@@ -1,16 +1,17 @@
 /**
  Static site build script.
  
- Orchestrates the full SSG pipeline:
+ Orchestrates the site generation stage of the SSG pipeline:
  1. Load and validate MDX content
  2. Process changed files through the unified pipeline (with caching)
  3. Generate all HTML pages via h-html templates
  4. Generate CSS via h-css
  5. Generate RSS feeds per language
  6. Copy static assets from public/
- 7. Post-process: zstd compression
  
  Run via `mise run build:site` or `node src/build.ts`.
+ Post-processing (pagefind and fingerprinting) and zstd compression run in the
+ separate `build:postprocess` and `build:compress` tasks.
  */
 import { relative, } from 'node:path';
 
@@ -47,7 +48,7 @@ import {
 import { renderMdx, } from './lib/markdown.ts';
 import { PIPELINE_GLOB, } from './lib/pipeline-glob.ts';
 
-// File justification: 120 lines: linear pipeline script; splitting the
+// File justification: linear pipeline script; splitting the
 // orchestration across multiple files would scatter the build sequence.
  // module boundary marker
 

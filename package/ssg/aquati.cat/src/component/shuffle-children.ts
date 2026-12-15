@@ -70,8 +70,8 @@ export function ShuffleChildren(
 /**
  Upper bound of the per-child `order` integer used by the CSS shuffle path.
  
- Wide enough that collisions between sibling children are statistically negligible
- (for example, about 0.1% chance of any two among five siblings drawing the same
+ Wide enough that collisions between sibling children are rare
+ (for example, about 1% chance of any two among five siblings drawing the same
  integer), so the rendered order is effectively a fresh shuffle per render in
  browsers that support CSS `random()`. Lower bound and step are the exempt
  literal `1`.
