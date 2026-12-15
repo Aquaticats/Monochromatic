@@ -97,7 +97,7 @@ impl RemovalStop {
             return sentence;
         }
         return match self {
-            RemovalStop::WorktreeKept { reason } => reason.clone(),
+            RemovalStop::WorktreeKept(reason) => reason.clone(),
             RemovalStop::NoBinding {
                 slot,
                 reason,
