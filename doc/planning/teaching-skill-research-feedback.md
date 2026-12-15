@@ -279,9 +279,9 @@ and observed learner performance remain separate evidence levels
 ([acceptance checks](teaching-skill-acceptance.md)).
 No learner study is proposed as an approval gate.
 
-[eef-feedback]: https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/feedback
-[eef-feedback-guide]: https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/feedback
-[eef-metacognition]: https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/metacognition-and-self-regulation
-[eef-metacognition-guide]: https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/metacognition
-[decimals-study]: https://www.cs.cmu.edu/~bmclaren/pubs/McLarenAdamsMayer-DelayedLearningWithErrEx-IJAIED2015.pdf
-[thermometer]: https://extension.umn.edu/preserving-and-preparing/food-thermometers
+[eef-feedback]: https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/feedback#:~:text=Feedback%20is%20information%20given%20to%20the%20learner%20about%20the%20learner%E2%80%99s%20performance%20relative%20to%20learning%20goals%20or%20outcomes
+[eef-feedback-guide]: https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/feedback#:~:text=This%20guidance%20report%20focuses%20on%20teacher%2Ddelivered%20feedback%20and%20is%20relevant%20to%20the%20teaching%20of%20all%20students%20aged%205%20to%2018%2C%20within%20any%20subject%20area
+[eef-metacognition]: https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/metacognition-and-self-regulation#:~:text=Research%20suggests%20these%20should%20be%20taught%20and%20applied%20to%20the%20usual%20curriculum%20content
+[eef-metacognition-guide]: https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/metacognition#:~:text=Teachers%20should%20support%20pupils%20to%20plan%2C%20monitor%2C%20and%20evaluate%20their%20learning%20through%20explicitly%20teaching%2C%20modelling%2C%20and%20scaffolding%20the%20use%20of%20metacognitive%20strategies
+[decimals-study]: https://www.cs.cmu.edu/~bmclaren/pubs/McLarenAdamsMayer-DelayedLearningWithErrEx-IJAIED2015.pdf#:~:text=erroneous%20examples%20group%20performed%20significantly%20better%20on%20a%20delayed%20test
+[thermometer]: https://extension.umn.edu/preserving-and-preparing/food-thermometers#:~:text=You%20can%27t%20tell%20if%20a%20food%20is%20safely%20cooked%20simply%20by%20checking%20its%20color%20or%20texture&text=For%20whole%2Dmuscle%20meats%20or%20poultry%2C%20insert%20into%20the%20thickest%20part%20without%20touching%20bone

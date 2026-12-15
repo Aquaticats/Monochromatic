@@ -88,6 +88,13 @@ Code under test is much larger:
 231 non-test source files read ambient time.
 Full dependency injection across all of it is not proportionate.
 
+Note added 2026-12-15T18:31:15-05:00:
+the counts in this section are the inventory measured when this proposal was written.
+Measured in this worktree on the date of this note,
+`git ls-files '*.unit.test.ts'` lists 3,878 files,
+3,785 of them active default-run files outside the inactive trees and `*.expensive.unit.test.ts`;
+127 of those mention `setTimeout` and 16 mention `useFakeTimers`.
+
 ### Execution and observation are conflated
 
 `describe` and `it` return lazy thenables.
@@ -116,6 +123,12 @@ The 32-process width is intended throughput,
 but a file that hangs occupies its worker for the rest of the run.
 `mise.toml` also records that per-task timeouts are not implemented
 (`mise.toml:341`).
+
+Note added 2026-12-15T18:31:15-05:00:
+those line numbers no longer hold.
+`run_test_files` in `mise.toml` still spawns `node` per test file and awaits `once(proc, 'exit')`,
+at lines 418 and 420 when this note was written,
+and the per-task timeout comment stands at line 37.
 
 ### Verdicts are wall-clock assertions
 
@@ -490,6 +503,10 @@ startup cost dominates microsecond tests.
 Rejected for now,
 retained as a possible opt-in for diagnosing sync hangs.
 
+Note added 2026-12-15T18:31:15-05:00:
+`1081` was the proposal's file count;
+this worktree held 3,878 tracked `*.unit.test.ts` files on the date of this note.
+
 ### D. Full dependency injection of time
 
 Thread a clock through every production module that reads time.
@@ -530,6 +547,11 @@ rewrites authoring for 1081 files and 137 consumers;
 not compatible with plain `async` bodies that libraries expose.
 Rejected as a rewrite,
 recorded as the endpoint if promises prove unworkable.
+
+Note added 2026-12-15T18:31:15-05:00:
+`1081` was the proposal's file count and `137` its consumer count;
+this worktree held 3,878 tracked `*.unit.test.ts` files on the date of this note.
+The consumer count was not re-measured here.
 
 Ranking:
 E > A > B > C > D > F for this repository now,

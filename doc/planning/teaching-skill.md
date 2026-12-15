@@ -126,6 +126,11 @@ The user identified these failures in the AI response:
 - "Set oven to 300degrees":
   omits the temperature scale and invites misunderstanding.
 
+Note added 2026-12-15T18:30:53-05:00:
+this record spells the quoted fragment `300degrees`,
+while [the acceptance draft](teaching-skill-acceptance.md) writes `300 degrees`;
+no record in the repository gives the user's exact spelling.
+
 ## Confirmed intake requirements
 
 The user confirmed that the AI should ask clarifying questions.
@@ -420,6 +425,12 @@ and a nested selector string was incorrectly escaped.
 The frame bridge and corrected assertions yielded the completed passing run.
 The tool-specific scope evidence is in
 [`agent-browser-iframe-evaluation.md`](../troubleshooting/agent-browser-iframe-evaluation.md).
+
+Note added 2026-12-15T18:30:53-05:00:
+that path does not exist when checked,
+and no copy of the log is in the repository;
+it stood under `/tmp`,
+which rule `XTD` forbids for scratch and evidence.
 
 `~/temp/agent/verify-promises-delivery.ts` then exercised the downloaded reference and learner HTML,
 adversarial source text containing a mixed-case closing script tag,

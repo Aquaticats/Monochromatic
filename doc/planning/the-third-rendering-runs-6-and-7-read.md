@@ -81,6 +81,16 @@ every consolidated slice would ship unwrapped into a corpus #122 converted to se
 Filed as its own task,
 blocking the wiring half of this work.
 
+Note added 2026-12-15T18:33:02-05:00:
+this describes the state when runs 6 and 7 were read.
+`#151` has since landed:
+`wrapReplacementText` is called from seven non-test sites across six files,
+including `wrapConsolidation` and `wrapConsolidationProposals` in
+`package/translation-repair/consolidate/src/consolidate-wrap.ts`,
+and `gateAndShip` in `consolidate-settle-gate.ts` calls `wrapConsolidation`,
+which the corpus-pass driver reaches through `buyConsolidationSlice` and `settleConsolidation`;
+so consolidation is wired and its shipped text is wrapped.
+
 ## Measurement 4 has already found one: the consolidation changed the tense of a page
 
 `gaoyanger` slice 1 is a slice where the reading and the contest AGREED on the translate lane,
@@ -533,6 +543,14 @@ The `#154` widening landed at 2026-08-21 14:50:40,
 about twenty hours later.
 Run 8 therefore replays PRE-WIDENING slices,
 exactly as run 7 did.
+
+Note added 2026-12-15T18:33:02-05:00:
+the two replay folders named here have since expired from `~/temp/agent` and were not re-measured.
+The 2026-10-31 reading recorded `pairfix-20260820/attempts.json` at 17:03:18 -0400,
+outside the stated window;
+the window bounds match the `artifacts/` subtree,
+where `pairfix-20260820/artifacts/lintong.json` stood at 17:34:34 -0400
+and `readable-20260820/artifacts/keyword233.json` at 19:29:05 -0400.
 
 That static input is what makes run 9 against run 8 a clean pair:
 identical build,
