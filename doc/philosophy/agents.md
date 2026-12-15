@@ -310,16 +310,13 @@ rules since moved to a skill or package doc keep their codes there.
 #### Architecture decisions: why AD3 names concrete pattern only
 
 AD3 is a narrow architecture rule:
-prefer calling async functions directly over building descriptor objects that another
-interpreter executes.
+prefer calling async functions directly over building descriptor objects that another interpreter executes.
 It is not a shortcut license.
-The earlier "apply YAGNI to architecture" clause compressed that
-intent into a slogan,
+The earlier "apply YAGNI to architecture" clause compressed that intent into a slogan,
 and agents misread the slogan as permission to skip verification,
 tests,
 documentation,
-or design
-work.
+or design work.
 `AGENTS.md` should name concrete forks agents face,
 not broad slogans that can override other rules in practice.
 
@@ -354,12 +351,10 @@ or reassign to a new `const` with an explicit type annotation after the null che
 Built-artifact tests import package output.
 Sometimes the right seam is a small helper factored from production code,
 not only the top-level behavior.
-Exposing that helper is acceptable because the package boundary is also the testing
-boundary.
+Exposing that helper is acceptable because the package boundary is also the testing boundary.
 Do not block the choice merely because it expands public surface.
 Once exported,
-treat it like normal supported
-API:
+treat it like normal supported API:
 document it,
 type it,
 name it clearly,
@@ -556,10 +551,8 @@ narrow `--type` on the first pass feels thorough but skips matches in unexpected
 The source-clone investigation rule,
 cloned-repo modification boundary,
 troubleshooting write-up gate,
-and
-`.out-of-scope/` upstream-filing check now live in the `troubleshooting-doc` skill.
-Replacement-audit depth now
-lives in the `choosing-technology` skill.
+and `.out-of-scope/` upstream-filing check now live in the `troubleshooting-doc` skill.
+Replacement-audit depth now lives in the `choosing-technology` skill.
 They fire only during external-tool diagnosis or technology selection,
 not every session,
 so `AGENTS.md` retains only immediate API and CLI lookup rules.
@@ -569,8 +562,7 @@ so `AGENTS.md` retains only immediate API and CLI lookup rules.
 `.out-of-scope/` lists external-tool bug classes that still get a `doc/troubleshooting/<topic>.md` writeup but no
 upstream GitHub issue,
 because filing one is wasted effort here.
-The `troubleshooting-doc` skill carries the active
-check;
+The `troubleshooting-doc` skill carries the active check;
 examples here explain why entries exist.
 Examples include:
 
@@ -597,14 +589,11 @@ signup friction,
 security),
 the open-source default,
 constraint-fit before stack-fit,
-replacement
-parity audit,
+replacement parity audit,
 the alternative survey rule (name at least two with rejection reasons),
-and the
-`doc/decision/<project>.md` maintenance rule.
+and the `doc/decision/<project>.md` maintenance rule.
 The available-skill description supplies the trigger;
-the enumerated
-detail lives in the skill.
+the enumerated detail lives in the skill.
 
 #### Before claiming inability: how each manual-action bridge works
 
@@ -726,8 +715,7 @@ which is exactly why naming them would let an agent rewrite around them.
 It is not unbeatable,
 and the way it can be beaten is worth naming rather than leaving implicit.
 The depth guard that bounds the chain also bounds the enforcement:
-an agent that produces nothing useful for enough consecutive blocks
-exhausts the limit and is then allowed to stop.
+an agent that produces nothing useful for enough consecutive blocks exhausts the limit and is then allowed to stop.
 So the detector cannot be defeated by rewording,
 only by outlasting it,
 which costs the agent every one of those turns
@@ -861,12 +849,10 @@ the adversarial boundary cases are where the boundary actually breaks.
 
 The `troubleshooting-doc` skill's exception is a disposable prototype clone created solely to test or prepare an
 upstream-fix patch diff,
-made only after origin verification and run without exposing credentials or this repo to
-third-party scripts.
+made only after origin verification and run without exposing credentials or this repo to third-party scripts.
 That narrowness (disposable,
 origin-verified,
-credential-free) is what keeps it from eroding the
-`troubleshooting-doc` no-modify rule.
+credential-free) is what keeps it from eroding the `troubleshooting-doc` no-modify rule.
 
 #### Verify at the user boundary: why the resource-gated check runs first (URF)
 
@@ -935,8 +921,7 @@ dependency name) survives every one of those moves,
 because it does not depend on where the referenced content currently sits.
 The rule reaches TSDoc and code comments,
 not only markdown prose:
-this is the exact failure fixed in `package/terminal/app/Cargo.toml` and
-`package/music-player/desktop-app/Cargo.toml`,
+this is the exact failure fixed in `package/terminal/app/Cargo.toml` and `package/music-player/desktop-app/Cargo.toml`,
 where "the slint dependency above" became "the slint dependency in this file".
 
 #### Before claiming inability: why one failed probe is not proof of absence (RPB)
@@ -1072,14 +1057,12 @@ proposed after the same session had timed on Deno alone.
 #### Pre-response checklist: why RSN treats a stupid-looking choice as reasonable
 
 Recorded 2026-11-19T18:05:08-05:00.
-The owner asked for a rule worded
-"Don't assume the user,
+The owner asked for a rule worded "Don't assume the user,
 owner,
 client,
 or yourself is an idiot",
 and gave the reasoning:
-"most atrocities in history are made by reasonable persons
-due to how they thought or what they heard or whatever.
+"most atrocities in history are made by reasonable persons due to how they thought or what they heard or whatever.
 Therefore,
 not dismissing any stupidity as just that person being an idiot could be hugely beneficial."
 

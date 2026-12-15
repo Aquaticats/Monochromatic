@@ -25,10 +25,8 @@ JSR's npm compatibility bridge (`npm.jsr.io`) has chronic quality issues:
   (jsr-io/jsr#1323).
    See `TROUBLESHOOTING.jsr.md`.
 - Transitive contamination:
-   npm packages published from JSR (e.g. `happy-opfs`) embed
-  `@jsr/*` transitive dependencies in their `package.json`.
-   These only resolve if the
-  package manager has JSR scope routing configured (which most don't by default).
+   npm packages published from JSR (e.g. `happy-opfs`) embed `@jsr/*` transitive dependencies in their `package.json`.
+   These only resolve if the package manager has JSR scope routing configured (which most don't by default).
   This makes seemingly normal npm packages silently broken for non-JSR-aware PMs.
 
 JSR packages that have npm equivalents are referenced by their npm versions:
@@ -43,14 +41,12 @@ JSR packages that have npm equivalents are referenced by their npm versions:
 ### Why no GitHub deps
 
 `github:user/repo` dependencies use `git clone` under the hood.
-This fails in
-sandboxed environments without SSH key access and adds git as a runtime dependency
+This fails in sandboxed environments without SSH key access and adds git as a runtime dependency
 for package installation.
 HTTPS fallback configuration varies across package managers.
 
 For CSS/font assets like TODS,
-vendor the file directly into the package source
-with attribution comments.
+vendor the file directly into the package source with attribution comments.
 
 ## Framework: Astro > Nue
 
@@ -111,8 +107,7 @@ Alternatives rejected:
 
 ## Code search: Agentic search > Semantic search
 
-Semantic search (embedding-based vector search over codebases) consistently underperforms
-agentic search (grep,
+Semantic search (embedding-based vector search over codebases) consistently underperforms agentic search (grep,
 glob,
 and file reading driven by an LLM agent).
 Agentic search adapts its strategy based on intermediate results,
@@ -142,13 +137,11 @@ The monorepo type-checks with the native (Go) TypeScript compiler via `mise run 
 TypeScript 7 ships that compiler as the canonical `typescript` package
 (`typescript@7.0.1-rc`,
 binary `tsc`);
-it previously ran through the
-`@typescript/native-preview` dev builds whose binary was `tsgo`.
+it previously ran through the `@typescript/native-preview` dev builds whose binary was `tsgo`.
 
 The classic JavaScript-based compiler survives only as `@typescript/typescript6`
 (binary `tsc6`),
-which re-exports the TypeScript 6 programmatic API that the native
-compiler will not provide until TypeScript 7.1.
+which re-exports the TypeScript 6 programmatic API that the native compiler will not provide until TypeScript 7.1.
 Only tooling that imports the `typescript` module needs it,
 e.g. `@stryker-mutator/typescript-checker` in the mutation-test package.
 
@@ -193,8 +186,7 @@ Problems with this approach:
    patched 1.4.17).
   Cookie config was interpolated into generated code strings unsanitized.
 - Self-defeating optimizer:
-   issue #1604 showed AOT-enabled Elysia at 3,853 req/s
-  vs 175,951 req/s with `aot: false` (45x regression).
+   issue #1604 showed AOT-enabled Elysia at 3,853 req/s vs 175,951 req/s with `aot: false` (45x regression).
   Hono (no code generation) hit 237,229 req/s in the same benchmark.
 - Dual codepath divergence:
    AOT and non-AOT modes behave differently.
@@ -262,8 +254,7 @@ and SSG:
 concerns that belong in separate packages.
 
 Hono's TypeScript inference also slows tsserver on large apps (issues #3945,
-#3869)
-and breaks with 3+ chained middlewares (#3587).
+#3869) and breaks with 3+ chained middlewares (#3587).
 
 ### Why h3 v2
 
@@ -281,8 +272,7 @@ and breaks with 3+ chained middlewares (#3587).
    getters and symbols defer body parsing,
    session loading,
   and response header construction.
-   Same "skip what you don't use" benefit as Elysia's Sucrose
-  without source code parsing.
+   Same "skip what you don't use" benefit as Elysia's Sucrose without source code parsing.
 - Standard Schema validation:
    works with Zod,
    Valibot,
@@ -315,8 +305,7 @@ Migration surface is small enough that any h3 v2 API changes are trivial to abso
 
 ## Bundler: raw rolldown (superseded tsdown on 2026-07-15)
 
-Raw rolldown drives every build flavor through the repo-owned
-`@monochromatic-dev/config-rolldown` package.
+Raw rolldown drives every build flavor through the repo-owned `@monochromatic-dev/config-rolldown` package.
 Decision record and pilot evidence:
 `doc/planning/tsdown-removal.md`.
 
@@ -333,8 +322,7 @@ and lifecycle management caused unaccountable delays.
 The first revisit trigger below fired (rolldown 1.0.0 stable,
 2026-05-07).
 tsdown meanwhile moved into the rolldown org as the official library layer;
-we removed it anyway because official upstream ownership does not shrink
-the unused machinery it carries here.
+we removed it anyway because official upstream ownership does not shrink the unused machinery it carries here.
 Declarations stay on `rolldown-plugin-dts` with `generator: 'oxc'`
 (benched 2026-07-15:
 the tsgo backend cannot emit across inlined workspace sources
@@ -413,8 +401,7 @@ tsdown fills the gap with:
   and works directly with the rolldown codebase.
    If raw rolldown were sufficient for library bundling,
   he wouldn't maintain a 5,000-line wrapper.
-   The pain points he's solving likely include edge cases
-  in CJS interop,
+   The pain points he's solving likely include edge cases in CJS interop,
    DTS dual-format builds,
    shebang preservation,
    and `node:` protocol handling
@@ -423,8 +410,7 @@ tsdown fills the gap with:
   The architecture is sound (config translator + plugin orchestrator),
    dependencies are reasonable,
   and there's no unnecessary complexity in the core path.
-   The weaknesses listed above are
-  engineering tradeoffs,
+   The weaknesses listed above are engineering tradeoffs,
    not red flags.
 
 #### When to revisit

@@ -1,11 +1,9 @@
 # Secrets management
 
-Local developer secrets (API keys and tokens consumed by tasks and packages)
-live in a gitignored,
+Local developer secrets (API keys and tokens consumed by tasks and packages) live in a gitignored,
 age-encrypted `.env.local.json` at the repo root.
 mise decrypts it transparently through its `[env]` `_.file` directive,
-and `@monochromatic-dev/env-local-json-core` reads the same file directly for
-consumers launched outside mise.
+and `@monochromatic-dev/env-local-json-core` reads the same file directly for consumers launched outside mise.
 CI secrets are separate and stay in the platform's own encrypted store
 (GitHub Actions secrets);
 this document is about the local developer set.
@@ -13,8 +11,7 @@ this document is about the local developer set.
 ## Approach: mise-native encryption, not a dedicated secrets tool
 
 mise decrypts sops-encrypted env files natively (built-in `rops`),
-so a secret stored in `.env.local.json` reaches `process.env` exactly the way
-the old plaintext `.env.local` did.
+so a secret stored in `.env.local.json` reaches `process.env` exactly the way the old plaintext `.env.local` did.
 Every consumer that reads `process.env.SOME_KEY` is untouched by the migration.
 Consumers launched outside mise,
 such as search-fetch behind the harnesses,
@@ -24,8 +21,7 @@ The Hetzner OpenTofu provider reads `HCLOUD_TOKEN`,
 the IPinfo helpers read `IPINFO_TOKEN`,
 and search-fetch reads `EXA_API_KEY` and `LINKUP_API_KEY` from the environment
 or from the same store through the direct reader.
-Those names share the root store instead of being duplicated in package-local
-tfvars or env files.
+Those names share the root store instead of being duplicated in package-local tfvars or env files.
 Non-secret,
 machine-specific OpenTofu inputs remain in a gitignored `*.auto.tfvars.json` file.
 
@@ -35,8 +31,7 @@ fnox is the obvious candidate (same author as mise,
 age-based,
 purpose-built),
 but its own documentation disavows the mise integration:
-the `mise-env-fnox` plugin is called "an incomplete experiment" that they
-"do not recommend".
+the `mise-env-fnox` plugin is called "an incomplete experiment" that they "do not recommend".
 The maintained path is wrapping every command in `fnox exec -- <cmd>`.
 That trades away the transparent env injection the codebase already depends on,
 for a feature set (remote providers,
@@ -69,8 +64,7 @@ but it is close to worthless for a solo developer on a public repo:
    so committing publishes the secret-name inventory
   (which providers you use,
    what your internal projects are called).
-- The cross-machine sync argument is moot when good hygiene means generating
-   distinct provider keys per machine anyway.
+- The cross-machine sync argument is moot when good hygiene means generating distinct provider keys per machine anyway.
 
 So the store is gitignored,
 not committed.
@@ -85,20 +79,17 @@ backed-up file.
 
 ## The decryption identity must live outside the backup scope
 
-Encrypting a file only protects it in backups if the identity that decrypts it
-is not captured by the same backup.
+Encrypting a file only protects it in backups if the identity that decrypts it is not captured by the same backup.
 The age identity lives at `~/.config/mise/age.txt`,
 outside every backup snapshot root,
 and private-key filename patterns (`id_ed25519`,
 `*.pem`,
 `age.txt`,
-and peers)
-are added to the backup tool's global ignore rules as defense in depth.
+and peers) are added to the backup tool's global ignore rules as defense in depth.
 Ciphertext and key are separated by where they live,
 not by hope.
 
-The direct reader and the `secrets:edit` CLI resolve an identity from the same
-chain:
+The direct reader and the `secrets:edit` CLI resolve an identity from the same chain:
 `MISE_SOPS_AGE_KEY`,
 then `MISE_SOPS_AGE_KEY_FILE` when that file exists,
 then `SOPS_AGE_KEY_FILE` when that file exists,
@@ -110,22 +101,19 @@ then `$HOME/.config`.
 `secrets:edit` uses the same resolver,
 so reading and editing never disagree about which key to use.
 mise's own `rops` loader finds the same default path without this chain.
-The backup-scope argument above depends on the identity staying at that
-out-of-scope path;
+The backup-scope argument above depends on the identity staying at that out-of-scope path;
 an identity file moved into a backed-up directory loses the separation.
 
 ## Test tool behavior; do not assume it
 
-Every load-bearing claim here was established by running the real tools against
-throwaway fixtures,
+Every load-bearing claim here was established by running the real tools against throwaway fixtures,
 because the surface behavior is full of traps and the docs
 even contradict themselves (fnox's README says "encrypted by default"
 while its quick-start says "plain text defaults").
 
 - SSH keys are a trap in mise's sops mode.
    sops will happily encrypt to an `ssh-ed25519` recipient,
-   but neither mise's built-in `rops` nor the external sops CLI can then
-  decrypt with the SSH private key.
+   but neither mise's built-in `rops` nor the external sops CLI can then decrypt with the SSH private key.
    Use a dedicated age key from `age-keygen`,
    not an SSH key.
 - SSH keys work only in mise's inline direct-age mode,
@@ -141,8 +129,7 @@ while its quick-start says "plain text defaults").
    the `.local.` infix auto-gitignores via the repo's existing `*.local.*` rule,
    and mise selects the parser from the `.json` extension,
    so the encrypted file loads with no extra configuration.
-- The identity at mise's default path `~/.config/mise/age.txt` needs zero env
-   plumbing for mise's runtime decryption;
+- The identity at mise's default path `~/.config/mise/age.txt` needs zero env plumbing for mise's runtime decryption;
    `rops` finds it automatically.
    The sops CLI,
    used to edit the store and to decrypt it for the direct reader,
@@ -153,10 +140,8 @@ while its quick-start says "plain text defaults").
 
 ## A direct reader for harnesses launched outside mise
 
-`@monochromatic-dev/env-local-json-core` reads the same encrypted store
-without mise,
-which matters for a harness that spawns its tools with a
-scrubbed environment.
+`@monochromatic-dev/env-local-json-core` reads the same encrypted store without mise,
+which matters for a harness that spawns its tools with a scrubbed environment.
 The reader is keyed:
 callers name the environment variables they need and receive only those values
 that the environment did not already supply.
@@ -164,8 +149,7 @@ It never mutates `process.env` and never caches decrypted content,
 so a spawned subprocess inherits nothing new.
 
 The reader keeps the store's guarantees:
-it requires sops metadata on the ciphertext before it resolves an identity or
-starts sops,
+it requires sops metadata on the ciphertext before it resolves an identity or starts sops,
 it validates every decrypted value as a non-blank string,
 and it never forwards sops output into a log or an error.
 Discovery is an explicit path first,
@@ -173,21 +157,18 @@ then the nearest repository root holding the store,
 then a bounded walk that stops at the home directory,
 the containing repository,
 or the filesystem root.
-`ENV_LOCAL_JSON_PATH` names the explicit path for hosts whose working
-directory is unrelated to the checkout.
+`ENV_LOCAL_JSON_PATH` names the explicit path for hosts whose working directory is unrelated to the checkout.
 
 search-fetch is the first consumer.
 It applies environment precedence per key,
 records whether each key came from the environment or the store,
-and keeps the blocklist and GitHub routing working when the store is
-unavailable;
+and keeps the blocklist and GitHub routing working when the store is unavailable;
 only calls that need the missing provider key fail,
 with the store diagnostic in the error text.
 
 mise keeps its `_.file` loader for mise-run commands.
 The direct reader is the no-mise path,
-and environment precedence means the two cannot disagree about the effective
-value.
+and environment precedence means the two cannot disagree about the effective value.
 
 ## Recovery is regeneration, not backup
 

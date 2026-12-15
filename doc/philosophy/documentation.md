@@ -1,8 +1,7 @@
 # Documentation organization
 
 The repo documents itself in hub-and-spoke families:
-a `README.md` hub per family
-indexes spoke files in the same directory.
+a `README.md` hub per family indexes spoke files in the same directory.
 This document explains the choices behind where the families live,
 how they are named,
 and when a doc is removed,
@@ -29,34 +28,28 @@ relocating it under `doc/` would be churn for no decluttering payoff.
 The rejected alternative was a hybrid:
 move the bulk families (troubleshooting,
 audit,
-handover)
-into `doc/` but keep the constitution (`AGENTS.md`,
+handover) into `doc/` but keep the constitution (`AGENTS.md`,
 `CLAUDE.md`,
-the philosophy family)
-and the family hubs at the root,
+the philosophy family) and the family hubs at the root,
 where they are opened constantly.
 The hybrid buys most of the decluttering for less cross-reference churn,
 and it keeps the philosophy docs adjacent to the `AGENTS.md` they elaborate.
 
 Fully nested won anyway because a single uniform rule beats a documented exception.
-"Everything lives under `doc/` except the handful of files tools require at the root"
-is a line nobody has to re-learn;
+"Everything lives under `doc/` except the handful of files tools require at the root" is a line nobody has to re-learn;
 "the bulk families nest,
 but the constitution and hubs stay at root,
-and package docs stay flat"
-is an exception every future contributor must look up.
+and package docs stay flat" is an exception every future contributor must look up.
 The cost,
 the philosophy family sitting one directory away from `AGENTS.md`,
-is a navigation
-nicety,
+is a navigation nicety,
 not a correctness problem,
 and `rg doc/philosophy` reaches it as fast as a root listing did.
 
 Staying flat (fix the hubs and naming,
 move nothing) was rejected outright:
 it leaves roughly a hundred files at the root and answers "make the index accurate,
-"
-not the actual complaint,
+" not the actual complaint,
 "the root is messy.
 "
 
@@ -64,8 +57,7 @@ not the actual complaint,
 
 A `PREFIX.rest.md` file becomes `doc/<prefix-lowercased>/<rest-lowercased>.md`.
 The directory names the family,
-so the `PREFIX.` that used to act as a virtual directory
-is redundant and is dropped.
+so the `PREFIX.` that used to act as a virtual directory is redundant and is dropped.
 
 A second dotted segment stays flat in the filename:
 `TODO.performance.build.md` becomes `doc/todo/performance.build.md`,
@@ -79,15 +71,13 @@ The family is the only division that earns a directory.
 ## Hubs keep their curated prose
 
 A bare `PREFIX.md` index becomes `doc/<family>/README.md`,
-carrying its hand-written
-descriptions and ordering intact.
+carrying its hand-written descriptions and ordering intact.
 
 Auto-generating the hubs from the spoke list,
 the way `CLAUDE.md` is built from `AGENTS.md`,
 was considered and rejected.
 A generated hub can list files;
-it cannot reproduce the curated "here is what matters and why"
-that makes a hub worth reading.
+it cannot reproduce the curated "here is what matters and why" that makes a hub worth reading.
 The staleness an auto-generator would prevent (a spoke added without a hub edit) is cheaper
 to accept and correct by hand than the curation it would flatten.
 
@@ -98,8 +88,7 @@ Other single-file prefixes (limitations,
 miscellany) each get their own directory.
 
 The asymmetry is deliberate.
-A bug report is the same symptom-plus-root-cause shape the `troubleshooting-doc` skill already
-defines;
+A bug report is the same symptom-plus-root-cause shape the `troubleshooting-doc` skill already defines;
 it is a troubleshooting doc under another name,
 so it merges without distortion.
 The remaining one-offs name a genuinely different kind of content,

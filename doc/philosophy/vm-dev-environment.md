@@ -41,8 +41,7 @@ MangoHud,
 gamescope,
 controller drivers).
 Several GB of irrelevant packages in every image.
-Starting from a desktop image and removing things is harder than starting
-from a server image and adding things.
+Starting from a desktop image and removing things is harder than starting from a server image and adding things.
 
 Fedora Kinoite:
 the obvious immutable KDE choice,
@@ -65,8 +64,7 @@ officially listed as experimental.
 Aeon (the GNOME variant) is more mature but still only Release Candidate.
 Kalpa strongly discourages RPM installs via transactional-update,
 pushing everything to Flatpak,
-which conflicts with installing
-system-level dev tools as packages.
+which conflicts with installing system-level dev tools as packages.
 
 Alpine Linux:
 musl libc as a forcing function for portable choices is appealing.
@@ -135,8 +133,7 @@ Advantages over the alternatives:
 ## Why KDE layered on a server base
 
 Starting from a desktop image (Kinoite,
-Bazzite) means inheriting
-hundreds of packages chosen for a general-purpose desktop user.
+Bazzite) means inheriting hundreds of packages chosen for a general-purpose desktop user.
 Starting from a server image (ucore-hci) means adding only:
 `plasma-desktop`,
 `sddm`,
@@ -163,8 +160,7 @@ It fails for several reasons:
   First build takes 30-60 minutes.
   Any change to the mise config layer invalidates the cache and rebuilds everything.
 - Image size explodes:
-   system packages + Rust toolchain + Node + Bun + Deno +
-  llama.
+   system packages + Rust toolchain + Node + Bun + Deno + llama.
   cpp + all cargo-installed tools = 15-20+ GB image before conversion.
 - Iteration is painful:
    change one dotfile,
@@ -240,8 +236,7 @@ Its primitives map directly to provisioner needs:
   Provisioner use:
   Cross-platform if needed later
 
-Writing the provisioner as a file-enforcer config
-reuses existing infrastructure instead of inventing a new tool.
+Writing the provisioner as a file-enforcer config reuses existing infrastructure instead of inventing a new tool.
 The only runtime dependency is Node + file-enforcer,
 both available after `mise install`.
 
@@ -258,8 +253,7 @@ encrypted data stays encrypted in snapshots and
 during `zfs send` replication without a separate key-management ceremony.
 
 ZFS native encryption also provides per-dataset granularity:
-swap and `/tmp` datasets
-can be unencrypted while `/home` and `/var` are encrypted,
+swap and `/tmp` datasets can be unencrypted while `/home` and `/var` are encrypted,
 which matches a dev VM's actual threat model (protect user data and secrets,
 not kernel modules).
 
@@ -267,8 +261,7 @@ Key management is a passphrase prompt at boot (`keyformat=passphrase`).
 The VM is started manually from a hypervisor console,
 so a prompt is not disruptive.
 No TPM or auto-unlock mechanism:
-avoids vTPM device requirements and keeps
-the setup portable across hypervisors.
+avoids vTPM device requirements and keeps the setup portable across hypervisors.
 
 ## Why ghostty is a COPR RPM, not an AppImage
 
@@ -288,8 +281,7 @@ which is a better fit:
 - Immutable OS alignment:
    an RPM baked into the container image is managed by rpm-ostree
   and updated atomically;
-   an AppImage in `~/Applications/` is invisible to the OS and
-  requires a separate update mechanism (`appimaged`,
+   an AppImage in `~/Applications/` is invisible to the OS and requires a separate update mechanism (`appimaged`,
    AM/AppMan,
    or a manual download script)
 - No AppImage runtime dependency:
@@ -299,11 +291,9 @@ which is a better fit:
    ghostty moves from Phase 2 (first-login) to Phase 1 (image),
   removing three provisioner tasks and one open question
 - COPR risk is acceptable:
-   scottames/ghostty is a single-package COPR maintained by the
-  same person consistently;
+   scottames/ghostty is a single-package COPR maintained by the same person consistently;
    unlike Terra (which repackages upstream software),
-   this COPR
-  tracks ghostty releases directly
+   this COPR tracks ghostty releases directly
 
 ## Why virt-manager is a native RPM, not Flatpak
 
@@ -317,10 +307,8 @@ to the HCI stack already present in ucore-hci (libvirt,
 KVM,
 virsh,
 cockpit-machines).
-Baking it into the container image puts VM management at the same layer as the hypervisor
-infrastructure it manages,
-and makes it available immediately after first login
-without a provisioner step.
+Baking it into the container image puts VM management at the same layer as the hypervisor infrastructure it manages,
+and makes it available immediately after first login without a provisioner step.
 
 ## Why LibreWolf and KeePassXC are native RPMs, not Flatpak
 
@@ -341,8 +329,7 @@ when Fedora releases,
 Terra maintainers must rebuild packages they do not control.
 LibreWolf's repo is maintained by the LibreWolf project itself (first-party of third-party):
 they control both the software and the packaging,
-so releases are never blocked
-by an intermediary catching up.
+so releases are never blocked by an intermediary catching up.
 In practice,
 LibreWolf's repo has never lagged behind.
 
@@ -384,13 +371,11 @@ monitor geometry and arrangement,
 device UUIDs.
 
 Porting these between machines (host to VM,
-VM to VM)
-causes more breakage than it prevents.
+VM to VM) causes more breakage than it prevents.
 KDE regenerates sane defaults on fresh profiles.
 The few settings worth preserving
 (custom global shortcuts,
-theme preferences)
-are faster to set manually once than to debug
+theme preferences) are faster to set manually once than to debug
 when they reference hardware that does not exist in the VM.
 
 ## Why secrets stay manual
@@ -423,11 +408,9 @@ GitHub Actions for building the container image was considered
 Rejected because:
 
 - Slow:
-   building a desktop image with KDE + dev tools on CI runners
-  is slow and resource-constrained
+   building a desktop image with KDE + dev tools on CI runners is slow and resource-constrained
 - Storage risk:
-   large container images and disk artifacts
-  stored on GitHub consume quota and risk account restrictions
+   large container images and disk artifacts stored on GitHub consume quota and risk account restrictions
 - Testing impossible:
    verifying KDE starts,
    SDDM works,
@@ -442,8 +425,7 @@ Rejected because:
 
 ## Why manual provisioner trigger
 
-Systemd user services with "done" flag files and `.bash_profile` hooks
-add indirection and debugging pain.
+Systemd user services with "done" flag files and `.bash_profile` hooks add indirection and debugging pain.
 
 - Flag file pattern is fragile:
   what if you want to re-run after updating the script?

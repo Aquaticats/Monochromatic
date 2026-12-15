@@ -46,8 +46,7 @@ that h-css eliminates by generating CSS strings directly where they're needed.
 
 Runtime CSS-in-JS libraries (Emotion,
 styled-components,
-Goober) inject styles into `<style>` elements
-at runtime in the browser:
+Goober) inject styles into `<style>` elements at runtime in the browser:
 the browser parses JavaScript,
 generates CSS strings,
 creates DOM elements,
@@ -64,8 +63,7 @@ nesting transforms,
 vendor prefixes).
 This adds a build dependency,
 a separate compilation step,
-and a custom syntax that editors
-may not fully support.
+and a custom syntax that editors may not fully support.
 h-css needs no build step:
 it's a pure function that runs wherever TypeScript runs.
 
@@ -113,8 +111,7 @@ CSS lives alongside the component code that uses it.
 ## Design token system
 
 All colors use CSS custom properties defined in a token layer.
-Light and dark themes use `@media (prefers-color-scheme: dark)` at-rules
-generated via h-css's `at`/`params` split:
+Light and dark themes use `@media (prefers-color-scheme: dark)` at-rules generated via h-css's `at`/`params` split:
 
 ```ts
 $({
