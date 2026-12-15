@@ -80,7 +80,7 @@ pub struct Outcome {
 /// ```ts
 /// type Watcher = { paths: Paths; headroom: number; law: Law; ceiling?: number;
 ///   previousSample?: number; selectors: Sensor[]; inputs: string[];
-///   requested: Map<string, number>; target: Target; regulating: boolean };
+///   requested: Map<string, number>; target?: Target; regulating: boolean };
 /// ```
 pub struct Watcher {
     /// Configured Linux and runtime directories.
@@ -102,8 +102,9 @@ pub struct Watcher {
     inputs: Vec<PathBuf>,
     /// Last successful request per policy.
     requested: BTreeMap<PathBuf, u64>,
-    /// Target the previous pass observed.
-    target: Target,
+    /// Target the previous pass observed,
+    /// or none before the first pass.
+    target: Option<Target>,
     /// Whether the previous pass held the policies under a ceiling.
     regulating: bool,
 }
@@ -131,7 +132,7 @@ impl Watcher {
         // TypeScript pseudocode
         // return { paths, selectors, inputs: [], requested: new Map(), headroom,
         //   law, ceiling: undefined, previousSample: undefined,
-        //   target: { kind: "off" }, regulating: false };
+        //   target: undefined, regulating: false };
         return Self {
             paths,
             headroom: i32::from(headroom_degrees) * MILLIDEGREES,
@@ -141,7 +142,7 @@ impl Watcher {
             selectors,
             inputs: Vec::new(),
             requested: BTreeMap::new(),
-            target: Target::Off,
+            target: None,
             regulating: false,
         };
     }
@@ -218,15 +219,28 @@ impl Watcher {
         // TypeScript pseudocode
         // const target = readTarget(this.paths.runtime);
         let target = read_target(&self.paths.runtime)?;
-        if target != self.target {
-            // A target change is the one thing the journal cannot show from ceilings alone.
-            lines.push(format!(
-                "CPU temperature target changed from {} to {}",
-                describe_target(self.target),
-                describe_target(target)
-            ));
-            self.target = target;
+        // What
+        // `match` reports the target the first time it is seen and every change after that.
+        // Why
+        // A service start is not a target change, so the journal must not claim one.
+        match self.target {
+            Some(previous) if previous == target => {}
+            Some(previous) => {
+                // A target change is the one thing the journal cannot show from ceilings alone.
+                lines.push(format!(
+                    "CPU temperature target changed from {} to {}",
+                    describe_target(previous),
+                    describe_target(target)
+                ));
+            }
+            None => {
+                lines.push(format!(
+                    "CPU temperature target is {}",
+                    describe_target(target)
+                ));
+            }
         }
+        self.target = Some(target);
         let degrees = match target {
             Target::Celsius(value) => value,
             Target::Off => {

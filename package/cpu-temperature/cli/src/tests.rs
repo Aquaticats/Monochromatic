@@ -560,14 +560,14 @@ fn releases_when_the_law_reaches_the_hardware_maximum() {
 fn logs_the_target_change() {
     let fixture = Fixture::new();
     let mut watcher = fixture.watcher();
-    // A service that starts without a target begins in the off state.
+    // The first pass names the target it finds instead of claiming a change.
     fixture.request("80");
     let started = watcher.step();
     assert!(
         started
             .lines
             .iter()
-            .any(|line| return line.contains("changed from off to 80 °C")),
+            .any(|line| return line.contains("target is 80 °C")),
         "{:?}",
         started.lines
     );
