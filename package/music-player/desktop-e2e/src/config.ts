@@ -132,7 +132,12 @@ export function overridesFromEnvironment(): RunOverrides {
  
  @example
  ```ts
- const config = loadRunConfig({ appDir: '/work/app', home: '/home/me', overrides: {}, },);
+ const config = loadRunConfig({
+   appDir: '/work/app',
+   home: '/home/me',
+   overrides: {},
+   defaultCompositorPath: '/opt/nested/bin/nested',
+ },);
  ```
  */
 export function loadRunConfig(

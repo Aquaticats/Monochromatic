@@ -2,7 +2,7 @@
  The control socket of the nested compositor: the lines it understands and the key presses built from them.
  
  The compositor takes one command per connection (`key ctrl press`, `type hello`, `click 10 20 left`, `screenshot
- file`, `move 2 2`, `quit`) and answers one line that starts with `ok` or `err`.
+ file`, `move 2 2`, `windows`, `title`, `quit`) and answers one line that starts with `ok` or `err`.
  
  @example
  ```ts

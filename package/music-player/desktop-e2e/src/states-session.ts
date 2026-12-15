@@ -1,7 +1,8 @@
 /**
  The states sessions: the app on small libraries built for one purpose each, to see what the window shows while a
  folder is being read, how loose files and a single top-level folder are named, what Play does with nothing selected,
- where In order stops, and what an empty folder says.
+ where In order stops, what an empty folder says, and whether the library and its true peaks follow the disk while
+ the app runs.
 
  @example
  ```ts
