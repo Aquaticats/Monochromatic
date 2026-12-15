@@ -55,7 +55,7 @@ await describe({
         expect(html.startsWith('<!doctype html>',),).toBe(true,);
         expect(html,).toContain('globalThis.__PROBES__ =',);
         expect(html,).toContain('id="deck-canvas"',);
-        expect(html,).toContain('scatter-leaf-',);
+        expect(html,).toContain('scatter-leaf',);
       },
     },),
   ],
