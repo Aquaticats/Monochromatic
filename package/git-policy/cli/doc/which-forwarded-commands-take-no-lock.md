@@ -1,15 +1,15 @@
 # Which forwarded commands take no lock
 
 What this page holds:
- the list of Git subcommands whose answer takes no lock of the repository a command runs in,
- the evidence behind each word,
- and the state the skip gives up.
+the list of Git subcommands whose answer takes no lock of the repository a command runs in,
+the evidence behind each word,
+and the state the skip gives up.
 It sits beside the rule in `SPEC.md`,
- section "Where it runs,
- and what it costs",
+section "Where it runs,
+and what it costs",
 and beside the one function that decides it,
 `wrapper_invocation.rs`,
- `the_answer_takes_no_lock`.
+`the_answer_takes_no_lock`.
 
 Unapproved and non-final:
 the owner declares completion.

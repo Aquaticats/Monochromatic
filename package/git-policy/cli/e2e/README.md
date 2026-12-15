@@ -41,9 +41,9 @@ mise run //package/git-policy/cli:test:e2e:concurrent:native --seed 1 --scenario
   36 scenarios passed and 2 skipped.
 
 The TypeScript wrapper that this suite first verified is retired;
- its last commit is
+its last commit is
 `f4fc1fa213ece65672e4314983a75266837892f9`,
- and the sections that describe measurements say so where they cite it.
+and the sections that describe measurements say so where they cite it.
 
 - `E2E_WRAPPER` (empty or `native`,
    the only wrapper) names the directory whose `git` shadows the real Git
@@ -209,8 +209,8 @@ itself.
 Pacman checks package signatures (`SigLevel = Required DatabaseOptional`).
 
 The native image adds `/opt/native/bin/git`,
- a link to the release executable,
- on top of this image.
+a link to the release executable,
+on top of this image.
 
 The native executable prints a warning on a Git older than the release it was tested with and runs as usual
 (`SPEC.md` "Compatibility and degradation"),
@@ -222,7 +222,7 @@ The `replayPlumbing` skips and the `replay-unavailable-*` scenarios below stay i
 and no supported run exercises the `absent` ones.
 
 For the retired wrapper,
- Git 2.40.0 was the oldest release with every feature it used,
+Git 2.40.0 was the oldest release with every feature it used,
 because it is the first whose `git merge-tree` accepts `--merge-base`:
 `Documentation/RelNotes/2.40.0.adoc` says "`merge-tree` learns a new `--merge-base` option",
 and `--write-tree` itself arrived in 2.38.0.
@@ -267,7 +267,7 @@ Measured image build times on this host:
 (base images already pulled),
 measured while the suite still packed the TypeScript wrapper into the image
 (the rebuild after a new pack replaced only the tarball layer;
- that layer no longer exists).
+that layer no longer exists).
 
 ## Workloads
 
@@ -1347,8 +1347,8 @@ The modes are modes of the one wrapper executable now,
 so every arm starts the built wrapper under the installed ZED history event's name
 or through the words `monochromatic-git-policy-cli zfs-root <mode>`,
 and the link's name and the words come from the library's own constants
- (`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
- choice 1).
+(`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
+choice 1).
 The arms write the store folder `/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities`
 and open a checkout as root,
 so they run only in a throwaway guest:
@@ -1730,11 +1730,11 @@ and the record under `/run`
 "The arms").
 Every arm starts the built wrapper through the words
 `monochromatic-git-policy-cli zfs-root start-probe`,
- and the one arm whose point is a step that finishes after the shipped bound
- runs the same build made with `--features start-probe-raised-deadline`,
- because the release compiles the deadline variable out
- (`doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`,
- choice 11).
+and the one arm whose point is a step that finishes after the shipped bound
+runs the same build made with `--features start-probe-raised-deadline`,
+because the release compiles the deadline variable out
+(`doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`,
+choice 11).
 Its `probe-dataset` step makes the fixture a probe needs:
 the file-backed pool,
 the `nosnap` container,

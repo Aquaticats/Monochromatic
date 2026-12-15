@@ -12,17 +12,17 @@ whose committer time is `2026-12-10T17:45:39-05:00`,
 which is the tip of `main`,
 and the tip of the run's own branch `docs/git-policy-cli-post-split-rented-gate-run`,
 and which no tag names
- (`git rev-parse main`,
+(`git rev-parse main`,
 `git log --format='%cI' -1`,
 `git tag --points-at HEAD` prints nothing).
 
 Between the release before it,
 `monochromatic-git-policy-cli-v0.6.1-alpha.67` at `287ba7dd4d`
- (`2026-12-07T14:14:05Z`),
+(`2026-12-07T14:14:05Z`),
 and this commit stand 4,142 commits,
 601 of them on the first-parent chain,
 1,597 of them merges
- (measured:
+(measured:
 `git rev-list --count <tag>..HEAD`,
 `git rev-list --first-parent --count`,
 `git rev-list --merges --count`).
@@ -53,7 +53,7 @@ with no size named,
 takes `d2-8` (4 vCPUs,
 8 GiB,
 50 GB of disk) in the first region that holds it
- (`mise exec -- mvm --backend ovh sizes`).
+(`mise exec -- mvm --backend ovh sizes`).
 The size this call named is the one the earlier gate pages measured at,
 `c3-16-flex` (8 vCPUs,
 16 GiB,
@@ -64,11 +64,11 @@ so a smaller machine would have measured a different question.
 The call made the machine from the provider's catalogue image `Ubuntu 26.04`,
 whose kernel the machine answered as `7.0.0-28-generic`,
 and the call printed both before anything was built
- (`bin/native-rented-gate-machine-image.ts`).
+(`bin/native-rented-gate-machine-image.ts`).
 
 Status:
- **1**,
- the call's own,
+**1**,
+the call's own,
 printed by the task as `[//package/git-policy/cli:native:rented:gate] ERROR task failed`.
 The gate's own program ended **0**,
 the four PID-namespace controls passed 4 of 4,
@@ -171,7 +171,7 @@ so 13,729 tests stood in the image and 59 of them did not run.
 The source guards are the 312 tests of the source tree's own module,
 `checking_the_source_tree_against_the_rules`,
 and every one of them ran and passed
- (measured:
+(measured:
 the log's own lines,
 deduplicated by test name).
 
@@ -187,7 +187,7 @@ so this run measured formatting nowhere.
 The checks run beside the gate,
 in the pushed tree,
 as `mise run` over the package's three recorded check tasks
- (`bin/native-rented-gate-script.ts`,
+(`bin/native-rented-gate-script.ts`,
 `RENTED_GATE_CHECK_TASKS`).
 
 ### `test:unit`

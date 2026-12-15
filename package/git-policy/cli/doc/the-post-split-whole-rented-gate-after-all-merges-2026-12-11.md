@@ -13,13 +13,13 @@ the tip of `main`,
 which `git rev-parse HEAD`,
 `git rev-parse main` and `git rev-parse origin/main` all answer,
 and which no tag names
- (`git tag --points-at HEAD` prints nothing).
+(`git tag --points-at HEAD` prints nothing).
 
 It stands past the commit the previous whole rented gate gated,
 `ced9ff389e`,
 by 32 commits,
 8 of them on the first-parent chain and 5 of them merges
- (measured:
+(measured:
 `git rev-list --count ced9ff389e..HEAD`,
 `git rev-list --first-parent --count ced9ff389e..HEAD`,
 `git rev-list --merges --count ced9ff389e..HEAD`).
@@ -50,7 +50,7 @@ which answered 0 for all five:
   which moved the last unowned ZFS guest child starts onto `spawn_owned`.
 
 The ledger those rounds emptied holds one line and no other
- (`package/git-policy/cli/src/source_guard/test_children_not_yet_owned.txt`):
+(`package/git-policy/cli/src/source_guard/test_children_not_yet_owned.txt`):
 
 ```text
 # package/git-policy/cli/src/source_guard/test_children_not_yet_owned.txt, the line the file holds
@@ -163,7 +163,7 @@ which leaves out the 306 s the four controls took before the gate program wrote 
 
 The memory figure was read a second way and agrees:
 the highest second column of `rented-samples.txt` is 8,049 MiB over 1,732 once-a-second samples
- (measured:
+(measured:
 `awk '{if ($2+0 > m) m=$2+0} END {print m}'`).
 
 The machine's own timeline holds one `<epoch second> <mark>` line per step.
@@ -204,7 +204,7 @@ Finished in 107.5s on 715 files with 492 rules using 8 threads.
 ```
 
 The checks log holds 390 `[PASS]` suites and no `[FAIL]` line
- (measured:
+(measured:
 `grep -c '\[PASS\]'` and `grep -c '\[FAIL\]'`).
 
 ## The suite's counts
@@ -274,7 +274,7 @@ Its 288-cell matrix is a measurement and not a control:
 marks each of its six test functions `#[ignore]`,
 so none of the six ran here,
 and no line of the log names one of them
- (measured:
+(measured:
 `grep -c 'the_empty_tree_matrix_of_the_'` answers 0).
 Its exact counts and the cells it ran elsewhere are in
 `package/git-policy/cli/doc/empty-tree-commit-matrix-of-issue-6380-2026-12-11.md`.
@@ -287,7 +287,7 @@ The line is gone from this run.
 and 0 for the call's whole streamed output,
 and `grep -c "logger file sink"` answers 0 for all three.
 No line of the three names `node_modules/.monochromatic` at all
- (measured:
+(measured:
 `grep -c 'node_modules/.monochromatic'` answers 0 for each).
 
 The machine was asked for the folder's owner and mode before it was destroyed,
@@ -427,7 +427,7 @@ and answers a page whose title renders,
 with its 11 second-level sections,
 its 1 third-level section,
 21 code blocks and 17 list items
- (measured:
+(measured:
 `pandoc`'s output read for its `h2` and `h3` headings and its `pre` and `li` elements).
 
 ## Open items

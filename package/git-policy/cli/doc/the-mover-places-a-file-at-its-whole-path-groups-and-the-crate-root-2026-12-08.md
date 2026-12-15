@@ -29,7 +29,7 @@ and an index takes the one target its own rows name when the data gives its fold
 The pages it stands beside are
 `the-mover-that-moves-a-source-folder-by-the-placement-data.md`,
 which holds the tool,
-  its first real move and its refusals,
+its first real move and its refusals,
 and `the-mover-moves-every-folder-one-whole-move-at-a-time-2026-12-08.md`,
 which holds the walk over every folder.
 
@@ -48,7 +48,7 @@ The tool reads a crate name from it and nothing else:
 the program crate is the one data name that neither list names.
 
 No count of shelves,
-  target folders or libraries stands on this page as fixed.
+target folders or libraries stands on this page as fixed.
 The file is the coordinating session's reading with the owner's veto open,
 and two shelf names changed between the brief of this round and its first commit.
 
@@ -121,20 +121,20 @@ in the same commit:
 
 A line that names the folder one level above a file needs care:
 a relative `include_str!`,
-  `include_bytes!`,
-  `include!` or `#[path]` that leaves `src/` loses one `../`,
+`include_bytes!`,
+`include!` or `#[path]` that leaves `src/` loses one `../`,
 and one that names a sibling inside `src/` stays as it is.
 `dropOneParent` in `bin/native-source-folder-move.ts` reads the count of `../` against the file's own depth and rewrites
 only the paths that leave.
 
 The commit that takes the level also rewrote,
-  by hand because the move does not read them,
+by hand because the move does not read them,
 `monochromatic-lint.config.jsonc`'s scope for this package and the root `mise.toml`'s
 `lint:forced-removal-record-amendments` path.
 What neither the move nor that commit followed is named in this page's last section.
 
 Once the level stands at `src/`,
-  a move places only its own files and rewrites no root path:
+a move places only its own files and rewrites no root path:
 the source root `Cargo.toml` gives is `src/` itself,
 which `sourceFolder` reads as the empty text,
 and `bin/source-root-paths.ts` is the one place that difference is spelled.

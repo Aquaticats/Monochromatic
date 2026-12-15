@@ -1,15 +1,15 @@
 # The gate machine's image, what each image's kernel answers, and what one whole gate cost on `Ubuntu 26.04`, 2026-12-02
 
 Unapproved and non-final:
- the owner declares completion.
+the owner declares completion.
 What stands here is what one round measured on rented machines,
- for issue 6855,
- and the four controls a gate machine still cannot run.
+for issue 6855,
+and the four controls a gate machine still cannot run.
 
 ## The choice and its reason
 
 A gate's suite runs in containers on the machine's own kernel,
- so the machine's image decides what a control can ask of a kernel at all.
+so the machine's image decides what a control can ask of a kernel at all.
 Six controls read three things of it:
 
 - `NS_GET_ID` on a namespace's own entry,
@@ -21,23 +21,23 @@ Six controls read three things of it:
   which the standing-mount sweep reads.
 
 The gate's machine is therefore made from the provider's catalogue image `Ubuntu 26.04`
- (`bin/native-rented-gate-machine-image.ts`,
- `RENTED_GATE_GUEST_IMAGE`),
- which the recipe's `create` step is given as `--guest-image`:
- a cloud backend's catalogue name,
- not the custom template `--image` names.
+(`bin/native-rented-gate-machine-image.ts`,
+`RENTED_GATE_GUEST_IMAGE`),
+which the recipe's `create` step is given as `--guest-image`:
+a cloud backend's catalogue name,
+not the custom template `--image` names.
 The four everyday rented actions keep the recipe's own default image,
- whose kernel is the one they were measured on and whose controls read none of the three calls.
+whose kernel is the one they were measured on and whose controls read none of the three calls.
 
 ## What each image's kernel answers
 
 One small machine per image,
- made and destroyed one at a time,
- each read with one script of three calls
- (`three-kernel-reads.py`),
- and each on 2026-12-02.
+made and destroyed one at a time,
+each read with one script of three calls
+(`three-kernel-reads.py`),
+and each on 2026-12-02.
 The size was `d2-4`,
- 2 vCPUs and 4000 MiB.
+2 vCPUs and 4000 MiB.
 
 - `Ubuntu 22.04` answered `Ubuntu 22.04.5 LTS` and kernel `5.15.0-186-generic`:
   `ioctl(NS_GET_ID)` on `/proc/self/ns/mnt` answered `ENOTTY (25)`,
@@ -55,14 +55,14 @@ The size was `d2-4`,
   and its source.
 
 So the release the issue relays from the `cargo-shadow` measurement of 2026-12-01
- (`7.0.0-28`) is the one the catalogue's `Ubuntu 26.04` still boots on 2026-12-02,
- and the recipe's own image is the kernel of the six failures the issue lists.
+(`7.0.0-28`) is the one the catalogue's `Ubuntu 26.04` still boots on 2026-12-02,
+and the recipe's own image is the kernel of the six failures the issue lists.
 
 ## The procfs read, in a container of the gate's own bounds
 
 A container of a slim Debian image,
- started with the gate's bounds and `--security-opt apparmor=unconfined`,
- answered:
+started with the gate's bounds and `--security-opt apparmor=unconfined`,
+answered:
 
 - a full procfs of a PID namespace of its own:
   `unshare: mount /proc failed: Operation not permitted`,
@@ -80,17 +80,17 @@ A container of a slim Debian image,
   refused in the same words.
 
 The cause,
- the arms,
- and what each route does and does not reach,
- are in `doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md`,
- under its section on a kernel without the `subset=pid` exemption.
+the arms,
+and what each route does and does not reach,
+are in `doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md`,
+under its section on a kernel without the `subset=pid` exemption.
 
 ## One whole gate on that image, and its cost
 
 One `c3-16-flex` machine
- (0.307985 CAD an hour),
- made for a `checks` call and then given one whole gate,
- and destroyed after:
+(0.307985 CAD an hour),
+made for a `checks` call and then given one whole gate,
+and destroyed after:
 
 ```sh
 # package/git-policy/cli: the two calls this round made on the one machine
@@ -100,7 +100,7 @@ mise run //package/git-policy/cli:native:rented:gate -- --prefix <the round's pr
 ```
 
 What the run cost,
- as the earlier measurement gave cost:
+as the earlier measurement gave cost:
 
 ```text
 stage base image: 20.25 s, status 0
@@ -115,18 +115,18 @@ check test:unit: exit 0
 ```
 
 and the call itself took 1,494 seconds,
- 24 m 54 s,
- on a machine a `checks` call had already prepared.
+24 m 54 s,
+on a machine a `checks` call had already prepared.
 `gate wall time` reads `not shown by this run`:
- that figure is the gate's systemd unit writing its last line,
- and a rented run has no unit.
+that figure is the gate's systemd unit writing its last line,
+and a rented run has no unit.
 Three of the four stages are longer than the earlier gate's,
- because the image build and the compile run on a machine that has just been made.
+because the image build and the compile run on a machine that has just been made.
 
 ## The six controls, by name
 
 Two of the six pass on that machine,
- and the four that mount a procfs of their own PID namespace do not:
+and the four that mount a procfs of their own PID namespace do not:
 
 - `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none`
   passes,
@@ -147,7 +147,7 @@ Two of the six pass on that machine,
 ## The ways to make those four run, for the project's owner
 
 Each way is named with what it lets the container's root reach,
- and none that widens that reach was taken.
+and none that widens that reach was taken.
 
 1. **`--security-opt unmask=ALL` on the gate's containers.**
    It stops the engine overmounting the masked paths,
@@ -206,10 +206,10 @@ Each way is named with what it lets the container's root reach,
 ## What a reader of this record should know
 
 The gate this round ran was made on the tree at its second commit,
- because the run had begun before the last two commits of the branch were written.
+because the run had begun before the last two commits of the branch were written.
 Neither of those two commits changes a Rust line,
- and the crate's own `check`,
- `clippy` and `source_guard` calls were run again on the tree after the branch's last merge of `main`.
+and the crate's own `check`,
+`clippy` and `source_guard` calls were run again on the tree after the branch's last merge of `main`.
 
 ## The issue this record answers
 

@@ -18,7 +18,7 @@ and the sections below name each one.
 whose committer time is `2026-12-10T22:21:05-05:00`,
 the tip of `main`,
 which no tag names
- (`git rev-parse HEAD`,
+(`git rev-parse HEAD`,
 `git log --format='%cI' -1`,
 and `git tag --points-at HEAD`,
 which prints nothing).
@@ -28,7 +28,7 @@ It stands past the commit the previous gate gated,
 by 107 commits,
 15 of them on the first-parent chain and 17 of them merges,
 and past `monochromatic-git-policy-cli-v0.6.1-alpha.67` by 4,249
- (measured:
+(measured:
 `git rev-list --count <commit>..HEAD`,
 `git rev-list --first-parent --count`,
 `git rev-list --merges --count`).
@@ -116,7 +116,7 @@ which is the status nextest gives a run with a failing test.
 The summary's stage lengths are whole seconds:
 the image build's and the compile's from the log's own step lines,
 and the suite's and Clippy's from the once-a-second samples that watched their containers
- (`bin/native-rented-gate-timeline.ts`,
+(`bin/native-rented-gate-timeline.ts`,
 `gateStagesOf`),
 while the log's own stage lines carry hundredths,
 so this page prints both rather than picking one.
@@ -198,7 +198,7 @@ The line it names stands in this commit:
 `package/git-policy/cli/src/converting_the_main_checkout/subvolume_no_data_is_lost_tests.rs:345`
 is `.output()` on the `btrfs subvolume show` command `btrfs_subvolume_show` builds,
 and `git blame -L 340,348` names `618105865f`
- (`2026-12-10T19:50:45-05:00`,
+(`2026-12-10T19:50:45-05:00`,
 `test(git-policy-cli): the issue 6420 controls run again on a real btrfs subvolume, and the first real run found a rollback that refuses`),
 which is inside the range the previous gate did not gate.
 

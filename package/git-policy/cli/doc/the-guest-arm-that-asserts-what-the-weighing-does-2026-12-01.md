@@ -395,12 +395,12 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1453 filtered out; f
         PASS [   1.876s] (1/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holders_namespaces_arm
 ```
 
-  and the reading the arm printed is the same line the red run printed,
-  which is the point:
-  the behaviour did not change,
-  the assertion did.
-  The green run's log is kept whole beside this report
-  (`guest-arm-green-at-the-arms-commit.log`).
+and the reading the arm printed is the same line the red run printed,
+which is the point:
+the behaviour did not change,
+the assertion did.
+The green run's log is kept whole beside this report
+(`guest-arm-green-at-the-arms-commit.log`).
 
 ### The control of the act's own line, on a rented machine
 

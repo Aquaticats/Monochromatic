@@ -26,7 +26,7 @@ so the shape came back in four sentences and could have come back in any new one
 
 The rule the mend rests on is the repository's:
 "Text crossing syntax boundaries obeys destination grammar:
- encode at final interpolation" (`AGENTS.md` rule `SYB`),
+encode at final interpolation" (`AGENTS.md` rule `SYB`),
 and the end-of-options mark is what a program's own grammar needs before a word that may begin with a dash.
 
 ## Step 1: every printed command whose operand a person could have named
