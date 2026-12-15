@@ -111,7 +111,7 @@ TODO
   search,
   collapse and expansion,
   selection,
-  and links remain usable while Helix is open.
+  and links remain usable while Nano is open.
 - Multiline submission preserves both `first answer line` and `second answer line`.
 - Empty **Ctrl+X** cancellation returns `User cancelled the question.`.
 - No `Answer helper failed:` diagnostic appears.
