@@ -174,7 +174,7 @@ The positive control that changed `void Promise.reject(...)` to `await Promise.r
 produced `[issue483] [leaks] [FAIL]` and executed the later sibling.
 
 The reported logger mutation had such a separate branch.
-Note 2026-12-15:
+Note 2026-12-15T17:55:54-05:00:
 the report read `package/module/logger/src/create-logger.ts:249` and `:284` at commit `2502acc0ad` (2026-09-06);
 that package path is now `package/logger/core/src/create-logger.ts`,
 and neither `removePendingWriteWhenSettled` nor `trackWrite` exists there.
@@ -468,8 +468,8 @@ this was not a stale-cache or excluded-file result.
 
 ### Regression proofs and reproduction commands
 
-The guard was first committed in an isolated checkpoint worktree that is not kept in this repository
-and whose path was not recorded,
+The guard was first committed in isolated checkpoint `e63cd0859`,
+which this repository does not hold and whose worktree path was not recorded,
 so the two temporary mutations below cannot be replayed from the current tree.
 Removing only the `process.on('unhandledRejection', ...)` registration,
 rebuilding,
