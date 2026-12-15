@@ -19,8 +19,7 @@ and writing to professional editorial standards.
 
 Structured process for producing reference-quality research documents.
 The benchmark is professional tech journalism (Ars Technica,
-The Verge longform) --
-sourced,
+The Verge longform) -- sourced,
 specific,
 honest about uncertainty.
 
@@ -32,8 +31,7 @@ Internalize them before writing a single line.
 ### Confident assertion without evidence
 
 Never present a claim without a source URL.
-Third-party blog data and primary sources are not equal --
-say so when citing weaker sources.
+Third-party blog data and primary sources are not equal -- say so when citing weaker sources.
 
 ```md
 <!-- Bad -->
@@ -53,8 +51,7 @@ named entities,
 dates,
 and dollar amounts.
 Never write "grew fast" when you can write "crossed $1 billion in pledges by March 2014.
-"
-Never write "a thing" when you can name the thing.
+" Never write "a thing" when you can name the thing.
 
 ### Surface-level self-critique
 
@@ -96,8 +93,7 @@ and throat-clearing transitions ("It is worth noting that...").
 Filler is harder to detect than missing sources because it reads fluently.
 Check each paragraph by asking:
 "What does the reader know after this paragraph that they did not know before?
-"
-If the answer is nothing,
+" If the answer is nothing,
 cut it.
 
 ### Tone-fixing without substance-fixing
@@ -107,8 +103,7 @@ Removing AI-sounding vocabulary ("empowering,
 " "community-driven") is necessary but not sufficient.
 Source quality,
 analytical depth,
-and honest uncertainty markers
-matter more than voice.
+and honest uncertainty markers matter more than voice.
 Fix substance first,
 then tone.
 
@@ -120,8 +115,7 @@ then tone.
 - For each section,
    identify what primary sources exist (official pages,
    SEC filings,
-   press releases)
-  and what is only available from secondary sources (blogs,
+   press releases) and what is only available from secondary sources (blogs,
    SEO sites,
    marketing pages)
 - Flag sections where no reliable data exists upfront rather than filling them with weak claims
@@ -213,8 +207,7 @@ When the user provides corrections:
    say it is weak and explain why
 - When corrected on scope,
    broaden aggressively:
-   the user's correction likely reveals
-  a pattern of narrowness throughout the document,
+   the user's correction likely reveals a pattern of narrowness throughout the document,
    not just in the flagged section
 
 ## Output format

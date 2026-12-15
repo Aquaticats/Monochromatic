@@ -5,8 +5,7 @@ description: Use when writing or editing source files in non-TypeScript general-
 
 # Dum-dum non-TS
 
-Fires when writing or editing source files in non-TypeScript general-purpose
-programming languages:
+Fires when writing or editing source files in non-TypeScript general-purpose programming languages:
 C,
 C++,
 Rust,
@@ -29,11 +28,9 @@ F#,
 or any other.
 
 The skill encodes two rules (simplest possible constructs;
-comments on every
-concept-introducing line) and a comment template (What,
+comments on every concept-introducing line) and a comment template (What,
 Why,
-optional Gotcha)
-with a TypeScript pseudocode equivalent above every concept-introducing line.
+optional Gotcha) with a TypeScript pseudocode equivalent above every concept-introducing line.
 
 See "Out of scope" at the bottom for file types this skill does not apply to.
 
@@ -43,8 +40,7 @@ The human reader knows **only TypeScript**.
 Optimise comments and code shape
 for them,
 not for an experienced practitioner of the target language.
-The
-compiler does not read the comments;
+The compiler does not read the comments;
 the user does.
 
 ## Two rules
@@ -76,29 +72,22 @@ Forbidden by default:
 Prefer:
 plain named functions,
 named local variables,
-explicit type
-annotations where the language allows them,
+explicit type annotations where the language allows them,
 `if`/`else`,
 `for` loops,
-early
-`return`s,
+early `return`s,
 one statement per line.
 **If two ways exist,
-pick the one whose
-translation to TS is mechanical.
+pick the one whose translation to TS is mechanical.
 **
 
-If the task genuinely needs a construct with no clean TS analogue (manual
-memory management,
+If the task genuinely needs a construct with no clean TS analogue (manual memory management,
 lifetimes,
 async runtimes,
 FFI,
 channels),
-stop and ask
-the user whether to (a) proceed with a verbose comment that admits the
-analogy is loose,
-(b) wrap the gnarly bit in a tiny helper and only use the
-helper from then on,
+stop and ask the user whether to (a) proceed with a verbose comment that admits the analogy is loose,
+(b) wrap the gnarly bit in a tiny helper and only use the helper from then on,
 or (c) pick a different language for this piece.
 
 ### Rule 2 — Comments on every concept-introducing line
@@ -113,8 +102,7 @@ A line is **concept-introducing** if it is any of:
    class,
    trait,
    interface,
-   or enum
-  declaration
+   or enum declaration
 - a **wrapper or variant constructor**:
    `Some(...)`,
    `None`,
@@ -131,16 +119,11 @@ A line is **concept-introducing** if it is any of:
    Python's `Optional[X]` annotation,
    etc.
   These exist precisely because the language lacks `null` / `throw`.
-   Every
-  appearance is concept-introducing for a TS reader,
-   **including bare
-  one-token tails like `Ok(rules)` or `None`**,
-   so every appearance carries a
-  comment.
-   How long that comment is depends on whether this is the concept's
-  first appearance in the file;
-   see "Full block on a concept's first
-  occurrence in each file".
+   Every appearance is concept-introducing for a TS reader,
+   **including bare one-token tails like `Ok(rules)` or `None`**,
+   so every appearance carries a comment.
+   How long that comment is depends on whether this is the concept's first appearance in the file;
+   see "Full block on a concept's first occurrence in each file".
 - a **type-conversion or wrapper-unwrap method call**:
    `.to_string()`,
   `.to_owned()`,
@@ -159,11 +142,9 @@ A line is **concept-introducing** if it is any of:
   `.collect()`,
    `.into_iter()`,
    the `?` propagation operator.
-   (Same idea
-  in other languages:
+   (Same idea in other languages:
    Python's `dict.get(k, default)`,
-   Go's `, ok` comma-ok
-  pattern,
+   Go's `, ok` comma-ok pattern,
    Kotlin's `?:` Elvis,
    Swift's `as!` / `as?`.
   )
@@ -176,34 +157,27 @@ A line is **concept-introducing** if it is any of:
    Go's `&v` / `*v`.
    Even
   if the line looks like a plain function call,
-   **every `&` / `&mut`
-  argument is concept-introducing** because it states ownership intent
+   **every `&` / `&mut` argument is concept-introducing** because it states ownership intent
   ("I am only lending this to you").
 - a **closure / lambda** with non-TS-arrow syntax:
-   Rust `|x| ...` /
-  `|&x| ...`,
+   Rust `|x| ...` / `|&x| ...`,
    Ruby `do |x| ... end`,
    Haskell `\x -> ...`,
    etc.
 - a **`match` / pattern-match expression** used to extract from
   `Option` / `Result` / sum types (`match x { Some(v) => ..., None => ... }`,
   `match r { Ok(v) => ..., Err(e) => ... }`).
-   Even one-arm `if let
-  Some(v) = x` counts.
+   Even one-arm `if let Some(v) = x` counts.
 - an **implicit-return tail expression**:
-   a line at the end of a function
-  body whose value becomes the return because there's no trailing `;`.
+   a line at the end of a function body whose value becomes the return because there's no trailing `;`.
   Examples:
    `Ok(rules)`,
    `Some(escape_literal(trimmed))`,
    `(line, col)`,
   `if cond { a } else { b }`.
-   The reader has to know **both** that this is
-  a return AND understand the value being constructed.
-   Mark it with the
-  same comment block as any other concept-introducing line.
-- a **statement inside a function body** that uses any language feature
-  without a 1:1 TS analogue (pointers,
+   The reader has to know **both** that this is a return AND understand the value being constructed.
+   Mark it with the same comment block as any other concept-introducing line.
+- a **statement inside a function body** that uses any language feature without a 1:1 TS analogue (pointers,
    lifetimes,
    channels,
    `defer`,
@@ -211,13 +185,11 @@ A line is **concept-introducing** if it is any of:
    list comprehensions,
    destructors,
    ownership moves,
-   `await` on a
-  non-Promise type,
+   `await` on a non-Promise type,
    range-indexing like `s[1..n]`,
    byte literals `b'/'`,
   type-annotated `let` bindings like `let x: Vec<T> = ...`,
-   `let _ = ...`
-  discard,
+   `let _ = ...` discard,
    etc.)
 - a line containing punctuation a TS dev would not recognise:
    `<<`,
@@ -235,11 +207,8 @@ A line is **concept-introducing** if it is any of:
 Lines that **do not** need a comment:
 closing braces,
 blank lines,
-plain
-arithmetic whose TS equivalent is character-identical (`x + 1`),
-and
-re-assignments to an already-commented variable using only TS-native
-operators.
+plain arithmetic whose TS equivalent is character-identical (`x + 1`),
+and re-assignments to an already-commented variable using only TS-native operators.
 
 **Full block on a concept's first occurrence in each file.
 ** The first time a concept appears in a file (`?`,
@@ -250,49 +219,38 @@ an `&` argument,
 …),
 give it the entire What / Why / TypeScript-pseudocode block.
 
-**Later occurrences of that same concept in that same file take one short
-line.
+**Later occurrences of that same concept in that same file take one short line.
 ** Say what this particular line does and move on.
-Do not restate the
-concept itself:
+Do not restate the concept itself:
 the reader met it above,
 in this same file.
 
 The scope is **per file**,
 not per package,
 not per session,
-and not per
-crate.
+and not per crate.
 A new file starts over at full density,
-because a reader may open it
-first and has no obligation to have read any sibling.
+because a reader may open it first and has no obligation to have read any sibling.
 
 Two concepts are **the same** when the explanation would be the same sentence.
 `Ok(...)` and `Err(...)` are one concept.
-`.to_string()` and `.clone()` are
-two,
+`.to_string()` and `.clone()` are two,
 because one converts a type and the other duplicates ownership.
-When
-in doubt,
+When in doubt,
 treat them as different and write the full block.
 
 What this trades away is repetition of the *explanation*,
 not clarity,
-which
-is still the deliverable.
-If a file becomes unreadable from the comment
-density,
+which is still the deliverable.
+If a file becomes unreadable from the comment density,
 **make the file smaller**,
-do not thin out the first-occurrence
-blocks.
+do not thin out the first-occurrence blocks.
 
 ## Comment template
 
 Every concept-introducing line gets a comment block above it,
-written in
-whichever of the language's comment forms fits the line's role.
-Do not assume a
-plain line comment:
+written in whichever of the language's comment forms fits the line's role.
+Do not assume a plain line comment:
 
 - A **documentable declaration** (function,
    type,
@@ -301,27 +259,20 @@ plain line comment:
    module,
   constant,
    import,
-   and so on) in a language that has **doc comments** takes the
-  block AS a doc comment,
+   and so on) in a language that has **doc comments** takes the block AS a doc comment,
    so the one block is also the item's API documentation:
   in Rust,
    `///` above the item and `//!` at the top of the file;
-   the equivalent
-  in other languages.
+   the equivalent in other languages.
    Write the block once,
    in the doc-comment form.
-   Never leave
-  it as a plain comment and bolt a separate one-line summary on top,
-   and never
-  keep both a plain block and a doc-comment summary for the same item.
+   Never leave it as a plain comment and bolt a separate one-line summary on top,
+   and never keep both a plain block and a doc-comment summary for the same item.
 - **Everything else** (statements and expressions inside a body,
-   and languages
-  with no doc comments) takes an ordinary comment:
-   `//` in C / C++ / Rust / Go /
-  Java / Swift / Kotlin,
+   and languages with no doc comments) takes an ordinary comment:
+   `//` in C / C++ / Rust / Go / Java / Swift / Kotlin,
    `#` in Python / Ruby / Elixir,
-   `--` in Haskell / Lua /
-  SQL,
+   `--` in Haskell / Lua / SQL,
    `;` in Lisp / Clojure.
    Where a doc comment on a non-item is an error
   (Rust `///` on a statement),
@@ -332,49 +283,34 @@ The block's fields are the same whichever comment form carries it:
 - **What:
   ** name the construct in plain English.
    No jargon.
-   If jargon is
-  unavoidable (e.g. "preprocessor",
+   If jargon is unavoidable (e.g. "preprocessor",
    "namespace"),
-   define it in the same
-  sentence.
-   Two or three lines is fine — exhaustively name every symbol on
-  the line and what each one means.
+   define it in the same sentence.
+   Two or three lines is fine — exhaustively name every symbol on the line and what each one means.
   - **When the line introduces a type from a family of siblings,
-    ** the
-    What field must explicitly **list the siblings the reader might have
-    expected**.
+    ** the What field must explicitly **list the siblings the reader might have expected**.
      Examples:
-     `usize` → name `u32` / `u64` / `i32` / `i64` as
-    siblings;
+     `usize` → name `u32` / `u64` / `i32` / `i64` as siblings;
      `String` → name `&str` as the sibling;
-     `Vec<T>` → name
-    `&[T]` and `[T; N]`;
+     `Vec<T>` → name `&[T]` and `[T; N]`;
      `Box<T>` → name `Rc<T>` and `Arc<T>`;
-     `i32` →
-    name `u32` / `i64`.
+     `i32` → name `u32` / `i64`.
      Just naming the type is not enough;
-     the dum-dum
-    reader has no way to know what alternatives even exist.
+     the dum-dum reader has no way to know what alternatives even exist.
 - **Why:
   ** one sentence on what the **program** gains from this line.
-   Not
-  "declares X" — "we need this so the next line can do Y".
+   Not "declares X" — "we need this so the next line can do Y".
   - **When the line introduces a type from a family of siblings,
-    ** the Why
-    field must explicitly **justify this type over the siblings named in
-    What**.
+    ** the Why field must explicitly **justify this type over the siblings named in What**.
      "Why `usize` and not `u64`?
     " "Why `String` and not `&str`?
-    "
-    "Why `Box<T>` and not `Rc<T>`?
+    " "Why `Box<T>` and not `Rc<T>`?
     " One sentence each is enough;
-     silence
-    is not.
+     silence is not.
 - **Gotcha** *(optional,
    only when warranted):
   * one line warning the reader
-  when the construct **looks like** something familiar from TS but behaves
-  differently (operator overloading,
+  when the construct **looks like** something familiar from TS but behaves differently (operator overloading,
    value-vs-reference,
    integer overflow,
   hoisting,
@@ -385,18 +321,14 @@ The block's fields are the same whichever comment form carries it:
 - A blank comment line.
 - The literal lead-in `In TS you'd write (pseudocode):` — always TS,
   regardless of which language the surrounding file is in.
-   The pseudocode
-  block IS the TypeScript translation;
+   The pseudocode block IS the TypeScript translation;
    that's the whole point.
-- A fenced `` ```ts `` block (inside the language's comment syntax) holding
-  the closest TS translation.
+- A fenced `` ```ts `` block (inside the language's comment syntax) holding the closest TS translation.
    Comments inside the block may further narrate.
 
-Comments **never** describe the next line in the target language's own
-jargon ("declares a `unique_ptr<T>`").
+Comments **never** describe the next line in the target language's own jargon ("declares a `unique_ptr<T>`").
 Translate to TS-thinking:
-"an owning
-reference to a heap-allocated `T` — when this variable goes out of scope,
+"an owning reference to a heap-allocated `T` — when this variable goes out of scope,
 the `T` is freed automatically".
 
 ## Worked example — C++ "hello world"
@@ -468,19 +400,13 @@ int main() {
 ````
 
 In this 4-line program the comments outweigh the code roughly 15:1.
-**That
-is the intended ratio.
-** Other languages follow the same template by
-analogy;
+**That is the intended ratio.
+** Other languages follow the same template by analogy;
 only the comment form changes:
-a plain `//` / `#` / `--` / `;`
-comment,
-or the language's doc-comment form when the block sits above a
-documentable declaration.
-The lead-in stays `In TS you'd write (pseudocode):`
-regardless of source language,
-because the pseudocode block always contains
-TypeScript.
+a plain `//` / `#` / `--` / `;` comment,
+or the language's doc-comment form when the block sits above a documentable declaration.
+The lead-in stays `In TS you'd write (pseudocode):` regardless of source language,
+because the pseudocode block always contains TypeScript.
 
 If a real file feels too verbose,
 the answer is to make the file smaller
@@ -490,20 +416,16 @@ more files),
 
 ## Anti-patterns drawn from real failures
 
-These cases are taken from a real session where the skill was followed
-loosely.
-Each shows the **bad** output the agent produced and the **good**
-output the skill demands.
+These cases are taken from a real session where the skill was followed loosely.
+Each shows the **bad** output the agent produced and the **good** output the skill demands.
 Internalise the pattern,
-not just the specific
-construct.
+not just the specific construct.
 
 ### Plain comment block with a stub doc comment bolted on (the rustdoc case)
 
 Bad — the dum-dum block is written as plain `//` comments,
 then a separate,
-name-derived doc comment is bolted on only to satisfy a "every item needs a doc
-comment" lint:
+name-derived doc comment is bolted on only to satisfy a "every item needs a doc comment" lint:
 
 ````rust monochromatic-lint-skip-rustdoc
 // What:     `const CEILING: f32 = ...` is the -1 dBTP linear-amplitude ceiling.
@@ -518,8 +440,7 @@ const CEILING: f32 = 0.8912509;
 ````
 
 Good — the block itself is the doc comment (`///`),
-so the one block both
-satisfies the lint and documents the item;
+so the one block both satisfies the lint and documents the item;
 there is no second summary:
 
 ````rust
@@ -536,17 +457,13 @@ there is no second summary:
 const CEILING: f32 = 0.8912509;
 ````
 
-The `/// Ceiling.` line only restates the name and splits the documentation into
-a real block plus a hollow summary.
-For a statement inside a function body (not a
-documentable item) the block stays plain `//`,
-because a doc comment there is a
-compile error.
+The `/// Ceiling.` line only restates the name and splits the documentation into a real block plus a hollow summary.
+For a statement inside a function body (not a documentable item) the block stays plain `//`,
+because a doc comment there is a compile error.
 
 ### Bare wrapper-constructor tail (the `Ok(rules)` case)
 
-Bad — no comment on the function's tail expression because "it's just
-wrapping a value":
+Bad — no comment on the function's tail expression because "it's just wrapping a value":
 
 ```rust monochromatic-lint-skip-rustdoc
 fn load_rules(path: &str) -> Result<Vec<Rule>, String> {
@@ -693,8 +610,7 @@ if !combined.is_match(&content).unwrap_or(false) {
 
 ### Type-choice rationale (the `usize` / `String` case)
 
-Bad — names `usize` and `String` without saying why these and not the
-siblings:
+Bad — names `usize` and `String` without saying why these and not the siblings:
 
 ```rust monochromatic-lint-skip-rustdoc
 // What:     `struct Rule { ... }` with `index` (usize), `src` (String),
@@ -748,12 +664,10 @@ struct Rule {
 - Reaching for an idiomatic-but-opaque construct because it is "the way" in
   that language (Rust iterator chains,
    Python list comprehensions,
-   Go
-  interface satisfaction by name,
+   Go interface satisfaction by name,
    Kotlin scope functions).
 - Dropping the **pseudocode** block because "the code is obvious".
-   It is
-  not obvious to this user,
+   It is not obvious to this user,
    and it is mandatory on every block.
 - Skipping **What** on a symbol-heavy line.
    If the line contains `<<`,
@@ -765,15 +679,13 @@ struct Rule {
    `<...>`,
    `mut`,
    lifetimes,
-   or any punctuation a
-  TS dev would not recognise,
+   or any punctuation a TS dev would not recognise,
    name and explain each piece individually.
 - Skipping a comment block on a **bare tail expression** (`Ok(rules)`,
   `Some(x)`,
    `(line, col)`,
    `if ... { a } else { b }` at end of fn).
-   The
-  tail IS the return;
+   The tail IS the return;
    it always needs the full block.
 - Skipping a comment block on a **wrapper constructor or unwrap chain**
   (`Some(...)`,
@@ -784,31 +696,25 @@ struct Rule {
   `.unwrap_or(...)`,
    `.ok()`,
    `.clone()`,
-   `?`) on its **first**
-  appearance in a file because it appeared a few lines up in a different file.
+   `?`) on its **first** appearance in a file because it appeared a few lines up in a different file.
    The first-occurrence rule is scoped per file;
    later occurrences within
   that same file do take the short form.
 - Naming a type without **naming its siblings and justifying the choice**.
   `usize` without "(not `u32`/`u64`/`i64`)";
-   `String` without "(not
-  `&str`)";
+   `String` without "(not `&str`)";
    `Box<T>` without "(not `Rc<T>`/`Arc<T>`)".
-   The dum-dum reader
-  has no way to know a sibling exists.
+   The dum-dum reader has no way to know a sibling exists.
 - Comments that describe the next line in the target language's own jargon
   ("declares a `unique_ptr<T>`").
    Translate to TS-thinking instead.
 - Combining several lines under one comment block.
-   One concept-introducing
-  line ↔ one comment block,
+   One concept-introducing line ↔ one comment block,
    even if it gets repetitive.
 - Removing comments later to "tidy up".
-   The comments **are** the
-  deliverable.
+   The comments **are** the deliverable.
 - Padding **Why** with a restatement of **What**.
-   If `Why:` does not say
-  what the program gains,
+   If `Why:` does not say what the program gains,
    delete it and write a real one.
 
 ## Out of scope
@@ -837,9 +743,7 @@ This skill does not apply when:
 - the file is generated (auto-produced by a tool,
    marked `DO NOT EDIT`,
   vendored from a third party)
-- the change is a single-character or mechanical edit in an existing non-TS
-  file (rename,
-   typo fix) where adding the comment template would dwarf
-  the change.
+- the change is a single-character or mechanical edit in an existing non-TS file (rename,
+   typo fix) where adding the comment template would dwarf the change.
    In that case,
    match the surrounding comment density instead.

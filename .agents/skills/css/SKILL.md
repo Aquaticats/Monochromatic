@@ -51,8 +51,7 @@ or they need to be deferred.
 When in doubt about a feature,
 check the Firefox ESR 140 caniuse percentage
 before reaching for it.
-Anything supported in evergreen Firefox but not ESR 140
-is off-limits without a feature query.
+Anything supported in evergreen Firefox but not ESR 140 is off-limits without a feature query.
 
 ## Native platform features first
 
@@ -69,8 +68,7 @@ Pick the native option before reaching for a library:
 
 A library or framework that wraps these features adds weight without adding capability.
 Use the native form;
-reach for a library only when the native form has a documented incompatibility
-with the browser baseline.
+reach for a library only when the native form has a documented incompatibility with the browser baseline.
 
 ## Sizing
 
@@ -105,8 +103,7 @@ Logical properties everywhere:
    `margin-inline`,
    `margin-block`.
 
-Logical properties adapt to writing direction and language
-without per-locale overrides.
+Logical properties adapt to writing direction and language without per-locale overrides.
 Physical properties are forbidden in new code.
 
 ```css
@@ -184,8 +181,7 @@ fix `@layer` ordering or selector specificity instead.
 
 Prefer fluid approaches (`clamp()`,
 container queries,
-`calc()` with viewport units)
-over breakpoints.
+`calc()` with viewport units) over breakpoints.
 Breakpoints jump at specific widths;
 fluid scales smoothly.
 

@@ -567,8 +567,7 @@ a factory,
 a lint rule,
 or a written convention.
 "It is only two places" and "it is too small to extract" are not answers,
-because a pattern instantiated twice is a template for the third copy and the count then grows
-without anyone deciding.
+because a pattern instantiated twice is a template for the third copy and the count then grows without anyone deciding.
 If nothing should own it,
 say why the pattern is closed instead:
 it cannot recur

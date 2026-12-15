@@ -12,8 +12,7 @@ Background context fades as conversation length grows -- the agent remembers tha
 but loses precision on exactly what each rule requires.
 When reviewing code,
 precision is the entire point:
-the difference between a BLOCKER and a NIT
-is whether the agent can recall the exact pattern it should flag.
+the difference between a BLOCKER and a NIT is whether the agent can recall the exact pattern it should flag.
 
 Restating the rules inside the skill means they are loaded a second time,
 directly adjacent to the review instructions,
@@ -23,8 +22,7 @@ not during every session.
 
 The alternative -- referencing `AGENTS.md` sections by name ("apply the rules from the TypeScript Standards section") --
 assumes the agent will cross-reference accurately across documents under context pressure.
-In practice it produces vague findings like "check your types" instead of
-"line 42:
+In practice it produces vague findings like "check your types" instead of "line 42:
 missing explicit return type on `parseConfig`,
 flag as WARNING.
 "
@@ -43,8 +41,7 @@ If the skill grows beyond its current scope,
 the first split point is by language:
 TypeScript patterns,
 CSS patterns,
-and markdown/documentation patterns
-are independent enough to separate without losing coherence.
+and markdown/documentation patterns are independent enough to separate without losing coherence.
 
 ## Why severity annotations exist
 
@@ -70,20 +67,16 @@ The annotations make the decisions explicit and repeatable.
 ## Why the output format is rigid
 
 The structured output (BLOCKER/WARNING/NIT/NON-ACTIONABLE with file:
-line references)
-exists because unstructured review output is difficult to act on.
+line references) exists because unstructured review output is difficult to act on.
 
-A finding like "there are some type safety concerns in the auth module"
-requires the reader to locate the code,
+A finding like "there are some type safety concerns in the auth module" requires the reader to locate the code,
 identify the specific issue,
 and decide what to do.
 A finding like "src/`auth.ts`:
 42 -- missing explicit return type on `parseConfig`,
-add `: Config`"
-is immediately actionable.
+add `: Config`" is immediately actionable.
 
-The NON-ACTIONABLE category exists for real problems where the reviewer
-cannot determine a specific fix.
+The NON-ACTIONABLE category exists for real problems where the reviewer cannot determine a specific fix.
 Suppressing these would hide genuine concerns;
 mixing them with actionable findings would dilute urgency.
 Separating them preserves honesty without creating noise.
@@ -92,8 +85,7 @@ Separating them preserves honesty without creating noise.
 
 The description is intentionally terse:
 "Review code.
-"
-The skill name `code-review` is the primary trigger signal,
+" The skill name `code-review` is the primary trigger signal,
 and the skill is listed explicitly in the system prompt's available skills.
 Users invoke it via `/code-review` or by asking to "review code.
 "

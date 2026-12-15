@@ -149,8 +149,7 @@ record the inference and continue.
 
 Each broad vetting process checks in with the user before enumerating all possible candidates,
 because the user may delegate the enumeration to a cheaper model of their choosing
-(not necessarily Haiku)
-or run it themselves.
+(not necessarily Haiku) or run it themselves.
 A vetting process is broad when it names or finds candidates from anywhere other than:
 
 1.  the agent's memory or general knowledge;
@@ -473,8 +472,7 @@ Before canonicalization:
   non-finite numbers,
   and values outside I-JSON.
 
-Serialize with the
-[RFC 8785 JSON Canonicalization Scheme](https://www.rfc-editor.org/rfc/rfc8785).
+Serialize with the [RFC 8785 JSON Canonicalization Scheme](https://www.rfc-editor.org/rfc/rfc8785).
 Hash the exact UTF-8 bytes with SHA-256.
 Store the full hash in report metadata.
 

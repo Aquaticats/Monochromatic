@@ -7,18 +7,15 @@ description: Use when writing or reviewing TypeScript tests in this monorepo usi
 
 Fires when writing or modifying TypeScript tests,
 picking a test pattern,
-or reviewing
-TypeScript test code in this monorepo.
+or reviewing TypeScript test code in this monorepo.
 
 The skill covers the module-test harness,
 the describe/it API,
-test file
-conventions,
+test file conventions,
 coverage,
 parameterized tests,
 async patterns,
-and sinon
-integration.
+and sinon integration.
 
 ## Test framework
 
@@ -134,19 +131,15 @@ test / Jest:
 ## Importing code under test
 
 Treat direct imports from sibling source files as a test bug.
-Tests for exported
-package behavior must import from the built `dist` entry point,
-for example
-`../dist/final/neutral/index.mjs` from a `src/*.unit.test.ts` file.
-This verifies
-the artifact users consume and catches export-map,
+Tests for exported package behavior must import from the built `dist` entry point,
+for example `../dist/final/neutral/index.mjs` from a `src/*.unit.test.ts` file.
+This verifies the artifact users consume and catches export-map,
 build,
 and bundling errors.
 
 Relative source imports are allowed only for fixtures,
 mock data,
-or test-only
-helpers that are not part of package behavior.
+or test-only helpers that are not part of package behavior.
 
 ## Describe name conventions
 
@@ -303,8 +296,7 @@ it({
 ### Sequential execution
 
 Children run concurrently by default.
-Set `concurrency: 1` on describe
-to run children one at a time in array order:
+Set `concurrency: 1` on describe to run children one at a time in array order:
 
 ```ts
 describe({
@@ -317,14 +309,10 @@ describe({
 })
 ```
 
-Children are lazy descriptors and do not run until the parent dispatches
-them,
+Children are lazy descriptors and do not run until the parent dispatches them,
 so `concurrency: 1` sequences execution without any wrapping.
-The
-parent's effective concurrency is inherited by nested describes that
-don't set their own,
-so a single `concurrency: 1` at the top sequences
-all descendants.
+The parent's effective concurrency is inherited by nested describes that don't set their own,
+so a single `concurrency: 1` at the top sequences all descendants.
 
 ### Region markers
 
@@ -573,15 +561,12 @@ then asserting on the result or caught error directly.
 ## Test output format
 
 Every log line carries the full suite hierarchy as a tag chain.
-The leftmost tag
-is the outermost `describe`,
-the rightmost tag is the current `it` (or innermost
-`describe`);
+The leftmost tag is the outermost `describe`,
+the rightmost tag is the current `it` (or innermost `describe`);
 empty-name suites contribute no tag.
 
 Default verbosity is compact:
-each `describe` emits one info-level line listing
-its fulfilled children's names.
+each `describe` emits one info-level line listing its fulfilled children's names.
 Per-test `PASS` lines are at `debug` (hidden
 unless `MONOCHROMATIC_VERBOSE=true`).
 Failures remain at `error` and are always visible.
@@ -595,25 +580,19 @@ Failures remain at `error` and are always visible.
 ```
 
 Parent-children relationships are visible per line by default;
-no verbosity flag
-needed.
+no verbosity flag needed.
 Levels:
 
-- **`info`** -- per-suite `PASS childA, childB (Nms)` enumeration line and
-  `SKIP` notices from `it`.
+- **`info`** -- per-suite `PASS childA, childB (Nms)` enumeration line and `SKIP` notices from `it`.
 - **`error`** -- `FAIL` for tests and suites;
-   always visible regardless of
-  verbosity.
+   always visible regardless of verbosity.
 - **`debug`** -- per-test `PASS (Nms)`,
-   per-suite `start (concurrency: N)`
-  traces,
+   per-suite `start (concurrency: N)` traces,
    and the rollup line for empty-name (invisible) suites.
-   Hidden by
-  default;
+   Hidden by default;
    set `MONOCHROMATIC_VERBOSE=true` or pass `--verbose` to surface.
 
-The logger's environment switch is verified against
-`package/logger/core/src/sink/console.ts:55` at source
+The logger's environment switch is verified against `package/logger/core/src/sink/console.ts:55` at source
 `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 The isolated verbosity-only control retains ten debug lifecycle lines from a failing child.
 The subsequent both-stream capture passes an actual stdout/stderr positive control
@@ -623,12 +602,9 @@ see `doc/audit/depot-local-node-capture-correction-2026-10-18.evidence.json`.
 The earlier wrapper's empty successful-stderr fields remain unobserved placeholders.
 
 When a failure surfaces,
-read the rightmost (deepest) tag plus the `FAIL` line
-to identify the failing test;
-walk leftward through tags to follow the suite
-nesting back to the file's top-level `describe`.
-The full `Error.cause` chain
-mirrors the tag chain.
+read the rightmost (deepest) tag plus the `FAIL` line to identify the failing test;
+walk leftward through tags to follow the suite nesting back to the file's top-level `describe`.
+The full `Error.cause` chain mirrors the tag chain.
 
 ## Linting test code
 

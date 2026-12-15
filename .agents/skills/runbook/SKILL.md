@@ -7,8 +7,7 @@ description: Use whenever the owner must act by hand (setup, console or account 
 
 Fires only after bridging paths have been tried and confirmed not to work.
 Never the first move.
-Walk this skill end-to-end whenever the task involves writing instructions for a user
-to execute UI clicks,
+Walk this skill end-to-end whenever the task involves writing instructions for a user to execute UI clicks,
 key presses,
 file edits,
 or any other manual action that automation could not perform.
@@ -21,8 +20,7 @@ Other surface phrases that should trigger the skill:
 "verification script",
 "steps for the user",
 "what should I tell the user to do".
-The earliest cue is the moment you catch yourself about to write
-"you'll need to" or "please open" in chat.
+The earliest cue is the moment you catch yourself about to write "you'll need to" or "please open" in chat.
 If you have reached that moment without naming the bridges you tried,
 stop,
 try the bridges,
@@ -43,8 +41,7 @@ and the cues that signal you are violating the rules.
 Recorded dances (verified multi-step procedures kept beside this skill):
 
 - `copilot-review-draft-pr.md`:
-   getting a Copilot code review onto a PR that
-  must stay draft (Copilot skips drafts;
+   getting a Copilot code review onto a PR that must stay draft (Copilot skips drafts;
    the ready window can be seconds).
 
 ## Bridges to try before writing a runbook
@@ -265,16 +262,14 @@ Any runbook step (or direct action) that opens a PR follows this lifecycle:
 
 A runbook whose Steps section opens PRs must encode all four stages,
 including the expected outcome of the draft state
-(`gh pr view <number> --json isDraft` prints `{"isDraft":true}`)
-and the final conversion.
+(`gh pr view <number> --json isDraft` prints `{"isDraft":true}`) and the final conversion.
 
 ## File placement
 
 A runbook (manual-step procedure) that spans the whole repo lives in `doc/runbook/<topic>.md`,
 kebab-case,
 with no prefix (the directory names the family).
-A cross-session state handover lives in
-`doc/handover/<topic>.md`.
+A cross-session state handover lives in `doc/handover/<topic>.md`.
 A runbook or handover tied to one package stays beside that package's code
 and keeps the `HANDOVER.<topic>.md` form,
 where the prefix still namespaces it among source files.
@@ -324,8 +319,7 @@ TODO
 - "find the menu" instead of "right-click an entry,
    pick **New File**".
 - A step without an expected outcome.
-- A paraphrase ("look for the rename event")
-  instead of an exact filter string (`"type":"fileChanged"`).
+- A paraphrase ("look for the rename event") instead of an exact filter string (`"type":"fileChanged"`).
 - A prerequisite hidden in chat history,
   shell history,
   existing machine state,
@@ -342,8 +336,7 @@ Scan once before handing it to the user.
 - All four sections present (Setup,
    Steps,
    What to check,
-   Restore)
-  with `Status: TODO | DONE` markers.
+   Restore) with `Status: TODO | DONE` markers.
 - Every UI element bold.
 - Every state-changing step has an expected outcome.
 - Every filter or expected string is concrete
