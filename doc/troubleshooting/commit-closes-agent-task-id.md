@@ -67,8 +67,10 @@ so this document is the record.
 ## How to not repeat it
 
 `AGENTS.md` rule `SK1` states that `Closes #N` in the commit body auto-closes on auto-push.
-No `AGENTS.md` rule states that an agent task-list ID never goes into a commit message;
-the restriction is stated in this record only.
+The rule that follows from it stands in this record only,
+because no `AGENTS.md` rule states it:
+a `#N` in a commit message is a repository issue,
+and an agent task-list ID never goes into one.
 The measurement that produced this list is reproducible:
 read every commit on the branch that is not on `main`,
 match closing keywords against `#(\d+)`,
