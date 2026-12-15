@@ -95,6 +95,7 @@ fn make_a_trash(
         entries: Vec::new(),
         kept: false,
         copied_git: None,
+        inherited: 0,
     };
     worktree_trash_own_manifest::write(root, &manifest).expect("the manifest");
     return name;
@@ -158,7 +159,30 @@ fn a_clones_leave_out_marks_its_trash_kept() {
     );
     let marked: Option<TrashManifest> =
         super::super::add_fill_leave_outs::a_clones_trash(Some(manifest));
-    assert!(marked.expect("one trash").kept);
+    let mut marked: TrashManifest = marked.expect("one trash");
+    assert!(marked.kept);
+    marked.entries = vec![
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
+            device: 1,
+            inode: 2,
+            birth: None,
+        },
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
+            device: 1,
+            inode: 3,
+            birth: None,
+        },
+    ];
+    marked.inherited = 1;
+    assert_eq!(
+        marked.removal_targets().len(),
+        1,
+        "a clone's own entry stays while the inherited one is emptied"
+    );
+    assert_eq!(
+        marked.removal_targets()[0].0,
+        crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(0)
+    );
     assert_eq!(super::super::add_fill_leave_outs::a_clones_trash(None), None);
     assert_eq!(name.len(), 40);
     remove(root.as_path());

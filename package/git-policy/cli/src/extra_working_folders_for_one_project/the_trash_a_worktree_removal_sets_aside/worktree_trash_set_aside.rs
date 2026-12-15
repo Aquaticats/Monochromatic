@@ -349,6 +349,7 @@ impl Trash {
             entries,
             kept: false,
             copied_git: None,
+            inherited: 0,
         });
     }
 }

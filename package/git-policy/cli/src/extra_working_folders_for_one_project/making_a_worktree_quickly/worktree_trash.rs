@@ -277,11 +277,16 @@ pub fn prune_snapshot(
     //  disposal is handed only this add's manifest. Its directories go into this add's trash, so the emptying that runs before
     //  this command returns covers them and no snapshot carries a trash folder forward.
     let mut taken_over: usize = 0;
+    let mut inherited_into_trash: usize = 0;
     for inherited in inherited_trash_entries(stage, &aside)? {
         if tracked.contains(inherited.as_os_str().as_bytes()) {
             continue;
         }
+        let before: usize = aside.entries.len();
         aside.put(inherited.as_path())?;
+        if aside.entries.len() > before {
+            inherited_into_trash += 1;
+        }
         taken_over += 1;
     }
     copied_worktrees::set_aside_nested(&mut aside, &nested_copies)?;
@@ -344,7 +349,10 @@ pub fn prune_snapshot(
     }
     let count: usize = aside.count;
     let manifest: Option<TrashManifest> = match aside.trash {
-        Some(made) => made.finish(aside.entries),
+        Some(made) => made.finish(aside.entries).map(|mut finished| {
+            finished.inherited = inherited_into_trash;
+            return finished;
+        }),
         None => None,
     };
     debug(

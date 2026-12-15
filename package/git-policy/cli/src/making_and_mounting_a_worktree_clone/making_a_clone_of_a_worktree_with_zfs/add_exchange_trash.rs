@@ -87,6 +87,7 @@ pub(super) fn make_a_trash(
         entries: Vec::new(),
         kept: true,
         copied_git: None,
+        inherited: 0,
     });
 }
 

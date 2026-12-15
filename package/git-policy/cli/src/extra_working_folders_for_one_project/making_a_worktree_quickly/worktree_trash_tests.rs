@@ -171,6 +171,7 @@ fn plant_trash(
         entries,
         kept: false,
         copied_git: None,
+    inherited: 0,
     };
 }
 
@@ -710,6 +711,7 @@ fn the_handler_empties_only_the_trash_it_is_told_about() {
         entries: Vec::new(),
         kept: false,
         copied_git: None,
+        inherited: 0,
     };
     assert_eq!(
         empty_trash(&item_of(worktree.as_path(), git_dir.as_path(), &absent)),

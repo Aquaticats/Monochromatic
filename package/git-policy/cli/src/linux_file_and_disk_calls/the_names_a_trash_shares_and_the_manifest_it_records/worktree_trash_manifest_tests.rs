@@ -31,6 +31,7 @@ fn a_manifest_round_trips_through_its_text() {
         ],
         kept: false,
         copied_git: None,
+        inherited: 0,
     };
     assert_eq!(
         TrashManifest::decode(name.as_str(), manifest.encode().as_str()),
@@ -48,6 +49,7 @@ fn a_manifest_without_entries_round_trips() {
         entries: Vec::new(),
         kept: false,
         copied_git: None,
+        inherited: 0,
     };
     assert_eq!(
         TrashManifest::decode(name.as_str(), manifest.encode().as_str()),
@@ -102,6 +104,7 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
         entries: vec![identity(12), identity(13)],
         kept: true,
         copied_git: Some(identity(14)),
+        inherited: 1,
     };
     assert_eq!(
         TrashManifest::decode(name.as_str(), manifest.encode().as_str()),
@@ -120,6 +123,7 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
             entries: vec![identity(12)],
             kept: false,
             copied_git: None,
+            inherited: 0,
         })
     );
     let doubled: String = format!(
@@ -132,6 +136,16 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
         TrashManifest::decode(name.as_str(), doubled.as_str()).is_err(),
         "two copied administrations are a damaged manifest"
     );
+    for bad in [
+        format!("k{};i1;i2", identity(11).encode()),
+        format!("k{};ix", identity(11).encode()),
+        format!("k{};i2;{}", identity(11).encode(), identity(12).encode()),
+    ] {
+        assert!(
+            TrashManifest::decode(name.as_str(), bad.as_str()).is_err(),
+            "{bad}"
+        );
+    }
 }
 
 /// The entries the emptying may remove are the set-aside ones only for a trash the service empties,
@@ -145,6 +159,7 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
         entries: vec![identity(22), identity(23)],
         kept: true,
         copied_git: Some(identity(24)),
+        inherited: 0,
     };
     assert_eq!(
         kept.removal_targets(),
@@ -156,6 +171,7 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
         entries: vec![identity(22), identity(23)],
         kept: false,
         copied_git: Some(identity(24)),
+        inherited: 0,
     };
     assert_eq!(
         emptied.removal_targets(),
@@ -164,5 +180,18 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
             (entry_name(1), identity(23)),
             (entry_name(2), identity(24)),
         ]
+    );
+    let inherited: TrashManifest = TrashManifest {
+        name: name.clone(),
+        trash: identity(21),
+        entries: vec![identity(22), identity(23)],
+        kept: true,
+        copied_git: Some(identity(24)),
+        inherited: 1,
+    };
+    assert_eq!(
+        inherited.removal_targets(),
+        vec![(entry_name(0), identity(22)), (entry_name(2), identity(24))],
+        "an inherited old trash is emptied and the add's own entry stays"
     );
 }

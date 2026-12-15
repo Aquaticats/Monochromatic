@@ -1176,14 +1176,28 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
             .contains(slot.display().to_string().as_str()),
         "Git lists the worktree"
     );
-    // What: the trash place of the clone, which the add hands to the service that empties it.
-    // Why:  a guest where no service answers for the new worktree empties the trash in the foreground
-    //       before the add returns and withdraws the record it wrote for that service, which the snapshot
-    //       control says of this same route (`binary_worktree_snapshot_tests.rs`, "the trash is gone when
-    //       the command returns"); the guest run of 2026-12-11 found no trash at this slot, neither while
-    //       the clone dataset stood mounted there nor in the folder the mount covers.
+    // What: the trash place of the clone, which the add keeps until the worktree is removed.
+    // Why:  a ZFS clone's set-aside directories share blocks with the source snapshot, so the service takes
+    //       only the copied Git administration away and the trash with its manifest stays; the kept manifest
+    //       is what tells the later commands that the trash is ordinary state of this worktree.
     let trash: PathBuf = slot.join(".claude").join("cli-git-trash");
-    assert!(!trash.exists(), "the trash is gone when the add returns");
+    assert!(
+        trash.is_dir(),
+        "the clone's trash place stays after the add returns"
+    );
+    let mut trashes: Vec<PathBuf> = std::fs::read_dir(trash.as_path())
+        .expect("the trash place lists")
+        .filter_map(|listed| return listed.ok().map(|entry| return entry.path()))
+        .collect();
+    trashes.sort();
+    assert_eq!(trashes.len(), 1, "one add leaves one trash");
+    let manifest: Vec<u8> = std::fs::read(trashes[0].join(".manifest"))
+        .expect("the trash's own manifest stays");
+    assert!(
+        manifest.starts_with(b"k"),
+        "the clone's trash is marked kept: {}",
+        String::from_utf8_lossy(manifest.as_slice())
+    );
     // T22: the origin inventory is the checkout's snapshots as `zfs list` reads them.
     let home: PathBuf = fixture.home();
     let origin: git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::InventoryRecord =

@@ -239,7 +239,16 @@ fn settle_unrecorded_trash(
         //  worktree, so no record is written and nothing is named as a failure.
         if kept {
             let copied: PathBuf = entry.path().join(manifest.copied_entry_name());
-            if manifest.copied_git.is_none() || std::fs::symlink_metadata(copied.as_path()).is_err() {
+            let copied_stands: bool = manifest.copied_git.is_some()
+                && std::fs::symlink_metadata(copied.as_path()).is_ok();
+            let inherited_stands: bool = manifest.inherited > 0
+                && std::fs::symlink_metadata(
+                    entry
+                        .path()
+                        .join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(0)),
+                )
+                .is_ok();
+            if !copied_stands && !inherited_stands {
                 continue;
             }
         }

@@ -14,10 +14,13 @@
 //!  directories frees nothing; the manifest marks that trash as kept until the worktree is removed
 //!  and records the copied Git administration apart from those directories, so the service still
 //!  removes that small copy soon after the add and leaves the rest.
+//!  Directories moved out of an earlier add's trash that the source carried are counted apart:
+//!  they are not what this add set aside, so the service still empties them and a worktree never
+//!  passes an old trash on to the next one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const manifest = { name, trash: id, entries: [id0, id1], kept: false, copiedGit: undefined }; // entry i is named `d${i}` in the trash
+//! const manifest = { name, trash: id, entries: [id0, id1], kept: false, copiedGit: undefined, inherited: 0 }; // entry i is named `d${i}` in the trash
 //! const copied = entryName(entries.length); // the copied Git administration's own name when recorded
 //! const text = encodeManifest(manifest); const same = decodeManifest(name, text);
 //! ```
@@ -54,6 +57,19 @@ const KEPT_PREFIX: char = 'k';
 const COPIED_GIT_PREFIX: char = 'g';
 
 /// What:
+///  The marker on the count of leading entries that were moved out of an earlier add's trash the
+///  source carried.
+/// Why:
+///   Those entries are not what this add set aside, so a kept trash still has them emptied;
+///  the count is a decimal number after this prefix, and a manifest without it has none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INHERITED_PREFIX = 'i';
+/// ```
+const INHERITED_PREFIX: char = 'i';
+
+/// What:
 ///  The trash directory a leave-out made inside a new worktree and what it moved into it.
 /// Why:
 ///   The disposal needs no scan of the directory it empties:
@@ -62,7 +78,7 @@ const COPIED_GIT_PREFIX: char = 'g';
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TrashManifest = { name: string; trash: ObjectId; entries: ObjectId[]; kept: boolean; copiedGit?: ObjectId };
+/// type TrashManifest = { name: string; trash: ObjectId; entries: ObjectId[]; kept: boolean; copiedGit?: ObjectId; inherited: number };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TrashManifest {
@@ -83,6 +99,9 @@ pub struct TrashManifest {
     /// when the manifest still records it.
     /// Its entry is named `entry_name(self.entries.len())`, after the entries.
     pub copied_git: Option<ObjectId>,
+    /// How many of the leading entries were moved out of an earlier add's trash that the source
+    /// carried, rather than set aside by this add.
+    pub inherited: usize,
 }
 
 /// The name,
@@ -127,6 +146,9 @@ impl TrashManifest {
             self.trash.encode()
         }];
         parts.extend(self.entries.iter().map(ObjectId::encode));
+        if self.inherited > 0 {
+            parts.push(format!("{INHERITED_PREFIX}{}", self.inherited));
+        }
         if let Some(copied) = self.copied_git {
             parts.push(format!("{COPIED_GIT_PREFIX}{}", copied.encode()));
         }
@@ -154,10 +176,13 @@ impl TrashManifest {
     /// ```
     pub fn removal_targets(&self) -> Vec<(String, ObjectId)> {
         let mut targets: Vec<(String, ObjectId)> = Vec::new();
-        if !self.kept {
-            for (index, entry) in self.entries.iter().enumerate() {
-                targets.push((entry_name(index), *entry));
-            }
+        let ordinary: usize = if self.kept {
+            self.inherited.min(self.entries.len())
+        } else {
+            self.entries.len()
+        };
+        for (index, entry) in self.entries.iter().take(ordinary).enumerate() {
+            targets.push((entry_name(index), *entry));
         }
         if let Some(copied) = self.copied_git {
             targets.push((self.copied_entry_name(), copied));
@@ -193,7 +218,23 @@ impl TrashManifest {
         };
         let mut entries: Vec<ObjectId> = Vec::new();
         let mut copied_git: Option<ObjectId> = None;
+        let mut inherited: usize = 0;
         for part in parts {
+            // The inherited count is one decimal number, and a manifest carries it once.
+            if let Some(count_text) = part.strip_prefix(INHERITED_PREFIX) {
+                if inherited > 0 {
+                    return Err(format!(
+                        "the record of the trash {name} holds more than one inherited count"
+                    ));
+                }
+                let Some(count) = count_text.parse::<usize>().ok() else {
+                    return Err(format!(
+                        "the record of the trash {name} holds an inherited count that cannot be read: {part}"
+                    ));
+                };
+                inherited = count;
+                continue;
+            }
             // A copied-administration token is the one identity kept apart from the entries; only one is recorded and a
             //  second token is a damaged manifest.
             if let Some(identity_text) = part.strip_prefix(COPIED_GIT_PREFIX) {
@@ -217,12 +258,18 @@ impl TrashManifest {
             };
             entries.push(identity);
         }
+        if inherited > entries.len() {
+            return Err(format!(
+                "the record of the trash {name} says more entries were inherited than it records"
+            ));
+        }
         return Ok(TrashManifest {
             name: name.to_string(),
             trash,
             entries,
             kept,
             copied_git,
+            inherited,
         });
     }
 }

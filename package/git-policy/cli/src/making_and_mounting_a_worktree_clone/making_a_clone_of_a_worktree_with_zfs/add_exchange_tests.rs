@@ -212,6 +212,7 @@ fn an_old_manifest_before_the_swap_is_migrated_and_finished() {
         entries: vec![copied],
         kept: false,
         copied_git: None,
+        inherited: 0,
     };
     let prepared = prepare_the_exchange(root.as_path(), pointer.as_slice(), Some(old))
         .expect("the old manifest is migrated");

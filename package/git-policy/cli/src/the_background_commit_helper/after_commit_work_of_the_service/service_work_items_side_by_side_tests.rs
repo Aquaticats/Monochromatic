@@ -626,6 +626,7 @@ fn plant_trash(
         entries,
         kept: false,
         copied_git: None,
+        inherited: 0,
     };
 }
 
@@ -1057,6 +1058,7 @@ fn plant_a_big_trash_item(
             ],
             kept: false,
             copied_git: None,
+            inherited: 0,
         };
     let item: WorkItem = WorkItem {
         kind: WorkKind::Trash,

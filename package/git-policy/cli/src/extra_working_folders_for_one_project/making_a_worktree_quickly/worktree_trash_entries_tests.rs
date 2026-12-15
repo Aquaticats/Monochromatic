@@ -95,6 +95,7 @@ fn trash_with_entries(name: &str) -> (PathBuf, Arc<File>, Arc<TrashManifest>) {
             entries,
             kept: false,
             copied_git: None,
+            inherited: 0,
         }),
     );
 }
