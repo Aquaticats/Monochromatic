@@ -2,7 +2,7 @@
 
 Decision record for where this repo's CI runs.
 Decision:
- stay on GitHub Actions standard hosted runners.
+stay on GitHub Actions standard hosted runners.
 No migration is scheduled or anticipated;
 the only option kept open is adding GitHub self-hosted runners for ubuntu x86
 if deliberately heavy per-push jobs ever exceed the hosted concurrency budget.
@@ -18,27 +18,23 @@ The decision above is in force again:
 this repository stays on GitHub Actions standard hosted runners,
 and no Depot runner or Depot CI workflow is used or planned.
 The rest of this section records what the withdrawn decision said.
-It replaced the "stay on GitHub Actions standard hosted runners" choice at lines 4
-to 9,
-including its "no migration is scheduled or anticipated" and "non-GitHub providers are rejected"
-clauses.
+It replaced the "stay on GitHub Actions standard hosted runners" choice at lines 4 to 9,
+including its "no migration is scheduled or anticipated" and "non-GitHub providers are rejected" clauses.
 It kept GitHub-hosted runners as the default executor and the only executor
 for untrusted pull-request source,
 and admitted Depot-managed GitHub runners and selected native Depot CI workflows as bounded
 additional capacity under a Developer no-overage baseline and an advisory-only model.
 The original 2026-06-11 measurements and the "Kept open:
-GitHub self-hosted runners" section were
-retained unchanged as history.
+GitHub self-hosted runners" section were retained unchanged as history.
 The rejections of OSS-Fuzz,
 GitLab CI,
 Woodpecker CI,
-Forgejo Actions and
-Buildkite remained in force;
+Forgejo Actions and Buildkite remained in force;
 only the Depot replacement was affected by that note.
 
 Measurements in this file were taken on 2026-06-11 from the live repo
 (`gh run list`,
- `git log`) and current GitHub documentation.
+`git log`) and current GitHub documentation.
 
 ## Findings
 
@@ -50,7 +46,7 @@ GitHub Actions standard hosted runners are free for public repositories with no 
 that use standard GitHub-hosted runners"
 ([GitHub billing docs](https://docs.github.com/en/billing/concepts/product-billing/github-actions)).
 Every workflow in `.github/workflows/` runs on `ubuntu-latest`,
- a standard hosted runner.
+a standard hosted runner.
 There is no monthly budget to run out of;
 question one of the original assessment ("will we hit monthly limits") is moot for minutes.
 
@@ -89,7 +85,7 @@ The cap binds only if individual jobs become long.
 ## Scaling plan for fuzz and mutation workflows
 
 The repo has about 106 packages (101 `package.json`,
- 5 `Cargo.toml`);
+5 `Cargo.toml`);
 fuzz plus mutation coverage of 50%+ of them means about 55 new workflows.
 This stays within hosted-runner limits if the workflows follow three rules:
 
@@ -100,11 +96,9 @@ This stays within hosted-runner limits if the workflows follow three rules:
    not with workflow count.
 - **Run mutation testing on `schedule:` cron (nightly or weekly),
    not per-push.
-  **
-  Mutation runs execute the test suite once per surviving mutant,
+  ** Mutation runs execute the test suite once per surviving mutant,
    so they are structurally long,
-  and long jobs colliding with per-commit auto-push is the one path to saturating
-  the 20-concurrent-job cap.
+  and long jobs colliding with per-commit auto-push is the one path to saturating the 20-concurrent-job cap.
   When mutation feedback is wanted on PRs,
    use incremental modes
   (`cargo-mutants --in-diff`,
@@ -117,8 +111,7 @@ This stays within hosted-runner limits if the workflows follow three rules:
    is the exception.
    Its quick job takes no concurrency at all,
    because it makes the one checkout that decides what the push needs,
-   and its heavy jobs keep one running and one waiting under
-   `cancel-in-progress: false`,
+   and its heavy jobs keep one running and one waiting under `cancel-in-progress: false`,
    so a pushed run loses nothing:
    the next run covers its range
    (owner's answer of 2026-12-06,
@@ -133,38 +126,35 @@ This stays within hosted-runner limits if the workflows follow three rules:
 
 If the repo ever deliberately wants heavy per-push jobs
 (for example,
- full mutation runs on every push during a hardening sprint),
+full mutation runs on every push during a hardening sprint),
 the escape valve is registering self-hosted ubuntu x86 runners,
- not migrating:
+not migrating:
 
 - Workflows stay as-is except for `runs-on` labels.
 - Free:
    "free to use with GitHub Actions,
-   but you are responsible for the cost
-  of maintaining your runner machines"
+   but you are responsible for the cost of maintaining your runner machines"
   ([self-hosted runner docs](https://docs.github.com/en/actions/concepts/runners/self-hosted-runners)).
 - The 20-concurrent-job table does not apply to self-hosted runners,
   and jobs may run up to 5 days instead of 6 hours.
 - Security caveat to resolve before adoption:
-  a public repo running workflows from fork PRs on self-hosted runners
-  needs fork-PR approval settings locked down,
+  a public repo running workflows from fork PRs on self-hosted runners needs fork-PR approval settings locked down,
   because fork code executes on the runner machine.
 
 Revisit triggers:
- sustained job queueing visible in `gh run list`,
+sustained job queueing visible in `gh run list`,
 or a deliberate decision to run mutation testing per-push.
 
 ## Rejected alternatives
 
 Culled on 2026-06-11;
- none were taken through full vendor vetting
+none were taken through full vendor vetting
 because the stay-on-GitHub recommendation made it moot.
 If any is ever reconsidered,
- run the `choosing-technology` vetting layers first.
+run the `choosing-technology` vetting layers first.
 
 - **OSS-Fuzz**:
-   acceptance requires "a significant user base and/or be critical
-  to the global IT infrastructure"
+   acceptance requires "a significant user base and/or be critical to the global IT infrastructure"
   ([acceptance criteria](https://google.github.io/oss-fuzz/getting-started/accepting-new-projects/)),
   which this repo does not clear today,
    and it covers only fuzzing,
