@@ -20,6 +20,8 @@ import {
 } from './parked-decision.ts';
 import { alreadyRaised, } from './reminder-history.ts';
 import {
+  admittedGapLead,
+  admittedGapReminder,
   dismissalLead,
   questionLead,
   uncertaintyLead,
@@ -65,8 +67,10 @@ type StopRemindersOutput = StopOutput;
     inline code, blockquotes, and quoted strings from `last_assistant_message`
     before scanning.
  3. **Uncertainty scan**: {@link findUncertainty} matches against hedging
-    phrases (probably, maybe, I think, etc.); a hit contributes a reminder
-    to gather evidence.
+    phrases (probably, maybe, I think, etc.) and admitted gaps (I haven't
+    rerun, not verified, etc.); a hit contributes a reminder to gather
+    evidence, with admitted gaps sharing one opening sentence and reminder
+    wording so the family raises at most once per turn.
  4. **Trailing-question scan**: {@link findTrailingQuestion} looks for
     sentences ending in `?` in the last 500 characters; rhetorical/conditional
     prefixes are excluded.
@@ -154,13 +158,19 @@ function stopRemindersDecision(
   }
 
   /**
-   First hedging-phrase hit, or `NO_MATCH`.
+   First hedging or admitted-gap phrase hit, or `NO_MATCH`.
    */
   const hedge = findUncertainty(prose,);
   /**
+   Opening sentence the once-per-turn gate looks for: shared for the admitted-gap family, per phrase for hedges.
+   */
+  const hedgeLead = (hedge === NO_MATCH)
+    ? ''
+    : (hedge.family === 'admitted-gap' ? admittedGapLead() : uncertaintyLead(hedge.phrase,));
+  /**
    Hedging hit to remind about, or `NO_MATCH` when absent or already raised in this turn.
    */
-  const match = ((hedge !== NO_MATCH) && toldBefore(uncertaintyLead(hedge.phrase,),))
+  const match = ((hedge !== NO_MATCH) && toldBefore(hedgeLead,))
     ? NO_MATCH
     : hedge;
   /**
@@ -202,14 +212,17 @@ function stopRemindersDecision(
   const reasons: string[] = [];
 
   if (match !== NO_MATCH) {
-    reasons.push(
-      uncertaintyLead(match.phrase,),
-      'Search for evidence, read the relevant code, or check documentation.',
-      'Always research thoroughly before responding.',
-      'If you have already investigated and the uncertainty is genuinely warranted,',
-      'say so explicitly and continue with your response.',
-      'This may be a false positive; use your judgement.',
-    );
+    if (match.family === 'admitted-gap')
+      reasons.push(...admittedGapReminder(match.phrase,),);
+    else
+      reasons.push(
+        uncertaintyLead(match.phrase,),
+        'Search for evidence, read the relevant code, or check documentation.',
+        'Always research thoroughly before responding.',
+        'If you have already investigated and the uncertainty is genuinely warranted,',
+        'say so explicitly and continue with your response.',
+        'This may be a false positive; use your judgement.',
+      );
   }
 
   if (dismissal !== NO_MATCH) {
