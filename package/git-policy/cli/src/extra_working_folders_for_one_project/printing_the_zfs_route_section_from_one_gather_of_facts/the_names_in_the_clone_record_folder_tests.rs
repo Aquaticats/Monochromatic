@@ -14,6 +14,8 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     origin_inventory_name,
 };
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::one_fixtures_places_and_readers::TheFixturesReaders;
+/// The same isolated fixture root used by the wrapper's other raw filename tests.
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 
@@ -55,6 +57,14 @@ fn the_count_includes_a_released_claim_but_its_pid_disappears() {
 /// A refused name must not swallow a separate binding or inject a diagnostic.
 #[test]
 fn malformed_record_names_are_quoted_and_do_not_hide_other_slots() {
+    // A UTF-8-only dataset rejects the raw byte before doctor sees it.
+    // The helper runs this exact test on its own temporary filesystem when needed.
+    if !in_a_fixture_root_taking_any_name(
+        "extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_names_in_the_clone_record_folder::tests::malformed_record_names_are_quoted_and_do_not_hide_other_slots",
+    ) {
+        // The child ran the assertions. The parent must leave its original filesystem alone.
+        return;
+    }
     let fixture = TheFixturesReaders::made("report-unsafe-names");
     let common = common_directory_in(&fixture.checkout);
     let home = home_folder(&common);
