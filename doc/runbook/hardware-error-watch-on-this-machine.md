@@ -395,3 +395,42 @@ The log holds the same line for the same CPU from the boot of 2026-11-29,
 with a kernel stamp of 2550.38 seconds.
 What kept CPU 2 from answering the read is not traced for either day.
 The gap that hid the line is issue 6970.
+
+## The pool health and Btrfs reads move into the installed watcher, 2026-12-15T15:05:16-05:00
+
+Unapproved and non-final.
+Written 2026-12-15T15:05:16-05:00 for the session that merges issue 6968's branch.
+The older sections stay as the record they are.
+
+The installed watcher's counter pass now reads the first line of `zpool status -x` and every non-zero line
+of `/sys/fs/btrfs/*/devinfo/*/error_stats` at every pass, beside the interrupt rows, machine-check block
+counters and PCIe AER counters.
+So the transient `hardware-error-watch-counters.service` is no longer needed, and after a boot the one
+installed unit does all of the watch with no person or session starting anything.
+
+What a session on this workstation must do once the branch is merged into `main`:
+
+1.  Stop the transient counter poll and confirm it is gone:
+   `systemctl --user stop hardware-error-watch-counters.service`
+   and `systemctl --user --no-ask-password status hardware-error-watch-counters.service`,
+   which reports the unit as not found or inactive.
+2.  Confirm the installed unit file is still the repository's copy:
+   `mise run //package/hardware-error/watch:check:installed-unit`.
+   The unit file itself did not change in this round.
+3.  Restart the installed watcher so it runs the merged source from the main checkout:
+   `systemctl --user restart hardware-error-watch.service`.
+4.  Read the start's own lines:
+   `journalctl --user --unit hardware-error-watch.service --lines 40 --no-pager`.
+   `SOURCES-READ` names `zfs-pool-health,btrfs-error-stats` beside the other sources,
+   and no `SOURCES-FAILED` line names either of them.
+   A source the watcher could not read there would be said once as `SOURCES-FAILED zfs-pool-health` or
+   `SOURCES-FAILED btrfs-error-stats` with its reason, and is never read as clean.
+5.  After at least one counter pass (a minute), confirm the live readings in
+   `~/.local/state/hardware-error-watch/state.json`:
+   `lastCounters.poolHealth.lastLine` reads `all pools are healthy` and
+   `lastCounters.btrfsErrorStats.lastNonZero` reads an empty string.
+   `mise run //package/hardware-error/watch:since-boot` lists both sources among the sources read.
+   A first reading that is not clean, or any later change, is recorded in `matches.jsonl` and shown as
+   hard evidence like the watcher's other findings.
+
+Nothing in this round starts, stops or restarts a unit, and no session has run these steps yet.

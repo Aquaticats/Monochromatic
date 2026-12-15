@@ -245,6 +245,9 @@ export async function watch(options: WatchOptions,): Promise<void> {
     say: recorder.say,
     lookalikes: recorder.lookalikes,
     countLookalike: recorder.countLookalike,
+    warn: function warn(line: string,) {
+      l.warn(line,);
+    },
   };
   /**
    Ends the watch when the run's own signal fires.
@@ -394,6 +397,7 @@ export async function watch(options: WatchOptions,): Promise<void> {
           context,
           previous: carried.last,
           at: new Date().toISOString(),
+          signal,
         },);
         /**
          The state, with this pass's counters.

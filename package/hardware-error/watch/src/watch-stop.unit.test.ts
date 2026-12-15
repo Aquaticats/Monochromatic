@@ -96,6 +96,8 @@ await describe({
               HARDWARE_ERROR_WATCH_UPTIME_FILE: '/proc/uptime',
               HARDWARE_ERROR_WATCH_DMESG_RESTRICT_FILE: '/proc/restrict',
               HARDWARE_ERROR_WATCH_JOURNALCTL: '/bin/true',
+              HARDWARE_ERROR_WATCH_BTRFS_ROOT: '/sys/btrfs',
+              HARDWARE_ERROR_WATCH_ZPOOL_STATUS_COMMAND: '/bin/echo all pools are healthy',
             },
             files: HOST,
           },),

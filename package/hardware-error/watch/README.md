@@ -39,7 +39,10 @@ sent as a critical notification that the desktop keeps on screen until it is dis
   the `MCE`,
   `THR` and `DFR` rows of `/proc/interrupts`,
   any machine-check block counter including the memory controller's,
-  and any PCIe AER counter.
+  and any PCIe AER counter;
+- a pool health line that is not clean at the watcher's first reading or changes later,
+  and a non-zero Btrfs device error count at its first reading or changing later (see "Pool health and Btrfs
+  error counts").
 
 Symptoms,
 named `observed`,
@@ -239,6 +242,22 @@ and why that is acceptable:
   that signal is what a passing suite leaves by the hundred,
   and the count keeps every one of them reachable,
   while a fault the CPU raised still takes the screen.
+
+### Pool health and Btrfs error counts
+
+At every counter pass (every 60 seconds), the watcher reads two sources the first watcher's transient
+`hardware-error-watch-counters` unit used to read:
+
+- the first line of `zpool status -x`, which is `all pools are healthy` only when no pool is degraded,
+  faulted or unavailable;
+- every non-zero line of every `/sys/fs/btrfs/*/devinfo/*/error_stats` file.
+
+A first reading that is not clean is recorded as hard evidence (`zfs-pool-health` or `btrfs-error-stats`),
+shown at critical urgency, and counted by `since-boot`, and so is every later change of either reading.
+A pool command or a Btrfs file that cannot be read is said once on the watcher's own journal as
+`SOURCES-FAILED` with its reason, is never read as clean, and keeps the last readable reading as the baseline
+for the next readable one. The source inventory names `zfs-pool-health` and `btrfs-error-stats` among the
+sources the watcher reads.
 
 ### What a counted record is, and where its count is read
 
@@ -478,10 +497,12 @@ the source document names the kernel page or command behind it.
 - A drive's own error log and media-error count:
   `smartctl` is installed and needs root to open the device,
   so a SATA or NVMe error the drive records privately is not read.
-- The ZFS pool's counters and event log:
-  `libzfs` opens `/dev/zfs`,
-  which an account cannot open.
-  The watcher does read the pool's kernel log lines and `/proc/spl/kstat/zfs/`,
+- The ZFS pool's deeper counters and event log:
+  `/dev/zfs` is readable and writable by every account on this workstation and `zpool status -x` answers
+  an account, so the watcher reads the pool's health line at every counter pass (see "Pool health and Btrfs
+  error counts").
+  It does not decode the pool's event log or per-vdev counters; those go through an optional command.
+  The watcher also reads the pool's kernel log lines and `/proc/spl/kstat/zfs/`,
   and `zed` is not running here.
 - `mcelog` and `rasdaemon`:
   this kernel is built without `CONFIG_X86_MCELOG_LEGACY`,
@@ -539,6 +560,12 @@ and carries `StartLimitIntervalSec=0` so no sequence of failures ends in a faile
 `MemoryMax=256M` bounds the reader,
 which holds one journal follower and one counter pass.
 
+The watcher does the whole watch itself: its counter pass reads the interrupt rows, the machine-check
+counters, the PCIe AER counters, the pool health line and the Btrfs error counts. No second unit is shipped,
+because the installed watcher already returns after a boot with no session starting it, and leaving a
+transient or second unit outside the installed unit's lifecycle is what let the poll go unrun for three
+hours on 2026-12-15 (issue 6968).
+
 ## State
 
 `${XDG_STATE_HOME:-$HOME/.local/state}/hardware-error-watch/`,
@@ -576,7 +603,8 @@ and the only thing lost is the ability to date a reset before that start.
   5000 lines,
   so a boot storm or a recursive fault costs seconds rather than minutes.
 - Counters:
-  every 60 seconds;
+  every 60 seconds,
+  including the pool health line and the Btrfs error counts;
   a counter does not depend on what the journal kept,
   so the poll is what still sees an error the retention dropped.
 - Heartbeat:
@@ -689,4 +717,17 @@ started no unit,
 restarted no unit,
 and put no notification on this machine's screen:
 the notifier its controls pass is a collector.
+Unapproved and non-final.
+
+The round for issue 6968 gave the installed watcher's counter pass the pool health line and the Btrfs error
+counts, so one installed unit does all of the watch and no transient unit has to be started after a reboot.
+It ran the package's unit tests and linters,
+rendered this file and the runbook,
+installed nothing,
+started no unit,
+restarted no unit,
+and put no notification on this machine's screen:
+the notifier its controls pass is a collector.
+The `/dev/zfs` and `zpool status -x` account-readable facts are from the runbook's measurement, and the
+controls use a stand-in command and a recorded `/sys/fs/btrfs` tree.
 Unapproved and non-final.

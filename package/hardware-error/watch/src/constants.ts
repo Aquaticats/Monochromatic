@@ -256,6 +256,27 @@ export const MACHINE_CHECK_ROOT = '/sys/devices/system/machinecheck';
 export const PCI_DEVICES_ROOT = '/sys/bus/pci/devices';
 
 /**
+ The Btrfs sysfs root, one folder per mounted filesystem, each carrying every device's error counters
+ under `devinfo/<device>/error_stats`.
+ */
+export const BTRFS_SYSFS_ROOT = '/sys/fs/btrfs';
+
+/**
+ The command that reads every pool's health, whose first line says `all pools are healthy` only when no
+ pool is degraded, faulted or unavailable.
+ */
+export const ZPOOL_STATUS_COMMAND: readonly string[] = [
+  'zpool',
+  'status',
+  '-x',
+];
+
+/**
+ The first line `zpool status -x` prints when every pool is healthy.
+ */
+export const POOL_HEALTHY_LINE = 'all pools are healthy';
+
+/**
  The ACPI tables the firmware writes error records into: BERT for the previous boot's errors, ERST for a
  persistent error log, HEST for the hardware error sources, EINJ for injection.
  */

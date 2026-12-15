@@ -5,6 +5,7 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import {
   BOOT_ID_FILE,
+  BTRFS_SYSFS_ROOT,
   INTERRUPTS_FILE,
   JOURNALCTL,
   MACHINE_CHECK_ROOT,
@@ -14,6 +15,7 @@ import {
   STATE_APP_NAME,
   STATE_FILE,
   UPTIME_FILE,
+  ZPOOL_STATUS_COMMAND,
 } from './constants.ts';
 import { WHITESPACE, } from './classify-patterns.ts';
 import {
@@ -96,6 +98,8 @@ export function resolvePaths({
     interrupts: env[`${ENV_PREFIX}INTERRUPTS_FILE`] ?? INTERRUPTS_FILE,
     machineCheckRoot: env[`${ENV_PREFIX}MACHINE_CHECK_ROOT`] ?? MACHINE_CHECK_ROOT,
     pciRoot: env[`${ENV_PREFIX}PCI_ROOT`] ?? PCI_DEVICES_ROOT,
+    btrfsRoot: env[`${ENV_PREFIX}BTRFS_ROOT`] ?? BTRFS_SYSFS_ROOT,
+    zpoolStatus: zpoolStatusCommand(env,),
     edacRoot: env[`${ENV_PREFIX}EDAC_ROOT`] ?? '/sys/devices/system/edac/mc',
     pstoreRoot: env[`${ENV_PREFIX}PSTORE_ROOT`] ?? '/sys/fs/pstore',
     acpiTablesRoot: env[`${ENV_PREFIX}ACPI_TABLES_ROOT`] ?? '/sys/firmware/acpi/tables',
@@ -119,6 +123,26 @@ export function resolvePaths({
     journalProgram: env[`${ENV_PREFIX}JOURNALCTL`] ?? JOURNALCTL,
     optional: optionalCommands(env,),
   };
+}
+
+/**
+ The zpool status command, which a test may stand in for and which defaults to `zpool status -x`.
+ 
+ @param env - environment with an optional `HARDWARE_ERROR_WATCH_ZPOOL_STATUS_COMMAND` override
+ 
+ @returns the command's words
+
+ @example
+ ```ts
+ zpoolStatusCommand({},); // ['zpool', 'status', '-x']
+ ```
+ */
+function zpoolStatusCommand(env: Readonly<NodeJS.ProcessEnv>,): readonly string[] {
+  /**
+   The command the environment named, when it named one.
+   */
+  const named = commandWords(env[`${ENV_PREFIX}ZPOOL_STATUS_COMMAND`],);
+  return named.found ? named.value : ZPOOL_STATUS_COMMAND;
 }
 
 /**

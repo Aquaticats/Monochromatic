@@ -57,6 +57,8 @@ await describe({
                 interrupts: '/proc/interrupts',
                 machineCheckRoot: '/sys/mc',
                 pciRoot: '/sys/pci',
+                btrfsRoot: '/sys/btrfs',
+                zpoolStatus: ['zpool', 'status', '-x',],
                 edacRoot: '/sys/edac',
                 pstoreRoot: '/sys/pstore',
                 acpiTablesRoot: '/sys/acpi',

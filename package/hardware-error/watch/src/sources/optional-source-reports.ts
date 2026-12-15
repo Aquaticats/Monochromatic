@@ -1,5 +1,5 @@
 // What the inventory says about a source whose reader is a command the unit may name, unset by default
-// because each needs root: the answer when nothing was named, and the answer a command that answered, one
+// because each is root-only or beyond the watcher's own fixed reads: the answer when nothing was named, and the answer a command that answered, one
 // that failed, and one the unit never gave take.
 //
 // The three states here are the whole point of the split: "not given" is a source nothing was given for, a

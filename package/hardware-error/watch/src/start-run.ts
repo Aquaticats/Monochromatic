@@ -329,14 +329,18 @@ export async function startRun({
   /**
    The first counter pass, so a rise between the start and the first minute is not lost.
    */
-  await counterPass({
+  const latest = await counterPass({
     context,
     previous,
     at: new Date().toISOString(),
+    signal,
   },);
   return {
-    state,
-    previous,
+    state: {
+      ...state,
+      lastCounters: latest,
+    },
+    previous: latest,
   };
 }
 

@@ -17,6 +17,7 @@ import {
   found,
   type Found,
 } from './found.ts';
+import { healthPass, } from './health.ts';
 import type { TreeReader, } from './read-tree.ts';
 import type {
   CounterSnapshot,
@@ -59,6 +60,10 @@ export type PassContext = {
    Says, at the level a person reads, what happened.
    */
   readonly say: (finding: Finding) => void;
+  /**
+   Says a warning on the watcher's own log, such as a health source that could not be read once.
+   */
+  readonly warn?: (line: string) => void;
 };
 
 /**
@@ -199,23 +204,50 @@ export async function counterPass({
   context,
   previous,
   at,
+  signal,
 }: Readonly<{
   context: PassContext;
   previous: CounterSnapshot;
   at: string;
+  /**
+   Aborts the health reads when the watch ends; absent in a single direct pass.
+   */
+  signal?: AbortSignal;
 }>): Promise<CounterSnapshot> {
   /**
-   Every counter, read now.
+   The raw counters, read now.
    */
-  const now = await readCounters({
+  const counters = await readCounters({
     tree: context.tree,
     paths: context.paths,
   },);
-  for (const finding of counterFindings({
-    before: previous,
-    after: now,
+  /**
+   The pool health and Btrfs error counts, read now and compared with the last pass's.
+   */
+  const health = await healthPass({
+    tree: context.tree,
+    paths: context.paths,
+    previous,
     at,
-  },)) {
+    signal: signal ?? new AbortController().signal,
+  },);
+  /**
+   Every counter and health reading, for the next pass to compare with.
+   */
+  const now: CounterSnapshot = {
+    ...counters,
+    poolHealth: health.poolHealth,
+    btrfsErrorStats: health.btrfsErrorStats,
+  };
+  for (const notice of health.notices) context.warn?.(notice,);
+  for (const finding of [
+    ...counterFindings({
+      before: previous,
+      after: now,
+      at,
+    },),
+    ...health.findings,
+  ]) {
     /* oxlint-disable eslint/no-await-in-loop -- one append per finding keeps the log in the order the counters were read. */
     /**
      Whether this finding is news, which a counter that rose twice is not.
