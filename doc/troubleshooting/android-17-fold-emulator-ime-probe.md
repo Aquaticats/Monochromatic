@@ -270,7 +270,7 @@ public int getInputMethodWindowVisibleHeight() {
 ```
 
 It does not provide a supported floating rectangle for this app,
-whose `package/music-player/android-app/app/build.gradle.kts:25-26` sets `minSdk=26` and `targetSdk=36`.
+whose `package/music-player/android-app/app/build.gradle.kts` sets `minSdk=26` and `targetSdk=37`.
 `WindowManager.java:2879-2885` describes a nonfocusable window that can layer above the IME and cover it:
 
 ```java

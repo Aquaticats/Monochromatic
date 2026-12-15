@@ -126,6 +126,17 @@ per-item success and rejects the retired `completed` token.
 whose item outcome is not established;
 it is neither failure nor necessarily a pending task or a human click.
 
+**Location note,
+2026-12-15T17:35:00-05:00**:
+neither the fixture nor its tests are on `main`;
+they exist on the prototype branches `prototype/music-player-cover-picker`
+and `prototype/music-player-first-run-access`,
+added by prototype commits `5a7232914` (initial fixture) and `d266f3664` (revised fixture),
+in `package/music-player/android-app/app/src/debug/kotlin/dev/monochromatic/musicplayer/LightFeedbackFixture.kt`
+and `package/music-player/android-app/app/src/testDebug/kotlin/dev/monochromatic/musicplayer/LightFeedbackFixtureTest.kt`.
+`doc/planning/music-player-light-error-undo.md` ("Fixture implementation record")
+records the revised 15-test pass in `proc_9e67`.
+
 Controls include:
 
 - Authored `verified-success`,

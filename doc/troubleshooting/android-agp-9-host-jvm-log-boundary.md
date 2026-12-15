@@ -100,8 +100,8 @@ The working catalog uses an injected event writer:
 The existing package task is the reproducible host-test entry:
 
 ```sh
-# Disposable prototype worktree; execute inside its bounded build environment.
-/opt/mise --yes run --skip-tools //package/music-player/android-app:test:unit
+# Disposable prototype worktree; run from the repository root.
+mise run //package/music-player/android-app:test:unit
 ```
 
 The complete corrected task passed.

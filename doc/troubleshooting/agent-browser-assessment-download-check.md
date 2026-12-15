@@ -25,22 +25,22 @@ The inspected release was `v0.36.0`,
 commit `eb05921bad874cd2a1b4fa5d1149f1ed26576cae`,
 in the reference clone `~/temp/agent/agent-browser-quality-explorer-2026-09-06`.
 
-[cli/src/native/actions.rs:6767][download] configures the destination,
+[cli/src/native/actions.rs:6768][download-behavior] configures the destination,
 subscribes to browser events,
 then invokes the element click:
 
 ```rust
-// cli/src/native/actions.rs:6767
+// cli/src/native/actions.rs:6768
 mgr.set_download_behavior(download_dir_str).await?;
 
-// cli/src/native/actions.rs:6770
+// cli/src/native/actions.rs:6771
 let mut rx = mgr.client.subscribe();
 
-// cli/src/native/actions.rs:6773
+// cli/src/native/actions.rs:6774
 interaction::click(
 ```
 
-The function handles a browser-reported completion at [cli/src/native/actions.rs:6824][download]:
+The function handles a browser-reported completion at [cli/src/native/actions.rs:6824][download-completion]:
 
 ```rust
 // cli/src/native/actions.rs:6824
@@ -140,4 +140,5 @@ The `.out-of-scope/` catalog was checked during this browser bridge investigatio
 no agent-browser-specific exemption matched.
 The initial timeout remains separate from the independently diagnosed launch-option reset.
 
-[download]: https://github.com/vercel-labs/agent-browser/blob/eb05921bad874cd2a1b4fa5d1149f1ed26576cae/cli/src/native/actions.rs#L6722
+[download-behavior]: https://github.com/vercel-labs/agent-browser/blob/eb05921bad874cd2a1b4fa5d1149f1ed26576cae/cli/src/native/actions.rs#L6768
+[download-completion]: https://github.com/vercel-labs/agent-browser/blob/eb05921bad874cd2a1b4fa5d1149f1ed26576cae/cli/src/native/actions.rs#L6824

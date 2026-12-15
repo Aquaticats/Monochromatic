@@ -111,6 +111,15 @@ Works (both confirmed by a full `cargo build` to `Finished` on the Windows box):
 
 ### Pin `opus` to opus-rs git HEAD (applied)
 
+**Update,
+2026-12-15T17:35:00-05:00**:
+this pin was replaced by the published `opus` 0.4.0 release (2026-08-23),
+which carries the `opusic-sys` backend.
+Both `package/music-player/desktop-app/Cargo.toml` and `package/music-player/android-app/rust/Cargo.toml`
+now require `opus = ">=0.4"`,
+and the committed `Cargo.lock` records the registry source.
+The pin recorded under this heading is historical.
+
 opus-rs HEAD (post-0.3.1) replaced `audiopus_sys` with the maintained `opusic-sys 0.7.3`,
 which bundles libopus **1.6.1** whose `CMakeLists.txt:1` is
 `cmake_minimum_required(VERSION 3.16)` and so configures cleanly under CMake 4 with no override.
@@ -234,3 +243,9 @@ io release of opus-rs,
 which is a release-timing matter,
 not a bug report.
 Recorded here so the pin can be reverted to a published `version` once that release lands.
+
+**Update,
+2026-12-15T17:35:00-05:00**:
+the release landed as `opus` 0.4.0,
+and the pin is reverted to `opus = ">=0.4"` in both app Cargo.toml files;
+the comment in `package/music-player/desktop-app/Cargo.toml` records the replacement.

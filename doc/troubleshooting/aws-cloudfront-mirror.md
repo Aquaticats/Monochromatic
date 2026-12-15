@@ -304,6 +304,13 @@ or 4096 bits,
 plus ECDSA `prime256v1` (P-256).
 `EC_secp384r1` (P-384) is not on the supported list.
 
+**Correction,
+2026-12-15T17:35:00-05:00**:
+the cited AWS page now says CloudFront supports 256-bit and 384-bit ECDSA keys
+and to use `prime256v1` or `secp384r1`.
+The 2026-05-09 `InvalidViewerCertificate` failure remains recorded as observed;
+the supported-set sentence in this Root cause section is corrected by this note.
+
 The `InvalidViewerCertificate` error message does not mention algorithm,
 which makes the diagnosis non-obvious;
 the message reads as if the ARN were wrong,
@@ -440,13 +447,24 @@ RFC 2181 section 10.5.1 narrows the exception to DNSSEC sibling records (the `SI
 with later equivalents).
 CAA is not on that exception list.
 
+**Correction,
+2026-12-15T17:35:00-05:00**:
+RFC 2181 has no section 10.5.1 and no section 10.5;
+the rule is section 10.1,
+which allows an alias name,
+if DNSSEC is in use,
+to have `SIG`,
+`NXT`,
+and `KEY` RRs and no other data.
+CAA is not one of those records.
+
 The CAA record placed at `aws.aquati.cat` in issue 2 therefore blocks the CNAME add.
 Njalla enforces this at the registrar layer.
 
 Citations:
 
 - <https://datatracker.ietf.org/doc/html/rfc1912#section-2.4>
-- <https://datatracker.ietf.org/doc/html/rfc2181#section-10.5.1>
+- <https://datatracker.ietf.org/doc/html/rfc2181#section-10.1>
 
 ### Verified solution
 
@@ -1528,6 +1546,11 @@ The following alternatives were considered and rejected:
 - **`EC_secp384r1` cert** (P-384).
    CloudFront rejects it with the opaque `InvalidViewerCertificate` error documented in issue 3.
    Use `EC_prime256v1` (P-256) or `RSA_2048` instead.
+   **Correction,
+2026-12-15T17:35:00-05:00**:
+AWS's page now lists `secp384r1`;
+   the rejection remains a recorded 2026-05-09 observation,
+   not a current supported-set fact.
 - **`OriginSslProtocols.Items: ["TLSv1.3"]`** in the distribution config.
   The original investigation recorded `MalformedXML`;
   the current API reference still omits this value.
@@ -1548,10 +1571,17 @@ The following alternatives were considered and rejected:
 
 ## Why we do not file these upstream
 
-Walked per issue against the 5-constraint upstream-filing check.
+Walked per issue against the 6-constraint upstream-filing check.
 Default policy:
 do not file.
 The audit trail is the point.
+
+**Correction,
+2026-12-15T17:35:00-05:00**:
+the canonical troubleshooting-doc check has six constraints.
+The walks in this section omitted the contribution-welcome constraint;
+it is supplied as step 4 in each walk,
+and no filing decision changes.
 
 ### Issues 1, 2, 5, 6: RFC-mandated behavior
 
@@ -1561,6 +1591,12 @@ Issues 1 (RFC 7838 forces multi-SAN cert for cross-origin Alt-Svc),
 5 (RFC 1912 plus RFC 2181 ban CAA-vs-CNAME coexistence),
 6 (RFC 8659 CNAME-following keeps chain safe) are RFC-mandated behaviors,
 not bugs.
+
+**Correction,
+2026-12-15T17:35:00-05:00**:
+issue 6 is retracted (see the Issue 6 heading).
+Its CNAME-following mechanism is not RFC-mandated safe behavior and is not standing guidance;
+the leaf CAA and hostname move recorded at the top of this document replaced it.
 
 1.  **Upstream's fault?
     ** No. RFCs 7838,
@@ -1577,9 +1613,13 @@ not bugs.
     ** Not applicable;
      the use case is fully supported,
      just constrained by the specs.
-4.  **Will they fix it?
+4.  **Would the repo welcome our contribution?
+    ** Not applicable;
+     no contribution is proposed,
+     because the RFCs define the behavior.
+5.  **Will they fix it?
     ** Not applicable.
-5.  **Minimal-fix prototype?
+6.  **Minimal-fix prototype?
     ** Not applicable.
 
 **Decision:
@@ -1593,6 +1633,11 @@ issue 5:
 remove subdomain CAA before adding CNAME;
 issue 6:
 trust the CNAME-following walk).
+
+**Correction,
+2026-12-15T17:35:00-05:00**:
+the issue 6 remedy in this decision is retracted;
+do not trust the CNAME-following walk.
 
 ### Issue 3: CloudFront InvalidViewerCertificate error string omits key algorithm cause
 
@@ -1616,13 +1661,18 @@ not a behavior defect.
     ** Yes.
      Single-name ACM cert + CloudFront distribution is a documented,
      common combination.
-4.  **Will they fix it?
+4.  **Would the repo welcome our contribution?
+    ** No source contribution is proposed;
+     a Re:
+    Post feedback item is the user-feedback channel,
+     not a code contribution.
+5.  **Will they fix it?
     ** Unknown.
      AWS service teams do iterate on error message wording,
      but this specific message has been in the field for years across multiple algorithm changes (RSA → ECDSA,
      P-256 introduction).
      Low signal that a fix is queued.
-5.  **Minimal-fix prototype?
+6.  **Minimal-fix prototype?
     ** Not feasible;
      the validation code is closed-source.
      A user-facing prototype would be a Re:
@@ -1661,6 +1711,11 @@ when the ARN, region, validity, and chain are all valid but the key
 algorithm is not in the supported set.
 ````
 
+**Correction,
+2026-12-15T17:35:00-05:00**:
+the supported-set sentence in this retained draft is superseded by the live AWS page,
+which lists both `prime256v1` and `secp384r1`.
+
 ### Issue 4: ACM validation CNAME deterministic per (account, domain), docs gap
 
 ACM derives the validation CNAME deterministically from the AWS account ID and the domain name,
@@ -1680,10 +1735,13 @@ but not documented in a single canonical AWS doc.
 3.  **Supporting the use case?
     ** Yes;
      re-requesting after a failed cert is a common path.
-4.  **Will they fix it?
+4.  **Would the repo welcome our contribution?
+    ** A docs feedback-widget suggestion is the route;
+     no code contribution is proposed.
+5.  **Will they fix it?
     ** Unknown.
      Docs feedback through the page's feedback widget is the standard route.
-5.  **Minimal-fix prototype?
+6.  **Minimal-fix prototype?
     ** Docs-only change;
      the prototype is the one-paragraph addition.
 
@@ -1819,8 +1877,8 @@ https://repost.aws/questions/QUyKQbjgzkRYG-DI0bsKE6Mg/configure-the-cloud-front-
   <https://datatracker.ietf.org/doc/html/rfc1912#section-2.4>
 - RFC 2181,
    Clarifications to the DNS Specification,
-   section 10.5.1:
-  <https://datatracker.ietf.org/doc/html/rfc2181#section-10.5.1>
+   section 10.1:
+  <https://datatracker.ietf.org/doc/html/rfc2181#section-10.1>
 - CloudFront supported public key sizes and algorithms:
   <https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html#https-requirements-size-of-public-key>
 - AWS announcement,
