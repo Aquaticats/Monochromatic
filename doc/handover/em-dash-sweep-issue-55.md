@@ -20,7 +20,7 @@
 ## Status (2026-05-14, complete)
 
 Issue:
- [#55](https://github.com/Aquaticat/Monochromatic/issues/55).
+[#55](https://github.com/Aquaticat/Monochromatic/issues/55).
 Tracks `docs:` sweep of em-dash and en-dash prose violations against the
 `AGENTS.md` punctuation rule.
 
@@ -99,11 +99,11 @@ to the follow-up forbidden-strings issue.
 
 The five one-shot sweep scripts written for this work are not kept around
 after the sweep completes.
- The strategy and heuristics are documented in
+The strategy and heuristics are documented in
 the "Replacement heuristics" section below;
- that's the durable artifact.
+that's the durable artifact.
 If future content additions need a re-sweep,
- reconstruct the script from
+reconstruct the script from
 the heuristics or write a more general `forbidden-strings` rule (tracked
 as a separate follow-up issue) that prevents regressions at write time.
 
@@ -140,7 +140,7 @@ En-dash (`–`) was replaced by:
 - `,` for any remaining en-dash (paired-aside fallback).
 
 ASCII `--` was replaced by the same code-marker-aware heuristic.
- CLI
+CLI
 invocations and disable directives were preserved.
 
 ASCII single-dash `-` (markdown) was replaced by:
@@ -165,11 +165,11 @@ ASCII single-dash `-` (markdown) was replaced by:
 
 ASCII single-dash `-` (TypeScript) was replaced by the same close-marker
 heuristic with three additional exclusions:
- TSDoc tag lines (`@param`,
+TSDoc tag lines (`@param`,
 `@returns`,
- `@throws`,
- `@example`,
- etc.) because TSDoc convention uses
+`@throws`,
+`@example`,
+etc.) because TSDoc convention uses
 `-` as the name/description separator,
  ``` fences within TSDoc
 comments (`@example` continuation lines that hold code),

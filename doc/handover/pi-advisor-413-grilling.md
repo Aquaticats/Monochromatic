@@ -8,27 +8,27 @@
 ## Request and current state
 
 The user requested resolution of GitHub issue #413 with `/grill-me` and `/grilling`,
- explicitly requiring critical examination of its acceptance criteria.
+explicitly requiring critical examination of its acceptance criteria.
 The user completed the interview and explicitly authorized implementation after Q7.
 Implement the confirmed policy,
- not the original first-winner acceptance criterion.
+not the original first-winner acceptance criterion.
 
 Implementation is starting;
- no package changes or package verification runs had occurred when the interview ended.
+no package changes or package verification runs had occurred when the interview ended.
 A network-free installed-provider probe has verified diagnostic and available-usage behavior.
 The first round corrected a quality premise.
 The second round established bounded collection after the first usable result.
 The user accepted a configurable 30-second collection grace capped by the original operation deadline.
 The user also explicitly requested just-in-time,
- operation-local exclusion of providers reporting exhausted credits.
+operation-local exclusion of providers reporting exhausted credits.
 
 ## Evidence
 
 `gh issue view 413 --json number,title,body,comments,labels,state,url` returned an open issue
- with no comments.
+with no comments.
 Its proposed behavior is delayed speculative default-model execution,
- first valid result wins,
- and cancellation of the other call.
+first valid result wins,
+and cancellation of the other call.
 Explicit model requests remain exact and hedging starts disabled.
 
 `gh issue list --state all --search 'repo:Aquaticat/Monochromatic is:issue 408 409 411 412'
@@ -44,7 +44,7 @@ Explicit model requests remain exact and hedging starts disabled.
    failure-aware same-model recovery.
 
 `doc/planning/pi-advisor-recovery-policy.md:3` records acceptance for issue tracking,
- not a final implementation contract for this interview.
+not a final implementation contract for this interview.
 Its option F proposes first-valid selection.
 Its recommended implementation order puts operation accounting and serial recovery before hedging.
 
@@ -70,10 +70,10 @@ Current source confirms that this is not merely a missing hedge timer:
    or session-health configuration fields.
 
 These are source observations,
- not evidence that concurrent scheduling or cancellation has been verified.
+not evidence that concurrent scheduling or cancellation has been verified.
 The historical provider failures in
- `doc/troubleshooting/pi-advisor-long-session-provider-failure.md`
- do not establish which winner policy the user wants.
+`doc/troubleshooting/pi-advisor-long-session-provider-failure.md`
+do not establish which winner policy the user wants.
 
 ## Acceptance criteria that need scrutiny
 
@@ -153,7 +153,7 @@ Accepted policy:
 - Caller cancellation stops the operation immediately.
 
 Retain delayed launch and one fallback as the issue's working scope,
- rather than expanding to simultaneous or wider review fan-out without need.
+rather than expanding to simultaneous or wider review fan-out without need.
 Round 4 asked about replacement after failure and provider diversity.
 The user selected Q5 A and Q6 A.
 
@@ -174,7 +174,7 @@ Accepted routing policy:
 - Never dispatch on a provider blocked for exhausted credits in this operation.
 
 Q7 A was accepted:
- default calls receive serial failure fallback even when speculative overlap is disabled.
+default calls receive serial failure fallback even when speculative overlap is disabled.
 Opt-in controls concurrent speculative work only.
 Explicit-model calls remain exact.
 
@@ -231,7 +231,7 @@ Accepted implementation requirement:
 - Add regression coverage using the reported `402` and `billing_error` response shape.
 
 This is user-reported evidence,
- not a claim that this interview reproduced the provider failure.
+not a claim that this interview reproduced the provider failure.
 The installed adapter's terminal-error path was investigated using synthetic responses.
 See the verified probe document referenced in Verified integration evidence.
 Do not generalize every HTTP 402 or every billing failure to exhausted credits without classification evidence.
@@ -251,8 +251,8 @@ The embedded harness was extracted and executed from the repository root.
 - Synthetic successful and aborted responses retained usage already received.
 
 No live provider calls,
- credit lookups,
- or billing mutations occurred.
+credit lookups,
+or billing mutations occurred.
 The result does not establish completeness of usage after remote cancellation.
 Both the handover and troubleshooting document passed scoped Markdown lint.
 
@@ -268,9 +268,9 @@ Read-only scratch clones:
   The troubleshooting document contains the durable runnable version.
 
 Pi documentation read completely:
- `README.md`,
- `docs/extensions.md`,
- `docs/custom-provider.md`.
+`README.md`,
+`docs/extensions.md`,
+`docs/custom-provider.md`.
 The `examples/extensions/summarize.ts` example was read.
 Read relevant TUI and session persistence documentation before implementing rendering/accounting.
 
@@ -278,25 +278,25 @@ Read relevant TUI and session persistence documentation before implementing rend
 
 Advisor was asked to challenge the first-completion premise and prerequisite scope.
 It highlighted quality substitution,
- retry multiplication,
- late accounting,
- and misleading health penalties for canceled losers.
+retry multiplication,
+late accounting,
+and misleading health penalties for canceled losers.
 Its issue-number mapping was inconsistent with the fetched issue bodies.
 Use the verified mapping in the Evidence section,
- not that part of the Advisor response.
+not that part of the Advisor response.
 
 A second independent review checked the user's correction.
 It confirmed that absence of a quality guarantee does not establish reviewer equivalence
- or settle first-completion behavior.
+or settle first-completion behavior.
 It also confirmed that the withdrawn quality-tier recommendation must not remain active.
 
 An explicit `openai-codex/gpt-5.6-sol` review of the current implementation proposal
- timed out after `600000` ms on attempt 1.
+timed out after `600000` ms on attempt 1.
 It produced no review feedback.
 Do not treat that timeout as approval,
- a billing failure,
- or evidence about the proposed changes,
- which remain unimplemented.
+a billing failure,
+or evidence about the proposed changes,
+which remain unimplemented.
 
 ## Worktree boundaries
 
@@ -342,22 +342,22 @@ Implemented source includes:
    currently being verified.
 
 Configuration now uses `hedgingEnabled: false` by default,
- an explicitly supplied `hedgeDelayMs` when enabled,
- and `collectionGraceMs: 30000`.
+an explicitly supplied `hedgeDelayMs` when enabled,
+and `collectionGraceMs: 30000`.
 Project disablement is independent of inherited timing values.
 
 The Advisor package's full unit suite and all guarded real-Pi host scenarios passed
- after the final logical-call timing correction.
+after the final logical-call timing correction.
 The shared model-selection package's full unit suite,
- zero-warning Oxlint,
- and TypeScript task also passed.
+zero-warning Oxlint,
+and TypeScript task also passed.
 Existing shared-package tests were changed from source imports to built-artifact imports
- to satisfy the active `test-import/require-eventual-artifact` rule.
+to satisfy the active `test-import/require-eventual-artifact` rule.
 
 Independent Kimi code review identified the missed getter-backed final scope gate.
 That was addressed by reusing `readLiveScope`,
- including getter precedence and raw/wrapped model normalization,
- rather than maintaining a duplicate parser.
+including getter precedence and raw/wrapped model normalization,
+rather than maintaining a duplicate parser.
 A new built-Advisor regression changes getter-backed scope during authentication.
 
 Review interpretation and corrections:
@@ -376,7 +376,7 @@ Commit `839490c06` records these changed expectations before the scheduler corre
 
 Progress payloads carry only a progress discriminator plus rendered metadata.
 The full ledger remains on final results and durable failure entries,
- not on partial tool updates where provider diagnostics could expose payload text.
+not on partial tool updates where provider diagnostics could expose payload text.
 
 Important commits include:
 
@@ -405,15 +405,15 @@ Important commits include:
 - Persisting a failed explicit slash-command operation.
 
 Each host used a disposable home,
- no ambient credentials,
- only scripted faux providers,
- a fixed prompt,
- bounded output,
- and a parent watchdog.
+no ambient credentials,
+only scripted faux providers,
+a fixed prompt,
+bounded output,
+and a parent watchdog.
 The verifier checks persisted top-level tool usage,
- operation accounting,
- bounded metadata-only updates,
- and empty child stderr.
+operation accounting,
+bounded metadata-only updates,
+and empty child stderr.
 The scripted primary agent continued after successful and failed Advisor tool results.
 
 Red/green controls exposed and corrected additional integration defects:
@@ -460,27 +460,27 @@ No force push or history rewrite was used.
 ## Delivery status
 
 The final Advisor lint,
- TypeScript,
- registration,
- unit,
- and real-Pi host checks passed.
+TypeScript,
+registration,
+unit,
+and real-Pi host checks passed.
 The affected shared package's lint,
- TypeScript,
- and unit checks passed.
+TypeScript,
+and unit checks passed.
 All task documentation passed scoped Markdown lint.
 GitHub #413's title and acceptance criteria now describe the confirmed bounded-collection policy
- and the call-local credit exclusion.
+and the call-local credit exclusion.
 
 Implementation is complete.
 Related preference/session-health and broader recovery work remains separately tracked;
- this resolution does not claim those entire issues are finished.
+this resolution does not claim those entire issues are finished.
 
 ## Completion
 
 Closing commit `db8b230fb` reached `origin/main`.
 Its ancestry in the observed remote head was verified with `git merge-base --is-ancestor`.
 `gh issue view 413 --json state,closedAt` reported `CLOSED`
- with closure timestamp `2026-09-10T01:59:35Z`.
+with closure timestamp `2026-09-10T01:59:35Z`.
 
 No task remains for #413.
 Do not reopen settled decisions or revert unrelated concurrent work.

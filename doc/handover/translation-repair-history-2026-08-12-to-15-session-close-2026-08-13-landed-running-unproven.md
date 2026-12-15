@@ -53,16 +53,16 @@ and the stop condition in the index applies.
 Two passes:
 the main accumulation on the widened lane,
 and `Toka_ls` alone in
- `translation-repair-runs-verse` for `#79`.
+`translation-repair-runs-verse` for `#79`.
 The acceptance check is written and
- structural only,
+structural only,
 at `scratchpad/verse-check.ts`:
 line count preserved,
 no line
- emptied.
+emptied.
 The recorded before-state is 95 corpus lines rendered as 101,
 55 lines
- changed,
+changed,
 one emptied outright.
 
 ### Unproven, and stated as such

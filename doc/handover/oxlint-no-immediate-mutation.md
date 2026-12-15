@@ -189,7 +189,7 @@ Repo commit `079cef1aa` records this checkpoint.
 ## Keep updated
 
 Update this file after each major change,
- especially after:
+especially after:
 
 - Rust prototype verification result.
 - Main plugin wiring.

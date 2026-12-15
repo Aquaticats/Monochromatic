@@ -30,7 +30,7 @@ The user asked for a comprehensive review of `pnpm-workspace.yaml` after two ins
 Keep updating this file as evidence changes.
 
 Current work is a review only,
- except this handover file is intentionally persisted at the user's request.
+except this handover file is intentionally persisted at the user's request.
 Do not edit `pnpm-workspace.yaml` unless the user later asks for fixes.
 
 Unrelated dirty worktree state observed before creating this file:

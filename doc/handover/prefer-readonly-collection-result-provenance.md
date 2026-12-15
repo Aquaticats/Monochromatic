@@ -18,34 +18,34 @@ This record keeps the names of its time.
 
 Live document.
 Updated as increments land,
- so the last section is the one to read first when picking this up.
+so the last section is the one to read first when picking this up.
 
 Branch:
- `feat/readonly-collection-result-provenance`.
+`feat/readonly-collection-result-provenance`.
 Worktree:
- `/home/user/worktrees/readonly-result-provenance`.
+`/home/user/worktrees/readonly-result-provenance`.
 Issues:
- #414 the defect,
- #415 the trust baseline (closed,
- decided),
- #416 the shorthand provenance defect (closed,
- fixed).
+#414 the defect,
+#415 the trust baseline (closed,
+decided),
+#416 the shorthand provenance defect (closed,
+fixed).
 
 ## Why this work exists
 
 Issue #414 reported that the rule fires on ordinary array methods over already-readonly parameters and prints
 four remediations that fit none of them.
- The finding was intentional under the effect model,
- so the first
+The finding was intentional under the effect model,
+so the first
 investigation recommended a better message.
- One measurement overturned that:
+One measurement overturned that:
 `slices.map(function toRow(slice) { return { chars: slice.targetChars }; })` is opaque although every object in
 the result is freshly allocated inside an owned callback and holds one number.
- No rewrite fixes that finding.
+No rewrite fixes that finding.
 The gate reads type shape where the claim is about provenance.
 
 Two decisions followed,
- both accepted by the repository owner:
+both accepted by the repository owner:
 
 - `doc/decision/prefer-readonly-result-provenance.md`,
    "Adopted for issue #414":
@@ -64,10 +64,10 @@ Two decisions followed,
 ## How to reproduce the measurements
 
 Both scripts run against the built entry and write nothing into the tree,
- by supplying their own source text
+by supplying their own source text
 over an existing fixture path.
- Build first:
- `mise run //package/oxlint-plugin/prefer-readonly-parameter-type:build`.
+Build first:
+`mise run //package/oxlint-plugin/prefer-readonly-parameter-type:build`.
 
 ```js
 // summaries for one overlay source, the shape every probe here uses
@@ -84,7 +84,7 @@ const summary = index.get(session.nodeAtOffset(SOURCE.indexOf('function name',) 
 ```
 
 Baseline recorded on 2026-08-06,
- for a parameter typed `readonly Slice[]` whose element type is deeply
+for a parameter typed `readonly Slice[]` whose element type is deeply
 readonly:
 
 - opaque:
@@ -113,13 +113,13 @@ Reaching zero is not the goal and would mean the guarantee had been abandoned.
 
 `doc/planning/prefer-readonly-collection-result-provenance.md` carries the eight increments and the six traps
 two reviews found in the first draft.
- Read it before changing any gate.
- The short version:
- steps 1 to 4 change
+Read it before changing any gate.
+The short version:
+steps 1 to 4 change
 no verdict,
- step 5 is the first verdict change,
- step 7 withdraws the type-shape gate last,
- step 8 is the
+step 5 is the first verdict change,
+step 7 withdraws the type-shape gate last,
+step 8 is the
 diagnostic #414 asked for.
 
 ## Working rules for this branch
@@ -208,24 +208,24 @@ diagnostic #414 asked for.
 ### Deferred, with its reason
 
 Increment 2,
- second half:
- the discriminated answer,
- proven-with-origins against unproven.
- `NO_SLOT_ORIGIN`
+second half:
+the discriminated answer,
+proven-with-origins against unproven.
+`NO_SLOT_ORIGIN`
 today means both "proven to carry nothing" and "could not be resolved",
- and discharging on an empty set
+and discharging on an empty set
 would repeat the defect the effect-model split already caught once,
- where an empty match silently dropped a
+where an empty match silently dropped a
 real mutation.
- `rows.map(row => unknownClone(row))` is the case that must stay unproven.
+`rows.map(row => unknownClone(row))` is the case that must stay unproven.
 
 Deliberately deferred to increment 6 rather than done with the pruning:
- its only consumer is the observer-return
+its only consumer is the observer-return
 relation,
- nothing today discharges on a returned set,
- and changing the resolver's return type across every
+nothing today discharges on a returned set,
+and changing the resolver's return type across every
 extractor without a consumer would be a wide edit that proves nothing.
- The pruning half had a measurable
+The pruning half had a measurable
 effect on its own and landed on its own.
 
 - `449d3f945`,
@@ -295,21 +295,21 @@ effect on its own and landed on its own.
   message count moves to 15.
 
 Increments 4 and 5 swapped order,
- for the reason that deferred the discriminated answer.
- Enumerated rather
+for the reason that deferred the discriminated answer.
+Enumerated rather
 than assumed:
- no binding can hold element-only origins today,
- because `callResultReceiver` answers only for
+no binding can hold element-only origins today,
+because `callResultReceiver` answers only for
 the direct-value relation and every entry in the result-provenance authority is one.
- So the facet would have
+So the facet would have
 had no consumer and no test that fails without it.
 
 The order is now the container relation first,
- exposed but consulted by no discharge,
- then the facet that
+exposed but consulted by no discharge,
+then the facet that
 consumes it,
- then the discharge that needs both.
- The first two are landed.
+then the discharge that needs both.
+The first two are landed.
 
 - `43e65ed7b`,
    the container discharge,
@@ -405,121 +405,121 @@ consumes it,
 ### Next
 
 Nothing outstanding for issue #414.
- Its scope is implemented,
- measured,
- documented and merged.
+Its scope is implemented,
+measured,
+documented and merged.
 
 Issue #417 is a follow-up this work created rather than anything the issue asked for:
- a fold whose
+a fold whose
 receiver is a container `filter` built reports,
- in both the chained and the bound spelling.
- Precision
+in both the chained and the bound spelling.
+Precision
 rather than soundness.
 
 The measurement that was owed here has since been run,
- and it retracted what this section used to
+and it retracted what this section used to
 say.
- The regression recorded against the first attempt does not reproduce:
- the two fixtures it was
+The regression recorded against the first attempt does not reproduce:
+the two fixtures it was
 blamed for,
- `iteratedContainerWriteEffect` and `spreadContainerWriteEffect`,
- already report `rows.slice`
+`iteratedContainerWriteEffect` and `spreadContainerWriteEffect`,
+already report `rows.slice`
 on merged `main`,
- and swapping `recordReadonlyViewApplications` to `expressionElementOrigins` leaves every
+and swapping `recordReadonlyViewApplications` to `expressionElementOrigins` leaves every
 container fixture byte-identical and the whole unit suite green.
- The issue title was wrong too:
- the bound
+The issue title was wrong too:
+the bound
 form is not clean,
- it reports `kept.reduce` where the chained form reports the whole chain,
- so binding
+it reports `kept.reduce` where the chained form reports the whole chain,
+so binding
 changes the spelling of the cause and nothing else.
 
 The swap is the fix,
- and the reason is the one the element facet was built for.
- For `kept.reduce(fold, 0)`
+and the reason is the one the element facet was built for.
+For `kept.reduce(fold, 0)`
 no parameter is the value `kept` holds,
- so `rootParameterOrigins` answers empty,
- `recordReadonlyViewApplications`
+so `rootParameterOrigins` answers empty,
+`recordReadonlyViewApplications`
 returns on `receiverOrigins.size === 0` before deriving anything,
- and the call falls to a receiver claim that
+and the call falls to a receiver claim that
 cannot answer for a member carrying an observer.
- Parameter 0 is where the receiver's elements came from,
+Parameter 0 is where the receiver's elements came from,
 which is the question the observer derivation needs,
- and once it is asked the derivation discharges on its
+and once it is asked the derivation discharges on its
 merits.
- The reduce-escape control,
- `observerAccumulatorEscapeEffect`,
- still reports under the change,
- because
+The reduce-escape control,
+`observerAccumulatorEscapeEffect`,
+still reports under the change,
+because
 what catches it is the result gate on the reduce result type rather than the receiver resolution.
 
 Superseded,
- and left here because the reasoning that produced it was the error:
- the claim that
+and left here because the reasoning that produced it was the error:
+the claim that
 for a parameter receiver,
- element
+element
 origins and value origins agree,
- so resolving the receiver through `expressionElementOrigins` should have
+so resolving the receiver through `expressionElementOrigins` should have
 changed nothing,
- and it changed two of the three container fixtures.
- The first half was right and the second half was
+and it changed two of the three container fixtures.
+The first half was right and the second half was
 never checked;
- the fixtures already read that way before anything was touched.
- The lesson is the one
+the fixtures already read that way before anything was touched.
+The lesson is the one
 `AGENTS.md` already states under `QF1`:
- a verdict change is measurable,
- and a measurable fact gets measured
+a verdict change is measurable,
+and a measurable fact gets measured
 rather than recalled from what a failing test run seemed to say.
 
 Landed as `ab8dda1f1`,
- merged as `d59f7618b`,
- and issue #417 is closed.
- Workspace matched pair in one
+merged as `d59f7618b`,
+and issue #417 is closed.
+Workspace matched pair in one
 worktree:
- 3378 errors and 1722 rule findings before,
- 3345 and 1689 after,
- warnings and semantic-failure
+3378 errors and 1722 rule findings before,
+3345 and 1689 after,
+warnings and semantic-failure
 counts identical across both runs,
- and comparing findings by parameter and location rather than by message,
+and comparing findings by parameter and location rather than by message,
 no parameter became opaque that was not opaque before.
- Recorded in
+Recorded in
 `doc/decision/prefer-readonly-result-provenance.md`,
- "The receiver question was the value question,
- and it
+"The receiver question was the value question,
+and it
 should have been the element question".
 
 The full write-up is on issue #417.
- The change is the one-line receiver swap,
- two fixtures in `valid/typescript-sync-adapter.ts`,
- and a test
+The change is the one-line receiver swap,
+two fixtures in `valid/typescript-sync-adapter.ts`,
+and a test
 pinning both spellings clean against two controls that must stay opaque.
- The test fails on the revert with
+The test fails on the revert with
 `expected [ 0 ] to deeply equal []`,
- checked rather than assumed.
- The worktree and branch are removed.
+checked rather than assumed.
+The worktree and branch are removed.
 
 ## A second arc followed, on iterator members
 
 Picked up after issue #414 closed,
- chosen by the repository owner from a list of open directions.
- Complete
+chosen by the repository owner from a list of open directions.
+Complete
 and merged;
- this section exists so the reasoning survives with the commits.
+this section exists so the reasoning survives with the commits.
 
 The decision record's "Remaining work" said iterator members were unproven and named a finding that no longer
 existed.
- Measuring first was what made the arc tractable,
- and it changed the target:
- the channel was already
+Measuring first was what made the arc tractable,
+and it changed the target:
+the channel was already
 proven,
- and what was unproven was the returned iterator's contents.
- Of 1689 findings,
- 62 named an iterator
+and what was unproven was the returned iterator's contents.
+Of 1689 findings,
+62 named an iterator
 member and 16 named nothing else,
- 14 of them the one idiom `for (const [index, item,] of items.entries())`.
+14 of them the one idiom `for (const [index, item,] of items.entries())`.
 
 Landed,
- each with its own matched pair and none of them changing the read-only offer count of 33:
+each with its own matched pair and none of them changing the read-only offer count of 33:
 
 - `d5e522ad4`,
    `values` under the existing element relation.
@@ -542,28 +542,28 @@ Landed,
    `keys` for `Map` and `ReadonlyMap`.
 
 Result:
- iterator-only findings 0 from 16,
- the rule 1682 from 1689,
- semantic failures steady at 4.
+iterator-only findings 0 from 16,
+the rule 1682 from 1689,
+semantic failures steady at 4.
 
 ### What to carry forward, which is not the code
 
 Two decisions in this arc were committed and then overturned by measurement,
- and one revert was itself
+and one revert was itself
 mistaken.
- The failure was identical each time:
- reading the state before a change and concluding something
+The failure was identical each time:
+reading the state before a change and concluding something
 about the state after it.
- It is now `AGENTS.md` rule `QAB`,
- and the retractions are kept beside their
+It is now `AGENTS.md` rule `QAB`,
+and the retractions are kept beside their
 replacements in `doc/planning/prefer-readonly-iterator-member-provenance.md` rather than tidied away.
 
 The other lesson is cheaper to apply:
- twice I spent a round of reasoning where one instrumented run
+twice I spent a round of reasoning where one instrumented run
 answered the question immediately.
- `receiverClaimAnswerable` and `resultEscapesCallable` both take well to a
+`receiverClaimAnswerable` and `resultEscapesCallable` both take well to a
 temporary `console.error` per gate,
- and the gate that refuses is usually not the one the argument predicts.
+and the gate that refuses is usually not the one the argument predicts.
 
 ### Still open, none of it started
 

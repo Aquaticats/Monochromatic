@@ -30,12 +30,12 @@ This file is intentionally detailed so the next agent can resume without trustin
 
 Do not recommend a library from memory.
 The `choosing-technology` skill requires context-fork questions,
- alternative survey,
- source audit,
+alternative survey,
+source audit,
 maintenance audit,
- validation,
- human-auditability comparison,
- and a decision doc after the user picks.
+validation,
+human-auditability comparison,
+and a decision doc after the user picks.
 
 ## Context forks already answered
 
@@ -54,9 +54,9 @@ The user answered the required context-fork questions:
 
 Important implication:
 for Node production broad ingest,
- pure JavaScript and browser-canvas options are not substitutes for `sharp`.
+pure JavaScript and browser-canvas options are not substitutes for `sharp`.
 For browsers without Wasm,
- broad ingest is not realistically available inside the browser.
+broad ingest is not realistically available inside the browser.
 Browser choices reduce to browser-decodable formats and canvas or JS resizing,
 or moving broad ingest to the server.
 
@@ -85,7 +85,7 @@ Repo configuration already found:
 Prior scratch install showed `sharp@0.35.2` worked on current Linux x64 using prebuilt optional packages
 when `allowBuilds.sharp: false`.
 So the build approval is best understood as source-build fallback coverage,
- not the normal path on this host.
+not the normal path on this host.
 
 ## Earlier `sharp` evidence to preserve
 
@@ -558,22 +558,22 @@ Spot-read paths and behavior:
 
 Fuzzing or mutation-testing evidence:
 no meaningful fuzz,
- property,
- or mutation harness was found in the cloned repos by broad searches for
+property,
+or mutation harness was found in the cloned repos by broad searches for
 `fuzz`,
- `libFuzzer`,
- `AFL`,
- `quickcheck`,
- `proptest`,
- `fast-check`,
- `arbitrary`,
- `mutation`,
- `Stryker`,
- and `mutmut`.
+`libFuzzer`,
+`AFL`,
+`quickcheck`,
+`proptest`,
+`fast-check`,
+`arbitrary`,
+`mutation`,
+`Stryker`,
+and `mutmut`.
 A few incidental matches appeared in comments,
- fixtures,
- lockfiles,
- and ordinary words.
+fixtures,
+lockfiles,
+and ordinary words.
 Report absence as a finding.
 
 ## Maintenance signals measured
@@ -813,11 +813,11 @@ High-level findings:
 ## Human-auditability surface measured
 
 Approximate source-ish file and line counts were measured excluding `node_modules`,
- `dist`,
- coverage,
+`dist`,
+coverage,
 site/docs/demo folders where possible.
 These are selection factors,
- not exact code-size claims for all published artifacts.
+not exact code-size claims for all published artifacts.
 
 - `pica`:
    forty-four source-ish files,
@@ -872,15 +872,15 @@ These are selection factors,
 
 Interpretation:
 for Node broad ingest,
- the more auditable smaller candidates do not satisfy the same constraints.
+the more auditable smaller candidates do not satisfy the same constraints.
 For browser no-Wasm resize,
- `pica` has the best fit and small surface.
+`pica` has the best fit and small surface.
 
 ## Validation results so far
 
 A scratch package was created at `/tmp/agent/image-vet-scratch-20260702`.
 Because the Bash tool ignored `cwd` in one run,
- `npm init --yes` accidentally rewrote the repo root `package.json`.
+`npm init --yes` accidentally rewrote the repo root `package.json`.
 That was immediately restored with `git restore -- package.json`.
 Do not repeat that pattern.
 Use explicit `cd "${HOME}/temp/agent/..." && command` in Bash for current scratch validation.
@@ -893,13 +893,13 @@ cd /tmp/agent/image-vet-scratch-20260702 && npm install sharp@0.35.3 jimp@1.6.1 
 
 Result:
 installed one hundred thirty-seven packages,
- zero vulnerabilities.
+zero vulnerabilities.
 NPM warned that `skia-canvas@3.0.8` had an install script not covered by allowScripts.
 
 Integration script:
 `/tmp/agent/image-vet-scratch-20260702/integration-check.mjs`.
 It generated a valid two pixel by two pixel PNG with `pngjs`,
- then exercised library boundaries.
+then exercised library boundaries.
 
 Passing integration checks:
 

@@ -15,98 +15,98 @@ and the stop condition in the index applies.
 ## Coverage bar changed to stratified size bands
 
 COVERAGE-BAR DECISION (2026-07-25,
-   user-approved):
-   task 30's completion bar
+user-approved):
+task 30's completion bar
 changed from "all 92 settled" to STRATIFIED REPRESENTATIVE COVERAGE
 (~10/10/10 across small/medium/large size bands).
-   Rationale:
-   the M3 gate is
+Rationale:
+the M3 gate is
 human-graded precision on a uniform 50-issue sample;
-   12 settled entries
+12 settled entries
 already yield hundreds of accepted issues,
-   so sample SIZE was satisfied long
+so sample SIZE was satisfied long
 ago and the full-92 pass was never load-bearing for it.
-   What the gate needs
+What the gate needs
 is a REPRESENTATIVE sample,
-   and the pool was skewed small -- 9 small / 2
+and the pool was skewed small -- 9 small / 2
 medium / 1 large by page.md byte-size tertiles (small <=1.8KB,
-   medium
+medium
 1.8-3.6KB,
-   large >=3.6KB up to 40.7KB),
-   with the single large entry sitting
+large >=3.6KB up to 40.7KB),
+with the single large entry sitting
 at the bottom of its band.
-   The heavily-sliced large tail -- exactly where
+The heavily-sliced large tail -- exactly where
 the lockstep slicing fix most affects precision -- was un-sampled.
-   Target:
+Target:
 ~10 settled per band (need ~1 small,
-   ~8 medium,
-   ~9 large),
-   large picks
+~8 medium,
+~9 large),
+large picks
 spread across the band;
-   then draw the 50-issue sample STRATIFIED by band.
+then draw the 50-issue sample STRATIFIED by band.
 The skew is a throughput artifact:
-   small entries finish inside one run while
+small entries finish inside one run while
 large ones consume it,
-   so equal wall-clock settles many small + few large.
+so equal wall-clock settles many small + few large.
 DRIVER FIX (same day,
-   DRIVER-ONLY so NO restart/wipe -- repair outputs per
+DRIVER-ONLY so NO restart/wipe -- repair outputs per
 entry are identical):
-   corpus-pass now sorts the small band LAST in `pending`
+corpus-pass now sorts the small band LAST in `pending`
 (`SMALL_PAGE_BYTES=1843`,
-   measuring page-source bytes via TextEncoder),
+measuring page-source bytes via TextEncoder),
 then fewest-attempts within a band,
-   so run budget flows to medium+large;
+so run budget flows to medium+large;
 small still settles once larger bands are served (deprioritize,
-   not
+not
 exclude).
-   Verified format/lint/types 0/0/0 and `--plan` first-5 pending all
+Verified format/lint/types 0/0/0 and `--plan` first-5 pending all
 non-small (Everythings99 1859B .. Huasheng 7397B).
-   Run 011 was already in
+Run 011 was already in
 flight on the old order and finishes normally;
-   run 012 onward uses the new
+run 012 onward uses the new
 order.
-   Task 30 subject/description updated to match.
+Task 30 subject/description updated to match.
 
 ## Pass 6 runs 011 and 012: resume-first ordering validated
 
 PASS 6 RUN 011 (2026-07-25,
-   tip `e032fa453`,
-   hit the per-entry 90-min cap):
+tip `e032fa453`,
+hit the per-entry 90-min cap):
 0 settled,
-   still 12/92.
-   Dethelly (6171B,
-   large band) processed 13
+still 12/92.
+Dethelly (6171B,
+large band) processed 13
 chunks/slices then aborted at the hard ceiling (TALLY status=ERROR
 aborted=true,
-   Timeout).
-   FIRST cap-abort since resumability landed:
-   all 13
+Timeout).
+FIRST cap-abort since resumability landed:
+all 13
 finished slices persisted to `slice-cache/Dethelly/` and the cache was
 correctly RETAINED on abort (discard is success-only).
-   This exposed an
+This exposed an
 ordering flaw -- `attempts[Dethelly]` incremented to 1 and the within-band
 tiebreak was fewest-attempts-first,
-   so Dethelly sorted BEHIND every
+so Dethelly sorted BEHIND every
 0-attempt non-small entry;
-   run 012 would have started a fresh entry and
+run 012 would have started a fresh entry and
 left the 13 cached slices idle,
-   and every big-large entry would take one
+and every big-large entry would take one
 partial attempt with none finishing,
-   starving exactly the entries that most
+starving exactly the entries that most
 need resume and defeating the "large spread across band" goal.
 RESUME-FIRST FIX (driver-only,
-   no restart):
-   added `listResumableEntries`
+no restart):
+added `listResumableEntries`
 (slice-cache-store.ts) returning ids whose cache dir holds >=1 finished
 slice;
-   corpus-pass now sorts those FIRST (before band,
-   before attempts) so
+corpus-pass now sorts those FIRST (before band,
+before attempts) so
 an in-flight large document finishes before a fresh one starts.
-   Safe against
+Safe against
 livelock because `repairChunk` never throws -- every failure path (votes
 stand / no claims / no envelopes / no surviving ops / lost voices) returns
 an unchanged outcome that gets persisted,
-   and a cap-abort always completes
+and a cap-abort always completes
 >=1 new slice;
 >the only residual (a deterministic pure-function throw at
 some slice) would surface as a repeated same-entry ERROR and is caught by

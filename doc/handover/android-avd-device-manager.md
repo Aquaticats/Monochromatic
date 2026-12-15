@@ -1,14 +1,14 @@
 # Handover: IntelliJ IDEA Device Manager lost Android virtual devices
 
 Last updated:
- 2026-07-01.
+2026-07-01.
 
 Purpose:
- continue investigating why IntelliJ IDEA's Android Device Manager stopped showing existing
+continue investigating why IntelliJ IDEA's Android Device Manager stopped showing existing
 Android Virtual Devices in the Monochromatic checkout.
 Update this file after every new probe,
- workaround,
- or rejected hypothesis.
+workaround,
+or rejected hypothesis.
 
 Suggested skills for the next session:
 
@@ -31,12 +31,12 @@ AGP incompatibility is a verified Android sync failure,
 because `package/music-player/android-app` uses AGP 9.2.1 and the current IDEA Android plugin reports latest
 supported AGP 9.0.0.
 That likely explains missing Android model,
- Android facets,
- or run-target behavior tied to this project.
+Android facets,
+or run-target behavior tied to this project.
 It is no longer proven as the sole explanation for an empty Device Manager inventory:
 source inspection shows Device Manager's local emulator provider should read AVDs through the SDK-backed
 `AvdManagerConnection`,
- and a scratch probe using IDEA's own Android plugin jars can list the real AVD as valid.
+and a scratch probe using IDEA's own Android plugin jars can list the real AVD as valid.
 The stale custom Android plugin is now unlikely to be loaded.
 `lsof` on the live IDEA process shows Android plugin jars mapped from the current Linux plugin under
 `/var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/android`,
@@ -45,7 +45,7 @@ A stronger root-cause candidate is now the stale global IntelliJ Android SDK ent
 `jdk.table.xml` pointed IDEA at Android API 36 under `/var/home/user/Android/Sdk/platforms/android-36`,
 but this SDK currently has only Android 37.0 and Android CANARY platforms installed.
 For IntelliJ IDEA,
- `AndroidSdksImpl.tryToChooseAndroidSdk()` does not use the saved Android Studio SDK path first;
+`AndroidSdksImpl.tryToChooseAndroidSdk()` does not use the saved Android Studio SDK path first;
 it falls back to Android SDK entries from `ProjectJdkTable`.
 If the only Android SDK entry points at a missing platform,
 `AvdManagerConnection.getDefaultAvdManagerConnection()` can end up with no SDK handler even though
@@ -162,7 +162,7 @@ The entry now points at installed Android 37.0 paths.
 
 IDEA logs show the emulator previously launched from IDEA on 2026-06-14,
 2026-06-25,
- and 2026-06-28.
+and 2026-06-28.
 Those launches used:
 
 ```sh
@@ -225,7 +225,7 @@ No imported Android Gradle module was found in the checked project files.
 This is not unique.
 Search results and support threads repeatedly point at Android project recognition,
 SDK setup,
- or platform update state as gates for Device Manager visibility.
+or platform update state as gates for Device Manager visibility.
 
 Relevant public leads:
 
@@ -245,7 +245,7 @@ Relevant public leads:
 
 Reset `.idea/deviceManager.xml` to the repository baseline.
 Result:
- no visible improvement.
+no visible improvement.
 
 Opened the Android package root as a separate IDEA project after user approval:
 
@@ -257,14 +257,14 @@ Opened the Android package root as a separate IDEA project after user approval:
 `idea.log` then showed a new `Project(name=android-app, ...)`,
 project root `/var/home/user/Monochromatic/package/music-player/android-app`,
 ADB status retrieval from the Android plugin,
- and Gradle project sync updates for that path.
+and Gradle project sync updates for that path.
 User checked Device Manager in the new `android-app` IDEA window before the SDK table fix.
 Result then:
- it still did not show the AVD.
+it still did not show the AVD.
 This weakened the hypothesis that root monorepo project recognition alone was the cause.
 
 Immediately after that check,
- `idea.log` showed a stronger cause:
+`idea.log` showed a stronger cause:
 
 ```text
 The project is using an incompatible version (AGP 9.2.1) of the Android Gradle plugin.
@@ -287,7 +287,7 @@ With no successful Android Gradle model,
 project features that depend on the Android model should be expected to fail.
 
 However,
- source and SDK probes now weaken AGP mismatch as the sole Device Manager inventory cause.
+source and SDK probes now weaken AGP mismatch as the sole Device Manager inventory cause.
 `DeviceManager2ToolWindowFactory` constructs `DeviceManagerPanel` unconditionally.
 `DeviceManagerPanel` gets `DeviceProvisionerService` from the project.
 `DeviceProvisionerService` creates provisioners from extension point
@@ -300,7 +300,7 @@ AvdManagerConnection.getDefaultAvdManagerConnection().getAvds(true)
 
 `AvdManagerConnection` chooses an SDK via `AndroidSdks.getInstance().tryToChooseSdkHandler()`.
 For IntelliJ IDEA,
- `AndroidSdksImpl` falls back to existing Android SDK entries in `jdk.table.xml`.
+`AndroidSdksImpl` falls back to existing Android SDK entries in `jdk.table.xml`.
 This install has an Android SDK entry rooted at `/var/home/user/Android/Sdk`.
 
 A scratch Java probe compiled against IDEA's Android plugin jars and Toolbox app jars used:
@@ -343,7 +343,7 @@ The next investigation should therefore distinguish two surfaces:
    which the AGP 9.2.1 compatibility failure can break.
 
 GUI automation was probed with `wmctrl` and `xdotool`,
- but no IDEA window was visible through X11
+but no IDEA window was visible through X11
 on this Wayland session.
 
 Do not update the Android plugin during this investigation.
@@ -408,13 +408,13 @@ The plugin stores only Device Manager table UI state there.
 
 Do not use the mise Android SDK to validate AVD visibility.
 It is older,
- lacks the relevant Pixel 9 device profile,
- and lacks `emulator`.
+lacks the relevant Pixel 9 device profile,
+and lacks `emulator`.
 Use `/var/home/user/Android/Sdk` for AVD commands.
 
 Do not run destructive AVD cleanup on the real AVD as a test.
 If data wipe or recreation is needed,
- use a disposable AVD or ask first.
+use a disposable AVD or ask first.
 
 ## Next investigation steps
 

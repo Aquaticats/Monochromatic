@@ -22,14 +22,14 @@
 ## Purpose
 
 Resume the repository-wide review of this repo without re-deriving its scope,
- decisions,
- or tooling.
- The user request:
- review the entire repository,
- open one GitHub issue per issue found,
- delegate the review to subagents,
- and do not limit issue volume.
- Updated 2026-10-17.
+decisions,
+or tooling.
+The user request:
+review the entire repository,
+open one GitHub issue per issue found,
+delegate the review to subagents,
+and do not limit issue volume.
+Updated 2026-10-17.
 
 ## Requirements
 
@@ -86,7 +86,7 @@ Resume the repository-wide review of this repo without re-deriving its scope,
 ## State on 2026-10-17
 
 The review partition and filing tooling are built and unchanged.
- Scratch artifacts live in `${HOME}/temp/agent/repo-review-2026-10-17`:
+Scratch artifacts live in `${HOME}/temp/agent/repo-review-2026-10-17`:
 
 - `inventory.json`:
  the 66 review units (id,
@@ -122,22 +122,22 @@ The review partition and filing tooling are built and unchanged.
  the filer expects `{ "<finding-id>": { "action": "file" | "skip", "mergeInto": "<id>", "dupOfIssue": n } }`.
 
 Findings arrive as one JSON array per unit with fields id,
- title,
- severity (BLOCKER,
- WARNING,
- NIT,
- NON-ACTIONABLE),
- category,
- confidence,
- difficulty,
- verification,
- evidence,
- extraSites,
- problem,
- suggestedAction,
- acceptance,
- rules.
- Issue labels map to `needs-triage` plus `bug` or `documentation` plus `difficulty:<value>`.
+title,
+severity (BLOCKER,
+WARNING,
+NIT,
+NON-ACTIONABLE),
+category,
+confidence,
+difficulty,
+verification,
+evidence,
+extraSites,
+problem,
+suggestedAction,
+acceptance,
+rules.
+Issue labels map to `needs-triage` plus `bug` or `documentation` plus `difficulty:<value>`.
 
 ## Decisions recorded
 
@@ -191,185 +191,185 @@ Findings arrive as one JSON array per unit with fields id,
 ## Wave queue
 
 Completed units (findings validated):
- `code-ssg-1` (25 findings),
- `code-ide-src` (5 findings),
- `code-ide-design` (6 findings),
- `code-mp-desktop` (6 findings),
- `code-gitpolicy-src` (3 findings),
- `code-mp-android` (3 findings),
- `code-mp-rest` (12 findings),
- `code-gitpolicy-rest` (8 findings),
- `code-mp-design` (11 findings),
- `code-build-tool-1` (9 findings),
- `code-automode-native` (5 findings),
- `code-automode-src` (11 findings),
- `code-cli-1` (9 findings),
- `code-claude-code-plugin-1` (16 findings),
- `code-cloudflare-worker-1` (9 findings),
- `code-codex-plugin-1` (5 findings),
- `code-agent-harness-shared-1` (11 findings),
- `code-cli-2` (14 findings),
- `code-config-1` (15 findings),
- `code-desktop-daemon-1` (17 findings),
- `code-desktop-app-1` (14 findings),
- `code-intellij-plugin-1` (6 findings),
- `code-dev-script-1` (13 findings),
- `code-git-1` (7 findings),
- `code-figma-1` (18 findings),
- `code-learning-1` (3 findings),
- `code-kwin-1` (12 findings),
- `code-linter-1` (4 findings),
- `code-mcp-1` (12 findings),
- `code-module-2` (8 findings),
- `code-module-3` (7 findings),
- `code-module-1` (12 findings),
- `code-ownership-marker-1` (5 findings),
- `code-module-4` (17 findings),
- `code-pi-plugin-1` (11 findings),
- `code-oxlint-plugin-1` (8 findings),
- `code-pi-plugin-2` (8 findings),
- `code-runtime-error-1` (6 findings),
- `code-rolldown-plugin-1` (14 findings),
- `code-pi-shared-1` (18 findings),
- `code-stub-1` (5 findings),
- `code-rust-module-1` (2 findings),
- `code-test-fixture-1` (14 findings),
- `code-shim-1` (7 findings),
- `code-typeface-1` (11 findings),
- `code-test-fixture-2` (10 findings),
- `code-webapp-productivity-1` (12 findings),
- `docs-troubleshooting-1` (12 findings),
- `docs-audit` (13 findings),
- `docs-troubleshooting-2` (15 findings),
- `config-root` (14 findings),
- `docs-decision` (12 findings),
- `config-root-docs` (5 findings),
- `docs-planning` (13 findings),
- `docs-handover` (13 findings),
- `config-ci` (10 findings),
- `cross-security` (2 findings),
- `config-paused-1` (8 findings),
- `config-paused-2` (15 findings),
- `cross-duplication` (4 findings),
- `cross-dependency` (7 findings),
- `cross-testing` (4 findings),
- `cross-rust` (3 findings),
- `cross-build` (6 findings),
- `cross-logging` (5 findings).
+`code-ssg-1` (25 findings),
+`code-ide-src` (5 findings),
+`code-ide-design` (6 findings),
+`code-mp-desktop` (6 findings),
+`code-gitpolicy-src` (3 findings),
+`code-mp-android` (3 findings),
+`code-mp-rest` (12 findings),
+`code-gitpolicy-rest` (8 findings),
+`code-mp-design` (11 findings),
+`code-build-tool-1` (9 findings),
+`code-automode-native` (5 findings),
+`code-automode-src` (11 findings),
+`code-cli-1` (9 findings),
+`code-claude-code-plugin-1` (16 findings),
+`code-cloudflare-worker-1` (9 findings),
+`code-codex-plugin-1` (5 findings),
+`code-agent-harness-shared-1` (11 findings),
+`code-cli-2` (14 findings),
+`code-config-1` (15 findings),
+`code-desktop-daemon-1` (17 findings),
+`code-desktop-app-1` (14 findings),
+`code-intellij-plugin-1` (6 findings),
+`code-dev-script-1` (13 findings),
+`code-git-1` (7 findings),
+`code-figma-1` (18 findings),
+`code-learning-1` (3 findings),
+`code-kwin-1` (12 findings),
+`code-linter-1` (4 findings),
+`code-mcp-1` (12 findings),
+`code-module-2` (8 findings),
+`code-module-3` (7 findings),
+`code-module-1` (12 findings),
+`code-ownership-marker-1` (5 findings),
+`code-module-4` (17 findings),
+`code-pi-plugin-1` (11 findings),
+`code-oxlint-plugin-1` (8 findings),
+`code-pi-plugin-2` (8 findings),
+`code-runtime-error-1` (6 findings),
+`code-rolldown-plugin-1` (14 findings),
+`code-pi-shared-1` (18 findings),
+`code-stub-1` (5 findings),
+`code-rust-module-1` (2 findings),
+`code-test-fixture-1` (14 findings),
+`code-shim-1` (7 findings),
+`code-typeface-1` (11 findings),
+`code-test-fixture-2` (10 findings),
+`code-webapp-productivity-1` (12 findings),
+`docs-troubleshooting-1` (12 findings),
+`docs-audit` (13 findings),
+`docs-troubleshooting-2` (15 findings),
+`config-root` (14 findings),
+`docs-decision` (12 findings),
+`config-root-docs` (5 findings),
+`docs-planning` (13 findings),
+`docs-handover` (13 findings),
+`config-ci` (10 findings),
+`cross-security` (2 findings),
+`config-paused-1` (8 findings),
+`config-paused-2` (15 findings),
+`cross-duplication` (4 findings),
+`cross-dependency` (7 findings),
+`cross-testing` (4 findings),
+`cross-rust` (3 findings),
+`cross-build` (6 findings),
+`cross-logging` (5 findings).
 
 Cross-unit leads:
- `doc/planning/music-player-shared-truepeak-core.md` repeats the retired truepeak policy
- figures from `code-mp-rest-001`;
- hand to the `docs-planning` reviewer when it launches.
- Root `.gitignore` `*.js` (line 57) strands generated-but-needed JavaScript repo-wide,
- per `code-mp-design-001`;
- hand to the `config-root` reviewer when it launches.
- The `this.name = '...'` error-class idiom (775 sites in `package/`) and the sentinel
- `unique symbol` absence idiom (20-plus sites in two spellings) have no owning module,
- per `code-build-tool-1` notes;
- hand to the `cross-duplication` reviewer when it launches.
- The hand-written `isErrnoException` helper (12 sites repo-wide in two divergent bodies)
- per `code-cli-1-008` and its out-of-scope note;
- hand to the `cross-duplication` reviewer when it launches.
- `doc/audit/dry.md` lines 1453 to 1458 bless the `console.error` plus `process.exitCode = 1`
- idiom against AGENTS.md `PP6`,
+`doc/planning/music-player-shared-truepeak-core.md` repeats the retired truepeak policy
+figures from `code-mp-rest-001`;
+hand to the `docs-planning` reviewer when it launches.
+Root `.gitignore` `*.js` (line 57) strands generated-but-needed JavaScript repo-wide,
+per `code-mp-design-001`;
+hand to the `config-root` reviewer when it launches.
+The `this.name = '...'` error-class idiom (775 sites in `package/`) and the sentinel
+`unique symbol` absence idiom (20-plus sites in two spellings) have no owning module,
+per `code-build-tool-1` notes;
+hand to the `cross-duplication` reviewer when it launches.
+The hand-written `isErrnoException` helper (12 sites repo-wide in two divergent bodies)
+per `code-cli-1-008` and its out-of-scope note;
+hand to the `cross-duplication` reviewer when it launches.
+`doc/audit/dry.md` lines 1453 to 1458 bless the `console.error` plus `process.exitCode = 1`
+idiom against AGENTS.md `PP6`,
 per `code-claude-code-plugin-1-016`;
- hand to the `docs-audit` reviewer when it launches.
- `file-enforcer.config.ts` `CARGO_PROFILE_BY_DIR` omits `package/codex-plugin/bash-limit`
- and `package/git-policy/cli` although both declare `[profile.release]` tables,
- per `code-codex-plugin-1` notes;
- hand to the `config-root` reviewer when it launches.
- The hand-written `isRecord` type guard (57 sites repo-wide,
- owner candidate `package/mutation-test/cli/src/is-record.ts`) per
- `code-agent-harness-shared-1-002`;
- hand to the `cross-duplication` reviewer when it launches.
- The byte-to-hex nibble encoder is hand-copied across at least six Rust packages
- (`code-cli-2-006` names three more sites in its notes);
- hand to the `cross-duplication` reviewer when it launches.
- `package-paused/pi-plugin/morph-compact/src/visible-context.ts` is a near-twin of
- `package/pi-plugin/auto-mode/src/visible-context.ts` per `code-pi-plugin-1` notes;
- hand to the `cross-duplication` reviewer when it launches.
- `doc/decision/npm-publishing.md` says `./ts` is stripped at publish via
- `publishConfig.exports`,
+hand to the `docs-audit` reviewer when it launches.
+`file-enforcer.config.ts` `CARGO_PROFILE_BY_DIR` omits `package/codex-plugin/bash-limit`
+and `package/git-policy/cli` although both declare `[profile.release]` tables,
+per `code-codex-plugin-1` notes;
+hand to the `config-root` reviewer when it launches.
+The hand-written `isRecord` type guard (57 sites repo-wide,
+owner candidate `package/mutation-test/cli/src/is-record.ts`) per
+`code-agent-harness-shared-1-002`;
+hand to the `cross-duplication` reviewer when it launches.
+The byte-to-hex nibble encoder is hand-copied across at least six Rust packages
+(`code-cli-2-006` names three more sites in its notes);
+hand to the `cross-duplication` reviewer when it launches.
+`package-paused/pi-plugin/morph-compact/src/visible-context.ts` is a near-twin of
+`package/pi-plugin/auto-mode/src/visible-context.ts` per `code-pi-plugin-1` notes;
+hand to the `cross-duplication` reviewer when it launches.
+`doc/decision/npm-publishing.md` says `./ts` is stripped at publish via
+`publishConfig.exports`,
 but 27 of 31 published packages exporting `./ts` carry no
- `publishConfig.exports`,
+`publishConfig.exports`,
 per `code-oxlint-plugin-1` notes;
- hand to the `cross-api` reviewer when it launches.
- Trailing `export { }` blocks contrary to `TQ2` appear in 136 files under
- `package/pi-plugin`,
+hand to the `cross-api` reviewer when it launches.
+Trailing `export { }` blocks contrary to `TQ2` appear in 136 files under
+`package/pi-plugin`,
 and all 16 `package/pi-plugin/*/mise.toml` omit
- `depends = ["build"]` on `test:unit`,
+`depends = ["build"]` on `test:unit`,
 per `code-pi-plugin-2` notes;
- hand the first to `cross-api` and the second to `cross-build`.
- `doc/todo/pi-shared-model-selection.md` and `doc/planning/pi-goal-stop-hook.md` document
- removed or nonexistent `pi-shared` APIs per `code-pi-shared-1` notes;
- hand to the `docs-handover` and `docs-planning` reviewers.
- `.pnpmfile.mjs` and the `.pnpmfile.policies.json` header cite
- `docs/dependency-blocklist.md`,
+hand the first to `cross-api` and the second to `cross-build`.
+`doc/todo/pi-shared-model-selection.md` and `doc/planning/pi-goal-stop-hook.md` document
+removed or nonexistent `pi-shared` APIs per `code-pi-shared-1` notes;
+hand to the `docs-handover` and `docs-planning` reviewers.
+`.pnpmfile.mjs` and the `.pnpmfile.policies.json` header cite
+`docs/dependency-blocklist.md`,
 but the file is `doc/dependency-blocklist.md`,
 per
- `code-stub-1` notes;
- hand to the `config-root` reviewer.
- 52 `no-restricted-syntax` and `no-regex` suppressions across 32 files carry inline
- justifications but no `.md` doc as `LN3` requires,
+`code-stub-1` notes;
+hand to the `config-root` reviewer.
+52 `no-restricted-syntax` and `no-regex` suppressions across 32 files carry inline
+justifications but no `.md` doc as `LN3` requires,
 per `code-typeface-1` notes;
- hand to the `cross-build` reviewer.
- `doc/planning` and `doc/handover` files also name the deleted
- `.github/workflows/cli-git-trust.yml` and `cli-git-performance.yml` workflows per
- `docs-troubleshooting-1-008`;
- dedupe candidate for that finding's issue.
- Troubleshooting docs link `github.com/Aquaticat/Monochromatic/...` (singular owner)
- while the remote is `Aquaticats/Monochromatic`,
+hand to the `cross-build` reviewer.
+`doc/planning` and `doc/handover` files also name the deleted
+`.github/workflows/cli-git-trust.yml` and `cli-git-performance.yml` workflows per
+`docs-troubleshooting-1-008`;
+dedupe candidate for that finding's issue.
+Troubleshooting docs link `github.com/Aquaticat/Monochromatic/...` (singular owner)
+while the remote is `Aquaticats/Monochromatic`,
 per `docs-troubleshooting-2` notes;
- dedupe candidate with `code-config-1-001` and open issue #1124.
- `.agents/skills/project-code-review/SKILL.md` examples name `notNullishOrThrow` from
- `@monochromatic-dev/module-es` and `outdent` from `@cspotcode/outdent`,
+dedupe candidate with `code-config-1-001` and open issue #1124.
+`.agents/skills/project-code-review/SKILL.md` examples name `notNullishOrThrow` from
+`@monochromatic-dev/module-es` and `outdent` from `@cspotcode/outdent`,
 contradicting
- AGENTS.md `PP5` and the code,
+AGENTS.md `PP5` and the code,
 per `config-root-docs` notes;
- no unit covers that file,
+no unit covers that file,
 so file it directly at dedupe time.
- `Caddyfile`,
+`Caddyfile`,
 `.idea/*.xml`,
 `.gitignore`,
 `.cargo/config.toml`,
 and
- `.claude-plugin/marketplace.json` (10 entries) still reference pre-rename `packages/`
- paths,
+`.claude-plugin/marketplace.json` (10 entries) still reference pre-rename `packages/`
+paths,
 per `config-paused-2` notes;
- dedupe candidate with the `config-paused-2` rename-staleness finding and
- `docs-handover-008`.
- `doc/planning/monorepo-manager-route-research/stack-rust.md` cites an `MXR` rule tag that
- no longer exists in `AGENTS.md` (`MXL` is the max-lines rule;
- MXR and RDC:
+dedupe candidate with the `config-paused-2` rename-staleness finding and
+`docs-handover-008`.
+`doc/planning/monorepo-manager-route-research/stack-rust.md` cites an `MXR` rule tag that
+no longer exists in `AGENTS.md` (`MXL` is the max-lines rule;
+MXR and RDC:
 retired from `AGENTS.md` 2026-09-29;
- `rust/max-lines`,
- `rust/require-rustdoc` and `MXL` now),
+`rust/max-lines`,
+`rust/require-rustdoc` and `MXL` now),
 per `cross-rust` notes;
- file it directly at dedupe time.
- `.agents/skills/project-code-review/SKILL.md` line 913 requires every catch block to log
- via `console.error()` while AGENTS.md `TLG` forbids raw console in production code,
+file it directly at dedupe time.
+`.agents/skills/project-code-review/SKILL.md` line 913 requires every catch block to log
+via `console.error()` while AGENTS.md `TLG` forbids raw console in production code,
 per
- `cross-logging` notes;
- fold into the SKILL.md corrections issue at dedupe time.
- The stale pre-transfer `repository.url` (Aquaticat instead of Aquaticats) spans most
- `package.json` files repo-wide per `code-config-1-001`;
- likely dedupe target is open issue #1124;
- hand to the `cross-dependency` reviewer when it launches.
- `package/pi-plugin/auto-mode/package.json` declares `@monochromatic-dev/git-executable`
- with zero import sites per `code-git-1` notes;
- hand to the `cross-dependency` reviewer when it launches.
+`cross-logging` notes;
+fold into the SKILL.md corrections issue at dedupe time.
+The stale pre-transfer `repository.url` (Aquaticat instead of Aquaticats) spans most
+`package.json` files repo-wide per `code-config-1-001`;
+likely dedupe target is open issue #1124;
+hand to the `cross-dependency` reviewer when it launches.
+`package/pi-plugin/auto-mode/package.json` declares `@monochromatic-dev/git-executable`
+with zero import sites per `code-git-1` notes;
+hand to the `cross-dependency` reviewer when it launches.
 
 Wave 1 in flight on 2026-10-17 (slots held at the 8-child cap):
- `cross-api` (the final unit;
+`cross-api` (the final unit;
 `cross-duplication` adjudicated all seven of its
- leads inside `cross-duplication-001`,
+leads inside `cross-duplication-001`,
 refuting the `visible-context.ts` twin claim).
 
 Dedupe verdicts already recorded in finding text:
- `cross-build-002` subsumes `code-pi-plugin-2-002` (keep the former);
- `cross-dependency-006` targets open issue #1124 (skip or merge);
- `cross-duplication-001` aggregates the six confirmed duplication leads.
+`cross-build-002` subsumes `code-pi-plugin-2-002` (keep the former);
+`cross-dependency-006` targets open issue #1124 (skip or merge);
+`cross-duplication-001` aggregates the six confirmed duplication leads.
 
 Queued units in launch order (flat list;
 the first entry launches next):
@@ -378,8 +378,8 @@ the first entry launches next):
 every unit has launched.)
 
 Replacement rule:
- as each running unit reports,
- launch the next unstarted unit in this order so 8 children stay busy.
+as each running unit reports,
+launch the next unstarted unit in this order so 8 children stay busy.
 
 ## Next action
 
@@ -387,7 +387,7 @@ The review,
 dedupe,
 and filing pipeline is complete;
 nothing is queued for it.
- What remains belongs to the maintainer:
+What remains belongs to the maintainer:
 
 - Triage the 581 filed issues:
   done 2026-10-20,

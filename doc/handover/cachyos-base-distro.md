@@ -1,19 +1,19 @@
 # CachyOS base distro migration
 
 Decision:
- `doc/decision/container-base-distro.md` and AGENTS.md rule `BXD` (`0cc8c31051`,
+`doc/decision/container-base-distro.md` and AGENTS.md rule `BXD` (`0cc8c31051`,
 2026-10-29).
 Containers start `FROM docker.io/cachyos/cachyos:latest`,
 unpinned;
- Alpine only on architectures CachyOS lacks.
+Alpine only on architectures CachyOS lacks.
 
 Owner follow-ups the same day:
- CPU-level ladder ("v4,
+CPU-level ladder ("v4,
 fallback to v3,
 and plain,
 and so on.")
 through `ARG CACHYOS_IMAGE`,
- and images that build shipped releases are split into a CachyOS dev image and a release image on the current base.
+and images that build shipped releases are split into a CachyOS dev image and a release image on the current base.
 
 ## In flight (2026-10-29)
 
@@ -368,7 +368,7 @@ through `ARG CACHYOS_IMAGE`,
 ## music-player `run`: zigbuild adopted for now
 
 Owner adopted cargo-zigbuild "for now" for the `run` fallback (glibc 2.39) and asked for issue #1814 to replace it
- after a choosing-technology pass,
+after a choosing-technology pass,
 because Zig's upstream cannot take this project's issue reports.
 Declined for now:
 distrobox ("Must be podman"),
@@ -379,6 +379,6 @@ an Ubuntu 24.04 build image and running inside podman ("Neither").
 Release workflows (Ubuntu 24.04 glibc floor),
 the root `Dockerfile`,
 `mvm` default VM,
- `vm-builder` (`ucore-hci`),
+`vm-builder` (`ucore-hci`),
 `config/pnpr`,
 `music-player/desktop-app/Containerfile.alpine`.

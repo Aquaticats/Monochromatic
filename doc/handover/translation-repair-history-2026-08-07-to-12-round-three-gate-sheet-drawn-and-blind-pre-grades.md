@@ -65,12 +65,12 @@ DONE processed=9 of pending=83; artifacts=18/92 elapsed=48328009ms
 
 Note the elapsed time exceeds the 43200000ms soft budget.
 The budget stops the driver STARTING entries;
- the ones already in flight finish,
+the ones already in flight finish,
 so a pass always overruns by roughly its slowest surviving entry.
 
 The gate sheet was drawn at 18 settled entries,
- with the pass stopped so nothing could be added mid-read,
- and the user chose that timing over accumulating further:
+with the pass stopped so nothing could be added mid-read,
+and the user chose that timing over accumulating further:
 
 ```text
 SAMPLE final=true seed=milestone-three-precision-round-three pool=740 drawn=50 unrecordedRepairs=0 unrecordedInPool=0
@@ -80,21 +80,21 @@ Contributing entries were 5 small,
 7 medium,
 5 large.
 The slot distribution is the thing to look at,
- because it settles the concentration question empirically rather than by
- argument:
+because it settles the concentration question empirically rather than by
+argument:
 
 ```text
 Arita:4 Futajuhuacha:3 Chinatsu_Suzuki:3 Dethelly:3 Jennife80677612:3
 ```
 
 `Dethelly` brought 198 candidates and `Jennife80677612` brought 12,
- and both received 3 slots.
+and both received 3 slots.
 The two entries holding 81% of the large pool took 6 of its 16 slots.
 Round-robin does what it claims.
 
 The one-shot guard was then verified rather than trusted:
- a second `--final` run refused with `GradedSheetExistsError`,
- and all three files were byte-identical afterwards.
+a second `--final` run refused with `GradedSheetExistsError`,
+and all three files were byte-identical afterwards.
 
 ## What is true right now
 
@@ -128,39 +128,39 @@ The one-shot guard was then verified rather than trusted:
 
 Written to `pre-grades-milestone-three-precision-round-three.json` in the runs
 directory,
- which is where `score-agreement` looks for them by seed.
+which is where `score-agreement` looks for them by seed.
 50 items,
 indices 1 to 50 complete,
 49 scored and 1 left `unscored` and handed
- over as genuinely contested.
+over as genuinely contested.
 `parsePreGrades` accepts the file.
 
 THE VERDICTS ARE NOT REPRODUCED HERE,
 and were not reported to the user when
- they were written.
+they were written.
 The decision recorded under "PRE-GRADES STAY IN THEIR OWN FILE" is that showing
- the agent's grade anchors the human toward agreeing,
+the agent's grade anchors the human toward agreeing,
 and the same sheet produces the milestone gate number,
 so the calibration would be bought by corrupting the measurement it calibrates
- against.
+against.
 Naming which items the agent called false positives does that just as
- effectively as printing them on the sheet.
+effectively as printing them on the sheet.
 The per-item reasoning lives in the `note` field of each pre-grade,
- which stays outside git because it quotes corpus text.
+which stays outside git because it quotes corpus text.
 
 Method worth repeating next round:
- the sheet deliberately shows no source anchor for addition-class claims,
- because an addition points at nothing in the original,
+the sheet deliberately shows no source anchor for addition-class claims,
+because an addition points at nothing in the original,
 so an addition claim cannot be graded from the sheet alone.
 For those the corpus was read directly at the pinned commit
- (`/var/home/user/one-among-us/data`,
+(`/var/home/user/one-among-us/data`,
 read-only,
 never committed),
- and several claims resolved cleanly in one direction or the other on evidence
- the sheet could not carry.
+and several claims resolved cleanly in one direction or the other on evidence
+the sheet could not carry.
 Grades reached that way are marked `VERIFIED AGAINST SOURCE` in their note.
 
 This creates a real asymmetry to disclose at scoring time:
- the agent graded some items with more information than the sheet shows.
+the agent graded some items with more information than the sheet shows.
 Disagreement on those items may reflect that asymmetry rather than judgment,
- and the agreement rate should be read with the marked items identified.
+and the agreement rate should be read with the marked items identified.

@@ -1,26 +1,26 @@
 # Task-slice adoption acceptance
 
 Purpose:
- the reopened vet for Pants 2.33.1 is closed
- with no disqualifying finding,
- so the last gate before the `doc/decision/` record
- and the 1,811-name migration
- is your explicit adoption acceptance.
+the reopened vet for Pants 2.33.1 is closed
+with no disqualifying finding,
+so the last gate before the `doc/decision/` record
+and the 1,811-name migration
+is your explicit adoption acceptance.
 
 What changed since the contract answer:
- [`doc/audit/tech-task-slice-owner-vet-2026-10-29.md`](../audit/tech-task-slice-owner-vet-2026-10-29.md)
- is complete,
- filled from two 2026-10-29 upstream audits
- (maintenance and release provenance,
- license and dependency surface,
- production source for the consumed boundary,
- human auditability).
+[`doc/audit/tech-task-slice-owner-vet-2026-10-29.md`](../audit/tech-task-slice-owner-vet-2026-10-29.md)
+is complete,
+filled from two 2026-10-29 upstream audits
+(maintenance and release provenance,
+license and dependency surface,
+production source for the consumed boundary,
+human auditability).
 
 What to inspect:
- the vet report sections
- "Adoption-depth audit for Pants 2.33.1",
- "Confidence and evidence limits",
- and "Recommendation".
+the vet report sections
+"Adoption-depth audit for Pants 2.33.1",
+"Confidence and evidence limits",
+and "Recommendation".
 
 ## Vet verdict
 
@@ -85,7 +85,7 @@ The material findings:
 ## What adoption must carry in
 
 Upstream does not provide these,
- so the migration builds them:
+so the migration builds them:
 
 - a summary line
   for the dependents of a failed build;
@@ -105,24 +105,24 @@ The user wrote "2,
 and we're still going to migrate off pants to meow later when we have capacity."
 
 So the plan is written first
- ([`doc/planning/task-slice-pants-migration.md`](../planning/task-slice-pants-migration.md)),
- and adoption follows the read.
+([`doc/planning/task-slice-pants-migration.md`](../planning/task-slice-pants-migration.md)),
+and adoption follows the read.
 The scope statement is new and load-bearing:
- Pants is an interim owner,
- `meow` stays the endpoint,
- and hop 1 is written for cheap reversal
- and cheap second migration.
+Pants is an interim owner,
+`meow` stays the endpoint,
+and hop 1 is written for cheap reversal
+and cheap second migration.
 
 ## How to respond
 
 Options,
- ranked
- (ranking 1 > 2 > 3,
- because the vet is clean and the owner is already chosen,
- so the decision record can be written now
- while the migration plan is the natural next artifact;
- option 2 delays the record without adding evidence;
- option 3 discards a settled choice).
+ranked
+(ranking 1 > 2 > 3,
+because the vet is clean and the owner is already chosen,
+so the decision record can be written now
+while the migration plan is the natural next artifact;
+option 2 delays the record without adding evidence;
+option 3 discards a settled choice).
 
 1.  Adopt.
     Write `doc/decision/task-slice-owner-pants.md`

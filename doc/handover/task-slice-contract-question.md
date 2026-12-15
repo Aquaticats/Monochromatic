@@ -1,49 +1,49 @@
 # Task-slice contract question
 
 Purpose:
- two decisions are waiting on the user,
- after the scoring-axis correction
- ("Parity with the current status quo is poor scoring axis.
+two decisions are waiting on the user,
+after the scoring-axis correction
+("Parity with the current status quo is poor scoring axis.
 Assume we're fine with huge huge refactors and everything.").
 The question UI was cancelled,
- so the questions live here.
+so the questions live here.
 
 What changed:
- [`doc/planning/task-slice-comparison.md`](../planning/task-slice-comparison.md)
- is rescored on intrinsic capability for the slice job
- (commits `49ef3fcac9`,
- `d9fea09f5c`,
- `2338d2b297`).
+[`doc/planning/task-slice-comparison.md`](../planning/task-slice-comparison.md)
+is rescored on intrinsic capability for the slice job
+(commits `49ef3fcac9`,
+`d9fea09f5c`,
+`2338d2b297`).
 Migration and shape cost score nothing.
 Documentation trust is a scored deduction of `4 - trust` points.
 
 What to inspect:
- the "Scoring axis",
- "Ratings",
- "Ranking for the task slice",
- and "Weight sensitivity" sections of that document.
+the "Scoring axis",
+"Ratings",
+"Ranking for the task slice",
+and "Weight sensitivity" sections of that document.
 The full per-adjacent-pair justifications live there.
 
 How to respond:
- name a decision option
- (or write your own),
- and the queue resumes.
+name a decision option
+(or write your own),
+and the queue resumes.
 
 ## Decision 1, task-slice owner
 
 The slice is task discovery,
- per-package addressing,
- `depends` edges,
- task bodies,
- watch,
- failure tolerance,
- and machine-readable listing,
- at 222 packages and 1,811 tasks.
+per-package addressing,
+`depends` edges,
+task bodies,
+watch,
+failure tolerance,
+and machine-readable listing,
+at 222 packages and 1,811 tasks.
 
 ### Ranking
 
 Capability total first,
- then the total after the trust deduction.
+then the total after the trust deduction.
 
 1.  Pants 2.33.1 (32, 29)
 2.  Please 17.34.0 (26, 24)
@@ -60,7 +60,7 @@ Capability total first,
 
 Pants is first under every weighting tested.
 The band from Please through Keep Mise
- reorders with the weighting.
+reorders with the weighting.
 
 ### Why each adjacent pair
 
@@ -325,14 +325,14 @@ The band from Please through Keep Mise
 ## Decision 2, `AGENTS.md` tightening
 
 Spotted failure mode:
- the comparison was scored
- on fidelity to the incumbent's shapes
- instead of capability for the target workload,
- and the axis was never asked.
+the comparison was scored
+on fidelity to the incumbent's shapes
+instead of capability for the target workload,
+and the axis was never asked.
 `GAP` calls for a tightening of an existing rule.
 
 Options,
- ranked:
+ranked:
 
 - Tighten `OPT`.
   Append `Score capability for the target workload,
@@ -376,5 +376,5 @@ never fidelity to incumbents."
 (commit `3b928a1db5`).
 Neither answer started migration.
 Next queue items:
- the reopened vet for Pants
- and the `doc/decision/` record.
+the reopened vet for Pants
+and the `doc/decision/` record.

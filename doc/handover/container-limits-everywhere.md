@@ -608,12 +608,12 @@ so `.github/workflows/env-local-json.yml` kept failing with `Cannot find package
 from run 42371181449 (2026-11-07) to run 47676427553 (2026-12-06).
 Note 2026-12-06T15:38:00-05:00:
 that workflow was deleted this day,
-    and the job that runs this task is the `env-local-json-container` job of
-    `.github/workflows/push-checks.yml`,
-    which sets `CONTAINER_LIMIT_DISK_WEIGHT: 'off'` and runs
-    `//package/env-local-json/core:build` then
-    `//package/env-local-json/core:test:container`,
-    the same two tasks.
+and the job that runs this task is the `env-local-json-container` job of
+`.github/workflows/push-checks.yml`,
+which sets `CONTAINER_LIMIT_DISK_WEIGHT: 'off'` and runs
+`//package/env-local-json/core:build` then
+`//package/env-local-json/core:test:container`,
+the same two tasks.
 `pnpmStoreMountArguments()` now mounts the store below the container's root as well;
 the mechanism,
 the measurements and what remains open are in

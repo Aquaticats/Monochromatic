@@ -1,49 +1,49 @@
 # Music player: wiring the shared true-peak core into both apps
 
 Status:
- in progress,
- started 2026-07-01.
+in progress,
+started 2026-07-01.
 Owner-of-record for this handover:
- whoever picks up the next stage.
+whoever picks up the next stage.
 
 This handover tracks the work of making `package/music-player/truepeak-core` an actually
 consumed shared crate,
- rather than a built-but-unwired one.
- It is the living record the
+rather than a built-but-unwired one.
+It is the living record the
 requester asked to be updated as the migration proceeds;
- the progress log at the bottom is
+the progress log at the bottom is
 the part that changes each session.
 
 ## Why this exists
 
 The repo ships the music player twice:
- a Rust plus Slint desktop app (`desktop-app`) and a
+a Rust plus Slint desktop app (`desktop-app`) and a
 Kotlin plus Jetpack Compose Android app over a Rust engine (`android-app`).
- The true-peak
+The true-peak
 measurement and normalization gain were implemented separately in each app's Rust,
- and the
+and the
 two copies drifted (the two `truepeak.rs` files differ by hundreds of lines).
- The shared
+The shared
 crate `truepeak-core` was built to be the single owner of that logic:
- the Catmull-Rom
+the Catmull-Rom
 meter,
- the attenuate-only gain math,
- the decoded-audio source contract,
- the
+the attenuate-only gain math,
+the decoded-audio source contract,
+the
 window-placement math,
- and the versioned policy identity that keys the cache.
+and the versioned policy identity that keys the cache.
 
 The gap this handover closes:
- the crate existed and was tested,
- but nothing consumed it.
+the crate existed and was tested,
+but nothing consumed it.
 Neither `desktop-app/Cargo.toml` nor `android-app/rust/Cargo.toml` depended on it,
- and both
+and both
 apps still ran their own drifted `truepeak.rs`.
- The crate README and `Cargo.toml` header
+The crate README and `Cargo.toml` header
 had also drifted into a present-tense claim that both apps already depended on it,
- which
+which
 was untrue;
- those were corrected to describe the staged reality before this work began.
+those were corrected to describe the staged reality before this work began.
 
 ## Design reference
 
@@ -89,35 +89,35 @@ Against the plan's revised staging:
    not started before this work.
 
 The shared crate today ships only the pure math (meter,
- gain,
- window,
- policy identity).
- The
+gain,
+window,
+policy identity).
+The
 classifier,
- the Turso cache I/O,
- and the warming engine are explicitly later stages and are
+the Turso cache I/O,
+and the warming engine are explicitly later stages and are
 not in the crate yet.
- That bounds what can be shared right now.
+That bounds what can be shared right now.
 
 ## What this work does
 
 The available,
- low-risk,
- verifiable slice is to make each app consume the shared meter and
+low-risk,
+verifiable slice is to make each app consume the shared meter and
 gain math,
- deleting its own copy of that DSP,
- while each app keeps its existing higher-level
+deleting its own copy of that DSP,
+while each app keeps its existing higher-level
 measurement policy for now (desktop's full scan,
- Android's windowed scan).
- This ends the
+Android's windowed scan).
+This ends the
 proven meter-and-gain duplication without waiting on the Turso-service redesign.
- The
+The
 adaptive classifier that unifies the two measurement policies is a later stage,
- because the
+because the
 crate does not ship it yet.
 
 Order of execution,
- most-verifiable first:
+most-verifiable first:
 
 1.  Desktop migration.
      Add `truepeak-core` as a path dependency,

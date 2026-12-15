@@ -4,8 +4,8 @@
 
 The Pi priority investigation is complete through implementation and user-boundary verification.
 Todos `#31`,
- `#32`,
- and `#33` are complete.
+`#32`,
+and `#33` are complete.
 Todo `#34` is recording final handover and issue state.
 Cli-git issue `#353` may resume after `#34` closes.
 

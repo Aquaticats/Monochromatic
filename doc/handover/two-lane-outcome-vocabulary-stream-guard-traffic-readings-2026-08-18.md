@@ -20,8 +20,8 @@ silence is normal here,
 citing p50 95.6 s over 32 streams.
 Over 395 streams in this pass:
 
-  firstByte ms   p50 1174   p75 1349   p90 1726   p99 3091   max 9084
-  maxGap ms      p50  207   p75  257   p90  463   p99  989   max 11659
+firstByte ms   p50 1174   p75 1349   p90 1726   p99 3091   max 9084
+maxGap ms      p50  207   p75  257   p90  463   p99  989   max 11659
 
 About eighty times faster at the median.
 Every one of the 395 got a first byte:
@@ -45,9 +45,9 @@ RE-READ ACROSS EVERY PASS LOG THAT CARRIES THE COLUMNS,
 5470 streams over three workloads and five
 days (`grace-remeasure-snapshot.log` excluded as a copy of `corpus-pass-20260817.log`):
 
-  resume-run-output       2888 streams  p50 1032  p90 1477  p99  3955  max 183755
-  corpus-pass-20260817    2166 streams  p50 1237  p90 1951  p99 10163  max  91843
-  flagged-pass-2           416 streams  p50 1173  p90 1726  p99  2768  max   9084
+resume-run-output       2888 streams  p50 1032  p90 1477  p99  3955  max 183755
+corpus-pass-20260817    2166 streams  p50 1237  p90 1951  p99 10163  max  91843
+flagged-pass-2           416 streams  p50 1173  p90 1726  p99  2768  max   9084
 
 THE MIDDLE HOLDS EVERYWHERE and the TAIL IS REAL,
 which one pass could not have shown.
@@ -116,22 +116,22 @@ SIXTEEN OF NINETEEN cuts,
 84%,
 are `hf:zai-org/GLM-5.2`.
 
-  GLM-5.2       328 streams  16 cuts
-  Qwen3.6-27B   354 streams   2 cuts   (its two largest deliveries,
-  absent from the earlier read)
-  Kimi-K3       322 streams   1 cut
-  the other three            0 cuts
+GLM-5.2       328 streams  16 cuts
+Qwen3.6-27B   354 streams   2 cuts   (its two largest deliveries,
+absent from the earlier read)
+Kimi-K3       322 streams   1 cut
+the other three            0 cuts
 
 The earlier reading,
 kept because two numbers moved rather than one and a reader comparing them
 should see both:
 
-  GLM-5.2      186 streams  9 cuts  0.0484
-  Kimi-K3      183 streams  1 cut   0.0055
-  GLM-4.7-Flash 183 streams 0 cuts  0.0000
-  Qwen3.6-27B  199 streams  0 cuts  0.0000
-  gpt-oss-120b 199 streams  0 cuts  0.0000
-  Nemotron     199 streams  0 cuts  0.0000
+GLM-5.2      186 streams  9 cuts  0.0484
+Kimi-K3      183 streams  1 cut   0.0055
+GLM-4.7-Flash 183 streams 0 cuts  0.0000
+Qwen3.6-27B  199 streams  0 cuts  0.0000
+gpt-oss-120b 199 streams  0 cuts  0.0000
+Nemotron     199 streams  0 cuts  0.0000
 
 Qwen moving from zero to two matters more than GLM's count rising:
 a model with no cuts at all is
@@ -177,28 +177,28 @@ all held until the freeze lifts,
 all written up in
 `doc/decision/translation-repair-runaway-call-termination.md`:
 
-  1  long-period looping escapes the detector entirely:
-  what decides a verdict is gcd(period,
-  32),
-     so a 501-character loop reads healthy at 0.1223 while a 500-character one is refused at 0.0305.
-     Probe at `~/temp/agent/degeneration-period-probe.mjs`,
-  gcd prediction matched observation 15
-     of 15,
-  control of never-repeating text scores 1.0000.
-  2  `raw chars` and `delivered chars` are the same number,
-  235 of 235,
-  because `drainBody` returns
-     the wire format itself.
-  The generated-character count nothing records.
-  3  a deliberate termination is filed as `cut`,
-  the same word a stall gets.
-  4  the runaway error is built from `response.url` rather than `label`,
-  so it names the endpoint
-     every model shares.
-  Driven through the built drain,
-  the message opens with a bare colon.
-  5  the cut excerpt shows `data: {"id":"chatcmpl-` in every case and never the model's words,
-     which is the one thing it was added to show.
+1  long-period looping escapes the detector entirely:
+what decides a verdict is gcd(period,
+32),
+so a 501-character loop reads healthy at 0.1223 while a 500-character one is refused at 0.0305.
+Probe at `~/temp/agent/degeneration-period-probe.mjs`,
+gcd prediction matched observation 15
+of 15,
+control of never-repeating text scores 1.0000.
+2  `raw chars` and `delivered chars` are the same number,
+235 of 235,
+because `drainBody` returns
+the wire format itself.
+The generated-character count nothing records.
+3  a deliberate termination is filed as `cut`,
+the same word a stall gets.
+4  the runaway error is built from `response.url` rather than `label`,
+so it names the endpoint
+every model shares.
+Driven through the built drain,
+the message opens with a bare colon.
+5  the cut excerpt shows `data: {"id":"chatcmpl-` in every case and never the model's words,
+which is the one thing it was added to show.
 
 WHY 2 MATTERS MOST:
 a verdict needs about 131,000 GENERATED characters and production counts only

@@ -66,27 +66,27 @@ the driver `old-format-fixtures` is `old-format-driver`.
 > `package/module/css-edit.bench` is now `package/css/core-edit.bench`.
 
 This file holds the current state of the retirement of the TypeScript Git policy wrapper;
- when the state changes,
+when the state changes,
 replace the text instead of appending.
 The plan is `doc/planning/cli-git-native-cutover.md`,
- sections `Retirement list` and `Order of the retirement commits`.
+sections `Retirement list` and `Order of the retirement commits`.
 
 ## Purpose and how to respond
 
 Branch `feat/cli-git-native-retire`,
- based on `main` at `f4fc1fa213`,
- worktree `.claude/worktrees/cli-git-lane-retire`.
+based on `main` at `f4fc1fa213`,
+worktree `.claude/worktrees/cli-git-lane-retire`.
 The branch deletes the TypeScript wrapper (every file of `package/git-policy/cli` outside `src/native/`) and the four
 authoring packages `package/git-policy/{api,forbidden-strings,markdown-lint,repository}`.
 To respond:
- merge the branch into `main`,
- then remove the ignored leftovers of the main checkout listed under
+merge the branch into `main`,
+then remove the ignored leftovers of the main checkout listed under
 `Cleanup for the main checkout`,
- and read `Leftovers` for what the branch did not change.
+and read `Leftovers` for what the branch did not change.
 
 The pinned incumbent revision,
- the last commit that contains the TypeScript,
- is
+the last commit that contains the TypeScript,
+is
 `f4fc1fa213ece65672e4314983a75266837892f9`.
 
 ## Commits
@@ -313,11 +313,11 @@ All through `node "${HOME}/temp/agent/gate-slot.ts"` with `GIT_POLICY_NATIVE_IMA
 ## Cleanup for the main checkout
 
 Do these only after the branch is merged and `pnpm install` has run there,
- with explicit paths (never `git clean -X`;
+with explicit paths (never `git clean -X`;
 `.cache/cli-git-bin`,
- `.cache/forbidden-strings.rules.txt` and `package/git-policy/cli/target` are live).
+`.cache/forbidden-strings.rules.txt` and `package/git-policy/cli/target` are live).
 Listed read-only on 2026-10-14 with `ls -d` and `git check-ignore --verbose`;
- every path is ignored by `.gitignore`.
+every path is ignored by `.gitignore`.
 
 - `package/git-policy/cli/dist` (holds `final`,
    `pack` and `perf`;

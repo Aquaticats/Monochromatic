@@ -67,19 +67,19 @@ Neither agent has changed the original HTML.
 
 The replacement is `doc/artifact/software-quality-scale.html`.
 It is standalone HTML with inline CSS,
- JavaScript,
- and the original catalogue records.
+JavaScript,
+and the original catalogue records.
 The original Downloads file is retained.
 
 The custom algorithm uses explicit ordinal comparisons with approved references.
 For example,
- higher than VS Code at 6 and lower than Neovim at 8 permits only 7.
+higher than VS Code at 6 and lower than Neovim at 8 permits only 7.
 It intersects integer bands,
- applies defining-failure obligations and requirements for 10,
+applies defining-failure obligations and requirements for 10,
 and exposes contradictory answers instead of averaging them.
 No per-criterion weights,
- decimal averages,
- or inferred midpoint remain.
+decimal averages,
+or inferred midpoint remain.
 
 Compounding is handled through judgment of the complete product with all independent consequences present.
 Notes explicitly distinguish an underlying defect from its repeated symptoms.
@@ -92,7 +92,7 @@ The OpenClaw rationale is represented by an additional defining-failure check fo
 purpose-defeating privileged orchestration machinery.
 This derives from the approved example and does not assign a general zero to broad scope.
 Every other reference field is retained verbatim,
- including its original status label.
+including its original status label.
 
 Missing endpoint checks remain unknown.
 Name/job changes clear old endpoint checks.
@@ -100,18 +100,18 @@ Edited notes invalidate confirmation of the whole-product review.
 Confirmed defining failures require 0 but conflicting positive comparisons stay visible and block completion.
 Removing a saved comparison preserves an unrelated current draft.
 After a decisive comparison,
- the UI retains it for review instead of suggesting an irrelevant next reference.
+the UI retains it for review instead of suggesting an irrelevant next reference.
 
 The interface provides reference search,
- category/score filtering,
- ordering,
+category/score filtering,
+ordering,
 qualitative notes and comparison reasons,
- reviewable constraints,
- explicit reset confirmation,
+reviewable constraints,
+explicit reset confirmation,
 and a downloadable assessment containing provisional status and all reasoning.
 The desktop result panel stays within the viewport.
 On narrow screens,
- a compact result link precedes the form;
+a compact result link precedes the form;
 the full result follows the inputs.
 
 ## Browser verification status
@@ -119,7 +119,7 @@ the full result follows the inputs.
 The dedicated `agent-browser` session is `quality-explorer`.
 Opening the file reported its expected URL and title.
 Subsequent snapshot and evaluation commands observed `about:blank`,
- including commands in one shell invocation.
+including commands in one shell invocation.
 The captured image is blank and is not valid UX evidence.
 The browser bridge agent traced the reset to inconsistent launch flags.
 The required flag set is
@@ -189,9 +189,9 @@ Both modal screenshots were inspected without clipping or overlap.
 ## Design frontier
 
 Settled:
- personal philosophy;
- approved catalogue ratings and rationale;
- custom algorithm and UX need fixes.
+personal philosophy;
+approved catalogue ratings and rationale;
+custom algorithm and UX need fixes.
 
 Q3/Q4 are delegated and resolved through complete-product comparisons and explicit candidate ranges.
 The replacement is implemented within the requested standalone scope.
@@ -208,12 +208,12 @@ and delivered-copy/catalogue equality.
 
 The Downloads copy is open in Helium 0.16.5.1,
 with Rate new visible,
- empty assessment inputs/comparisons,
+empty assessment inputs/comparisons,
 every gate unknown,
- modal closed,
- and scroll at the top.
+modal closed,
+and scroll at the top.
 KWin confirmed activation with `active=true`,
- `minimized=false`,
+`minimized=false`,
 and output `DP-3` matching the current output.
 The final screenshot is `~/temp/agent/quality-helium-final.png`.
 Later browser `document.hasFocus()` returned false;

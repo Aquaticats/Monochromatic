@@ -20,55 +20,55 @@ and the stop condition in the index applies.
 ## Loss of the old run directory and its recovery
 
 INCIDENT AND RECOVERY (2026-07-24):
-   the user accidentally ran
+the user accidentally ran
 `rm -rf ${HOME}/temp`,
-   wiping the old out-of-repo run dir
+wiping the old out-of-repo run dir
 `${HOME}/temp/translation-repair-corpus/` (driver,
-   sentinel probe,
+sentinel probe,
 all pass-4 artifacts,
-   and `pass4-run-001.log`) mid-run.
-   Nothing
+and `pass4-run-001.log`) mid-run.
+Nothing
 irreplaceable was lost:
-   the pipeline code,
-   this handover,
-   and every
+the pipeline code,
+this handover,
+and every
 recorded decision live in git,
-   and the corpus was never in `${HOME}/temp`
+and the corpus was never in `${HOME}/temp`
 (it reads live via `git show` at the pinned SHA from
 `${HOME}/one-among-us/data`,
-   verified readable post-incident).
-   Only
+verified readable post-incident).
+Only
 regenerable scaffolding and one interrupted pass's artifacts went with it.
 Recovery:
-   rebuilt the driver and probe grounded in the module's exported
+rebuilt the driver and probe grounded in the module's exported
 API (`listCorpusPeople`,
-   `readCorpusFile`,
-   `createSyntheticClient`,
+`readCorpusFile`,
+`createSyntheticClient`,
 `repairTranslation`),
-   not memory;
-   relocated them plus artifacts to the
+not memory;
+relocated them plus artifacts to the
 durable gitignored dir `node_modules/.monochromatic/translation-repair-runs/`
 (user's suggestion;
-   see "Where work lives").
-   Verified at zero quota with
+see "Where work lives").
+Verified at zero quota with
 `--plan`:
-   pending 92 (tdor excluded by the complete-pair filter,
-   no
+pending 92 (tdor excluded by the complete-pair filter,
+no
 hardcoded exclusion),
-   key injected,
-   client constructs.
-   Added AGENTS.md
+key injected,
+client constructs.
+Added AGENTS.md
 rules TMP (`${HOME}/temp` is ephemeral,
-   keep only reconstructable
+keep only reconstructable
 scaffolding) and NMD (durable uncommittable state goes in
 `node_modules/.monochromatic/`),
-   regenerated CLAUDE.md,
-   commit
+regenerated CLAUDE.md,
+commit
 `1831230e0`.
-   Pass 4 run 001 relaunched on that tip;
-   the pipeline itself
+Pass 4 run 001 relaunched on that tip;
+the pipeline itself
 is unchanged from `63baaa686`,
-   so accumulation resumes exactly where it
+so accumulation resumes exactly where it
 would have.
 
 ## Worktree move and promotion of the driver to source

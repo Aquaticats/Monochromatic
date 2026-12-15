@@ -40,10 +40,10 @@ Updated as the package is scaffolded and implemented.
 Extract the hand-written comment-preserving JSONC parser from
 `package-paused/module/es` into a new active package `package/module/jsonc-edit`
 (`private: true`),
- and build a full read,
- edit,
- and write API on top,
- shaped after
+and build a full read,
+edit,
+and write API on top,
+shaped after
 `package/module/toml-edit`.
 Performance is an explicit goal (the native `JSON.parse` fast-path).
 
@@ -131,24 +131,24 @@ mise run //package/module/jsonc-edit.conformance:test:conformance
 ## Status
 
 Complete and merged to `main`.
- The runtime package builds,
- type-checks,
- and lints clean
+The runtime package builds,
+type-checks,
+and lints clean
 (zero errors,
- zero warnings);
- its co-located unit tests pass;
- the fuzz,
- bench,
- and
+zero warnings);
+its co-located unit tests pass;
+the fuzz,
+bench,
+and
 conformance sidecars pass;
- the coverage gate reports all 17 runtime source files reachable.
+the coverage gate reports all 17 runtime source files reachable.
 Both original follow-ups are done (logger OPFS fix picked up via merge;
- the troubleshooting
+the troubleshooting
 docs repointed to `package/module/jsonc-edit`).
 
 The non-runtime tooling now lives in per-concern sidecar packages so the runtime package's
 `src/` is pure production code,
- which scopes a whole-package mutation run to real runtime
+which scopes a whole-package mutation run to real runtime
 files:
 
 - `module-jsonc-edit.fuzz`:
@@ -162,14 +162,14 @@ files:
 
 Mutation testing is wired via `//package/module/jsonc-edit:test:mutation` (container-isolated
 Stryker,
- mirroring file-enforcer).
- `--full-suite` is required because the unit tests are
+mirroring file-enforcer).
+`--full-suite` is required because the unit tests are
 organized by API surface (`parse`,
- `stringify`,
- `edit`,
- `comment`),
- not per source file,
- so the
+`stringify`,
+`edit`,
+`comment`),
+not per source file,
+so the
 harness's filename-stem test selection would otherwise pick no tests for files like `scan.ts`.
 
 Progress (newest first):
@@ -332,7 +332,7 @@ Progress (newest first):
 ## Lint remediation plan for the parser core
 
 The parser logic is correct and type-checks;
- only its style needs reshaping to
+only its style needs reshaping to
 satisfy these rules (learned from the rule sources and fixtures):
 
 - `no-restricted-syntax/no-function-root-let`:
@@ -369,17 +369,17 @@ satisfy these rules (learned from the rule sources and fixtures):
   the property present only when defined (`length === 0 ? { end } : { comment, end }`).
 
 Concretely,
- restructure `scan.ts` (`scanString`,
- `scanNumber`),
+restructure `scan.ts` (`scanString`,
+`scanNumber`),
 `parse-trivia.ts` (`skipTrivia`,
- `captureTrailing`),
- and the loops in `parse.ts`
+`captureTrailing`),
+and the loops in `parse.ts`
 to the for-init-cursor plus const-accumulator shape.
- Also one file trips
+Also one file trips
 `max-lines` (300 code lines):
- split `parse.ts` (move `closeArray`/`closeRecord`
+split `parse.ts` (move `closeArray`/`closeRecord`
 and the entry helpers to a sibling,
- keep the mutually-recursive
+keep the mutually-recursive
 `parseValue`/`parseArray`/`parseRecord`/`parseEntry` together).
 
 ## Task map

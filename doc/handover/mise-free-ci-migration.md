@@ -25,8 +25,8 @@
 > `package/module/logger` is now `package/logger/core`.
 
 Purpose:
- remove mise from every CI workflow in this repository while keeping the
- local developer task system unchanged.
+remove mise from every CI workflow in this repository while keeping the
+local developer task system unchanged.
 
 Changes:
 - New `package/dev-script/task-cli`:
@@ -87,10 +87,10 @@ How to respond:
 ## Second pass: third-party actions and the task contract (2026-10-26)
 
 Purpose:
- honor the user's correction to avoid third-party actions where possible,
+honor the user's correction to avoid third-party actions where possible,
 and
- repair the `task-run` contracts and workflow files whose breakage the first
- pass left on `main`.
+repair the `task-run` contracts and workflow files whose breakage the first
+pass left on `main`.
 
 Changes:
 - `739807b5a2` restores the mise task contract in `task-run`:

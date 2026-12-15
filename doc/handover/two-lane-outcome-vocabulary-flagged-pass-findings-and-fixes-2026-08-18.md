@@ -209,7 +209,7 @@ no build,
 no quota,
 safe while the pass runs.
 
-  node ~/temp/agent/join-107.mjs --archive ~/translation-repair-runs-flagged-20260818/artifacts
+node ~/temp/agent/join-107.mjs --archive ~/translation-repair-runs-flagged-20260818/artifacts
 
 THE INDEX SPACE WAS CHECKED,
 not assumed,

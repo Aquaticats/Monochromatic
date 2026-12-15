@@ -14,22 +14,22 @@
 > `package/webapp-productivity/rss` is now `package/rss/app`.
 
 Status:
- complete.
- Recommendation:
- adopt the parser swap (variant 2);
- do not
+complete.
+Recommendation:
+adopt the parser swap (variant 2);
+do not
 pursue the plugin rewrite (variant 3).
 
 ## Goal
 
 Measure,
- not guess,
- the speed of three ways to run the repo's Markdown/MDX
+not guess,
+the speed of three ways to run the repo's Markdown/MDX
 linting (`@monochromatic-dev/cli-markdown-lint`,
- `package/cli/markdown-lint`),
+`package/cli/markdown-lint`),
 to decide whether and how to migrate to Sätteri (<https://satteri.bruits.org/>,
 version 0.9.4),
- a Rust Markdown/MDX engine with JavaScript plugins:
+a Rust Markdown/MDX engine with JavaScript plugins:
 
 - Current state:
    the existing linter,
@@ -52,9 +52,9 @@ version 0.9.4),
 ## Headline result
 
 The current linter spends almost all its time parsing,
- and Sätteri's Rust parser
+and Sätteri's Rust parser
 removes that cost.
- The parser swap (variant 2) is the clear winner:
+The parser swap (variant 2) is the clear winner:
 
 - Lint (clean corpus):
    4150 ms to 601 ms,
@@ -69,15 +69,15 @@ removes that cost.
 The full plugin rewrite (variant 3) gives no speed benefit over the parser swap
 (it ties on lint and is slower on autofix) and introduces two correctness
 hazards,
- so it is not worth its much larger cost and risk.
+so it is not worth its much larger cost and risk.
 
 ## Corpus
 
 Fixed snapshot of every `.md`/`.mdx` the linter would process (gitignore-style
 exclusions:
- `node_modules`,
- `package-paused`,
- `package-deprecated`,
+`node_modules`,
+`package-paused`,
+`package-deprecated`,
 `.out-of-scope`).
 
 - Files:
@@ -153,13 +153,13 @@ exclusions:
    136 ms.
 
 Reading:
- parsing is 92% of the current linter's lint time (3824 of 4150 ms).
- The
+parsing is 92% of the current linter's lint time (3824 of 4150 ms).
+The
 Rust parser is 35x to 59x faster.
- Materialization is cheap (about 43 ms over the
+Materialization is cheap (about 43 ms over the
 whole corpus).
- Once parsing is fast,
- the JavaScript rule-walking dominates.
+Once parsing is fast,
+the JavaScript rule-walking dominates.
 
 ### Lint, clean corpus (min ms, throughput)
 
@@ -197,21 +197,21 @@ whole corpus).
 
 The rule logic (dominated by `semantic-line-breaks` scanning text nodes) is
 identical JavaScript work in variants 2 and 3.
- The only structural difference is
+The only structural difference is
 that variant 2 materializes the tree and each rule walks it,
- while variant 3
+while variant 3
 dispatches nodes lazily in one pass.
- But Sätteri's dispatch floor (136 ms) is
+But Sätteri's dispatch floor (136 ms) is
 already higher than variant 2's parse plus materialization (108 ms),
- so fusing
+so fusing
 the twelve walks into one cannot make up the difference.
- Variant 3 ties variant 2
+Variant 3 ties variant 2
 on lint and is slower on autofix.
 
 ## Two correctness hazards in variant 3 (the plugin path)
 
 These are properties of Sätteri's manual visitor pipeline,
- discovered by
+discovered by
 diffing variant 3's diagnostics against the current linter:
 
 - Byte offsets,
@@ -245,80 +245,80 @@ diffing variant 3's diagnostics against the current linter:
   (`mdast-util-mdx`) tolerates the same input.
 
 The parser swap (variant 2) has neither hazard:
- it consumes Sätteri's
+it consumes Sätteri's
 materialized tree,
- whose positions are correct character offsets,
- and reuses the
+whose positions are correct character offsets,
+and reuses the
 current rules and fixer unchanged.
 
 ## Parity of variant 2 (parser swap)
 
 With the fix below applied,
- variant 2 produces 5095 diagnostics against the
+variant 2 produces 5095 diagnostics against the
 current linter's 5070,
- differing on a single file.
- Sätteri threw on zero of 642
+differing on a single file.
+Sätteri threw on zero of 642
 files.
- The residual difference is an irreducible parser-semantics divergence:
- for
+The residual difference is an irreducible parser-semantics divergence:
+for
 `1. 3.1.1 **Testing**` (an ordered-list item whose content starts with a number),
 Sätteri's pulldown-cmark parser folds the `1. ` marker into a text node and
 mis-bounds the following `**strong**`,
- while micromark parses a clean list item.
+while micromark parses a clean list item.
 This affects `package/webapp-productivity/rss/TODO.index.md` only (25
 diagnostics,
- 0.5%).
- Sätteri documents such divergences from the unified
+0.5%).
+Sätteri documents such divergences from the unified
 ecosystem;
- a real migration should re-run the rule unit tests against Sätteri's
+a real migration should re-run the rule unit tests against Sätteri's
 tree and record the accepted divergences.
 
 ## A rule bug found and fixed while benchmarking
 
 Before the fix,
- variant 2 diverged on six files.
- The cause was a latent
+variant 2 diverged on six files.
+The cause was a latent
 parser-dependency in `semantic-line-breaks`:
- it scans a text node's own source
+it scans a text node's own source
 slice for a break-point followed by a newline,
- but when an inline node (such as
+but when an inline node (such as
 inline code) begins on the next line,
- the newline sits just past the node
+the newline sits just past the node
 boundary.
- mdast-util-from-markdown extends the text node's end offset over that
+mdast-util-from-markdown extends the text node's end offset over that
 newline;
- Sätteri ends the node tighter.
- So the rule falsely flagged an
+Sätteri ends the node tighter.
+So the rule falsely flagged an
 already-broken line.
 
 The fix (applied in the `current` and `parser-swap` worktrees) makes the rule
 parser-independent by scanning a bounded window of source just past the node:
 `followStatus` in `semantic-break-points.ts` gains a `trailing` argument,
- and
+and
 `semantic-line-breaks.ts` passes `source.slice(nodeEnd, min(paragraphEnd,
 nodeEnd + 256))`.
- It resolved five of the six files,
- left the current parser's
+It resolved five of the six files,
+left the current parser's
 results unchanged (still 5070),
- and cost no measurable time.
+and cost no measurable time.
 
 **Landed on `main` on 2026-07-31,
- and the 256-character bound is gone.
+and the 256-character bound is gone.
 ** The bound was a way to avoid copying the paragraph,
- and inter-node whitespace has no length limit,
- so a break already written past a longer run of spaces read as absent and `--fix` inserted a second one,
- which is a blank line and splits the paragraph.
+and inter-node whitespace has no length limit,
+so a break already written past a longer run of spaces read as absent and `--fix` inserted a second one,
+which is a blank line and splits the paragraph.
 `trailing` is now a range over the source (`source`,
- `tailEnd`,
- `paragraphEnd`) rather than a copy of it,
- and the scan stops at the first character that is not a space or a tab,
- so it costs the whitespace run rather than the paragraph and needs no bound at all.
+`tailEnd`,
+`paragraphEnd`) rather than a copy of it,
+and the scan stops at the first character that is not a space or a tab,
+so it costs the whitespace run rather than the paragraph and needs no bound at all.
 Not copying is what removes the bound.
 
 ## Recommendation
 
 Adopt variant 2,
- the parser swap:
+the parser swap:
 
 - Replace the body of `package/cli/markdown-lint/src/parse.ts` with Sätteri's
   `markdownToMdast` / `mdxToMdast` (features `{ gfm: true, frontmatter: true }`);
@@ -343,9 +343,9 @@ Adopt variant 2,
   list-marker divergence.
 
 Do not pursue variant 3.
- It is a much larger rewrite with no speed benefit over
+It is a much larger rewrite with no speed benefit over
 variant 2 and two correctness hazards (byte offsets,
- MDX table re-parse) that
+MDX table re-parse) that
 variant 2 sidesteps entirely.
 
 ## Artifacts and reproduction

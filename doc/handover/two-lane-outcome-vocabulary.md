@@ -147,8 +147,8 @@ tests and `#120`/`#121` fixes can all land.
 Five entries,
 42 slices.
 
-  pre-registered ledger reading   flagged 26 of 32  0.8125    unflagged 38 of 52  0.7308
-  contested slices only           flagged 14 of 16  0.8750    unflagged 20 of 21  0.9524
+pre-registered ledger reading   flagged 26 of 32  0.8125    unflagged 38 of 52  0.7308
+contested slices only           flagged 14 of 16  0.8750    unflagged 20 of 21  0.9524
 
 THE SIGN FLIPS WITH THE DENOMINATOR,
 which is what a difference smaller than the instrument looks
@@ -184,22 +184,22 @@ Their comments,
 verbatim,
 are the requirements:
 
-  1 [N]  2 [N]
-  3 [?
-  The matching might have been broken.]
-  4 [N,
-  but 姐妹 obviously is better translated to "girl" or "woman" here,
-  depending on the final age of the subject.]
-  5 [?
-  Maybe there is a matching issue]
-  6 [?
-  Semantic wrapping is paramount even when original Chinese text didn't,
-  for maintainability.
-  And I don't see an issue with the original translated text.]
-  7 [???
-  Once again,
-  semantic wrapping,
-  and I don't see an issue with the original passage.]
+1 [N]  2 [N]
+3 [?
+The matching might have been broken.]
+4 [N,
+but 姐妹 obviously is better translated to "girl" or "woman" here,
+depending on the final age of the subject.]
+5 [?
+Maybe there is a matching issue]
+6 [?
+Semantic wrapping is paramount even when original Chinese text didn't,
+for maintainability.
+And I don't see an issue with the original translated text.]
+7 [???
+Once again,
+semantic wrapping,
+and I don't see an issue with the original passage.]
 
 PRESERVED BEFORE ANYTHING WAS REGENERATED:
 `relocation-sheet.graded-v1.md` and
@@ -270,27 +270,27 @@ and on whether this pipeline is described as repairing or translating:
 
 ### WHAT TO DO NEXT, in order
 
-  1  `#120` defect 6 LANDED in `d0403c9f0`;
-  the remaining five defects are open,
-  then `#121`;
-  2  `#122`,
-  wire `package/cli/markdown-lint`'s add-only `semantic-line-breaks` fix into the ship
-     path,
-  then re-run `~/temp/agent/wrap-census.mjs` and confirm soft-wrapping loss goes to zero
-     with the paragraph counts unchanged;
-  3  the `#107` window widening the locality measurement bounds:
-  show the judge n-1,
-  n,
-  n+1.
-  Longest
-     flagged run anywhere is three and every relocation pair is adjacent,
-  so that window is enough
-     in every case measured;
-  4  optionally `mise run //package/module/translation-repair:rendering-audit-settled -- --archive
+1  `#120` defect 6 LANDED in `d0403c9f0`;
+the remaining five defects are open,
+then `#121`;
+2  `#122`,
+wire `package/cli/markdown-lint`'s add-only `semantic-line-breaks` fix into the ship
+path,
+then re-run `~/temp/agent/wrap-census.mjs` and confirm soft-wrapping loss goes to zero
+with the paragraph counts unchanged;
+3  the `#107` window widening the locality measurement bounds:
+show the judge n-1,
+n,
+n+1.
+Longest
+flagged run anywhere is three and every relocation pair is adjacent,
+so that window is enough
+in every case measured;
+4  optionally `mise run //package/module/translation-repair:rendering-audit-settled -- --archive
      ~/translation-repair-runs-flagged-20260818/artifacts` (moved on 2026-10-18 to `//package/translation-repair/probe:rendering-audit-settled`) which SPENDS QUOTA unless `--cap 0`,
-  then
-     `rendering-audit-settled-report` for `#107`'s reading A,
-  the relocation pairs.
+then
+`rendering-audit-settled-report` for `#107`'s reading A,
+the relocation pairs.
 
 ### Sol is closed out: issue `#444` filed, no further effort this session
 
@@ -428,76 +428,76 @@ Leave them for whoever is doing that work.
 
 ### What landed tonight, newest first
 
-  d39fb47a4  the two pools separated in this document
-  (lock fix)  runs directory is created before it is locked,
-  so a fresh directory works at all
-  4149fb0d2  `describeAbandon`:
-  a lost voice now says WHY,
-  not just that it was lost
-  ada369720  `#118`:
-  keep what a cut stream delivered,
-  report it on both paths,
-  name the model
-  0b6d9afb0  tests for which delivery rows a damage draw counts
-  b71ea7328  `#60`:
-  damage draw reads the version 2 ledger,
-  BOTH lanes
-  7aa4866fa  `#119`:
-  end runaway calls in the drain,
-  proven by strip
-  fd62d7b37  the runaway watch the drain calls
-  8517282c1  both channels scanned,
-  so thinking runaways are caught
-  bf15afaf1  the verse false positive fixed by raising the bar for speaking
-  8eb62c0ac  the degeneration detector itself
+d39fb47a4  the two pools separated in this document
+(lock fix)  runs directory is created before it is locked,
+so a fresh directory works at all
+4149fb0d2  `describeAbandon`:
+a lost voice now says WHY,
+not just that it was lost
+ada369720  `#118`:
+keep what a cut stream delivered,
+report it on both paths,
+name the model
+0b6d9afb0  tests for which delivery rows a damage draw counts
+b71ea7328  `#60`:
+damage draw reads the version 2 ledger,
+BOTH lanes
+7aa4866fa  `#119`:
+end runaway calls in the drain,
+proven by strip
+fd62d7b37  the runaway watch the drain calls
+8517282c1  both channels scanned,
+so thinking runaways are caught
+bf15afaf1  the verse false positive fixed by raising the bar for speaking
+8eb62c0ac  the degeneration detector itself
 
 ### Numbers measured tonight that should not be re-derived
 
-  replacement rate      0.740,
-  37 of 50 slices,
-  six entries,
-  translate lane,
-  0 withdrawn
-                        held from 0.739 at 23 slices,
-  so it survived a doubled denominator
-  displacement flags    0 across the six settled entries;
-  29 of 92 entries flagged corpus-wide,
-                        66 flagged slices against 1260,
-  about 5 percent
-  damage draw           69 shipped regions in the pool,
-  32 repair and 37 translate;
-  20 drawn;
-                        probe flagged 2,
-  silent 18
-  degeneration          threshold 0.1 distinct;
-  varied prose 0.9909,
-  structured output 1.0000,
-                        a cycling phrase 0.0015,
-  verse with a refrain 0.036
-  strip evidence        with the runaway guard inert the drain reads 3,060,000 characters;
-                        the healthy long call logs 1,652,574 in BOTH runs,
-  which is the control
+replacement rate      0.740,
+37 of 50 slices,
+six entries,
+translate lane,
+0 withdrawn
+held from 0.739 at 23 slices,
+so it survived a doubled denominator
+displacement flags    0 across the six settled entries;
+29 of 92 entries flagged corpus-wide,
+66 flagged slices against 1260,
+about 5 percent
+damage draw           69 shipped regions in the pool,
+32 repair and 37 translate;
+20 drawn;
+probe flagged 2,
+silent 18
+degeneration          threshold 0.1 distinct;
+varied prose 0.9909,
+structured output 1.0000,
+a cycling phrase 0.0015,
+verse with a refrain 0.036
+strip evidence        with the runaway guard inert the drain reads 3,060,000 characters;
+the healthy long call logs 1,652,574 in BOTH runs,
+which is the control
 
 ### Retracted claims, so they are not repeated
 
-  "GLM is slow"                     retracted;
-  it is a tail on this workload,
-  not a slow model
-  "1349 streams,
-  mean firstByte"    retracted;
-  survivorship bias,
-  `#118` was the cause
-  "an abandoned call leaves nothing" retracted;
-  streaming means partial text always exists
-  "storing targetText doubles size"  retracted;
-  measured at 0.6 to 0.9 percent
-  "the grace re-measure is owed"     retracted;
-  it was delivered the same morning in
-                                     `doc/audit/straggler-grace-remeasure.md`,
-  0.039 against 0.138
-  "1,590,838 chars is degeneration"  retracted;
-  `chars` counts raw event bytes,
-  envelope included
+"GLM is slow"                     retracted;
+it is a tail on this workload,
+not a slow model
+"1349 streams,
+mean firstByte"    retracted;
+survivorship bias,
+`#118` was the cause
+"an abandoned call leaves nothing" retracted;
+streaming means partial text always exists
+"storing targetText doubles size"  retracted;
+measured at 0.6 to 0.9 percent
+"the grace re-measure is owed"     retracted;
+it was delivered the same morning in
+`doc/audit/straggler-grace-remeasure.md`,
+0.039 against 0.138
+"1,590,838 chars is degeneration"  retracted;
+`chars` counts raw event bytes,
+envelope included
 
 ## Purpose of this handover, and the worktree its commands assume
 

@@ -331,126 +331,126 @@ lists the rest.
 ## Research results on 2026-09-17
 
 Finished on 2026-09-17:
- design research for the HCL evaluator,
- function library,
- formatter,
- and language server,
- copied to `doc/planning/monorepo-manager-route-research/hcl-tooling.md`
- and merged into "HCL tooling" in the design,
- with vet reports `tech-meow-hcl-front-end-vet-2026-09-17.md`
- and `tech-meow-language-server-framework-vet-2026-09-17.md`
- and three troubleshooting docs committed.
+design research for the HCL evaluator,
+function library,
+formatter,
+and language server,
+copied to `doc/planning/monorepo-manager-route-research/hcl-tooling.md`
+and merged into "HCL tooling" in the design,
+with vet reports `tech-meow-hcl-front-end-vet-2026-09-17.md`
+and `tech-meow-language-server-framework-vet-2026-09-17.md`
+and three troubleshooting docs committed.
 It recommends a patched `hcl-edit` under meow's own evaluator,
- a curated OpenTofu-named function set,
- meow's own formatter,
- and `lsp-server`.
+a curated OpenTofu-named function set,
+meow's own formatter,
+and `lsp-server`.
 Its brief went to the user with five questions.
 Answered on 2026-09-17:
- patched `hcl-edit` under meow's own evaluator,
- and functions with unpredictable results allowed but making their evaluation uncacheable with detailed warnings,
- both recorded in
- [`doc/decision/monorepo-manager-hcl-front-end.md`](../decision/monorepo-manager-hcl-front-end.md);
- all three upstream defects get reminder issues.
+patched `hcl-edit` under meow's own evaluator,
+and functions with unpredictable results allowed but making their evaluation uncacheable with detailed warnings,
+both recorded in
+[`doc/decision/monorepo-manager-hcl-front-end.md`](../decision/monorepo-manager-hcl-front-end.md);
+all three upstream defects get reminder issues.
 Answered the same day:
- the `meow::` namespace for meow-only functions,
- "Ship no formatter",
- `lsp-server` for the language server,
- and "Emit every line as a json,
- error or warning or not.",
- which dissolved the diagnostic-renderer question and added "Output format" to the design.
+the `meow::` namespace for meow-only functions,
+"Ship no formatter",
+`lsp-server` for the language server,
+and "Emit every line as a json,
+error or warning or not.",
+which dissolved the diagnostic-renderer question and added "Output format" to the design.
 Nothing from the HCL research is left open.
 Corrected before merging:
- the research called a C toolchain forbidden by the all-Rust decision record,
- which only says the tool is written in Rust;
- whether a dependency may compile C is an open user question,
- also raised by the hash vet.
+the research called a C toolchain forbidden by the all-Rust decision record,
+which only says the tool is written in Rust;
+whether a dependency may compile C is an open user question,
+also raised by the hash vet.
 The re-run cache key hash vet finished on 2026-09-17:
- [`tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md`](../audit/tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md),
- merged into "Cache key hash re-run vet result" in the design,
- with `doc/troubleshooting/rust-hash-crate-build-and-test-quirks.md` committed.
+[`tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md`](../audit/tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md),
+merged into "Cache key hash re-run vet result" in the design,
+with `doc/troubleshooting/rust-hash-crate-build-and-test-quirks.md` committed.
 It recommends `twox-hash` 2.1.4 XXH3-128 again,
- now over a new finalist `rscrypto` by 1.5 points,
- with cryptographic candidates 8 to 15 times slower on the weight-5 criteria.
+now over a new finalist `rscrypto` by 1.5 points,
+with cryptographic candidates 8 to 15 times slower on the weight-5 criteria.
 Its one user question was whether to power on the m1 to decide `twox-hash` against `rscrypto` by measurement.
 The user answered on 2026-09-17:
- "I just powered on my m1 mac.
- Please measure.",
- and the measurement ran there the same day
- (`c4f5f0d3d` and `95143e348` update the report in place).
+"I just powered on my m1 mac.
+Please measure.",
+and the measurement ran there the same day
+(`c4f5f0d3d` and `95143e348` update the report in place).
 `twox-hash` stays first at 85 of 92,
- `rscrypto` second at 83.5,
- while `hashcrew` and `xxhash-rust` swapped third and fourth;
- no sensitivity test changes the winner any more.
+`rscrypto` second at 83.5,
+while `hashcrew` and `xxhash-rust` swapped third and fourth;
+no sensitivity test changes the winner any more.
 The remaining proxy is Darwin against Linux aarch64,
- which a rented Arm Linux run would close;
- the user declined that and answered "Accept twox-hash",
- recorded in
- [`doc/decision/monorepo-manager-cache-key-hash.md`](../decision/monorepo-manager-cache-key-hash.md).
+which a rented Arm Linux run would close;
+the user declined that and answered "Accept twox-hash",
+recorded in
+[`doc/decision/monorepo-manager-cache-key-hash.md`](../decision/monorepo-manager-cache-key-hash.md).
 m1 state after the run,
- verified from this session:
- only the machine's own toolchain is installed
- and no probe processes are left;
- the agent's scratch tree stays on `/Volumes/MacData`,
- and three macOS probe quirks are documented.
+verified from this session:
+only the machine's own toolchain is installed
+and no probe processes are left;
+the agent's scratch tree stays on `/Volumes/MacData`,
+and three macOS probe quirks are documented.
 Spot-checked before merging:
- `rscrypto` was published 2026-05-02 with about 1,100 recent downloads (crates.io API,
- 2026-09-17).
+`rscrypto` was published 2026-05-02 with about 1,100 recent downloads (crates.io API,
+2026-09-17).
 The C toolchain question the HCL research raised is closed by this vet's measured bound,
- so it was withdrawn from the user's question set.
+so it was withdrawn from the user's question set.
 
 Finished on 2026-09-17:
- design research for the per-user `meow` configuration,
- copied to `doc/planning/monorepo-manager-route-research/per-user-config.md`
- and merged into "Per-user configuration" in the design.
+design research for the per-user `meow` configuration,
+copied to `doc/planning/monorepo-manager-route-research/per-user-config.md`
+and merged into "Per-user configuration" in the design.
 It recommends an XDG path with an explicit override,
- per-attribute declared scope for layering,
- repository proposals accepted by the per-user file for outside writes,
- a restricted mode until a repository root is trusted,
- two-level cache keys,
- and one daemon per repository root.
+per-attribute declared scope for layering,
+repository proposals accepted by the per-user file for outside writes,
+a restricted mode until a repository root is trusted,
+two-level cache keys,
+and one daemon per repository root.
 Its brief went to the user with four questions,
- all answered on 2026-09-17 and recorded in
- [`doc/decision/monorepo-manager-per-user-config.md`](../decision/monorepo-manager-per-user-config.md):
- repository proposals accepted by the per-user file,
- trust "Go with the logic in our cli-git",
- per-user tasks in a separate non-shadowing kind,
- and a switch that defaults to reading the file everywhere.
+all answered on 2026-09-17 and recorded in
+[`doc/decision/monorepo-manager-per-user-config.md`](../decision/monorepo-manager-per-user-config.md):
+repository proposals accepted by the per-user file,
+trust "Go with the logic in our cli-git",
+per-user tasks in a separate non-shadowing kind,
+and a switch that defaults to reading the file everywhere.
 The trust answer replaced the research's restricted mode:
- `doc/decision/cli-git-policies-platform.md` and
- `package/git-policy/cli/src/allowed-worktree-dirs.ts` were read,
- so meow gets explicit `trust`,
- `untrust`,
- and `status` subcommands,
- exact-byte snapshots rather than a content hash,
- a registry under the account home rather than an XDG path,
- and blocking of every configuration-loading command until trust exists.
+`doc/decision/cli-git-policies-platform.md` and
+`package/git-policy/cli/src/allowed-worktree-dirs.ts` were read,
+so meow gets explicit `trust`,
+`untrust`,
+and `status` subcommands,
+exact-byte snapshots rather than a content hash,
+a registry under the account home rather than an XDG path,
+and blocking of every configuration-loading command until trust exists.
 The research used no clones and wrote no troubleshooting docs;
- it reported three rule `1CB` slips,
- and it noted that `git config --list --show-origin` printed a credential URL that it did not reproduce anywhere.
+it reported three rule `1CB` slips,
+and it noted that `git config --list --show-origin` printed a credential URL that it did not reproduce anywhere.
 
 Finished on 2026-09-17:
- design research for how `vm-builder` replaces its `exec` import from file-enforcer's `/ts` subpath,
- copied to `doc/planning/monorepo-manager-route-research/vm-builder-exec.md`
- and merged into "vm-builder migration" in the design.
+design research for how `vm-builder` replaces its `exec` import from file-enforcer's `/ts` subpath,
+copied to `doc/planning/monorepo-manager-route-research/vm-builder-exec.md`
+and merged into "vm-builder migration" in the design.
 The user answered all five of its questions the same day:
- no shared process owner,
- the replacement lands with the rewrite,
- no speed gate so the performance fixture retires unmeasured,
- a new fixture package for the `prefer-readonly-parameter-type` read,
- and "Correct the record" for the root `mise.toml`,
- which stays generated until Mise is removed.
+no shared process owner,
+the replacement lands with the rewrite,
+no speed gate so the performance fixture retires unmeasured,
+a new fixture package for the `prefer-readonly-parameter-type` read,
+and "Correct the record" for the root `mise.toml`,
+which stays generated until Mise is removed.
 That research also found two defects worth separate work:
- `package/dev-script/file-enforcer/README.md:134-197` documents `exec` forms the implementation rejects
- and `README.md:290` imports an unexported subpath,
- and `workspace-source-effect.unit.test.ts:67-70` finds functions by searching source text,
- so an unrelated rename breaks it silently today.
+`package/dev-script/file-enforcer/README.md:134-197` documents `exec` forms the implementation rejects
+and `README.md:290` imports an unexported subpath,
+and `workspace-source-effect.unit.test.ts:67-70` finds functions by searching source text,
+so an unrelated rename breaks it silently today.
 
 Both defects were filed as issue #554 on 2026-09-17,
- with the exact locations and the correct `exec` shapes,
- rather than fixed here:
- the README fix is mechanical,
- but the unexported subpath needs an API choice,
- and this session's scope is meow's design.
+with the exact locations and the correct `exec` shapes,
+rather than fixed here:
+the README fix is mechanical,
+but the unexported subpath needs an API choice,
+and this session's scope is meow's design.
 
 At that point the research queue was closed.
 The subsequent UX discussion reopened the software model;
@@ -460,78 +460,78 @@ see "Software-model correction" for the current frontier.
 
 Done on 2026-09-17,
 answering "Fix/update all docs first then write the implementation plan":
- the route comparison,
- the Mise removal ledger,
- the market vet,
- the superseded 2026-06-02 audit,
- the `gxhash` troubleshooting doc,
- and two research appendices now state the accepted decisions,
- the file-enforcer README documents the `exec` and package APIs that exist,
- and
- [`doc/planning/monorepo-manager-implementation-plan.md`](../planning/monorepo-manager-implementation-plan.md)
- lays out milestones M1 to M9 with the evidence each must produce.
+the route comparison,
+the Mise removal ledger,
+the market vet,
+the superseded 2026-06-02 audit,
+the `gxhash` troubleshooting doc,
+and two research appendices now state the accepted decisions,
+the file-enforcer README documents the `exec` and package APIs that exist,
+and
+[`doc/planning/monorepo-manager-implementation-plan.md`](../planning/monorepo-manager-implementation-plan.md)
+lays out milestones M1 to M9 with the evidence each must produce.
 
 Asked on 2026-09-17 whether to start M1,
- the user stopped the question:
- "the existence of this question means we are not clear/aligned on what meow's UI/UX is yet".
+the user stopped the question:
+"the existence of this question means we are not clear/aligned on what meow's UI/UX is yet".
 Four proposed output models were all rejected,
- and the user stated the model instead,
- now recorded as "User interface" in the design:
- `meow watch` runs in a second terminal as the JSON stream,
- kept open but minimized and not meant to be read;
- `meow run <target>` runs in the working terminal,
- queues at interactive priority,
- holds the terminal,
- forwards the task's bytes as-is on a miss,
- prints the stored result on a hit,
- and prompts for a `meow watch` terminal when no daemon is live.
+and the user stated the model instead,
+now recorded as "User interface" in the design:
+`meow watch` runs in a second terminal as the JSON stream,
+kept open but minimized and not meant to be read;
+`meow run <target>` runs in the working terminal,
+queues at interactive priority,
+holds the terminal,
+forwards the task's bytes as-is on a miss,
+prints the stored result on a hit,
+and prompts for a `meow watch` terminal when no daemon is live.
 The rejected comparison page is at `meow-ux/meow-ux-options.html` in the session scratchpad.
 Answered the same day,
- all recorded in "User interface",
- "RPC",
- "Scheduler",
- and "Modularity":
- `meow status` for inspection;
- `meow pause`,
- `meow resume`,
- `meow end`,
- and `meow priority` as commands now,
- because "We don't need specifically a socket or a separate client,
- ever";
- the socket demoted to private plumbing;
- the TUI redefined as "just `meow watch` displayed differently while adding some interactivity";
- queue position shown while `meow run` waits;
- nothing added on failure beyond the task's exit code;
- Ctrl+C ending the task;
- `meow run` attaching to work already running;
- unbuilt dependencies ruled out because the daemon keeps everything current;
- and every modular piece,
- the logger included,
- becoming a reusable package.
+all recorded in "User interface",
+"RPC",
+"Scheduler",
+and "Modularity":
+`meow status` for inspection;
+`meow pause`,
+`meow resume`,
+`meow end`,
+and `meow priority` as commands now,
+because "We don't need specifically a socket or a separate client,
+ever";
+the socket demoted to private plumbing;
+the TUI redefined as "just `meow watch` displayed differently while adding some interactivity";
+queue position shown while `meow run` waits;
+nothing added on failure beyond the task's exit code;
+Ctrl+C ending the task;
+`meow run` attaching to work already running;
+unbuilt dependencies ruled out because the daemon keeps everything current;
+and every modular piece,
+the logger included,
+becoming a reusable package.
 Then answered too:
- `meow status` shows failed,
- paused,
- blocked,
- flaky,
- queued and running work but never successes,
- with its layout left for the TUI;
- `meow doctor` prints problems only;
- the trust review shows every file that would be evaluated,
- unpaged,
- AUR-style;
- `meow stop` joins Ctrl+C and tasks never outlive the daemon;
- `meow run` takes one target or a shell-style glob,
- warns about quoting,
- prefixes each line with its target on a multi-match run,
- and exits with the first failure's code.
+`meow status` shows failed,
+paused,
+blocked,
+flaky,
+queued and running work but never successes,
+with its layout left for the TUI;
+`meow doctor` prints problems only;
+the trust review shows every file that would be evaluated,
+unpaged,
+AUR-style;
+`meow stop` joins Ctrl+C and tasks never outlive the daemon;
+`meow run` takes one target or a shell-style glob,
+warns about quoting,
+prefixes each line with its target on a multi-match run,
+and exits with the first failure's code.
 Configuration authoring,
- answered the same day:
- one root `meow.hcl` with tags per package and inheritance,
- tags inferred then adjusted by glob-selecting `package` blocks,
- one-label `task "test"` blocks,
- argv commands with no shell,
- most-specific-tag-wins specialization,
- and mandatory `overridden` and `override` meta-arguments.
+answered the same day:
+one root `meow.hcl` with tags per package and inheritance,
+tags inferred then adjusted by glob-selecting `package` blocks,
+one-label `task "test"` blocks,
+argv commands with no shell,
+most-specific-tag-wins specialization,
+and mandatory `overridden` and `override` meta-arguments.
 - Finished on 2026-09-17:
    the Mise task usage study the user asked for,
    copied to `doc/planning/monorepo-manager-route-research/mise-task-usage.md`

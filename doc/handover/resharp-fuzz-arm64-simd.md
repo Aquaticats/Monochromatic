@@ -5,48 +5,48 @@
 > Use `~/temp/agent` for current work.
 
 Living handover for the ARM64 (Apple M1,
- NEON SIMD) fuzz campaign against
+NEON SIMD) fuzz campaign against
 `ieviev/resharp` v0.6.12.
- Context compacts;
- this file is the single source of
+Context compacts;
+this file is the single source of
 truth for resuming with zero rediscovery.
- Per-bug writeups go under
+Per-bug writeups go under
 `doc/audit/resharp-fuzz-2026-06-11/`.
- Update this file as state changes.
+Update this file as state changes.
 
 The prior x86 campaign's handover is `doc/handover/resharp-fuzz.md`
 (2026-06-04,
- 23 root causes).
- Read it for the engine semantics,
- the Lean oracle
+23 root causes).
+Read it for the engine semantics,
+the Lean oracle
 pipeline,
- and the `repro` mode list;
- this file only adds the ARM64/SIMD layer
+and the `repro` mode list;
+this file only adds the ARM64/SIMD layer
 and the footguns specific to it.
 
 ## Mission and goal
 
 Fuzz `ieviev/resharp` v0.6.12 (`3d4ddde`,
- tag `v0.6.12`) on an ARM Mac (M1)
+tag `v0.6.12`) on an ARM Mac (M1)
 because resharp has different SIMD code for ARM (NEON) vs x86 (AVX2).
- Match or
+Match or
 exceed the depth of the 2026-06-04 campaign (27+ bugs),
- maximal yield.
- Hard
+maximal yield.
+Hard
 goal:
- 10 distinct root causes.
- The user wants maximum yield ("honeycomb").
+10 distinct root causes.
+The user wants maximum yield ("honeycomb").
 
 ## CRITICAL: do not trust the dumb agent (bad-glm-...)
 
 A weaker agent ("glm") is running this same task in a podman container on the
 Mac.
- Its output landed at `doc/audit/resharp-fuzz-2026-06-10/`,
- now renamed to
+Its output landed at `doc/audit/resharp-fuzz-2026-06-10/`,
+now renamed to
 `doc/audit/bad-glm-resharp-fuzz-2026-06-10/` with a warning banner in its
 README.
- The user explicitly said:
- do not trust anything that agent wrote.
+The user explicitly said:
+do not trust anything that agent wrote.
 Verified-by-reading defects in it:
 
 - It blames compile-time blowups (`\P{L}`,
@@ -68,16 +68,16 @@ Verified-by-reading defects in it:
   "
 
 Use it only as a (very weak) lead generator.
- Every finding in MY campaign must
+Every finding in MY campaign must
 rest on a reproduction I ran myself:
- a same-machine NEON-on vs NEON-off
+a same-machine NEON-on vs NEON-off
 divergence,
- a self-consistency violation,
- Lean,
- or the `regex` crate.
- The user
+a self-consistency violation,
+Lean,
+or the `regex` crate.
+The user
 is letting glm run for completeness;
- ignore its conclusions.
+ignore its conclusions.
 
 ## Environment
 
@@ -133,31 +133,31 @@ is letting glm run for completeness;
 ## TOOLCHAIN FOOTGUN (open issue)
 
 The M1 HOST has NO rust toolchain in PATH:
- `cargo`,
- `rustc`,
- `rustup`,
+`cargo`,
+`rustc`,
+`rustup`,
 `cargo-fuzz` are all "command not found" over `ssh m1` (login shell is zsh).
 Only the podman container (glm's) has nightly + cargo-fuzz.
- To run anything on
+To run anything on
 the host I must either install rustup on the host,
- or run my differential
+or run my differential
 inside a container/VM I control.
- Decide and record the choice here.
+Decide and record the choice here.
 `sysctl hw.ncpu = 8`,
- `hw.memsize = 16 GiB`.
+`hw.memsize = 16 GiB`.
 
 ## The SIMD differential oracle (the headline method)
 
 `has_simd()` (`resharp-engine/src/simd/mod.rs:7`) is hardcoded `true` on
 aarch64 (x86 checks `is_x86_feature_detected!("avx2")`,
- wasm checks simd128).
+wasm checks simd128).
 So on the M1,
- the scalar fallback inside every dispatch site is NEVER taken in
+the scalar fallback inside every dispatch site is NEVER taken in
 a stock build.
- There are exactly FOUR `has_simd()` consult sites in the engine,
+There are exactly FOUR `has_simd()` consult sites in the engine,
 and at each one the SIMD branch is an ACCELERATION whose scalar fallback is "no
 acceleration" (it does not reimplement the search,
- it just declines to build a
+it just declines to build a
 prefilter / skip table):
 
 - `resharp-engine/src/prefix.rs:430` `build_fwd_prefix`:
@@ -178,116 +178,116 @@ prefilter / skip table):
   `Ok(())` (bounded DFA gets no prefix).
 
 Consequence:
- for the same (pattern,
- haystack,
- config),
- `is_match`,
- `find_all`,
+for the same (pattern,
+haystack,
+config),
+`is_match`,
+`find_all`,
 and `find_anchored` MUST be byte-identical between `has_simd() == true` (NEON)
 and `has_simd() == false` (scalar) on the same M1.
- Any divergence is an
+Any divergence is an
 unambiguous correctness bug in the accelerated NEON path (it skipped past a
 real match start,
- landed on a wrong position,
- or mis-handled a chunk
+landed on a wrong position,
+or mis-handled a chunk
 boundary/tail).
- This is the gold oracle,
- and it needs no external reference.
+This is the gold oracle,
+and it needs no external reference.
 
 SIMD prefilter bugs classically hide at NEON 16-byte chunk boundaries and tail
 handling.
- Construct haystacks that place candidate/rare bytes at offsets 15,16,
+Construct haystacks that place candidate/rare bytes at offsets 15,16,
 17,
- 31,32,33,
- 63,64,65,
- at the very end,
- and at lengths that are not multiples
+31,32,33,
+63,64,65,
+at the very end,
+and at lengths that are not multiples
 of 16.
- The NEON hotspots to read first:
- `neon_movemask` (`simd/neon.rs:6`,
+The NEON hotspots to read first:
+`neon_movemask` (`simd/neon.rs:6`,
 the sign-bit gather),
- `find_fwd_neon`,
- `find_rev_neon`,
- `search_neon`,
- the
+`find_fwd_neon`,
+`find_rev_neon`,
+`search_neon`,
+the
 Teddy masks,
- and `read_partial_u64` (the sub-8-byte tail read in `simd/mod.rs`).
+and `read_partial_u64` (the sub-8-byte tail read in `simd/mod.rs`).
 
 ### Planned harness (in-process differential)
 
 Patch the engine's `has_simd()` (in a path-dependency copy used only by the
 repro crate) to consult a process-global `AtomicBool` (default:
- real
+real
 detection),
- so ONE binary can build a regex with SIMD off,
- fully run it,
- then
+so ONE binary can build a regex with SIMD off,
+fully run it,
+then
 build the same regex with SIMD on and run it,
- and compare in-process.
- Sequential
+and compare in-process.
+Sequential
 runs keep `has_simd()` constant across each regex's build+match lifetime (needed
 for the lazy `ldfa` skip).
- Emit `SIMDDIFF|op|cfg|pat|hay|simdoff=..|simdon=..`
+Emit `SIMDDIFF|op|cfg|pat|hay|simdoff=..|simdon=..`
 on mismatch.
- Also build a libFuzzer `simd_diff` cargo-fuzz target with the same
+Also build a libFuzzer `simd_diff` cargo-fuzz target with the same
 assertion so coverage guidance hunts divergences on the host natively.
 
 Keep the 06-04 self-consistency oracles too (BOUNDS,
- OVERLAP,
- INCONSIST,
+OVERLAP,
+INCONSIST,
 find_anchored-vs-find_all,
- STREAM*),
- and the `regex`-crate ascii differential,
+STREAM*),
+and the `regex`-crate ascii differential,
 since v0.6.12 may still carry non-SIMD bugs.
- The nosimd src tree in the MacData
+The nosimd src tree in the MacData
 scaffold is currently IDENTICAL to pristine (`diff -rq` empty);
- it has NOT been
+it has NOT been
 patched yet,
- so do not assume it disables SIMD.
+so do not assume it disables SIMD.
 
 ## Reference is Lean, not dotnet (carried from 06-04)
 
 The Lean formalization (`~/Downloads/extended-regexes`) is THE verified ground
 truth.
- The dotnet engine is immature and is a secondary "another implementation
+The dotnet engine is immature and is a secondary "another implementation
 to look at,
 " never an arbiter.
- Every filed bug must rest on Lean plus a
+Every filed bug must rest on Lean plus a
 rust-internal inconsistency or the `regex` crate,
- never on dotnet alone.
- See the
+never on dotnet alone.
+See the
 06-04 handover for the full Lean pipeline (`re2lean.py`,
- chunked `lake env lean`
+chunked `lake env lean`
 recipe,
- `adj_full.py`,
- the lookbehind-of-anchor unfaithfulness caveat).
+`adj_full.py`,
+the lookbehind-of-anchor unfaithfulness caveat).
 
 ## v0.6.12 vs the 06-04 baseline
 
 v0.6.12 is heavily refactored from the 06-04 baseline.
- The engine is no longer a
+The engine is no longer a
 single `engine.rs`;
- it is split into `scan.rs`,
- `fwd.rs`,
- `ldfa.rs`,
- `bdfa.rs`,
+it is split into `scan.rs`,
+`fwd.rs`,
+`ldfa.rs`,
+`bdfa.rs`,
 `fas.rs`,
- `accel.rs`,
- `minterms.rs`,
- `prefix.rs`,
- `dump.rs`,
- `stream.rs`,
- plus
+`accel.rs`,
+`minterms.rs`,
+`prefix.rs`,
+`dump.rs`,
+`stream.rs`,
+plus
 `simd/{mod,neon,wasm,byte_freq}.rs`.
- Old `engine.rs:NNN` line references from
+Old `engine.rs:NNN` line references from
 the 06-04 docs do NOT map;
- re-locate every site.
- Several 06-04 bugs were
+re-locate every site.
+Several 06-04 bugs were
 addressed by making the PARSER reject the pattern (e.g. lookaround/`\b`/`^`/`$`
 inside a complement now "unsupported pattern"),
- which avoids the defect rather
+which avoids the defect rather
 than fixing the engine;
- note that distinction when re-testing.
+note that distinction when re-testing.
 
 ## Conventions and process
 
@@ -325,37 +325,37 @@ than fixing the engine;
 ## Toolchain resolved (2026-06-11)
 
 The M1 host now has a working PATH:
- `~/.zshenv` was created (it is sourced by
+`~/.zshenv` was created (it is sourced by
 non-interactive ssh;
- `~/.zprofile` is not) prepending `~/.cargo/bin`,
- the
+`~/.zprofile` is not) prepending `~/.cargo/bin`,
+the
 `nightly-aarch64-apple-darwin` toolchain bin,
- `/opt/homebrew/bin`,
- and the mise
+`/opt/homebrew/bin`,
+and the mise
 shims.
- `cargo`,
- `rustc`,
- and `cargo-fuzz` (installed via `cargo install`) are
+`cargo`,
+`rustc`,
+and `cargo-fuzz` (installed via `cargo install`) are
 reachable over `ssh m1`.
- macOS has no GNU `timeout` (use chunking,
- not a timeout
+macOS has no GNU `timeout` (use chunking,
+not a timeout
 wrapper).
- The x86 box (where this repo lives) is `x86_64` (AVX2) with its own
+The x86 box (where this repo lives) is `x86_64` (AVX2) with its own
 nightly + cargo-fuzz + cargo-miri;
- the SIMD differential reproduces on AVX2 too,
+the SIMD differential reproduces on AVX2 too,
 so x86 is a valid second SIMD lane and runs the correctness/fuzz lanes.
 
 ## Findings (2026-06-11 01:30) -- 8 root causes, committed
 
 All in `doc/audit/resharp-fuzz-2026-06-11/` (README + one file per bug +
 `verification-2026-06-04.md` + `code-quality.md` + `test-coverage.md`).
- The
+The
 developer's "all 27 fixed,
- plus more" claim is FALSE in part:
- BUG-1,
- BUG-20,
+plus more" claim is FALSE in part:
+BUG-1,
+BUG-20,
 BUG-8,
- BUG-3 are all still live on new triggers.
+BUG-3 are all still live on new triggers.
 
 - arm-bug-01 (SIMD soundness,
    fix-verified):
@@ -404,14 +404,14 @@ BUG-8,
    BUG-3 family live.
 
 The single SIMD root cause is arm-bug-01;
- the rest are arch-independent.
- The
+the rest are arch-independent.
+The
 SIMD differential harness is solid (99.2% prefilter-active coverage,
- zero false
+zero false
 positives over 58k cases).
- Most 06-04 bugs ARE genuinely fixed (see verification
+Most 06-04 bugs ARE genuinely fixed (see verification
 doc);
- do not re-file those.
+do not re-file those.
 
 ## Harness (rebuilt, both machines)
 
@@ -471,17 +471,17 @@ doc);
 ## Campaign log (newest first; update >= every 10 min while running)
 
 CLOCK NOTE:
- the `08:40`-`09:30` wall-clock timestamps below were UNVERIFIED
+the `08:40`-`09:30` wall-clock timestamps below were UNVERIFIED
 guesses (I did not read the host clock when writing them).
- The real verified
+The real verified
 clock at the next tick was `2026-06-11 04:03 EDT` via `date`.
- So those entries
+So those entries
 happened BEFORE 04:03,
- not after;
- ignore their absolute times,
- trust their
+not after;
+ignore their absolute times,
+trust their
 order.
- The substantive error this caused is corrected in the 04:03 entry.
+The substantive error this caused is corrected in the 04:03 entry.
 
 - 05:06 (clock-verified via `date`) -- OVERNIGHT FUZZERS COMPLETE,
    FINAL HARVEST,

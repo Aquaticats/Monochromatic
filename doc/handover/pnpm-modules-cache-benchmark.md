@@ -30,8 +30,8 @@ Worktrees created from `/var/home/user/Monochromatic` at `3fd737249`:
 
 Both are detached worktrees.
 They are under `~/temp`,
- not `/tmp`,
- so benchmark IO lands on the filesystem-backed Btrfs volume.
+not `/tmp`,
+so benchmark IO lands on the filesystem-backed Btrfs volume.
 
 Scripts are banned in both worktrees by adding `ignoreScripts: true` to `pnpm-workspace.yaml`.
 The benchmark runner also invokes pnpm with `--ignore-scripts` and `npm_config_ignore_scripts=true`.
@@ -51,7 +51,7 @@ The benchmark runner is:
 
 It changes the catalog entries for `oxlint` and `@oxlint/plugins` between exact `1.70.0` and
 `1.71.0`,
- then runs:
+then runs:
 
 ```sh
 pnpm install --ignore-scripts --no-frozen-lockfile --prefer-offline --reporter=append-only
@@ -159,7 +159,7 @@ Interpretation so far:
 The first attempted runner under `/home/user/temp/pnpm-cache-bench-20260629-120008` failed because it
 picked a pnpm executable that treated the lockfile as incompatible and then failed resolving a
 `catalog:` dependency.
- A fresh run pinned the pnpm executable to
+A fresh run pinned the pnpm executable to
 `/home/user/.local/share/mise/installs/pnpm/11.9.0/pnpm`.
 
 Successful benchmark root:
@@ -438,7 +438,7 @@ Main worktree still has unrelated dirty `mise.lock`.
 ## Current recommendation
 
 For this repo,
- `modulesCacheMaxAge: 0` is now applied.
+`modulesCacheMaxAge: 0` is now applied.
 The measured performance cost was negligible in three benchmark shapes and showed only a suggestive
 about-137 ms benefit in one small-sample stylelint run.
 That small possible benefit did not look worth stale-version noise and TypeScript/path-cache risk

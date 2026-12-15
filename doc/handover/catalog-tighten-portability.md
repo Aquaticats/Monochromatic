@@ -38,31 +38,31 @@ and the planned shape of the deliverable.
 ## Status
 
 pnpm phase complete;
- paused as planned.
+paused as planned.
 The #258 three defects and the #195 hardening are fixed,
- linted,
- type-checked,
- unit-tested,
- and
+linted,
+type-checked,
+unit-tested,
+and
 verified end-to-end on the real repo (38 entries tighten,
- minimal single-quoted diff).
- Reading uses
+minimal single-quoted diff).
+Reading uses
 the `yaml` library;
- resolution reads on-disk install state only (node_modules linkers plus a pnp
+resolution reads on-disk install state only (node_modules linkers plus a pnp
 reader),
- never the lockfile.
- The `catalog-tighten.matrix` sidecar runs all six layout combinations
+never the lockfile.
+The `catalog-tighten.matrix` sidecar runs all six layout combinations
 in containers and passes (isolated and hoisted with hoist on/off,
- pnp,
- and the stale-orphan
+pnp,
+and the stale-orphan
 regression).
- All work is committed and pushed to `main`.
+All work is committed and pushed to `main`.
 
 The four deferred-manager issues are filed:
- Bun (#260),
- Yarn Berry (#261),
- Deno (#262),
- vlt (#263).
+Bun (#260),
+Yarn Berry (#261),
+Deno (#262),
+vlt (#263).
 The catalog reader consolidation (#264) is now complete;
 next sessions pick up the manager-specific issues.
 
@@ -140,7 +140,7 @@ next sessions pick up the manager-specific issues.
 ## Diagnosis (broader than the issues stated)
 
 #258 is three defects,
- not one:
+not one:
 
 1.  Parse (`package/module/pnpm-workspace-catalog/src/parse.ts`):
     the shared YAML parser handles single quotes,
@@ -254,7 +254,7 @@ next sessions pick up the manager-specific issues.
 ## Catalog support across managers (mid-2026, source-verified)
 
 Reference protocol `catalog:` / `catalog:<name>` is uniform;
- the install layout is not.
+the install layout is not.
 
 - pnpm (9.5+,
    GA):
@@ -288,7 +288,7 @@ Reference protocol `catalog:` / `catalog:<name>` is uniform;
    no catalogs.
 
 The layouts that break any `node_modules`-reading strategy:
- Yarn Berry PnP and Deno `none`.
+Yarn Berry PnP and Deno `none`.
 
 ## E2e test infrastructure
 

@@ -10,18 +10,18 @@
 > Use `~/temp/agent` for current work.
 
 Working state for porting `package/music-player/desktop-app` (Rust + Slint) to Android,
- targeting the connected
+targeting the connected
 Pixel 6.
- Invoked via `/grill-with-docs`.
- The grilling (design interview) is COMPLETE;
- no Android code is written
+Invoked via `/grill-with-docs`.
+The grilling (design interview) is COMPLETE;
+no Android code is written
 yet.
- The authoritative decision record is `doc/decision/music-player-android-port.md`;
- read it first.
- This
+The authoritative decision record is `doc/decision/music-player-android-port.md`;
+read it first.
+This
 handover adds the working state,
- measured facts,
- and exact next steps.
+measured facts,
+and exact next steps.
 
 ## Status
 
@@ -121,243 +121,243 @@ handover adds the working state,
   The queue/advance/shuffle stay in Kotlin's `PlayerController` (the native engine is only the per-track primitive).
 
 Dum-dum-non-ts pass (#14,
- DONE):
- the `dum-dum-non-ts` comment skill is now applied across the WHOLE package,
- 60 files
+DONE):
+the `dum-dum-non-ts` comment skill is now applied across the WHOLE package,
+60 files
 (8 Rust + 52 Kotlin),
- in three batches (pilot `1c53482f`,
- batch 1 `be2e0d58`,
- batch 2 `ca6160b7`),
- ~40k lines of
+in three batches (pilot `1c53482f`,
+batch 1 `be2e0d58`,
+batch 2 `ca6160b7`),
+~40k lines of
 What/Why/TS-map/pseudocode teaching comments.
- Done with a mix of a Workflow fan-out and three `spawn-claude` child
+Done with a mix of a Workflow fan-out and three `spawn-claude` child
 sessions (the workflow rate-limited on the last 25 Kotlin files,
- so those went to spawn-claude).
- Comments only:
- a
+so those went to spawn-claude).
+Comments only:
+a
 per-file comment-stripped diff vs the pre-pass code is empty for all 60,
- all three flavors assemble,
- the unit tests
+all three flavors assemble,
+the unit tests
 pass,
- both androidTest source sets compile,
- and the Rust `max-lines` lint stays green (dum-dum comments are excluded
+both androidTest source sets compile,
+and the Rust `max-lines` lint stays green (dum-dum comments are excluded
 from the budget).
 
 Variant collapse + minSdk floor (#9,
- DONE,
- commit `19f591bb2`):
- the media3 and hybrid build flavors are deleted
+DONE,
+commit `19f591bb2`):
+the media3 and hybrid build flavors are deleted
 (owner directive:
- only the full-Rust variant has acceptable performance).
- The flavor dimension is gone,
- so the app
+only the full-Rust variant has acceptable performance).
+The flavor dimension is gone,
+so the app
 is now a single variant:
- the `rust` source set folded into `src/main` (RustEngine,
- NativeBridge,
- EngineFactory,
+the `rust` source set folded into `src/main` (RustEngine,
+NativeBridge,
+EngineFactory,
 PeakMeasurer,
- plus `jniLibs`),
- the rust + worker instrumented tests folded into `src/androidTest`,
- and the media3
+plus `jniLibs`),
+the rust + worker instrumented tests folded into `src/androidTest`,
+and the media3
 engine,
- the offline `Media3TruePeakDecoder`,
- the ExoPlayer gain processors,
- and the per-flavor factories are removed.
+the offline `Media3TruePeakDecoder`,
+the ExoPlayer gain processors,
+and the per-flavor factories are removed.
 `media3-session` stays (the engine-agnostic session layer that projects to the system notification);
- `media3-exoplayer`
+`media3-exoplayer`
 is gone.
- mise tasks collapsed to the single variant (`build`,
- `build:native`,
- `install`,
- `test:unit`,
+mise tasks collapsed to the single variant (`build`,
+`build:native`,
+`install`,
+`test:unit`,
 `test:instrumented`,
- `lint`).
- With media3 deleted,
- the only thing gating the app above the native AAudio hard floor
+`lint`).
+With media3 deleted,
+the only thing gating the app above the native AAudio hard floor
 was `Context.RECEIVER_NOT_EXPORTED` (API 33) in RustEngine;
- routing it through `ContextCompat.registerReceiver` drops
+routing it through `ContextCompat.registerReceiver` drops
 that ceiling,
- so the true floor is `minSdk = 26`.
- Confirmed measured,
- not guessed:
- lint `NewApi` at minSdk 26 reports
+so the true floor is `minSdk = 26`.
+Confirmed measured,
+not guessed:
+lint `NewApi` at minSdk 26 reports
 zero API-level findings across the whole app,
- the native `.so` is rebuilt at `--platform 26` and its dynamic symbols
+the native `.so` is rebuilt at `--platform 26` and its dynamic symbols
 import only base API-26 AAudio functions (no setUsage/28 or channelMask/32),
- and it stays 16KB-aligned.
- The previous
+and it stays 16KB-aligned.
+The previous
 `minSdk = 36` was an arbitrary single-target lock,
- not a real dependency.
- THE PORT IS COMPLETE:
- all tasks #4 to #17
+not a real dependency.
+THE PORT IS COMPLETE:
+all tasks #4 to #17
 are done;
- the app is a single full-Rust-engine variant at the true minSdk floor of 26.
- (On-device re-verification of
+the app is a single full-Rust-engine variant at the true minSdk floor of 26.
+(On-device re-verification of
 the collapsed APK was explicitly waived by the owner;
- the build,
- unit tests,
- instrumented-test assemble,
- and lint all
+the build,
+unit tests,
+instrumented-test assemble,
+and lint all
 pass on the collapsed structure.
 )
 
 Session redesign features (later session,
- implemented):
- the desktop's source-root session redesign (the three ADRs
+implemented):
+the desktop's source-root session redesign (the three ADRs
 `doc/decision/music-player-{session-source-root,jit-shuffle,live-update-rescan}.md`,
- each "applies to both") is now
+each "applies to both") is now
 ported to Android.
- The deferred Session persistence seam is wired,
- and restore auto-correction + live updating
+The deferred Session persistence seam is wired,
+and restore auto-correction + live updating
 are built.
- Five commits:
- Session model collapsed to selected-track URI + settings + position,
- dropping the
+Five commits:
+Session model collapsed to selected-track URI + settings + position,
+dropping the
 materialized queue and `pruneUnplayable` (the Source Root is NOT persisted;
- `LibrarySource` re-resolves it each
+`LibrarySource` re-resolves it each
 launch);
- just-in-time shuffle in `core/Queue.kt` (history grows as you go,
- `cycleStart`,
- +4 tests);
- `SessionStore`
+just-in-time shuffle in `core/Queue.kt` (history grows as you go,
+`cycleStart`,
++4 tests);
+`SessionStore`
 (SharedPreferences);
- and the controller/service/activity wiring (`PlayerController.restoreLibrary`/`reconcileLibrary`,
+and the controller/service/activity wiring (`PlayerController.restoreLibrary`/`reconcileLibrary`,
 keyed by `loadedUri` not index so it survives a rescan;
- `PlaybackService.rescan`/`saveSession`,
- rescan guarded to
+`PlaybackService.rescan`/`saveSession`,
+rescan guarded to
 no-op while a load is in flight so it cannot cancel the cold-start restore;
- `MainActivity` rescans in
+`MainActivity` rescans in
 `onServiceConnected` (the reliable foreground hook,
- not `onResume`) and saves in `onStop`).
- Verified to the limit
+not `onResume`) and saves in `onStop`).
+Verified to the limit
 reachable without a device:
- `core` is unit-tested (`test:unit`,
- the JIT + Session cases) and the whole app +
+`core` is unit-tested (`test:unit`,
+the JIT + Session cases) and the whole app +
 instrumented source set compile-check and lint clean.
- The RUNTIME behaviors that only a device exercises remain owed
+The RUNTIME behaviors that only a device exercises remain owed
 (owner-waived per the collapse note):
- Rescan-does-not-restart-playback,
- Restore reselects + seeks,
- and the ON_RESUME
+Rescan-does-not-restart-playback,
+Restore reselects + seeks,
+and the ON_RESUME
 live update.
- The MediaSession timeline shrinking to `[anchor]` after a reconcile under JIT shuffle is the known
+The MediaSession timeline shrinking to `[anchor]` after a reconcile under JIT shuffle is the known
 on-device-only consequence of the just-in-time history.
 
 Metric comparison (#13,
- decisive):
- a like-for-like fresh head-to-head,
- the same first 8 MediaStore tracks run through
+decisive):
+a like-for-like fresh head-to-head,
+the same first 8 MediaStore tracks run through
 the same operation (full decode + 4x Catmull-Rom true peak) on each engine:
- `NativeBridgeTest.measureTruePeakOnDevice`
+`NativeBridgeTest.measureTruePeakOnDevice`
 (rust,
- `nativeMeasureTruePeak` = symphonia/libopus) vs `Media3TruePeakDecoderTest.measureLibraryTimingForComparison`
+`nativeMeasureTruePeak` = symphonia/libopus) vs `Media3TruePeakDecoderTest.measureLibraryTimingForComparison`
 (media3,
- MediaExtractor + MediaCodec).
- Rust did all 8 in 6.7 s total (per track 17-3252 ms);
- media3 took ~12.8 min for
+MediaExtractor + MediaCodec).
+Rust did all 8 in 6.7 s total (per track 17-3252 ms);
+media3 took ~12.8 min for
 just 6 tracks and had not finished the 8th when stopped,
- e.g. track ...861 took 606 s (10 min) on media3 vs 3.25 s on
+e.g. track ...861 took 606 s (10 min) on media3 vs 3.25 s on
 rust (187x),
- ...858 17.5 s vs 97 ms (181x),
- ...852 3.46 s vs 29 ms (120x),
- ...796 100.7 s vs 1.16 s (86x).
- This
+...858 17.5 s vs 97 ms (181x),
+...852 3.46 s vs 29 ms (120x),
+...796 100.7 s vs 1.16 s (86x).
+This
 validates the variant's premise:
- in-process libopus/symphonia avoids the MediaCodec/Codec2 per-buffer binder overhead,
+in-process libopus/symphonia avoids the MediaCodec/Codec2 per-buffer binder overhead,
 which is catastrophic for the OFFLINE decode-as-fast-as-possible peak sweep (and means lower decode CPU during playback
 too;
- MediaCodec only has to keep up with 1x real time during playback,
- so the gap there is smaller).
- Correctness
+MediaCodec only has to keep up with 1x real time during playback,
+so the gap there is smaller).
+Correctness
 bonus:
- rust's true peak matched media3 BIT-EXACTLY on the 5 lossless tracks (0.012969971,
- 0.005311966,
- 0.016937256,
+rust's true peak matched media3 BIT-EXACTLY on the 5 lossless tracks (0.012969971,
+0.005311966,
+0.016937256,
 0.05836296,
- 0.028305292) and diverged only on the lossy track (rust 1.43 vs media3 1.15,
- expected decoder variance),
+0.028305292) and diverged only on the lossy track (rust 1.43 vs media3 1.15,
+expected decoder variance),
 an independent confirmation the native meter is correct.
- Caveat:
- this is the offline/sweep decode path;
- a steady-state
+Caveat:
+this is the offline/sweep decode path;
+a steady-state
 playback-CPU comparison was not separately run (the offline number already settles the winner,
- and playback decode is
+and playback decode is
 the same symphonia/libopus path measured here).
 
 ## Build progress (this session)
 
 Full-Rust engine,
- first playable (Task #12,
- Milestone 1):
- `bbf1b6a9` (native engine) + `8d310210` (Kotlin seam +
+first playable (Task #12,
+Milestone 1):
+`bbf1b6a9` (native engine) + `8d310210` (Kotlin seam +
 test) build the per-track playback primitive behind `AudioEngine`.
- `engine.rs` is the main-thread handle (an mpsc
+`engine.rs` is the main-thread handle (an mpsc
 `Sender<Command>` + `Arc<Control>` of atomics;
- the value behind the JNI `jlong`).
- `engine_worker.rs` runs the single
+the value behind the JNI `jlong`).
+`engine_worker.rs` runs the single
 worker thread that owns the decode `Source`,
- the SPSC ring producer,
- and the AAudio stream,
- processing Load/Seek/Quit;
+the SPSC ring producer,
+and the AAudio stream,
+processing Load/Seek/Quit;
 the realtime AAudio callback only pops,
- gates on the play flag,
- applies volume,
- zero-fills underruns,
- flags
+gates on the play flag,
+applies volume,
+zero-fills underruns,
+flags
 end-of-track,
- and advances the played-frame counter.
- Load and seek both rebuild the output through `reconfigure_output`
+and advances the played-frame counter.
+Load and seek both rebuild the output through `reconfigure_output`
 (the desktop's ring-flush mechanism),
- opening AAudio at `spec.rate`.
- `lib.rs` adds the 12 `nativeEngine*` JNI fns;
+opening AAudio at `spec.rate`.
+`lib.rs` adds the 12 `nativeEngine*` JNI fns;
 `RustEngine.kt` resolves the `content://` URI to a borrowed PFD and passes its fd inside `use {}` (native dups
 synchronously),
- with a 200 ms main-thread poller turning the pull-based native playing/ended state into
+with a 200 ms main-thread poller turning the pull-based native playing/ended state into
 `onPlayingChanged`/`onTrackEnded`.
- Two deliberate improvements over desktop:
- volume in the callback (instant,
- not
+Two deliberate improvements over desktop:
+volume in the callback (instant,
+not
 1 s-lagged),
- position from frames played (accurate,
- not decode-ahead).
- Mechanically verified on the Pixel 6 via
+position from frames played (accurate,
+not decode-ahead).
+Mechanically verified on the Pixel 6 via
 `RustEngineTest` (`am instrument`,
- volume 0,
- silent,
- no session PLAYING):
- `playsPausesSeeksThroughRustEngine` got
+volume 0,
+silent,
+no session PLAYING):
+`playsPausesSeeksThroughRustEngine` got
 `pos=0.494 s dur=9.929 s playWhenReady=true` after play,
- position froze exactly while paused (`a=b=0.4965`),
- and a seek
+position froze exactly while paused (`a=b=0.4965`),
+and a seek
 to `dur/2=4.96 s` resumed to `5.33 s` (real-time position,
- no 8.8% drift,
- confirms the stream opened at the track rate);
+no 8.8% drift,
+confirms the stream opened at the track rate);
 `autoAdvancesOnceOnNaturalEnd` drives the production chain (`PlayerController` over `RustEngine`,
- a track seeked near its
+a track seeked near its
 end) and saw a single natural-end advance from track `...852` to `...855` (scope index 1).
- Advisor fixes in `98fcbc70`:
+Advisor fixes in `98fcbc70`:
 `RustEngine.load` no longer eagerly resets `endedHandled` (that reopened a double-advance window;
- the falling-edge rearm
+the falling-edge rearm
 in `poll()` is correct),
- and `handle_load` sets the play gate before opening the stream.
- Verified that ndk 0.9's
+and `handle_load` sets the play gate before opening the stream.
+Verified that ndk 0.9's
 `AudioStream::Drop` calls `AAudioStream_close` (`audio.rs`:
 1413),
- so `reconfigure_output` dropping the stream is a clean
+so `reconfigure_output` dropping the stream is a clean
 stop,
- no leak.
- STILL OWED before #13 ranking:
- one brief AUDIBLE play through the real app (channel order,
- glitch-free).
+no leak.
+STILL OWED before #13 ranking:
+one brief AUDIBLE play through the real app (channel order,
+glitch-free).
 Milestone 2 (Media3 parity,
- not needed to measure decode/output):
- audio focus,
- becoming-noisy,
- true-peak normalization gain.
+not needed to measure decode/output):
+audio focus,
+becoming-noisy,
+true-peak normalization gain.
 
 Milestone 1,
- the derisk,
- is complete and verified at the user boundary:
+the derisk,
+is complete and verified at the user boundary:
 
 - `929789f1e` feat(music-player-android):
    scaffold.
@@ -700,7 +700,7 @@ Milestone 1,
 ## Build environment: self-contained via mise (2026-06-13)
 
 The toolchain is provisioned entirely by mise;
- the former dependency on a machine-local Android SDK under
+the former dependency on a machine-local Android SDK under
 `/var/tmp` (a reapable path) referenced from a gitignored `local.properties` is gone.
 
 - Root `mise.no-env.toml` `[tools]` owns the `java` (temurin-21),
@@ -739,28 +739,28 @@ The toolchain is provisioned entirely by mise;
    so no `local.properties` is needed.
 
 Verified host-side this session:
- `mise install` + `prepare:android` provision from scratch (including fresh
+`mise install` + `prepare:android` provision from scratch (including fresh
 license acceptance),
- `build:native` cross-compiles a valid aarch64 NEON `.so` (no SIMD disabled),
- the poison-cache
+`build:native` cross-compiles a valid aarch64 NEON `.so` (no SIMD disabled),
+the poison-cache
 guard purges and rebuilds clean,
- and `build` (assembleDebug) assembles the APK with no `local.properties`.
+and `build` (assembleDebug) assembles the APK with no `local.properties`.
 On-device run was not re-verified this session (no behavioral code changed).
 
 ## Committed work (on main)
 
 Pre-build (desktop side):
- `7ea4ad07` unify identity to dev.
+`7ea4ad07` unify identity to dev.
 monochromatic.
 musicplayer (`src/identity.rs`,
 `src/peakcache.rs`,
- `src/session.rs`,
- `macos/Info.plist`,
- `README.md`);
- `44b4affe` record the Android port ADR.
+`src/session.rs`,
+`macos/Info.plist`,
+`README.md`);
+`44b4affe` record the Android port ADR.
 
 Android package (`package/music-player/android-app/`),
- in order:
+in order:
 
 - `929789f1e` scaffold:
    3-flavor Gradle island,
@@ -822,261 +822,261 @@ Android package (`package/music-player/android-app/`),
    cancel a superseded library load so a folder re-pick is not overwritten by a slow concurrent self-load.
 
 True-peak foreground normalization (later in this session;
- intervening commits omitted,
- git log is the backstop):
+intervening commits omitted,
+git log is the backstop):
 the offline decoder (`Media3TruePeakDecoder`,
- `MediaExtractor`+`MediaCodec`,
- verified against known-peak WAV
+`MediaExtractor`+`MediaCodec`,
+verified against known-peak WAV
 fixtures),
- the `GainNormalizationProcessor` + `GainRenderersFactory` pipeline stage,
- the process-singleton
+the `GainNormalizationProcessor` + `GainRenderersFactory` pipeline stage,
+the process-singleton
 `PeakCacheStore` (atomic JSON at `filesDir/peaks.json`) and `TrackFingerprint`,
- and async measure-on-miss in
+and async measure-on-miss in
 `Media3Engine.load` (immediate `playWhenReady`,
- gain resolved in parallel,
- applied under a generation guard).
+gain resolved in parallel,
+applied under a generation guard).
 End-to-end verified on device (cache miss measures,
- persists,
- hits in ~23ms on restart).
- minSdk raised to 36.
+persists,
+hits in ~23ms on restart).
+minSdk raised to 36.
 Then the performance pass (see "True-peak measure performance"):
- `db6efc2c` bulk PCM conversion (the 24x fix),
+`db6efc2c` bulk PCM conversion (the 24x fix),
 `cd64fce2` `maxInteriorAbs` window-term hoist (~20% meter).
- `becdcd16` had reverted the block-the-start design
+`becdcd16` had reverted the block-the-start design
 back to async and added the debug-signed release build + `build:media3:release` task.
- (`build:media3:release` was dropped on 2026-06-13 by `19f591bb27`;
- the debug-signed release build is `build:release`.)
+(`build:media3:release` was dropped on 2026-06-13 by `19f591bb27`;
+the debug-signed release build is `build:release`.)
 
 Native Rust toolchain (this session):
- `d97ea46e` derisks the cargo-ndk -> JNI path the full-Rust variant needs,
+`d97ea46e` derisks the cargo-ndk -> JNI path the full-Rust variant needs,
 proven on the GrapheneOS Pixel 6 before any engine porting.
- Adds the standalone `rust/` cdylib crate (`jni` 0.21,
+Adds the standalone `rust/` cdylib crate (`jni` 0.21,
 pure Rust,
- no C yet),
- a `NativeBridge` facade plus an `androidTestRust` instrumented test asserting a trivial
+no C yet),
+a `NativeBridge` facade plus an `androidTestRust` instrumented test asserting a trivial
 `nativePing()` across the JNI boundary (`OK (1 test)` via `am instrument`,
- not `connectedAndroidTest`),
- and mise
+not `connectedAndroidTest`),
+and mise
 tasks (`build:rust:native` and the rust assembles that depend on it) that run cargo-ndk behind an `ANDROID_NDK_HOME`
 guard.
- The .
+The .
 so is 16KB-aligned (NDK r29 linker default) and stored uncompressed in the rust APK.
- `23bb5559` removes
+`23bb5559` removes
 the over-broad root `*.lock` ignore (it swallowed Cargo.
 lock;
- the build-tool locks stay ignored via directory rules)
+the build-tool locks stay ignored via directory rules)
 and tracks the crate's `Cargo.lock` for reproducible builds.
- Noted to investigate during metrics (Task #13):
- the
+Noted to investigate during metrics (Task #13):
+the
 rust debug APK is ~36 MB (vs the older media3 ~15 MB figure);
- the 439 KB .
+the 439 KB .
 so is not the cause,
- so it is likely
+so it is likely
 accumulated shared `main` plus debug `ui-tooling`,
- to be confirmed.
+to be confirmed.
 
 Native decode dependencies (this session):
- `256dd194` adds the full-Rust variant's decode crates and proves they
+`256dd194` adds the full-Rust variant's decode crates and proves they
 cross-compile and run on the device (Task #11).
- `opus` (opus-rs HEAD,
- opusic-sys backend) builds libopus 1.6.1 from
+`opus` (opus-rs HEAD,
+opusic-sys backend) builds libopus 1.6.1 from
 source via cmake;
- cargo-ndk wires the cmake cross-toolchain automatically (no manual `CMAKE_TOOLCHAIN_FILE`),
- and the
+cargo-ndk wires the cmake cross-toolchain automatically (no manual `CMAKE_TOOLCHAIN_FILE`),
+and the
 linker keeps only the decoder path (`opus_decoder_create`/celt/silk symbols present,
- encoder dead-stripped).
+encoder dead-stripped).
 `symphonia` 0.6 `all` is pure Rust and cross-compiles with no extra toolchain.
- Two self-tests (`nativeOpusSelfTest`
+Two self-tests (`nativeOpusSelfTest`
 constructs a decoder,
- `nativeSymphoniaSelfTest` initializes the prober + codec registry) pass on device (`OK (3
+`nativeSymphoniaSelfTest` initializes the prober + codec registry) pass on device (`OK (3
 tests)` via `am instrument`).
- The .
+The .
 so grew to 3.9 MB with all codecs and stays 16KB-aligned;
- it is kept on
+it is kept on
 symphonia `all` deliberately (see Resolved decisions).
 
 Native decode port + benchmark (this session):
- `285ce21c` ports the desktop decode path
+`285ce21c` ports the desktop decode path
 (`Source`/`open`/`SymphoniaSource`/`OpusSource` + a minimal `PlayerError`,
- desktop module names kept for reuse) into
+desktop module names kept for reuse) into
 the native crate and adds `nativeDecodeBenchmark`,
- the full-Rust go/no-go.
- Result:
- native opus decode ~0.032
+the full-Rust go/no-go.
+Result:
+native opus decode ~0.032
 us/sample vs the Media3 MediaCodec ~0.33 us/sample baseline,
- about an order of magnitude faster (see "Native decode
+about an order of magnitude faster (see "Native decode
 benchmark").
- Strong GO;
- the engine build (Task #12) is greenlit.
- Light comments only (dum-dum deferred to Task #14).
+Strong GO;
+the engine build (Task #12) is greenlit.
+Light comments only (dum-dum deferred to Task #14).
 
 AAudio output backend (this session):
- `ab24debb` adds the chosen output (`output.rs`,
- raw `ndk::audio`,
- `ndk` 0.9
+`ab24debb` adds the chosen output (`output.rs`,
+raw `ndk::audio`,
+`ndk` 0.9
 `audio` feature,
- pure Rust,
- no C/C++ build,
- zero JNI).
- A silent `nativeOutputLatencyProbe` opens a LowLatency
+pure Rust,
+no C/C++ build,
+zero JNI).
+A silent `nativeOutputLatencyProbe` opens a LowLatency
 PCM_Float 48k stereo stream with a zero-fill data callback and reads presentation latency from
 `AAudioStream_getTimestamp` ((`frames_written - frame_position`)/rate);
- on the Pixel 6 it measured 43.0 ms (tunable
+on the Pixel 6 it measured 43.0 ms (tunable
 lower via `bufferSizeInFrames`),
- test passes,
- no session PLAYING (inaudible).
- With this,
- the standalone primitives of
+test passes,
+no session PLAYING (inaudible).
+With this,
+the standalone primitives of
 the full-Rust variant (toolchain,
- libopus + symphonia decode,
- native decode ~10x faster,
- AAudio output) are de-risked
+libopus + symphonia decode,
+native decode ~10x faster,
+AAudio output) are de-risked
 on device.
- One unknown the isolated probes could NOT surface must still be verified in the engine (Task #12):
+One unknown the isolated probes could NOT surface must still be verified in the engine (Task #12):
 sample-rate matching,
- this `output.rs` hardcodes 48k and opus is always 48k so the silent probe matched by luck,
- but
+this `output.rs` hardcodes 48k and opus is always 48k so the silent probe matched by luck,
+but
 FLAC/MP3 decode at the track's native rate (often 44.1k),
- so the engine must open the AAudio stream at `spec.rate`
+so the engine must open the AAudio stream at `spec.rate`
 (reopening on rate change) or playback runs ~8.8% fast and pitched up,
- a correctness requirement not wiring.
- The
+a correctness requirement not wiring.
+The
 `content://` fd path that was the other unknown is now resolved (#17,
- below).
- The rest is integration:
- the decode ->
+below).
+The rest is integration:
+the decode ->
 output loop (decode on a worker + lock-free ring,
- never decode/alloc in the AAudio callback),
- the Kotlin `AudioEngine`
+never decode/alloc in the AAudio callback),
+the Kotlin `AudioEngine`
 JNI seam (raw JNI,
- pull-based callbacks),
- and the queue/controller port.
- Optional hardening,
- only if the 10x must be
+pull-based callbacks),
+and the queue/controller port.
+Optional hardening,
+only if the 10x must be
 bulletproof not directional:
- a same-device same-file media3 decode comparison.
+a same-device same-file media3 decode comparison.
 
 content:
 // fd decode (this session,
- #17):
- `d5f313e3` adds the fd decode path the engine needs.
- `decode.rs` gains
+#17):
+`d5f313e3` adds the fd decode path the engine needs.
+`decode.rs` gains
 `open_borrowed_fd(RawFd)`:
- it dups the borrowed Android `ParcelFileDescriptor.getFd()` with std
+it dups the borrowed Android `ParcelFileDescriptor.getFd()` with std
 `BorrowedFd::borrow_raw(fd).try_clone_to_owned()` (F_DUPFD_CLOEXEC,
- no libc dep) and owns ONLY the dup,
- so the JVM
+no libc dep) and owns ONLY the dup,
+so the JVM
 keeps and closes the original PFD.
- This is the load-bearing safety choice:
- calling `File::from_raw_fd` on the borrowed
+This is the load-bearing safety choice:
+calling `File::from_raw_fd` on the borrowed
 fd is a DETERMINISTIC fdsan `SIGABRT` on API 30+ (the PFD fdsan-tags its fd;
- bionic `close()` aborts on an owner-tag
+bionic `close()` aborts on an owner-tag
 mismatch,
- reproduced verbatim in mobile-ffmpeg #634 on a SAF fd),
- whereas the dup is untagged and closes cleanly.
- Two
+reproduced verbatim in mobile-ffmpeg #634 on a SAF fd),
+whereas the dup is untagged and closes cleanly.
+Two
 guards are load-bearing:
- dup SYNCHRONOUSLY inside the JNI call (a late dup on the worker thread hits a fd Kotlin's
+dup SYNCHRONOUSLY inside the JNI call (a late dup on the worker thread hits a fd Kotlin's
 `use{}` already closed),
- and `if fd < 0` before `borrow_raw` (it panics on -1 and a panic across `extern "system"`
+and `if fd < 0` before `borrow_raw` (it panics on -1 and a panic across `extern "system"`
 aborts).
- A `std::fs::File` over a regular-file fd is a seekable `MediaSource` (symphonia `is_file()`),
- so it feeds the
+A `std::fs::File` over a regular-file fd is a seekable `MediaSource` (symphonia `is_file()`),
+so it feeds the
 shared `open_media_source` tail directly with an empty `Hint`;
- probe never hard-seeks the source.
- `lib.rs` adds
+probe never hard-seeks the source.
+`lib.rs` adds
 `nativeDecodeFdBenchmark(fd)` and factors the timing loop into a shared `benchmark_decode`.
- The instrumented test
+The instrumented test
 `NativeBridgeTest.decodeFromContentFd` queries MediaStore (READ_MEDIA_AUDIO granted via `adb pm grant`,
- no SAF picker),
+no SAF picker),
 opens one real `content://media/...` track per format via `openFileDescriptor(uri,"r").use { pfd -> ...(pfd.fd) }`,
- and
+and
 decodes through the dup path:
- on the GrapheneOS Pixel 6 it measured opus 0.033,
- flac 0.015,
- mp3 0.022 us/sample,
- test
+on the GrapheneOS Pixel 6 it measured opus 0.033,
+flac 0.015,
+mp3 0.022 us/sample,
+test
 OK,
- no session PLAYING.
- This proves MediaProvider returns a seekable fd,
- symphonia probes/decodes/seeks over it,
- and
+no session PLAYING.
+This proves MediaProvider returns a seekable fd,
+symphonia probes/decodes/seeks over it,
+and
 the dup protocol does not double-close (any double-close would have been a hard SIGABRT,
- not a soft failure).
+not a soft failure).
 
 SAF caveat (stronger than mere code-identity):
- for a Plain track the SAF document fd is produced by the SAME code this
+for a Plain track the SAF document fd is produced by the SAME code this
 test already exercised.
- `FileSystemProvider.openFileForRead` on an emulated/visible path (`/storage/emulated/0/Plain`,
+`FileSystemProvider.openFileForRead` on an emulated/visible path (`/storage/emulated/0/Plain`,
 exactly where the library lives) delegates via `MediaStore.scanFile` -> `openTypedAssetFileDescriptor` -> MediaProvider
 (the on-device-tested path),
- and the only fallback is a `ParcelFileDescriptor.open(target, MODE_READ_ONLY)` regular
+and the only fallback is a `ParcelFileDescriptor.open(target, MODE_READ_ONLY)` regular
 file;
- both are seekable.
- The one device-specific danger,
- fd ownership / double-close,
- is provider-independent (the PFD
+both are seekable.
+The one device-specific danger,
+fd ownership / double-close,
+is provider-independent (the PFD
 fdsan-tags its fd in its own constructor regardless of which provider produced it) and is empirically proven by this
 test.
- A SAF tree grant cannot be created headlessly (it needs the `ACTION_OPEN_DOCUMENT_TREE` picker;
- no
+A SAF tree grant cannot be created headlessly (it needs the `ACTION_OPEN_DOCUMENT_TREE` picker;
+no
 `pm grant`/`content` path self-grants a tree URI),
- so the SAF fd is confirmed incidentally once the engine plays a
+so the SAF fd is confirmed incidentally once the engine plays a
 granted folder,
- not skipped.
+not skipped.
 
 Engine invariant for #12 (the one place the test and the engine diverge):
- the dup stays read+seek-valid AFTER the
+the dup stays read+seek-valid AFTER the
 original PFD closes,
- because the two fds share one open file description,
- so the file stays open until both close and
+because the two fds share one open file description,
+so the file stays open until both close and
 fdsan never touches the untagged dup.
- The test decodes while the PFD is still open;
- the engine will decode on a worker
+The test decodes while the PFD is still open;
+the engine will decode on a worker
 AFTER Kotlin's `use{}` closes the PFD,
- which is correct precisely because of the shared OFD.
- So #12's `load()` must
+which is correct precisely because of the shared OFD.
+So #12's `load()` must
 keep the dup-backed `Source` alive and must never lazily re-dup or stash the raw borrowed fd.
- Also fold into #12's
+Also fold into #12's
 verification list:
- this test exercises only `seek(0.0)` (rewind),
- so scrub-to-arbitrary-position must be confirmed
+this test exercises only `seek(0.0)` (rewind),
+so scrub-to-arbitrary-position must be confirmed
 during engine verification (not an fd-derisk gap,
- since the fd is a confirmed-seekable regular file,
- just a checklist
+since the fd is a confirmed-seekable regular file,
+just a checklist
 item so it does not fall off).
 
 Background true-peak sweep (this session):
- `1867fda2` adds `PeakSweepWorker` (a WorkManager `CoroutineWorker`,
+`1867fda2` adds `PeakSweepWorker` (a WorkManager `CoroutineWorker`,
 periodic,
- charging-only),
- `PeakSweepScheduler` (unique periodic,
- `KEEP`-deduped,
- enqueued from `PlaybackService`
+charging-only),
+`PeakSweepScheduler` (unique periodic,
+`KEEP`-deduped,
+enqueued from `PlaybackService`
 when a library becomes available),
- the engine-agnostic `measureAndCache` + `SweepOutcome`,
- the shared
+the engine-agnostic `measureAndCache` + `SweepOutcome`,
+the shared
 `LibrarySource` enumeration seam (extracted from `PlaybackService` so the sweep and playback fingerprint the same
 URIs and the cache actually hits),
- and a per-flavor `measureTrackPeak` seam mirroring `createAudioEngine` (media3
+and a per-flavor `measureTrackPeak` seam mirroring `createAudioEngine` (media3
 decodes on a `nice 19` thread,
- hybrid/rust stubs throw).
- The offline decoder (`Media3TruePeakDecoder.measure`)
+hybrid/rust stubs throw).
+The offline decoder (`Media3TruePeakDecoder.measure`)
 gained an optional `dispatcher` param so the foreground measure-on-miss is unchanged.
- Verified on device via `am
+Verified on device via `am
 instrument` (not `connectedAndroidTest`,
- which uninstalls and wipes the SAF grant):
- the worker enumerated the real
+which uninstalls and wipes the SAF grant):
+the worker enumerated the real
 3638-track library,
- decoded+cached one track (7.2s,
- `audio/raw`),
- and a bounded re-run was a cache-hit skip;
- both
+decoded+cached one track (7.2s,
+`audio/raw`),
+and a bounded re-run was a cache-hit skip;
+both
 instrumented tests pass.
 
 Note:
- concurrent sessions (an iOS vet) interleave their own commits on `main`;
- those are not part of this work.
+concurrent sessions (an iOS vet) interleave their own commits on `main`;
+those are not part of this work.
 
 ## Resolved decisions (do not relitigate; rationale in the ADR)
 
@@ -1289,14 +1289,14 @@ Note:
 
 Profiled on the Pixel 6 against the real opus library by splitting the measure into stages (decode-only via a
 raw drain that sums output bytes;
- decode+convert;
- full decode+convert+meter;
- and an in-memory meter-only
+decode+convert;
+full decode+convert+meter;
+and an in-memory meter-only
 instrumented probe over a 20M-sample `FloatArray`,
- run via `am instrument` against the installed release app so
+run via `am instrument` against the installed release app so
 ART optimizes the DSP).
- All numbers are per-sample so they compare across track lengths;
- a "3.7-minute opus
+All numbers are per-sample so they compare across track lengths;
+a "3.7-minute opus
 stereo track" is ~21M samples.
 
 - MediaCodec opus decode (`audio/opus`,
@@ -1394,13 +1394,13 @@ stereo track" is ~21M samples.
 ### Native decode benchmark (go/no-go, device-measured)
 
 `nativeDecodeBenchmark` (Task #15,
- `285ce21c`) decodes a real library file fully to interleaved f32 PCM on the
+`285ce21c`) decodes a real library file fully to interleaved f32 PCM on the
 device,
- decode-only (no output),
- and reports microseconds per interleaved sample,
- directly comparable to the Media3
+decode-only (no output),
+and reports microseconds per interleaved sample,
+directly comparable to the Media3
 MediaCodec figures above.
- Measured on the Pixel 6 against files sourced from the device's `Plain` mirror:
+Measured on the Pixel 6 against files sourced from the device's `Plain` mirror:
 
 - opus (`Ahrix - Nova.opus`,
    symphonia Ogg demux + libopus):
@@ -1410,57 +1410,57 @@ MediaCodec figures above.
    0.020 us/sample.
 
 Versus the recorded Media3 MediaCodec opus decode (~0.33 us/sample),
- native opus decode is about an order of
+native opus decode is about an order of
 magnitude faster:
- in-process libopus avoids the Codec2 binder round-trips and MediaCodec buffer plumbing the
+in-process libopus avoids the Codec2 binder round-trips and MediaCodec buffer plumbing the
 framework path pays per buffer.
- The am-instrument total (1.26s) matches the sum of the two decodes,
- so real decode
+The am-instrument total (1.26s) matches the sum of the two decodes,
+so real decode
 work happened.
- This greenlights the full-Rust engine on the decode dimension (the native SIMD true-peak meter is
+This greenlights the full-Rust engine on the decode dimension (the native SIMD true-peak meter is
 expected to beat the ART meter on top of that).
- Caveat:
- this is a fresh same-file native measure against a recorded
+Caveat:
+this is a fresh same-file native measure against a recorded
 media3 aggregate,
- not a same-session same-file head-to-head;
- a media3 re-measure on `bench.opus` would tighten the
+not a same-session same-file head-to-head;
+a media3 re-measure on `bench.opus` would tighten the
 exact ratio but cannot flip an order-of-magnitude gap.
 
 Fixture recipe (silent;
- reuse for re-runs):
- the rust flavor has no storage permission and scoped storage blocks
+reuse for re-runs):
+the rust flavor has no storage permission and scoped storage blocks
 direct `/sdcard/Plain` File access,
- so copy on-device into the rust app's external files dir and make it app-readable:
+so copy on-device into the rust app's external files dir and make it app-readable:
 `adb shell 'DIR=/sdcard/Android/data/dev.monochromatic.musicplayer.rust/files; mkdir -p "$DIR"; cp "/sdcard/Plain/Music/<file>" "$DIR/bench.opus"; chmod 0666 "$DIR/bench.opus"'`.
- The `chmod` is required:
- a shell-written
+The `chmod` is required:
+a shell-written
 file is owned `shell` mode 0660,
- which the app uid cannot read (`open` returns -2);
- `adb push` would instead assign
+which the app uid cannot read (`open` returns -2);
+`adb push` would instead assign
 app ownership.
- The benchmark test reads `bench.opus`/`bench.flac` from `getExternalFilesDir(null)` and skips (not
+The benchmark test reads `bench.opus`/`bench.flac` from `getExternalFilesDir(null)` and skips (not
 fails) when absent.
 
 ### Resident-noise rule (standing constraint)
 
 The Pixel 6 is in a shared space.
- EVERY on-device playback test MUST pause the instant `dumpsys media_session`
+EVERY on-device playback test MUST pause the instant `dumpsys media_session`
 reports `state=PLAYING(3)`,
- via `adb shell input keyevent 127` (the match string is `state=PLAYING`,
- NOT
+via `adb shell input keyevent 127` (the match string is `state=PLAYING`,
+NOT
 `state=3`).
- The background measure continues after the pause (it is on a separate coroutine,
- independent of
+The background measure continues after the pause (it is on a separate coroutine,
+independent of
 player state),
- so pausing the audio does not abort the measurement being profiled.
+so pausing the audio does not abort the measurement being profiled.
 
 ## Build environment (host, as of this session)
 
 Resolved and in use this session (all reused from the prior vets,
- nothing freshly downloaded except API-37 was
+nothing freshly downloaded except API-37 was
 attempted;
- these `/var/tmp` paths can be reaped,
- so a future session may need to re-point or re-install):
+these `/var/tmp` paths can be reaped,
+so a future session may need to re-point or re-install):
 
 - Android SDK:
    `sdk.dir=/var/tmp/vet-jc/android-sdk` (set in the gitignored `local.properties`).
@@ -1598,13 +1598,13 @@ attempted;
 ## Next steps (the build phase, when the user says go)
 
 Done:
- step 1 (toolchain),
- step 2 (scaffold),
- the skeleton half of step 3 (Media3 plays real audio on device),
- and
+step 1 (toolchain),
+step 2 (scaffold),
+the skeleton half of step 3 (Media3 plays real audio on device),
+and
 the pure-logic Kotlin port (the `core` package,
- 52 tests green).
- Remaining:
+52 tests green).
+Remaining:
 
 1.  Finish the real Media3 variant.
      DONE:
@@ -1652,7 +1652,7 @@ the pure-logic Kotlin port (the `core` package,
 ### Deferred from the MediaSessionService review
 
 The adversarial review confirmed two more real findings,
- deferred deliberately (not blockers for this milestone):
+deferred deliberately (not blockers for this milestone):
 
 - ALL-shuffle rebuild cost (LOW,
    unmeasured):
@@ -1737,7 +1737,7 @@ The adversarial review confirmed two more real findings,
 ### Integration seams left by the port (wire these in milestone 2)
 
 The `core` modules are pure;
- the platform parts were deliberately deferred and injected as parameters so the wiring
+the platform parts were deliberately deferred and injected as parameters so the wiring
 is explicit:
 
 - True-peak:
@@ -1806,13 +1806,13 @@ is explicit:
    `frames_to_secs` and `file_name_of` (`playback.rs` utilities).
 
 GrapheneOS testing notes proven this session:
- `adb push` into `/sdcard/Android/data/<appId>/files/` works for
+`adb push` into `/sdcard/Android/data/<appId>/files/` works for
 fixtures;
- for the MediaStore default library expect `READ_MEDIA_AUDIO` to be revocable-off by default like INTERNET
+for the MediaStore default library expect `READ_MEDIA_AUDIO` to be revocable-off by default like INTERNET
 was in the vet (grant via `adb shell pm grant <appId> android.permission.READ_MEDIA_AUDIO` for testing);
- SAF
+SAF
 persistable grants are per-applicationId,
- so each flavor needs its own grant.
+so each flavor needs its own grant.
 
 ## Gotchas
 

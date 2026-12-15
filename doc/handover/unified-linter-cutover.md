@@ -324,11 +324,11 @@ because that file is local to the main checkout.
 ## Consumer differential
 
 Both incumbents ran read-only against this worktree,
- without `--fix`,
+without `--fix`,
 on the file set the new linter walks.
 The Markdown incumbent is `package/cli/markdown-lint/src/cli.ts` from the main checkout,
 run with `--format=json --lfs-image-exclude=package/ssg/`,
- the flags of the `lint:markdown` task.
+the flags of the `lint:markdown` task.
 The Rust incumbent is `package/linter/rust`,
 built from `main` source with `cargo build --release --locked --offline` in a scratch directory,
 because the prebuilt binary in the main checkout predates two `main` commits
@@ -461,7 +461,7 @@ The new linter is `monochromatic-lint .` with the worktree configuration.
 ## Deleted paths
 
 The five incumbent packages,
- deleted by commit `5bc05682e` on this branch:
+deleted by commit `5bc05682e` on this branch:
 
 - `package/cli/markdown-lint` (71 files)
 - `package/linter/rust` (23 files)
@@ -474,15 +474,15 @@ to drop their registrations.
 
 The sweep ran `rg --no-config --hidden --line-number --fixed-strings` over the worktree
 for each package path,
- each crate and package name,
+each crate and package name,
 and the names `rust-linter.toml` and `markdown-lint/`,
 excluding `doc/handover/**`,
- `.git`,
- `node_modules`,
- `target` build output,
- and `*.local.*` files.
+`.git`,
+`node_modules`,
+`target` build output,
+and `*.local.*` files.
 The deleted directories are absent,
- so they need no exclusion.
+so they need no exclusion.
 
 The sweep found one live reference:
 

@@ -40,10 +40,10 @@ name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 Note,
- 2026-10-14:
- the retirement of the TypeScript wrapper deleted the tasks `native:differential:commit`
-  and `native:config:differential`
- that this record names.
+2026-10-14:
+the retirement of the TypeScript wrapper deleted the tasks `native:differential:commit`
+and `native:config:differential`
+that this record names.
 The record is `doc/handover/cli-git-native-retire.md`;
 the incumbent that this record compares against is the commit `f4fc1fa213ece65672e4314983a75266837892f9`.
 

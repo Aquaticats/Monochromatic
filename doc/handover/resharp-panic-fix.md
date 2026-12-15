@@ -26,7 +26,7 @@
 
 State of the fix for two upstream `resharp` panics surfaced by
 `fuzz_extract_gate_soundness`.
- Originally written against resharp 0.5.
+Originally written against resharp 0.5.
 x;
 post-compact verification against resharp 0.6.0 (2026-05-16) confirmed
 **both panic shapes still exist unchanged at the same source lines**.
@@ -100,29 +100,29 @@ Verified post-fix against the preserved crash artifacts:
    no crash.
 
 Both artifacts now exit cleanly.
- Combined with the direct probe showing
+Combined with the direct probe showing
 0.6.0 still panics on the same source lines when invoked without our
 guards,
- this is the proof that the pre-validators + catch_unwind +
+this is the proof that the pre-validators + catch_unwind +
 profile settings handle the 0.5.
 x crash inputs correctly against 0.6.0.
 
 Bounded fresh fuzz run:
- 4714 iterations of `fuzz_extract_gate_soundness`
+4714 iterations of `fuzz_extract_gate_soundness`
 in ~45 seconds against resharp 0.6.0,
- zero new crashes.
+zero new crashes.
 
 cargo-fuzz infrastructure note:
- cargo-fuzz 0.13.1 defaults to the musl
+cargo-fuzz 0.13.1 defaults to the musl
 target which is incompatible with the ASAN flags it sets via RUSTFLAGS
 (`sanitizer is incompatible with statically linked libc`).
- The
+The
 workaround is `--target x86_64-unknown-linux-gnu` explicitly on
 `cargo fuzz build` / `cargo fuzz run`.
- Threaded through the mise
+Threaded through the mise
 tasks (`fuzz:build`,
- `fuzz:smoke`,
- `fuzz:run`) in commit `7b2caf88`.
+`fuzz:smoke`,
+`fuzz:run`) in commit `7b2caf88`.
 
 ### Late-2026-05-16 session update: 5 pre-validators landed, fuzz hardened
 
@@ -132,7 +132,7 @@ tasks (`fuzz:build`,
 timeout shape (`(?i) ###(?:\s&üü)(?:####)+...`) without complement,
 fixed by widening `complement_intersection_quantified_group` in
 cbc1616e (drop the complement requirement;
- intersection + quantified
+intersection + quantified
 group anywhere is enough to trigger the hang).
 
 **Pre-validators added/widened today (newest first):
@@ -151,14 +151,14 @@ e5ab8c6f fix: pre-validate resharp algebra-hang shape
 
 The intersection+quantified-group hang traces to
 `resharp-engine/src/prefix.rs:27` in `calc_prefix_sets_inner`.
- The
+The
 `redundant` set is initialized with `{BOT, start}` and never updated
 inside the loop;
- derivative chains producing unique nodes
+derivative chains producing unique nodes
 indefinitely never terminate.
- Minimal-patch prototype:
+Minimal-patch prototype:
 `redundant.insert(node);` at end of each loop iteration.
- This is
+This is
 the first resharp bug with a viable upstream patch (see
 TROUBLESHOOTING.
 `resharp.md` Bug E for the full writeup).
@@ -228,22 +228,22 @@ a08b45ed fuzz(forbidden-strings): bias synth_content for Unicode case-flip
 **
 
 Dropped the `total_lookarounds >= 2` requirement.
- Bisected from
+Bisected from
 `crash-c3c364eb3a03114a52015721c02cba0bf20eb496` which has only
 ONE lookaround inside the alternation but trips `engine.rs`:
 1020 at
 find_all time.
- The compile succeeds;
- the panic is input-dependent.
+The compile succeeds;
+the panic is input-dependent.
 
 **Case-flip bias landed:
 **
 
 When rule has both `(?i)` and `(?u)` flags,
- `synth_content` with 50%
+`synth_content` with 50%
 probability flips embedded é/ñ/ü/ö/ç to É/Ñ/Ü/Ö/Ç in the content
 buffer.
- This bias closes the gap between "soundness panic IS reachable
+This bias closes the gap between "soundness panic IS reachable
 via direct probe" and "fuzz never discovers it via random mutation".
 
 **TODO for next session:
@@ -571,9 +571,9 @@ historical context only:
   load-bearing reasons.
 
 This is the **critical** part of the fix.
- If only the catch_unwind
+If only the catch_unwind
 wrappers landed,
- crash 2 would still silently corrupt rules in
+crash 2 would still silently corrupt rules in
 production builds.
 
 ### `package/cli/forbidden-strings/src/rule.rs`
@@ -629,9 +629,9 @@ production builds.
     all appear in the source (all outside character classes).
 
 Both detectors are single-pass byte walkers,
- mirror the style of
+mirror the style of
 `lookaround_in_complement`,
- and skip escaped sequences and
+and skip escaped sequences and
 character-class interiors.
 
 ### `package/cli/forbidden-strings/src/rule/engine_tests.rs`
@@ -653,45 +653,45 @@ character-class interiors.
 
 `mise run //package/cli/forbidden-strings:test` reports 121 unit
 tests passing (was 115 pre-patch).
- `cargo check` + `clippy --release
+`cargo check` + `clippy --release
 -- -D warnings` both clean.
 
 ## Bisection notes (worth saving even after resharp 6.0)
 
 Reproducing requires `RUSTFLAGS="-C overflow-checks=on -C
 debug-assertions=on"` (`cargo fuzz` sets these by default;
- plain
+plain
 `cargo run --release` does NOT).
- This was the load-bearing clue --
+This was the load-bearing clue --
 without it both shapes silently return `Ok` instead of panicking
 during ad-hoc probing.
 
 ### Crash 1 (runtime, `resharp/src/engine.rs:1020` "unexpected end")
 
 Minimum reproducer:
- `(?:(?=a)&(?<=_))` with content ≥ 64 bytes.
+`(?:(?=a)&(?<=_))` with content ≥ 64 bytes.
 Trigger:
- intersection where one side has a lookahead and the other
+intersection where one side has a lookahead and the other
 has a lookbehind (specifically `(?<=_)` -- bare `_` wildcard inside
 the lookbehind matters;
- `(?<=b)` does NOT crash).
+`(?<=b)` does NOT crash).
 
 ### Crash 2 (compile, `resharp-algebra/src/lib.rs:2470` "attempt to add with overflow")
 
 Minimum reproducer:
- `(?:\w|$)(?:(?![1g]\_X)& a)` (no scoped flag
+`(?:\w|$)(?:(?![1g]\_X)& a)` (no scoped flag
 required).
- Trigger combination:
- alternation containing both `\w`
+Trigger combination:
+alternation containing both `\w`
 and `$`,
- concatenated with intersection `&` whose operand contains
+concatenated with intersection `&` whose operand contains
 a negative lookahead with a character class followed by additional
 literal bytes.
 
 Many minor variations PANIC;
- many superficially similar shapes
+many superficially similar shapes
 return `Algebra(UnsupportedPattern)` (clean Err,
- no panic):
+no panic):
 
 - `(?:(?=a)&(?=b))` → Err (two lookaheads,
    not panic)
@@ -703,10 +703,10 @@ return `Algebra(UnsupportedPattern)` (clean Err,
 
 So pre-validators 1 & 2 are **conservative supersets** of the
 actual panic surface.
- They will reject some patterns that would
+They will reject some patterns that would
 have returned `Err(UnsupportedPattern)` upstream -- which we
 consider a wash,
- because both routes refuse the rule.
+because both routes refuse the rule.
 
 ## What remains in `/tmp/`
 
@@ -724,7 +724,7 @@ consider a wash,
 ## Resume after compact
 
 **Step 1 (highest priority):
- bump resharp to 6.0.
+bump resharp to 6.0.
 **
 
 ```bash
@@ -756,40 +756,40 @@ Likely fallout to expect:
   consider removing them or keeping as defense-in-depth.
 
 **Step 2:
- re-fuzz with resharp 6.0.
+re-fuzz with resharp 6.0.
 **
 
 Run the existing fuzz target for 120s (or 600s if no panic at 120s).
 The artifacts under `/tmp/fs-crash-artifacts/` may no longer
 reproduce;
- if they don't,
- generate fresh ones via a clean fuzz run
+if they don't,
+generate fresh ones via a clean fuzz run
 and document any NEW panic shapes.
 
 **Step 3:
- TROUBLESHOOTING.
+TROUBLESHOOTING.
 `resharp.md`.
 **
 
 Write against **resharp 6.0** shapes,
- not 0.5.
+not 0.5.
 x.
- If resharp 6.0
+If resharp 6.0
 genuinely fixed both shapes,
- the doc shrinks to a one-line
+the doc shrinks to a one-line
 "defense-in-depth catch_unwind + overflow-checks were added in
 [commit] in case any future regression reintroduces this class.
 "
 If new panics appear,
- document each per the `troubleshooting-doc`
+document each per the `troubleshooting-doc`
 skill.
 
 **Step 4:
- keep the load-bearing infrastructure.
+keep the load-bearing infrastructure.
 **
 
 Regardless of resharp 6.0's bug fixes,
- **do NOT revert**:
+**do NOT revert**:
 
 - The `panic = "unwind"` + `overflow-checks = true` profile
   settings.
@@ -804,7 +804,7 @@ The pre-validators (`intersection_with_lookbehind`,
 `intersection_with_word_end_alternation`) are the 0.5.
 x-specific
 parts.
- Decide their fate based on the resharp 6.0 fuzz run:
+Decide their fate based on the resharp 6.0 fuzz run:
 
 - If 6.0 fixes both shapes → consider removing the pre-validators
   (smaller surface area,
@@ -817,18 +817,18 @@ parts.
    remove the other.
 
 **Step 5:
- soundness-by-revert (deferred from the original task).
+soundness-by-revert (deferred from the original task).
 **
 
 Once resharp 6.0 is wired up and the test suite passes,
- run the
+run the
 soundness-by-revert validation per the plan (revert e49d8694,
- run
+run
 fuzz_extract_gate_soundness for 120s,
- expect the ORIGINAL soundness
+expect the ORIGINAL soundness
 panic).
- The point is unchanged:
- prove the primary fuzz target's
+The point is unchanged:
+prove the primary fuzz target's
 load-bearing claim.
 
 ## Verification commands that pass right now (against resharp 0.5.x)
@@ -868,28 +868,28 @@ Two commits feel right:
 
 If the resharp 6.0 bump in the next session ends up removing the
 pre-validators entirely,
- splitting the commits like this means a
+splitting the commits like this means a
 single `git revert <commit 2>` cleans up without disturbing the
 defense-in-depth changes.
- If they land as one commit,
- the bump
+If they land as one commit,
+the bump
 becomes a manual surgery.
 
 ## Open question / deferred decision
 
 User said "do both fixes" (= catch_unwind + pre-validate).
- With
+With
 resharp 6.0 fixing the bugs upstream,
- the pre-validators become
+the pre-validators become
 0.5.
 x-only complexity.
- Should they be reverted as part of the
+Should they be reverted as part of the
 resharp bump,
- or kept as a belt-and-braces guard?
+or kept as a belt-and-braces guard?
 
 My read:
- revert if 6.0 demonstrably fixes both shapes.
- Keep the
+revert if 6.0 demonstrably fixes both shapes.
+Keep the
 catch_unwind + Cargo profile work always.
- But this is the user's
+But this is the user's
 call -- surface it in the resharp-6.0-bump session.

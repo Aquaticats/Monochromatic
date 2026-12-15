@@ -112,7 +112,7 @@ Do not perform the primary task. Do not write final user-facing prose for the pr
 That guard is in `package/pi-plugin/advisor/src/constants.ts`.
 The selected model failed to preserve it.
 The response is therefore not intended Advisor behavior,
- even though the malformed focus question made the drift more likely.
+even though the malformed focus question made the drift more likely.
 
 Current source exposes a free-form optional `question` string and returns unrestricted model text.
 The interface has no structural distinction between a review request and a request to perform the task.
@@ -563,7 +563,7 @@ The prior design combined two complementary decisions.
       so the original role conflict remains representable.
 
 Ranking:
- typed focus > no focus > free-form gate,
+typed focus > no focus > free-form gate,
 because typed focus preserves the utility lost by no focus without reopening arbitrary prose;
 no focus ranks ahead of a gate because structural absence is stronger than heuristic intent classification.
 
@@ -589,7 +589,7 @@ no focus ranks ahead of a gate because structural absence is stronger than heuri
        directly reproduces the incident's answer-substitution path.
 
 Ranking:
- symbolic relations > bounded prose > unrestricted text,
+symbolic relations > bounded prose > unrestricted text,
 because symbolic relations are the only candidate that removes the semantic text channel;
 bounded prose ranks ahead of unrestricted text because it still constrains shape,
 volume,
@@ -869,7 +869,7 @@ Otherwise the gate has merely recreated the rejected expressiveness loss.
        preserves the exact incident call shape and supplies no deterministic ownership invariant.
 
 Ranking:
- persisted checkpoint > inline artifact > prompt-only framing,
+persisted checkpoint > inline artifact > prompt-only framing,
 because persistence adds provenance and completed ordering without narrowing language;
 inline text ranks ahead of prompt-only framing because it at least requires an explicit review target.
 
@@ -897,7 +897,7 @@ inline text ranks ahead of prompt-only framing because it at least requires an e
       or requirement compliance.
 
 Ranking:
- full context > dual context > blind review,
+full context > dual context > blind review,
 because the corrected requirement rejects capability loss as well as vocabulary loss;
 dual context ranks ahead of blind review because it retains some objective evidence.
 
@@ -921,7 +921,7 @@ dual context ranks ahead of blind review because it retains some objective evide
       reproducing the user's rejected trade through a model gate.
 
 Ranking:
- shadow measurement > no adjudication > unmeasured blocking,
+shadow measurement > no adjudication > unmeasured blocking,
 because shadowing buys evidence without changing output;
 no adjudication ranks ahead of blocking because preserving valid rich review is a hard requirement.
 

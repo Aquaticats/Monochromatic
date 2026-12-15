@@ -20,12 +20,12 @@
 
 The owner asked what to do about
 [Aquaticat/Monochromatic#610](https://github.com/Aquaticat/Monochromatic/issues/610):
- a failing `toEqual` prints `expected [ …(31) ] to deeply equal []`,
- hiding what differs.
- The owner chose the full difference-first diff for
- `package/module/test-diagnostic`,
- and chose to keep the chai-side upstream draft local.
- Halted mid-implementation for the 2026-10-21 reboot.
+a failing `toEqual` prints `expected [ …(31) ] to deeply equal []`,
+hiding what differs.
+The owner chose the full difference-first diff for
+`package/module/test-diagnostic`,
+and chose to keep the chai-side upstream draft local.
+Halted mid-implementation for the 2026-10-21 reboot.
 
 ## Decisions already made and recorded
 
@@ -49,7 +49,7 @@ The owner asked what to do about
 ## What exists so far
 
 One uncommitted-at-reboot source file,
- now committed as WIP:
+now committed as WIP:
 
 - `package/module/test-diagnostic/src/value-representation.ts`:
   `valueKind`,
@@ -104,31 +104,31 @@ One uncommitted-at-reboot source file,
 ## Measured semantics the walk must match
 
 From chai 6.3.0 probes (outputs in the session):
- `NaN` equals `NaN`,
- `+0` differs from `-0`,
- objects compare by own enumerable string and symbol keys in any order
- with deep values,
- non-enumerable keys ignored,
- getters read as values,
- arrays compare ordered and ignore extra non-index keys,
- holes equal `undefined`,
- `Map` and `Set` compare unordered with deep keys,
- `Date` by time value (`Invalid Date` equals `Invalid Date`),
- `RegExp` by source and flags,
- boxed primitives by inner value,
- errors by name and message (`TypeError('m')` differs from `Error('m')`),
- functions and promises and weak collections by identity,
- typed arrays and `ArrayBuffer` and `DataView` by contents and kind
- (`Uint8Array` differs from `Int8Array`),
- cycles by shape (`cycle vs flat` fails).
+`NaN` equals `NaN`,
+`+0` differs from `-0`,
+objects compare by own enumerable string and symbol keys in any order
+with deep values,
+non-enumerable keys ignored,
+getters read as values,
+arrays compare ordered and ignore extra non-index keys,
+holes equal `undefined`,
+`Map` and `Set` compare unordered with deep keys,
+`Date` by time value (`Invalid Date` equals `Invalid Date`),
+`RegExp` by source and flags,
+boxed primitives by inner value,
+errors by name and message (`TypeError('m')` differs from `Error('m')`),
+functions and promises and weak collections by identity,
+typed arrays and `ArrayBuffer` and `DataView` by contents and kind
+(`Uint8Array` differs from `Int8Array`),
+cycles by shape (`cycle vs flat` fails).
 
 ## How to resume
 
 Run `git log --oneline -4` and read
 `doc/decision/module-test-failure-value-diff.md` first,
- then follow "What remains".
- Scratch probes from the diagnosis live in `${HOME}/temp/agent/`
- (`chai-truncate-probe.mjs`,
- `upstream-prototype.ASOoaKUU/`),
- disposable;
- nothing depends on them.
+then follow "What remains".
+Scratch probes from the diagnosis live in `${HOME}/temp/agent/`
+(`chai-truncate-probe.mjs`,
+`upstream-prototype.ASOoaKUU/`),
+disposable;
+nothing depends on them.

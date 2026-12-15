@@ -25,16 +25,16 @@
 > `@monochromatic-dev/module-css-edit` is now `@monochromatic-dev/css-core-edit`.
 
 Status:
- in progress.
+in progress.
 This document is the durable record for the migration;
 update it after each landmark (decision,
- commit,
- verification result).
+commit,
+verification result).
 
 ## Task
 
 User request:
- migrate `package/build-tool/css` off postcss.
+migrate `package/build-tool/css` off postcss.
 Original phrasing named css-tree as the target;
 a grilling session (2026-07-22) replaced that target after empirical probes.
 
@@ -59,21 +59,21 @@ a grilling session (2026-07-22) replaced that target after empirical probes.
 New package `package/module/css-edit` (`@monochromatic-dev/module-css-edit`)
 implements the stylesheet-structure layer (CSS Syntax section 5 consume-block-contents)
 over `@csstools/css-tokenizer` (4.0.0,
- zero deps,
- TS-native,
- MIT,
- csstools team).
+zero deps,
+TS-native,
+MIT,
+csstools team).
 `build-tool-css` then consumes css-edit and drops postcss.
 
 ## Candidate survey evidence (probes run 2026-07-22, scratch dir `~/temp/agent/css-tree-probe-2026-07-22`)
 
 All candidates were probed with the same corpus:
 comment,
- `@mixin` body containing declarations plus relaxed nesting plus `&` nesting plus `@apply`,
+`@mixin` body containing declarations plus relaxed nesting plus `&` nesting plus `@apply`,
 `@media` range syntax,
- braces and semicolons inside strings and `url()`,
+braces and semicolons inside strings and `url()`,
 escaped selectors,
- custom-property block values.
+custom-property block values.
 
 - `css-tree` 3.2.1 (original migration target):
    rejected.

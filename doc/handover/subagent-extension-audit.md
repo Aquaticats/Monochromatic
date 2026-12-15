@@ -12,7 +12,7 @@
 ## Purpose
 
 Evaluate open-source Pi extensions and a minimal custom design for subagent orchestration,
- prioritizing clarity and human auditability for both the parent agent and the user.
+prioritizing clarity and human auditability for both the parent agent and the user.
 
 ## Locked context
 
@@ -180,26 +180,26 @@ Meaningful open-source candidates found through GitHub and npm searches:
 ## Validation probes
 
 Host verification measured Pi `0.80.6` and Node `v26.5.0`.
- Real Pi RPC smoke runs loaded
+Real Pi RPC smoke runs loaded
 `@the-forge-flow/sub-agents-pi`,
- `nicobailon/pi-subagents`,
- `pi-crew`,
- and `pi-multiagent` from
+`nicobailon/pi-subagents`,
+`pi-crew`,
+and `pi-multiagent` from
 cloned source paths.
- Each returned a successful `get_state` response;
- Forge,
- Nico,
- Pi Crew,
- and
+Each returned a successful `get_state` response;
+Forge,
+Nico,
+Pi Crew,
+and
 Multiagent also emitted extension UI requests.
- Pi Crew emitted status and widget registrations,
+Pi Crew emitted status and widget registrations,
 Forge and Nico emitted widget registrations,
- and Multiagent emitted its live widget.
- This proves
+and Multiagent emitted its live widget.
+This proves
 host loading and registration,
- not complete child execution,
- complete live history,
- or interactive
+not complete child execution,
+complete live history,
+or interactive
 control.
 
 All containerized validation runs used a 2 GB memory cap and 2 CPU cap.
@@ -281,7 +281,7 @@ All containerized validation runs used a 2 GB memory cap and 2 CPU cap.
 ## Maintenance signals
 
 GitHub API snapshots used repository metadata and issue or pull-request activity for the 12 months ending 2026-07-09.
- The issue query used a 100-item page cap.
+The issue query used a 100-item page cap.
 
 - `nicobailon/pi-subagents`:
    2,478 stars,
@@ -332,7 +332,7 @@ GitHub API snapshots used repository metadata and issue or pull-request activity
 ## Custom extension size and effort estimate
 
 The estimate uses Tokei code lines so comments and blank lines do not distort comparisons.
- Measured baselines are:
+Measured baselines are:
 
 - Official Pi subagent example:
    995 production code lines.
@@ -372,7 +372,7 @@ The estimate uses Tokei code lines so comments and blank lines do not distort co
    and fixtures.
 
 This is a planning estimate for a hard-filter-complete implementation,
- not an observed size.
+not an observed size.
 Production is estimated at 2,800 to 4,000 code lines:
 
 - Public tool schema,
@@ -410,43 +410,43 @@ Production is estimated at 2,800 to 4,000 code lines:
    200 to 250.
 
 Tests and fixtures are estimated at 3,500 to 5,500 code lines.
- This includes unit tests for every
+This includes unit tests for every
 exported branch plus a PTY or fake-Pi harness and real Pi boundary tests for complete event
 ordering,
- independent deadlines,
- selected-child interruption,
- descendant cleanup,
- background
+independent deadlines,
+selected-child interruption,
+descendant cleanup,
+background
 jobs,
- malformed JSONL,
- read-only profiles,
- repeated interruption,
- and spawn or exit races.
- Package
+malformed JSONL,
+read-only profiles,
+repeated interruption,
+and spawn or exit races.
+Package
 configuration,
- README content,
- and operator documentation add roughly 300 to 600 physical lines.
+README content,
+and operator documentation add roughly 300 to 600 physical lines.
 
 The resulting adoption-ready package is estimated at 6,300 to 9,500 code lines,
- or approximately
+or approximately
 10,000 to 15,000 physical lines after this repository's required TSDoc,
- logging,
- spacing,
- and test
+logging,
+spacing,
+and test
 fixtures.
- A thin demonstration could be smaller,
- but it would not prove the hard filters and is
+A thin demonstration could be smaller,
+but it would not prove the hard filters and is
 not the relevant adoption estimate.
 
 The previous conventional estimate of 18 to 28 engineer-days is rejected as inconsistent with
 this repository's measured AI-assisted delivery rate.
- Scaling the projected 6,300 to 9,500 code
+Scaling the projected 6,300 to 9,500 code
 lines from the under-16-hour mutation-framework anchor gives a straight-line upper estimate of
 approximately 21 to 33 hours.
- The planning range is 24 to 40 focused AI-assisted hours,
- with a
+The planning range is 24 to 40 focused AI-assisted hours,
+with a
 32-hour point estimate.
- This is 3 to 5 focused 8-hour days and retains margin for interactive TUI
+This is 3 to 5 focused 8-hour days and retains margin for interactive TUI
 and child-process integration risk:
 
 - Contract,
@@ -474,37 +474,37 @@ and child-process integration risk:
    4 to 9 hours.
 
 The estimate assumes the same engineer,
- AI-assisted workflow,
- repository familiarity,
- and quality
+AI-assisted workflow,
+repository familiarity,
+and quality
 bar demonstrated by the mutation framework.
- It also assumes Linux process-group cleanup,
- Pi
+It also assumes Linux process-group cleanup,
+Pi
 `0.80.6`,
- Node,
- no inherited child extensions by default,
- and read-only defined as an explicit
+Node,
+no inherited child extensions by default,
+and read-only defined as an explicit
 tool allowlist with ambient extensions
 disabled.
- Cross-platform descendant cleanup,
- an operating-system sandbox,
- persistent transcript
+Cross-platform descendant cleanup,
+an operating-system sandbox,
+persistent transcript
 search,
- or upstream compatibility across multiple Pi versions are outside the range.
- Reusing
+or upstream compatibility across multiple Pi versions are outside the range.
+Reusing
 local spawn-plugin code may reduce effort,
- but no reduction is credited until its interfaces are
+but no reduction is credited until its interfaces are
 shown to fit strict JSONL event capture and interactive lifecycle control.
 
 ## Synthesis
 
 No existing candidate is a clean pass on all hard requirements.
- The most important unresolved integration gap is a real interactive Pi `0.80.6` run
- proving complete live event visibility,
- selected-child interruption,
- independent per-child deadlines,
- descendant cleanup,
- and read-only enforcement against ambient extensions.
+The most important unresolved integration gap is a real interactive Pi `0.80.6` run
+proving complete live event visibility,
+selected-child interruption,
+independent per-child deadlines,
+descendant cleanup,
+and read-only enforcement against ambient extensions.
 
 Personal ranking by fit for the stated requirements and auditability:
 
@@ -554,8 +554,8 @@ Personal ranking by fit for the stated requirements and auditability:
 
 Do not create a decision document until the user selects whether to patch
 an existing extension or implement the custom design.
- If the user selects one,
- write the rejected alternatives and exact pinned source version under `doc/decision/`.
+If the user selects one,
+write the rejected alternatives and exact pinned source version under `doc/decision/`.
 
 ## Continuation checklist
 

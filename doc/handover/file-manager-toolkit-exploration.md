@@ -16,15 +16,15 @@
 
 Cross-session state for choosing the GUI toolkit for a native cross-platform file manager.
 The hard constraint is native OS drag-and-drop on a pure Wayland session (KWin),
- no
+no
 XWayland.
- The fleet is Linux (primary,
- this KWin machine),
- macOS (`ssh m1`),
- Windows
+The fleet is Linux (primary,
+this KWin machine),
+macOS (`ssh m1`),
+Windows
 (`ssh x13-win`).
- This doc is kept live;
- sections marked "measuring" or "not built" are
+This doc is kept live;
+sections marked "measuring" or "not built" are
 updated as work proceeds.
 
 ## Status at a glance
@@ -108,14 +108,14 @@ updated as work proceeds.
 ## Test machines (full specs)
 
 All perf numbers in this doc were produced on these two machines.
- The tiered targets map to
+The tiered targets map to
 them:
- 60+ fps on the Linux desktop (most performant),
- 30+ fps on the M1 Air (weakest).
+60+ fps on the Linux desktop (most performant),
+30+ fps on the M1 Air (weakest).
 
 Linux (primary,
- this KWin machine;
- perf target 60+ fps):
+this KWin machine;
+perf target 60+ fps):
 
 - CPU:
    AMD Ryzen 7 8700F,
@@ -146,7 +146,7 @@ Linux (primary,
   Measured on the local session (no remote-desktop overhead).
 
 macOS (`ssh m1`;
- perf target 30+ fps):
+perf target 30+ fps):
 
 - Model:
    MacBook Air (`MacBookAir10,1`),
@@ -181,8 +181,8 @@ macOS (`ssh m1`;
    so the head-to-head stays fair.
 
 Windows (`ssh x13-win`;
- no prior fps target,
- sits between the Linux box and the M1 Air):
+no prior fps target,
+sits between the Linux box and the M1 Air):
 
 - Model:
    Lenovo ThinkPad X13.
@@ -225,29 +225,29 @@ Windows (`ssh x13-win`;
 ## Decision criteria (corrected)
 
 What does NOT decide it:
- styling and native look (out of scope;
- we style until it aligns);
+styling and native look (out of scope;
+we style until it aligns);
 which toolkit has a flagship file manager (both do,
- Nautilus is GTK and Dolphin is Qt);
+Nautilus is GTK and Dolphin is Qt);
 macOS/Windows foreign look and packaging (solvable,
- complexity is not a blocker);
- raw
+complexity is not a blocker);
+raw
 cross-platform reach (both reach all three targets).
 
 What DOES decide it:
- developer experience,
- how nice each is to work with,
- plus passing the
+developer experience,
+how nice each is to work with,
+plus passing the
 build-and-run gate.
- Two more factors surfaced during the macOS gate and became decisive:
- the
+Two more factors surfaced during the macOS gate and became decisive:
+the
 teardown-crash behavior (silent on Linux,
- a user-visible crash dialog on macOS) and the tiered
+a user-visible crash dialog on macOS) and the tiered
 perf targets (60+ on Linux,
- 30+ on the M1 Air).
+30+ on the M1 Air).
 
 Developer-experience read (from building both spikes hands-on,
- preliminary):
+preliminary):
 
 - GTK4 (gtk4-rs):
    mature bindings (0.11,
@@ -402,11 +402,11 @@ This read is preliminary and must be confirmed by actually building each on macO
 ## macOS (m1) results
 
 Machine:
- the MacBook Air M1 (full specs in "Test machines";
- fanless,
- weakest in the fleet),
+the MacBook Air M1 (full specs in "Test machines";
+fanless,
+weakest in the fleet),
 viewed over RustDesk,
- with all heavy build writes offloaded to the MacData APFS volume.
+with all heavy build writes offloaded to the MacData APFS volume.
 
 Build-and-run developer experience:
 
@@ -442,9 +442,9 @@ Build-and-run developer experience:
 
 Perf (diagonal fast scroll of the ~14400-pane grid with the shared 256-image 384x256 pool,
 16 s runs,
- over RustDesk;
- the RustDesk screen-capture depresses both toolkits equally,
- so these
+over RustDesk;
+the RustDesk screen-capture depresses both toolkits equally,
+so these
 are a lower bound and the head-to-head stays fair):
 
 - GTK4:
@@ -463,54 +463,54 @@ are a lower bound and the head-to-head stays fair):
    below the 30-fps bar.
 
 The Qt teardown crash on macOS (decisive):
- the `qml` strip benchmark,
- which uses nested
+the `qml` strip benchmark,
+which uses nested
 `reuseItems` ListViews,
- crashed on exit and macOS wrote a CrashReporter `.ips` report
+crashed on exit and macOS wrote a CrashReporter `.ips` report
 (`EXC_BAD_ACCESS`/`SIGSEGV`,
- `KERN_INVALID_ADDRESS at 0x8`,
- top frames
+`KERN_INVALID_ADDRESS at 0x8`,
+top frames
 `QQmlDelegateModelItem::destroyObjectLater` -> `destroyCacheItem` ->
 `QQmlReusableDelegateModelItemsPool::drain` -> `~QQmlDelegateModelPrivate`).
- Same use-after-free
+Same use-after-free
 as on Linux,
- but on macOS it is a user-visible "quit unexpectedly" dialog,
- which the user ruled
+but on macOS it is a user-visible "quit unexpectedly" dialog,
+which the user ruled
 unacceptable.
- Detail in `doc/troubleshooting/qt-qml-reuseitems-teardown-segfault.md`.
+Detail in `doc/troubleshooting/qt-qml-reuseitems-teardown-segfault.md`.
 
 GTK native DnD on macOS (verified on m1 over RustDesk;
- the drags reach the app,
- so this is GTK
+the drags reach the app,
+so this is GTK
 handling,
- not remote input):
- inbound (Finder -> GTK) is received by the stock `GtkDropTarget`,
- but
+not remote input):
+inbound (Finder -> GTK) is received by the stock `GtkDropTarget`,
+but
 `g_file_get_path` returns None because GDK's macOS backend percent-encodes the URI scheme colon
 (`file%3A///...`);
- the full path is present and recovered by unescaping the URI,
- so inbound is
+the full path is present and recovered by unescaping the URI,
+so inbound is
 workable and it is not a permission/TCC issue.
- Outbound (GTK -> Finder) is rejected even with a
+Outbound (GTK -> Finder) is rejected even with a
 correctly-encoded `text/uri-list`,
- so it is done via a native `objc2` AppKit drag shim (a
+so it is done via a native `objc2` AppKit drag shim (a
 `MainThreadOnly` `NSDraggingSource` beginning an `NSDraggingSession` with the file `NSURL`),
- built
+built
 and verified:
- dragging the handle to a Finder folder copies the file.
- Analogous to the Windows OLE
+dragging the handle to a Finder folder copies the file.
+Analogous to the Windows OLE
 shim.
- Reference implementation in `doc/troubleshooting/gtk4-macos-file-dnd.md`.
+Reference implementation in `doc/troubleshooting/gtk4-macos-file-dnd.md`.
 
 ## Windows (x13-win) results
 
 Machine:
- the ThinkPad X13 (full specs in "Test machines"),
- driven over RustDesk.
- GTK4 builds,
+the ThinkPad X13 (full specs in "Test machines"),
+driven over RustDesk.
+GTK4 builds,
 runs,
- and GPU-renders natively on Windows,
- and holds a locked 60 fps on the real UX workload.
+and GPU-renders natively on Windows,
+and holds a locked 60 fps on the real UX workload.
 
 Build-and-run developer experience:
 
@@ -532,30 +532,30 @@ Build-and-run developer experience:
    Verified it loads standalone.
 
 The DirectComposition gotcha (cost hours,
- worth recording):
- gvsbuild ships a patch
+worth recording):
+gvsbuild ships a patch
 (`0001-remove-direct-composition.patch`) that turns GTK's DirectComposition from a default-on
 feature into an opt-in debug flag,
- and GTK's GL renderer hard-requires a DirectComposition
+and GTK's GL renderer hard-requires a DirectComposition
 device.
- Without opting in,
- GL fails to realize ("OpenGL requires Direct Composition") and GTK
+Without opting in,
+GL fails to realize ("OpenGL requires Direct Composition") and GTK
 falls back to the Cairo software renderer,
- which rasterizes the whole scene at 3-6 fps.
- gvsbuild
+which rasterizes the whole scene at 3-6 fps.
+gvsbuild
 also builds GTK with Vulkan disabled (`-Dvulkan=disabled`),
- so there is no Vulkan renderer to
+so there is no Vulkan renderer to
 fall back to.
- The fix is one env var,
- `GDK_DEBUG=dcomp`,
- which enables the DirectComposition
+The fix is one env var,
+`GDK_DEBUG=dcomp`,
+which enables the DirectComposition
 device and lets the GL renderer run on the GPU.
- Full detail and evidence in
+Full detail and evidence in
 `doc/troubleshooting/gtk4-windows-gvsbuild-directcomposition.md`.
 
 Perf (diagonal pan,
- over RustDesk,
- `GDK_DEBUG=dcomp`):
+over RustDesk,
+`GDK_DEBUG=dcomp`):
 
 - The GPU is not the limit:
    uncapped (`GDK_DEBUG=dcomp,no-vsync`) the 780M peaked at 68 fps for
@@ -586,62 +586,62 @@ Perf (diagonal pan,
    This is the number that reflects the product.
 
 Why the sparse board hits 60 while the dense grid does not,
- and the architecture lesson:
- the
+and the architecture lesson:
+the
 winning structure places the populated panes at fixed positions on a canvas (empty cells are no
 widget),
- so a pan does not re-run virtualization or relayout;
- GTK caches each pane's render node
+so a pan does not re-run virtualization or relayout;
+GTK caches each pane's render node
 and the pan just re-composites those cached quads on the GPU.
- That is the `doc/decision/
+That is the `doc/decision/
 vector-design.md` tile principle realized inside GTK.
- For the real UI (see "Open items"):
- build
+For the real UI (see "Open items"):
+build
 the pane board as fixed-position panes on a canvas rather than nested virtualized `ListView`s
 (which churn widgets during a pan);
- decode thumbnails off-thread into a bounded,
- evicting texture
+decode thumbnails off-thread into a bounded,
+evicting texture
 cache;
- keep the pan path allocation-free.
- One scaling boundary:
- realize-all works because 100x100
+keep the pan path allocation-free.
+One scaling boundary:
+realize-all works because 100x100
 (~2000 populated) is bounded;
- if the board grows an order of magnitude,
- move to 2D virtualization
+if the board grows an order of magnitude,
+move to 2D virtualization
 or per-pane texture tiles.
 
 Native DnD on Windows (both directions verified):
- inbound (Explorer -> GTK) works through the
+inbound (Explorer -> GTK) works through the
 stock `GtkDropTarget` (`GdkFileList`) over GDK's Win32 OLE backend.
- Outbound (GTK -> Explorer)
+Outbound (GTK -> Explorer)
 does NOT work through GTK:
- GDK's Win32 drag source leaves the file-to-"Shell IDList Array"
+GDK's Win32 drag source leaves the file-to-"Shell IDList Array"
 conversion unimplemented,
- so Explorer rejects the drop.
- The resolution is a small native Win32
+so Explorer rejects the drop.
+The resolution is a small native Win32
 OLE drag source in Rust (the `windows` crate:
- a shell `IDataObject` via `BHID_DataObject` plus
+a shell `IDataObject` via `BHID_DataObject` plus
 `SHDoDragDrop`),
- triggered from a `GtkGestureDrag`;
- with it,
- dragging a file to an Explorer folder
+triggered from a `GtkGestureDrag`;
+with it,
+dragging a file to an Explorer folder
 copies it (`effect=1`).
- Windows-only;
- Wayland and macOS use the native `GtkDragSource`.
- Detail and
+Windows-only;
+Wayland and macOS use the native `GtkDragSource`.
+Detail and
 a verified reference implementation in `doc/troubleshooting/gtk4-windows-outbound-file-drag.md`.
 
 Verdict:
- Windows passes the perf gate (locked 60 for the real workload),
- which confirms GTK4
+Windows passes the perf gate (locked 60 for the real workload),
+which confirms GTK4
 across the fleet.
- This does not re-open the toolkit choice;
- GTK4 stands,
- and it remains the only
+This does not re-open the toolkit choice;
+GTK4 stands,
+and it remains the only
 option satisfying the Wayland DnD constraint (winit-based stacks,
- including the `vector-design`
+including the `vector-design`
 engine stack,
- have no Wayland DnD).
+have no Wayland DnD).
 
 ## Branches and worktrees
 

@@ -22,104 +22,104 @@ and the stop condition in the index applies.
 CRITIC ATTRIBUTION IS COMPLETE END TO END.
 The writer path closed earlier;
 this
- half built and hardened the reader.
+half built and hardened the reader.
 `score-attribution` reads a run and prints
- per-critic rates,
+per-critic rates,
 and it prints no corpus text,
 so its output is safe to paste
- where the artifacts are not.
+where the artifacts are not.
 Full record in
- `doc/planning/critic-attribution.md`,
+`doc/planning/critic-attribution.md`,
 including three reader defects fixed
- before any real artifact existed and a fourth found by review afterwards.
+before any real artifact existed and a fourth found by review afterwards.
 
 The one worth carrying forward:
 the reader treated a MALFORMED `chunkCritics`
- key exactly like an ABSENT one,
+key exactly like an ABSENT one,
 so a corrupt artifact silently joined the
- pre-attribution population,
+pre-attribution population,
 and that population is the denominator of every
- rate.
+rate.
 Only absence means legacy now.
 
 THE DETERMINISTIC PRESERVATION CHECK IS BUILT,
 which is what the replan
- proposed.
+proposed.
 `checkPreservation` in `preservation-check.ts`:
 everything in the
- replaced text that no accepted issue quoted as defective must still be present
- afterwards.
+replaced text that no accepted issue quoted as defective must still be present
+afterwards.
 Calibrated on the 50 real graded repairs rather than tuned by
- taste.
+taste.
 It rejects both damage regions and one wholesale deletion,
 and rejects
- none of the 29 repairs graded sound.
+none of the 29 repairs graded sound.
 
 It is NOT yet wired into `applyPatchOperations`.
 The envelope carries
- `issueIds` but not the quoted defect text,
+`issueIds` but not the quoted defect text,
 so the gate needs the quotes
- threaded to the apply site.
+threaded to the apply site.
 That wiring is the next step and is the only thing
- standing between this check and its being load-bearing.
+standing between this check and its being load-bearing.
 
 RUN CONTINUITY is arranged and documented in
- `doc/handover/translation-repair-run-continuity.md`.
+`doc/handover/translation-repair-run-continuity.md`.
 Two supervisors,
 one
- single-shot and one chained,
+single-shot and one chained,
 which cannot race because the chained one refuses
- to launch while the other's pid is alive.
+to launch while the other's pid is alive.
 
 ### Two errors of mine, both the same shape
 
 I ASSERTED THAT `one-var` CONFLICTS WITH THE TSDOC RULE and offered that as the
- reason to disable it.
+reason to disable it.
 It does not.
 Measured afterwards:
 a combined declaration
- carrying one TSDoc lints clean,
+carrying one TSDoc lints clean,
 and an inner TSDoc before a second declarator
- is accepted too,
+is accepted too,
 so `require-tsdoc` never objected.
 The user found the real
- cause,
+cause,
 which is that the rule should always have been set to `never` and was
- arriving from the `style` category with the opposite default.
+arriving from the `style` category with the opposite default.
 
 I PRE-GRADED THE REPAIR SHEET WITHOUT READING THIS DOCUMENT,
 which already
- contained a full reading of that same sheet.
+contained a full reading of that same sheet.
 The user caught it on item 1.
 Two
- grades were wrong:
+grades were wrong:
 item 1,
 where "a family misfortune" fixes the semantics and
- is still not English anyone writes,
+is still not English anyone writes,
 and item 2,
 where the edit deleted the
- hi3861 and Klipper clause the source does contain.
+hi3861 and Klipper clause the source does contain.
 Both are recorded at
- `doc/handover/translation-repair.md` under "The repair sheet is not gradeable".
+`doc/handover/translation-repair.md` under "The repair sheet is not gradeable".
 
 The shape is the same in both:
 a claim asserted from what was in front of me
- rather than from the record,
+rather than from the record,
 when one `rg` would have settled it.
 Anything
- grading these sheets should read the prior reading FIRST.
+grading these sheets should read the prior reading FIRST.
 
 ### The pre-grades, and what they are worth
 
 Both outstanding sheets are pre-graded,
 ANCHORED at the user's explicit
- instruction rather than blind.
+instruction rather than blind.
 That was raised as a concern,
 because the
- runbook keeps pre-grades out of the sheet so the agreement rate measures
- concordance rather than correction effort,
+runbook keeps pre-grades out of the sheet so the agreement rate measures
+concordance rather than correction effort,
 and the user overrode it knowingly.
- So the agreement rate from this round is not comparable with earlier rounds.
+So the agreement rate from this round is not comparable with earlier rounds.
 
 -   Repair sheet:
     29 Y,
@@ -144,9 +144,9 @@ and the user overrode it knowingly.
     Do not read 0.20 as a probe precision.
 
 Originals are preserved in `pre-grades-repair-round-three.json` and
- `pre-grades-damage.json` beside the sheets,
+`pre-grades-damage.json` beside the sheets,
 so the user's corrections do not
- erase what the agent claimed.
+erase what the agent claimed.
 
 ### New findings
 
@@ -188,11 +188,11 @@ that the corpus run was dead:
 A third,
 of the same family:
 a lint census built on `rg -- '-- '` reported no
- findings outside the ignored rule while five real errors sat in the output.
+findings outside the ignored rule while five real errors sat in the output.
 The
- error COUNT in the summary line disagreed with the census the whole time,
+error COUNT in the summary line disagreed with the census the whole time,
 which
- is what eventually exposed it.
+is what eventually exposed it.
 Census by rule name,
 never by substring.
 
@@ -203,7 +203,7 @@ never by substring.
 Four behaviour changes landed in sequence,
 each with its own cache bump,
 and the
- run was restarted onto them:
+run was restarted onto them:
 
 -   `11` duplicate accepted issues merged at EMISSION,
     before envelopes are cut.
@@ -218,38 +218,38 @@ and the
 
 The supervisor fired for the first time in production and worked:
 pass stopped,
- `resume 1 of 8 starting`,
+`resume 1 of 8 starting`,
 back up in about forty seconds on the exact commit.
 
 ### The aligner, and the risk that was worth measuring
 
 The first wiring attempt was reverted because two synthetic tests produced ZERO
- pairs for a whole document.
+pairs for a whole document.
 The inherited "90 of 92 identical" did not cover
- that:
+that:
 it ran over real entries and compared PAIRINGS rather than counting
- entries that ended with none.
+entries that ended with none.
 
 Re-measured on the shipped code over all 92 entries carrying both sides:
 275
- pairs,
+pairs,
 21 sections refused,
 ONE zero-pair entry (`XIEPT2`),
 one entry pairing
- with some refusal (`XingZ60`).
+with some refusal (`XingZ60`).
 So the risk was real and bounded to the single
- entry the record already said costs nothing to refuse.
+entry the record already said costs nothing to refuse.
 Reverting to measure
- cost about ten minutes and was the right call;
+cost about ten minutes and was the right call;
 deferring further would not have
- been.
+been.
 
 The block-count gap recomputed on the corrected pairing is 85 of 275,
 30.9%,
 and
- is NOT comparable with the old 60 of 172,
+is NOT comparable with the old 60 of 172,
 whose denominator describes a
- different population.
+different population.
 
 ### The first attribution numbers, and what they settle
 
@@ -257,7 +257,7 @@ Two eligible entries,
 17 chunks.
 Small,
 and stated as first readings rather than
- figures.
+figures.
 
 -   KIMI-K3 WAS HEARD ON 10 OF 17 CHUNKS while every other critic sat at 16 or
     17,
@@ -306,29 +306,29 @@ and stated as first readings rather than
 
 Reading the entry directly gave what the statistic could not.
 Its verse is chunk
- 0:
+0:
 TWENTY consecutive paragraph nodes at median length 22 characters,
 against
- medians of 49 and 87 in the same document's prose chunks.
+medians of 49 and 87 in the same document's prose chunks.
 That is a computable
- trigger,
+trigger,
 and it is nothing like the prose phrase now in the editor prompt.
 The
- landed rule's direction is right and its reach is unmeasured;
+landed rule's direction is right and its reach is unmeasured;
 `Toka_ls` is in
- the pending set and settling it under version 14 is the direct evidence.
+the pending set and settling it under version 14 is the direct evidence.
 
 ### The standing instruction I kept failing
 
 The user twice restated:
 land fixes immediately and restart runs as needed.
 I
- held changes back twice for measurement first,
+held changes back twice for measurement first,
 and was corrected both times.
- The aligner is the case that shows the right shape:
+The aligner is the case that shows the right shape:
 measure,
 then land,
 in the
- same sitting.
+same sitting.
 Not:
 defer until a quieter moment.

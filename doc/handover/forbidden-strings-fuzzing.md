@@ -122,37 +122,37 @@ No relocation follow-up remains.
 
 State of the implementation of `~/.claude/plans/setup-fuzzing-for-forbidden-strings-merged.md`
 when context approached compaction.
- Resume from here after compact.
+Resume from here after compact.
 
 Layout update (2026-07-12,
- issue #364):
- this snapshot predates the corpus split.
+issue #364):
+this snapshot predates the corpus split.
 Committed seeds now live in tracked `seeds/<target>/` directories,
- the `corpus/<target>/` tree is wholly gitignored scratch,
- and fuzz invocations pass `corpus/<target> seeds/<target>` as explicit
+the `corpus/<target>/` tree is wholly gitignored scratch,
+and fuzz invocations pass `corpus/<target> seeds/<target>` as explicit
 libFuzzer corpus dirs (new discoveries land only in the first).
 Mentions of a `seed-*` `.gitignore` re-include and of seeds under
 `corpus/<target>/` describe the layout as it was when this snapshot was
 written;
- see `doc/decision/gitignore-negations.md` for the design.
+see `doc/decision/gitignore-negations.md` for the design.
 
 ## Overall task
 
 Implement coverage-guided fuzzing for `package/cli/forbidden-strings`
 using cargo-fuzz,
- a `fuzz_api` Cargo feature,
- a structured generator,
+a `fuzz_api` Cargo feature,
+a structured generator,
 curated seeds,
- a dictionary,
- and bounded local verification.
- CI is
+a dictionary,
+and bounded local verification.
+CI is
 deferred.
- Final criterion is **soundness-by-revert** — confirm
+Final criterion is **soundness-by-revert** — confirm
 `fuzz_extract_gate_soundness` catches a real bug when run against a
 reverted commit.
 
 Plan path:
- `/home/user/.claude/plans/setup-fuzzing-for-forbidden-strings-merged.md`.
+`/home/user/.claude/plans/setup-fuzzing-for-forbidden-strings-merged.md`.
 
 ## Environment notes (verified, important)
 
@@ -286,50 +286,50 @@ The `src/` and `src/bin/` and `dictionaries/` and `corpus/` subdirectories do NO
 ### Step A — Add the structured generator (phase 6)
 
 Create `fuzz/src/generators.rs`.
- The file must define `Arbitrary`-deriving
+The file must define `Arbitrary`-deriving
 types that bound the generated pattern source.
- Plan §6 lists the exact
+Plan §6 lists the exact
 caps:
- literal atoms ≤16 B,
- concats ≤4 elements,
- alternations ≤3 branches,
+literal atoms ≤16 B,
+concats ≤4 elements,
+alternations ≤3 branches,
 depth ≤6,
- set-algebra nodes ≤2,
- content ≤4 KiB.
- Constructs the generator
+set-algebra nodes ≤2,
+content ≤4 KiB.
+Constructs the generator
 must be able to reach are also listed in §6 (inline/scoped flags,
 non-capturing groups,
- classes,
- quantifiers,
- lookarounds,
- resharp algebra,
+classes,
+quantifiers,
+lookarounds,
+resharp algebra,
 the bare `_` triad,
- escaped lookalikes,
- Unicode WS bytes).
+escaped lookalikes,
+Unicode WS bytes).
 
 Suggested module layout:
- a `RuleSrc` type that derives `Arbitrary` and
+a `RuleSrc` type that derives `Arbitrary` and
 serialises to a regex source string,
- plus a `Content` type that derives
+plus a `Content` type that derives
 `Arbitrary` and bounds at 4 KiB.
- Bias content toward rendered literals
+Bias content toward rendered literals
 plus single-byte mutations (per §6 final bullet).
 
 Reference this file from every fuzz target via
 `use forbidden_strings_fuzz::generators::*;` once the lib target is
 declared in `fuzz/Cargo.toml`.
- (Currently `fuzz/Cargo.toml` only has
+(Currently `fuzz/Cargo.toml` only has
 [[bin]] entries;
- you'll need to add `[lib] path = "src/lib.rs"` and a
+you'll need to add `[lib] path = "src/lib.rs"` and a
 `src/lib.rs` that re-exports the generators module.
 )
 
 ### Step B — Write the 7 fuzz targets (phase 7)
 
 For each target listed in plan §7,
- create `fuzz/fuzz_targets/<name>.rs`
+create `fuzz/fuzz_targets/<name>.rs`
 and add a matching `[[bin]]` block to `fuzz/Cargo.toml`.
- Order by
+Order by
 priority:
 
 1.  **`fuzz_extract_gate_soundness`** — primary.
@@ -438,14 +438,14 @@ lands.
 
 Update `package/cli/forbidden-strings/README.md` with the sections in
 plan §10.1.
- Split into a dedicated `FUZZING.md` only if README exceeds
+Split into a dedicated `FUZZING.md` only if README exceeds
 120 lines after the additions.
 
 `PERF.md`:
- only add findings if fuzzing surfaces a compile-time or
+only add findings if fuzzing surfaces a compile-time or
 scan-time cliff during smoke runs.
- If smoke is clean,
- no `PERF.md` edit
+If smoke is clean,
+no `PERF.md` edit
 needed.
 
 ### Step F — Final verification (phase 11)
@@ -494,7 +494,7 @@ Run in order:
 ### Late-2026-05-16 session: 5 pre-validators landed, fuzz hardened
 
 **Commits landed today,
- most recent first:
+most recent first:
 **
 
 ```text
@@ -542,16 +542,16 @@ cd9b2dbf fix: pre-validate stacked quantifiers
 The intersection+quantified-group hang traces (via gdb attach to a
 hung probe) to `resharp-engine/src/prefix.rs:27` in
 `calc_prefix_sets_inner`.
- The `redundant` set is initialized with
+The `redundant` set is initialized with
 `{BOT, start}` and never updated inside the loop;
- derivative chains
+derivative chains
 that produce unique nodes indefinitely never terminate.
- This has a
+This has a
 minimal-patch prototype (`redundant.insert(node)`) so it should be
 filed upstream.
- The 4 other resharp bugs (B,
- C,
- D) lack patch
+The 4 other resharp bugs (B,
+C,
+D) lack patch
 prototypes and stay deferred.
 
 **Verification status:
@@ -568,7 +568,7 @@ prototypes and stay deferred.
    Widened the validator in cbc1616e but haven't re-run yet.
 
 **Resume work for next session,
- in priority order:
+in priority order:
 **
 
 1.  **Re-run 120s soundness-by-revert** in `/tmp/fs-soundness-revert`
@@ -605,7 +605,7 @@ prototypes and stay deferred.
 ### 2026-05-17 session: tightened Bug F validator, pre-validator warnings, Bug G discovered
 
 **Commits landed today,
- most recent first:
+most recent first:
 **
 
 ```text
@@ -652,12 +652,12 @@ prototypes and stay deferred.
     parsing the error string.
 
 **Bug G discovered (NEW upstream resharp bug,
- separate from Bug F):
+separate from Bug F):
 **
 
 Same overflow line (`resharp-algebra/src/lib.rs:2470`) but DIFFERENT
 upstream trigger — NO lookahead,
- just alternation+complement+intersection.
+just alternation+complement+intersection.
 
 - Artifact:
    `crash-7e654294d4daaa18073ed3117a54546af32b3a54`
@@ -683,18 +683,18 @@ upstream trigger — NO lookahead,
 
 The full crash-a219 artifact `(?:(?!ñññAtsöéaañ)){4,12}~(ññM aaaaaaaa)
 aaaaaa` has 8+ trailing atoms after the quantified-LA,
- so the tightened
+so the tightened
 validator correctly doesn't fire (it would be a false positive on the
 "3+ trail OK" rule).
- But upstream still panics — bisect shows the
+But upstream still panics — bisect shows the
 TRIGGER depends on LA body length AND complement body length,
- both
+both
 above some threshold.
- Minimal panicking shape:
+Minimal panicking shape:
 `(?:(?!aaaaaaaaaaaaa)){4,12}~(def)aaa`.
 
 This isn't trivially structurally detectable.
- The right architectural
+The right architectural
 fix is to install a custom panic hook in the fuzz target (see "Next
 session priority" below) rather than chase iterative validators per
 upstream-bug-shape.
@@ -777,7 +777,7 @@ upstream-bug-shape.
   VIOLATION via `/tmp/probe-slow-unit/target/release/verify_soundness`.
 
 **Next session:
- bias the fuzz harder toward the soundness shape.
+bias the fuzz harder toward the soundness shape.
 **
 
 The fuzz's coverage feedback alone hasn't found the right (?
@@ -818,24 +818,24 @@ iu)
     AC gate to include it).
 
 Lower-effort first:
- try (1) with a richer seed set.
- If 30-min
+try (1) with a richer seed set.
+If 30-min
 fuzz against the larger seed set doesn't fire,
- do (2) and (3) in
+do (2) and (3) in
 the generator.
 
 **Update:
- biases (2) and (3) landed in 063512ea this session.
+biases (2) and (3) landed in 063512ea this session.
 **
 A 11-min fuzz with the biases + 5 seeded corpus entries ran 54,960
 iterations on a 12504-file corpus (grew from 9929).
- The biases are
+The biases are
 working (`café`-shaped literals visible in saved dictionary entries
 like `caf\303\243caf\303\243`),
- but the soundness panic still
+but the soundness panic still
 didn't fire.
- Slow-units (13-17 s each) ate throughput,
- dropping
+Slow-units (13-17 s each) ate throughput,
+dropping
 exec/s from 175 to ~83.
 
 **Next session priorities (in order):
@@ -881,7 +881,7 @@ exec/s from 175 to ~83.
 ### Late-2026-05-16 session (~23:00): Bug F discovered + 3 more commits
 
 **Commits landed today,
- most recent first:
+most recent first:
 **
 
 ```text
@@ -930,7 +930,7 @@ a08b45ed fuzz(forbidden-strings): bias synth_content for Unicode case-flip
 **
 
 After biasing case-flip,
- the 240s fuzz hit YET ANOTHER Bug F shape:
+the 240s fuzz hit YET ANOTHER Bug F shape:
 `crash-a219859099426658d70e90bc97f560b85f2cf256` rendered as
 `(?u-i)\+\+\+\+\+\+(?:_|_|\u{3000})ñöa#3vaarññ (?:(?!ñññAtsöéaañ)){4,12}~(ññM aaaaaaaa)aaaaaa`.
 
@@ -945,11 +945,11 @@ Bisected (probes `bisect_f5..bisect_f8.rs`) to:
 - `(?:(?!abc)){2,3}a` PANICS
 
 Pattern:
- **quantified lookahead with VARIABLE quant (m<n) + SHORT
+**quantified lookahead with VARIABLE quant (m<n) + SHORT
 trailing content** also triggers Bug F.
- My validator only catches
+My validator only catches
 "nested quant + outer min ≥ 2 + no siblings";
- misses the "single
+misses the "single
 quant + trailing literal" case.
 
 **Resume work next session:
@@ -1109,7 +1109,7 @@ quant + trailing literal" case.
 ### 2026-05-17 evening session: three new slow-compile pre-validators landed
 
 **Commits landed this session,
- most recent first:
+most recent first:
 **
 
 ```text
@@ -1173,7 +1173,7 @@ f5bc49c6 fix(forbidden-strings): pre-validate nested complement `~(~(...))`
    ran a 5-min fuzz to verify no novel slow shapes appear.
 
 **Resume work next session,
- in priority order:
+in priority order:
 **
 
 1.  **Wait for 5-min fuzz result** (started at end of this session,
@@ -1219,7 +1219,7 @@ f5bc49c6 fix(forbidden-strings): pre-validate nested complement `~(~(...))`
   affected.
 
 **Pre-validator inventory (full list,
- 10 total):
+10 total):
 **
 
 In `compile_rule_src` order (both branches considered):
@@ -1241,15 +1241,15 @@ In `compile_rule_src` order (both branches considered):
 12. `nested_complement` (resharp only) -- `~(...)` body contains another `~(...)` (new this session).
 
 (Counted to 12 above.
- The 8th and 9th overlap conceptually but each
+The 8th and 9th overlap conceptually but each
 catches a distinct upstream-bug shape;
- both kept.
+both kept.
 )
 
 ### 2026-05-17 late session: PHASE 11 COMPLETE — soundness-by-revert verified
 
 **Commits landed this session,
- most recent first:
+most recent first:
 **
 
 ```text
@@ -1260,44 +1260,44 @@ f5bc49c6 fix(forbidden-strings): pre-validate nested complement `~(~(...))`
 ```
 
 **THE bug that gated Phase 11:
- Unicode-literal renderer mojibake (099bfe84).
+Unicode-literal renderer mojibake (099bfe84).
 **
 
 `Node::Literal`,
- `Node::Class`,
- and `Node::NegClass` rendered byte
+`Node::Class`,
+and `Node::NegClass` rendered byte
 sequences via `out.push(b as char)`,
- which converts each byte to
+which converts each byte to
 its Latin-1 codepoint.
- For multi-byte UTF-8 sequences like é
+For multi-byte UTF-8 sequences like é
 (0xC3 0xA9) the result was mojibake `Ã©` (chars U+00C3 + U+00A9,
 re-encoded by String's UTF-8 storage as bytes 0xC3 0x83 0xC2 0xA9).
 
 Pre-fix consequence:
- every Unicode-literal rule the generator
+every Unicode-literal rule the generator
 emitted had source bytes that did NOT match the content's real
 UTF-8 bytes.
- `find_all` returned 0 matches on every Unicode rule,
+`find_all` returned 0 matches on every Unicode rule,
 so the fuzz target's soundness check could never fire.
- The
+The
 063512ea biases (50% (?
 iu) flag,
- 25% Unicode-shape literal,
- 50%
+25% Unicode-shape literal,
+50%
 case-flip) all stacked the deck to ~3% of iterations hitting
 soundness shape — but every one of those rejected at find_all=0.
 
 Root cause confirmed via `/tmp/probe-slow-unit/src/bin/check_render.rs`:
 pre-fix rendered source for `é` literal had bytes
 `c3 83 c2 a9` (mojibake),
- content had `c3 a9` (real UTF-8),
+content had `c3 a9` (real UTF-8),
 find_all=0.
- Post-fix:
- source has `c3 a9`,
- content has `c3 a9`,
+Post-fix:
+source has `c3 a9`,
+content has `c3 a9`,
 find_all=1,
- gate `café` (CI=true) extracted,
- contains_under_ci
+gate `café` (CI=true) extracted,
+contains_under_ci
 checks "café" against content "cafÉ" → ASCII case-fold mismatch
 on bytes a9 vs 89 → SOUNDNESS VIOLATION.
 
@@ -1337,22 +1337,22 @@ on bytes a9 vs 89 → SOUNDNESS VIOLATION.
 ** the fuzz
 target reports a SOUNDNESS PANIC with a redacted reproducer (rule
 source,
- content length,
- content SHA-256,
- match count,
- gate count;
+content length,
+content SHA-256,
+match count,
+gate count;
 no raw content bytes) when run against the reverted commit.
- The
+The
 same artifact passes on main.
- The target is therefore PROVEN to
+The target is therefore PROVEN to
 catch the bug class commit e49d8694 closed.
 
 **Test count:
- 147 unit tests in main crate + 3 unit tests in
+147 unit tests in main crate + 3 unit tests in
 fuzz crate (new this session,
- covering the renderer fix) + 19
+covering the renderer fix) + 19
 integration tests = all green.
- Clippy clean.
+Clippy clean.
 **
 
 **Sentinel verification (post-fix):

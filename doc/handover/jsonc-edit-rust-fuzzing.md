@@ -273,8 +273,8 @@ Same bounds,
    panicking on `deleted address still resolves`.
 
 **Finding 4,
- harness defect,
- fixed.**
+harness defect,
+fixed.**
 Deleting an array element shifts every later element down,
 so the same index legitimately resolves afterwards to a different element.
 The assertion was written as if deletion always vacated the address,

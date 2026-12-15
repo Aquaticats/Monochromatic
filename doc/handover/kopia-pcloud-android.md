@@ -5,34 +5,34 @@
 > Use `~/temp/agent` for current work.
 
 Goal:
- an unattended,
- scheduled,
- reboot-surviving backup of the user's Pixel 6 to pCloud,
- using
+an unattended,
+scheduled,
+reboot-surviving backup of the user's Pixel 6 to pCloud,
+using
 kopia,
- without staging a second copy of the data on the device.
+without staging a second copy of the data on the device.
 
 This file is the in-repo successor to a handover that used to live in a Seafile-synced notes
 folder.
- That copy was reverted externally and its session edits were lost,
- so the working copy was
+That copy was reverted externally and its session edits were lost,
+so the working copy was
 relocated here on 2026-06-07.
- The stack vet and its rationale live next to this file at
+The stack vet and its rationale live next to this file at
 `doc/decision/kotlin-android-kopia-pcloud-stack.md`,
- with raw per-technology reports under
+with raw per-technology reports under
 `doc/decision/kotlin-android-kopia-pcloud-vet-report/`.
 
 ## Current direction (decided 2026-06-07)
 
 Build a native Android app that runs the stock kopia binary against a local,
- in-app S3 endpoint
+in-app S3 endpoint
 which translates S3 calls to pCloud's native HTTP API,
- streaming bytes through.
- No kopia fork,
- no
+streaming bytes through.
+No kopia fork,
+no
 VM,
- no rclone,
- no WebDAV.
+no rclone,
+no WebDAV.
 
 - UI and app shell:
    native (plain) Jetpack Compose,
@@ -91,7 +91,7 @@ VM,
 ## The S3 facade design (grounded in kopia repo/blob/s3)
 
 Read against the real kopia S3 backend at `repo/blob/s3/s3_storage.go` (cloned this session).
- The
+The
 facade is small:
 
 - Multipart is disabled by kopia (`PutObject DisableMultipart: true`,
@@ -137,7 +137,7 @@ facade is small:
    no fileid cache.
 
 The whole operation set kopia calls,
- mapped to pCloud native methods:
+mapped to pCloud native methods:
 
 - GET object,
    full or Range (GetBlob,
@@ -181,22 +181,22 @@ The whole operation set kopia calls,
 - Versioning and point-in-time (`s3_versioned.go`) are ignored unless configured.
 
 kopia repo config to use:
- endpoint `127.0.0.1:<port>`,
- a fixed region,
- bucket is the folder name,
+endpoint `127.0.0.1:<port>`,
+a fixed region,
+bucket is the folder name,
 empty prefix,
- `DoNotUseTLS=true`,
- dummy access key and secret.
+`DoNotUseTLS=true`,
+dummy access key and secret.
 
 ## pCloud native-API verification (probe results, 2026-06-07)
 
 Verified against the owner's real pCloud account (EU region,
- `eapi.pcloud.com`) with a small Bun
+`eapi.pcloud.com`) with a small Bun
 probe (`/tmp/agent/pcloud-settle-probe.ts` and `pcloud-openq-verify.ts`).
- The auth token was read
+The auth token was read
 in memory from a snapshot of pcloudcc's `~/.pcloud/data.db`,
- never printed or persisted;
- all writes
+never printed or persisted;
+all writes
 went to a throwaway folder that was deleted afterward.
 
 Consistency (zero eventual-consistency misses):
@@ -212,7 +212,7 @@ Consistency (zero eventual-consistency misses):
    all 12 visible on the immediate next listfolder call (101 ms).
 
 Open questions,
- all resolved in favor of the simple design:
+all resolved in favor of the simple design:
 
 - Overwrite:
    `uploadfile` replaces in place (same fileid before and after,
@@ -245,13 +245,13 @@ Open questions,
   thousands of blobs.
 
 Caveat:
- the sample is small and one-shot on one region.
- Before shipping,
- run a larger soak and an
+the sample is small and one-shot on one region.
+Before shipping,
+run a larger soak and an
 interrupted-upload atomicity test.
- Also,
- a shipped app should use proper pCloud OAuth,
- not the
+Also,
+a shipped app should use proper pCloud OAuth,
+not the
 scraped pcloudcc session token.
 
 ## The Android app
@@ -398,32 +398,32 @@ Data model:
    which is fine.
 
 OAuth:
- prefer the token flow (`response_type=token`) to avoid embedding a client secret (verify
+prefer the token flow (`response_type=token`) to avoid embedding a client secret (verify
 pCloud supports it;
- the fallback is the code flow with `oauth2_token` plus an embedded secret,
- not
+the fallback is the code flow with `oauth2_token` plus an embedded secret,
+not
 truly secret but acceptable for a personal app).
- Register an app at pCloud for the client id;
- the
+Register an app at pCloud for the client id;
+the
 `redirect_uri` is a custom-scheme intent filter;
- capture the token and hostname;
- store in Keystore.
+capture the token and hostname;
+store in Keystore.
 pCloud tokens are long-lived,
- so a 401 means re-auth.
+so a 401 means re-auth.
 
 Phasing:
- P1 (OAuth,
- storage,
- repo init,
- manual "Back up now" via the foreground service,
- status);
+P1 (OAuth,
+storage,
+repo init,
+manual "Back up now" via the foreground service,
+status);
 P2 (WorkManager periodic plus constraints,
- notifications,
- maintenance,
- the 6-hour-cap chunking);
+notifications,
+maintenance,
+the 6-hour-cap chunking);
 P3 (restore and browse via kopia's web UI in a WebView,
- retention UI,
- multi-source and excludes).
+retention UI,
+multi-source and excludes).
 
 ## Device facts (verified on-device)
 
@@ -474,12 +474,12 @@ P3 (restore and browse via kopia's web UI in a WebView,
 ## VM autostart (solved, now a fallback)
 
 The chosen app path does not use the AVF VM,
- but the VM-replication fallback (option A:
- run the
+but the VM-replication fallback (option A:
+run the
 proven host pcloudcc plus kopia setup inside the AVF Debian VM) had one open blocker,
- the VM not
+the VM not
 auto-starting on reboot.
- That is now solved and recorded here in case the app path stalls.
+That is now solved and recorded here in case the app path stalls.
 
 - The Terminal app has no headless boot path of its own:
    only its `.MainActivity` boots the VM (its
@@ -526,9 +526,9 @@ auto-starting on reboot.
 ## Host reference setup (bazzite), the proven design
 
 The Linux host already runs kopia to pCloud and it works;
- it is the reference the app reproduces in
+it is the reference the app reproduces in
 miniature.
- Do not copy credentials out of these files into shared notes.
+Do not copy credentials out of these files into shared notes.
 
 - pcloudcc at `/usr/local/bin/pcloudcc`,
    run as a systemd user service

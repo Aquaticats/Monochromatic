@@ -20,28 +20,28 @@
 
 Live progress for the refactor described in the approved plan at
 `/home/user/.claude/plans/make-all-imports-between-keen-piglet.md`.
- Read that plan first;
- this doc tracks what is
+Read that plan first;
+this doc tracks what is
 done,
- what is next,
- and the gotchas a fresh session needs.
+what is next,
+and the gotchas a fresh session needs.
 
 Branch:
- `refactor/ts-index-imports-build-all` (created off `main`).
- Commit after each package;
- use explicit scoped
+`refactor/ts-index-imports-build-all` (created off `main`).
+Commit after each package;
+use explicit scoped
 pathspecs (`cli-git` rejects `git add -A`/`.`).
- Commit trailer:
- `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`
+Commit trailer:
+`Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`
 (the harness-specified form;
- an earlier "(1M context)" variant appears in older commits,
- harmless).
+an earlier "(1M context)" variant appears in older commits,
+harmless).
 
 ## Goal and locked decisions
 
 Make every non-exempt cross-package import in `package/` resolve to TypeScript source via the package index only:
 `@monochromatic-dev/<pkg>/ts`.
- Then build every package that has a source-to-dist transformation.
+Then build every package that has a source-to-dist transformation.
 
 1.  Import form:
      index only (`<pkg>/ts`).
@@ -110,35 +110,35 @@ Make every non-exempt cross-package import in `package/` resolve to TypeScript s
 ## Exemptions (imports of them NOT rewritten to `/ts`)
 
 The codemod skips these targets;
- their ~72 imports stay verbatim.
- Two distinct reasons,
- do not conflate them:
+their ~72 imports stay verbatim.
+Two distinct reasons,
+do not conflate them:
 
 Not built AND not rewritten (pure data or curated source,
- no source-to-dist transformation):
+no source-to-dist transformation):
 `config-typescript`,
- `config-dprint`,
- `config-stylelint`,
- `config-cosign`,
- `config-tofu`,
- `config-dotfiles`;
+`config-dprint`,
+`config-stylelint`,
+`config-cosign`,
+`config-tofu`,
+`config-dotfiles`;
 `config-tsdown` (circular);
- `claude-code-plugin-source` (curated source named subpaths consumed by sibling plugin
+`claude-code-plugin-source` (curated source named subpaths consumed by sibling plugin
 bins);
- `test-fixture-*`;
- `shim-*`;
- `stub-*`.
+`test-fixture-*`;
+`shim-*`;
+`stub-*`.
 
 Built BUT not rewritten:
- the `config-oxlint` family.
- It has a real source-to-dist build
+the `config-oxlint` family.
+It has a real source-to-dist build
 (`tsdown.node.config.ts`,
- dist under `dist/final/node`),
- so decision 4 applies and it must build.
- Its consumers
+dist under `dist/final/node`),
+so decision 4 applies and it must build.
+Its consumers
 import the built `.` deliberately because the prebuilt config loads 20% to 40% faster than `/ts` source per lint run.
 Its imports are not rewritten to `/ts`,
- but it is not source-only.
+but it is not source-only.
 
 ## Verification helpers
 
@@ -208,109 +208,109 @@ Commits on the branch (newest last):
   viewer's existing deep `/src/*.ts` imports keep resolving until Phase B2).
 
 Recommended confirmation before Phase B:
- a repo-wide `mise run lint:types` (per-package checks passed for every
+a repo-wide `mise run lint:types` (per-package checks passed for every
 touched package and the inference-canary-viewer consumer;
- additive exports cannot change existing type-checking).
+additive exports cannot change existing type-checking).
 
 ## Phase B: DONE — every non-exempt cross-package import resolves to `/ts`
 
 Approach decided WITH the user:
- NOT a heavy AST codemod.
- A minimal literal-replace tool did the specifier swap;
- the
+NOT a heavy AST codemod.
+A minimal literal-replace tool did the specifier swap;
+the
 duplicate-import merges (36 sites across 4 targets) were hand-merged.
- Final resolution sweep:
- 0 cross-package imports
+Final resolution sweep:
+0 cross-package imports
 resolve to non-`/ts`.
- The only remaining bare `@monochromatic-dev/*` specifiers are SELF-imports (a package importing
+The only remaining bare `@monochromatic-dev/*` specifiers are SELF-imports (a package importing
 itself by name,
- plan-excluded;
- includes the intentional "tests import the built dist" pattern) and TSDoc/README
+plan-excluded;
+includes the intentional "tests import the built dist" pattern) and TSDoc/README
 `@example` comments (deferred,
- see the "Doc examples" section,
+see the "Doc examples" section,
 which is DEFERRED).
 
 ### The tools (repo root, UNTRACKED, throwaway)
 
 `mise.rewrite-ts-imports.ts` — run per target:
- `bun mise.rewrite-ts-imports.ts <target-unscoped> [--dry]`.
- Prints the
+`bun mise.rewrite-ts-imports.ts <target-unscoped> [--dry]`.
+Prints the
 changed-file list to stdout,
- a summary to stderr.
- Walks `package/**/*.{ts,tsx,mts}` (skips `dist`,
- `node_modules`),
+a summary to stderr.
+Walks `package/**/*.{ts,tsx,mts}` (skips `dist`,
+`node_modules`),
 skips files OWNED by the target (self-imports),
- rewrites `@monochromatic-dev/<target>[/sub]` to `.../ts` ONLY in
+rewrites `@monochromatic-dev/<target>[/sub]` to `.../ts` ONLY in
 import/export context (a `from`/`import`/`import(` with a word-boundary before it).
- Critical safety guard:
- never
+Critical safety guard:
+never
 touches bare string-literal package names (verified skips:
- `config/oxlint/.../allow-pkg.ts`,
+`config/oxlint/.../allow-pkg.ts`,
 `pi/auto-mode/.../git-worktree-read-allowlist.ts`).
- Boundary-safe,
- idempotent.
+Boundary-safe,
+idempotent.
 
 `mise.detect-merge-sites.ts` — run per target:
- reports files that would have DUPLICATE import statements after collapse
+reports files that would have DUPLICATE import statements after collapse
 (condition:
- `valueCount + typeCount > 1` for the target's `/ts`;
- see the empirical duplicate-import findings).
- Used as the merge oracle
+`valueCount + typeCount > 1` for the target's `/ts`;
+see the empirical duplicate-import findings).
+Used as the merge oracle
 (detector -> 0 after merging),
- cross-checked against real scoped oxlint.
+cross-checked against real scoped oxlint.
 
 Both decide-on-keep-or-delete at the very end (after Phase C).
 
 ### Staging: paths contain SPACES (module/es dir names like `t object/...`)
 
 `git add $(cat list)` / `$(cat list)` WORD-SPLITS and breaks.
- Use `git commit --pathspec-from-file=<list> -m ...`
+Use `git commit --pathspec-from-file=<list> -m ...`
 (one path per line,
- spaces preserved;
- cli-git accepts it as explicit pathspecs).
- For module-logger the full set was
+spaces preserved;
+cli-git accepts it as explicit pathspecs).
+For module-logger the full set was
 captured with `git diff --name-only` (tool's 38 + 26 hand-merges + the cli-git pilot = 65 files;
- untracked scratch
+untracked scratch
 tools excluded automatically).
 
 ### The `/dom` prerequisite (NO new switches were needed during Phase B)
 
 Importing a built package's `/ts` drags its dependency SOURCE into the consumer's type-check;
- `module-logger`'s
+`module-logger`'s
 `src/sinks/opfs.ts` uses DOM APIs (`FileSystemWritableFileStream`,
- `navigator.storage`),
- so base-config consumers
+`navigator.storage`),
+so base-config consumers
 without the DOM lib fail TS2304/TS2339.
- Fix (doc/troubleshooting/`typescript.md` §"All packages must extend
+Fix (doc/troubleshooting/`typescript.md` §"All packages must extend
 config-typescript/dom"):
- switch the consumer tsconfig to `config-typescript/dom`.
- The 9 base-extenders importing
+switch the consumer tsconfig to `config-typescript/dom`.
+The 9 base-extenders importing
 module-test were switched in Phase A's prep (commit d4536cf8).
- NO further switches were needed:
- every built-package
+NO further switches were needed:
+every built-package
 flip (module-kv-store,
- figma-kiwi,
- ...,
- module-logger itself) kept repo-wide `lint:types` GREEN,
- because the remaining
+figma-kiwi,
+...,
+module-logger itself) kept repo-wide `lint:types` GREEN,
+because the remaining
 module-logger consumers were already on `/dom`.
- (If a future flip DOES break,
- the lint:
+(If a future flip DOES break,
+the lint:
 types error cites `opfs.ts`;
- the
+the
 reported consumer package varies run-to-run due to tsgo `--build` incremental caching,
- but the fix is always "switch
+but the fix is always "switch
 that consumer to /dom" and commit it with the target.
 )
 
 ### The duplicate-import rule — EMPIRICAL findings (correct the earlier guess)
 
 The active rule is `eslint/no-duplicate-imports`,
- NOT `import/no-duplicates`,
- and the earlier "separate value/type is
+NOT `import/no-duplicates`,
+and the earlier "separate value/type is
 fine under prefer-inline:
 false" note was WRONG.
- Validated by running scoped `mise run //package/git-policy/cli:lint:oxlint`
+Validated by running scoped `mise run //package/git-policy/cli:lint:oxlint`
 on a hand-merged pilot file:
 
 - A separate `import type { X } from '.../ts'` alongside a value `import { ... } from '.../ts'` (same specifier) IS a
@@ -339,22 +339,22 @@ on a hand-merged pilot file:
   run lint:dprint` confirmed none of the merged files were flagged.
 
 PRE-EXISTING oxlint debt is IGNORED (user instruction);
- the gate is repo-wide `lint:types` GREEN.
- The only oxlint
+the gate is repo-wide `lint:types` GREEN.
+The only oxlint
 constraint observed is "do not ADD a `no-duplicate-imports` violation",
- handled by the merges above.
+handled by the merges above.
 
 ### Progress — ALL targets committed (newest last)
 
 Pilot + prep (prior session):
- `06b6afca` favicon dynamic->static;
- `d4536cf8` 9 tsconfigs to /dom;
- `35459241`
+`06b6afca` favicon dynamic->static;
+`d4536cf8` 9 tsconfigs to /dom;
+`35459241`
 module-test (307 files).
 
 This session,
- in dependency-risk order (each its own commit,
- repo-wide lint:
+in dependency-risk order (each its own commit,
+repo-wide lint:
 types GREEN after each):
 - Wave 1,
    pure src->src no-op source libs (no merge):
@@ -394,69 +394,69 @@ types GREEN after each):
   `e671ac97`).
 
 Targets with 0 cross-package specifiers (nothing to do):
- `module-es`,
- `module-observable`,
- `module-function-arity`,
+`module-es`,
+`module-observable`,
+`module-function-arity`,
 `module-i18n-compose`,
- `module-image-diff`,
- `module-token-count`,
- `module-hyperscript`.
- (Their only bare specifiers are
+`module-image-diff`,
+`module-token-count`,
+`module-hyperscript`.
+(Their only bare specifiers are
 self-imports.
 )
 
 ### Doc examples — DEFERRED (not code imports; out of the rewrite scope, fix in a docs pass)
 
 TSDoc/README `@example` blocks still show old import forms.
- Known:
- `module/or-throw/README.md` (bare),
+Known:
+`module/or-throw/README.md` (bare),
 `module/logger/src/tagged.ts:17` (`/tagged`,
- escaped `\@`),
- `claude-code-plugin/hook-type/src/index.ts:11`
+escaped `\@`),
+`claude-code-plugin/hook-type/src/index.ts:11`
 (`@monochromatic-dev/claude-code-hook-types` — ALSO a WRONG package name,
- missing `plugins`).
- These do not affect
+missing `plugins`).
+These do not affect
 lint:
 types or oxlint.
- Update them when convenient (the `/tagged` one becomes unimportable after Phase B2).
+Update them when convenient (the `/tagged` one becomes unimportable after Phase B2).
 
 ## Phase B2: DONE (5 of 7 packages; 2 deferred to Phase C)
 
 Removed feature-named (and `<feature>/ts`) export entries,
- leaving `.`,
- `./ts`,
- `./ts/*` (where it existed).
- Verified by
+leaving `.`,
+`./ts`,
+`./ts/*` (where it existed).
+Verified by
 the resolution sweep (still 0 in-scope non-`/ts` cross-package imports) + a repo-wide non-`.ts` reference grep (0
 references in `package/` to any removed entry;
- the only hits are `package-paused/` (out of scope),
- `doc/`,
- READMEs,
+the only hits are `package-paused/` (out of scope),
+`doc/`,
+READMEs,
 and the throwaway tool) + a JSON-parse/keys check on each edited file.
- NOTE:
- `lint:types` is a WEAK B2 gate (a
+NOTE:
+`lint:types` is a WEAK B2 gate (a
 `package.json`-only edit may not invalidate a consumer's tsbuildinfo,
- so green can be stale);
- the sweep + 0-consumer proof
+so green can be stale);
+the sweep + 0-consumer proof
 is the real verification.
- It was green anyway.
+It was green anyway.
 
 Done (one commit each):
- `module-logger` (`./logger`,
- `./tagged`,
- `./types`);
- `pi-shared-model-selection` (all 5
+`module-logger` (`./logger`,
+`./tagged`,
+`./types`);
+`pi-shared-model-selection` (all 5
 per-feature dist entries `./core`/`./scope`/`./cost`/`./budget`/`./pi-coding-agent` AND their `/ts` twins — leaving
 `.`+`./ts`;
- the per-feature dist BUNDLES are collapsed to a single index in Phase C);
- `cli-mvm` (10 feature entries);
+the per-feature dist BUNDLES are collapsed to a single index in Phase C);
+`cli-mvm` (10 feature entries);
 `module-fs-path` (`./find-monorepo-root`,
- `./find-package-root`);
- `dev-script-inference-canary` (the temporary `./src/*`
+`./find-package-root`);
+`dev-script-inference-canary` (the temporary `./src/*`
 passthrough).
 
 DEFERRED to Phase C (structural,
- not simple dead-entry pruning):
+not simple dead-entry pruning):
 
 - `cli-vmsync`:
    its `exports` is feature-ONLY (`./import`,
@@ -486,13 +486,13 @@ DEFERRED to Phase C (structural,
 ## Phase C: IN PROGRESS — convert source-only and bin packages to builds
 
 Everything imports `/ts`,
- so flipping `.` from src to dist affects no in-repo consumer.
- Precedent:
- commit `7f4b5e0`
+so flipping `.` from src to dist affects no in-repo consumer.
+Precedent:
+commit `7f4b5e0`
 (`markdownlint-no-pipe-tables`,
- node-only).
- Neutral exemplar:
- `module-test`.
+node-only).
+Neutral exemplar:
+`module-test`.
 
 ### PROVEN recipe per neutral source-only lib (validated on `module-async-time` + `module-const`)
 
@@ -886,17 +886,17 @@ Everything imports `/ts`,
    not asked.
 
 (Note:
- async-time/const used relative-to-dist `../dist/final/neutral/index.mjs`;
- later conversions use the cleaner
+async-time/const used relative-to-dist `../dist/final/neutral/index.mjs`;
+later conversions use the cleaner
 by-name form.
- Both work;
- no need to retrofit the first two.
+Both work;
+no need to retrofit the first two.
 )
 
 ### Smoke-test ladder by inertness (decision guide for any remaining/future bin)
 
 Pick the lightest rung the bin's safety allows;
- each executes the built artifact:
+each executes the built artifact:
 1.  By-name lib import + `typeof` check,
      never calling the side-effecting export (cli-terminal-exec) — when the only
     public symbol has side effects but its module is side-effect-free at import.
@@ -914,59 +914,59 @@ Relocate any flaky/slow/network/VM test that the new `test:unit` glob activates 
 ### Remaining — bundle sets determined (deps + `node:` built-in scan)
 
 NEUTRAL,
- no bin:
- ALL DONE.
- `claude-code-plugin-hook-type` is DECIDED EXEMPT:
- its `src/` is pure type declarations
+no bin:
+ALL DONE.
+`claude-code-plugin-hook-type` is DECIDED EXEMPT:
+its `src/` is pure type declarations
 (`common.ts` + event/tool-input types;
- verified zero `export const|function|class|let|var|default` value exports).
- A
+verified zero `export const|function|class|let|var|default` value exports).
+A
 build would emit only a `.d.mts` (or an empty `.mjs`) with no runtime code -- there is no source-to-dist
 TRANSFORMATION,
- exactly the pure-data config exemption rationale.
- It keeps `.` + `./ts` + `./ts/*` at source;
- no
+exactly the pure-data config exemption rationale.
+It keeps `.` + `./ts` + `./ts/*` at source;
+no
 build,
- no `.` flip.
- This is determined by the exemption rule (pure types = the `.d.mts` IS the source),
- not a
+no `.` flip.
+This is determined by the exemption rule (pure types = the `.d.mts` IS the source),
+not a
 preference,
- so it was decided rather than asked.
+so it was decided rather than asked.
 
 VERIFY-THEN-ROUTE:
- `mcp-stdio` — DONE (node bundle;
- see its entry in the Done list).
- Confirmed it uses `process` stdin/stdout.
+`mcp-stdio` — DONE (node bundle;
+see its entry in the Done list).
+Confirmed it uses `process` stdin/stdout.
 
 NEUTRAL but cross-runtime/OPFS:
- `module-fs-path` (uses a computed `node:path` dynamic import + happy-opfs;
- its tests
+`module-fs-path` (uses a computed `node:path` dynamic import + happy-opfs;
+its tests
 may need a non-node/DOM env).
- Do as its own mini-pilot.
+Do as its own mini-pilot.
 
 ### BIN sub-batch — recipes + per-package safety (read before fanning out)
 
 SHEBANG PRE-FLIGHT (done):
- all 9 bin entries ALREADY carry `#!/usr/bin/env bun` on line 1 (checked via `head -1`).
+all 9 bin entries ALREADY carry `#!/usr/bin/env bun` on line 1 (checked via `head -1`).
 tsdown PRESERVES a shebang but does NOT add one;
- a missing shebang builds green and fails silently only when the
+a missing shebang builds green and fails silently only when the
 installed bin runs (`/bin/sh` fallback).
- If a future bin entry lacks it,
- add it (in-scope:
- the bin is non-functional
+If a future bin entry lacks it,
+add it (in-scope:
+the bin is non-functional
 without it).
 
 Two bin shapes:
 
 PURE-CLI (bin only,
- NO library `.` export — exemplar `cli-git`):
- ALL DONE — `cli-fy`,
- `cli-rgffplay`,
- `mcp-mvm`,
+NO library `.` export — exemplar `cli-git`):
+ALL DONE — `cli-fy`,
+`cli-rgffplay`,
+`mcp-mvm`,
 `dev-script-task-util` (multi-bin),
- `dev-script-vm-builder` (custom entry).
- Recipe (PROVEN on cli-fy,
- commit `f747a476`):
+`dev-script-vm-builder` (custom entry).
+Recipe (PROVEN on cli-fy,
+commit `f747a476`):
 1.  `tsdown.node.config.ts` = `export { default, } from '@monochromatic-dev/config-tsdown/.node.ts';`
 2.  `mise.toml`:
      keep the package's existing `run`/lint tasks;
@@ -1017,17 +1017,17 @@ PURE-CLI (bin only,
     probing terminal-exec opens a terminal) -- verify it by build + shebang + parser-read only.
 
 LIB+BIN (BOTH `.`/`./ts` exports AND a bin from a SEPARATE entry -- DUAL-ENTRY):
- ALL DONE — `module-image-diff` (commit
+ALL DONE — `module-image-diff` (commit
 `943e0f1a`),
- `module-token-count`,
- `cli-mvm`,
- `cli-terminal-exec` (INVERTED:
- lib `launch.ts`,
- bin `index.ts`;
- bin NEVER
+`module-token-count`,
+`cli-mvm`,
+`cli-terminal-exec` (INVERTED:
+lib `launch.ts`,
+bin `index.ts`;
+bin NEVER
 run).
- Recipe (PROVEN on module-image-diff;
- in-repo precedent
+Recipe (PROVEN on module-image-diff;
+in-repo precedent
 `package/dev-script/deps-cube/tsdown.node.config.ts` is the same dual-entry shape):
 1.  Confirm lib AND bin share a platform (else two configs -- the hardest shape;
      avoid for the first pilot).
@@ -1100,44 +1100,44 @@ run).
      `module-image-diff`'s `client` test was renamed this way.
 
 GENERAL:
- `cli-mvm`'s bin is `src/cli.ts`;
- `dev-script-inference-canary`'s would be `src/canary.ts` (already split in
+`cli-mvm`'s bin is `src/cli.ts`;
+`dev-script-inference-canary`'s would be `src/canary.ts` (already split in
 Phase A,
- but inference-canary is a dev tool -- assess separately).
- (`claude-code-plugin-source` is exempt.
+but inference-canary is a dev tool -- assess separately).
+(`claude-code-plugin-source` is exempt.
 )
 
 NORMALIZE:
- `pi-shared-model-selection` -> node-only single-index:
- collapse the tsdown entry config to `src/index.ts`
+`pi-shared-model-selection` -> node-only single-index:
+collapse the tsdown entry config to `src/index.ts`
 only (emit `dist/final/node`),
- drop the separate scope/cost/budget/pi-coding-agent bundles.
- Its export map was already
+drop the separate scope/cost/budget/pi-coding-agent bundles.
+Its export map was already
 pruned to `.`+`./ts` in B2,
- so only the build config + the `.` dist shape need finishing.
+so only the build config + the `.` dist shape need finishing.
 
 DEFERRED B2:
- BOTH DONE (see Done list).
- `cli-vmsync` took the cli-git pure-CLI shape (dropped feature exports,
- NOT
+BOTH DONE (see Done list).
+`cli-vmsync` took the cli-git pure-CLI shape (dropped feature exports,
+NOT
 `./ts`+`index.ts` which would expose the bin);
- `build-tool-css` consolidated to `./ts/*`,
- fixed `.js`->`.mjs`,
- built the
+`build-tool-css` consolidated to `./ts/*`,
+fixed `.js`->`.mjs`,
+built the
 bin,
- and fixed a pre-existing concurrent-it-block disk race.
+and fixed a pre-existing concurrent-it-block disk race.
 
 ## Final verification
 
 ALL per-package conversions are DONE and committed.
- Remaining = the repo-wide gate only.
+Remaining = the repo-wide gate only.
 
 Invocation note:
- there is NO root `lint:types`/`build`/`test:unit` task by that bare name;
- use the package glob form
+there is NO root `lint:types`/`build`/`test:unit` task by that bare name;
+use the package glob form
 `mise run '//package/...:lint:types'` (and `:build`,
- `:test:unit`).
- The root `//:lint`/`//:build`/`//:test` fan out too.
+`:test:unit`).
+The root `//:lint`/`//:build`/`//:test` fan out too.
 
 Gate status:
 - Repo-wide `mise run '//package/...:lint:types'`:
@@ -1185,17 +1185,17 @@ Gate status:
    zero (Phase B rewrote every cross-package import to `/ts`).
 
 Close-out TODO (not yet done):
- decide the 3 throwaway tools at repo root — `mise.rewrite-ts-imports.ts`,
+decide the 3 throwaway tools at repo root — `mise.rewrite-ts-imports.ts`,
 `mise.detect-merge-sites.ts`,
- `mise.switch-tests-byname.ts` (untracked) — commit or delete.
- Surface in the final
+`mise.switch-tests-byname.ts` (untracked) — commit or delete.
+Surface in the final
 summary:
- the hook-types exemption and the fs-path `.`-dist-is-node-only README note.
+the hook-types exemption and the fs-path `.`-dist-is-node-only README note.
 
 ## Gate RESULT (all green, 2026-05-29)
 
 The whole repo-wide gate now passes.
- The locked task is DONE.
+The locked task is DONE.
 
 - Resolution analysis:
    PASS.

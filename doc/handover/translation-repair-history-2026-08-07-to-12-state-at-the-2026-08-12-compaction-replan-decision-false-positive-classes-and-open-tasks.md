@@ -46,7 +46,7 @@ not eight problems.
 FIVE are one class:
 a claim that content is unsupported,
 filed because the
- licensing evidence sits outside the window the critic judged.
+licensing evidence sits outside the window the critic judged.
 
 ```text
  4  "adds she"        the original uses she/her throughout
@@ -58,28 +58,28 @@ filed because the
 
 THREE are a smaller class,
 the critic being more literal than the user's policy:
- `20` "on that day" enhances fluency,
+`20` "on that day" enhances fluency,
 `24` 解脱 has no better English rendering
- and is not vague,
+and is not vague,
 `26` 总会 can be "often".
 
 Removing the first class alone would put this sample near 39 of 42,
 about 0.93,
- which clears the bar.
+which clears the bar.
 That is the entire precision gap,
 and it is now explained rather than mysterious.
 
 DO NOT read that as "widen the context window".
 Tasks #40 and #41 already
- widened judged context and already render a source context window for
- addition-class claims,
+widened judged context and already render a source context window for
+addition-class claims,
 and both are complete;
 these five still got through.
 An addition claim asserts content appears NOWHERE in the source,
 which a window
- cannot establish at all.
+cannot establish at all.
 The planning doc proposes a document-wide absence
- check instead.
+check instead.
 
 ### Open task numbers, in the order the plan touches them
 
@@ -106,17 +106,17 @@ The planning doc proposes a document-wide absence
 
 Channel-marker fix recovering Kimi-K3 across five roles;
 widened rosters with
- every fan-out stage at three voices and a quorum of two,
+every fan-out stage at three voices and a quorum of two,
 plus full-roster
- retry;
+retry;
 draw digest binding sheets to an exact draw;
 narrowed telemetry claim
- types;
+types;
 per-entry scoping of the probe region collapse;
 ROSTER reporting for
- stage degradation;
+stage degradation;
 duplicate as a first-class grade verdict;
 the round-three
- gate verdict;
+gate verdict;
 and the recall re-measure.
 All committed and pushed on `translation-repair-rebased`.

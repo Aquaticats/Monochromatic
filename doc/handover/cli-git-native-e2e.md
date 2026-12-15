@@ -38,10 +38,10 @@ the driver `old-format-fixtures` is `old-format-driver`.
 > `package/module/caught-value` is now `package/caught-value/core`.
 
 Note,
- 2026-10-14:
- the retirement of the TypeScript wrapper deleted the tasks `test:e2e:concurrent:native:surface`,
- `test:e2e:concurrent` and `pack:npm` that this record names,
- and rewrote `test:e2e:concurrent:image` to build the base image alone.
+2026-10-14:
+the retirement of the TypeScript wrapper deleted the tasks `test:e2e:concurrent:native:surface`,
+`test:e2e:concurrent` and `pack:npm` that this record names,
+and rewrote `test:e2e:concurrent:image` to build the base image alone.
 The record is `doc/handover/cli-git-native-retire.md`;
 the incumbent that this record compares against is the commit `f4fc1fa213ece65672e4314983a75266837892f9`.
 

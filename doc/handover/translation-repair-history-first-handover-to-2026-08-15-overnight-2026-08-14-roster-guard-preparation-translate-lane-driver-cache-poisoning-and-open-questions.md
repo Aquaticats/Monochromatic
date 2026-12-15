@@ -44,21 +44,21 @@ Everything below is the state those questions sit in.
 
 THE SHORT VERSION OF THE NIGHT,
 if you read one paragraph:
- both lanes now run over one preparation and neither is chosen over the other,
- which is the last thing that could be built without your answer to Question 5;
- the reassembled document is checked for broken footnotes in both lanes and a
- replacement that breaks one is withdrawn;
- an aborted run can no longer cache slices nobody examined;
- and the lane's budget is measured from calls already bought,
+both lanes now run over one preparation and neither is chosen over the other,
+which is the last thing that could be built without your answer to Question 5;
+the reassembled document is checked for broken footnotes in both lanes and a
+replacement that breaks one is withdrawn;
+an aborted run can no longer cache slices nobody examined;
+and the lane's budget is measured from calls already bought,
 with the audit
- saying plainly which slices the bench never sampled.
+saying plainly which slices the bench never sampled.
 Three defects found by review were fixed and are listed under decisions 14 and
 15 and in the census correction below;
- one of them,
+one of them,
 a footnote label folded differently by the parser and by our own
- scan,
+scan,
 would have silently thrown away every repair in any document a model
- wrote a word-labelled footnote into.
+wrote a word-labelled footnote into.
 
 ## Roster guard, merged authorship and the roster-width bench
 

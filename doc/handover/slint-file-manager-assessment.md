@@ -8,31 +8,31 @@
 
 This handover preserves the assessment state for whether Slint is suitable for a highly integrated cross-platform file
 manager.
- The critical integration point is whether the app can make itself the default file manager on Windows and macOS.
+The critical integration point is whether the app can make itself the default file manager on Windows and macOS.
 
 ## Current conclusion
 
 Slint remains viable as a UI layer for the file-manager window,
- panes,
- previews,
- commands,
- settings,
- and custom widgets.
+panes,
+previews,
+commands,
+settings,
+and custom widgets.
 It should not be treated as the component that solves native shell integration.
- The default-manager feature needs a
+The default-manager feature needs a
 separate native integration layer for each OS,
- with explicit recovery and uninstall behavior.
+with explicit recovery and uninstall behavior.
 
 The earlier answer was too strong if read as "third-party file managers cannot make themselves default."
- Corrected
+Corrected
 conclusion:
- products do ship this behavior,
- but they do it through OS-specific hooks that are partial,
- fragile,
- or
+products do ship this behavior,
+but they do it through OS-specific hooks that are partial,
+fragile,
+or
 explicitly experimental.
- Slint does not remove that risk,
- and it also does not prevent building those native bridges.
+Slint does not remove that risk,
+and it also does not prevent building those native bridges.
 
 ## Evidence already gathered
 
@@ -103,17 +103,17 @@ Relevant source findings from that checkout:
 ### OneCommander on Windows
 
 OneCommander documentation confirms a built-in advanced setting named `Register as a default file manager`.
- The docs say
+The docs say
 it "completely replaces Windows File Manager" and warn that it is experimental,
- registry-based,
- and intended for users
+registry-based,
+and intended for users
 comfortable repairing Windows Registry changes if something goes wrong.
 
 The same OneCommander docs distinguish this from `Register Win+E hotkey`.
- The hotkey setting opens OneCommander from
+The hotkey setting opens OneCommander from
 Win+E,
- but it does not replace Windows File Explorer in all launch paths.
- The docs note Explorer remains available from
+but it does not replace Windows File Explorer in all launch paths.
+The docs note Explorer remains available from
 other launch paths.
 
 Practical interpretation for this project:
@@ -129,15 +129,15 @@ Practical interpretation for this project:
 ### ForkLift on macOS
 
 ForkLift 4 documentation confirms `Default File Viewer` support.
- The documented setup writes global `NSFileViewer` and
+The documented setup writes global `NSFileViewer` and
 LaunchServices `LSHandlers` values for `public.folder`,
- then requires a restart.
- ForkLift says almost every app,
- except
+then requires a restart.
+ForkLift says almost every app,
+except
 the Desktop,
- points to ForkLift for `Reveal in Finder`,
- `Show in Finder`,
- and `Open in Finder` after setup.
+points to ForkLift for `Reveal in Finder`,
+`Show in Finder`,
+and `Open in Finder` after setup.
 
 ForkLift also documents important limits:
 
@@ -162,12 +162,12 @@ Practical interpretation for this project:
 ## Integration implications for a Slint file manager
 
 Default-manager support should be scoped as a native integration feature,
- not a Slint feature.
- Slint can render the UI
+not a Slint feature.
+Slint can render the UI
 for preferences,
- warnings,
- and status.
- The actual behavior needs OS-specific code:
+warnings,
+and status.
+The actual behavior needs OS-specific code:
 
 - Windows:
    registry registration for `Directory` and `Drive` shell commands,
@@ -189,7 +189,7 @@ for preferences,
    still unresearched in this assessment.
 
 The product requirement should avoid saying "replace Finder/Explorer" without subcases.
- Split it into observable launch
+Split it into observable launch
 paths:
 
 - Opening a folder from another app.

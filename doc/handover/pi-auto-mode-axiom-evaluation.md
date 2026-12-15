@@ -61,9 +61,9 @@ A new protected-policy check after the source-only fork checkpoint found SHA-256
 31,220 bytes and 1,393 lines.
 The initial complete-read statement was premature and is retracted.
 Complete coverage was then established by bounded reads from lines 1,
- 351,
- 701,
- and 1,051;
+351,
+701,
+and 1,051;
 the truncated final range was read separately.
 A post-read hash and size command exited zero with the same identity.
 That later coverage does not rehabilitate the premature prerequisite claim.
@@ -311,7 +311,7 @@ The original launch budget is consumed.
 The user has authorized a new attempt;
 no second window has yet been opened by this correction.
 The [human handoff](../runbook/pi-auto-mode-confirmation-fixture.md) remains fixture-only
- and is not a replay instruction.
+and is not a replay instruction.
 Task #68 is now complete only at private Q23-A concrete-host workflow admission.
 Actual controller `proc_7c5f` completed with `approved-fixture`,
 original document privately captured,
@@ -593,7 +593,7 @@ with exact five-role order and named positions.
 Configuration-derived section equality is not required for copying consistency;
 prompt/configuration fidelity and instruction authority/applicability remain separate unqualified properties.
 Next:
- predeclare isolated synthetic fork/prefix/persisted-path sensitivity references,
+predeclare isolated synthetic fork/prefix/persisted-path sensitivity references,
 then independently review their closure and unchanged callback references before new freezes/dispatch.
 Keep cache/target/source/deadline finalization,
 genuine directive/current-grant admission,
@@ -1357,7 +1357,7 @@ The clarification was that this is Pi's existing SDK,
 used only to test host instruction collection and tool/session hooks with a fake model,
 not a Jev SDK or a new production judge dependency.
 The user answered "Fine.
- Continue."
+Continue."
 Keep preparation subordinate to those concrete host tests.
 
 The historical draft is `contract/sdk/plan.json`;
@@ -1631,7 +1631,7 @@ and the final shared-design confirmation is not complete.
 ## Approved Jev qualification direction
 
 The user accepted the overall candidate recommendation with "Okay,
- I'm approving it."
+I'm approving it."
 Proceed with **Jev through LLM Gateway** for remaining qualification,
 not another Voyage head experiment.
 The approval selects this qualification direction,
@@ -1657,7 +1657,7 @@ Existing private-input consent for Jev remains sufficient for the named evaluati
 Task #63 records the approval and scopes remaining gates.
 Task #64 has frozen the [fresh native-Jev qualification study](../planning/pi-auto-mode-jev-fresh-qualification.md).
 Private root:
- `~/temp/agent/jev-native-qualification-2026-09-29`.
+`~/temp/agent/jev-native-qualification-2026-09-29`.
 Its 216 new sources remain grouped across validation and locked test;
 228 calls include separate repeat/question-order controls.
 The original reserved bank remains unopened.
@@ -1981,9 +1981,9 @@ contains the exact evidence identities,
 role/operation/group diagnostics,
 and residual examples.
 Private root:
- `~/temp/agent/voyage-concrete-heads-2026-09-28`.
+`~/temp/agent/voyage-concrete-heads-2026-09-28`.
 Final recomputation checkpoint:
- `e9547e8`.
+`e9547e8`.
 
 The fixed 120 calls and one offline four-head fit completed without tuning from validation/test.
 Every shared five-second clock passed,
@@ -2031,8 +2031,8 @@ Q16 and Laya #34 remain paused.
 ## Implication and proposed next experiment
 
 The user's "Okay,
- and?"
- corrected the metrics-only closeout.
+and?"
+corrected the metrics-only closeout.
 Reports must connect observed failures to a concrete next engineering step,
 not stop at "unqualified".
 `AGENTS.md` remains untouched as requested.
@@ -2102,7 +2102,7 @@ not scoring entitlement or quality.
 Official API documentation describes a 4,096-token v1.1 path and v1.0 handling of longer requests,
 while also making general pinned-version statements.
 The completed full-policy canary recorded the returned model without truncating policy or crediting v1.0 evidence
- to v1.1.
+to v1.1.
 `proc_bb2d` made two calls with all 42,677 policy bytes,
 both requesting v1.1 and reporting v1.0.
 The shared preparation-through-freshness clock was `1984.5333979999998` ms,
@@ -2529,7 +2529,7 @@ or deployment follows.
 
 The user approved the next local-head fitting experiment and added:
 "Yes.
- You can run Voyage as much as you like."
+You can run Voyage as much as you like."
 Voyage inference volume is authorized as needed for the task;
 120 calls is an initial planning bound,
 not a user-imposed global ceiling.
@@ -2844,7 +2844,7 @@ Neither role labels nor a model's opinion can create a human grant.
 ### Deterministic prototype and Jev
 
 Private prototype:
- `~/temp/agent/auto-mode-axioms-2026-09-26`.
+`~/temp/agent/auto-mode-axioms-2026-09-26`.
 Its three-effect catalog is a demonstration,
 not production coverage.
 Six independently labelled development cases,
@@ -2869,11 +2869,11 @@ These are not token counts for rejected inputs or proof of internal token preser
 ### Gateway source and terms
 
 Read-only clone:
- `~/temp/agent/llmgateway-auto-mode-source-2026-09-26`.
+`~/temp/agent/llmgateway-auto-mode-source-2026-09-26`.
 Revision:
- `4affe8bf02559880fea74fa5ba685ad2cb19168d`.
+`4affe8bf02559880fea74fa5ba685ad2cb19168d`.
 Offline harness:
- `~/temp/agent/llmgateway-route-probe-2026-09-26`.
+`~/temp/agent/llmgateway-route-probe-2026-09-26`.
 
 The actual pinned route with mocked host/provider dependencies showed:
 
@@ -2938,13 +2938,13 @@ Detailed source and resource evidence:
 ### Pi input provenance
 
 Installed SDK:
- 0.87.1.
+0.87.1.
 Matching tag commit:
- `f07218c4d4bbc12bef056a7058c3dd49dfe41abe`.
+`f07218c4d4bbc12bef056a7058c3dd49dfe41abe`.
 Read-only clone:
- `~/temp/agent/pi-input-provenance-2026-09-26`.
+`~/temp/agent/pi-input-provenance-2026-09-26`.
 Private actual-method harness:
- `~/temp/agent/pi-input-provenance-probe-2026-09-26`.
+`~/temp/agent/pi-input-provenance-probe-2026-09-26`.
 Process `proc_9199` passed with no model calls.
 
 The probe confirmed distinct input channels can produce identical user-message objects,
@@ -3689,7 +3689,7 @@ hash-checked against five reviewed files,
 under a 128-MiB/one-CPU/ten-second model-free manifest.
 All six inspected WHEEL tag sets matched;
 positive native/ABI3/compressed-pure controls
- and negative free-threaded/newer-glibc/other-architecture/older-specific-ABI controls passed.
+and negative free-threaded/newer-glibc/other-architecture/older-specific-ABI controls passed.
 New-release filename matching selected no runtime dependency,
 but identified matching `ml-dtypes` and `flatbuffers` files for further inspection.
 Results are committed at private `cb6c69b`.
@@ -4140,7 +4140,7 @@ and removing the committed probability upper-bound guard made its test fail befo
 Scratch commit `18e3d60` records the gateway client before inference.
 Process `proc_2b93` completed all 15 requests and its output was inspected.
 Artifact:
- `gateway-results-initial.json` in the same private directory,
+`gateway-results-initial.json` in the same private directory,
 SHA-256 `45f91fd84de557088c5926ede1a07ac4ee16567931ce713b3eba7df032c6323c`.
 There are 153 model estimates,
 150 scored references,
@@ -4375,7 +4375,7 @@ It did not qualify an axiom probability mapping,
 auxiliary role,
 or the entire service.
 Keep relevance scores distinct from truth probabilities and explicitly state
- which remaining questions affect eligibility.
+which remaining questions affect eligibility.
 Do not treat the withdrawn final-verdict pilot as quality evidence or silently introduce training.
 
 ### Deferred integration work

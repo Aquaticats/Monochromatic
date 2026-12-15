@@ -38,11 +38,11 @@ interview complete.
 Shared understanding confirmed on 2026-10-20 (Q13);
 implementation is authorized and underway.
 This file is also the working handover:
- commits,
+commits,
 decisions since the interview,
 measured failures,
 and the queue
- live in Implementation progress.
+live in Implementation progress.
 
 ## Request
 
@@ -303,7 +303,7 @@ and use a shared package.
 ## Implementation progress
 
 Authoritative task state,
- updated as work lands.
+updated as work lands.
 
 ### Commits
 
@@ -740,9 +740,9 @@ ask Claude
 ## Next action
 
 Implementation,
- in this order (user directives 2026-10-20:
+in this order (user directives 2026-10-20:
 fix pre-existing failures too;
- use subagents aggressively):
+use subagents aggressively):
 
 1.  DONE,
     commit `b710410e81`:

@@ -20,13 +20,13 @@
 > `package/desktop-app/file-manager` is now `package/file-manager/app`.
 
 Live cross-session state for the implementation of the real file manager on GTK4,
- following the
+following the
 approved plan.
- Kept updated as the build proceeds.
- The toolkit exploration that chose GTK4 is a
+Kept updated as the build proceeds.
+The toolkit exploration that chose GTK4 is a
 separate,
- finished doc (`file-manager-toolkit-exploration.md`);
- this one tracks the product build.
+finished doc (`file-manager-toolkit-exploration.md`);
+this one tracks the product build.
 
 ## Authoritative sources (do not re-derive these)
 
@@ -87,74 +87,74 @@ separate,
 ## Interaction model being implemented (from the planning doc)
 
 Niri-like infinite horizontal strip of columns;
- each column stacks panes vertically.
- Horizontal =
+each column stacks panes vertically.
+Horizontal =
 lineage depth,
- vertical = panes spawned from the previous column.
- Single-click spawns a child in the
+vertical = panes spawned from the previous column.
+Single-click spawns a child in the
 next column and auto-focuses it (directory -> listing pane;
- file -> select + preview pane;
+file -> select + preview pane;
 Enter/double-click -> open with OS default).
- Dedup-first (clicking an entry whose pane exists focuses
+Dedup-first (clicking an entry whose pane exists focuses
 it);
- Ctrl+click forces a duplicate;
- keyboard selection follows the same rules.
- Panes die only on
+Ctrl+click forces a duplicate;
+keyboard selection follows the same rules.
+Panes die only on
 explicit close;
- off-screen panes evict content (snapshots,
- decoded bitmaps) but never identity;
+off-screen panes evict content (snapshots,
+decoded bitmaps) but never identity;
 bulk-close gestures early.
- Keyboard-primary throughout.
+Keyboard-primary throughout.
 
 ## Module map (as built)
 
 `package/desktop-app/file-manager/src/`:
- `main.rs` (thin bin) + `lib.rs` (bootstrap,
- tracing,
+`main.rs` (thin bin) + `lib.rs` (bootstrap,
+tracing,
 `GDK_DEBUG=dcomp` on Windows,
- module wiring,
- controllers kept alive for the app lifetime);
+module wiring,
+controllers kept alive for the app lifetime);
 `constants.rs`,
- `types.rs` (domain data),
- `model.rs` (`PaneStripState` spawn/dedup/close state
+`types.rs` (domain data),
+`model.rs` (`PaneStripState` spawn/dedup/close state
 machine),
- `fs.rs` (reads/metadata/sort);
- `window.rs` (top-level window + inbound drop target);
+`fs.rs` (reads/metadata/sort);
+`window.rs` (top-level window + inbound drop target);
 `strip.rs` (fixed-canvas board,
- `reconcile`,
- spawn/close glue,
- scroll-to-reveal,
- Left/Right column
+`reconcile`,
+spawn/close glue,
+scroll-to-reveal,
+Left/Right column
 keyboard nav);
- `pane.rs` (listing pane with single-click-activate + Ctrl-duplicate tracking + close
+`pane.rs` (listing pane with single-click-activate + Ctrl-duplicate tracking + close
 button,
- plus the preview-pane builders);
- `thumbs.rs` (off-thread decode + byte-bounded evicting
+plus the preview-pane builders);
+`thumbs.rs` (off-thread decode + byte-bounded evicting
 texture cache);
- `dnd.rs` (inbound drop target + cfg-branched outbound drag);
- `win_drag.rs` (cfg
+`dnd.rs` (inbound drop target + cfg-branched outbound drag);
+`win_drag.rs` (cfg
 windows,
- OLE shim),
- `mac_drag.rs` (cfg macos,
- AppKit shim).
- Tests:
- `fs_tests.rs`,
- `model_tests.rs`
+OLE shim),
+`mac_drag.rs` (cfg macos,
+AppKit shim).
+Tests:
+`fs_tests.rs`,
+`model_tests.rs`
 (linter-exempt).
- Spawn/dedup/focus and keyboard nav were folded into `strip.rs`/`pane.rs` rather than
+Spawn/dedup/focus and keyboard nav were folded into `strip.rs`/`pane.rs` rather than
 separate `spawn.rs`/`keys.rs`.
 
 ## How to build / run
 
 `mise run //package/desktop-app/file-manager:run` (debug build,
- runs on native Wayland via
+runs on native Wayland via
 `GDK_BACKEND=wayland`).
- Tests:
- `//package/desktop-app/file-manager:test`.
- Rust linter (max-lines +
+Tests:
+`//package/desktop-app/file-manager:test`.
+Rust linter (max-lines +
 require-rustdoc):
- `//package/desktop-app/file-manager:lint:rust`.
- Types/clippy:
+`//package/desktop-app/file-manager:lint:rust`.
+Types/clippy:
 `//package/desktop-app/file-manager:lint:clippy`.
 
 ## Progress log

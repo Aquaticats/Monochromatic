@@ -332,37 +332,37 @@ TALLY Futajuhuacha status=repaired issues=229 accepted=167 resolved=165 ms=36855
 
 The slice cache is what makes this true.
 A timed-out entry banks every completed chunk,
- and the next pass resumes from the highest cached index rather than from zero.
+and the next pass resumes from the highest cached index rather than from zero.
 Dethelly spent 3 hours in run 007 reaching chunk 14,
- then 1.9 hours in run 008 finishing from there:
- about 4.9 hours of real work split across two passes,
+then 1.9 hours in run 008 finishing from there:
+about 4.9 hours of real work split across two passes,
 not 3 hours thrown away and 4.9 spent again.
 
 Run 008 produced a third casualty,
- `Huasheng` at `ms=10800002 aborted=true`,
+`Huasheng` at `ms=10800002 aborted=true`,
 which confirms the pattern rather than contradicting it.
 It will settle the same way on the next restart.
 
 So the answer to #61 is that the per-entry deadline is NOT the knob.
 Raising it would let one pathological entry monopolize the soft budget,
- and the thing it currently costs,
- a restart,
- is already automated by the cache.
+and the thing it currently costs,
+a restart,
+is already automated by the cache.
 What actually bounds throughput is the 12-hour soft budget and provider latency,
- not the 3-hour deadline.
+not the 3-hour deadline.
 Close #61 on this evidence rather than tuning the deadline.
 
 ## Run 009 was killed from outside, and nothing was lost
 
 Four background tasks stopped at the same moment:
- run 009 and three stale `pi` calls left over from an earlier session.
+run 009 and three stale `pi` calls left over from an earlier session.
 The log ends `ERROR sh exited with non-zero status: no exit status`,
- which is a signal rather than an exit,
+which is a signal rather than an exit,
 and the simultaneity points at a harness-level cleanup of background tasks
- rather than anything the pass did.
+rather than anything the pass did.
 
 Nothing was lost,
- and this is worth checking rather than assuming next time it happens:
+and this is worth checking rather than assuming next time it happens:
 
 -   All four round-three gate files are byte-for-byte intact
      (sheet 22087,
@@ -383,18 +383,18 @@ Nothing was lost,
 
 `Huasheng` is the notable one.
 It was run 008's deadline casualty (`ms=10800002 aborted=true`),
- and it came back on resume with 145 accepted issues,
+and it came back on resume with 145 accepted issues,
 which is a third independent confirmation of the #61 finding that the per-entry
- deadline costs a restart rather than an entry.
+deadline costs a restart rather than an entry.
 
 Band composition is now 6 small,
 7 medium,
 7 large contributing,
- over a pool of 939.
+over a pool of 939.
 That is BETTER than the 5/7/5 the gate sheet was drawn at,
- and it changes nothing about the gate:
- the draw is one-shot and already spent,
+and it changes nothing about the gate:
+the draw is one-shot and already spent,
 so these entries serve round four,
 recall (#51),
 and the naturalness probe
- (#58).
+(#58).

@@ -9,7 +9,7 @@ AST exposes a comma-delimited list where a trailing comma is valid.
 It should support only the `always` behavior and no options.
 
 This package is a TypeScript `@oxlint/plugins` JavaScript plugin,
- not a native
+not a native
 Rust oxlint rule.
 Do not edit the upstream `oxc` Rust crates for this task.
 
@@ -48,7 +48,7 @@ Relevant files:
 
 `@oxlint/plugins` resolved to version `1.67.0` from this package during
 research.
- The type definitions at
+The type definitions at
 `node_modules/.pnpm/@oxlint+plugins@1.67.0/node_modules/@oxlint/plugins/index.d.ts`
 show these APIs and AST fields:
 
@@ -91,11 +91,11 @@ mode and compatibility edge:
    37 LOC.
 
 A prior always-only ESLint-style sketch,
- still keeping all syntax categories,
+still keeping all syntax categories,
 measured 325 implementation LOC and 648 total rule-directory LOC.
 A native oxlint Rust sketch measured 206 LOC including inline docs and tests.
 Those numbers are estimates,
- not a limit.
+not a limit.
 They show that the target package should need a small rule file rather than a
 port of the full ESLint rule.
 
@@ -103,17 +103,17 @@ The existing fixtures confirm this design fits established repo convention rathe
 than imposing a new one.
 `package/test-fixture/oxlint-stylistic/src/valid/single-item.ts` already places a
 trailing comma on every single-item construct (`[1,]`,
- `{ host: 'localhost', }`,
+`{ host: 'localhost', }`,
 `[string,]`,
- `export { identity, }`,
- `identity(x: number,)`),
- and
+`export { identity, }`,
+`identity(x: number,)`),
+and
 `package/test-fixture/oxlint-stylistic/src/invalid/fixable-trailing-comma.ts`
 exists solely to assert that `--fix` preserves trailing commas.
 The repo already mandates trailing commas everywhere,
- so always-only with no
+so always-only with no
 options enforces what the fixtures and dprint output already produce;
- it is not a
+it is not a
 new policy.
 
 ## Required semantics
@@ -200,15 +200,15 @@ Cover these visitor nodes:
 
 The current package already covers the same TypeScript function-like set in
 `param-per-line`,
- and the README lists those node names.
+and the README lists those node names.
 
 ## Implementation outline
 
 Create `package/oxlint-plugin/stylistic/src/rule/comma-dangle.ts`.
 Use `semi.ts` as the style reference for no-options metadata and reporting.
 Use small local structural types,
- as the existing rules do,
- rather than trying
+as the existing rules do,
+rather than trying
 to model the whole ESTree graph.
 
 Expected rule shape:
@@ -325,7 +325,7 @@ Core checker behavior:
 7.  Fix with `fixer.insertTextAfter(insertionToken, ',')`.
 
 Use `context.report` with a typed fixer callback,
- matching `semi.ts`.
+matching `semi.ts`.
 
 ```typescript
 // package/oxlint-plugin/stylistic/src/rule/comma-dangle.ts
@@ -344,7 +344,7 @@ context.report({
 Do not widen fix ranges the way ESLint does.
 Oxlint's fixer already sorts fixes and skips overlapping fixes at application
 boundaries,
- as verified in the upstream `crates/oxc_linter/src/fixer/mod.rs`
+as verified in the upstream `crates/oxc_linter/src/fixer/mod.rs`
 research.
 
 ## Node extraction notes
@@ -391,7 +391,7 @@ Existing rules assert visitor `Span` or `Node` values into local shapes when
 `@oxlint/plugins` omits the exact field from the generic type.
 Add scoped `oxlint-disable-next-line typescript/no-unsafe-type-assertion`
 comments only when the linter requires them,
- and justify the oxlint AST field
+and justify the oxlint AST field
 being asserted.
 
 ## Files to edit
@@ -420,9 +420,9 @@ Update:
 ## Existing fixture impact
 
 Measured surface at handoff:
- 23 fixtures in
+23 fixtures in
 `package/test-fixture/oxlint-stylistic/src/invalid/`,
- 7 in `src/valid/`.
+7 in `src/valid/`.
 Enabling `stylistic/comma-dangle` globally in `.oxlintrc.fixture.json` affects them
 as follows.
 
@@ -459,11 +459,11 @@ Valid fixtures (each asserts no violations for the rules it covers):
   trailing commas to those three constructs to keep the global fixture clean.
 
 Invalid fixtures:
- most already trigger other rules,
- so assert the filtered
+most already trigger other rules,
+so assert the filtered
 `stylistic(comma-dangle)` subset,
- never the full diagnostics array.
- Two need direct
+never the full diagnostics array.
+Two need direct
 attention:
 
 - `invalid/fixable-trailing-comma.ts`:
@@ -622,7 +622,7 @@ Rule 'stylistic/comma-dangle' does not accept options
 ```
 
 Add an autofix test with a temp fixture copy,
- following the existing `semi` and
+following the existing `semi` and
 `fixable.ts` tests.
 The test should check representative inserted commas and then re-lint the fixed
 copy.
@@ -630,14 +630,14 @@ copy.
 Existing `invalid/fixable.ts` autofix assertions need updates after the rule is
 enabled globally.
 See "Existing fixture impact" for the `:885`/`:1160` divergence to reconcile;
- the
+the
 two autofix paths disagree today,
- so do not assume a single assertion moves.
+so do not assume a single assertion moves.
 
 ## Verification commands
 
 Run package-scoped tasks,
- not raw `oxlint` or `bun test`.
+not raw `oxlint` or `bun test`.
 The available package tasks were measured with `mise tasks ls --all --name-only`:
 
 ```bash
@@ -651,7 +651,7 @@ mise run //package/oxlint-plugin/stylistic:lint:oxlint
 ```
 
 If a targeted real-oxlint boundary check is needed,
- add a mise task for it before
+add a mise task for it before
 running it.
 Do not call raw `oxlint` directly from the agent shell.
 

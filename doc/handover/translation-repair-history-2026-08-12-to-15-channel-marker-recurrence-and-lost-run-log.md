@@ -18,50 +18,50 @@ and the stop condition in the index applies.
 ### The marker came back one character longer
 
 `#64` closed on 2026-08-12 with a parser fix that matched the exact string `|>`,
- which is what the provider's token filter left in front of Kimi-K3's JSON that
- day.
+which is what the provider's token filter left in front of Kimi-K3's JSON that
+day.
 The filter is not atomic across SSE delta boundaries,
 so what survives is
- a TAIL of a `<|word|>` token,
+a TAIL of a `<|word|>` token,
 and the tail length is not stable.
 By 2026-08-13
- it was `p|>` and `ep|>`,
+it was `p|>` and `ep|>`,
 both suffixes of `<|im_sep|>`,
 and the exact match no
- longer fired.
+longer fired.
 
 Of the 23 voices lost in the most recent run window,
 21 opened with one of those
- two.
+two.
 State that as a WINDOW rather than a population:
 the log spans three
- `START` lines across about 100 minutes.
+`START` lines across about 100 minutes.
 The separate per-model tally in
- `translation-repair-runs-pass13/voice-loss.log` counts mentions,
+`translation-repair-runs-pass13/voice-loss.log` counts mentions,
 not events,
- and cannot be read as a share of anything.
+and cannot be read as a share of anything.
 
 The fix matches the SHAPE,
 not a vocabulary:
 a bounded leading run of
- marker-name characters closing with `|>`,
+marker-name characters closing with `|>`,
 then content that opens an object,
 an
- array or a code fence.
+array or a code fence.
 A vocabulary rule would need the provider's tokenizer,
- which this code cannot read,
+which this code cannot read,
 and would break again on the next token that
- leaks.
+leaks.
 The shape rule covers every tail of every marker,
 including ones nobody
- has seen.
+has seen.
 
 What it deliberately does NOT become is a "skip junk until the first brace"
- rule,
+rule,
 which would swallow a model prefixing an apology and turn content the
- refusal detector must classify into a silent parse success.
+refusal detector must classify into a silent parse success.
 Refusal
- classification is untouched regardless,
+classification is untouched regardless,
 since it reads the unstripped answer.
 
 ### Three further gaps, found by review rather than by me
@@ -89,25 +89,25 @@ since it reads the unstripped answer.
 
 Reverting `MARKER_TAIL_LIMIT` to 2,
 which reproduces the old exact-`|>`
- behaviour,
+behaviour,
 makes the rule return no marker for `p|>`,
 `ep|>` and `<|im_sep|>`
- while the shipped rule strips all three.
+while the shipped rule strips all three.
 Run on a copy,
 so the live worktree
- was never mutated while a pass could pick it up.
+was never mutated while a pass could pick it up.
 
 ### Verified at the user boundary, in production
 
 Seven minutes after the restart onto the fixed code:
 six markers stripped,
 two
- of them `p|>` which the old rule could not touch,
+of them `p|>` which the old rule could not touch,
 and zero voices lost in that
- window.
+window.
 Short window,
 and "zero lost" also depends on the roster being healthy
- in it;
+in it;
 the load-bearing evidence is the `p|>` strips.
 
 ### The run was writing its log into a pipe with no reader
@@ -115,13 +115,13 @@ the load-bearing evidence is the `p|>` strips.
 Worse than the marker,
 and found only by operating the thing.
 A pass launched by
- a supervisor inherits a pipe to that supervisor,
+a supervisor inherits a pipe to that supervisor,
 which appends it to a file.
- Kill the supervisor to swap it,
+Kill the supervisor to swap it,
 which is safe for the pass and was verified
- earlier today,
+earlier today,
 and the pass keeps running while its output goes to a socket
- nobody holds.
+nobody holds.
 Twenty minutes of a run produced no record at all.
 
 Two consequences worth carrying forward.
@@ -162,21 +162,21 @@ Two consequences worth carrying forward.
     known pid.
 
 Both belong to the same family as the two silent probes recorded earlier today:
- a command that answers a question you did not ask,
+a command that answers a question you did not ask,
 and reads as success.
 
 ### The silent probe, finally explained
 
 Earlier today `find -newermt '-60 minutes'` reported nothing while the target
- existed,
+existed,
 and it was recorded as an unexplained silent probe.
 It happened again
- tonight with `-newermt '-10 minutes'`,
+tonight with `-newermt '-10 minutes'`,
 which reported no slice-cache activity
- while the run was actively writing.
+while the run was actively writing.
 Measured directly,
 in one directory at one
- moment:
+moment:
 
 -   `find slice-cache -type f -mmin -10` reports 3 files.
     Correct.
@@ -185,23 +185,23 @@ in one directory at one
     exit status 0.
 
 So `-mmin` is reliable here and `-newermt` with a RELATIVE expression is not,
- in either spelling,
+in either spelling,
 and neither wrong form errors.
 Use `-mmin -N`.
 The general
- form of the lesson is the one already written down:
+form of the lesson is the one already written down:
 validate a probe on a case
- that must match before trusting it to report nothing,
+that must match before trusting it to report nothing,
 because an empty result
- and a broken query are the same two characters on screen.
+and a broken query are the same two characters on screen.
 
 ### The durable record was itself not connected
 
 Landing `stage-voice-lost` was not enough,
 and I nearly declared it done.
 A
- reviewer asked whether all eight `gatherStageVoices` callers actually thread
- `gather.findings` onward.
+reviewer asked whether all eight `gatherStageVoices` callers actually thread
+`gather.findings` onward.
 Two did not.
 
 -   `candidate-select.ts` had no findings channel at all,
@@ -212,46 +212,46 @@ Two did not.
 
 This was symptomless by construction.
 Under the old semantics findings were
- documented as "empty when quorum was met",
+documented as "empty when quorum was met",
 so a caller that discarded them
- looked exactly like one with nothing to pass on.
+looked exactly like one with nothing to pass on.
 That is the same shape as the
- alignment findings nobody read and the rejection reasons that reached only a
- line count.
+alignment findings nobody read and the rejection reasons that reached only a
+line count.
 The lesson generalizes:
 when a channel is usually empty,
 a caller
- that drops it is invisible,
+that drops it is invisible,
 so adding a producer is only half the change.
 
 `SelectionOutcome` now carries findings,
 `editor-ensemble` collects them across
- every envelope vote,
+every envelope vote,
 `selectChunkPatch` returns them beside its patch rather
- than widening the shared `PatchOutcome`,
+than widening the shared `PatchOutcome`,
 and the editor and refine stages
- spread them into findings they already write.
+spread them into findings they already write.
 `derivability-probe.ts` is left
- alone deliberately:
+alone deliberately:
 it is reached only through `recall-barrel.ts` for the
- recall benchmark,
+recall benchmark,
 which writes no per-entry artifact for a finding to land in.
 
 One finding per unheard model,
 not one naming a list,
 so counting findings
- counts voices lost.
+counts voices lost.
 A list-valued finding counts GATHERS that lost at least one
- voice,
+voice,
 which is a different number,
 and reading the first as the second is
- exactly the mistake that made the old per-model tally unusable.
+exactly the mistake that made the old per-model tally unusable.
 
 ### What the positive control does and does not cover
 
 Against the two rejected implementations,
 the previous shipped version and the
- skip-to-the-first-brace rule:
+skip-to-the-first-brace rule:
 
 -   apology then JSON:
     the shipped rule leaves it alone,

@@ -85,7 +85,7 @@ commit `8ed5daa61` is unsigned and authored by the test fixture identity `T <t@e
 all 465 other commits in the range are signed by the owner.
 Cause:
 the slice 2 subagent exported a smoke-test `HOME` and `GIT_CONFIG_GLOBAL` (identity `T`,
- no signing) in one shell
+no signing) in one shell
 and then committed in the real worktree from that shell;
 no test or fixture wrote to a real worktree.
 A correction comment is on the commit,

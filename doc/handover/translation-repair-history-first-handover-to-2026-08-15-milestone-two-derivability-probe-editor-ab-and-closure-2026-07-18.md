@@ -52,10 +52,10 @@ and no run 43 follows.
 ## Derivability probe and editor rule addendum built
 
 USER DIRECTION (2026-07-18,
-  interactive):
-  pursue BOTH the
+interactive):
+pursue BOTH the
 derivability probe AND the editor calibration A/B,
-  probe first.
+probe first.
 Built and committed while run 37 was in flight:
 - Derivability probe (commit `2951e9b42`):
   derivability-wire.ts +
@@ -88,48 +88,48 @@ Built and committed while run 37 was in flight:
 ## Run 37, probe results and miss attribution
 
 run 37 (2026-07-18,
-  1531 s):
-  judge 3/6 (0.50,
-  three partials),
+1531 s):
+judge 3/6 (0.50,
+three partials),
 lexical 3/6,
-  detection 6/6;
-  TLL1122,
-  DarlinChit,
-  keyword233
+detection 6/6;
+TLL1122,
+DarlinChit,
+keyword233
 repaired (three dispatched,
-  three budget-skipped).
-  TLL1122 (one of
+three budget-skipped).
+TLL1122 (one of
 the two original long-needle miss entries) re-drew at last:
-  BOTH
+BOTH
 seeds judged partial.
-  keyword233 seed 0 reproduced its run 34
+keyword233 seed 0 reproduced its run 34
 partial (0.40 then 0.47 coverage across independent runs).
 DarlinChit fully restored.
-  Stable-partial set now SIX seeds over
+Stable-partial set now SIX seeds over
 five entries:
-  Acheron 0,
-  CuspariaKLSY 1,
-  Anilovr 0,
-  keyword233 0,
+Acheron 0,
+CuspariaKLSY 1,
+Anilovr 0,
+keyword233 0,
 TLL1122 0 and 1 (akasa_musha's two included makes eight probe
 targets).
-  Enriched analysis over all six shows the one signature:
+Enriched analysis over all six shows the one signature:
 scattered within-sentence paraphrase,
-  0.40 to 0.69 coverage,
-  no
+0.40 to 0.69 coverage,
+no
 sentence dropped whole.
 JUDGE ACCUMULATED (repairable universe):
-  62/76 (0.82) over 16 runs
+62/76 (0.82) over 16 runs
 (22 to 37).
-  Lexical over the same runs 48/76 (0.63).
-  Detection
+Lexical over the same runs 48/76 (0.63).
+Detection
 148/154 (0.96).
 DERIVABILITY PROBE RESULTS (2026-07-18,
-  144 s total,
-  ~14 quota
+144 s total,
+~14 quota
 units,
-  every quorum 3/3,
-  every vote unanimous):
+every quorum 3/3,
+every vote unanimous):
 - Six of eight stable-partial seeds are PARTIALLY-DERIVABLE
   (Acheron 0,
   CuspariaKLSY 1,
@@ -177,219 +177,219 @@ accumulated claim in these notes was wrong.
 ## Editor A/B on the clause-enumeration rule
 
 EDITOR A/B,
-  VARIANT ARM 1 (2026-07-18,
-  937 s):
-  TLL1122 with the
+VARIANT ARM 1 (2026-07-18,
+937 s):
+TLL1122 with the
 clause-enumeration editorRuleAddendum.
-  Seed 1 FLIPPED partial ->
+Seed 1 FLIPPED partial ->
 RESTORED (unanimous,
-  on 5/12 lexical words:
-  meaning-complete
+on 5/12 lexical words:
+meaning-complete
 rewording only the zh-anchored judge credits).
-  Seed 0 stayed
+Seed 0 stayed
 partial.
-  Word coverage identical across arms (0.47 and 0.50),
-  so
+Word coverage identical across arms (0.47 and 0.50),
+so
 the flip is purely semantic.
-  Retry-to-quorum recovered a 4-critic
+Retry-to-quorum recovered a 4-critic
 forfeit and a whole-panel 7-voice forfeit inside this run.
 The rule text lives in scratchpad `editor-ab-run.ts` as
 CLAUSE_ENUMERATION_RULE.
-  Variant arm 2 (replicate) launched to
+Variant arm 2 (replicate) launched to
 confirm the n=1 flip before drawing conclusions.
 EDITOR A/B,
-  VARIANT ARM 2 (2026-07-18,
-  591 s):
-  reproduces arm 1
+VARIANT ARM 2 (2026-07-18,
+591 s):
+reproduces arm 1
 EXACTLY:
-  seed 1 restored (unanimous),
-  seed 0 partial,
-  identical
+seed 1 restored (unanimous),
+seed 0 partial,
+identical
 lexical counts (6/15,
-  5/12).
+5/12).
 A/B VERDICT:
-  the clause-enumeration rule reliably flips TLL1122
+the clause-enumeration rule reliably flips TLL1122
 seed 1 (2/2 variant arms vs partial at baseline);
-  TLL1122 seed 0 is
+TLL1122 seed 0 is
 now the accumulation's ONLY unresolved derivable seed,
-  resisting
+resisting
 both arms at 0.47 coverage.
-  Why it resists is open;
-  candidate
+Why it resists is open;
+candidate
 probes:
-  per-clause derivability of that one sentence,
-  or a
+per-clause derivability of that one sentence,
+or a
 different editor model on that entry.
 DECISION FOR USER:
-  promote CLAUSE_ENUMERATION_RULE into the
+promote CLAUSE_ENUMERATION_RULE into the
 baseline editor prompt?
-  Evidence:
-  2/2 reproducible win on the one
+Evidence:
+2/2 reproducible win on the one
 targeted seed,
-  no observed regression (arm seeds elsewhere weren't
+no observed regression (arm seeds elsewhere weren't
 run).
-  Promotion changes the measured pipeline mid-accumulation,
-  so
+Promotion changes the measured pipeline mid-accumulation,
+so
 it awaits explicit direction;
-  the loop continues on the BASELINE
+the loop continues on the BASELINE
 prompt meanwhile for measurement continuity.
 
 ## Runs 38 to 41
 
 run 38 (2026-07-18,
-  1598 s):
-  judge 4/4 (1.0),
-  lexical 3/4,
+1598 s):
+judge 4/4 (1.0),
+lexical 3/4,
 detection 4/4;
-  xixi_yuexi and homoyamakaze (both first-time
+xixi_yuexi and homoyamakaze (both first-time
 entries) fully repaired (two dispatched,
-  four budget-skipped).
+four budget-skipped).
 homoyamakaze includes a 16-word needle restored at 11/16 and
 another under-credit (3/10 words,
-  unanimous judge=restored).
+unanimous judge=restored).
 JUDGE ACCUMULATED (repairable universe):
-  66/80 (0.83) over 17 runs
+66/80 (0.83) over 17 runs
 (22 to 38).
-  Lexical 51/80 (0.64).
-  Detection 152/158 (0.96).
+Lexical 51/80 (0.64).
+Detection 152/158 (0.96).
 Lenient 78/80 (0.98).
-  Probe-adjusted effective 78/80 (0.98).
+Probe-adjusted effective 78/80 (0.98).
 run 39 (2026-07-18,
-  2281 s):
-  judge 6/6 (1.0),
-  lexical 5/6,
+2281 s):
+judge 6/6 (1.0),
+lexical 5/6,
 detection 6/6;
-  Katerina (first draw),
-  homoyamakaze,
-  a2581911655
+Katerina (first draw),
+homoyamakaze,
+a2581911655
 all fully repaired (three dispatched,
-  three budget-skipped).
-  Both
+three budget-skipped).
+Both
 repeats reproduced earlier verdicts;
-  a2581911655 seed 0 repeated
+a2581911655 seed 0 repeated
 its under-credit (6/18,
-  unanimous judge=restored).
+unanimous judge=restored).
 JUDGE ACCUMULATED (repairable universe):
-  72/86 (0.84) over 18 runs
+72/86 (0.84) over 18 runs
 (22 to 39).
-  Lexical 56/86 (0.65).
-  Detection 158/164 (0.96).
+Lexical 56/86 (0.65).
+Detection 158/164 (0.96).
 Lenient and probe-adjusted effective both 84/86 (0.98).
 run 40 (2026-07-18,
-  1504 s):
-  judge 6/6 (1.0),
-  lexical 2/6,
+1504 s):
+judge 6/6 (1.0),
+lexical 2/6,
 detection 6/6;
-  SU5ZI2MO1,
-  luxuanwen3,
-  coin all fully repaired
+SU5ZI2MO1,
+luxuanwen3,
+coin all fully repaired
 (three dispatched,
-  three budget-skipped).
-  LUXUANWEN3 at last:
-  one
+three budget-skipped).
+LUXUANWEN3 at last:
+one
 of the two original pre-judge long-needle miss entries dispatched
 for the first time in the judge era,
-  and BOTH seeds judged restored
+and BOTH seeds judged restored
 on extreme under-credits (2/13 and 2/8 lexical words,
-  unanimous).
+unanimous).
 Its historic lexical-era "miss" was faithful rewording;
-  with
+with
 TLL1122 probed and A/B'd,
-  every pre-judge question is now closed.
+every pre-judge question is now closed.
 SU5ZI2MO1's 20-word needle restored again (third time).
 JUDGE ACCUMULATED (repairable universe):
-  78/92 (0.85) over 19 runs
+78/92 (0.85) over 19 runs
 (22 to 40).
-  Lexical 58/92 (0.63).
-  Detection 164/170 (0.96).
+Lexical 58/92 (0.63).
+Detection 164/170 (0.96).
 Lenient and probe-adjusted effective both 90/92 (0.98).
 run 41 (2026-07-18,
-  1919 s):
-  judge 2/4,
-  lexical 1/4,
-  detection 2/4;
+1919 s):
+judge 2/4,
+lexical 1/4,
+detection 2/4;
 wangzihao980 and a2581911655 repaired (two dispatched,
-  four
+four
 budget-skipped).
-  wangzihao980's first re-draw since run 22
+wangzihao980's first re-draw since run 22
 REPRODUCES it exactly:
-  both seeds absent,
-  detection false.
-  With the
+both seeds absent,
+detection false.
+With the
 probe's not-derivable verdict this is the correct-refusal case
 confirming across independent runs,
-  and the detection "misses" are
+and the detection "misses" are
 the same coin:
-  nothing is actually missing relative to zh,
-  so the
+nothing is actually missing relative to zh,
+so the
 panel rightly accepts no issue there.
-  a2581911655 third draw,
-  both
+a2581911655 third draw,
+both
 restored again.
 JUDGE ACCUMULATED (repairable universe):
-  80/96 (0.83) over 20 runs
+80/96 (0.83) over 20 runs
 (22 to 41).
-  Lexical 59/96 (0.61).
-  Detection 166/174 (0.95,
-  the four
+Lexical 59/96 (0.61).
+Detection 166/174 (0.95,
+the four
 wangzihao980 falses being correct refusals in disguise).
-  Lenient
+Lenient
 92/96 (0.96).
-  Probe-adjusted effective 94/96 (0.98).
+Probe-adjusted effective 94/96 (0.98).
 
 ## Promotion of the clause-enumeration rule, declaration and closing run
 
 PROMOTION AND DECLARATION (2026-07-18,
-  user directive):
-  the
+user directive):
+the
 clause-enumeration rule is now a baseline editor prompt rule
 (commit `b6967cbc9`;
-  the editorRuleAddendum plumbing stays for
+the editorRuleAddendum plumbing stays for
 future calibration experiments),
-  and MILESTONE TWO IS DECLARED
+and MILESTONE TWO IS DECLARED
 COMPLETE with the final numbers recorded at the top of the resume
 block.
-  Run 42,
-  launched before the promotion,
-  ran the old baseline
+Run 42,
+launched before the promotion,
+ran the old baseline
 and closes the baseline era;
-  no run 43.
+no run 43.
 run 42,
-  CLOSING RUN (2026-07-18,
-  1523 s,
-  pre-promotion prompt):
+CLOSING RUN (2026-07-18,
+1523 s,
+pre-promotion prompt):
 judge 2/4,
-  lexical 2/4,
-  detection 4/4;
-  chunchun_yudong (first
+lexical 2/4,
+detection 4/4;
+chunchun_yudong (first
 draw) both restored;
-  SS3B_0016 (first draw) both partial,
-  and an
+SS3B_0016 (first draw) both partial,
+and an
 immediate derivability probe ruled both seeds PARTIALLY-DERIVABLE
 (unanimous,
-  19 s):
-  embellishment-capped,
-  misses attributed,
-  the
+19 s):
+embellishment-capped,
+misses attributed,
+the
 dominant pattern to the end.
 WHOLE-ACCUMULATION TOTALS including the closing run,
-  21 runs (22
+21 runs (22
 to 42),
-  exactly 100 seed-results:
-  judge strict 82/100 (0.82);
+exactly 100 seed-results:
+judge strict 82/100 (0.82);
 PROBE-ADJUSTED EFFECTIVE 98/100 (0.98);
-  lenient 96/100 (0.96);
+lenient 96/100 (0.96);
 detection 170/178 (0.96);
-  retired lexical 61/100 (0.61).
-  LOOP
+retired lexical 61/100 (0.61).
+LOOP
 CLOSED.
 NEXT AFTER CLOSURE:
-  package completeness per PKG (README,
-  exported
+package completeness per PKG (README,
+exported
 API surface review,
-  test coverage over every exported path) awaits
+test coverage over every exported path) awaits
 user direction,
-  as does any milestone-three scoping.
+as does any milestone-three scoping.
 
 ## Compaction notes taken after run 23: seed-detection grading, the longest-needle pattern and the go/no-go number
 
@@ -397,33 +397,33 @@ The point after run 23 is where the user chose to compact.
 Seed-detection grading (commit `a5c368a8a`) is active from run 5:
 it splits panel detection misses from editor under-restoration
 per seed,
-  which TLL1122 and luxuanwen3 need.
+which TLL1122 and luxuanwen3 need.
 PATTERN:
-  every missed seed so far is the LONGEST needle of its
+every missed seed so far is the LONGEST needle of its
 entry,
-  restored only partially (5/18 and 5/14 words returned);
+restored only partially (5/18 and 5/14 words returned);
 long omissions come back compressed.
-  Calibration candidates when
+Calibration candidates when
 data accumulates:
-  widen omission envelopes,
-  or grade long needles
+widen omission envelopes,
+or grade long needles
 by clause.
 Follow-ups beyond that,
-  none yet requested:
-  canary calibration
+none yet requested:
+canary calibration
 feeding panel weights,
-  per-model editor comparison in candidate
+per-model editor comparison in candidate
 slates.
-  MILESTONE-TWO GO/NO-GO NUMBER:
-  seeded
+MILESTONE-TWO GO/NO-GO NUMBER:
+seeded
 repair rate,
-  the fraction of seeded omissions whose repaired
+the fraction of seeded omissions whose repaired
 candidate restores content matching the known deleted needle
 (normalized similarity;
-  we planted it,
-  so ground truth is exact)
+we planted it,
+so ground truth is exact)
 with ZERO out-of-envelope diffs.
-  Reuses the seeded harness and the
+Reuses the seeded harness and the
 25-minute budget discipline.
 - Task list lives in the session task tool;
   mirror of current state is in "Task state" below.

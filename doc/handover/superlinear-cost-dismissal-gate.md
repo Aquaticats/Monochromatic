@@ -357,9 +357,9 @@ so it needed the owner's authorization first.
 On 2026-10-29 the owner ruled thinking-block text off limits to external providers,
 even mere summaries,
 which blocks the replay-through-Luna shape as proposed.
- The direction stays open:
- the owner corrected a wider reading that day,
- and any detector it yields must keep thinking text on this machine.
+The direction stays open:
+the owner corrected a wider reading that day,
+and any detector it yields must keep thinking text on this machine.
 
 ### Local calibration, 2026-10-29
 
@@ -425,7 +425,7 @@ All four legs share one log.
 The DSH side is built
 (`package/dsh-plugin/thinking-dismissal`,
 installed in the `web` profile):
- one handler-equivalent plugin folding reasoning blocks in a
+one handler-equivalent plugin folding reasoning blocks in a
 `ctx.sessionProjections` unit
 and recording at `tools/pre-execute`,
 `tools/result`,

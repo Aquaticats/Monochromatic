@@ -287,7 +287,7 @@ See `doc/troubleshooting/iproute2-family-fib-table-absence.md`.
 ## Rust BPF loader
 
 Package:
- `package/cli/wg-quicker-exempt/`.
+`package/cli/wg-quicker-exempt/`.
 
 Public commands:
 
@@ -375,13 +375,13 @@ Changed config without `ExemptMark` still stops watcher when persisted bypass st
 
 Every `up` whose parsed config omits `ExemptMark` emits a non-fatal warning before network mutation.
 It states that Ghostty,
- Steam,
- Helium,
- Pale Moon,
- Firefox Nightly,
- ChatGPT,
- Interpreter,
- and Qure will use the tunnel.
+Steam,
+Helium,
+Pale Moon,
+Firefox Nightly,
+ChatGPT,
+Interpreter,
+and Qure will use the tunnel.
 It instructs the user to add `ExemptMark = 100` under `[Interface]`,
 then bring the interface down and up again so application exemptions attach.
 `down` does not emit this warning.
@@ -711,8 +711,8 @@ uninterruptible `D` state after the FUSE mount disappeared under it,
 so two further `SIGTERM` deliveries did nothing and `SIGKILL` was required.
 The second teardown terminated the Electron main first,
 and every Qure process,
- including the runtime,
- exited cleanly within eight seconds.
+including the runtime,
+exited cleanly within eight seconds.
 See `doc/troubleshooting/appimage-fuse-teardown-order-d-state.md`.
 
 With no `qure`-prefixed process left,
@@ -745,24 +745,24 @@ systemd-run --user --collect --slice=app.slice \
 
 The relaunched Qure occupied exactly two cgroups:
 that service,
- holding eight processes including the network service,
+holding eight processes including the network service,
 and `app-org.chromium.Chromium-3889366.scope`,
- holding the Electron main.
+holding the Electron main.
 `list-targets 1000` listed both and no shared service.
 This launch's mount was `/tmp/.mount_qure.aCNyBUv`,
 which confirms the runtime builds that name from `.mount_`,
 the first six characters of the AppImage filename,
- here `qure.a`,
+here `qure.a`,
 and six random characters;
 because a rename changes it,
- matching keys off the executable name rather than the mount path.
+matching keys off the executable name rather than the mount path.
 
 Marking was verified twice.
 A disposable `app.slice` service running a copy of the host `python3` renamed to `qure-mark-probe`
 read `SO_MARK` `100` on TCP4,
- TCP6,
- UDP4,
- and UDP6 sockets it created after attach,
+TCP6,
+UDP4,
+and UDP6 sockets it created after attach,
 while the same probe as plain `python3` in `background.slice` read `0` on all four.
 Then Qure's own sockets were captured:
 fifteen packets between its established source ports and Sentry's `2600:1901:0:5e8a::`
@@ -772,8 +772,8 @@ while a simultaneous 45-second `mx-que-mx1` capture on the same four Qure peers 
 and a `curl https://example.com/` run from `background.slice` during the same window put
 25 inner packets on `mx-que-mx1` from the tunnel address `fd00:4956:504e:ffff::ac11:aaaa`.
 Both transient probe units used `--collect` and left no unit,
- cgroup,
- or mount behind;
+cgroup,
+or mount behind;
 the only remaining Qure unit is the application's own service.
 
 ## Verification evidence

@@ -2,18 +2,18 @@
 
 A corpus pass outlives the session that started it,
 and the API failures that
- end an agent session mid-work do not end the pass.
+end an agent session mid-work do not end the pass.
 This records what is
- supervising the `pass13` run,
+supervising the `pass13` run,
 why there are two supervisors rather than one,
- and how to stop them.
+and how to stop them.
 
 Nothing here lives in the repository.
 The scripts,
 logs and the runs directory
- are all outside git,
+are all outside git,
 because the runs directory holds corpus text from an
- unlicensed source.
+unlicensed source.
 
 ## Current status, 2026-09-06
 

@@ -13,27 +13,27 @@
 > `package/desktop-app/terminal` is now `package/terminal/app`.
 
 How a future session drives,
- inspects,
- and screenshots this repo's Slint 1.17 GUIs without a physical display,
- and
+inspects,
+and screenshots this repo's Slint 1.17 GUIs without a physical display,
+and
 writes regression tests for UI behavior.
- Two apps use Slint:
- `package/music-player/desktop-app` and
+Two apps use Slint:
+`package/music-player/desktop-app` and
 `package/desktop-app/terminal`.
- Every seam below is wired and was verified end to end.
+Every seam below is wired and was verified end to end.
 
 Mechanism internals and the traps behind these seams live in
 `doc/troubleshooting/slint-embedded-mcp-server.md`;
- read it before changing any of the wiring.
+read it before changing any of the wiring.
 
 ## Seam 1: in-process ElementHandle regression tests (deterministic, CI)
 
 Best for asserting UI behavior (bindings,
- models,
- interaction) as permanent regression tests.
- Runs headless with a
+models,
+interaction) as permanent regression tests.
+Runs headless with a
 mock renderer,
- no display.
+no display.
 
 - Run:
    `mise run //package/music-player/desktop-app:test` (the whole `cargo nextest` suite,
@@ -60,16 +60,16 @@ mock renderer,
 ## Seam 2: embedded MCP server (drive the running app live)
 
 Best for exploratory driving,
- real-data screenshots,
- and clicking through flows.
- Slint 1.17's embedded MCP server
+real-data screenshots,
+and clicking through flows.
+Slint 1.17's embedded MCP server
 (the `slint/mcp` feature,
- activated by `SLINT_MCP_PORT`) runs inside the app and exposes 14 tools over MCP Streamable
+activated by `SLINT_MCP_PORT`) runs inside the app and exposes 14 tools over MCP Streamable
 HTTP on loopback.
 
 Launch the app (each `mcp` task builds `--features slint/mcp`,
- runs headless,
- isolates state under `target/mcp-xdg`,
+runs headless,
+isolates state under `target/mcp-xdg`,
 and loads paused so no audio plays):
 
 ```bash
@@ -78,10 +78,10 @@ mise run //package/desktop-app/terminal:mcp                   # binds 127.0.0.1:
 ```
 
 Run from the repo root with the pinned `//path:mcp` task id;
- a bare `mise run mcp` is ambiguous (both apps define
+a bare `mise run mcp` is ambiguous (both apps define
 `mcp`).
- Each task leaves the app running in the foreground;
- background it (or run in a separate shell) while you
+Each task leaves the app running in the foreground;
+background it (or run in a separate shell) while you
 drive.
 
 Reach the tools two ways:
@@ -119,15 +119,15 @@ Tool workflow and argument-name traps (verified):
     item.
 
 Default backend is `SLINT_BACKEND=headless` (real frames off-screen,
- software renderer).
- Override to a live GPU
+software renderer).
+Override to a live GPU
 render with the nested-niri path below.
 
 ## Seam 3: slint-viewer (static markup check and snapshot)
 
 Best for a fast markup compile-check and a default-state layout snapshot.
- No Rust build,
- no backend.
+No Rust build,
+no backend.
 
 ```bash
 mise run //package/music-player/desktop-app:lint:slint    # slint-viewer --check ui/app.slint
@@ -135,17 +135,17 @@ mise run //package/music-player/desktop-app:screenshot    # -> target/app.slint.
 ```
 
 The terminal package has the same two tasks.
- `screenshot` renders the markup with default property values only (no
+`screenshot` renders the markup with default property values only (no
 engine/model data);
- use Seam 2's `take_screenshot` for real-data snapshots.
+use Seam 2's `take_screenshot` for real-data snapshots.
 
 ## Live GPU render (optional): nested niri
 
 The default headless path renders with the software renderer.
- To exercise the real GPU/winit render path off your
+To exercise the real GPU/winit render path off your
 main workspace,
- run the same `mcp` build inside a nested niri compositor.
- niri is installed on this Bazzite host through
+run the same `mcp` build inside a nested niri compositor.
+niri is installed on this Bazzite host through
 rpm-ostree live apply:
 
 ```bash
@@ -153,10 +153,10 @@ rpm-ostree install --apply-live --assumeyes --idempotent niri
 ```
 
 Do not install niri with `mise install cargo:niri@latest`:
- that installs upstream's sentinel crate,
- not a runnable
+that installs upstream's sentinel crate,
+not a runnable
 compositor.
- Details and the source trace live in `doc/troubleshooting/niri-mise-cargo-install.md`.
+Details and the source trace live in `doc/troubleshooting/niri-mise-cargo-install.md`.
 Issue #272 tracks replacing this dependency with a repo-owned minimal nested Wayland session tailored to GUI tests.
 
 1.  Launch niri nested from the live Wayland session:
@@ -197,9 +197,9 @@ Issue #272 tracks replacing this dependency with a repo-owned minimal nested Way
      and input.
 
 Installed fallback:
- `cage` (a single-app nested wlroots compositor) can host the app similarly
+`cage` (a single-app nested wlroots compositor) can host the app similarly
 (`cage -- <binary>`);
- its wlr-screencopy surface is capturable by wlroots screenshot tools if one is installed.
+its wlr-screencopy surface is capturable by wlroots screenshot tools if one is installed.
 
 ## Prerequisites and notes
 

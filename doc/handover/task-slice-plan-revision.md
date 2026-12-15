@@ -1,21 +1,21 @@
 # Task-slice plan revision and the `RCI` gap
 
 Purpose:
- record the two corrections the user gave on 2026-10-29,
- what they re-derived in the migration plan,
- and one `AGENTS.md` edit those corrections expose.
+record the two corrections the user gave on 2026-10-29,
+what they re-derived in the migration plan,
+and one `AGENTS.md` edit those corrections expose.
 
 What changed:
- [`doc/planning/task-slice-pants-migration.md`](../planning/task-slice-pants-migration.md)
- was rewritten in place.
+[`doc/planning/task-slice-pants-migration.md`](../planning/task-slice-pants-migration.md)
+was rewritten in place.
 Its previous framing
- ("hop 1 is written for cheap reversal
- and cheap second migration")
- and its previous target-generation home
- ("owned by `monorepo-task`,
- `RCI`:
- extend the package that already owns task orchestration")
- are both gone.
+("hop 1 is written for cheap reversal
+and cheap second migration")
+and its previous target-generation home
+("owned by `monorepo-task`,
+`RCI`:
+extend the package that already owns task orchestration")
+are both gone.
 
 ## The two corrections
 
@@ -49,16 +49,16 @@ Its previous framing
 ## The `AGENTS.md` gap
 
 Correction 2 is a failure mode
- the rules did not catch:
- `RCI` says "extend one that already owns it",
- and `monorepo-task` *did* already run the task graph,
- so the rule pointed at a stopgap.
+the rules did not catch:
+`RCI` says "extend one that already owns it",
+and `monorepo-task` *did* already run the task graph,
+so the rule pointed at a stopgap.
 Nothing in `AGENTS.md` distinguishes
- a deliberate owner
- from a workaround written around a misbehaving tool.
+a deliberate owner
+from a workaround written around a misbehaving tool.
 
 Per `GAP`,
- the fix is to tighten `RCI`.
+the fix is to tighten `RCI`.
 
 Options.
 Each appends to `RCI`,
@@ -98,17 +98,17 @@ extend one that already owns it."
      so a second code splits one rule in two.
 
 Ranking:
- 1 > 2 > 3,
- because option 1 gives a standalone test
- the reader can apply to any candidate
- (`SLF`),
- option 2 states the distinction
- without a way to check it,
- and option 3 spends a new code
- on a responsibility `RCI` already owns.
+1 > 2 > 3,
+because option 1 gives a standalone test
+the reader can apply to any candidate
+(`SLF`),
+option 2 states the distinction
+without a way to check it,
+and option 3 spends a new code
+on a responsibility `RCI` already owns.
 
 Both 1 and 2 fit `RLM`
- (under 50 words and 200 characters).
+(under 50 words and 200 characters).
 
 ## How to respond
 
@@ -124,11 +124,11 @@ No `AGENTS.md` or `CLAUDE.md` change is made until you answer.
 
 The user answered "1".
 Option 1 is applied:
- `RCI` now ends with
- "A stopgap for a misbehaving tool is not an owner."
+`RCI` now ends with
+"A stopgap for a misbehaving tool is not an owner."
 The rule measures 191 characters
- and 31 words after whitespace normalization,
- inside `RLM`.
+and 31 words after whitespace normalization,
+inside `RLM`.
 `CLAUDE.md` is regenerated from `AGENTS.md`
- by `mise run sync:files`.
+by `mise run sync:files`.
 Both files lint clean.

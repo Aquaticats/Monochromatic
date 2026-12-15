@@ -21,13 +21,13 @@
 ## Status (2026-09-25, grilling in progress, no code changed)
 
 Issue:
- [#570](https://github.com/Aquaticat/Monochromatic/issues/570).
+[#570](https://github.com/Aquaticat/Monochromatic/issues/570).
 The user asked to resolve it,
 then asked for a grilling session before any code change.
 
 Next action:
- finish fact gathering,
- then ask the reframed design-tree questions under "Open questions".
+finish fact gathering,
+then ask the reframed design-tree questions under "Open questions".
 No code edits until the user confirms shared understanding.
 
 ## Requirements from the user

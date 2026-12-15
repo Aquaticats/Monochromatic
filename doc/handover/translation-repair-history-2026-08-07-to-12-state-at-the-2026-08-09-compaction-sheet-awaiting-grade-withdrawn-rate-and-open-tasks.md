@@ -31,12 +31,12 @@ leave it alone.
 
 Round three's gate sheet is DRAWN and awaiting its human grade.
 The draw is spent and must not be repeated:
- `resolveSheetPath` refuses a final path that exists,
- and that refusal is the only thing protecting hours of grading that nothing
- else reproduces.
+`resolveSheetPath` refuses a final path that exists,
+and that refusal is the only thing protecting hours of grading that nothing
+else reproduces.
 Verified rather than trusted:
- a second `--final` run refused with `GradedSheetExistsError` and left all three
- files byte-identical.
+a second `--final` run refused with `GradedSheetExistsError` and left all three
+files byte-identical.
 
 ```text
 grading-sheet-milestone-three-precision-round-three.md    ← grade this first
@@ -50,7 +50,7 @@ which is
 current.
 NOTHING IN THIS SESSION HAS READ THE DETECTION SHEET,
 so the blind pre-grade
- comparison is still clean.
+comparison is still clean.
 Keep it that way.
 
 ### What is running
@@ -59,12 +59,12 @@ Corpus pass run 012,
 logging to `pass8-run-012.log`.
 It is the FIRST pass whose artifacts carry the naturalness audit,
 which is why
- restarting it mattered.
+restarting it mattered.
 Read its `DONE` line rather than its exit code:
- a pass exits 0 on its soft budget with most of the corpus unprocessed,
+a pass exits 0 on its soft budget with most of the corpus unprocessed,
 and
- elapsed always overruns the budget because the budget stops it STARTING
- entries while those in flight finish.
+elapsed always overruns the budget because the budget stops it STARTING
+entries while those in flight finish.
 
 ### Landed this session
 
@@ -92,17 +92,17 @@ and
 ### The correction worth carrying forward
 
 `doc/decision/introduced-defect-probe-gating.md` claimed the corroboration rate
- was "roughly 1 in 120 and has stayed there rather than climbing."
+was "roughly 1 in 120 and has stayed there rather than climbing."
 That was written on TWO events and was not supportable;
- the interval around 2 in 246 comfortably contains the 7 in 412 measured later.
+the interval around 2 in 246 comfortably contains the 7 in 412 measured later.
 The sentence is withdrawn rather than updated.
 At 38 entries it reads 8 in 508,
 about 1.6%,
 spread one apiece across distinct
- entries.
+entries.
 The deferral still stands,
 but on "low and unvalidated" rather than on a column
- that barely moves.
+that barely moves.
 
 ### Open, in the order they unblock
 

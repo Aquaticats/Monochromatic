@@ -10905,7 +10905,7 @@ Full accounts with counts:
 ## IDE 0.1.2 released, the task.ts port and the positional argument fix, 2026-10-29
 
 Purpose:
- record how the release that was blocked by the mise elimination went out,
+record how the release that was blocked by the mise elimination went out,
 and what the port changed.
 
 Result:
@@ -10977,14 +10977,14 @@ Limits:
 ## After the release: the ported tasks run, a second parser defect, the 403 narrowed, 2026-10-29
 
 Purpose:
- the owner asked to get to the bottom of everything left open ("Rip and tear,
+the owner asked to get to the bottom of everything left open ("Rip and tear,
 until it is done").
- The reading taken:
+The reading taken:
 dig as deep as needed.
- Unloading the `amdgpu` kernel driver was not done:
+Unloading the `amdgpu` kernel driver was not done:
 it would end the display session and every other session on the host,
- and no evidence so far points at the driver.
- If evidence ever does,
+and no evidence so far points at the driver.
+If evidence ever does,
 ask the owner first through `AskUserQuestion`.
 
 Ported IDE tasks run through `task-run` from the main checkout,

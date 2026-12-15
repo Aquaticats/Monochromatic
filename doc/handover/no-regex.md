@@ -74,31 +74,31 @@
 
 State of the lint-failure refactor triggered by the oxlint rule
 `no-restricted-syntax/no-regex`.
- Resume from here after compaction.
+Resume from here after compaction.
 
 ## Status: sweep complete; 3 packages paused
 
 Full-workspace `mise run //:lint` cross-check is now green for every
 non-paused package.
- Final pass landed these fixes in this resume turn:
+Final pass landed these fixes in this resume turn:
 doodle-widget,
- webapp-productivity/rss,
- typeface/aquaticat,
+webapp-productivity/rss,
+typeface/aquaticat,
 ssg/aquati.
 cat (with helper extraction to
 `postprocess-excludes.ts` to stay under the max-lines limit).
 
 Three packages are paused at the user's direction;
- each has a
+each has a
 "Status:
- development paused" section in its README pointing back here:
+development paused" section in its README pointing back here:
 
 - `package/webapp-edu/paper2vn` -- 5 sites
 - `package/webapp-content/messages-demo` -- 13 sites
 - `package/webapp-forge/server` -- 13 sites
 
 To resume any of those,
- apply the patterns in the
+apply the patterns in the
 "Patterns established this session for common refactors" section
 (it
 covers every refactor shape used in this sweep) and remove the
@@ -109,7 +109,7 @@ paused-status block from the README.
 All 114 errors from `/tmp/pi-bash-25cddcf1ce4714e4.log` plus the
 follow-on packages surfaced by repeated `mise //:lint` runs are
 addressed (modulo the three paused packages).
- Tests pass for every
+Tests pass for every
 package that has a `test:unit` task and was directly touched.
 
 ## All commits landed (in order)
@@ -153,7 +153,7 @@ db8a7293 refactor(plugins,terminal-title): clear final require-regex sites
 ## Per-package lint state (verified individually this session)
 
 All pass with 0 warnings,
- 0 errors:
+0 errors:
 
 - `//package/dev-script/task-util`
 - `//package/dev-script/watch-restart`
@@ -174,12 +174,12 @@ All pass with 0 warnings,
 
 Plus everything previously cleared (listed in earlier handover sections
 above;
- see git log for chronology).
+see git log for chronology).
 
 ## Critical conventions captured during this session
 
 (Carries forward from earlier handovers;
- new entries are at the bottom.
+new entries are at the bottom.
 )
 
 - **Block-disable syntax**:
@@ -366,7 +366,7 @@ above;
 
 Out-of-scope modifications already in the working tree (NOT touched by
 this task;
- carry-over from prior sessions and from running
+carry-over from prior sessions and from running
 `mise run //:format`):
 
 - `.pnpmfile.mjs`
@@ -386,7 +386,7 @@ this task;
 - `pnpm-lock.yaml`
 
 Every file I changed for this task is committed;
- leave the above alone
+leave the above alone
 unless the user asks otherwise.
 
 ## If you need to resume / extend
@@ -444,20 +444,20 @@ unless the user asks otherwise.
 ### Patterns added since the sweep
 
 `claude-code-plugin/statusline` carried two justified disables that the sweep left standing.
- They were replaced on 2026-10-12 in commit
+They were replaced on 2026-10-12 in commit
 `c436b4c48e`.
- The anchored-grammar shape below recurs in the paused packages as anchored capture grammars over
- literal separators,
- without the optional groups:
+The anchored-grammar shape below recurs in the paused packages as anchored capture grammars over
+literal separators,
+without the optional groups:
 `package-paused/webapp-forge/server/src/worker/render.ts`,
 `package-paused/webapp-forge/server/src/worker/render-phase2.ts`,
- and
+and
 `package-paused/webapp-forge/server/src/server/routes/me.ts`.
- No paused site uses a `\b` boundary,
- though several bound a run between literal delimiters instead,
- which is a different shape from the scanner below:
+No paused site uses a `\b` boundary,
+though several bound a run between literal delimiters instead,
+which is a different shape from the scanner below:
 `package-paused/webapp-forge/server/src/storage/adapter-s3.ts`
- and
+and
 `package-paused/webapp-content/messages-demo/src/client/composer/helpers.ts`.
 
 - Word-boundary scanner for

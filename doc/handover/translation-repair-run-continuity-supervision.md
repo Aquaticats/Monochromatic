@@ -31,21 +31,21 @@ Read from `START` output at tip `c3f95de9d`,
     seven hours.
 
 BOTH NUMBERS MOVED since this section was first written against tip
- `7a6894152`,
+`7a6894152`,
 where they were twelve hours and three.
 `#114` raised the
- per-entry cap after measuring that four to six entries hit the old one.
+per-entry cap after measuring that four to six entries hit the old one.
 Anyone
- reasoning about when a pass ends on its own should read the `START` line of the
- run in front of them rather than any number written here.
+reasoning about when a pass ends on its own should read the `START` line of the
+run in front of them rather than any number written here.
 
 So a pass now runs for days rather than for a night,
 with entries settled and
- its slice cache holding only whatever was in flight.
+its slice cache holding only whatever was in flight.
 Resuming is cheap:
- `discardSliceCache` drops each entry's cache as it settles,
+`discardSliceCache` drops each entry's cache as it settles,
 so the cache only
- ever holds in-flight work.
+ever holds in-flight work.
 
 
 ## Two supervisors, deliberately
@@ -53,29 +53,29 @@ so the cache only
 `~/temp/agent/resume-run.sh` is the older,
 single-shot watcher.
 It waits for one
- stop,
+stop,
 resumes once,
 and exits when that resumed run ends.
 It also aborts
- outright if the pass is still alive at its own six-hour deadline.
+outright if the pass is still alive at its own six-hour deadline.
 
 `~/temp/agent/resume-supervisor.ts` loops instead,
 up to eight resumes.
 
 They cannot race.
 The supervisor refuses to launch anything while the watcher's
- pid is alive,
+pid is alive,
 so the watcher always gets the field first and the supervisor
- takes over only once it exits.
+takes over only once it exits.
 
 The supervisor is TypeScript run directly by node,
 not bash,
 for two reasons.
- The repo forbids shell scripts,
+The repo forbids shell scripts,
 and bash reads a script INCREMENTALLY:
 editing
- a running watcher can make it execute a spliced mixture of old and new bytes.
- Node reads the whole file before executing any of it.
+a running watcher can make it execute a spliced mixture of old and new bytes.
+Node reads the whole file before executing any of it.
 
 ## How to stop it
 
@@ -85,19 +85,19 @@ touch ~/temp/agent/resume-supervisor.stop
 
 Checked on every poll of the WAIT loop,
 so while the supervisor is waiting for a
- pass to stop,
+pass to stop,
 the file takes effect within a minute.
 
 IT DOES NOTHING WHILE A PASS IS RUNNING,
 and this was learned the hard way
- rather than reasoned about.
+rather than reasoned about.
 The supervisor spends that time inside `run()`,
- awaiting its child,
+awaiting its child,
 and reaches no stop check until the pass exits.
 A stop file
- placed during a run sits unread for as long as the run lasts,
+placed during a run sits unread for as long as the run lasts,
 which can be
- twelve hours.
+twelve hours.
 
 So there are two different operations:
 
@@ -129,52 +129,52 @@ So there are two different operations:
 ### The exact-match guard no longer matches the pass, measured 2026-08-21
 
 THE GUARD IS STALE AND THE SUPERVISOR CANNOT SEE ITS OWN CHILD.
- `PASS_PATTERN` in `~/temp/agent/resume-supervisor.ts` is
- `node src/corpus-run/corpus-pass.ts`,
+`PASS_PATTERN` in `~/temp/agent/resume-supervisor.ts` is
+`node src/corpus-run/corpus-pass.ts`,
 from when the pass ran straight from
- source.
+source.
 The mise task the supervisor launches,
- `//package/module/translation-repair:corpus-pass` (moved on 2026-10-18 to
- `//package/translation-repair/corpus-pass:corpus-pass`),
+`//package/module/translation-repair:corpus-pass` (moved on 2026-10-18 to
+`//package/translation-repair/corpus-pass:corpus-pass`),
 now depends on `build` and
- runs `node dist/final/node/corpus-pass.mjs`.
+runs `node dist/final/node/corpus-pass.mjs`.
 
 Measured against a live pass:
 `pgrep --full --exact 'node src/corpus-run/corpus-pass.ts'`
- returned nothing while `ps` showed
- `node dist/final/node/corpus-pass.mjs --only ...` running.
+returned nothing while `ps` showed
+`node dist/final/node/corpus-pass.mjs --only ...` running.
 
 So `passRunning` reads FALSE whenever a pass is running,
 which is the one answer
- every other guard here is built on.
+every other guard here is built on.
 The supervisor would launch a second pass
- on top of a live one.
+on top of a live one.
 What contains it is not the guard:
 `lockRunsDir` refuses
- the second pass on the same runs directory,
+the second pass on the same runs directory,
 and the SPIN GUARD then reads that
- fast exit as a spin and stands down.
+fast exit as a spin and stands down.
 A second pass pointed at a DIFFERENT runs
- directory has no lock to refuse it,
+directory has no lock to refuse it,
 and would compete for provider concurrency,
- which `doc/troubleshooting/synthetic-aggregate-concurrency-stall.md` measured as
- degrading every backend above roughly seven aggregate streams.
+which `doc/troubleshooting/synthetic-aggregate-concurrency-stall.md` measured as
+degrading every backend above roughly seven aggregate streams.
 
 The positive and negative controls recorded further down this document were run
- when the pattern was correct,
+when the pattern was correct,
 and they passed.
 They do not carry forward
- through a change to how the task launches the pass,
+through a change to how the task launches the pass,
 which is the general
- lesson:
+lesson:
 a process-identity guard has to be re-verified against the command line
- the task actually produces,
+the task actually produces,
 every time that task changes.
 
 `#169` carries the fix.
 Nothing was armed when this was found,
 so no double
- launch occurred.
+launch occurred.
 
 ### Fixed 2026-08-22: the guard reads `/proc`, and `pgrep` patterns are abandoned
 
@@ -183,7 +183,7 @@ Correcting `PASS_PATTERN` to the built path leaves the guard exactly as blind,
 because `--exact` compares the pattern against the WHOLE command line,
 and every pass launched by hand carries `--only <entries>`.
 Measured against the live pass,
- in order:
+in order:
 
 -   `pgrep --full --exact 'node src/corpus-run/corpus-pass.ts'`,
     the shipped pattern:
@@ -204,18 +204,18 @@ Measured against the live pass,
 So the guard has been blind to every hand-launched pass since it was written,
 and correct only for the argument-free passes the supervisor launches itself.
 That is why the log carries a real `another launcher won the field` line from
- 2026-08-14:
+2026-08-14:
 that pass had no arguments.
 
 `passRunning` no longer asks `pgrep` anything.
 It reads `/proc`,
 the way `watcherAlive` in the same file already did,
 and counts a process as a pass when its interpreter is `node` and one of its
- arguments is named exactly `corpus-pass.mjs` or `corpus-pass.ts`.
+arguments is named exactly `corpus-pass.mjs` or `corpus-pass.ts`.
 Matching the file NAME rather than the path is what survives the move that broke
- this.
+this.
 Matching an EXACT name rather than a prefix keeps a `node --eval` one-liner that
- merely mentions the file from counting as a pass.
+merely mentions the file from counting as a pass.
 
 DO NOT RESTORE A `pgrep` PATTERN HERE.
 Two separate flag interactions have each left this guard silently blind,
@@ -223,18 +223,18 @@ and both failed by returning false,
 which reads exactly like a clear field.
 
 The scan deliberately reads every argument rather than only the one node treats
- as the script.
+as the script.
 The two errors do not cost the same.
 Reporting a pass that is not there makes the supervisor wait and launch nothing.
 Missing a pass that is there makes it launch a second one into the same runs
- directory and the same slice cache.
+directory and the same slice cache.
 A rule keyed on argument position would go blind in the expensive direction the
- moment the task grew a node flag ahead of the script.
+moment the task grew a node flag ahead of the script.
 
 #### Controls for the pass guard, and why the old ones passed a broken guard
 
 The controls recorded under "Verifying it rather than trusting it" tested whether
- `pgrep` works,
+`pgrep` works,
 not whether the pattern matches the passes this project runs.
 The positive control there used a supervisor-launched pass with no arguments,
 and the negative control varied the PATTERN rather than the process state.
@@ -263,7 +263,7 @@ and runs the real function through the real code path:
     `passRunning returned false`.
 
 Every control after the live positive answers true on this host while a pass is
- alive,
+alive,
 because the live pass satisfies all of them.
 They run inside a fresh PID namespace instead,
 where it is invisible:
@@ -275,11 +275,11 @@ unshare --user --map-root-user --fork --pid --mount-proc bash -c \
 ```
 
 `RESUME_SUPERVISOR_PASSCHECK` exists because `RESUME_SUPERVISOR_SELFTEST` runs
- `smokeCheck` first,
+`smokeCheck` first,
 which shells out to a mise task that can rebuild `dist`,
 and a running pass is EXECUTING from `dist`.
 That coupling is why this guard could not be checked against a live pass without
- risking the run,
+risking the run,
 and it is a large part of why it stayed broken.
 The two are now separable.
 
@@ -342,10 +342,10 @@ The two are now separable.
 ## Verifying it rather than trusting it
 
 Every check this section lists was run against the live system before the supervisor was
- armed,
+armed,
 because a supervisor whose detection is wrong is worse than none:
 it
- reports itself armed in the log and never fires.
+reports itself armed in the log and never fires.
 
 -   Positive control:
     the real pass pattern must exit 0.
@@ -379,7 +379,7 @@ it
 The two functions that decide the night,
 `run` and `smokeCheck`,
 are otherwise
- never exercised until the moment they matter.
+never exercised until the moment they matter.
 They now have a self-test:
 
 ```sh
@@ -387,29 +387,29 @@ RESUME_SUPERVISOR_SELFTEST=1 node ~/temp/agent/resume-supervisor.ts
 ```
 
 It runs the real guard through the real code path and logs what each returned,
- then exits before the loop.
+then exits before the loop.
 Confirmed:
 `smokeCheck` true,
 `passRunning` true,
- and the smoke log carried the child's own `PLAN ok` line,
+and the smoke log carried the child's own `PLAN ok` line,
 which is what proves
- the spawn,
+the spawn,
 the working directory,
 the environment override and the output
- capture all work rather than merely not throwing.
+capture all work rather than merely not throwing.
 The resume itself calls the
- same `run` with different arguments,
+same `run` with different arguments,
 so that path is proven too.
 
 Editing the supervisor file cannot disturb a supervisor already running,
 because
- node reads a module completely before executing any of it.
+node reads a module completely before executing any of it.
 That is the property
- bash lacks and the reason this is not a shell script.
+bash lacks and the reason this is not a shell script.
 
 Two probes that FAILED silently while investigating this,
 both worth
- remembering:
+remembering:
 
 -   `pgrep --exact --list-full node | rg corpus-pass` reported nothing while the
     pass was running.
@@ -428,9 +428,9 @@ that the run was dead.
 
 This one is NOT under either supervisor.
 It is a short bounded run started by
- hand for `#138`'s verification at the user boundary,
+hand for `#138`'s verification at the user boundary,
 and it needs different
- handling from a production pass.
+handling from a production pass.
 
 ### What is running
 
@@ -461,10 +461,10 @@ and it needs different
 
 The bracket in both patterns is not a typo.
 A plain `pgrep --full` matches the
- shell running the `pgrep` itself,
+shell running the `pgrep` itself,
 which is recorded in
- `doc/troubleshooting/pgrep-wait-loop-matches-itself.md` and cost two wrong
- readings while setting this up.
+`doc/troubleshooting/pgrep-wait-loop-matches-itself.md` and cost two wrong
+readings while setting this up.
 
 One command answers all of it with no pattern to get wrong:
 `node ~/temp/agent/vub-status.mjs`.
@@ -478,7 +478,7 @@ and one line per watched script with its pids.
 
 PREFER IT TO A HAND-WRITTEN PATTERN.
 A hand-written `pgrep` was read as a dead poller on 2026-08-22 because the
- pattern named a script that never existed,
+pattern named a script that never existed,
 which the bracket does nothing to catch.
 A status check that under-reports invites restarting a poller,
 or worse a second pass into the same runs directory and the same slice cache.
@@ -486,17 +486,17 @@ or worse a second pass into the same runs directory and the same slice cache.
 ### Why a poller exists at all
 
 `runOneEntry` calls `discardSliceCache` the moment an entry reaches its
- artifact,
+artifact,
 by design.
 That makes a plain second pass unable to exercise the
- resume path:
+resume path:
 it either skips the entry on its artifact,
 or re-runs it with no
- cache.
+cache.
 Copying the cache aside while the pass runs is what makes a restored
- second run possible.
+second run possible.
 `doc/planning/the-third-rendering.md` carries the full
- reasoning under "Verifying the stage at the user boundary".
+reasoning under "Verifying the stage at the user boundary".
 
 ### The constraint a taking-over session must respect
 
@@ -510,22 +510,22 @@ which the next cached run will need again.
 The historical constraint read:
 DO NOT EDIT ANYTHING UNDER `package/module/translation-repair/src/` (moved on 2026-10-18 to
 `package/translation-repair/*/src/`) UNTIL RUN 2
- HAS FINISHED.
+HAS FINISHED.
 The slice cache is keyed on the pipeline digest,
 which
- `digestPipeline` takes over the built output directory.
+`digestPipeline` takes over the built output directory.
 An edit moves the
- digest,
+digest,
 every namespace discards,
 run 2 re-buys everything,
 and the
- verification reports a validator failure that never happened.
+verification reports a validator failure that never happened.
 
 Docs are safe:
 `tip` moves and the digest does not.
 Two builds of unchanged
- source were measured to reproduce
- `sha256-tree-v1:2384524b15c2482c37db147b9654b0036eeebfba7e24b6297854d7bcddef4cc0`.
+source were measured to reproduce
+`sha256-tree-v1:2384524b15c2482c37db147b9654b0036eeebfba7e24b6297854d7bcddef4cc0`.
 
 ### How to finish it
 
@@ -567,20 +567,20 @@ Two builds of unchanged
 Kill the pass by pid.
 Its artifacts and its captured cache both survive,
 and the
- verification can proceed on whatever subset settled.
+verification can proceed on whatever subset settled.
 A failed or killed entry
- keeps its cache in the run's own directory,
+keeps its cache in the run's own directory,
 by the same rule that discards a
- settled one,
+settled one,
 so re-running that entry in place is a resume case reached
- organically rather than restored.
+organically rather than restored.
 
 Nothing in the repository depends on this run.
 It writes only under
- `~/temp/agent/`,
+`~/temp/agent/`,
 outside git,
 because a runs directory holds corpus text from an
- unlicensed source.
+unlicensed source.
 
 ## What run 2 must re-buy
 
@@ -592,32 +592,32 @@ the two entries settled when it was written.
 Four more entries were still to come.
 EVERY FURTHER SETTLED ENTRY NEEDS THE SAME ACCOUNTING BEFORE RUN 2 STARTS,
 from `~/temp/agent/slice-terminals.mjs` over its artifact and
- `~/temp/agent/capture-decisions.mjs` over its capture.
+`~/temp/agent/capture-decisions.mjs` over its capture.
 Reading this list as complete would call a legitimate re-buy a failure.
 The criterion this replaces,
 zero `reportStreamProgress` lines,
 would have
- reported a failure that never happened.
+reported a failure that never happened.
 
 ### Why zero was never reachable
 
 `consolidationWorthResuming` in
- `package/module/translation-repair/src/consolidate-driver.ts` (moved on 2026-10-18 to
- `package/translation-repair/corpus-pass/src/consolidate-driver.ts`)
- REFUSES TO PERSIST a `slate-kept-standing` settlement whose decision is
- `declined-indecision` or `declined-rejection`.
+`package/module/translation-repair/src/consolidate-driver.ts` (moved on 2026-10-18 to
+`package/translation-repair/corpus-pass/src/consolidate-driver.ts`)
+REFUSES TO PERSIST a `slate-kept-standing` settlement whose decision is
+`declined-indecision` or `declined-rejection`.
 Those two are `UNSETTLED_DECISIONS`,
 and the reason is given beside them:
 a
- thin panel is a fact about a provider on one night,
+thin panel is a fact about a provider on one night,
 not a property of the
- question,
+question,
 and freezing it into the cache would answer every later resume of
- that entry with that night.
+that entry with that night.
 
 So a declining slice is never written to the cache at all.
 No poll rate catches
- it,
+it,
 and run 2 re-asks it BY DESIGN.
 `Acheron` slice 0 is exactly that case,
 measured in run 1's log at `2026-08-22T02:17:44.907Z`:
@@ -628,7 +628,7 @@ measured in run 1's log at `2026-08-22T02:17:44.907Z`:
 
 Read with `~/temp/agent/capture-decisions.mjs`,
 which prints the `decided`
- field the artifact does not carry.
+field the artifact does not carry.
 
 - `Acheron` slice 1 and slice 2 persisted.
    Both `consolidated`,
@@ -672,22 +672,22 @@ Two entries,
 two race losses,
 one each.
 The poller loses roughly one file per
- entry to `discardSliceCache`.
+entry to `discardSliceCache`.
 
 ### The instrument, and its positive control
 
 A resumed slice is SILENT.
 `consolidateDocument` reads
- `const settlement = resumed ?? await settleFresh()`,
+`const settlement = resumed ?? await settleFresh()`,
 so a cache hit calls
- neither `produceConsolidations` nor `settleConsolidation` and neither tag can
- appear.
+neither `produceConsolidations` nor `settleConsolidation` and neither tag can
+appear.
 A fresh purchase calls both.
 
 Count `[<entry>] [consolidateDocument] [settleConsolidation]` and the same with
- `[produceConsolidations]`.
+`[produceConsolidations]`.
 Run 1's positive control is 27 and 2 for `Acheron`
- across 4 slices,
+across 4 slices,
 19 and 1 for `Weideriche_` across 2.
 
 ### The pass criterion
@@ -714,17 +714,17 @@ against run 1's artifact:
 
 Keep `Acheron` in run 2 rather than dropping it for a cleaner result.
 Slice 0
- is the only place the decline-refusal path can be watched executing on real
- state.
+is the only place the decline-refusal path can be watched executing on real
+state.
 
 ### Scope run 2 to entries that settled
 
 Only entries holding a settled artifact when run 1 ends belong in run 2's
- `--only` line.
+`--only` line.
 An entry killed mid-flight keeps a partial cache in the run's own directory,
 which is a snapshot rather than a resume,
 and it cannot be predicted from an
- artifact that does not exist.
+artifact that does not exist.
 
 ### Run 1 baseline per entry, captured before run 2 starts
 
@@ -758,7 +758,7 @@ The four settled entries sum to 77 `consolidateDocument` lines,
 which is the total the log carries.
 That is the positive control for this count,
 and it is why these figures can be trusted as a baseline rather than as a filter
- that happened to match.
+that happened to match.
 
 Run 2 must show fewer than these on every entry it resumes.
 Equality means nothing resumed.

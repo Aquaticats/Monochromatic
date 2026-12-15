@@ -20,31 +20,31 @@ and the stop condition in the index applies.
 
 The user was asleep with a standing instruction to keep working,
 to land
- certainly-good pipeline changes immediately,
+certainly-good pipeline changes immediately,
 and to restart runs as needed.
 24 commits.
 Everything below is committed and pushed;
 the tree is clean and
- 212 test suites pass with lint clean apart from the ignored rule.
+212 test suites pass with lint clean apart from the ignored rule.
 
 ### What is running right now
 
 `pass12`,
 into `node_modules/.monochromatic/translation-repair-runs-pass12`,
- started 04:35 UTC under every fix listed here EXCEPT the naturalness
- eligibility one.
+started 04:35 UTC under every fix listed here EXCEPT the naturalness
+eligibility one.
 It settles roughly one entry per 45 minutes,
 so a full pass is
- days rather than hours.
+days rather than hours.
 
 `pass10` (3 settled entries,
 old pipeline) and `pass11` (nothing settled) were
- stopped.
+stopped.
 `pass10`'s artifacts are kept and are a CONSISTENT old-pipeline
- population,
+population,
 not a mixed one.
 Full reasoning in
- `doc/troubleshooting/translation-repair-run-invalidation.md`.
+`doc/troubleshooting/translation-repair-run-invalidation.md`.
 
 ### Four decisions waiting, none blocked on further work
 
@@ -91,24 +91,24 @@ Full reasoning in
 `#71` was found because the artifact had recorded `alignment
  structure-mismatch` for weeks and nothing read it.
 Treating that as a PATTERN
- rather than an incident is what produced everything else:
+rather than an incident is what produced everything else:
 census every signal
- the deterministic core emits,
+the deterministic core emits,
 then check whether each is correct and whether
- anything consumes it.
+anything consumes it.
 
 That chain ran end to end.
 The census found the footnote graph was wrong about
- 10 of its 15 findings;
+10 of its 15 findings;
 fixing it made the graph trustworthy;
 trusting it
- revealed that 4 of 56 settled repairs had shipped broken footnotes;
+revealed that 4 of 56 settled repairs had shipped broken footnotes;
 those are
- now gated.
+now gated.
 Each step was only possible because of the one before.
 
 The second productive question was whether a built feature actually FIRES.
- Typography restoration was wired in and doing almost nothing.
+Typography restoration was wired in and doing almost nothing.
 
 ### Defects found and fixed
 
@@ -211,68 +211,68 @@ The second productive question was whether a built feature actually FIRES.
 `pass13`,
 PID 1371047,
 into
- `node_modules/.monochromatic/translation-repair-runs-pass13`,
+`node_modules/.monochromatic/translation-repair-runs-pass13`,
 running slice
- cache version 9.
+cache version 9.
 
 Cache version is the quickest way to tell whether two passes are comparable,
- so for the record:
+so for the record:
 `pass10` ran version 5,
 `pass12` ran version 7,
 `pass13`
- runs version 9.
+runs version 9.
 Artifacts from different versions answer different questions
- and should not be pooled.
+and should not be pooled.
 
 `pass12` was stopped at 05:14 UTC with nothing settled.
 The reasoning,
 and the
- rule that a replacement pass must be confirmed working before its predecessor
- is signalled,
+rule that a replacement pass must be confirmed working before its predecessor
+is signalled,
 are in
- `doc/troubleshooting/translation-repair-run-invalidation.md`.
+`doc/troubleshooting/translation-repair-run-invalidation.md`.
 
 ### What this stretch found
 
 The method carried over unchanged:
 census every signal the deterministic core
- emits,
+emits,
 check each is correct,
 check something consumes it.
 Applied this time
- to the full 56-entry artifact population rather than to one stage.
+to the full 56-entry artifact population rather than to one stage.
 
 The finding:
 quote anchoring silently discards 398 critic claims.
 `locateQuote`
- fails,
+fails,
 `repair-stages.ts` pushes the reason and returns an empty array,
 and
- the claim never reaches adjudication.
+the claim never reaches adjudication.
 `quote-not-found` alone accounts for 225
- of those,
+of those,
 across 45 of 56 entries.
 
 A mechanism explains part of it.
 The corpus soft-wraps prose,
 so a critic
- quoting across a wrap returns a space where the document holds a line break,
- and neither the byte-exact search nor the punctuation-normalized fallback can
- match that.
+quoting across a wrap returns a space where the document holds a line break,
+and neither the byte-exact search nor the punctuation-normalized fallback can
+match that.
 The full argument,
 including the competing explanation that was
- ruled out first,
+ruled out first,
 is in
- `doc/troubleshooting/translation-repair-unread-signals.md`.
+`doc/troubleshooting/translation-repair-unread-signals.md`.
 
 ### What was landed, and what was deliberately not
 
 Landed (`a6bbeca50`):
 telemetry only.
 `quote-not-found` now names whether a
- soft-line-break collapse would have located the quote uniquely,
+soft-line-break collapse would have located the quote uniquely,
 ambiguously,
- or not at all.
+or not at all.
 No claim changes fate.
 
 NOT landed:
@@ -280,15 +280,15 @@ admitting those quotes.
 That is blocked,
 not deferred.
 A repair
- anchored to a quote spanning a wrap replaces several lines with one,
+anchored to a quote spanning a wrap replaces several lines with one,
 which is
- the same line-structure question `doc/planning/naturalness-lane-reach.md`
- leaves for the user.
+the same line-structure question `doc/planning/naturalness-lane-reach.md`
+leaves for the user.
 Landing the fix would decide it without asking.
 
 So the fix waits on the same decision the naturalness lane waits on,
 which
- raises that decision's value:
+raises that decision's value:
 it now governs two changes rather than one.
 
 ### Corrections to earlier claims
@@ -315,79 +315,79 @@ it now governs two changes rather than one.
 ### A trap worth adding to the list
 
 `readdir` on the slice cache returned zero `.json` files while `find` returned
- six,
+six,
 because the cache sharded by entry id into subdirectories.
 The empty
- result looked exactly like "nothing cached yet" and would have been reported
- as a starved pass.
+result looked exactly like "nothing cached yet" and would have been reported
+as a starved pass.
 `readdir` needs `{ recursive: true, }` there.
 
 The general shape is the one already listed twice:
 a filter that silently
- matches nothing reads identically to a genuine zero.
+matches nothing reads identically to a genuine zero.
 
 ### What the next session should check first
 
 Whether `pass13` has settled entries carrying `[line-break-collapsible]`
- suffixes,
+suffixes,
 and in what proportion.
 That number is the incidence the whole
- investigation could not measure from existing artifacts,
+investigation could not measure from existing artifacts,
 because a claim
- discarded at anchoring never becomes a retained issue.
+discarded at anchoring never becomes a retained issue.
 
 If the proportion is small,
 the quote-anchoring lead is closed.
 If it is large,
- it becomes an argument the user should hear when they settle the
- line-structure question.
+it becomes an argument the user should hear when they settle the
+line-structure question.
 
 ### A second finding from the same census: the refiner goes silent
 
 CORRECTED LATER THE SAME DAY,
 and the correction closed it.
 Read the paragraph
- below as the finding AS FIRST WRITTEN,
+below as the finding AS FIRST WRITTEN,
 then the correction under it.
 
 The naturalness refiner was a ONE-model stage on the population measured.
 Across 129 invocations it heard nothing 34 times,
 and the partition by entry is
- exact:
+exact:
 29 entries heard from it on every invocation,
 7 heard from it on none,
- and none sat in between.
+and none sat in between.
 Independent per-call failure cannot produce that,
 so
- the cause is a function of the entry rather than transport flakiness.
+the cause is a function of the entry rather than transport flakiness.
 
 Those blocks were eligible,
 were selected,
 and were never rewritten,
 so the
- lane's real reach on that population is below the 12.0% eligibility figure.
+lane's real reach on that population is below the 12.0% eligibility figure.
 
 THE CORRECTION:
 that population ran 2026-08-06 to 08-11,
 and `eb21ffa6b` on
- 08-12 took the lane from one refiner to three.
+08-12 took the lane from one refiner to three.
 Quorum is now two,
 so a single
- lost voice cannot empty the stage,
+lost voice cannot empty the stage,
 and `pass13` confirms it in practice:
 every
- one of its `refine-candidates` findings reports `3/3 heard`,
+one of its `refine-candidates` findings reports `3/3 heard`,
 with Kimi-K3
- losing the refiner voice and being retried back each time.
+losing the refiner voice and being retried back each time.
 
 So the reach deficit is real for the OLD figures and gone going forward,
 and
- the objection this paragraph originally raised against Option B,
+the objection this paragraph originally raised against Option B,
 that it would
- triple the eligible blocks against a single voice,
+triple the eligible blocks against a single voice,
 IS WITHDRAWN.
 What misled
- the first reading was a stale comment in `run-config.ts`,
+the first reading was a stale comment in `run-config.ts`,
 since corrected.
 Recorded as `#73`,
 closed.
@@ -395,22 +395,22 @@ closed.
 The cause is not yet known,
 and getting it needs no code change.
 The warning in
- `attemptStageCall` names the reason but is discarded before it reaches any
- finding;
+`attemptStageCall` names the reason but is discarded before it reaches any
+finding;
 the historical logs are gone,
 checked rather than assumed.
 So
- `pass13`'s voice losses are being appended to
- `node_modules/.monochromatic/translation-repair-runs-pass13/voice-loss.log`,
- and because the failure is entry-determined `pass13` should reproduce it and
- name the cause.
+`pass13`'s voice losses are being appended to
+`node_modules/.monochromatic/translation-repair-runs-pass13/voice-loss.log`,
+and because the failure is entry-determined `pass13` should reproduce it and
+name the cause.
 
 Threading the reason into the finding was considered and deferred:
 it needs a
- `StageVoice` union change,
+`StageVoice` union change,
 cache version 10 and another restart,
 and the log
- route answers the question without any of them.
+route answers the question without any of them.
 
 Tracked as task #73;
 the quote-anchoring work is task #72.
@@ -439,60 +439,60 @@ the quote-anchoring work is task #72.
 ### A third finding: the aligner fix was never wired in
 
 `alignHeadings` in `align-sections-order.ts` is a Needleman-Wunsch aligner that
- allows gaps on either side,
+allows gaps on either side,
 is covered by its own test file,
 is exported from
- `index.ts`,
+`index.ts`,
 and carries the gap-placement fix from `110fc3909`.
 Nothing calls it.
 A search across the repository finds it only in its own
- definition,
+definition,
 its own tests,
 and the re-export.
 
 The pipeline aligns through `alignDocumentSections` in `chunk-document.ts`,
- which on a structure mismatch still merges adjacent source sections from the
- front and aligns the rest proportionally by character fraction.
+which on a structure mismatch still merges adjacent source sections from the
+front and aligns the rest proportionally by character fraction.
 Two merges
- shift the document by two,
+shift the document by two,
 which is the offset `#71` recorded.
 
 Run against the current build,
 `alignHeadings` produces the correct `XingZ60`
- pairing outright,
+pairing outright,
 with affinity 1.00 on the three shared Latin names and the
- two gaps landing on the two sections that genuinely have no translation.
+two gaps landing on the two sections that genuinely have no translation.
 So the fix is wiring,
 not new logic.
 
 Blast radius re-measured on the current build,
 which `#71` asked for:
 7 of 92
- entries fall back to proportional,
+entries fall back to proportional,
 but five of those have EQUAL chunk counts
- where proportional lands on index pairing anyway,
+where proportional lands on index pairing anyway,
 and `XIEPT2` was inspected
- pair by pair and is correct.
+pair by pair and is correct.
 Only `XingZ60` is wrong,
 confirming the earlier
- count by a different route.
+count by a different route.
 
 NOT landed,
 and the reason is not caution:
 alignment feeds every later stage,
- and wiring it produces explicitly unpaired sections,
+and wiring it produces explicitly unpaired sections,
 which is exactly the
- destination question `#70` leaves open.
+destination question `#70` leaves open.
 Landing it would answer a question the
- user owns.
+user owns.
 Options and ranking (B > C > A) are in
- `doc/planning/wire-the-heading-aligner.md`.
+`doc/planning/wire-the-heading-aligner.md`.
 
 The general lesson is the one this handover already names:
 a committed fix with
- a passing test suite is not evidence that the pipeline uses the code it fixed.
+a passing test suite is not evidence that the pipeline uses the code it fixed.
 Asking whether a built feature FIRES caught typography restoration in the
- previous stretch and caught this in the current one.
+previous stretch and caught this in the current one.
 
 ## Every open decision, consolidated 2026-08-13
 
@@ -502,24 +502,24 @@ Ordered by how much else is blocked behind each.
 
 REWRITTEN at the end of the stretch rather than amended again.
 Three
- amendments had stacked on this list and two of its items had gone false,
+amendments had stacked on this list and two of its items had gone false,
 which
- is the same accretion this session diagnosed elsewhere.
+is the same accretion this session diagnosed elsewhere.
 What follows is the
- current state,
+current state,
 not a history of it.
 
 ### 1. Choose the pipeline shape: translate or repair (`#70`, blocks `#71`)
 
 CORRECTED FRAMING.
 An earlier version of this list called this "what an
- unpaired source section is for",
+unpaired source section is for",
 as though a destination policy had to be
- invented.
+invented.
 `doc/planning/translation-pipeline-redesign.md` already settles that
- it is not a separate decision:
+it is not a separate decision:
 the destination falls out of which pipeline
- shape is chosen,
+shape is chosen,
 and it offers three options ranked B > C > A.
 
 -   B,
@@ -537,46 +537,46 @@ and it offers three options ranked B > C > A.
     sparse case the classifier routes.
 
 The ranking's reasoning is that C rests on judging whether source content is
- represented anywhere,
+represented anywhere,
 the same judgement that already produced five false
- positives,
+positives,
 and a coverage check that misses is invisible.
 B replaces detection
- with selection,
+with selection,
 which is built and auditable.
 
 FOUR PREREQUISITES are listed there,
 and one is already on this board:
 `#31`'s
- judge crosscheck,
+judge crosscheck,
 deferred since milestone three,
 because B stakes everything
- on judges preferring a good human translation over a fluent machine one and
- nothing has measured that.
+on judges preferring a good human translation over a fluent machine one and
+nothing has measured that.
 The others are what replaces the introduced-defect
- differential,
+differential,
 what pairs 7 and 5 actually are,
 and cost.
 
 What this session ADDS is scale,
 not framing:
 there are three unpaired sections
- at this pin,
+at this pin,
 one of which is a seven-character `(To-Do)` placeholder needing no
- decision,
+decision,
 leaving TWO genuinely untranslated sections of 915 and 1459
- characters BOTH IN ONE ENTRY.
+characters BOTH IN ONE ENTRY.
 The 915-character one opens with an HTML
- disclosure block rather than prose.
+disclosure block rather than prose.
 So whatever shape is chosen,
 the section
- content it has to handle today is small and markup-bearing.
+content it has to handle today is small and markup-bearing.
 
 Still the highest-value decision,
 because the aligner fix cannot land without
- it.
+it.
 `doc/planning/translation-pipeline-redesign.md` and
- `doc/planning/wire-the-heading-aligner.md`.
+`doc/planning/wire-the-heading-aligner.md`.
 
 ### 2. Naturalness lane reach: does changing line structure count as damage
 
@@ -586,26 +586,26 @@ with two things that moved since the ranking was written.
 The reliability objection to B is GONE:
 `#73` closed,
 because the refiner is a
- three-model stage since `eb21ffa6b` and `pass13` confirms every invocation at
- full roster.
+three-model stage since `eb21ffa6b` and `pass13` confirms every invocation at
+full roster.
 
 The line-structure cost is now measured rather than abstract:
 admitting the 620
- blocks removes 1329 line breaks and turns paragraphs of median 3 lines into
- single lines of median 212 characters,
+blocks removes 1329 line breaks and turns paragraphs of median 3 lines into
+single lines of median 212 characters,
 p90 413,
 max 1063.
 That WEAKENS B over
- C,
+C,
 because B's argument rests on the corpus wrapping inconsistently and inside
- these blocks it does not (median line 65,
+these blocks it does not (median line 65,
 p90 130).
 
 It governs ONE change now,
 not two.
 `#72` closed,
 so wrap-spanning quotes are
- no longer part of this question.
+no longer part of this question.
 `doc/planning/naturalness-lane-reach.md`.
 
 ### 3. Whether the critic stage should retry to a full roster (from `#75`)
@@ -613,21 +613,21 @@ so wrap-spanning quotes are
 New,
 and separable from everything else.
 The editor and refiner retry lost
- voices until the roster is whole;
+voices until the roster is whole;
 the critic retries only to quorum,
 so a
- voice lost after quorum is met is never recovered.
+voice lost after quorum is met is never recovered.
 At 7 settled entries that
- is 18.6% of critic invocations running one voice short,
+is 18.6% of critic invocations running one voice short,
 permanently,
 on the
- stage where claims are DETECTED.
+stage where claims are DETECTED.
 
 Cost of fixing it,
 measured:
 about 3% more critic calls.
 The exposure is
- measured;
+measured;
 the harm is not,
 and measuring it needs a paired run.
 
@@ -636,15 +636,15 @@ and measuring it needs a paired run.
 Issue or envelope.
 570 of 2650 accepted issues share a span with another,
 but
- every duplicate pair shares one repair envelope,
+every duplicate pair shares one repair envelope,
 so the harm is counting
- rather than wasted work.
+rather than wasted work.
 Ranked C > B > A.
 
 One half of it CANNOT be answered from existing data:
 whether a duplicate is
- independent corroboration depends on the two copies coming from different
- critics,
+independent corroboration depends on the two copies coming from different
+critics,
 and artifacts do not record which critic raised a claim.
 `doc/planning/duplicate-accepted-issues.md`.
 
@@ -652,7 +652,7 @@ and artifacts do not record which critic raised a claim.
 
 `#68` is blocked behind `#66`:
 which prober is right when they disagree cannot
- be settled from telemetry.
+be settled from telemetry.
 
 ### Not decisions, just waiting on the running pass
 
@@ -698,7 +698,7 @@ which prober is right when they disagree cannot
 Neither needs anything from the user,
 and both are now answered.
 `#72` was
- unanswerable from the existing 56-entry population,
+unanswerable from the existing 56-entry population,
 which is why `pass13` was
- restarted rather than left.
+restarted rather than left.
 That restart paid for itself.

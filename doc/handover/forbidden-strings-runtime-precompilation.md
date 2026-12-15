@@ -83,11 +83,11 @@ It reads literal and restricted-regular-expression rules,
 compiles them into a `forbidden_regex::RegexSet`,
 and scans candidate files line by line.
 Findings identify only path,
- line,
- and an opaque rule token.
+line,
+and an opaque rule token.
 Rule text,
- matching content,
- and surrounding source text stay out of findings.
+matching content,
+and surrounding source text stay out of findings.
 
 Two rule sources participate in this repository:
 

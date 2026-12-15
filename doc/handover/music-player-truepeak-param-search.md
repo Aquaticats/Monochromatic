@@ -47,8 +47,8 @@ The true-peak meter is the same Catmull-Rom inter-sample estimator already used 
 feed decoded interleaved `f32` samples,
 keep a four-sample window per channel,
 probe the quarter,
- half,
- and three-quarter interpolated positions,
+half,
+and three-quarter interpolated positions,
 and record the largest absolute sample or interpolated magnitude.
 Full scans and window probes must use this same meter so their numbers are comparable.
 
@@ -251,9 +251,9 @@ Observed current-library summary:
 
 The full measurement uses copied production decoder code from
 `package/music-player/desktop-app/src/decode.rs`,
- `opus.rs`,
- `error.rs`,
- and Catmull-Rom true-peak logic.
+`opus.rs`,
+`error.rs`,
+and Catmull-Rom true-peak logic.
 
 ## Candidate threshold and window product
 
@@ -410,8 +410,8 @@ worst_too_quiet_db = -0.9960000000000004
 ```
 
 The two strict-bound exception tracks,
- which need full scan under this candidate,
- are:
+which need full scan under this candidate,
+are:
 
 ```text
 /home/user/Seafile/Plain/Music/Alesso/Alesso Ryan Tedder - Scars.opus
@@ -423,14 +423,14 @@ This verified count uses the measured current-library truth to label those two e
 A general runtime classifier that catches exactly those exceptions from probe-only features still needs design if this
 is to become production behavior.
 A narrow probe-feature rule can catch them,
- but the non-overfit version tested so far flagged extra tracks and overshot
+but the non-overfit version tested so far flagged extra tracks and overshot
 the target.
 
 ## Verified half-target result
 
 For the follow-up target `439889.5/2 = 219944.75` seconds with `+0.5 dB` too-loud and `-2.0 dB`
 too-quiet bounds,
- strict bounds work on the current library with:
+strict bounds work on the current library with:
 
 ```text
 window_count = 14
@@ -506,9 +506,9 @@ needs_full_scan if error_db is outside allowed bounds
 ```
 
 For fixed margin near `1.0` to `1.07 dB`,
- count and total duration of exception tracks.
+count and total duration of exception tracks.
 If the added exception duration exceeds the target budget,
- loosen the too-quiet bound incrementally before loosening
+loosen the too-quiet bound incrementally before loosening
 the too-loud bound.
 
 ## Skills to use

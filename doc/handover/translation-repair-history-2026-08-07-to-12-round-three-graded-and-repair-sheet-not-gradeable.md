@@ -27,21 +27,21 @@ Across rounds:
 0.560/0.636/0.680,
 then 0.740/0.787/0.800,
 now
- 0.791/0.810/0.814.
+0.791/0.810/0.814.
 All three readings improved and none clears the bar.
 Full verdict,
 with the reasoning,
 at
- `node_modules/.monochromatic/translation-repair-runs/gate-verdict-round-three.md`
- (outside git,
+`node_modules/.monochromatic/translation-repair-runs/gate-verdict-round-three.md`
+(outside git,
 as the earlier verdicts are).
 
 ### The finding of the round is the sampling instrument, not the number
 
 SEVEN of the 50 drawn items are the same defect as an earlier item.
 The user marked them `Duplicate`;
- the agent's blind pre-grades had independently annotated the SAME seven as
- "Same defect as item N".
+the agent's blind pre-grades had independently annotated the SAME seven as
+"Same defect as item N".
 Two readers,
 no sight of each other,
 identical set.
@@ -49,9 +49,9 @@ identical set.
 As drawn,
 that read 0.680/0.810/0.840,
 because strict counts a decline as a
- false positive.
+false positive.
 So round three's apparent strict REGRESSION from round two was the seven
- duplicates,
+duplicates,
 not detection getting worse.
 
 User decision,
@@ -60,28 +60,28 @@ EXCLUDE duplicates from every denominator.
 `duplicate` is now its own `GradeVerdict`,
 not folded into `unscored`,
 because
- the two are declined for opposite reasons:
- unscored is nobody could decide,
+the two are declined for opposite reasons:
+unscored is nobody could decide,
 duplicate is already decided elsewhere.
 Agreement excludes them too;
- counting them charged the agent seven wrong answers for reaching the same
- conclusion by another route.
+counting them charged the agent seven wrong answers for reaching the same
+conclusion by another route.
 Verified backward compatible:
 rounds one and two reproduce their published
- figures exactly,
+figures exactly,
 `duplicates=none`.
 
 The pipeline emitting one defect as several accepted issues is its own defect
- and is task #65,
+and is task #65,
 which also holds the question of whether a future gate should
- count it.
+count it.
 
 ### Calibration: the agent grader is STRICTER than the user
 
 Five disagreements remain,
 and all five run one way:
 the agent called a defect
- where the user did not.
+where the user did not.
 Their reasons are one policy,
 quoted from the sheet:
 
@@ -95,14 +95,14 @@ quoted from the sheet:
 Additions and nuance that fluency or surrounding context licenses.
 It is the same non-literal-translation policy the critics are taught,
 applied
- more tightly by the grader than by the person the gate is defined against.
+more tightly by the grader than by the person the gate is defined against.
 That is the clearest lead into round four.
 
 TWO ITEMS CHANGED on the user's instruction after being asked about,
 and the
- asking is why they changed:
- both were cases where the two readers had answered DIFFERENT PARTS of one
- claim.
+asking is why they changed:
+both were cases where the two readers had answered DIFFERENT PARTS of one
+claim.
 
 -   `38` N to Y:
     the location was context-licensed,
@@ -115,19 +115,19 @@ and the
 They cancel in the numerator.
 The lesson is not the arithmetic,
 it is that a
- one-line grade and a multi-part claim can pass each other silently,
+one-line grade and a multi-part claim can pass each other silently,
 and asking
- caught two of five.
+caught two of five.
 The graded sheet keeps both revisions inline,
 marked and dated,
 beside a
- `.graded-backup.md` of the sheet as first submitted.
+`.graded-backup.md` of the sheet as first submitted.
 
 ## The repair sheet is not gradeable, and the reason is not the sheet
 
 The user stopped before grading it:
 "the repairs are currently too broken to
- grade".
+grade".
 Read end to end,
 that judgement is correct,
 and it is not harsh.
@@ -144,18 +144,18 @@ Items 3,
 13,
 16,
 17 and 18 fix exactly what was claimed and
- touch nothing else.
+touch nothing else.
 So the stage is not uniformly broken,
 which is what makes the failures worth
- naming precisely rather than dismissing the whole thing.
+naming precisely rather than dismissing the whole thing.
 
 The failures are two distinct modes.
 
 SCOPE.
 Measured:
 21 of the 50 drawn edits replace a span more than 1.35 times
- the length of the quoted defect;
- the widest are 12.2x,
+the length of the quoted defect;
+the widest are 12.2x,
 5.1x and 4.4x.
 Reaching past the defect is where damage enters:
 
@@ -178,10 +178,10 @@ Item `1` renders 家庭变故 as "a family misfortune".
 That fixes the semantic complaint,
 since "discord" wrongly implies conflict,
 and
- it is still not English anyone writes:
- 变故 is an upheaval or a change in circumstances,
+it is still not English anyone writes:
+变故 is an upheaval or a change in circumstances,
 so "upheaval at home" or
- "what happened in her family" is the register.
+"what happened in her family" is the register.
 Item `24` ends at "chose release".
 Fixing scope would not fix these.
 
@@ -198,38 +198,38 @@ item 43          re-translation with invented detail   1/3 corroborated
 ```
 
 `runIntroducedDefectProbe` exists to answer exactly "did this repair break
- something nobody raised".
+something nobody raised".
 Across 848 regions it reports 16 majority-introduced,
 about 1.9 percent,
 and on
- the specific repairs a reader can see are damaged it reported nothing.
+the specific repairs a reader can see are damaged it reported nothing.
 
 That inverts task #60 and the gating decision.
 Both defer gating until the probe's FALSE-POSITIVE rate is known,
 reasoning that
- a probe blocking correct repairs would discard good work.
+a probe blocking correct repairs would discard good work.
 The measured behaviour is the opposite problem:
- the probe barely fires,
+the probe barely fires,
 so its false-NEGATIVE rate is what matters,
 and a
- shadow-mode instrument that almost never fires is not a safety net but a source
- of false assurance.
+shadow-mode instrument that almost never fires is not a safety net but a source
+of false assurance.
 `doc/decision/introduced-defect-probe-gating.md` states a reopening condition
- that is now wrong as written.
+that is now wrong as written.
 
 The probe is NOT blind in principle:
- `probe-sensitivity` shows it catching injected omission and contradiction at
- 3/3.
+`probe-sensitivity` shows it catching injected omission and contradiction at
+3/3.
 So the gap is in what it is shown or how it is framed,
 not in whether it can
- see.
+see.
 Item `21` is the sharpest test case available:
 deleting a name while
- fixing a colon,
+fixing a colon,
 inside a two-line span.
 
 Tracked as #66 (probe false negatives) and #67 (editor scope and quality).
 The repair sheet stays UNGRADED on purpose;
- asking for grades against "fixes it and breaks nothing nearby" would spend
- hours to produce a column of N and teach nothing that reading five items did
- not.
+asking for grades against "fixes it and breaks nothing nearby" would spend
+hours to produce a column of N and teach nothing that reading five items did
+not.

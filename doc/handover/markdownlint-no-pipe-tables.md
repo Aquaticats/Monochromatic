@@ -8,12 +8,12 @@
 > `@monochromatic-dev/module-test` is now `@monochromatic-dev/test-harness-core`.
 
 Implementing a markdownlint rule that bans Markdown pipe tables and autofixes them to HTML.
- Approved
+Approved
 plan:
- `/home/user/.claude/plans/wire-in-a-markdownlint-vectorized-kazoo.md` (the plan predates the
+`/home/user/.claude/plans/wire-in-a-markdownlint-vectorized-kazoo.md` (the plan predates the
 TypeScript pivot below;
- the rule behavior it describes still holds,
- the authoring/build/test approach
+the rule behavior it describes still holds,
+the authoring/build/test approach
 changed).
 
 ## Decisions locked in
@@ -237,33 +237,33 @@ changed).
 
 Build the rule before any whole-tree `lint:markdownlint`/`format:markdownlint` run (dist is gitignored,
 no build preamble;
- see #231):
- `mise run //package/markdownlint-plugins/no-pipe-tables:build`.
+see #231):
+`mise run //package/markdownlint-plugins/no-pipe-tables:build`.
 
 ### Task 4: migrate existing pipe tables -- BLOCKED on a scope decision
 
 CRITICAL,
- not yet resolved:
- expanding `globs` to `**/*.md` subjects EVERY previously-unlinted `.md`
+not yet resolved:
+expanding `globs` to `**/*.md` subjects EVERY previously-unlinted `.md`
 (hundreds across `package/**` and `doc/**`) to ALL the enabled built-in rules (MD001,
- MD014,
- MD024,
+MD014,
+MD024,
 MD025,
- MD026,
- MD034,
- MD036,
- MD040,
- MD052,
- MD053,
- MD054),
- not just `no-pipe-tables`.
- Before this change
+MD026,
+MD034,
+MD036,
+MD040,
+MD052,
+MD053,
+MD054),
+not just `no-pipe-tables`.
+Before this change
 only the 5 top-level `.md` were linted (`markdownlint-cli2 .` -> top-level `*.{md,markdown}`).
- So
+So
 "whole-tree zero errors" is potentially a large pre-existing-doc cleanup unrelated to pipe tables.
 
 Next step is to MEASURE,
- then likely ASK the user (non-measurable scope decision):
+then likely ASK the user (non-measurable scope decision):
 
 1.  Build,
      then run the whole-tree lint ONCE,

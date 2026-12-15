@@ -5,12 +5,12 @@
 > Use `~/temp/agent` for current work.
 
 Living handover for the resharp fuzzing effort.
- Context compacts repeatedly,
- so
+Context compacts repeatedly,
+so
 this file is the single source of truth for resuming with zero rediscovery.
- The
+The
 per-bug writeups live in `doc/audit/resharp-fuzz-2026-06-04/`.
- Update this file
+Update this file
 as state changes.
 
 ## Mission and goal
@@ -18,74 +18,74 @@ as state changes.
 Find as many real bugs as possible in `ieviev/resharp` (the Rust engine) at
 current `main` (the version with the two recently merged fuzzing-enablement PRs).
 The user maintains a fork (`Aquaticat/resharp`).
- resharp is a derivative-based
+resharp is a derivative-based
 automaton regex engine with intersection `&`,
- complement `~`,
- lookarounds,
- and
+complement `~`,
+lookarounds,
+and
 leftmost-longest (POSIX) semantics,
- multiline on by default.
+multiline on by default.
 
 ## Current status (2026-06-04 18:55)
 
 23 distinct root causes and 39 numbered reproducers committed under
 `doc/audit/resharp-fuzz-2026-06-04/`:
- BUG-1,
- 2,
- 3,
- 4,
- 7,
- 8,
- 9,
- 10,
- 12,
- 13,
- 14,
- 15,
+BUG-1,
+2,
+3,
+4,
+7,
+8,
+9,
+10,
+12,
+13,
+14,
+15,
 16,
- 17,
- 18,
- 19,
- 20,
- 21,
- 22,
- 23,
- 25,
- 26,
- 27 (numbers 5 and 6 folded;
- BUG-11 CONFIRMED
+17,
+18,
+19,
+20,
+21,
+22,
+23,
+25,
+26,
+27 (numbers 5 and 6 folded;
+BUG-11 CONFIRMED
 identical to BUG-17,
- the bracketed `[\w]`;
- BUG-24 CONFIRMED identical to BUG-7,
- the
+the bracketed `[\w]`;
+BUG-24 CONFIRMED identical to BUG-7,
+the
 ascii negated-shorthand language complement,
- so each counts once;
- there is no
+so each counts once;
+there is no
 BUG-24).
- Plus one regression,
- REG-1,
- introduced by the v0.6.9 cleanup commit (see
+Plus one regression,
+REG-1,
+introduced by the v0.6.9 cleanup commit (see
 the v0.6.9 re-run section below).
- A full source-level code-quality audit is in
+A full source-level code-quality audit is in
 `code-quality.md` (definitely-rewrite tier) and `code-quality.recommendations.md`.
 Distinct triggering patterns run to the thousands (BUG-15:
- 28688 distinct patterns
+28688 distinct patterns
 in the full 159k hunt).
- All work is committed.
- The user wants maximum yield ("poke
+All work is committed.
+The user wants maximum yield ("poke
 resharp until it's a honeycomb");
- 20 is a floor,
- not a stop.
+20 is a floor,
+not a stop.
 
 ## v0.6.9 re-run (commit 264e85b / 4ffe1cc, 2026-06-04 18:55)
 
 Upstream landed `4ffe1cc` "cleaning up and simplifying edge cases" (on `main` as
 `264e85b` "bump version",
- tag `v0.6.9`),
- a direct child of the campaign baseline
+tag `v0.6.9`),
+a direct child of the campaign baseline
 `a7ab016`,
- so it isolates exactly one diff.
- Re-ran the whole campaign against it.
+so it isolates exactly one diff.
+Re-ran the whole campaign against it.
 
 - NONE of the 23 filed bugs are fixed.
    Every reproducer is byte-identical on the
@@ -225,34 +225,34 @@ Six root causes added in the 17:00 round (all committed):
    Same complement-is-nullable theme as BUG-7.
 
 The bracketed perl-class issue (BUG-24/BUG-7) was nearly double-counted:
- BUG-7 already
+BUG-7 already
 covered ascii `\W`/`\D`/`\S` matching the empty string.
- This round PINNED its exact
+This round PINNED its exact
 line (`parser/lib.rs:1373` uses `mk_compl` instead of `neg_class`;
- the js branch at
+the js branch at
 `:1309` is correct) and confirmed the scope (bracketed `[\W]` is correct;
- only the
+only the
 bare shorthand breaks;
- only ascii config).
- Folded into `bug-07`;
- the `bug-24` file was
+only ascii config).
+Folded into `bug-07`;
+the `bug-24` file was
 removed.
- LESSON:
- check the existing bug index before filing.
+LESSON:
+check the existing bug index before filing.
 
 A bug is not only a panic or a wrong answer.
- ieviev's invariant:
- with the size
+ieviev's invariant:
+with the size
 limits NOT disabled,
- nothing should take >= 10s.
- So under any limits-enabled config
+nothing should take >= 10s.
+So under any limits-enabled config
 (0..5;
- the `unbounded` config 6 disables limits and is EXEMPT),
- a single
+the `unbounded` config 6 disables limits and is EXEMPT),
+a single
 compile/match op taking >= 10s is a bug,
- and >= 1s is suspicious and must be
+and >= 1s is suspicious and must be
 documented (a clearly-pathological >= 1s case counts as a full bug).
- This produced
+This produced
 the timing oracle (`--time1`) and three performance bugs:
 
 - BUG-16:
@@ -307,45 +307,45 @@ the timing oracle (`--time1`) and three performance bugs:
    diverse input) is filed as the match-time face of BUG-17.
 
 User bar (2026-06-04,
- explicit):
- the machine is an AMD 8700F;
- even WITH the user's
+explicit):
+the machine is an AMD 8700F;
+even WITH the user's
 ffmpeg video jobs running,
- every resharp op should take <= 1s.
- So do NOT dismiss
+every resharp op should take <= 1s.
+So do NOT dismiss
 1-6s flags as mere contention.
- Re-measure each SOLO (kill your own parallel hunts
+Re-measure each SOLO (kill your own parallel hunts
 first;
- ffmpeg may keep running,
- that is the realistic condition),
- and treat any
+ffmpeg may keep running,
+that is the realistic condition),
+and treat any
 op still > 1s solo as a real finding.
- Contention can inflate a 0.3s op past 1s but
+Contention can inflate a 0.3s op past 1s but
 cannot fake a >25s hang or turn a linear op super-linear,
- so solo re-measurement is
+so solo re-measurement is
 the arbiter.
- All five performance findings (BUG-16/17/18/19 plus BUG-17's
+All five performance findings (BUG-16/17/18/19 plus BUG-17's
 match-time face) are solo-confirmed with clean scaling or fixed-cost curves.
 
 Diverse-byte input matters:
- BUG-19 and BUG-17's match-time face appear ONLY on
+BUG-19 and BUG-17's match-time face appear ONLY on
 diverse bytes (`--benchcyc`),
- not on single-byte `--benchrep`,
- because the lazy DFA
+not on single-byte `--benchrep`,
+because the lazy DFA
 only builds the expensive states when the input exercises many byte classes.
 
 ### The reference is Lean, not dotnet (user directive, 2026-06-04)
 
 The Lean formalization is THE reference (verified ground truth).
- The dotnet engine
+The dotnet engine
 (`ieviev/resharp-dotnet`) is NOT a reference;
- it is immature too.
- Use dotnet only
+it is immature too.
+Use dotnet only
 as a secondary "another implementation to look at,
 " never as an arbiter.
- Every bug
+Every bug
 filed rests on Lean plus a rust-internal inconsistency or the `regex` crate,
- never
+never
 on dotnet alone.
 
 ## Environments, clones, and key paths
@@ -354,7 +354,7 @@ Historical artifacts were recorded under `/tmp/agent`.
 Recreate current scratch under `~/temp/agent` with
 `mkdir --parents "${HOME}/temp/agent"; chmod 700 "${HOME}/temp/agent"` if missing.
 Do not delete audit artifacts there;
- the user cleans up.
+the user cleans up.
 
 - Pristine rust clone (do not modify,
    all reproducers confirmed here):
@@ -430,18 +430,18 @@ Do not delete audit artifacts there;
 
 `mk(idx)` in `/tmp/agent/repro/src/main.rs` defines SEVEN configs swept by
 `--sweep` (config-affectedness matters;
- BUG-4/7/8 are config-specific):
+BUG-4/7/8 are config-specific):
 `0 default, 1 ascii (unicode=Ascii), 2 full (unicode=Full), 3 js
 (unicode=Javascript), 4 hardened, 5 flags (case_insensitive + ignore_whitespace +
 dot_matches_new_line + multiline=false), 6 unbounded (unbounded_size=true)`.
- Full
+Full
 `RegexOptions` surface:
- `unicode`x4,
- `multiline`,
- `hardened`,
- `unbounded_size`,
+`unicode`x4,
+`multiline`,
+`hardened`,
+`unbounded_size`,
 plus translator flags `dot_matches_new_line`,
- `case_insensitive`,
+`case_insensitive`,
 `ignore_whitespace`.
 
 - `repro '<pattern>' --sweep`:
@@ -547,9 +547,9 @@ plus translator flags `dot_matches_new_line`,
 `echo '<hexpat> <hexhay>' | "${HOME}/temp/agent/dnharness/bin/Release/net10.0/dnharness"`.
 Throws `err=UnsupportedPatternException` on constructs it cannot parse (nested
 lookarounds,
- some complements,
- alternation-with-lookbehind).
- Useful only as a hint.
+some complements,
+alternation-with-lookbehind).
+Useful only as a hint.
 
 ### Lean oracle pipeline
 
@@ -682,12 +682,12 @@ lookarounds,
   crate is a second independent oracle for the shared syntax subset.
 
 Self-consistency oracles (INCONSIST,
- BOUNDS,
- OVERLAP,
- HARDDIFF,
- STREAM*,
+BOUNDS,
+OVERLAP,
+HARDDIFF,
+STREAM*,
 find_anchored-vs-find_all) need no external reference:
- a single engine
+a single engine
 contradicting itself is unambiguous.
 
 ## Source-code map (pristine clone)
@@ -730,9 +730,9 @@ contradicting itself is unambiguous.
 ## The 23 bugs (files in doc/audit/resharp-fuzz-2026-06-04/)
 
 BUG-21 through BUG-27 are detailed in the `Current status (2026-06-04 18:55)` section.
- BUG-1 through
+BUG-1 through
 BUG-20 follow;
- BUG-19/20 are in the status section's timing list.
+BUG-19/20 are in the status section's timing list.
 
 - BUG-1 `bug-01-...`:
    re-entrancy guard panic in union/intersection rewrites,
@@ -885,10 +885,10 @@ BUG-20 follow;
    proving it avoidable.
 
 The README in the audit dir has the root-cause index,
- the 30 numbered findings,
+the 30 numbered findings,
 the limits inventory pointer,
- and the Lean-round writeups.
- A separate
+and the Lean-round writeups.
+A separate
 `limits-and-recommendations.md` documents every deliberate compile-time limit
 (fundamental vs implementable vs tuning) with recommendations for ieviev.
 
@@ -995,22 +995,22 @@ the limits inventory pointer,
 ## Held back, NOT filed
 
 The anchor round's `(?<=$)` cluster (lookbehind containing an anchor),
- e.g.
+e.g.
 `(_{0,1}&(?<=$))` on `\n` (rust 1:1,
- Lean 0:0) and `(?=(?<=$) *)[^a]*` on `\n`
+Lean 0:0) and `(?=(?<=$) *)[^a]*` on `\n`
 (rust 1:1,
- Lean 0:1).
- First-principles reasoning leans toward rust being wrong,
+Lean 0:1).
+First-principles reasoning leans toward rust being wrong,
 but lookbehind-of-anchor is the translator shape known to be unfaithful,
- and these
+and these
 show no internal-consistency violation.
- Need RE# lookbehind-of-anchor semantics
+Need RE# lookbehind-of-anchor semantics
 from the paper or source before filing the CORRECTNESS angle.
- NOTE:
- the PERFORMANCE
+NOTE:
+the PERFORMANCE
 angle of this exact shape is now filed as BUG-16 (the `(?<=$)` superlinear match),
 which needs no oracle;
- only the position-correctness question remains held back.
+only the position-correctness question remains held back.
 
 ## New oracles and repro modes added this session (all in /tmp/agent/repro)
 
@@ -1111,24 +1111,24 @@ Added in the 17:00 round (all in /tmp/agent/repro):
 ## Spot-checked, no bug in samples (NOT confirmed robust)
 
 Standard (user directive):
- nothing is "confirmed robust" until that distinct portion
+nothing is "confirmed robust" until that distinct portion
 has been READ through in source,
- REASONED about,
- and UNIT-TESTED to the max.
- The
+REASONED about,
+and UNIT-TESTED to the max.
+The
 items below are only spot-checked:
- a handful of inputs passed,
- no bug surfaced.
- They
+a handful of inputs passed,
+no bug surfaced.
+They
 are candidates for thorough verification,
- not closed.
- Do not present them as robust;
+not closed.
+Do not present them as robust;
 each still needs source-read + reasoning + exhaustive adversarial unit tests before
 that claim.
- The ONE exception is the stream-semantics item,
- which rests on a doc
+The ONE exception is the stream-semantics item,
+which rests on a doc
 fact,
- not a sample.
+not a sample.
 
 - DOC FACT (solid):
    `stream` is leftmost-SHORTEST ("Shortest matches,
@@ -1234,25 +1234,25 @@ fact,
 ## Conventions for the writeups
 
 Repo prose rules:
- no em-dashes or en-dashes as em-dashes,
- sentence-case headings,
+no em-dashes or en-dashes as em-dashes,
+sentence-case headings,
 ATX headers,
- fenced code with language tags,
- lines under 120,
- no tables,
- no
+fenced code with language tags,
+lines under 120,
+no tables,
+no
 emojis.
- Each bug file:
- self-contained reproducer (rust snippet plus `repro`
+Each bug file:
+self-contained reproducer (rust snippet plus `repro`
 command),
- observed vs expected,
- affected configs,
- source location,
- relationship to
+observed vs expected,
+affected configs,
+source location,
+relationship to
 other bugs.
- Commit eagerly with `docs(resharp-fuzz): ...`,
- explicit pathspec (the
+Commit eagerly with `docs(resharp-fuzz): ...`,
+explicit pathspec (the
 working tree has concurrent external "unbash" changes in `package/` and
 `AGENTS.md`;
- never stage those,
- they are not ours).
+never stage those,
+they are not ours).

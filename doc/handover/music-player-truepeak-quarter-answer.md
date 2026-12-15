@@ -3,11 +3,11 @@
 ## The task
 
 Answer `doc/audit/music-player-truepeak-quarter-measure.md`:
- find a true-peak
+find a true-peak
 sampling policy for the music library that beats the shipped proportional policy
 on at least one of three measures (worst too-quiet,
- average too-quiet,
- cold-start
+average too-quiet,
+cold-start
 clamp count) while decoding no more than a quarter of the library's seconds
 (229215 of 916861).
 
@@ -101,23 +101,23 @@ clamp count) while decoding no more than a quarter of the library's seconds
 ## Status: reopened for the bucket round (user pushback), then re-close
 
 The user pushed past the first close twice:
- (a) "no full hearings" variant
+(a) "no full hearings" variant
 (measured:
- buys one clamp,
- costs 0.014 dB average,
- rule kept);
- (b) "these are
+buys one clamp,
+costs 0.014 dB average,
+rule kept);
+(b) "these are
 songs" (measured:
- structure ceiling bounds any echo-finder to ~14 of the
+structure ceiling bounds any echo-finder to ~14 of the
 residual 26 clamps;
- 9 crests are strictly one-off);
- (c) "bucket the metadata
+9 crests are strictly one-off);
+(c) "bucket the metadata
 first" (WORKS,
 as the bucket round results show);
- (d) "find more levers yourself" (lever matrix run).
+(d) "find more levers yourself" (lever matrix run).
 
 Bucket round results (committed 77fcc0ef0,
- branch):
+branch):
 
 - tags-sweep.mjs:
    ffprobe inventory of the whole library (no decode).
@@ -245,19 +245,19 @@ Bucket round results (committed 77fcc0ef0,
 
 User asked (17:15) to rebuild truepeak-core around the decided policy and
 merge the branch to main.
- Main had diverged (25 commits):
- stage three landed
+Main had diverged (25 commits):
+stage three landed
 cached_or_resolve + Turso DecisionCache behind the `service` feature
 (src/service.rs,
- src/cache.rs),
- resolve_full_scan,
- and desktop + Android are
+src/cache.rs),
+resolve_full_scan,
+and desktop + Android are
 now on the shared decision service,
- calling
+calling
 resolve_decision(&default_policy(),
- &mut source) in
+&mut source) in
 desktop-app/src/truepeak.rs and android-app/rust/src/truepeak.rs,
- with
+with
 cache identity from default_policy().cache_identity(decoder_stack_id()).
 
 - Merged main into truepeak-quarter-answer cleanly;
@@ -319,20 +319,20 @@ cache identity from default_policy().cache_identity(decoder_stack_id()).
 ## Phase two status: complete
 
 The engine ships the bucket-zoom policy (probe.rs,
- bucketpolicy.rs,
- bones.rs,
+bucketpolicy.rs,
+bones.rs,
 inputs.rs),
- consumers are on the simplified boundary,
- and everything is on
+consumers are on the simplified boundary,
+and everything is on
 main.
- Remaining follow-ups:
- logging (issue #266),
- platform tag readers for
+Remaining follow-ups:
+logging (issue #266),
+platform tag readers for
 store/youtube provenance (desktop and android currently get lossless + bones
 via probe_inputs_from_file and land everything else in bare),
- android
+android
 file-bytes plumbing for bones over JNI fds,
- and the plan's standing
+and the plan's standing
 exact-decoded-window verification of the bin-level corpus numbers.
 - ENGINE REDESIGN LANDED on the branch (commit 685f5ce96):
    truepeak-core now

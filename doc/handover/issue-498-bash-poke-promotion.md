@@ -18,22 +18,22 @@ Four rounds settled the design,
 and the user accepted the round 4 proposals as written,
 so implementation proceeded.
 The package is implemented,
- linted,
- type-checked,
- tested,
- and verified through a
+linted,
+type-checked,
+tested,
+and verified through a
 real Pi TUI;
- see "Verification evidence".
+see "Verification evidence".
 
 The working tree also carries unrelated concurrent changes that this task must
 not stage or revert:
- `mise.lock`,
- several `doc/audit`,
- `doc/planning`,
- and
+`mise.lock`,
+several `doc/audit`,
+`doc/planning`,
+and
 `doc/troubleshooting` files,
- `package/dev-script/file-enforcer/README.md`,
- and
+`package/dev-script/file-enforcer/README.md`,
+and
 untracked `package/music-player/design/questions` evidence.
 
 The issue carries `ready-for-agent`,
@@ -453,7 +453,7 @@ Verification:
 - The README documents the manual real-provider step.
 
 Activation,
- which the user performs:
+which the user performs:
 
 - Delete `~/.pi/agent/extensions/bash-poke.ts`.
 - Add the package directory to `~/.pi/agent/settings.json` under `packages`.
@@ -475,7 +475,7 @@ so they are adopted rather than put to the user.
 ## Verification evidence
 
 Every claim below was observed,
- not inferred.
+not inferred.
 
 ### Automated suites
 
@@ -511,10 +511,10 @@ All three layers failed as intended:
 the wiring unit case,
 the discovery case,
 and the fake-terminal case,
- which reported that a poke card appeared for a hidden
+which reported that a poke card appeared for a hidden
 command.
 The guard was committed before the mutation was reverted,
- so no uncommitted work
+so no uncommitted work
 was at risk.
 
 ### Live probes

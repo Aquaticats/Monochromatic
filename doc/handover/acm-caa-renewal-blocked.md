@@ -403,8 +403,8 @@ supports an alias-type record,
 so the leaf can carry its own CAA.
 
 **Correction,
- measured later the same day**:
- the premise is wrong.
+measured later the same day**:
+the premise is wrong.
 Njalla does have an alias-type record,
 `ANAME`,
 and it coexists with CAA at the same name.
@@ -413,7 +413,7 @@ That is option 7,
 and it buys back all three properties at zero cost,
 trading CloudFront's per-querier edge selection for them.
 See "Option 7,
- measured after the decision".
+measured after the decision".
 
 ## Options and ranking
 
