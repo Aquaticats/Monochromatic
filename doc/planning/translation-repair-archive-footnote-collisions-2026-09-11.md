@@ -15,6 +15,12 @@ references and definition openers move together,
 and changed target text is prepared again.
 The [archive-original decision][original] additionally protects sealed English-original spans byte for byte.
 
+Note 2026-12-15T18:17:11-05:00:
+the nineteenth-class account left the package README on 2026-09-16 (`bc00503664`,
+which split the README into the package's `doc/` directory) and now stands in
+`package/translation-repair/doc/status-pass-path-rules-by-commit-2026-09-02-to-2026-09-16.md`
+(moved there on 2026-10-18 in `5cd4ae3ec6`).
+
 ## Measured collision
 
 The selected `Y1Ran` input has source labels `1` and `2`,

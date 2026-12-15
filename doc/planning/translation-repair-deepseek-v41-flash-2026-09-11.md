@@ -105,6 +105,11 @@ The initial HTTP 429 remains an attempt with unreported usage,
 not an invented zero charge.
 Spend and daily helpers ran.
 
+Note 2026-12-15T18:17:11-05:00:
+`~/temp/agent/deepseek-v41-clients-20260911.log` no longer exists;
+files under `~/temp/agent` expire a day after their last change,
+and no repository record holds its spend lines.
+
 `cc7ccfc00` renames the historical Hyper-only API vocabulary to its actual meaning:
 Hyper-origin identities and Synthetic-counterpart projections.
 Canonical model IDs are unchanged.

@@ -1,5 +1,18 @@
 # Measuring test coverage in `module-translation-repair`
 
+Note 2026-12-15T18:17:11-05:00:
+`module-translation-repair` was split on 2026-10-18 (`4bd1aea8d5`)
+into 36 packages under `package/translation-repair/`;
+the relative source paths in this record name the pre-split layout,
+and each carries its current path beside it.
+
+Note 2026-12-15T18:17:11-05:00:
+each `#N` number in this record is a task-tracker item id of the 2026-08-25 session,
+not a GitHub issue;
+the same numbers name unrelated GitHub issues
+(`doc/handover/translation-repair-document-map.md`,
+"Task numbers in these documents").
+
 Recorded 2026-08-25,
 after the measure that scoped `#231` turned out to be measuring something else,
 and after three further attempts each answered a different question than the one asked.
@@ -101,6 +114,21 @@ and neither is what the earlier numbers suggested.
     Writing a test for it would be worse than leaving it,
     because a test makes dead code look load-bearing.
 
+Note 2026-12-15T18:17:11-05:00:
+`corpus-run/editor-width-report.ts` moved on 2026-10-18 to
+`package/translation-repair/bench/src/corpus-run/editor-width-report.ts`;
+`d6068d23ef` on 2026-08-25 added its unit test,
+now `package/translation-repair/bench/src/corpus-run/editor-width-report.unit.test.ts`
+(moved on 2026-10-18),
+closing the `writeWidthReport` item.
+`corpus-run/editor-width-probe.ts` moved on 2026-10-18 to
+`package/translation-repair/bench/src/corpus-run/editor-width-probe.ts`,
+and its report write (old line 227) now sits in
+`package/translation-repair/bench/src/corpus-run/editor-width-probe-loop.ts`
+(split out on 2026-10-06 in `77a2134788`).
+`group-source-first.ts` was deleted on 2026-08-25 in `b43bf9afc8` with `unitSourceChars`,
+before the 2026-10-18 split.
+
 The remaining 118 directly-unnamed functions need reading rather than sweeping.
 Each is reached through a caller,
 and whether `TCV` is met depends on whether that caller's cases drive the branches,
@@ -161,6 +189,13 @@ Measured this way on 2026-08-25:
     and their standing.
     Reaching the exits that build those with a non-empty attribution list
     needs a scripted state this work has not found.
+
+Note 2026-12-15T18:17:11-05:00:
+the same `6c7eaaef0` closed these by calling `unchangedChunkOutcome` directly from
+`package/translation-repair/repair/src/repair-unchanged-outcome.unit.test.ts`
+(moved on 2026-10-18),
+as the tier sweep section below records;
+the final tally's nineteen closed branches include them.
 
 ## What the sweep found, tier by tier
 
@@ -274,6 +309,10 @@ and read the assertion off the recorded request rather than off the return value
 `nearby-window-reaches-the-models.unit.test.ts` says so in its own header and still cannot see `repairChunk`,
 because it calls the builders directly.
 
+Note 2026-12-15T18:17:11-05:00:
+`nearby-window-reaches-the-models.unit.test.ts` moved on 2026-10-18 to
+`package/translation-repair/repair/src/nearby-window-reaches-the-models.unit.test.ts`.
+
 AND IT NEEDS THE ABSENT CASE.
 A layer that pasted the block unconditionally satisfies "the sheet carries it";
 only "a document declaring nothing gets no block at all" separates forwarding from hardcoding.
@@ -357,6 +396,10 @@ that is a property of the code under test,
 not of the helper,
 so it stops holding the moment anything it captures gains an await.
 
+Note 2026-12-15T18:17:11-05:00:
+`corpus-run/probe-telemetry-report.unit.test.ts` moved on 2026-10-18 to
+`package/translation-repair/probe/src/corpus-run/probe-telemetry-report.unit.test.ts`.
+
 ## The sweep is finished, and what it cost to finish it
 
 Recorded 2026-08-25,
@@ -387,6 +430,18 @@ and its own TSDoc gives the reason,
 "passed rather than read so this is testable against a throwaway clone instead of the unlicensed one".
 The draw now does the same,
 and threads it to its private slicer as well.
+
+Note 2026-12-15T18:17:11-05:00:
+`corpus-run/slice-census-entry.ts` moved on 2026-10-18 to
+`package/translation-repair/slice-cache/src/corpus-run/slice-census-entry.ts`.
+`censusEntry` still exists there,
+but `pin` is now a required object field with no default
+(its TSDoc cites ledger M43,
+X24),
+and its TSDoc no longer carries the quoted sentence.
+The quoted words survive in the header of
+`package/translation-repair/bench/src/corpus-run/bench-sample-draw.unit.test.ts`,
+and `sampleBenchSlices` now takes `pin` as a required field too.
 
 ## A git fixture in this repo obeys the repo's git policy
 
