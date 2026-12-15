@@ -66,6 +66,15 @@ The generated lock in `93ea3a3a96` changed only Git after the five releases in `
 The account kept its other 58 entries too.
 Use the [workstation record][deployed-git] for deployment evidence and reversal.
 
+The 28 older worktrees are gone since 2026-12-15T17:54:44-05:00,
+so what this page says of older checkouts and their pins is history.
+Every commit only they named has a local branch `chore/kept-from-worktree-<name>-<number>`,
+and the few edits they held uncommitted are committed to their own branches.
+How a half-deleted one is settled:
+put back the tracked files that are gone,
+which brings its ignore rules back,
+then remove it with the plain command when it is clean.
+
 In the 28 older worktrees `chromapm list` reported six differences and exited with status 1.
 The three new reports concern system packages.
 
@@ -541,13 +550,9 @@ and each stays in force until the owner changes it.
   The [compute and release decisions][compute] distinguish today's policy from previous providers.
 - For new managed ZFS worktrees use fresh slot names.
   Follow the [verified workstation procedure][deployed-git].
-  Settle the worktrees earlier sessions left one by one:
-  keep whatever content stands nowhere else,
-  and remove the others with the plain `git worktree remove`,
+  Remove a worktree when its work has ended,
+  with the plain `git worktree remove`,
   never with force.
-  This line asked to keep every registration until 2026-12-15.
-  No message of the owner in the December Codex transcripts asks for that,
-  and the owner's standing word is that finished worktrees are removed.
 
 - Preserve what `main` does well.
   Use [judgment on a rare regression][judgment] when the measured performance gain warrants it.
