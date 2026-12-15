@@ -1,5 +1,5 @@
 //! What:
-//!  Run the fresh add's record check across a removal and a changed parent.
+//!  Check mountable names, blocked retries, removals and changes to a recorded parent.
 //! Why:
 //!  A real repeat add created a clone that the handler could never attach.
 //!  Holding the old directory under a second name rules out inode reuse here.
@@ -9,15 +9,14 @@
 //! recordParent(); expect(blockage()).toBeUndefined(); recordSlot(); removeSlot(); expect(blockage()).toBeDefined();
 //! ```
 
-use super::why_a_new_folder_cannot_be_recorded;
+/// Shared checks for the mount name and the recorded directory.
+use super::{RouteFacts, check_the_slot_before_add, why_a_new_folder_cannot_be_recorded};
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_to_the_parent::hold_the_worktrees_parent;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store::SlotIdentityStore;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_publication::{publish_parent_identity, publish_slot_identity};
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 
-/// The add must ask for the exact dataset before letting ordinary Git use a name.
-use super::{check_the_slot_before_add, RouteFacts};
 /// The same pool interface the live add checks, with no device opened by the test.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{DatasetReader, ListedChild, ReadFailure};
 /// A lookup returns the dataset's identity or a specific kernel error.
@@ -64,6 +63,28 @@ impl DatasetReader for CloneLookup {
     }
 }
 
+/// One unoccupied worktree per test, with an ordinary ZFS parent name.
+fn test_route(
+    label: &str,
+    slot: &str,
+) -> RouteFacts {
+    // Use only the test's own checkout and record paths.
+    let root = fixture(label);
+    let parent = root.join(".claude/worktrees");
+    // The parent exists and the requested directory does not.
+    std::fs::create_dir_all(&parent).expect("prepare the checkout");
+    return RouteFacts {
+        common_dir: root.join(".git"),
+        git_dir: root.join(".git"),
+        destination: parent.join(slot),
+        source_root: root,
+        slot: String::from(slot),
+        checkout_dataset: String::from("tank/main"),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+}
+
 /// What:
 ///  Exercise the fresh add's choice for a legal dataset name which the handler cannot mount.
 /// Why:
@@ -75,22 +96,8 @@ impl DatasetReader for CloneLookup {
 /// ```
 #[test]
 fn an_unmountable_name_needs_a_proven_vacant_slot_before_ordinary_git_can_use_it() {
-    // Use only the test's own checkout and record paths.
-    let root = fixture("add-refused-by-the-mount-handlers-name-rule");
     let slot = "releaseT1";
-    let parent = root.join(".claude/worktrees");
-    // The parent exists and the requested directory does not.
-    std::fs::create_dir_all(&parent).expect("prepare the checkout");
-    let route = RouteFacts {
-        common_dir: root.join(".git"),
-        git_dir: root.join(".git"),
-        destination: parent.join(slot),
-        source_root: root,
-        slot: String::from(slot),
-        checkout_dataset: String::from("tank/main"),
-        container_dataset: String::from("tank/clones"),
-        pool: String::from("tank"),
-    };
+    let route = test_route("add-refused-by-the-mount-handlers-name-rule", slot);
     // The wrapper must reject the managed route even though OpenZFS accepts the name.
     let pool = CloneLookup {
         expected: format!("tank/clones/{slot}"),
@@ -108,6 +115,83 @@ fn an_unmountable_name_needs_a_proven_vacant_slot_before_ordinary_git_can_use_it
     );
     // A decline must leave the slot and the checkout's records untouched.
     assert!(!route.destination.exists() && !route.common_dir.exists());
+}
+
+/// A clone accepted by OpenZFS can still be rejected by the handler.
+/// Exercise the other characters the add's dataset check allows.
+#[test]
+fn only_names_the_handler_can_mount_may_resume_as_managed_clones() {
+    // Keep the dataset lookup unable to prove absence during a retry.
+    let mut route = test_route("add-held-name-check", "topic-2");
+    let pool = CloneLookup {
+        expected: String::new(),
+        errno: libc::EIO,
+    };
+    // A legal name with a binding must reach its own resume checks.
+    assert!(
+        check_the_slot_before_add(&route, &pool, true)
+            .expect("the handler accepts the recorded name")
+            .is_none()
+    );
+    // Each spelling is legal in a dataset. None is a mountable slot.
+    for name in [
+        "Topic",
+        "releaseT1",
+        "topic_2",
+        "topic.2",
+        "topic:2",
+        "-topic",
+        "topic-",
+    ] {
+        // Only the proposed slot changes. The parent and device stay the same.
+        route.slot = String::from(name);
+        route.destination = route.worktrees_parent().join(name);
+        // An old binding prevents the fallback even if no folder is visible.
+        let Err(blocked) = check_the_slot_before_add(&route, &pool, true) else {
+            panic!("a binding for {name} must stay protected");
+        };
+        let message = blocked.message;
+        assert!(
+            message.contains(name) && message.contains("binding") && message.contains("doctor"),
+            "{message}"
+        );
+        assert!(!route.destination.exists());
+    }
+}
+
+/// Neither a failed pool read nor a pre-existing path is permission to use ordinary Git.
+#[test]
+fn a_name_refusal_keeps_the_pool_and_folder_checks() {
+    // The uppercase name alone is insufficient for a decline.
+    let route = test_route("add-name-without-vacancy", "Release");
+    let unknown = CloneLookup {
+        expected: String::from("tank/clones/Release"),
+        errno: libc::EIO,
+    };
+    // A failed probe must identify the missing proof.
+    let Err(unreadable) = check_the_slot_before_add(&route, &unknown, false) else {
+        panic!("an unreadable dataset must stop both routes");
+    };
+    assert!(
+        unreadable.message.contains("could not be checked"),
+        "{}",
+        unreadable.message
+    );
+    // Even an empty directory could be a mount point whose dataset is offline.
+    std::fs::create_dir(&route.destination).expect("occupy the path");
+    let vacant = CloneLookup {
+        errno: libc::ENOENT,
+        ..unknown
+    };
+    let Err(occupied) = check_the_slot_before_add(&route, &vacant, false) else {
+        panic!("an occupied path must stop both routes");
+    };
+    assert!(
+        occupied.message.contains("is occupied"),
+        "{}",
+        occupied.message
+    );
+    assert!(route.destination.is_dir() && !route.common_dir.exists());
 }
 
 /// The same name after a successful removal needs the fallback before the add claims a new identity.
