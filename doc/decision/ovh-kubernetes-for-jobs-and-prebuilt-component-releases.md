@@ -1,5 +1,28 @@
 # Compute and release choices for the wrapper and shadows
 
+## Offload from 75% local use, and on-demand when spot is unavailable
+
+The owner wrote on 2026-12-15,
+recorded 2026-12-15T18:51:35-05:00:
+"I'm changing the local resources rule to prefer offload once local is >=75%.
+I'm also changing the Beam rule to fallback to on demand if spot is unavailable."
+
+- Local resources still come first.
+  Once the machine is at 75% or more,
+  new work goes to external resources by preference.
+- External compute is `beam`,
+  on spot capacity,
+  and on on-demand capacity when spot is unavailable.
+- The owner's words do not say what is measured.
+  The session took it as memory or processor,
+  whichever reaches 75% first,
+  with memory read as what is not available to a new program (`MemAvailable`),
+  and said so to the owner.
+- The next section's sentences on spot only,
+  on no on-demand capacity and on staying local while spot is unavailable are superseded.
+  Its word on OVH stands:
+  start none.
+
 ## Local resources first from 2026-12-14T13:28:28+00:00
 
 The owner changed the default because the OVH credits are nearly exhausted.

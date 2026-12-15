@@ -16,9 +16,11 @@ The [earlier work log](../audit/cli-git-work-log-2026-11-27.md) preserves the pr
 
 The owner changed the resource policy on 2026-12-14 at 13:28 UTC.
 Use local resources first for every kind of work.
-External resources cover only work that cannot run here or the portion that exceeds local capacity.
-For external compute use `beam` on spot capacity only.
-Do not provision OVH or on-demand instances.
+On 2026-12-15 the owner added that work is preferably offloaded once the machine is at 75% or more,
+and that `beam` falls back to on-demand capacity when spot is unavailable.
+For external compute use `beam`,
+spot first.
+Do not provision OVH.
 Earlier provider directions are historical.
 The worker for the earlier combined checks was released at 12:46 UTC.
 The provider and Kubernetes showed no remaining pools,
@@ -545,7 +547,10 @@ and each stays in force until the owner changes it.
   The [split handover][split-result] records the passing tree check and the decision.
   Questions held in [the owner list](questions-for-the-owner.md) stay there until the owner opens the review.
 - Use local resources first.
-  For work that needs external compute or exceeds local capacity use `beam` on spot capacity only.
+  From 75% local use on,
+  and for work that cannot run here,
+  use `beam`,
+  on spot capacity and on on-demand capacity when spot is unavailable.
   Use guests only when required and install verified prebuilt archives.
   The [compute and release decisions][compute] distinguish today's policy from previous providers.
 - For new managed ZFS worktrees use fresh slot names.

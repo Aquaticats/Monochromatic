@@ -333,8 +333,9 @@ never given a planning round or a page of its own.
 
 LXO:
 Use local resources first.
-Use external resources only for work that cannot run locally
-or for the portion that exceeds local capacity.
+Once 75% of the machine's memory or processor is in use,
+prefer external resources for new work.
+Work that cannot run locally also goes there.
 
 BG1:
 Spend tokens,
