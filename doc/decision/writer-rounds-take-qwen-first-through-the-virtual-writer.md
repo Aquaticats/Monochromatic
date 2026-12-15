@@ -450,7 +450,73 @@ What this changes:
 - It is retired again when the owner says `flex-10` is live.
   On that day the flex pool's model name changes as the owner first asked,
   and the standard pool closes.
+  That day was 2026-12-15:
+  "Synthetic's member is its 1214 checkpoint,
+  and Neuralwatt's flex pool is flex-10" in this record.
 
 By the owner's instruction of the same morning the session determines values itself and prefers none:
 the pool's limit is read from Neuralwatt's own rate-limit answer where the code can read it,
 and a typed number cites the reading it came from.
+
+## Synthetic's member is its 1214 checkpoint, and Neuralwatt's flex pool is flex-10 (owner, 2026-12-15)
+
+The owner wrote,
+in a Claude Code session before 2026-12-15T08:20:26-05:00:
+
+> Change Synthetic's deepseek to point to the 1214 checkpoint.
+> Change Neuralwatt's flex to flex 10, closing the standard Neuralwatt pool.
+
+What this changes:
+
+- Both virtual pools ask `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214` where they asked the 1017 checkpoint,
+  in the same second place.
+- Neuralwatt's DeepSeek flex pool runs `deepseek-v4.1-flash-flex-10`,
+  in the driver's pool table and in the list both virtual pools ask.
+  It keeps its name there,
+  `neuralwatt-flex`,
+  because `PI_RUNS_POOL_LIMITS` names pools by it.
+- Neuralwatt's standard DeepSeek pool takes no new run,
+  and leaves the list both virtual pools ask.
+
+What was read that day,
+before anything was changed:
+
+- Synthetic's listing (`GET https://api.synthetic.new/openai/v1/models`) holds both checkpoints,
+  each with a window of 524,288 tokens and an output limit of 65,536.
+  With both listed,
+  Pi's `model-retirement` plugin retires the 1017 one,
+  so a session no longer resolves it
+  and the router skips a member that names it.
+- This account is enrolled in Neuralwatt's preview of named flex tiers:
+  a request for `deepseek-v4.1-flash-flex-10` answered 200 with `X-NW-Flex-Tier: flex-10`.
+  An account that is not enrolled is served plain flex instead,
+  and that header is what tells the two apart
+  (`https://docs.neuralwatt.com/guides/flex-tier.md`,
+  "Named tiers (limited preview)").
+- The tier waits 60 seconds at most for capacity and costs 0.90 of the standard price,
+  where plain flex waits five minutes at most and costs 0.65
+  (the same page,
+  "Pricing").
+- No listing names the tier's id,
+  with or without the account's key,
+  and `GET https://api.neuralwatt.com/v1/rate_limits?model=deepseek-v4.1-flash-flex-10` answers
+  `400 "Unknown model(s): deepseek-v4.1-flash-flex-10"`.
+  So the Neuralwatt plugin adds the id to Pi's catalog itself,
+  and the driver and the router ask for the lane's `flex_floor` under the plain flex id.
+  Neuralwatt documents one low-priority concurrency pool for flex requests
+  and names no separate one for a tier
+  (the same page,
+  "Rate limits and concurrency"),
+  so that the floor covers `flex-10` too is read from that page and not measured.
+
+What stays open:
+the tier is a preview,
+and while Neuralwatt has its preview runtime off,
+"tier-suffixed model names are not valid model IDs" (the same page).
+The pool's id goes back to plain flex if that happens.
+
+Not changed,
+because the owner's words name neither:
+the Kimi flex pool,
+which stays closed under its plain flex id,
+and the translation-repair package's own Neuralwatt seats.
