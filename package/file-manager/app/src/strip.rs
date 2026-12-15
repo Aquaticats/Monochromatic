@@ -249,8 +249,8 @@ fn column_of(
 /// What:
 ///  mint and record the next directory-read generation.
 /// Why:
-///  newer reads supersede stale snapshots;
-///  the counter only increases.
+///  the counter only increases,
+///  so each read gets a higher generation than the last.
 fn next_generation(inner: &Rc<StripInner>) -> u64 {
     let generation = inner.generation.get() + 1;
     inner.generation.set(generation);

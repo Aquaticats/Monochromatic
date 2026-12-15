@@ -8,7 +8,7 @@ Horizontal position is lineage depth;
 vertical position accumulates the panes spawned from the previous column.
 Single-click spawns a child pane in the next column and focuses it (a directory spawns a listing pane;
 a file spawns a preview pane);
-Enter or double-click opens a file with the OS default.
+Enter activates the focused row the same way.
 Panes are deduplicated by location and die only on explicit close.
 
 The full product specification is `doc/planning/file-manager.md`.

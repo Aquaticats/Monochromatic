@@ -174,10 +174,11 @@ impl PaneStripState {
 
     /// What:
     ///  close every pane in `column`,
-    ///  then re-lay-out once (the "close column" bulk gesture).
+    ///  then re-lay-out once.
     /// Why:
-    ///  spawn-on-descent accumulates panes,
-    ///  so bulk-close is required early.
+    ///  spawn-on-descent accumulates panes;
+    ///  this is the model-side bulk close,
+    ///  and no key or control is wired to it yet.
     pub fn close_column(
         &mut self,
         column: usize,
@@ -190,10 +191,11 @@ impl PaneStripState {
 
     /// What:
     ///  close every pane right of `column`,
-    ///  then re-lay-out once ("close everything right").
+    ///  then re-lay-out once.
     /// Why:
     ///  descending then backing up leaves a tail of panes;
-    ///  one gesture clears the tail.
+    ///  this closes the tail in one model call,
+    ///  and no key or control is wired to it yet.
     pub fn close_right_of(
         &mut self,
         column: usize,

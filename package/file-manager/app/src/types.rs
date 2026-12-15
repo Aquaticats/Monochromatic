@@ -39,7 +39,7 @@ pub enum EntryKind {
     Directory,
     /// Regular file:
     ///  single-click spawns a preview pane;
-    ///  Enter/double-click opens it.
+    ///  Enter activates the focused row the same way.
     File,
     /// Symbolic link:
     ///  its target kind is not resolved when the directory is read.
@@ -94,7 +94,7 @@ pub struct FileEntry {
 ///  an immutable listing of one directory at a single read generation.
 /// Why:
 ///  evictable and re-readable;
-///  the generation lets a newer read supersede a stale snapshot without the UI confusing the two.
+///  the generation only stamps which read produced the snapshot.
 #[derive(Clone, Debug)]
 pub struct DirectorySnapshot {
     /// Directory this snapshot lists.
