@@ -22,8 +22,7 @@ Several checks can come from one mount.
 A dry run may remember a new mount but cannot retire one.
 
 Cargo can recognize a new managed clone when it first sees the mount.
-It writes the usual `mount <path>` line in
-`${XDG_STATE_HOME:-$HOME/.local/state}/cargo-shadow/lean-mount-points`.
+It writes the usual `mount <path>` line in `${XDG_STATE_HOME:-$HOME/.local/state}/cargo-shadow/lean-mount-points`.
 An optional `# git-zfs-v1` comment on the next line records the boot,
 the unique Linux mount numbers for the checkout and clone,
 the creation digest and the exact pathname.
@@ -95,8 +94,7 @@ The [owner's decision](../decision/managed-zfs-removal-after-merge-and-cargo-mou
     Confirm the checkout mount and inspect the full directory path.
 2.  Compare `git worktree list --porcelain`,
     live mounts,
-    child datasets and
-    `git monochromatic-git-policy-cli doctor`.
+    child datasets and `git monochromatic-git-policy-cli doctor`.
     Require evidence of the exact completed removal.
     An absent folder alone proves nothing.
     Keep all Git root records,
