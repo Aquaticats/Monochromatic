@@ -99,8 +99,8 @@ fn list_files_includes_force_added_gitignored_file() {
     //           appear in the output.
     // Why:      BUG 3 regression: pre-fix the WalkBuilder honoured
     //           .gitignore and silently skipped tracked.ignored.
-    //           Post-fix the `git ls-files --ignored --exclude-standard`
-    //           union recovers it.
+    //           Post-fix the in-process `.git/index` union (via
+    //           `gix-index`) recovers it.
     //
     // In TS you'd write (pseudocode):
     // ```ts

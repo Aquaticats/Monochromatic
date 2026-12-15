@@ -82,7 +82,7 @@ memchr = { workspace = true }
 rayon = { workspace = true }
 # The logging facade and its subscriber. tracing routes the compiler's rule-rejection
 # warnings and the CLI's top-level errors as structured events to stderr via
-# tracing-subscriber (RUST_LOG, default info); the scan findings stay on stdout, and the
+# tracing-subscriber (RUST_LOG, default info); the scan findings go to stderr, and the
 # env-gated FORBIDDEN_STRINGS_DEBUG_* developer report dumps stay as direct stderr output.
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }

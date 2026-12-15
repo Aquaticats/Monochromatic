@@ -107,7 +107,7 @@ pub(crate) struct ScanSet {
 /// The ordered rule sets a scan runs,
 ///  each contributing identified findings.
 ///
-/// Built by [`load`];
+/// Built by `load_listed`;
 ///  consumed by the scan path,
 ///  which runs every set against each file's lines.
 ///  Holding the sets in one value keeps the scan loop source-agnostic.
@@ -347,7 +347,7 @@ pub(crate) fn load_listed(
 /// target can drive the loader and scan path from an in-memory source.
 ///  The redacted `LoadError` is returned verbatim so a target can assert the strict-loader contract.
 ///  Gated on `fuzzing`;
-///  the production loader is [`load`].
+///  the production loader is `load_listed`.
 #[cfg(feature = "fuzzing")]
 pub fn load_from_text(text: &str) -> std::result::Result<LoadedRules, crate::LoadError> {
     let compiled = compile_rules(text)?;

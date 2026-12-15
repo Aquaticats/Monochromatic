@@ -178,8 +178,9 @@ pub fn compile_rules(text: &str) -> Result<CompiledRules, LoadError> {
 /// Compiles a rule source (autodetected format) into a combined `RegexSet`.
 ///
 /// A projection over [`compile_rules`] for callers that only need the engine set
-/// (the build-time baseline verifier,
-///  the fuzz targets);
+/// (the dialect-port bench binary,
+///  the fuzz surface,
+///  and the unit tests);
 ///  the runtime loader uses [`compile_rules`] so findings can carry rule names.
 pub fn compile_from_text(text: &str) -> Result<RegexSet, LoadError> {
     let compiled = compile_rules(text)?;

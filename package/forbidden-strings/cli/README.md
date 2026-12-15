@@ -432,7 +432,7 @@ Two line shapes (shared with single-line tail sections):
 
 - A bare line is a **case-sensitive literal**.
    It is escaped into the engine's verbose dialect and matched as a substring.
-   A literal under eight bytes is word-boundary gated at each end whose neighbouring byte is an ASCII word byte,
+   A literal under eight bytes is word-boundary gated at each end whose own edge byte is an ASCII word byte,
    so a short code like `ACR` matches the whole token `ACR` but no longer fires glued inside `ACRYLIC`;
    eight bytes and longer match anywhere,
    and over-matching in that direction is a ratified preference.

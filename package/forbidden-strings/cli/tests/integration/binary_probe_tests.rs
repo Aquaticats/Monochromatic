@@ -23,6 +23,23 @@ use crate::{
     unique_tmp,
 };
 
+// What:     `#[test] fn nul_byte_in_file_does_not_skip_scan()`. BUG 5
+//           regression test. Creates a file whose content begins with
+//           the deny-listed literal then a NUL byte. Pre-fix, the
+//           presence of NUL in the first 8 KiB caused `is_likely_binary`
+//           to return true and the entire scan to short-circuit, so
+//           the literal was never detected even though it appeared
+//           BEFORE the NUL. Post-fix the probe always scans the first
+//           8 KiB raw and only a larger file's tail past a NUL is dropped.
+// Why:      A redacted secret in a binary blob (lockfile sidecar,
+//           bundled artifact, accidentally-committed image) is exactly
+//           the kind of thing a deny-list scanner should catch. The
+//           skip-on-NUL heuristic was an unsound shortcut.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("NUL byte does not skip scan", () => { ... });
+// ```
 #[test]
 fn nul_byte_in_file_does_not_skip_scan() {
     let dir = unique_tmp("bug5");
