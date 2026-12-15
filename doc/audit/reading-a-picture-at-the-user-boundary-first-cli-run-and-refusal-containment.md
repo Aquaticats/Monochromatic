@@ -138,7 +138,20 @@ and naming it is worth more than either fix.
 
 Every other model-calling stage in the pipeline goes through `attemptStageCall`
 (`src/stage-call.ts`),
-which wraps the exchange and whose catch rethrows on a caller abort,
+which wraps the exchange and ends with:
+
+```ts
+  catch (error) {
+    // Aborts must always win so user steering can stop a fan-out.
+    if (signal.aborted)
+      throw error;
+    l.warn(`${stage} ${modelId}: ${String(error,)}, voice lost`,);
+    return { heard: false, };
+  }
+```
+
+Note 2026-12-15T18:20:24-05:00:
+that catch now rethrows on a caller abort,
 a request fault (`isRequestFault`),
 or a run-ending failure (`endsTheRun`);
 otherwise it warns with `exchangeFailureLogText` and either `seat unreachable` or `voice lost`,
@@ -147,7 +160,7 @@ where `unreachable` marks `NoProviderForModelError`.
 
 A model that fails loses its voice;
 the stage carries on with the voices it has;
-a caller abort still travels.
+an abort still travels.
 That is why `translate-repair.ts` can call `Promise.all` over its candidates
 without any of the exposure the reading stage had:
 each call inside it is already contained.
