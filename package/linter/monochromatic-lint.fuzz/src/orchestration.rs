@@ -2,17 +2,14 @@
 //!  Properties of the executable's per-source path:
 //!  host rules,
 //!  always-on processors,
-//!  nested
-//! doc tests,
+//!  nested doc tests,
 //!  host-mapped findings,
 //!  the bounded fix loop,
 //!  and adversarial grouped edits.
 //! Why:
 //!  The rule and processor targets check their modules alone.
-//!  This target drives the same
-//! `process_source` call the executable makes for every file,
-//!  so configuration matching of
-//! virtual paths,
+//!  This target drives the same `process_source` call the executable makes for every file,
+//!  so configuration matching of virtual paths,
 //!  projection to the host and fixing are exercised together.
 //!
 //! In TS you'd write (pseudocode):
@@ -73,8 +70,7 @@ use std::{
 /// Why:
 ///  `**/*.rs` reaches fenced Rust and doc tests,
 ///  and `**/*.md` reaches rustdoc,
-///  so every
-/// virtual file of a host is checked.
+///  so every virtual file of a host is checked.
 ///  No rule here reads the filesystem or a Cargo workspace.
 ///
 /// In TS you'd write (pseudocode):
@@ -108,8 +104,7 @@ const CONFIGURATION: &str = r#"[
 ///  sorted.
 /// Why:
 ///  A raw-only generator could run forever without ever reaching a nested doc test;
-///  these
-/// cases prove each processor layer is reached and reported on every draw.
+///  these cases prove each processor layer is reached and reported on every draw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,8 +129,7 @@ pub struct Case {
 /// Why:
 ///  Each expectation follows from the design alone:
 ///  which virtual files exist,
-///  which blocks
-/// match their paths,
+///  which blocks match their paths,
 ///  and which rule each violates.
 ///
 /// In TS you'd write (pseudocode):
@@ -442,8 +436,7 @@ pub fn check_host(
 ///  Whether a debug note records that the fix loop stopped because nothing changed.
 /// Why:
 ///  Only a settled result must be a fixed point;
-///  a cycle or an exhausted pass budget is a
-/// documented stop that may still change on a later invocation.
+///  a cycle or an exhausted pass budget is a documented stop that may still change on a later invocation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -462,8 +455,7 @@ fn settled(notes: &[String]) -> bool {
 ///  How far one adversarial edit group travelled.
 /// Why:
 ///  The generator control counts these,
-///  so a generator that only ever produced refused
-/// groups could not pass as coverage of the apply path.
+///  so a generator that only ever produced refused groups could not pass as coverage of the apply path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -487,8 +479,7 @@ pub enum EditReach {
 /// Why:
 ///  Projection may refuse,
 ///  but what it accepts must apply cleanly,
-///  leave a host the extractor
-/// can read again without panicking,
+///  leave a host the extractor can read again without panicking,
 ///  and never empty a non-empty host silently.
 ///
 /// In TS you'd write (pseudocode):

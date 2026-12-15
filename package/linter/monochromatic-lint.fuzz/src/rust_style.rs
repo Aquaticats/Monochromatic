@@ -25,8 +25,7 @@ use monochromatic_lint::rust_tests_in_sidecars::check_tests_in_sidecars;
 /// Why:
 ///  Negative controls for test-looking text,
 ///  a module declaration,
-///  a negated `cfg` and a key-value `cfg`
-///  keep lexical approximations from passing.
+///  a negated `cfg` and a key-value `cfg` keep lexical approximations from passing.
 /// &[...] borrows this fixed data;
 ///  a Vec would allocate,
 ///  and a fixed array type would repeat its length.
