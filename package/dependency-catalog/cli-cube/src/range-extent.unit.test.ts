@@ -14,6 +14,7 @@ import {
   defaultState,
   type PackageProbe,
   type Session,
+  syncDomFromState,
   wireDimDropdowns,
 } from '../dist/final/node/range-verification.mjs';
 
@@ -61,6 +62,7 @@ class ControlElement extends EventTarget {
   value = '';
   min = '';
   max = '';
+  checked = false;
 }
 
 /**
@@ -125,6 +127,91 @@ function checkDropdown(): void {
   assert.equal(controls.get('#range-x-max',)?.value, String(LARGE_EXTENT[1],),);
 }
 
+/**
+ Exercises restoring controls after a reset, verifying slider bounds as well as
+ values are restored to the state's extents.
+
+ @returns Completion after restoring every replaced DOM global
+ */
+function checkSyncDomFromState(): void {
+  /** Controls generated with the same ids and selectors as the report. */
+  const controls = new Map<string, ControlElement>(CHANNEL_KEYS.flatMap(channel => [
+    [`#dim-${channel}`, new ControlElement(),],
+    [`#range-${channel}-min`, new ControlElement(),],
+    [`#range-${channel}-max`, new ControlElement(),],
+  ] as const,),);
+  /** State whose narrowed x filter and default other channels the restored controls must show. */
+  const baseState = defaultState({ probes: LARGE_PROBES, },);
+  const state = {
+    ...baseState,
+    ranges: {
+      ...baseState.ranges,
+      x: [1, 2,] as const,
+    },
+  };
+  controls.set('#search', new ControlElement(),);
+  for (const id of ['#display-wireframe', '#display-planes', '#display-axis-labels', '#display-unknown',]) {
+    controls.set(id, new ControlElement(),);
+  }
+  controls.set('#name-labels', new ControlElement(),);
+  for (const [key, value,] of Object.entries(state.toggles,)) {
+    controls.set(`input[name="toggle-${key}"][value="${value}"]`, new ControlElement(),);
+  }
+  /** Original descriptors let the test restore both absent and present globals. */
+  const original = new Map(['document', 'HTMLInputElement', 'HTMLSelectElement',].map(
+    key => [key, Object.getOwnPropertyDescriptor(globalThis, key,),] as const,
+  ),);
+  /** Restore every DOM global when the boundary check leaves scope. */
+  using cleanup = {
+    [Symbol.dispose](): void {
+      for (const [key, descriptor,] of original) {
+        if (descriptor === undefined)
+          Reflect.deleteProperty(globalThis, key,);
+        else
+          Object.defineProperty(globalThis, key, descriptor,);
+      }
+    },
+  };
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { querySelector: (selector: string,) => controls.get(selector,) ?? null, },
+  },);
+  Object.defineProperty(globalThis, 'HTMLInputElement', { configurable: true, value: ControlElement, },);
+  Object.defineProperty(globalThis, 'HTMLSelectElement', { configurable: true, value: ControlElement, },);
+  for (const channel of CHANNEL_KEYS) {
+    /** Stale bounds mimic a prior dimension change before reset. */
+    const staleMin = controls.get(`#range-${channel}-min`,);
+    const staleMax = controls.get(`#range-${channel}-max`,);
+    assert.ok(staleMin,);
+    assert.ok(staleMax,);
+    staleMin.min = '-99';
+    staleMin.max = '-98';
+    staleMax.min = '-99';
+    staleMax.max = '-98';
+  }
+  syncDomFromState({ state, probes: LARGE_PROBES, },);
+  for (const channel of CHANNEL_KEYS) {
+    /** Full data extent for this channel's active dimension. */
+    const [fullLo, fullHi,] = computeRangeExtent({
+      probes: LARGE_PROBES,
+      dim: state.dimMapping[channel],
+    },);
+    /** Restored filter values for this channel. */
+    const [lo, hi,] = state.ranges[channel];
+    /** Restored min and max sliders of this channel. */
+    const minSlider = controls.get(`#range-${channel}-min`,);
+    const maxSlider = controls.get(`#range-${channel}-max`,);
+    assert.ok(minSlider,);
+    assert.ok(maxSlider,);
+    assert.equal(minSlider.min, String(fullLo,),);
+    assert.equal(minSlider.max, String(fullHi,),);
+    assert.equal(minSlider.value, String(lo,),);
+    assert.equal(maxSlider.min, String(fullLo,),);
+    assert.equal(maxSlider.max, String(fullHi,),);
+    assert.equal(maxSlider.value, String(hi,),);
+  }
+}
+
 //endregion DOM boundary fixture
 
 await describe({
@@ -184,6 +271,10 @@ await describe({
     it({
       name: 'changes a dropdown and updates sliders and scene bounds for the full catalog',
       fn: async () => { checkDropdown(); },
+    },),
+    it({
+      name: 'restores slider bounds and values from state',
+      fn: async () => { checkSyncDomFromState(); },
     },),
   ],
 },);

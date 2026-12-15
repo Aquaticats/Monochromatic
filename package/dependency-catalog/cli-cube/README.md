@@ -93,6 +93,7 @@ drag rotates,
 shift-drag pans,
 scroll zooms,
 double-click resets.
+The initial view centres on the spatial data box and zooms its diagonal into view.
 
 Click any glyph to pin a tooltip beside the chart;
 click background to unpin.
