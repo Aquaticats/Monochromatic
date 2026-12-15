@@ -471,6 +471,122 @@ The private record is `~/.local/state/monochromatic-dev/shadow-reboot-20261215T1
 
 [name-refusal]: ../troubleshooting/git-zfs-worktree-name-accepted-by-the-client-and-refused-at-mount.md
 
+### Git alpha.106 after the reboot
+
+At 2026-12-15T13:52:02+00:00 the workstation switched to [Git alpha.106][git-106].
+The [project lock][pins-106] and account lock changed only the Git tool and the document digest.
+Both include x86-64 and ARM64 GNU Linux.
+The [release workflow][build-106] built and smoke-tested both on native runners.
+Codex checked the signed version commit,
+the four version changes,
+both release digests,
+both checksums and the attestations against that commit.
+The manager and the three other shadows kept their earlier versions.
+
+#### What the signed programs did in the offline guests
+
+- An older handler had refused the [uppercase test name][name-refusal].
+  The new client refused to reuse that binding without waiting for a mount.
+  The binding,
+  capture,
+  lock and pointer stayed byte for byte the same.
+  A new uppercase destination and a 250-byte dataset name used ordinary Git.
+  Both kept their requested spelling.
+  Neither made a clone or a private snapshot.
+- A mounted alpha.105 worktree held a tracked edit,
+  an ignored file and an untracked file during the exchange.
+  Its dataset,
+  mount,
+  index,
+  registration,
+  managed lock and edits stayed intact.
+  The new client could use the preceding handler and the preceding client could use the new handler.
+- On a clean boot the handler had no receipt to write.
+  Git reported that state without creating a results folder.
+  The report still flagged a wrong mode,
+  a wrong owner,
+  missing readiness and a pending clone with no results directory.
+  A caller asking for an ordinary worktree lock kept its lock.
+- Stopping ZED in the guest left a normal add waiting for a receipt.
+  The timeout named both the event journal and the startup unit.
+  A startup sweep restored the first pending mount.
+  In a second trial ZED replayed the mount on restart.
+  Repeating the original add completed each worktree on the same dataset GUID.
+  Removal produced a matching unmount receipt and left no clone or private origin.
+- With just the event hook temporarily absent in the guest,
+  the daemon stayed active and missed the event.
+  Restoring the hook left the clone unmounted.
+  Six `git --no-optional-locks status --short --branch` calls left the same sweep nonce in place.
+  Ordinary `git status --short --branch` changed the nonce and recovered the mount through the commit server.
+  A fourth trial distinguished the two ways to disable optional locks.
+  The command-line option left the request pending.
+  `GIT_OPTIONAL_LOCKS=0 git status --short --branch` recovered the mount.
+  Both trials retained the original dataset and finished with a confirmed unmount.
+  The [retry instructions][status-trigger] explain which command to use.
+
+[status-trigger]: ../../package/git-policy/cli/README.md#which-zfs-events-run-a-sweep
+
+The two post-boot test worktrees returned matching unmount receipts.
+They recorded 1,802 and 1,801 unreadable namespace links respectively.
+Each report listed 1,024 individual links,
+a count for the rest and three namespaces for which no process at the namespace root was found.
+A later unprivileged check could read 829 of the listed links in each report.
+Those all pointed to the same host namespace.
+It could not read another 191 and four no longer existed.
+This later sample does not prove the earlier absence of a private holder.
+The existing [ZED profile][zed-profile] permits the peer read for unconfined tasks.
+Permissions there apply to the packaged event scripts as well.
+The deployment did not extend them to confined applications.
+
+[zed-profile]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
+
+#### Check or reverse the workstation update
+
+The project and account launchers share one installed executable.
+The root handler is a separate copy.
+The SHA-256 for all three paths is `7446448cd4d5f61bd6e0329611aef05df9e0ac9244a2dcbb5862eb6be1c0caf2`.
+The executable is 35,437,928 bytes.
+An atomic exchange left ZED running with the same PID and enforcing profile.
+All 15 packaged event scripts still matched the cutover inventory.
+The first check after exchange caught a concurrent worktree add still filling its registration.
+The installation restored the verified alpha.105 handler.
+After the new registration reached `filled`,
+a fresh comparison of its mount and matching receipt passed.
+The second exchange completed at the time above.
+The live clone kept its dataset GUID,
+mount ID,
+receipt,
+registration and managed lock.
+Two more additions returned successful mount receipts at 13:55:28 and 13:55:57 UTC.
+Their live mount IDs were 642 and 643.
+
+Use `~/.local/state/monochromatic-dev/shadow-reboot-20261215T120125Z/` for the private record.
+Work from its `deploy/` directory and check the archive before using any member.
+
+```bash
+sha256sum --check programs.sha256
+tar --list --file=programs.tar
+sha256sum --check after.sha256
+```
+
+The archive has both old locks,
+the launchers,
+the shared program and the previous Git download.
+The sibling `.provider-before-0.6.1-alpha.106` holds the preceding alpha.105 handler.
+Its SHA-256 is `ffae160c3ea701055f1d485f61825aac34e650df56cb910cdeb81de407e08537`.
+Check it against `deploy/previous-provider`.
+Compare current files and clone receipts to the recorded state before considering reversal.
+Resolve any new or unanswered request first.
+Review `commands/deploy-with-active.record` for the identity checks and reverse exchange.
+Keep the clients,
+both locks and the root handler together.
+Never extract the archive over a running checkout.
+This operation does not require restoring or unmounting the checkout.
+
+[git-106]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.106
+[pins-106]: https://github.com/Aquaticats/Monochromatic/commit/93ea3a3a96132d1cbcf27c6e5d883e5ed197edfd
+[build-106]: https://github.com/Aquaticats/Monochromatic/actions/runs/49552114064
+
 ## What this page changes
 
 - Two sibling datasets under the home dataset:

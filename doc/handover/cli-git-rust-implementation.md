@@ -1,11 +1,12 @@
 # Git wrapper and shadows
 
-## Current workstation at 2026-12-15T11:17:19+00:00
+## Current workstation at 2026-12-15T13:59:02+00:00
 
 The checkout is on ZFS.
-The signed native package manager is live in the main checkout and all 28 linked worktrees.
+The signed native package manager was verified across all 32 checkouts.
 Keep the original checkout and its separate snapshot for rollback.
-Codex verified seven automatic worktree removals and the return of the mount history to its original contents.
+The first workstation reboot passed.
+Two more worktrees mounted and retired after the previous seven removals.
 The [release verification](#release-verification) covers the Git wrapper,
 chromapm and all three shadows.
 Keep this session focused on their maintenance.
@@ -44,10 +45,10 @@ Only an adjacent launch record selects a tool to start.
 
 The main checkout reports 68 tools in sync.
 The account reports 59.
-All 145 launcher checks across 29 checkouts resolved to the signed binaries and their own lockfiles.
+All 160 launcher checks across 32 checkouts resolved to the signed binaries and their own lockfiles.
 The main checkout uses the [published pins][milestone-pins].
 
-- [Git wrapper][git-live] `0.6.1-alpha.105`.
+- [Git wrapper][git-live] `0.6.1-alpha.106`.
   Older checkouts pin `0.6.1-alpha.103`.
 - [Chromapm][manager-live] `0.3.0-alpha.5`.
   Older checkouts pin `0.3.0-alpha.2`.
@@ -58,20 +59,34 @@ The main checkout uses the [published pins][milestone-pins].
 - [Search shadow][search-live] `0.2.3-alpha.15`.
   Older checkouts pin `0.2.3-alpha.13`.
 
-The generated project lock in `d074d9a132` kept the other 63 entries unchanged.
-Only Git advanced in the account lock.
+The generated lock in `93ea3a3a96` changed only Git after the five releases in `d074d9a132`.
+The account kept its other 58 entries too.
 Use the [workstation record][deployed-git] for deployment evidence and reversal.
 
-In the 28 older worktrees `chromapm list` exits with status 1.
+In the 28 older worktrees `chromapm list` reported six differences and exited with status 1.
+The three new reports concern system packages.
+
+- The older pnpm links still name the managed `12.29.0` instead of the matching system command.
+- The older dprint pin is `0.66.3` and the system command is `0.67.1`.
+- The cached uv `0.13.14` matches the old pin.
+  The command link still names the system executable,
+  now `0.13.15`.
+
+The following three reports predate the reboot.
 The [daily update][daily-release-pins] advanced `watchexec` from `2.8.0` to `2.9.1`,
 `cargo-binstall` from `1.29.0` to `1.30.0` and `npm:agent-browser` from `0.45.0` to `0.45.1`.
-The archived manager and the installed one reported the same three differences in every linked checkout.
+The archived manager and the installed one had already reported these three differences.
+A frozen install can replace shared tools.
+Naming two tools in a private checkout still asked for an unrelated language server.
+The [install command][install-contract] processes the whole lock.
+Leave other sessions' shared tools alone.
 Keep the other checkouts' pins and edits intact.
 The timer still runs `chromapm:update:daily`.
 
-[milestone-pins]: https://github.com/Aquaticats/Monochromatic/commit/d074d9a132ce8108039ec524414438e60da13b58
+[milestone-pins]: https://github.com/Aquaticats/Monochromatic/commit/93ea3a3a96132d1cbcf27c6e5d883e5ed197edfd
+[install-contract]: ../../package/chromapm/cli/README.md#adding-a-tool-with-install
 [daily-release-pins]: https://github.com/Aquaticats/Monochromatic/commit/74d42b4b36ded8af72c7940593b3db925e87f3da
-[git-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.105
+[git-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.106
 [manager-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.5
 [cargo-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.54
 [pnpm-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-pnpm-shadow-v0.1.3-alpha.12
@@ -166,9 +181,12 @@ The managed installer handles unknown systems and incomplete or differing packag
 The verified project archives remain managed.
 A partial update retry keeps its own prerequisites.
 
-The signed release selects 11 matching tools in each inventory.
+The frozen installs after the reboot selected 12 system packages in the project and 13 in the account.
 Alpine virtual packages with no files no longer interfere with the ownership check.
-The mismatch between the installed system pnpm and the project lock kept pnpm managed.
+The system upgrades brought pnpm `12.29.0`,
+uv `0.13.15` and dprint `0.67.1` into line with the project pins.
+The project refreshed seven command links and the account refreshed six.
+The pnpm shadow still comes first on PATH and delegates to the matching system program.
 A private frozen installation used six system commands from five real CachyOS packages with no download.
 Both inputs and three competing binaries retained their hashes.
 The Ubuntu and Alpine controls read real cached package metadata with stand-in executables.
@@ -180,7 +198,7 @@ An unreadable declaration keeps the affected installation.
 ### Release verification
 
 GitHub published the five alphas and skipped crates.io for each.
-The [rollout record][deployed-git] covers the 18 archives and the offline install.
+The [rollout record][five-published] covers the 18 archives and the offline install.
 The active manager checked the public releases again and reproduced the committed lock.
 The private evidence is in `~/.local/state/monochromatic-dev/shadow-milestone-20261215T104321Z/`.
 See `verification/milestone.json` for each tag,
@@ -202,7 +220,49 @@ digest and test count.
   keep the active launcher first and put the real program behind it on `PATH`.
   The message distinguishes the running program from a separate copy with the same version.
 
-### Current checks
+### Git after the first reboot
+
+On December 15 the [workstation boot][first-boot] passed all 23 probe steps.
+The checkout device number changed from 150 to 66.
+Its dataset GUID and the worktree parent's inode stayed the same.
+The gate accepted the trusted record.
+There were no live clones at startup.
+The two new lowercase worktrees created after boot mounted through ZED and were removed after merge.
+The scheduled Cargo service retired each matching mount observation after Git confirmed destruction.
+After a separate session's later removal the original 67 mount entries and both comments matched byte for byte.
+A fresh preview read every pin and kept all eight dated nightlies.
+
+Git alpha.105 could register a clone the handler would never mount.
+The [name check][bad-name] now happens before a fresh registration.
+For managed clones use lowercase ASCII letters,
+digits and interior hyphens.
+The full dataset name must fit in 249 bytes to leave room for `@ready`.
+A fresh unsupported path can use ordinary Git.
+An existing binding or an occupied destination still needs inspection.
+On a ready boot the results directory can be absent if a complete check finds no clone.
+Use [the live journal check][hidden-journal] if the usual event query is empty.
+After a lost mount event,
+run ordinary `git status --short` in the original checkout.
+The global `--no-optional-locks` flag can skip the retry.
+The child-only setting `GIT_OPTIONAL_LOCKS=0` allowed it in the signed guest test.
+
+The release check on `aabd615fee` passed all 14,047 selected native tests,
+Clippy and all three TypeScript checks.
+The run skipped 65 tests.
+The first run had caught a stale expectation in the unmounted clone report.
+The corrected test checks the observed state and both diagnostic commands.
+Pi contributed the focused doctor change.
+Sonnet reviewed the cumulative production change.
+The [installed release record][deployed-git] covers the signed guest runs and exchange.
+The [Cargo fixture repair][fixture-cleanup] is test code only.
+No Cargo release was needed.
+
+[first-boot]: ../runbook/zfs-checkout-migration-and-boot-setup.md#first-workstation-reboot-on-december-15
+[hidden-journal]: ../runbook/zfs-checkout-migration-and-boot-setup.md#when-the-active-journal-is-hidden-by-the-zfs-mount
+[bad-name]: ../troubleshooting/git-zfs-worktree-name-accepted-by-the-client-and-refused-at-mount.md
+[fixture-cleanup]: ../troubleshooting/cargo-shadow-removal-tests-left-read-only-folders-after-a-nextest-archive-replay.md
+
+### Checks for the preceding five releases
 
 On the release source `06e1a74edd`,
 the [combined local check][batch-control] passed 14,029 native tests and Clippy.
@@ -262,9 +322,9 @@ For rollback [withdraw the verified drop-in first][cancel-stop] while the mount 
 
 ### Installed Git release and automatic cleanup
 
-The [published Git clients and handler][deployed-git] match the signed x86-64 GNU build of `0.6.1-alpha.105`.
-The executable is 35,428,752 bytes.
-The preceding root handler is beside it at `.provider-before-0.6.1-alpha.105`.
+The [published Git clients and handler][deployed-git] match the signed x86-64 GNU build of `0.6.1-alpha.106`.
+The executable is 35,437,928 bytes.
+The preceding root handler is beside it at `.provider-before-0.6.1-alpha.106`.
 ZED kept its process and enforcing profile.
 The Cargo cleanup service runs the signed `0.1.5-alpha.54`.
 
@@ -296,7 +356,8 @@ The [startup measurements][startup-cost] and [earlier ZFS add trials][zfs-add-co
 
 [automatic-removal]:
   ../../package/git-policy/cli/README.md#what-a-worktree-snapshot-holds-and-when-the-wrapper-removes-one
-[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha105-and-the-shadow-releases-at-2026-12-15t1113450000
+[five-published]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha105-and-the-shadow-releases-at-2026-12-15t1113450000
+[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha106-after-the-reboot
 [startup-cost]: ../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#the-zfs-release-at-2026-12-14t0214260000
 [zfs-add-cost]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#the-installed-release-at-2026-12-14t0217410000
 
@@ -309,6 +370,10 @@ The list and counts match the [earlier release-list run][example-check] exactly.
 None was in the five CLI packages.
 The log contained no Rust errors.
 Keep unrelated Markdown repairs separate.
+The [December 15 Linux checks][fixture-push] also passed with the same 17,748 errors in the aggregate.
+Newer pushes superseded the merge and corrected test runs.
+
+[fixture-push]: https://github.com/Aquaticats/Monochromatic/actions/runs/49542289738
 
 [merge-ci]: https://github.com/Aquaticats/Monochromatic/actions/runs/49465885748
 [example-check]: https://github.com/Aquaticats/Monochromatic/actions/runs/49458929214
@@ -323,15 +388,10 @@ Keep the exemption narrow and check the upstream release before retrying.
 
 ### Remaining workstation checks
 
-- The owner chooses whether and when to reboot.
-  On that boot verify the current boot ID,
-  encryption key,
-  mount source,
-  private propagation,
-  probe,
-  gate and ZED.
+- The owner chooses subsequent reboots.
+  Follow [the boot checks](../runbook/zfs-checkout-migration-and-boot-setup.md#after-the-boot) each time.
   A mounted checkout hides the immutable directory underneath.
-  The installed doctor lists 26 missing recorded folders after the seventh merge.
+  The installed doctor listed 29 missing recorded folders at the last exchange.
   A completed removal can leave a valid root record.
   Keep the records and use fresh names.
   An absent folder alone cannot prove destruction.

@@ -2305,6 +2305,9 @@ If the caller can set only the child process environment,
 set `GIT_OPTIONAL_LOCKS=0` for that child.
 Both forms let Git report the working tree without taking the optional index lock.
 The wrapper can then skip looking for abandoned locks.
+For a [lost ZFS mount event](#which-zfs-events-run-a-sweep),
+use an ordinary status call in the original checkout.
+A background poll with the global option can skip the retry.
 
 Leave the variable unset in your interactive shell.
 An ordinary `git status` can save refreshed file information in the index.
@@ -3957,10 +3960,25 @@ so the harness sees a thousand checks and not one.
 Linux builds enable automatic retry by default.
 If the mount or unmount still has no matching receipt after 250 ms,
 the waiting command can ask the running commit server for one sweep.
-A later Git command in the same repository can ask again after the gap.
+A later Git command can ask again after the gap if the wrapper can locate the common Git directory.
 The gap starts at 250 ms and doubles to 30 seconds per request.
 A failed handoff also consumes an attempt.
 With no Git commands there is no periodic retry.
+
+To request a retry after a missed event,
+restore event delivery first.
+In the original checkout run `git status --short`.
+If that call must also avoid the optional index lock,
+set `GIT_OPTIONAL_LOCKS=0` for that child.
+The environment setting allowed the retry on the tested Linux checkout.
+
+The command-line form `git --no-optional-locks status` can skip this step.
+When Git has not already supplied the repository location,
+the wrapper looks for it on disk.
+That reader accepts leading `-C` arguments but declines other global options.
+The retry never starts another Git process to locate the repository.
+In all cases,
+check the mount and receipt before repeating the original add.
 
 Only one command wins a given attempt.
 The sender starts no additional program and does not wait for the sweep.
