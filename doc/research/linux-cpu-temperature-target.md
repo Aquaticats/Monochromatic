@@ -469,6 +469,25 @@ and restart the unit.
 By `adjust_ceiling` the service now cuts from one degree under the target and restores from two under,
 so `Tctl` is predicted to rest one to two degrees under the target.
 
+### First capture after the change
+
+A capture of 600 s at 100 ms from 2026-12-15T08:01:48-05:00 held one episode of regulation.
+The service cut when `Tctl` read 89.25 °C,
+`Tctl` peaked at 89.4 °C,
+and the ceiling was back at the hardware maximum three seconds later.
+While the ceiling was lowered `Tctl` had a mean of 88.1 °C over 30 samples,
+against 83.7 °C over 446 samples in the two captures before the change.
+The ceiling was lowered in 0.5% of the samples,
+against 12.0% and 7.7% before,
+during work that was not the same.
+`Tctl` never read 90 °C or more.
+The highest chiplet reading was 92.5 °C.
+
+This matches the prediction and supports the cause given under "Causes in the code",
+on one episode.
+The comparison of the ten-second samples under load is still owed:
+in the first eleven minutes after the change the watcher recorded no sample under load.
+
 [amd-7950x]: https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html
 [hwmon-temps]: https://docs.kernel.org/hwmon/sysfs-interface.html#temperatures
 [k10temp]: https://docs.kernel.org/hwmon/k10temp.html#:~:text=Tctl%20is%20the%20processor%20temperature%20control%20value
