@@ -1,4 +1,4 @@
-# Compose Material 3 1.5.0-alpha27 forces equal-width row segments and has no vertical wrapper
+# Compose Material 3 1.5.0 forces equal-width row segments and has no vertical wrapper
 
 ## Symptom
 
@@ -16,8 +16,11 @@ The failed designs are visible instead:
 
 ## Root cause
 
-The project pins `androidx.compose.material3:material3:1.5.0-alpha27` in
-`package/music-player/android-app/app/build.gradle.kts:82`.
+Note 2026-12-15T17:54:59-05:00:
+The project now resolves `androidx.compose.material3:material3` 1.5.0 from Compose BOM `2026.12.00`;
+`package/music-player/android-app/app/build.gradle.kts` records that the earlier `1.5.0-beta01` pin and its reason are gone.
+The installed 1.5.0 API jar exposes the same row-only scopes and unconditional segment weight;
+the excerpts below stay from the AndroidX source commit named here.
 
 AndroidX source commit `4e931c638cc2fca0f2326b9806a09e9f9d511175` defines the
 single-choice segmented element only as an extension on a row scope.
@@ -74,13 +77,13 @@ not evidence that content-sized or vertical segments are invalid as a product de
 ## Verification
 
 The AndroidX source was read from the immutable Gitiles commit named in the root-cause section.
-The installed binary API was also inspected directly:
+The installed binary API was also inspected directly from the resolved 1.5.0 jar,
+resolved by name rather than by a transform hash:
 
 ```console
-jar tf ~/.gradle/caches/9.5.1/transforms/5482783770c2ea5cd3ac7fbc2b7c0ebd/transformed/material3-api.jar \
-  | grep -i SegmentedButton
-javap -classpath ~/.gradle/caches/9.5.1/transforms/5482783770c2ea5cd3ac7fbc2b7c0ebd/transformed/material3-api.jar \
-  -public androidx.compose.material3.SegmentedButtonKt
+material3_api="$(find "${HOME}/.gradle/caches/9.9.3/transforms" -name material3-api.jar -print -quit)"
+jar tf "$material3_api" | grep -i SegmentedButton
+javap -classpath "$material3_api" -public androidx.compose.material3.SegmentedButtonKt
 ```
 
 ### Cleanly supported cases

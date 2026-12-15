@@ -156,6 +156,18 @@ places Codex-specific harness bugs and integration work out of scope.
 The investigation therefore ends at the installed runtime evidence.
 No upstream tracker search or source clone was performed.
 
+Note 2026-12-15T17:54:59-05:00:
+[Codex harness scope](../../.out-of-scope/codex-harness.md) describes a maintenance commitment,
+not a prohibition on Codex use,
+configuration,
+investigation,
+fixes,
+integration work,
+or issue tracking.
+This investigation ended at the installed runtime evidence because it established no upstream defect;
+no upstream tracker search or source clone was performed,
+and items 4 and 5 record that no search was run rather than a policy bar.
+
 1.  Upstream fault:
     unknown;
     an empty discovery result alone does not establish a defect.

@@ -69,6 +69,14 @@ Versions and target:
 The user screenshot `/var/home/user/Downloads/Screenshot_20260813-164633.png`
 reproduces the failure with multiple wrapped artist names.
 
+Note 2026-12-15T17:54:59-05:00:
+The implementation and device verification below record commit `a880bf3417cf107027e208ef59f41d0b49d7fcb0` (2026-08-13,
+`fix(music-player): keep MD1 labels on one line`).
+Commit `1635237e73` (2026-10-12,
+`refactor(music-player-android-app): delete the unused page-control styles`)
+removed the page-tab control and its `IntrinsicSize` use from the Android source;
+no `.kt` file under `package/music-player` contains `IntrinsicSize` or `chromiumTab` now.
+
 The implementation changed the tab container to:
 
 ```kotlin
@@ -159,7 +167,8 @@ The filing constraints resolve as follows:
 5.  **Likely fix:**
      not applicable upstream.
 6.  **Compatible prototype:**
-     the consumer-side change to `IntrinsicSize.Max` is implemented and device-verified.
+     the consumer-side change to `IntrinsicSize.Max` was implemented and device-verified at commit `a880bf3417`;
+    commit `1635237e73` later removed that page-tab control.
 
 No upstream issue or comment draft is retained because this was incorrect consumer API selection,
 not an AndroidX defect.
