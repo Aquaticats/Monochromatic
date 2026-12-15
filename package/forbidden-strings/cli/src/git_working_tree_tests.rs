@@ -1,7 +1,6 @@
 //! What:
 //!  Fixtures for the working-tree discovery:
-//!  the parts of a `.git` file and a working tree layout that decide where a
-//!  scan reads its index from.
+//!  the parts of a `.git` file and a working tree layout that decide where a scan reads its index from.
 //! Why:
 //!  The real shapes are only reachable through real Git repositories,
 //!  so the tests that can use real Git do,
@@ -28,12 +27,10 @@ use std::path::{
 use std::process::Command;
 
 /// What:
-///     `fn unique_tmp(label)` returns a fresh empty directory under
-///           the test scratch root.
+///     `fn unique_tmp(label)` returns a fresh empty directory under the test scratch root.
 /// Why:
 ///      Cargo test runs tests in parallel,
-/// so two fixtures cannot share
-///           a path.
+/// so two fixtures cannot share a path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,8 +51,7 @@ fn unique_tmp(label: &str) -> PathBuf {
 ///     `const GIT` names the system Git binary,
 /// falling back to `PATH`.
 /// Why:
-///      The developer's `git` on `PATH` is this repository's policy
-///           wrapper,
+///      The developer's `git` on `PATH` is this repository's policy wrapper,
 /// whose hooks and copies a fixture must not run.
 ///
 /// In TS you'd write (pseudocode):
@@ -73,8 +69,7 @@ fn git_binary() -> &'static str {
 ///     `fn run_git(dir, args)` runs the real Git binary in `dir`.
 /// Why:
 ///      Fixture state must be Git's own serialization,
-/// not a
-///           hand-written imitation of it.
+/// not a hand-written imitation of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,12 +88,10 @@ fn run_git(
 }
 
 /// What:
-///     `fn seed_repository(repository)` creates a repository with one
-///           committed file.
+///     `fn seed_repository(repository)` creates a repository with one committed file.
 /// Why:
 ///      A linked worktree needs a commit to check out,
-/// and the index
-///           needs a file to record.
+/// and the index needs a file to record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,13 +108,10 @@ fn seed_repository(repository: &Path) {
 }
 
 /// What:
-///     `fn write_git_file(root, contents)` writes `root/.git` as a file
-///           holding the given bytes.
+///     `fn write_git_file(root, contents)` writes `root/.git` as a file holding the given bytes.
 /// Why:
 ///      A `.git` file's parsing rules belong to Git,
-/// and the bytes that
-///           test them are cheap to write while being awkward to make Git
-///           emit.
+/// and the bytes that test them are cheap to write while being awkward to make Git emit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,8 +126,7 @@ fn write_git_file(
 }
 
 /// What:
-///     `fn expect_tree(discovery)` unwraps a resolved working tree and
-///           fails with the discovery's own words otherwise.
+///     `fn expect_tree(discovery)` unwraps a resolved working tree and fails with the discovery's own words otherwise.
 /// Why:
 ///      Every assertion below needs the tree,
 /// and a failure must say
@@ -159,16 +148,13 @@ fn expect_tree(discovery: Discovery) -> GitWorkingTree {
 }
 
 /// What:
-///     `fn resolved(path)` returns `path` with its parent directory
-///           canonicalized,
-/// so a fixture path and a path discovery built from
-///           the same directory compare equal even when the scratch root sits
+///     `fn resolved(path)` returns `path` with its parent directory canonicalized,
+/// so a fixture path and a path discovery built from the same directory compare equal even when the scratch root sits
 ///           behind a symlink.
 /// Why:
 ///      Discovery follows the filesystem's own resolution,
 /// as Git does,
-///           so comparing raw spellings would test the scratch root's mounting
-///           rather than the resolution under test.
+///           so comparing raw spellings would test the scratch root's mounting rather than the resolution under test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,12 +174,10 @@ fn resolved(path: &Path) -> PathBuf {
 }
 
 /// What:
-///     `fn git_git_dir(root)` asks the installed Git which Git directory
-///           it uses for `root`,
+///     `fn git_git_dir(root)` asks the installed Git which Git directory it uses for `root`,
 /// or `None` when Git refuses the directory.
 /// Why:
-///      Every claim about stepping over an entry or stopping on one is a
-///           claim about what Git does;
+///      Every claim about stepping over an entry or stopping on one is a claim about what Git does;
 /// asking Git settles it.
 ///
 /// In TS you'd write (pseudocode):
@@ -440,11 +424,9 @@ fn discover_reports_a_git_file_naming_something_that_is_not_a_repository() {
 
 /// What:
 ///     `fn describe(discovery)` names what discovery returned,
-/// for a
-///           failure message.
+/// for a failure message.
 /// Why:
-///      `Discovery` carries no `Debug` implementation because a working
-///           tree is not printable state a caller needs.
+///      `Discovery` carries no `Debug` implementation because a working tree is not printable state a caller needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -640,12 +622,10 @@ fn lexically_normalized_drops_navigation_components() {
 }
 
 /// What:
-///     `fn write_config(dir, contents)` materialises a Git
-///           configuration at `dir/config`.
+///     `fn write_config(dir, contents)` materialises a Git configuration at `dir/config`.
 /// Why:
 ///      Each hash-kind case is one section shape;
-/// a helper keeps the
-///           test bodies on the shape they test.
+/// a helper keeps the test bodies on the shape they test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

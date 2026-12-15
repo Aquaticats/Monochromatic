@@ -1,11 +1,9 @@
 //! What:
 //!  The read-error half of the binary boundary:
-//!  a file the scanner cannot
-//!  open must surface as a finding on stderr and a non-zero exit,
+//!  a file the scanner cannot open must surface as a finding on stderr and a non-zero exit,
 //!  never as a silent pass.
 //! Why:
-//!  A secret-scanning gate that exits clean on a file it could not inspect
-//!  reports a false-clean result;
+//!  A secret-scanning gate that exits clean on a file it could not inspect reports a false-clean result;
 //!  CI would merge on it.
 //!  Unix expresses an unreadable file with mode bits,
 //!  Windows with an exclusive sharing mode,

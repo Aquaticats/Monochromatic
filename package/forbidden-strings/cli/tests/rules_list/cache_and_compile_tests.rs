@@ -2,15 +2,13 @@
 //!  The cache keyed over the joined text,
 //!  and the two commands that fill it:
 //!  a scan publishes on first use,
-//!  `compile-rules` warms the artifact ahead of a scan and refuses a missing
-//!  required entry,
+//!  `compile-rules` warms the artifact ahead of a scan and refuses a missing required entry,
 //!  `--all` skips every listed rules file,
 //!  and a changed file or order is a different key.
 //! Why:
 //!  The key is the SHA-256 of the joined text,
 //!  so an unchanged list must hit and any edit must miss;
-//!  a key that ignored a listed file would serve rules the user no longer
-//!  wrote,
+//!  a key that ignored a listed file would serve rules the user no longer wrote,
 //!  and a skipped file that self-matched would fail every `--all` run.
 //!
 //! In TS you'd write (pseudocode):

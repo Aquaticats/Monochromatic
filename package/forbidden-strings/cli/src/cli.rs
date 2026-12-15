@@ -6,8 +6,7 @@
 //!  version text,
 //!  and validation
 //! for argv-shaped input.
-//!  Environment-variable fallback stays in `lib.rs` because
-//! it is not itself command-line syntax.
+//!  Environment-variable fallback stays in `lib.rs` because it is not itself command-line syntax.
 
 #![cfg_attr(
     dylint_lib = "monochromatic_lint_closure",

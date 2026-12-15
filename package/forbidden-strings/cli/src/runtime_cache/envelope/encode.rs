@@ -8,8 +8,7 @@
 //!  The artifact is what a later scan trusts,
 //!  so it must be impossible to publish one the decoder would reject:
 //!  the same ceilings are applied here as there,
-//!  and the payload and engine digests are computed from the bytes this
-//!  function is about to return.
+//!  and the payload and engine digests are computed from the bytes this function is about to return.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,8 +18,7 @@
 /// Imports the engine type whose serialized bytes travel in the artifact.
 use forbidden_regex::RegexSet;
 
-/// Imports the rejection type and the adapter that names a failure without
-///  disclosing it.
+/// Imports the rejection type and the adapter that names a failure without disclosing it.
 use super::error::{
     EnvelopeError,
     invalid_envelope,

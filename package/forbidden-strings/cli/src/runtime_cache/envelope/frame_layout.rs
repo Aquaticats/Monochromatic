@@ -8,10 +8,8 @@
 //!  and the grammar a decoded name must obey.
 //! Why:
 //!  The encoder and the decoder must agree on every number and every rule,
-//!  and a ceiling that lives in only one of them is a bound the other one
-//!  does not enforce.
-//!  Keeping them in one file means a change to the frame is one edit in one
-//!  place.
+//!  and a ceiling that lives in only one of them is a bound the other one does not enforce.
+//!  Keeping them in one file means a change to the frame is one edit in one place.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

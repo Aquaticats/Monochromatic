@@ -5,11 +5,9 @@
 //!  and when a `.git` entry itself cannot be read.
 //! Why:
 //!  The union is best effort by design,
-//!  but the contract is that the scan says so on stderr instead of passing
-//!  silently over the files the index records,
+//!  but the contract is that the scan says so on stderr instead of passing silently over the files the index records,
 //!  and that an index Git was told to use is the one it reads.
-//!  A gate that cannot see a warning is a gate that passes on a file it never
-//!  inspected.
+//!  A gate that cannot see a warning is a gate that passes on a file it never inspected.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

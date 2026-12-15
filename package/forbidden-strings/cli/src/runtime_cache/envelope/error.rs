@@ -4,8 +4,7 @@
 //! Why:
 //!  A rejection reaches a warning protocol whose reason values are closed,
 //!  so the mapping lives with the type rather than in the decoder;
-//!  `invalid_envelope` is the `map_err` target that names a failure whose
-//!  own error is never disclosed.
+//!  `invalid_envelope` is the `map_err` target that names a failure whose own error is never disclosed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

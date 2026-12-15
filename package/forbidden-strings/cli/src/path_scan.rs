@@ -3,10 +3,8 @@
 //! A component is one directory name or filename,
 //!  not the path between them.
 //! The engine returns matching rule ids rather than match spans,
-//!  so a matching
-//! component is masked in full.
-//!  All findings for the file share the same masked
-//! display path,
+//!  so a matching component is masked in full.
+//!  All findings for the file share the same masked display path,
 //!  including content and read-error findings made by the caller.
 
 /// Imports the unwind boundary that keeps a matcher panic from passing a scan.
@@ -55,8 +53,7 @@ pub(crate) struct PathScanRecords {
 /// Discovers the Git root,
 ///  if cwd or an ancestor has a `.git` entry.
 ///
-/// A worktree's `.git` file counts as a root just as a main repository's
-/// `.git` directory does.
+/// A worktree's `.git` file counts as a root just as a main repository's `.git` directory does.
 ///  A standalone invocation returns `None`.
 pub(crate) fn repository_root() -> Option<std::path::PathBuf> {
     // `current_dir` owns an absolute path; failure leaves explicit names lexical.
@@ -71,10 +68,8 @@ pub(crate) fn repository_root() -> Option<std::path::PathBuf> {
 
 /// Chooses a repository-relative name for files inside the repository.
 ///
-/// Paths outside a repository and standalone invocations retain all supplied
-/// pathname segments.
-///  Lexical normalization removes navigation markers without
-/// following symlinks:
+/// Paths outside a repository and standalone invocations retain all supplied pathname segments.
+///  Lexical normalization removes navigation markers without following symlinks:
 ///  the selected link name,
 ///  not its target,
 ///  must be scanned.
@@ -114,10 +109,8 @@ pub(crate) fn logical_path(
 ///  single-line name component against all loaded sets.
 ///
 /// The engine treats a trailing CR or LF as a content-line terminator,
-///  which
-/// would change anchor semantics for a filename.
-///  Callers fail closed on those
-/// pathname bytes instead of misrepresenting an incomplete name as a match.
+///  which would change anchor semantics for a filename.
+///  Callers fail closed on those pathname bytes instead of misrepresenting an incomplete name as a match.
 fn matching_rules(
     component: &[u8],
     loaded: &LoadedRules,
@@ -145,13 +138,11 @@ fn matching_rules(
 /// Scans each logical component and masks every component with a matching rule.
 ///
 /// Component numbers are one-based and ignore the root,
-///  every native volume-prefix
-/// part,
+///  every native volume-prefix part,
 ///  and navigation markers (`.`,
 ///  `..`),
 ///  which are not directory names.
-///  A matcher
-/// panic masks the entire path and returns an engine-error finding instead of printing unsafe input.
+///  A matcher panic masks the entire path and returns an engine-error finding instead of printing unsafe input.
 pub(crate) fn scan_path_records(
     path: &Path,
     loaded: &LoadedRules,

@@ -2,29 +2,21 @@
 //!
 //! This module owns the two-form rule-file format,
 //!  the flag policy,
-//!  UTF-8 BOM
-//! stripping,
+//!  UTF-8 BOM stripping,
 //!  redacted load-error reporting,
-//!  and both construction paths (from
-//! rule text and from a serialized precompiled `RegexSet`).
-//!  It is the live load
-//! path:
+//!  and both construction paths (from rule text and from a serialized precompiled `RegexSet`).
+//!  It is the live load path:
 //!  `crate::frx_load` builds the scan's rule sets through these entry points,
 //! and `crate::frx_scan` runs them.
-//!  The resharp/`regex`-crate pipeline it once sat
-//! beside was deleted in the engine-swap teardown (#385).
+//!  The resharp/`regex`-crate pipeline it once sat beside was deleted in the engine-swap teardown (#385).
 //!
 //! The engine is always in verbose,
 //!  multiline mode,
-//!  so this compiler never calls
-//! `forbidden_regex::compile` (its single-pattern path logs the pattern via
-//! `tracing`,
+//!  so this compiler never calls `forbidden_regex::compile` (its single-pattern path logs the pattern via `tracing`,
 //!  a leak vector).
-//!  It builds only through `RegexSet::new` and
-//! `RegexSet::from_bytes`,
+//!  It builds only through `RegexSet::new` and `RegexSet::from_bytes`,
 //!  neither of which logs,
-//!  so a failing rule's bytes never
-//! reach a subscriber.
+//!  so a failing rule's bytes never reach a subscriber.
 
 /// Imports the engine's compiled-ruleset type and its compile-time error.
 use forbidden_regex::{
@@ -55,16 +47,13 @@ pub(crate) use format::{
 
 /// Re-exports the literal-to-verbose-dialect escaper for the scanner's fuzz targets.
 ///
-/// The `fuzz_literal_roundtrip` target drives this escaper directly (not through the
-/// two-form format layer,
+/// The `fuzz_literal_roundtrip` target drives this escaper directly (not through the two-form format layer,
 ///  whose `.trim()`,
 ///  comment,
-///  and regex classification would
-/// eat the adversarial cases it must exercise:
+///  and regex classification would eat the adversarial cases it must exercise:
 ///  leading `#`,
 ///  embedded newlines,
-///  a
-/// leading `/`).
+///  a leading `/`).
 ///  Gated on `fuzzing` so the production surface stays unchanged.
 #[cfg(feature = "fuzzing")]
 pub use escape::escape_literal;
@@ -72,19 +61,15 @@ pub use escape::escape_literal;
 /// One compiled rule set paired with the per-rule names that drive finding identity.
 ///
 /// `names` is parallel to the set's rule indices:
-///  a tail-format source names every
-/// rule (its section name,
+///  a tail-format source names every rule (its section name,
 ///  rendered in findings as `rule=<name>`),
-///  a legacy source
-/// names none (findings fall back to the offset numeric index).
-///  Splitting the two
-/// out of the parse keeps the engine set free of identity concerns.
+///  a legacy source names none (findings fall back to the offset numeric index).
+///  Splitting the two out of the parse keeps the engine set free of identity concerns.
 pub struct CompiledRules {
     /// Compiled engine set the scan path runs.
     pub set: RegexSet,
     /// Per-rule section names parallel to the set's rule indices;
-    ///  `None` for
-    /// legacy line-based rules.
+    ///  `None` for legacy line-based rules.
     pub names: Vec<Option<String>>,
 }
 
@@ -149,16 +134,12 @@ pub(crate) fn parse_runtime_rules(text: &str) -> Result<Vec<RuntimeRuleInput>, L
 /// Parses the autodetected format (escaping literals,
 ///  applying the flag policy,
 /// stripping a BOM),
-///  then validates each rule through the engine to attribute a
-/// redacted,
+///  then validates each rule through the engine to attribute a redacted,
 ///  index-bearing error to the first offender,
-///  and finally assembles the
-/// combined set.
+///  and finally assembles the combined set.
 ///  Validation and assembly both go through `RegexSet::new`,
-///  so no
-/// pattern is ever logged.
-///  Errors carry only an opaque rule index and the
-/// engine's static reason,
+///  so no pattern is ever logged.
+///  Errors carry only an opaque rule index and the engine's static reason,
 ///  never rule text.
 pub fn compile_rules(text: &str) -> Result<CompiledRules, LoadError> {
     let rules = format::parse_rules(text)?;
@@ -199,8 +180,7 @@ pub fn compile_rules(text: &str) -> Result<CompiledRules, LoadError> {
 /// A projection over [`compile_rules`] for callers that only need the engine set
 /// (the build-time baseline verifier,
 ///  the fuzz targets);
-///  the runtime loader uses
-/// [`compile_rules`] so findings can carry rule names.
+///  the runtime loader uses [`compile_rules`] so findings can carry rule names.
 pub fn compile_from_text(text: &str) -> Result<RegexSet, LoadError> {
     let compiled = compile_rules(text)?;
     return Ok(compiled.set);
@@ -209,15 +189,12 @@ pub fn compile_from_text(text: &str) -> Result<RegexSet, LoadError> {
 /// Loads a precompiled serialized `RegexSet` from bytes.
 ///
 /// Wraps the engine's `from_bytes`,
-///  which decodes and structurally validates the
-/// blob before it can match.
+///  which decodes and structurally validates the blob before it can match.
 ///  The planning doc resolved that the builtin baseline
 /// is embedded precompiled at build time (runtime compilation is too slow);
-///  stage
-/// two performs the embedding,
+///  stage two performs the embedding,
 ///  and this is the construction path it will use.
-///  A
-/// decode or validation failure becomes a redacted `Precompiled` error.
+///  A decode or validation failure becomes a redacted `Precompiled` error.
 pub fn load_precompiled(bytes: &[u8]) -> Result<RegexSet, LoadError> {
     return RegexSet::from_bytes(bytes).map_err(precompiled_failure);
 }

@@ -1,15 +1,12 @@
 //! Reads and atomically publishes sensitive runtime cache artifacts.
 //!
 //! Readers load complete bytes and close the handle before validation,
-//!  so Windows
-//! replacement is not blocked by a lingering reader.
-//!  Writers fill a private
-//! same-directory temporary file,
+//!  so Windows replacement is not blocked by a lingering reader.
+//!  Writers fill a private same-directory temporary file,
 //!  rename it over the artifact,
 //!  and remove the temporary on failure;
 //!  nothing is synced to the device,
-//!  because every read validates the whole artifact and a torn or lost one
-//! costs a recompile and never a wrong scan.
+//!  because every read validates the whole artifact and a torn or lost one costs a recompile and never a wrong scan.
 
 /// Imports filesystem primitives for complete reads and atomic publication.
 use std::fs::{

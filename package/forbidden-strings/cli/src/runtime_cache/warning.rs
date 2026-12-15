@@ -1,7 +1,6 @@
 //! Redacted cache diagnostics shared by scanner output and cli-git parsing.
 //!
-//! Every value is constructed from fixed ASCII tokens and rendered as one compact
-//! JSON line.
+//! Every value is constructed from fixed ASCII tokens and rendered as one compact JSON line.
 //!  Private token fields make an unsupported reason/recovery pairing
 //! unrepresentable without adding a constructor in this module.
 

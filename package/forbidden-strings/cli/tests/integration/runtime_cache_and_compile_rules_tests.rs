@@ -8,10 +8,8 @@
 //! Why:
 //!  The cache is derived data,
 //!  so no cache failure may change a verdict or print a path,
-//!  and a repair that silently reported clean would be the worst outcome a
-//!  secret scanner can produce.
-//!  `files_named` walks the artifact tree because the slot path carries the
-//!  text digest and no test may compute it.
+//!  and a repair that silently reported clean would be the worst outcome a secret scanner can produce.
+//!  `files_named` walks the artifact tree because the slot path carries the text digest and no test may compute it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,10 +1,8 @@
 //! What:
 //!  The binary-boundary integration suite of `forbidden-strings`.
-//!  Each test spawns the built binary as a subprocess and asserts on its
-//!  stdout,
+//!  Each test spawns the built binary as a subprocess and asserts on its stdout,
 //!  stderr and exit code;
-//!  Cargo's `tests/*.rs` layout compiles this one file as one test
-//!  executable that links the binary beside it,
+//!  Cargo's `tests/*.rs` layout compiles this one file as one test executable that links the binary beside it,
 //!  and the compile-time `CARGO_BIN_EXE_forbidden-strings` names that copy.
 //! Why:
 //!  Several defects live in `main.rs` (read-error handling,
@@ -18,8 +16,7 @@
 //!  one harness and one cache root per run.
 //!  This file holds the harness every part spawns through,
 //!  then lists the parts in the order they build on it.
-//!  Each part needs `#[path]` because a crate root always looks for its
-//!  modules beside itself,
+//!  Each part needs `#[path]` because a crate root always looks for its modules beside itself,
 //!  in `tests/`,
 //!  not in this folder.
 //!

@@ -7,8 +7,7 @@
 //! Git config value and log
 //! that holds the URL,
 //! and `git-lfs` once echoed such a URL into thousands of crash logs;
-//! the rule must fire on
-//! passwords and stay quiet on placeholders,
+//! the rule must fire on passwords and stay quiet on placeholders,
 //! plain URLs and account-only SSH URLs,
 //! or it blocks legitimate commits.
 //! Every credential below is a made-up value assembled in this file.

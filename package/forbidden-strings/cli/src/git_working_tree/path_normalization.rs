@@ -23,8 +23,7 @@ use std::path::{
 };
 
 /// Imports the platform-aware separator normalization,
-///  so one scope prefix compares against Git's always-`/`-separated index
-///  paths.
+///  so one scope prefix compares against Git's always-`/`-separated index paths.
 use crate::path_name_bytes::normalized_path;
 
 /// The walked directory's path below the working tree root,
@@ -50,8 +49,7 @@ pub(super) fn absolute_path(path: &Path) -> Option<PathBuf> {
     return Some(lexically_normalized(&current.join(path)));
 }
 
-/// `path` with `.` components dropped and `..` resolved against the
-///  component before it,
+/// `path` with `.` components dropped and `..` resolved against the component before it,
 ///  touching no filesystem entry.
 ///
 /// Every input is absolute,
@@ -59,8 +57,7 @@ pub(super) fn absolute_path(path: &Path) -> Option<PathBuf> {
 ///  which is what Git and the kernel do with such a path.
 ///  This resolves spelling only:
 ///  a `..` after a symlink names a different directory on disk,
-///  so nothing that must match the kernel's own resolution is normalized
-///  here,
+///  so nothing that must match the kernel's own resolution is normalized here,
 /// and `gitdir:` and `commondir` paths keep their spelling.
 pub(crate) fn lexically_normalized(path: &Path) -> PathBuf {
     let mut parts = path.components().peekable();

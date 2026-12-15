@@ -9,8 +9,7 @@
 //!  so the cases sit in the three role-named modules of this folder.
 //!  This file holds the fixture harness every one of them calls,
 //!  then lists the parts in the order they build on it.
-//!  Each part needs `#[path]` because a crate root always looks for its
-//!  modules beside itself,
+//!  Each part needs `#[path]` because a crate root always looks for its modules beside itself,
 //!  in `tests/`,
 //!  not in this folder.
 
@@ -116,8 +115,7 @@ fn two_file_fixture(label: &str) -> PathBuf {
 ///  cache_and_compile_tests;` registers the module covering the artifact key
 ///  and the two commands that fill the cache.
 /// Why:
-///  A key that ignored one listed file would serve rules the user no longer
-///  wrote.
+///  A key that ignored one listed file would serve rules the user no longer wrote.
 #[path = "rules_list/cache_and_compile_tests.rs"]
 mod cache_and_compile_tests;
 /// What:
@@ -125,17 +123,14 @@ mod cache_and_compile_tests;
 ///  registers the module that pins the list grammar and its exit-2 refusals.
 /// Why:
 ///  The grammar is the whole definition;
-///  a different reading scans different
-///  rules.
+///  a different reading scans different rules.
 #[path = "rules_list/entry_syntax_tests.rs"]
 mod entry_syntax_tests;
 /// What:
 ///  `#[path = "rules_list/format_agreement_tests.rs"] mod
-///  format_agreement_tests;` registers the module that pins what several
-///  listed files must agree on.
+///  format_agreement_tests;` registers the module that pins what several listed files must agree on.
 /// Why:
 ///  The files join into one text and compile once,
-///  so a disagreement that
-///  slipped through would misattribute findings.
+///  so a disagreement that slipped through would misattribute findings.
 #[path = "rules_list/format_agreement_tests.rs"]
 mod format_agreement_tests;

@@ -1,8 +1,7 @@
 //! What:
 //!  What Git's discovery found above the walked directory,
 //!  and the three answers a scan can act on:
-//!  a working tree with its Git directories and the scanned directory's
-//!  place below the root,
+//!  a working tree with its Git directories and the scanned directory's place below the root,
 //!  no repository at all,
 //!  or an entry that exists but cannot be used.
 //! Why:
@@ -17,8 +16,7 @@
 //! // discover(walkRoot): Discovery
 //! ```
 
-/// Imports the path type the walk starts from and the directory type it
-///  answers with.
+/// Imports the path type the walk starts from and the directory type it answers with.
 use std::path::{
     Path,
     PathBuf,
@@ -48,12 +46,10 @@ pub(crate) enum Discovery {
     /// No `.git` entry above the walked directory,
     ///  so nothing claims a workspace with tracked files.
     NoRepository,
-    /// A `.git` entry exists above the walked directory but names nothing this
-    ///  scanner can read a working tree from.
+    /// A `.git` entry exists above the walked directory but names nothing this scanner can read a working tree from.
     ///
     /// Git itself stops discovery with a fatal error here;
-    ///  this value exists so a scan can say the same thing while still
-    ///  walking the files it can see.
+    ///  this value exists so a scan can say the same thing while still walking the files it can see.
     Unusable {
         /// The `.git` entry that could not be used.
         entry: PathBuf,
@@ -145,8 +141,7 @@ impl GitWorkingTree {
     ///  or `None` when the entry lies outside it.
     ///
     /// Index paths are recorded from the working tree root,
-    ///  so a scan of a subfolder drops both the prefix above the walked
-    ///  directory and every entry outside it;
+    ///  so a scan of a subfolder drops both the prefix above the walked directory and every entry outside it;
     ///  reporting them unchanged would scan files the caller did not ask for.
     pub(crate) fn below_walk_root<'entry>(
         &self,

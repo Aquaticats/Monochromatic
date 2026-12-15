@@ -1,5 +1,4 @@
-//!  Binary-boundary tests for the index the `--all` walk unions its file list
-//!  with (issue 1232).
+//!  Binary-boundary tests for the index the `--all` walk unions its file list with (issue 1232).
 //!
 //! What:
 //!  `--all` walks the working tree honouring `.gitignore`,
@@ -9,10 +8,8 @@
 //!  the index a linked worktree,
 //!  a submodule,
 //!  or a subfolder scan must read is not `<walked directory>/.git/index`,
-//!  and reading the wrong file silently dropped exactly those force-added
-//!  files,
-//!  so a tracked secret in an ignored file passed the gate with no
-//!  diagnostic.
+//!  and reading the wrong file silently dropped exactly those force-added files,
+//!  so a tracked secret in an ignored file passed the gate with no diagnostic.
 //!  These tests ask the real binary,
 //!  from the real working directory shapes,
 //!  because the defect is in which file the process reads.
@@ -20,8 +17,7 @@
 //!  The cases sit in two role-named modules of this folder;
 //!  this file holds the fixture harness they call,
 //!  then lists the parts in the order they build on it.
-//!  Each part needs `#[path]` because a crate root always looks for its
-//!  modules beside itself,
+//!  Each part needs `#[path]` because a crate root always looks for its modules beside itself,
 //!  in `tests/`,
 //!  not in this folder.
 
@@ -43,8 +39,7 @@ const BIN: &str = env!("CARGO_BIN_EXE_forbidden-strings");
 
 ///  The literal the fixture rules file forbids.
 ///
-///  It is long and unusual so the embedded baseline never matches it on its
-///  own,
+///  It is long and unusual so the embedded baseline never matches it on its own,
 ///  which keeps a finding unambiguously the fixture rule's.
 const SENTINEL: &str = "VAULTTOKEN_ISSUE_1232";
 
@@ -74,8 +69,7 @@ fn fixture(label: &str) -> PathBuf {
 }
 
 ///  Runs the real Git binary in `directory`,
-///  failing the test on a non-zero
-///  exit.
+///  failing the test on a non-zero exit.
 fn run_git(
     directory: &Path,
     args: &[&str],
@@ -90,8 +84,7 @@ fn run_git(
 
 ///  Runs the scanner with `--all` from `directory`,
 ///  using a disposable cache root beside the rules file,
-///  which is outside every scanned directory and keeps the developer's cache
-///  untouched.
+///  which is outside every scanned directory and keeps the developer's cache untouched.
 fn scan_all(
     directory: &Path,
     rules: &Path,
@@ -110,8 +103,7 @@ fn scan_all_with(
 }
 
 ///  Runs the scanner with `--all`,
-///  optionally setting one environment variable
-///  on the child only.
+///  optionally setting one environment variable on the child only.
 fn configured(
     directory: &Path,
     rules: &Path,
@@ -137,8 +129,7 @@ fn write_rules(root: &Path) -> PathBuf {
 }
 
 ///  Creates a repository whose `.gitignore` hides `*.ignored`,
-///  with `plain.txt` and a force-added `tracked.ignored` both holding the
-///  sentinel.
+///  with `plain.txt` and a force-added `tracked.ignored` both holding the sentinel.
 fn seed_repository(repository: &Path) {
     fs::create_dir_all(repository).expect("create repository dir");
     run_git(repository, &["init", "-q"]);
@@ -171,14 +162,12 @@ fn seed_repository(repository: &Path) {
 
 /// What:
 ///  `#[path = "walk_index/index_availability_tests.rs"] mod
-///  index_availability_tests;` registers the module covering an index that is
-///  missing,
+///  index_availability_tests;` registers the module covering an index that is missing,
 ///  named by `GIT_INDEX_FILE`,
 ///  or unreachable.
 /// Why:
 ///  The union is best effort,
-///  and the scan must say so rather than pass
-///  silently.
+///  and the scan must say so rather than pass silently.
 #[path = "walk_index/index_availability_tests.rs"]
 mod index_availability_tests;
 /// What:

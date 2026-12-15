@@ -385,8 +385,7 @@ fn unc_share_spelled_parent_marker_is_prefix() {
 }
 
 /// A verbatim prefix containing `/./` (`Verbatim("a/./b")`) counts the `.` run as a part,
-///  because verbatim parsing
-/// splits only at backslashes while the scan splits at both separators.
+///  because verbatim parsing splits only at backslashes while the scan splits at both separators.
 #[test]
 fn verbatim_prefix_with_current_marker_run_is_prefix() {
     assert_prefix_form(&PrefixForm {

@@ -4,12 +4,10 @@
 //!  section names unique across the join,
 //!  a BOM and a missing final newline handled per file,
 //!  a path that is not UTF-8 refused by name,
-//!  and the implicit default file staying quiet when absent under the
-//!  baseline.
+//!  and the implicit default file staying quiet when absent under the baseline.
 //! Why:
 //!  The files are joined into one text and compiled once,
-//!  so an agreement failure that slipped through would attribute a finding
-//!  to the wrong file,
+//!  so an agreement failure that slipped through would attribute a finding to the wrong file,
 //!  or turn a legacy file's lines into the body of the last section.
 //!
 //! In TS you'd write (pseudocode):

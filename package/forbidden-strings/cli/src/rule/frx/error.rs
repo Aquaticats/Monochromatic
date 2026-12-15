@@ -1,15 +1,11 @@
 //! Redacted load-error type for the forbidden-regex rule compiler.
 //!
 //! Every variant is safe to print on stdout or stderr:
-//!  it carries an opaque rule
-//! index (the rule's 0-based position in the compiled set,
-//!  never a source line
-//! number) and the engine's own static reason,
+//!  it carries an opaque rule index (the rule's 0-based position in the compiled set,
+//!  never a source line number) and the engine's own static reason,
 //!  but never the rule text.
-//!  This is
-//! the load-path half of the README's leak-safety guarantee (#217):
-//!  a sensitive
-//! rule body may live in a CI secret without its bytes reaching CI logs.
+//!  This is the load-path half of the README's leak-safety guarantee (#217):
+//!  a sensitive rule body may live in a CI secret without its bytes reaching CI logs.
 
 /// Imports the formatter pieces for the redacted `Display` rendering.
 use std::fmt;
@@ -57,20 +53,16 @@ pub enum LoadError {
         ///  never rule text.
         reason: CompileError,
     },
-    /// A tail-format line's trimmed form led with `==>` without being exactly a
-    /// strict `==> name <==` header,
+    /// A tail-format line's trimmed form led with `==>` without being exactly a strict `==> name <==` header,
     ///  so it is a near-header,
-    ///  never absorbed
-    /// silently into a section body;
-    ///  genuine arrow-leading content uses the
-    /// `[=]=> ` reshape in regex bodies.
+    ///  never absorbed silently into a section body;
+    ///  genuine arrow-leading content uses the `[=]=> ` reshape in regex bodies.
     NearHeader {
         /// 1-based source line of the malformed header;
         ///  carries no name text.
         line: usize,
     },
-    /// A tail-format file carried significant content before its first section
-    /// header,
+    /// A tail-format file carried significant content before its first section header,
     ///  which the format forbids so no rule can escape a section.
     PreHeaderContent {
         /// 1-based source line of the offending pre-header content.
@@ -83,8 +75,7 @@ pub enum LoadError {
         line: usize,
     },
     /// Two tail-format sections declared the same name,
-    ///  which collides the rule
-    /// identities the format exists to keep unique across the loaded input.
+    ///  which collides the rule identities the format exists to keep unique across the loaded input.
     DuplicateName {
         /// 1-based source line where the name was first declared.
         first_line: usize,

@@ -1,16 +1,13 @@
 //! What:
 //!  Which paths one run scans and which it steps over:
-//!  an explicit positional
-//!  argument always scans,
+//!  an explicit positional argument always scans,
 //!  the scanner's own ruleset files at the working directory never do,
 //!  `--all` skips every listed rules file,
-//!  and `--` ends option parsing so a file named like a subcommand still
-//!  scans.
+//!  and `--` ends option parsing so a file named like a subcommand still scans.
 //! Why:
 //!  A skip keyed on a basename anywhere in the tree hid real findings
 //!  (BUGs 6 and 11),
-//!  and the opposite mistake makes a rules file match every rule body it
-//!  declares.
+//!  and the opposite mistake makes a rules file match every rule body it declares.
 //!  Both mistakes are silent,
 //!  so each selection rule is pinned at the binary boundary.
 //!

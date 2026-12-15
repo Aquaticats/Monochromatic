@@ -2,26 +2,21 @@
 //!
 //! Its interface hides content hashing,
 //!  platform-root resolution,
-//!  envelope
-//! validation,
+//!  envelope validation,
 //!  warning classification,
 //!  and atomic publication.
-//!  Scan callers receive
-//! compiled rules plus redacted warnings;
-//!  compile-command callers receive only
-//! success or a redacted fatal error.
+//!  Scan callers receive compiled rules plus redacted warnings;
+//!  compile-command callers receive only success or a redacted fatal error.
 //!
 //! The cache key is the SHA-256 of the joined rules text,
-//! which a [`RulesSnapshot`] builds from the files of one
-//! rules list.
+//! which a [`RulesSnapshot`] builds from the files of one rules list.
 //! The compiled rules are a pure function of that text,
 //! so the key is complete:
 //!  a changed byte in any file,
 //! a file added or removed,
 //! and a changed file order all change the text and miss.
 //! Revalidation before publication re-reads every listed file,
-//! so an optional file that appears while the rules
-//! compile also blocks publication.
+//! so an optional file that appears while the rules compile also blocks publication.
 
 /// Registers scanner-owned envelope codec.
 mod envelope;
@@ -77,8 +72,7 @@ use warning::CacheWarningReason;
 ///  Whether a load may add the rules it compiled to the shared cache.
 /// Why:
 ///   A host that publishes the compiled rules somewhere else
-///  (a resident service reading the same repository)
-///  must not pay for the write itself,
+///  (a resident service reading the same repository) must not pay for the write itself,
 ///  and every read validates the whole artifact,
 ///  so a load that only reads is as correct as one that writes.
 ///

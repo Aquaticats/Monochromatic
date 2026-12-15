@@ -1,8 +1,7 @@
 //! The rules-list grammar:
 //! how `--rules`,
 //! `FORBIDDEN_STRINGS_RULES`,
-//! and `compile-rules --rules` name several rules
-//! files in one value.
+//! and `compile-rules --rules` name several rules files in one value.
 //!
 //! The grammar is one function of the value,
 //! with no escape syntax:
@@ -21,12 +20,10 @@
 //!   an empty entry (`a,,b`,
 //!   a leading or trailing comma,
 //!   a bare `?`),
-//!   and a path named twice are
-//!    errors,
+//!   and a path named twice are errors,
 //!   never silently dropped.
 //! - A value with no `,` and no trailing `?` is one required entry equal to the whole value,
-//!   which is the meaning
-//!    it had before lists existed.
+//!   which is the meaning it had before lists existed.
 //!    A path holding a `,`,
 //!   or a required path ending in `?`,
 //!   cannot be named;
@@ -125,8 +122,7 @@ impl std::error::Error for RulesListError {}
 ///
 /// [`RulesListError::Empty`] for an empty value,
 /// [`RulesListError::EmptyEntry`] for an entry without a path,
-/// and
-/// [`RulesListError::DuplicatePath`] when two entries name the same path.
+/// and [`RulesListError::DuplicatePath`] when two entries name the same path.
 pub fn parse_rules_list(value: &str) -> Result<Vec<RulesEntry>, RulesListError> {
     if value.is_empty() {
         return Err(RulesListError::Empty);

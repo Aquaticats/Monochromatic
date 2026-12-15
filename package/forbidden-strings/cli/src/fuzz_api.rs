@@ -1,32 +1,23 @@
 //! Curated internal surface for the scanner's fuzz targets.
 //!
-//! This module appears only when the crate is built with the `fuzzing` Cargo
-//! feature;
-//!  the bin target and the integration tests build with it off and see
-//! the unchanged public surface.
-//!  It gathers the entry points a fuzz target drives
-//! into one import path (`forbidden_strings::fuzz_api::*`).
+//! This module appears only when the crate is built with the `fuzzing` Cargo feature;
+//!  the bin target and the integration tests build with it off and see the unchanged public surface.
+//!  It gathers the entry points a fuzz target drives into one import path (`forbidden_strings::fuzz_api::*`).
 //!
 //! The engine-swap teardown (#385) deleted the old resharp/`regex`/aho-corasick
 //! internals this module used to re-export;
-//!  what survives is the forbidden-regex
-//! load and scan path.
-//!  The scanner-level fuzz targets in
-//! `package/forbidden-strings/cli.fuzz` were retargeted onto that path by #386:
-//!  the
-//! literal-escaping roundtrip (`escape_literal` plus `RegexSet`),
-//!  the columnless
-//! scan-format and ruleset-invariant checks (`load_from_text` plus `scan_file`),
-//!  and
-//! the two whole-crate construction paths (`compile_from_text`,
+//!  what survives is the forbidden-regex load and scan path.
+//!  The scanner-level fuzz targets in `package/forbidden-strings/cli.fuzz` were retargeted onto that path by #386:
+//!  the literal-escaping roundtrip (`escape_literal` plus `RegexSet`),
+//!  the columnless scan-format and ruleset-invariant checks (`load_from_text` plus `scan_file`),
+//!  and the two whole-crate construction paths (`compile_from_text`,
 //!  `load_precompiled`).
 
 /// Re-exports the frx rule-compiler entry points and the redacted load error.
 ///
 /// `compile_from_text` builds a `RegexSet` from two-form rule text (the path a
 /// literal-to-dialect escaping target exercises),
-///  `load_precompiled` decodes a
-/// serialized set,
+///  `load_precompiled` decodes a serialized set,
 ///  and `LoadError` is the redacted failure both return.
 pub use crate::{
     LoadError,
@@ -37,19 +28,15 @@ pub use crate::{
 /// Re-exports hostile runtime-cache envelope decoder for coverage-guided validation.
 ///
 /// Target supplies arbitrary artifact bytes plus authoritative source bytes;
-///  decoder
-/// must return a verdict without panicking or reading outside framing bounds.
+///  decoder must return a verdict without panicking or reading outside framing bounds.
 pub use crate::runtime_cache::decode_artifact_for_fuzzing;
 
 /// Re-exports the literal-to-verbose-dialect escaper the roundtrip target drives.
 ///
-/// `escape_literal` rewrites a bare literal so every byte matches itself in the
-/// engine's always-verbose dialect;
-///  the `fuzz_literal_roundtrip` target compiles its
-/// output and asserts the round-trip,
+/// `escape_literal` rewrites a bare literal so every byte matches itself in the engine's always-verbose dialect;
+///  the `fuzz_literal_roundtrip` target compiles its output and asserts the round-trip,
 ///  including adversarial cases (spaces,
-///  leading
-/// `#`,
+///  leading `#`,
 ///  quotes,
 ///  backslashes,
 ///  metacharacters,
@@ -70,10 +57,8 @@ pub use forbidden_regex::RegexSet;
 ///
 /// `load` resolves and compiles the runtime rules file (and,
 ///  under the flag,
-///  the
-/// precompiled baseline) into a `LoadedRules` the scan path consumes;
-///  `load_from_text`
-/// builds the same handle from an in-memory two-form source so the format-driven
+///  the precompiled baseline) into a `LoadedRules` the scan path consumes;
+///  `load_from_text` builds the same handle from an in-memory two-form source so the format-driven
 /// targets can drive the strict loader and scan path without touching the filesystem.
 pub use crate::frx_load::{
     LoadedRules,
@@ -86,15 +71,13 @@ pub use crate::scanner::scanner_from_text_for_fuzzing;
 
 /// Re-exports the per-file line scan entry point.
 ///
-/// `scan_file` splits a file's bytes into lines and runs each loaded set under the
-/// fail-closed unwind boundary,
+/// `scan_file` splits a file's bytes into lines and runs each loaded set under the fail-closed unwind boundary,
 ///  returning redacted `PATH:LINE rule=N` findings.
 pub use crate::frx_scan::scan_file;
 
 /// Exercises component-level name scanning without publishing internal matcher types.
 ///
-/// The fuzz target checks that every name finding uses the same fully masked
-/// path as content findings,
+/// The fuzz target checks that every name finding uses the same fully masked path as content findings,
 ///  including newlines and repeated components.
 pub fn scan_path_for_fuzzing(
     path: &str,

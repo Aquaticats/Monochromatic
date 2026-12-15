@@ -1,8 +1,7 @@
 //! Hybrid runtime matcher for exact literals and restricted regular expressions.
 //!
 //! Bare literals stay out of `RegexSet`:
-//!  one Aho-Corasick automaton handles them
-//! directly,
+//!  one Aho-Corasick automaton handles them directly,
 //!  while explicit and multiline regex rules retain the in-house engine.
 //! Both subset-local matchers map back to original runtime rule ids before findings.
 

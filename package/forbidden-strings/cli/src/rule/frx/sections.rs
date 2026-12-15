@@ -1,25 +1,19 @@
 //! Parses the tail-format sectioned rule file into named engine-ready rules.
 //!
-//! A tail-format file is what `tail --verbose -n +1` over per-rule files would
-//! produce:
+//! A tail-format file is what `tail --verbose -n +1` over per-rule files would produce:
 //!  `==> name <==` header lines open sections whose bodies are rules.
 //! Every section is exactly one rule,
 //!  so every rule carries its own name.
-//!  A body
-//! with one significant line classifies by the incumbent two-form rule (bare
+//!  A body with one significant line classifies by the incumbent two-form rule (bare
 //! literal or single-line `/PATTERN/FLAGS`);
-//!  a body with more than one significant
-//! line is one verbatim pattern handed to the always-verbose engine,
-//!  which ignores
-//! blank lines and first-column `#` comments itself.
+//!  a body with more than one significant line is one verbatim pattern handed to the always-verbose engine,
+//!  which ignores blank lines and first-column `#` comments itself.
 //!  Arrow-leading near-headers,
 //! duplicate names,
 //!  empty sections,
-//!  and pre-header content each fail the load
-//! closed with a redacted,
+//!  and pre-header content each fail the load closed with a redacted,
 //!  line-numbered error.
-//!  Autodetection and the byte-for-byte
-//! legacy path live in the sibling `format` module.
+//!  Autodetection and the byte-for-byte legacy path live in the sibling `format` module.
 
 /// Imports the redacted load-error type reported on every fail-closed condition.
 use super::error::LoadError;
@@ -49,11 +43,9 @@ const NEAR_ARROW: &str = "==>";
 ///  its engine pattern plus its retained section name,
 ///  if any.
 ///
-/// Tail-format rules carry `Some(name)` (the section identity that will drive the
-/// separate rule-identity UX decision);
+/// Tail-format rules carry `Some(name)` (the section identity that will drive the separate rule-identity UX decision);
 ///  legacy line-based rules carry `None`.
-///  This
-/// issue keeps finding output unchanged,
+///  This issue keeps finding output unchanged,
 ///  so the name is retained but not rendered;
 /// its first production consumer is duplicate-name enforcement.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,10 +98,8 @@ fn is_name_char(ch: char) -> bool {
 /// Extracts the validated section name from a line that is exactly a strict header.
 ///
 /// A strict header is an exact full untrimmed line `==> ` + name + ` <==`,
-///  the
-/// name drawn from `[a-z0-9.-]` and opening with `[a-z0-9]`;
-///  every other shape
-/// returns `None`.
+///  the name drawn from `[a-z0-9.-]` and opening with `[a-z0-9]`;
+///  every other shape returns `None`.
 fn strict_name(line: &str) -> Option<String> {
     let middle = line
         .strip_prefix(HEADER_PREFIX)?
@@ -127,17 +117,14 @@ fn strict_name(line: &str) -> Option<String> {
 ///
 /// Every line whose trimmed form starts with `==>` must be exactly a strict header
 /// or it is a near-header failing the load closed (maintainer ruling 2026-07-20,
-/// replacing a draft where out-of-alphabet middles such as `X9` or `/etc/passwd`
-/// stayed content):
+/// replacing a draft where out-of-alphabet middles such as `X9` or `/etc/passwd` stayed content):
 ///  case typos,
 ///  indented would-be headers,
 ///  missing-space arrows,
 /// and genuine arrow-leading content alike.
-///  Genuine content uses the `[=]=> `
-/// reshape,
+///  Genuine content uses the `[=]=> ` reshape,
 ///  whose trimmed form starts with `[`,
-///  so nothing arrow-leading is ever
-/// silently absorbed into a section body.
+///  so nothing arrow-leading is ever silently absorbed into a section body.
 fn classify_header(line: &str) -> HeaderKind {
     if !line.trim_start().starts_with(NEAR_ARROW) {
         return HeaderKind::NotHeader;
@@ -177,11 +164,9 @@ fn one_past(index: usize) -> usize {
 /// Reports whether a line is a strict section header,
 ///  for format autodetection.
 ///
-/// The sibling `format` module's `parse_rules` calls this on the first
-/// significant line:
+/// The sibling `format` module's `parse_rules` calls this on the first significant line:
 ///  a strict header there selects the tail-format path,
-///  any other
-/// shape selects the byte-for-byte legacy path.
+///  any other shape selects the byte-for-byte legacy path.
 pub(super) fn detect_tail_format(text: &str) -> bool {
     return text
         .lines()
@@ -192,18 +177,13 @@ pub(super) fn detect_tail_format(text: &str) -> bool {
 /// Classifies one closed section's body into a single named engine rule.
 ///
 /// Trailing blank lines are the section-separator tail plus any the author left,
-///  so
-/// they are trimmed before significance is counted and before the verbatim body is
-/// formed.
+///  so they are trimmed before significance is counted and before the verbatim body is formed.
 ///  A body with no significant line fails closed as an empty section.
-///  One
-/// significant line classifies by the incumbent two-form rule at `index` (a
+///  One significant line classifies by the incumbent two-form rule at `index` (a
 /// single-line regex there can still fail the flag policy).
-///  More than one keeps the
-/// trimmed body verbatim as one pattern,
+///  More than one keeps the trimmed body verbatim as one pattern,
 ///  comments and interior blanks included,
-///  for
-/// the always-verbose engine to consume.
+///  for the always-verbose engine to consume.
 fn finish_section(
     section: OpenSection<'_>,
     index: usize,
@@ -238,10 +218,8 @@ fn finish_section(
 /// Closes one open section into the parallel rule and header-line lists.
 ///
 /// The rule's index in the compiled set is its push position,
-///  which the two-form
-/// classifier reports on a bad flag;
-///  the retained header line feeds duplicate-name
-/// reporting after the walk.
+///  which the two-form classifier reports on a bad flag;
+///  the retained header line feeds duplicate-name reporting after the walk.
 fn close_section(
     section: OpenSection<'_>,
     rules: &mut Vec<ParsedRule>,
@@ -259,16 +237,12 @@ fn close_section(
 ///
 /// Walks lines once:
 ///  a strict header closes any open section and opens the next;
-///  a
-/// near-header,
+///  a near-header,
 ///  or significant content before the first header,
-///  fails closed with
-/// its source line;
+///  fails closed with its source line;
 ///  anything else accumulates into the current body.
-///  After the
-/// walk,
-///  name uniqueness is enforced across the whole loaded input by reading each
-/// rule's retained name.
+///  After the walk,
+///  name uniqueness is enforced across the whole loaded input by reading each rule's retained name.
 ///  Rule order is file order,
 ///  giving deterministic indices.
 pub(super) fn parse_sections(text: &str) -> Result<Vec<ParsedRule>, LoadError> {

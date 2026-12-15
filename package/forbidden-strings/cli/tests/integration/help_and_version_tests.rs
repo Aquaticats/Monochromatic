@@ -1,11 +1,9 @@
 //! What:
 //!  The `--help` and `--version` surface:
-//!  both long and short spellings exit
-//!  zero and write their text to stdout,
+//!  both long and short spellings exit zero and write their text to stdout,
 //!  with the program name and the usage block where callers look for them.
 //! Why:
-//!  Wrappers and package managers pipe these through pagers or parse the
-//!  version line,
+//!  Wrappers and package managers pipe these through pagers or parse the version line,
 //!  so a moved channel or a changed exit code breaks them silently.
 //!  Neither run needs a fixture directory,
 //!  which is why this part needs no temporary paths.

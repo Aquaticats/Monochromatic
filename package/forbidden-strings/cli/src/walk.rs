@@ -147,17 +147,14 @@ pub(crate) struct WorkingTreeListing {
     ///  as the walker spells them and as this module joins the index's own.
     pub(crate) files: Vec<String>,
     /// Why the tracked-file union is missing or incomplete,
-    ///  so a scan that cannot cover force-added files says so instead of
-    ///  quietly reporting less.
+    ///  so a scan that cannot cover force-added files says so instead of quietly reporting less.
     pub(crate) union_gap: Option<UnionGap>,
 }
 
 /// Why the tracked-file union is unavailable.
 ///
-/// The path is kept apart from the words so the caller renders it through the
-///  pathname scan,
-///  which masks a component matching a rule and escapes protocol-sensitive
-///  characters,
+/// The path is kept apart from the words so the caller renders it through the pathname scan,
+///  which masks a component matching a rule and escapes protocol-sensitive characters,
 ///  exactly as every other path in a diagnostic is rendered.
 ///  Printing a raw path here would let the one message about a path we could
 ///  not read be the one place a pathname leaks.
@@ -173,8 +170,7 @@ pub(crate) struct UnionGap {
 ///  `.` components dropped and separators normalized,
 ///  with nothing resolved against the filesystem.
 ///
-/// The walker reports `<root>/<entry>` and this module joins index entries the
-///  same way,
+/// The walker reports `<root>/<entry>` and this module joins index entries the same way,
 ///  so the two differ only in `.` components
 ///  (`./x` from the walker of root `.` against `./x` built by the join).
 ///  Neither side carries `..`,
@@ -192,12 +188,10 @@ fn listing_key(path: &str) -> Vec<u8> {
 /// What state the index at `index_path` is in,
 ///  given that `gix-index` could not open it.
 ///
-/// The error text is kept as the scanner received it and the file is asked
-///  what state it is in,
+/// The error text is kept as the scanner received it and the file is asked what state it is in,
 ///  because the two say different things:
 ///  a missing or permission-denied file is an operating-system refusal,
-///  while a file that opens but does not parse is a format or extension the
-///  decoder does not handle.
+///  while a file that opens but does not parse is a format or extension the decoder does not handle.
 ///  Reopening is safe here:
 ///  Git never writes into the same index file,
 ///  it replaces it.

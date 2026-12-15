@@ -8,27 +8,19 @@
 //!   then `FORBIDDEN_STRINGS_RULES`,
 //!   then `forbidden-strings.local.txt`;
 //!   one or more comma-separated files,
-//!   see
-//!   `crate::rules_list`),
-//!   joined into one text and
-//!    loaded through the validated per-user runtime cache with text fallback;
+//!   see `crate::rules_list`),
+//!   joined into one text and loaded through the validated per-user runtime cache with text fallback;
 //!    and
 //! - the builtin baseline,
-//!    embedded as a precompiled serialized `RegexSet` and
-//!   rebuilt via `load_precompiled` (never recompiled),
-//!    active only under
-//!   `--builtin-rules`.
+//!    embedded as a precompiled serialized `RegexSet` and rebuilt via `load_precompiled` (never recompiled),
+//!    active only under `--builtin-rules`.
 //!
 //! A scan runs each set in order and attributes findings by rule id.
-//!  The two sets
-//! carry independent 0-based id spaces,
-//!  so the builtin's ids are offset past the
-//! runtime set's rule count:
-//!  the runtime rules keep ids `0..user_len` and the
-//! builtin takes `user_len..`,
+//!  The two sets carry independent 0-based id spaces,
+//!  so the builtin's ids are offset past the runtime set's rule count:
+//!  the runtime rules keep ids `0..user_len` and the builtin takes `user_len..`,
 //!  mirroring the old "user rules first,
-//!  baseline
-//! appended" ordering the `--builtin-rules` contract documents.
+//!  baseline appended" ordering the `--builtin-rules` contract documents.
 
 /// Imports the CLI-boundary error channel and its construction macro.
 use anyhow::{
@@ -98,20 +90,17 @@ impl ScanMatcher {
 /// One compiled rule set plus the identity data applied to its findings.
 ///
 /// A named rule renders as `rule=<name>`;
-///  an unnamed rule falls back to `base` plus
-/// its index,
+///  an unnamed rule falls back to `base` plus its index,
 ///  giving each source a disjoint numeric range in the combined output.
 pub(crate) struct ScanSet {
     /// Matcher whose local ids are attributed against `base` and `names`.
     pub(crate) matcher: ScanMatcher,
     /// Rule-id offset for unnamed rules:
-    ///  the runtime set's rule count for the
-    /// builtin,
+    ///  the runtime set's rule count for the builtin,
     ///  else 0.
     pub(crate) base: usize,
     /// Per-rule section names parallel to the set's indices;
-    ///  `None` falls back to
-    /// the offset numeric id.
+    ///  `None` falls back to the offset numeric id.
     pub(crate) names: Vec<Option<String>>,
 }
 
@@ -120,8 +109,7 @@ pub(crate) struct ScanSet {
 ///
 /// Built by [`load`];
 ///  consumed by the scan path,
-///  which runs every set against each
-/// file's lines.
+///  which runs every set against each file's lines.
 ///  Holding the sets in one value keeps the scan loop source-agnostic.
 pub struct LoadedRules {
     /// Sets scanned in order:
@@ -147,8 +135,7 @@ impl LoadedRules {
     ///
     /// The scan path runs `line_matches` on each set and renders every rule id
     /// through the set's names (falling back to `base` plus the id),
-    ///  so runtime and
-    /// builtin findings never collide.
+    ///  so runtime and builtin findings never collide.
     pub(crate) fn iter_sets(&self) -> impl Iterator<Item = &ScanSet> {
         return self.sets.iter();
     }
@@ -178,13 +165,10 @@ fn baseline_error<Reason: std::fmt::Display>(reason: Reason) -> anyhow::Error {
 ///
 /// The build step writes one line per baseline rule,
 ///  in compiled order:
-///  the rule's
-/// section name,
+///  the rule's section name,
 ///  or an empty line for an unnamed legacy rule.
-///  An entry count that
-/// disagrees with the compiled set is a build-invariant break,
-///  surfaced fail-closed
-/// rather than misattributing findings.
+///  An entry count that disagrees with the compiled set is a build-invariant break,
+///  surfaced fail-closed rather than misattributing findings.
 fn parse_builtin_names(
     text: &str,
     expected: usize,
@@ -208,21 +192,16 @@ fn parse_builtin_names(
 ///  loads or repairs its compiled runtime cache,
 /// and (when `builtin_rules`) appends the embedded baseline rebuilt from `precompiled` with its name sidecar
 /// `builtin_names`.
-///  A missing implicit default file is tolerated only under
-/// `--builtin-rules` (the baseline alone scans);
+///  A missing implicit default file is tolerated only under `--builtin-rules` (the baseline alone scans);
 ///  an explicitly named missing file,
-///  or
-/// any other read failure,
+///  or any other read failure,
 ///  errors.
-///  A runtime rule whose name collides with a builtin
-/// name fails the load closed,
+///  A runtime rule whose name collides with a builtin name fails the load closed,
 ///  so a finding's `rule=<name>` is never ambiguous.
 /// Every error is redacted:
 ///  an I/O error names only the path,
-///  a compile error
-/// carries only an opaque rule index plus the engine's static reason,
-///  and a
-/// collision carries only the section name,
+///  a compile error carries only an opaque rule index plus the engine's static reason,
+///  and a collision carries only the section name,
 ///  never rule text.
 #[cfg(any(test, feature = "fuzzing"))]
 pub fn load(
@@ -363,13 +342,10 @@ pub(crate) fn load_listed(
 ///  drop `m`/`x`,
 ///  fail closed on any other flag,
 /// names carried for tail-format sources),
-///  then wraps the one resulting set at
-/// rule-id base 0.
+///  then wraps the one resulting set at rule-id base 0.
 ///  It skips the file read and the precompiled builtin baseline so a
 /// target can drive the loader and scan path from an in-memory source.
-///  The redacted
-/// `LoadError` is returned verbatim so a target can assert the strict-loader
-/// contract.
+///  The redacted `LoadError` is returned verbatim so a target can assert the strict-loader contract.
 ///  Gated on `fuzzing`;
 ///  the production loader is [`load`].
 #[cfg(feature = "fuzzing")]

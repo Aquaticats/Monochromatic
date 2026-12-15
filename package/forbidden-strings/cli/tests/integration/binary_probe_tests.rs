@@ -1,8 +1,6 @@
 //! What:
-//!  The 8 KiB probe contract of `read_with_binary_check` at the binary
-//!  boundary:
-//!  a file whose first 8 KiB holds a NUL byte is scanned there and
-//!  no further,
+//!  The 8 KiB probe contract of `read_with_binary_check` at the binary boundary:
+//!  a file whose first 8 KiB holds a NUL byte is scanned there and no further,
 //!  while a NUL-free file is read whole.
 //! Why:
 //!  A secret in a binary blob is exactly what a deny-list scanner must catch,

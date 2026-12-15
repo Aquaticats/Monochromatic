@@ -171,8 +171,7 @@ const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
 /// which is what a plain `Command::output` gives.
 /// Why:
 ///  A child that never ends would hold the whole test run,
-/// and a run under `cargo nextest` has no per-test
-///  stop of its own here;
+/// and a run under `cargo nextest` has no per-test stop of its own here;
 ///  the control itself ended in under 0.1 s in every run on this host on 2026-11-27 in a release build,
 ///  so this bound is far above its work and only ends a child that never ends.
 #[cfg(target_os = "linux")]
@@ -226,8 +225,7 @@ pub(crate) fn in_a_fixture_root_taking_any_name(
 ///  a fixture root there has to take the name itself,
 /// or the control fails and names itself.
 /// Why:
-///  Returning true on a root that refuses the name would let the control fail later with a file system's
-///  refusal,
+///  Returning true on a root that refuses the name would let the control fail later with a file system's refusal,
 /// which reads as a scanner defect;
 ///  and returning false without a namespace would be the silent skip this file exists to prevent.
 ///
@@ -261,8 +259,7 @@ pub(crate) fn in_a_fixture_root_taking_any_name(
 /// which every test of every binary in the package shares,
 ///  so a fixed name could be a file another run made;
 ///  the process number makes the probe this run's,
-/// and its last byte is still the byte string this host's
-///  `utf8only` dataset refuses.
+/// and its last byte is still the byte string this host's `utf8only` dataset refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -310,8 +307,7 @@ fn a_name_that_is_not_utf8_can_be_made(root: &Path) -> bool {
 /// What:
 ///  Whether this process is the half the outer one started inside a user namespace of its own:
 ///  the variable the outer half sets is there,
-/// and the kernel's mapping of user ids puts this process's id 0
-///  somewhere other than 0 outside.
+/// and the kernel's mapping of user ids puts this process's id 0 somewhere other than 0 outside.
 /// Why:
 ///   A variable can be inherited from anything,
 /// and a process that read one as "I am inside" without being inside
@@ -415,8 +411,7 @@ fn mount_a_tmpfs(root: &Path) {
 ///  a child that ran nothing,
 /// failed,
 /// did not end,
-/// or could not be started fails this call with everything the child
-///  said,
+/// or could not be started fails this call with everything the child said,
 /// which is the whole point of the child and the guard against the control quietly skipping.
 ///
 /// In TS you'd write (pseudocode):

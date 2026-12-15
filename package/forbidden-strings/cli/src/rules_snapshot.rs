@@ -1,19 +1,16 @@
 //! Reads the files a rules list names once and joins them into the one text the scanner compiles.
 //!
 //! The joined text is the only input of the compiled-rules cache key,
-//! because the compiled rules are a pure function
-//! of it:
+//! because the compiled rules are a pure function of it:
 //! two lists whose present files join to the same text compile to the same rules and may share an artifact.
 //! The join is therefore the place that keeps the joined text equal in meaning to the files read separately:
 //! each file is BOM-stripped,
 //! every file ends in a newline before the next begins,
 //! and files in different formats
 //! (tail sections against legacy lines) are refused,
-//! because the later file's lines would otherwise become the body
-//! of the earlier file's last section.
+//! because the later file's lines would otherwise become the body of the earlier file's last section.
 //! A compile failure of the joined text is re-diagnosed file by file,
-//! so the error names the file and a line
-//! number local to it.
+//! so the error names the file and a line number local to it.
 
 /// Reads the format of each file's text,
 /// strips its byte order mark,
@@ -107,18 +104,15 @@ fn holds_what_was_read(entry: &ReadEntry) -> bool {
 /// Why:
 ///  A named pipe at a rules name blocks a plain read for ever,
 /// so `git add`,
-/// `git commit` and `check --all`
-///  never ended when one was planted
+/// `git commit` and `check --all` never ended when one was planted
 /// (`doc/troubleshooting/a-fifo-where-a-file-is-expected-ends-no-command.md`).
 ///  `O_NONBLOCK` answers at once whatever the name holds,
-/// the descriptor's own type then decides whether its
-///  bytes may be read at all,
+/// the descriptor's own type then decides whether its bytes may be read at all,
 /// and a link is followed as the configuration means it.
 ///  A directory,
 /// a pipe,
 /// a socket or a device is refused with the words `refused_for_not_being_plain`,
-/// so the caller
-///  fails naming the path instead of scanning with no rule from it.
+/// so the caller fails naming the path instead of scanning with no rule from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +150,7 @@ fn refused_for_not_being_plain() -> &'static str {
 ///  The bytes of the rules file at `path` where the open carries no `O_NONBLOCK`.
 /// Why:
 ///  No target without `unix` has a named pipe a person can plant at a path,
-/// so a directory is the one shape
-///  refused before the read.
+/// so a directory is the one shape refused before the read.
 /// UNTESTED ON WINDOWS:
 /// no gate runs this branch (`README`,
 /// Requirements).
@@ -185,15 +178,13 @@ impl RulesSnapshot {
     ///
     /// A required entry that cannot be read,
     /// and any entry that is present but unreadable or not UTF-8,
-    /// fails the
-    /// read with an error naming that path.
+    /// fails the read with an error naming that path.
     /// An optional entry whose file is absent is skipped;
     /// [`RulesSnapshot::skipped`] lists it.
     ///
     /// Each file is read by `read_rules_file`,
     /// so a named pipe at a rules name ends this read at once naming the path,
-    /// and an optional
-    ///  entry that holds one fails like any other unreadable file instead of counting as absent.
+    /// and an optional entry that holds one fails like any other unreadable file instead of counting as absent.
     ///
     /// # Errors
     ///
@@ -266,8 +257,7 @@ impl RulesSnapshot {
     /// naming every listed path.
     ///
     /// Every entry being optional and absent leaves nothing to scan with,
-    /// and scanning with no rules would pass
-    /// every file,
+    /// and scanning with no rules would pass every file,
     /// so the caller that has no other rule source refuses it.
     ///
     /// # Errors
@@ -304,8 +294,7 @@ impl RulesSnapshot {
     /// A cache artifact is published only while this holds,
     /// so a file edited,
     /// removed,
-    /// or created while the rules
-    /// compiled never publishes an artifact for text that no longer exists.
+    /// or created while the rules compiled never publishes an artifact for text that no longer exists.
     pub(crate) fn still_current(&self) -> bool {
         return self.entries.iter().all(holds_what_was_read);
     }

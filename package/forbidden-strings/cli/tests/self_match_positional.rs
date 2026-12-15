@@ -5,11 +5,9 @@
 //! (`forbidden-strings --builtin-rules --rules ... <changed>...`).
 //! Why:
 //! the three generated rule-source files hold literal copies of rule bodies,
-//! so they always match their own
-//! rules.
+//! so they always match their own rules.
 //! The `--all` walk skips them;
-//! the positional path skipped only the `forbidden-strings.*.txt` files at the
-//! working directory,
+//! the positional path skipped only the `forbidden-strings.*.txt` files at the working directory,
 //! so a push that renamed or edited a rule source failed the workflow on every later push
 //! (the validated-tree watermark only advances on success).
 

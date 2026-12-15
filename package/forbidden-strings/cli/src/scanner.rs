@@ -104,8 +104,7 @@ impl Scanner {
     ///  saying whether a miss may add the compiled rules to the shared cache.
     /// Why:
     ///  A host that arranges the publication somewhere else
-    ///  (a resident service reading the same repository)
-    ///  takes no write on its own path,
+    ///  (a resident service reading the same repository) takes no write on its own path,
     ///  and a load that misses still scans with the rules it compiled in memory.
     ///
     /// In TS you'd write (pseudocode):

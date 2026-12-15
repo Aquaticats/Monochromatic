@@ -2,8 +2,7 @@
 //!  The object format a repository's configuration records,
 //!  read as `gix-index` must parse its entries by it.
 //! Why:
-//!  A Sha1 kind applied to a Sha256 index lands every entry's flags and path
-//!  offsets twelve bytes off,
+//!  A Sha1 kind applied to a Sha256 index lands every entry's flags and path offsets twelve bytes off,
 //!  so the wrong answer here corrupts paths instead of failing.
 //!  Anything but an explicit `extensions.objectformat = sha256` means Sha1,
 //!  which is what a missing or unreadable configuration gets.
@@ -23,8 +22,7 @@ use std::path::Path;
 /// `gix_index::File::at` parses entries by that format,
 ///  so a Sha1 kind on a Sha256 index lands every entry's flags and path
 ///  offsets twelve bytes off and the paths come out silently corrupted.
-///  Reading the wrong configuration therefore corrupts paths rather than
-///  failing.
+///  Reading the wrong configuration therefore corrupts paths rather than failing.
 pub(crate) fn index_hash_kind(config_path: &Path) -> gix_hash::Kind {
     let Ok(config) = std::fs::read_to_string(config_path) else {
         return gix_hash::Kind::Sha1;

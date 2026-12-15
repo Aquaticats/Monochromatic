@@ -4,10 +4,8 @@
 //!  one hybrid rule bundle out,
 //!  read through a checked forward-only cursor over the borrowed bytes.
 //! Why:
-//!  This is the only path by which a file under the user's cache root
-//!  reaches a scan,
-//!  so every read is bounded by the declared ceiling and by the bytes that
-//!  remain,
+//!  This is the only path by which a file under the user's cache root reaches a scan,
+//!  so every read is bounded by the declared ceiling and by the bytes that remain,
 //!  the trailing payload and engine digests are re-derived and compared,
 //!  and no trailing byte is tolerated.
 //!  The cursor lives here because nothing else reads the frame.
@@ -17,8 +15,7 @@
 //! // function decode(bytes: Uint8Array, expected: SourceDigest): RuntimeRules
 //! ```
 
-/// Imports the rejection type and the adapter that names a failure without
-///  disclosing it.
+/// Imports the rejection type and the adapter that names a failure without disclosing it.
 use super::error::{
     EnvelopeError,
     invalid_envelope,

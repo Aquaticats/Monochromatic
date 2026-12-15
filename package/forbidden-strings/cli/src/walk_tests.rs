@@ -822,8 +822,7 @@ fn list_files_reports_an_unparseable_index_and_keeps_scanning() {
 ///  keeps the working-tree scan and reports the operating system's reason.
 ///
 /// Unix-only:
-/// the fixture needs a permission bit the process is not allowed
-/// to read through.
+/// the fixture needs a permission bit the process is not allowed to read through.
 #[cfg(unix)]
 #[test]
 fn list_files_reports_an_unreadable_index_and_keeps_scanning() {

@@ -18,8 +18,7 @@
 //! // gitDirectories(root): RootEntry, reading .git (file or directory) first
 //! ```
 
-/// Imports the path types the entries and the directories they name are
-///  expressed with.
+/// Imports the path types the entries and the directories they name are expressed with.
 use std::path::{
     Path,
     PathBuf,
@@ -203,8 +202,7 @@ fn read_git_file(path: &Path) -> Result<Vec<u8>, String> {
 /// The Git directory a `.git` file's own contents name,
 ///  before a relative one is resolved against its working tree.
 ///
-/// Git strips every trailing line break and requires the `gitdir: `
-///  prefix,
+/// Git strips every trailing line break and requires the `gitdir: ` prefix,
 ///  so a newline inside the named path stays part of that path,
 ///  and a file without the prefix is not a Git file at all.
 pub(crate) fn gitdir_from_git_file(contents: &[u8]) -> Result<PathBuf, String> {
@@ -250,15 +248,12 @@ fn common_dir_of(git_dir: &Path) -> PathBuf {
     return resolved_or_spelled(&git_dir.join(text));
 }
 
-/// `path` with symlinks followed and navigation components settled by the
-///  filesystem,
+/// `path` with symlinks followed and navigation components settled by the filesystem,
 ///  or the path as spelled when it cannot be resolved.
 ///
 /// Git realpaths the Git directory it discovered
-///  (`strbuf_realpath` in `read_gitfile_gently`)
-///  and the common directory (`strbuf_add_real_path`),
-///  so a `gitdir:` line holding `..` addresses the same directory here as it
-///  does there,
+///  (`strbuf_realpath` in `read_gitfile_gently`) and the common directory (`strbuf_add_real_path`),
+///  so a `gitdir:` line holding `..` addresses the same directory here as it does there,
 ///  including when a `..` follows a symlink.
 fn resolved_or_spelled(path: &Path) -> PathBuf {
     return match std::fs::canonicalize(path) {

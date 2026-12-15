@@ -3,31 +3,24 @@
 //! A leading UTF-8 BOM is stripped once.
 //!  The first significant line (after blank
 //! and `#`-comment lines) then selects the format:
-//!  a strict `==> name <==` header
-//! routes the whole file through the tail-format parser in the sibling `sections`
+//!  a strict `==> name <==` header routes the whole file through the tail-format parser in the sibling `sections`
 //! module,
-//!  and any other shape routes the whole file through the legacy line-based
-//! path here,
+//!  and any other shape routes the whole file through the legacy line-based path here,
 //!  which parses byte-for-byte as before.
 //!  One file never mixes formats.
 //!
 //! The legacy path treats a blank or `#`-comment line as a skip,
-//!  a `/PATTERN/FLAGS`
-//! line whose trailing run is all ASCII-lowercase as a regex rule (with `m`/`x`
+//!  a `/PATTERN/FLAGS` line whose trailing run is all ASCII-lowercase as a regex rule (with `m`/`x`
 //! accepted as no-ops and any other flag a hard fail-closed error),
-//!  and every other
-//! non-blank line as a bare literal escaped into the verbose dialect,
-//!  short ones
-//! gated behind word boundaries.
-//!  That single-line classification is shared with a
-//! one-significant-line tail-format section,
+//!  and every other non-blank line as a bare literal escaped into the verbose dialect,
+//!  short ones gated behind word boundaries.
+//!  That single-line classification is shared with a one-significant-line tail-format section,
 //!  so both keep the incumbent two forms.
 
 /// Imports the redacted load-error type reported on a bad flag or empty source.
 use super::error::LoadError;
 
-/// Imports the literal-to-dialect compiler (escaping plus short-literal boundary
-/// gating) for bare literal lines.
+/// Imports the literal-to-dialect compiler (escaping plus short-literal boundary gating) for bare literal lines.
 use super::escape::literal_pattern;
 
 /// Imports the tail-format detector,
@@ -88,14 +81,11 @@ pub(crate) fn source_format(text: &str) -> SourceFormat {
 ///
 /// Shared by the legacy line scan,
 ///  tail-format autodetection,
-///  and tail-format body
-/// significance counting,
+///  and tail-format body significance counting,
 ///  so every layer agrees on which lines are meaningful.
-///  The
-/// test trims first,
+///  The test trims first,
 ///  so an indented `#` line counts as a comment too,
-///  matching the
-/// engine's always-verbose comment handling.
+///  matching the engine's always-verbose comment handling.
 pub(super) fn is_significant(line: &str) -> bool {
     let trimmed = line.trim();
     return !trimmed.is_empty() && !trimmed.starts_with('#');
@@ -116,10 +106,8 @@ fn is_lowercase_flag(flag: char) -> bool {
 ///  if any.
 ///
 /// `m` (multiline) and `x` (verbose) are always on in the engine,
-///  so they are
-/// dropped as no-ops.
-///  Any other letter would change match semantics if silently
-/// dropped (an `i` or `s`),
+///  so they are dropped as no-ops.
+///  Any other letter would change match semantics if silently dropped (an `i` or `s`),
 ///  so the caller fails the load closed on it.
 fn first_bad_flag(flags: &str) -> Option<char> {
     return flags.chars().find(is_unsupported_flag);
@@ -137,19 +125,13 @@ pub(super) struct SignificantRule {
 /// Compiles one significant line into its engine pattern by the incumbent two forms.
 ///
 /// A regex line needs at least two delimiting slashes,
-///  a closing slash past the
-/// opening one,
-///  and a trailing run that is entirely ASCII-lowercase (an empty run
-/// counts);
-///  its `m`/`x` flags drop as no-ops and any other flag fails closed with a
-/// redacted error at `index`.
+///  a closing slash past the opening one,
+///  and a trailing run that is entirely ASCII-lowercase (an empty run counts);
+///  its `m`/`x` flags drop as no-ops and any other flag fails closed with a redacted error at `index`.
 ///  Any other shape,
-///  including a slashed line whose
-/// trailing run is not all-lowercase,
-///  is a bare literal escaped into the verbose
-/// dialect and short-literal boundary-gated.
-///  The caller guarantees `line` is
-/// significant,
+///  including a slashed line whose trailing run is not all-lowercase,
+///  is a bare literal escaped into the verbose dialect and short-literal boundary-gated.
+///  The caller guarantees `line` is significant,
 ///  so there is no skip case here.
 pub(super) fn significant_line_rule(
     line: &str,
@@ -197,10 +179,8 @@ pub(super) fn significant_line_pattern(
 ///  engine-ready rules.
 ///
 /// Each significant line is classified by the two-form rule,
-///  its 0-based position
-/// among the kept rules becoming the opaque index a bad flag reports.
-///  Returns
-/// `NoRules` when no rule line survives,
+///  its 0-based position among the kept rules becoming the opaque index a bad flag reports.
+///  Returns `NoRules` when no rule line survives,
 ///  and carries `None` as every rule's name
 /// because the legacy format has no section identity.
 fn parse_legacy(text: &str) -> Result<Vec<ParsedRule>, LoadError> {
@@ -228,10 +208,8 @@ fn parse_legacy(text: &str) -> Result<Vec<ParsedRule>, LoadError> {
 ///
 /// Strips a leading BOM,
 ///  then routes on the first significant line:
-///  a strict header
-/// parses the whole file as tail-format sections (every rule named),
-///  otherwise the
-/// whole file parses as the legacy line-based format unchanged (every rule unnamed).
+///  a strict header parses the whole file as tail-format sections (every rule named),
+///  otherwise the whole file parses as the legacy line-based format unchanged (every rule unnamed).
 /// The names drive finding identity (`rule=<name>`);
 ///  the patterns feed the engine.
 /// Every error is redacted,
@@ -249,10 +227,8 @@ pub(super) fn parse_rules(text: &str) -> Result<Vec<ParsedRule>, LoadError> {
 ///  dropping rule names.
 ///
 /// A projection over [`parse_rules`] for the format and compile tests,
-///  which
-/// assert against the bare `Vec<String>` pattern shape;
-///  production callers all
-/// need the names,
+///  which assert against the bare `Vec<String>` pattern shape;
+///  production callers all need the names,
 ///  so this exists only in test builds.
 #[cfg(test)]
 pub(super) fn parse_patterns(text: &str) -> Result<Vec<String>, LoadError> {

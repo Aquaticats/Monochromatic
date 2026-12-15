@@ -1,9 +1,7 @@
 //!  Encodes and validates scanner-owned runtime cache envelopes.
 //!
-//!  Framing is explicit little-endian data around the engine's existing bincode
-//!  bytes.
-//!  Every declared size is checked against a fixed ceiling and remaining
-//!  input before allocation or slicing.
+//!  Framing is explicit little-endian data around the engine's existing bincode bytes.
+//!  Every declared size is checked against a fixed ceiling and remaining input before allocation or slicing.
 //!  The decoder accepts no trailing bytes.
 //!
 //!  The parts,
@@ -14,8 +12,7 @@
 //!  `error` holds the one rejection type and its warning-reason mapping;
 //!  `encode` writes a frame;
 //!  `decode` reads one back.
-//!  The re-exports below keep this module's surface exactly what the cache's
-//!  callers already import.
+//!  The re-exports below keep this module's surface exactly what the cache's callers already import.
 
 /// What:
 ///  `mod decode;` registers the reader and its checked cursor.
@@ -35,8 +32,7 @@ mod encode;
 ///  A rejection ends up in a warning whose reason values are closed.
 mod error;
 /// What:
-///  `mod frame_layout;` registers the frame's numbers and the grammar a
-///  rule name must obey.
+///  `mod frame_layout;` registers the frame's numbers and the grammar a rule name must obey.
 /// Why:
 ///  The encoder and the decoder must bound every size the same way.
 mod frame_layout;
@@ -54,18 +50,15 @@ pub(super) use encode::encode;
 /// What:
 ///  `pub(super) use error::EnvelopeError;` re-exports the rejection type for
 ///  the tests that assert each variant's reason;
-///  the cache's own callers
-///  only see the warning the mapping produces.
+///  the cache's own callers only see the warning the mapping produces.
 /// Why:
 ///  Moving the type into a part must not move its path.
 #[cfg(test)]
 pub(super) use error::EnvelopeError;
 /// What:
-///  `pub(super) use frame_layout::MAGIC;` re-exports the artifact marker for
-///  the framing tests,
+///  `pub(super) use frame_layout::MAGIC;` re-exports the artifact marker for the framing tests,
 ///  which address fields by offset;
-///  only those tests
-///  name it,
+///  only those tests name it,
 ///  so the re-export exists only for them.
 /// Why:
 ///  A fixture that cannot name the marker cannot compute an offset.
