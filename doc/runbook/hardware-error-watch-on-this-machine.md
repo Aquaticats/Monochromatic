@@ -295,12 +295,22 @@ as its installed unit file makes it.
 `mise run //package/hardware-error/watch:since-boot` exited 1 with one line of hard evidence and no symptom:
 `attested reset-without-clean-shutdown`.
 The watcher's last heartbeat of the boot before was at 07:00:35,
-and that boot left no line from systemd's shutdown writer.
-journald agrees:
-it found its system journal uncleanly shut down at this boot
+and it read a Wi-Fi driver's timeout as that boot's last journal line.
+
+That line is false,
+and this paragraph corrects the first writing of this section,
+which took the watcher's word.
+Read between 2026-12-15T10:18:45-05:00 and 2026-12-15T10:21:39-05:00 with `journalctl --boot=-1`,
+the boot before ends as a clean shutdown ends:
+`systemd-logind` logged a reboot requested through `systemctl` at 07:00:32,
+`systemd-shutdown[1]` logged "Sending SIGTERM to remaining processes..." at 07:01:01,
+and the last line is `Journal stopped` at 07:01:01.
+So the machine was rebooted in order,
+and the watcher's read of that boot's last lines came back short at its start at 07:02:00.
+At that time journald was storing no system entry for the new boot
 (`doc/troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md`).
-The last journal line of the boot before was a Wi-Fi driver's timeout.
-What ended that boot is not known to this session.
+Why the read came back short is not traced.
+The defect is issue 6967.
 
 No counter moved between the boot and the reading:
 `MCE`,
