@@ -95,7 +95,7 @@ pub(super) fn run_settings_action(
             Route::Search => crate::ui_search::close_search_route(window),
             Route::Licenses => crate::ui_licenses::close_licenses(window),
             Route::Player | Route::TemplateEditor => {
-                tracing::warn!(route = ?context.route, "Back was classified on a page that has no Back target");
+                tracing::warn!(route = ?context.route, "Back was classified on a page this action does not close");
                 return false;
             }
         },

@@ -12,4 +12,5 @@ Paired with `test-fixture-css-importing-filepath` to verify that CSS `@import` r
 for a dependency without an `exports` map when the consumer imports direct `src/` paths
 (namely `@monochromatic-dev/test-fixture-css-imported-no-exports/src/index.css` and
 `@monochromatic-dev/test-fixture-css-imported-no-exports/src/mixin.css`).
-The `main` field in `package.json` is not read by this fixture or its consumer.
+The package declares no `main` either,
+because its consumer never imports it by its bare name.

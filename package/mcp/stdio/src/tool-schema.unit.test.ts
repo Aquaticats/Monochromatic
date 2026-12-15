@@ -93,6 +93,16 @@ await describe({
           },), ).toThrow('not all objects',);
       },
     },),
+    it({
+      name: 'REFUSES a schema that is no union without calling it one',
+      fn: async () => {
+        expect(() =>
+          toolInputSchema({
+            schema: v.unknown(),
+            toolName: 'anything',
+          },), ).toThrow('neither an object root nor union branches',);
+      },
+    },),
   ],
 },);
 
