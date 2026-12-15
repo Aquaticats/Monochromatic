@@ -152,11 +152,11 @@ await describe({
     },),
   ],
 },);
-```text
+````
 
 Multiple top-level `await describe(...)` calls break test completeness:
-`describe` throws on child failure, so the first failing suite
-kills the process and **all subsequent suites are skipped**.
+`describe` throws on child failure,
+so the first failing suite kills the process and **all subsequent suites are skipped**.
 The wrapper pattern runs children through `Promise.allSettled`,
 guaranteeing every suite executes regardless of earlier failures.
 
@@ -164,22 +164,28 @@ guaranteeing every suite executes regardless of earlier failures.
 When the test file exercises a single named export,
 derive the suite name from the export itself rather than hardcoding a string literal:
 
-- **Functions**: use `.name`:
+- **Functions**:
+  use `.name`:
   `name: myFunction.name` (stays in sync with renames)
-- **Objects**: use `.constructor.name`:
+- **Objects**:
+  use `.constructor.name`:
   `name: myObj.constructor.name` (reflects the class or constructor that created it)
 
 This keeps suite names automatically consistent with refactors.
 Fall back to a string literal only when no single export is the test subject
-(e.g. integration tests, multi-export modules).
+(e.g. integration tests,
+multi-export modules).
 
 ### `it({ name, fn, timeout?, skip?, repeats?, fails?, l? })`
 
 Executes a single test case.
 `fn` receives a `TestContext` containing:
 
-- **`expect`**: scoped expect with assertion counting (`expect.assertions(n)`, `expect.hasAssertions()`)
-- **`sinon`**: attempt-owned Sinon sandbox for stubs,
+- **`expect`**:
+  scoped expect with assertion counting (`expect.assertions(n)`,
+  `expect.hasAssertions()`)
+- **`sinon`**:
+  attempt-owned Sinon sandbox for stubs,
   spies,
   and fake timers.
   Each body attempt,
@@ -194,54 +200,114 @@ The global `expect` still works for tests that do not destructure the context.
 Returns `{ name }` on success.
 Throws `Error(name, { cause })` on failure or timeout.
 
-- **`skip`** (`boolean | string`, default `false`): skips execution entirely, logs a `[SKIP]` tag,
+- **`skip`** (`boolean | string`,
+  default `false`):
+  skips execution entirely,
+  logs a `[SKIP]` tag,
   and returns immediately;
   a string is logged as the reason
-- **`repeats`** (default `0`): number of additional runs after the first execution;
-  `repeats: 2` runs the test 3 times total, with labels like `[run 1/3]`
-- **`fails`** (`boolean | string`, default `false`): inverts pass/fail logic;
-  a throwing test is treated as PASS, a passing test as FAIL;
-  a string is logged as the reason alongside pass/fail output
+- **`repeats`** (default `0`):
+  number of additional runs after the first execution;
+  `repeats: 2` runs the test 3 times total,
+  with labels like `[run 1/3]`
+- **`fails`** (`boolean | string`,
+  default `false`):
+  inverts pass/fail logic;
+  a throwing test is treated as PASS,
+  a passing test as FAIL;
+  a string is logged as the reason alongside pass/fail output.
+  Assertion counting is not verified for `fails` tests.
 
 ### `expect(actual)`
 
 Jest-style matchers backed by chai:
 
-- **Equality**: `toBe` (strict `===`), `toEqual` (deep), `toStrictEqual` (deep, alias for `toEqual`:
-  chai's deep equality is strict by default)
-- **Truthiness**: `toBeTruthy`, `toBeFalsy`, `toBeNull`, `toBeUndefined`, `toBeDefined`, `toBeNaN`
-- **Numeric**: `toBeGreaterThan`, `toBeGreaterThanOrEqual`, `toBeLessThan`, `toBeLessThanOrEqual`, `toBeCloseTo`
-- **Strings**: `toMatch` (regex or string)
-- **Collections**: `toContain` (reference equality), `toContainEqual` (deep equality), `toHaveLength`, `toHaveProperty`,
+- **Equality**:
+  `toBe` (strict `===`),
+  `toEqual` (deep),
+  `toStrictEqual` (deep,
+  alias for `toEqual`:
+  same Chai deep equality)
+- **Truthiness**:
+  `toBeTruthy`,
+  `toBeFalsy`,
+  `toBeNull`,
+  `toBeUndefined`,
+  `toBeDefined`,
+  `toBeNaN`
+- **Numeric**:
+  `toBeGreaterThan`,
+  `toBeGreaterThanOrEqual`,
+  `toBeLessThan`,
+  `toBeLessThanOrEqual`,
+  `toBeCloseTo`
+- **Strings**:
+  `toMatch` (regex or string)
+- **Collections**:
+  `toContain` (reference equality),
+  `toContainEqual` (deep equality),
+  `toHaveLength`,
+  `toHaveProperty`,
   `toMatchObject`
-- **Errors**: `toThrow` (bare, message, regex, or class)
-- **Types**: `toBeInstanceOf`, `toBeTypeOf` (native `typeof` check)
-- **Predicates**: `toSatisfy` (custom predicate function)
-- **All-equal collections**: `toAllBe` (every array element strictly equals the first, mirrors `toBe`),
-  `toAllEqual` (deep, mirrors `toEqual`), `toSatisfyAll` (predicate holds for every element)
-- **Negation**: `expect(x).not.toBe(y)`
-- **Async errors**: await first, then assert on the caught error (see "Async error assertions")
-- **Promise rejection** (legacy): `await expect(promise).rejects.toBeInstanceOf(Error)`
-- **Promise resolution** (legacy): `await expect(promise).resolves.toBe(42)`
+- **Errors**:
+  `toThrow` (bare,
+  message,
+  regex,
+  or class)
+- **Types**:
+  `toBeInstanceOf`,
+  `toBeTypeOf` (Chai type-detect check,
+  not native `typeof`;
+  `'object'` rejects arrays and `null`,
+  while Chai accepts `'array'` and `'null'` at runtime even though the TypeScript parameter union omits them)
+- **Predicates**:
+  `toSatisfy` (custom predicate function)
+- **All-equal collections**:
+  `toAllBe` (every array element strictly equals the first,
+  mirrors `toBe`),
+  `toAllEqual` (deep,
+  mirrors `toEqual`),
+  `toSatisfyAll` (predicate holds for every element)
+- **Negation**:
+  `expect(x).not.toBe(y)`
+- **Async errors**:
+  await first,
+  then assert on the caught error (see "Async error assertions")
+- **Promise rejection** (legacy):
+  `await expect(promise).rejects.toBeInstanceOf(Error)`
+- **Promise resolution** (legacy):
+  `await expect(promise).resolves.toBe(42)`
 
-The all-equal matchers take an array actual and anchor on its first element, so
-they assert mutual equality across the whole array (`expect([a, b, c]).toAllBe()`
-replaces a transitive `toBe` chain). `toAllBe` and `toAllEqual` throw on a
-non-array actual or fewer than two values, since comparing zero or one value is a
-test-author mistake; `toSatisfyAll` passes vacuously on an empty array, mirroring
-`Array.prototype.every`.
+The all-equal matchers take an array actual and anchor on its first element,
+so they assert mutual equality across the whole array (`expect([a, b, c]).toAllBe()`
+replaces a transitive `toBe` chain).
+`toAllBe` and `toAllEqual` throw on a non-array actual or fewer than two values,
+since comparing zero or one value is a test-author mistake;
+`toSatisfyAll` passes vacuously on an empty array,
+mirroring `Array.prototype.every`.
 
 Sinon-chai matchers for stubs and spies:
 
-- `toHaveBeenCalled`, `toHaveBeenCalledTimes`, `toHaveBeenCalledWith`
-- `toHaveBeenCalledExactlyOnceWith`, `toHaveBeenLastCalledWith`, `toHaveBeenNthCalledWith`
-- `toHaveReturned`, `toHaveReturnedTimes`, `toHaveReturnedWith`
-- `toHaveLastReturnedWith`, `toHaveNthReturnedWith`
+- `toHaveBeenCalled`,
+  `toHaveBeenCalledTimes`,
+  `toHaveBeenCalledWith`
+- `toHaveBeenCalledExactlyOnceWith`,
+  `toHaveBeenLastCalledWith`,
+  `toHaveBeenNthCalledWith`
+- `toHaveReturned`,
+  `toHaveReturnedTimes`,
+  `toHaveReturnedWith`
+- `toHaveLastReturnedWith`,
+  `toHaveNthReturnedWith`
 
 Asymmetric matchers for use inside `toHaveBeenCalledWith`:
 
-- `expect.stringContaining`, `expect.stringMatching`, `expect.objectContaining`, `expect.arrayContaining`
-- `expect.anything`, `expect.any`
+- `expect.stringContaining`,
+  `expect.stringMatching`,
+  `expect.objectContaining`,
+  `expect.arrayContaining`
+- `expect.anything`,
+  `expect.any`
 
 ### `caught(act)`
 
@@ -257,21 +323,24 @@ expect(refusal,).toBeInstanceOf(ArtifactParseError,);
 expect((refusal as Error).message,).toContain('this reader knows',);
 ```
 
-`toThrow` takes ONE expectation, a message, a pattern, or a class,
+`toThrow` takes ONE expectation,
+a message,
+a pattern,
+or a class,
 so a test wanting both the class and the wording cannot ask for them in a single call.
 Asking twice on one bound matcher does not work either:
 chai rebinds the assertion subject to the error it caught,
 so the second call asserts against that error rather than the function
 and reports `expected SomeError... to be a function`.
 
-This matters because an assertion naming only a message
-passes just as happily when the wrong error type is thrown.
+This matters because an assertion naming only a message passes just as happily when the wrong error type is thrown.
 
-`caught` refuses a call that returns, naming it,
-rather than handing back `undefined` for a later matcher to complain about
-in terms that never mention throwing.
+`caught` refuses a call that returns,
+naming it,
+rather than handing back `undefined` for a later matcher to complain about in terms that never mention throwing.
 
-Synchronous only, deliberately.
+Synchronous only,
+deliberately.
 A rejected promise needs no equivalent:
 `expect(promise).rejects` awaits afresh on every matcher call,
 so asserting a class and then a message against the same promise already works.
@@ -287,13 +356,12 @@ import { expectTypeOf, } from '@monochromatic-dev/test-harness-core';
 expectTypeOf<string>().toEqualTypeOf<string>();
 expectTypeOf({ a: 1, },).toHaveProperty('a',);
 expectTypeOf<() => void>().toBeFunction();
-```text
+```
 
 ## Output format
 
 Test output goes through `@monochromatic-dev/logger-core`.
-Every verdict record carries the full suite hierarchy followed by a dedicated
-`[PASS]`,
+Every verdict record carries the full suite hierarchy followed by a dedicated `[PASS]`,
 `[FAIL]`,
 or `[SKIP]` tag.
 The harness keeps default output compact by surfacing one suite-level info line
@@ -336,10 +404,15 @@ have no verdict tag.
   Hidden by default;
   enable with `MONOCHROMATIC_VERBOSE=true` or `--verbose`.
 
-The duration renders adaptively: below 10ms shows one decimal place (`0.3ms`,
-`9.9ms`), 10ms to 999ms shows whole milliseconds (`51ms`, `999ms`), and 1000ms
-or more shows seconds with one decimal (`1.2s`, `15.3s`). The harness measures
-with `performance.now()`, so the sub-ms detail reflects the underlying clock,
+The duration renders adaptively:
+below 10ms shows one decimal place (`0.3ms`,
+`9.9ms`),
+10ms to 999ms shows whole milliseconds (`51ms`,
+`999ms`),
+and 1000ms or more shows seconds with one decimal (`1.2s`,
+`15.3s`).
+The harness measures with `performance.now()`,
+so the sub-ms detail reflects the underlying clock,
 not a synthetic estimate.
 
 ### Worked example
@@ -383,7 +456,7 @@ per-test detail surfaces too:
 A failure in `subtracts` emits (default verbosity):
 
 ```text
-[error] [...] [math] [subtracts] [FAIL] (0.7ms) Error: ... at fn (math.unit.test.ts:9:19) at runFnOnce (...)
+[error] [...] [math] [subtracts] [FAIL] (0.7ms) Error: ... at fn (math.unit.test.ts:9:19) at runItAttempt (...)
 Caused by: Error: ... at otherFn (...) at ...
 [info]  [...] [math] [PASS] adds
 [error] [...] [math] [FAIL] (1.4ms) Error: subtracts at runIt (...) at ...
@@ -719,7 +792,7 @@ in two forms.
 
 **Loose form**:
 combine the `timeout` and `fails` options.
-`runFnOnce` wraps `fn` in `withTimeout` from `@monochromatic-dev/async-time-core`,
+`runItAttempt` wraps `fn` in `withTimeout` from `@monochromatic-dev/async-time-core`,
 which throws when the timer expires;
 `fails: true` inverts pass/fail logic so the timeout-throw counts as PASS:
 
@@ -979,6 +1052,8 @@ it({
 Each `it` passes a `TestContext` with a scoped `expect` to `fn`.
 Use `expect.assertions(n)` or `expect.hasAssertions()` to verify the right number of assertions ran;
 prevents silently passing async tests.
+Assertion counts are not verified for `fails`-marked tests,
+whose expected-outcome branch settles the test without reaching the check.
 
 ```ts
 it({
@@ -1363,7 +1438,7 @@ or **omitted** (intentional gap with rationale).
 - **Equality**:
    `toBe`,
    `toEqual`,
-   `toStrictEqual`
+   `toStrictEqual` (alias for `toEqual`)
 - **Truthiness**:
    `toBeTruthy`,
    `toBeFalsy`,
@@ -1379,7 +1454,8 @@ or **omitted** (intentional gap with rationale).
    `toBeCloseTo`
 - **Type**:
    `toBeInstanceOf`,
-   `toBeTypeOf`
+   `toBeTypeOf` (Chai type detection,
+   not native `typeof`)
 - **String/pattern**:
    `toMatch`
 - **Collections**:
@@ -1790,6 +1866,12 @@ Conventions for adding property tests here:
    chai plugin for sinon matchers
 - **@monochromatic-dev/logger-core**:
    tagged logger
+- **@monochromatic-dev/async-time-core**:
+   `withTimeout` for test and suite deadlines
+- **@monochromatic-dev/numeric-format-core**:
+   `formatDuration` for reported durations
+- **p-limit**:
+   bounded concurrency for `describe`
 
 `fast-check` belongs to `module-test-diagnostic`'s development dependencies.
 The runner retains declarations for Chai,
