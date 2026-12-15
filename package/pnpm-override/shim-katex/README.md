@@ -4,7 +4,10 @@ Not published (`private: true`);
 it exists only as a `link:` target inside this workspace.
 
 Throwing shim for [`katex`](https://www.npmjs.com/package/katex).
-Every member of its default export throws `KatexNotInstalledError`,
+Reading a member of its default export never throws;
+its function members throw `KatexNotInstalledError` when called,
+constructing `ParseError` throws it,
+`KatexNotInstalledError` is the error class,
 and nothing ever renders.
 
 ## Why katex is not installed
