@@ -1,0 +1,87 @@
+# Rootless Podman 6.2.1 cannot see a ZFS worktree that was mounted after its pause process started
+
+Unapproved and non-final:
+written by a Claude Code session on 2026-12-15,
+which met this while starting the Git wrapper's release gate.
+
+## Symptom
+
+A command that runs `podman` from a worktree just added on the managed ZFS route stops at once:
+
+```text
+# the wrapper's gate, 2026-12-15T16:35:31-05:00
+NativeVerificationError: podman info failed (status 1, signal none).
+cannot chdir to <checkout>/.claude/worktrees/gate-wrapper-next-alpha/package/git-policy/cli:
+No such file or directory
+```
+
+The folder is there for every other program.
+`podman unshare ls` of the same path says `No such file or directory` as well.
+
+## Root cause
+
+Rootless Podman keeps one small process,
+`catatonit -P`,
+that holds its user and mount namespaces from the first `podman` command after a boot on.
+Every later command joins those namespaces,
+so it sees the mounts that stood then,
+and later ones only where the host's mount passes them on.
+
+The host's mounts do pass them on for `/home`,
+which is `shared`.
+The checkout's own mount is `private`,
+and that is the wrapper's doing and wanted:
+a clone mounted under a shared checkout would be copied into every other mount namespace
+(`package/git-policy/cli/README.md`,
+"The private-propagation step,
+reached by both sweeps").
+So a worktree mounted under the checkout after Podman's process started never reaches Podman.
+
+Read on 2026-12-15 with `findmnt --output TARGET,FSTYPE,PROPAGATION`,
+once on the host and once under `podman unshare`:
+the checkout is `private` in both,
+and the new worktree's mount is in the first list only.
+
+## Verification
+
+Version under test:
+Podman 6.2.1,
+OpenZFS 2.4.5-1,
+the Git wrapper `0.6.1-alpha.106`.
+
+Works:
+a path in the checkout itself,
+and a worktree mounted before Podman's process started.
+Fails:
+a worktree mounted after it.
+
+## Verified workaround
+
+Give Podman a new process,
+from the host and with no container running:
+
+```sh
+# prints nothing when no container runs
+podman ps --quiet
+podman system migrate
+```
+
+`podman unshare ls` then listed the worktree's files.
+Tradeoff:
+`podman system migrate` stops every running container of the account,
+so it waits until none runs.
+Two stopped containers were still there after it.
+The next worktree needs the same step again.
+
+## What does not work
+
+- Waiting:
+  the mount never arrives in the old namespace.
+- Making the checkout's mount shared:
+  it undoes the step the wrapper takes on purpose.
+
+## Upstream filing decision
+
+Nothing to file.
+Podman documents that its commands join the pause process's namespaces,
+and the private mount is this repository's own choice.
