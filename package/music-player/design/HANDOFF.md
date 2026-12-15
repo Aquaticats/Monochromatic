@@ -888,7 +888,8 @@ and where the two platforms disagree the Android constraint wins (for example,
 - Not a streaming client.
 - Not a library manager.
    **Tags are not read,
-    and the only database is the true-peak cache (D113).**
+    and the only database is the true-peak cache
+    (`package/music-player/desktop-app/README.md`).**
    The filesystem is the library:
    directories are the organising structure,
    filenames are the titles.
