@@ -743,26 +743,6 @@ fn mount_table_text() -> Result<String, DeclaredMounts> {
 }
 
 /// What:
-/// `fn read_mounted_points() -> DeclaredMounts` is the mount points this process's mount table names,
-/// or the reason it could not
-/// be read.
-/// Why:
-/// A pass that keeps the mount points it saw asks for nothing else,
-/// and working out where the bind mounts among them lead is a comparison of every line with every other,
-/// which that pass would throw away (L-5 of the second-pass read of `0.1.5-alpha.31`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readMountedPoints = (): DeclaredMounts => { const text = mountTableText(); return typeof text === 'string' ? mountedMountPoints(text) : text }
-/// ```
-fn read_mounted_points() -> DeclaredMounts {
-    return match mount_table_text() {
-        Ok(text) => mounted_mount_points(&text),
-        Err(unread) => unread,
-    };
-}
-
-/// What:
 /// `fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead, AutomountPointsNothingIsMountedOver)` is this process's mount table:
 /// the mount points it names,
 /// or the reason it could not be read,
@@ -1074,6 +1054,14 @@ pub fn reading_notes() -> Vec<String> {
 /// const rememberWhatIsMounted = (state: string | undefined): string[] => { if (state === undefined) return ['mount record: neither XDG_STATE_HOME nor HOME names a state directory, so the mount points this pass saw are not kept ...']; const mounted = readMounted(); if (mounted.kind !== 'names') return [`mount table: ${mounted.why}, so the mount points this pass saw were not kept`]; return remember(state, mounted.names); };
 /// ```
 pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
+    return remember_for_pass(state, true);
+}
+
+/// A real maintenance pass may retire an exact, completed clone. A dry run only records observations.
+pub(crate) fn remember_for_pass(
+    state: Option<&Path>,
+    dry_run: bool,
+) -> Vec<String> {
     // What: a pass with no state directory says in one line that the record cannot exist, and what that costs the mount rule.
     // Why: the line the pass prints about its progress names a starting position, and says nothing about a file system that is not mounted:
     // a person reading it cannot tell that an absence under a mount point no register names is read as gone
@@ -1096,7 +1084,11 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
     // ```ts
     // const mounted: DeclaredMounts = readMountedPoints()
     // ```
-    let mounted: DeclaredMounts = read_mounted_points();
+    let table = mount_table_text();
+    let mounted = match &table {
+        Ok(text) => mounted_mount_points(text),
+        Err(why) => why.clone(),
+    };
     return match &mounted {
         // What: the record is kept with the mount points this pass read, and nothing of it is dropped.
         // Why: a line is the one fact that keeps a path below an unmounted file system from reading as gone, and a
@@ -1106,7 +1098,12 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
         // ```ts
         // DeclaredMounts::Names(points) => remember(directory, points),
         // ```
-        DeclaredMounts::Names(points) => remembered_mount_points::remember(Some(directory), points),
+        DeclaredMounts::Names(points) => remembered_mount_points::remember_for_run(
+            directory,
+            points,
+            table.as_deref().unwrap_or_default(),
+            dry_run,
+        ),
         DeclaredMounts::NotRead(why) => vec![format!(
             "mount table: {why}, so the mount points this pass saw were not kept, and a file system unmounted from now on is a folder this tool will not know"
         )],
