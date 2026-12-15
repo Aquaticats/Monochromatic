@@ -217,12 +217,15 @@ so the interface is the one the packet leaves on.
   and `Verified feature level: TLS+EDNS0` for `1.1.1.1#cloudflare-dns.com` and for the tunnel link's `1.1.1.1`.
 - Two established TCP connections to `1.1.1.1:853` belonged to `systemd-resolve`.
 - Every `resolvectl query` printed `Data was acquired via local or encrypted transport: yes`.
-- Counters,
+- Counters from a freshly loaded table (every row read 0 first),
   across five uncached `resolvectl query` calls,
-  one `getent ahosts` and one `dig @127.0.0.53`:
-  port 853 on the Wi-Fi link rose from 14 to 65 packets;
-  port 53 on the tunnel link stayed at the 1 packet of the positive control;
-  port 53 on the Wi-Fi link stayed at 0.
+  one `getent ahosts`,
+  one `dig @127.0.0.53`,
+  a `lan` name and a single-label name:
+  port 853 on the Wi-Fi link counted 153 packets;
+  port 53 counted 0 on the Wi-Fi link,
+  0 on the tunnel link,
+  and 0 on any interface other than loopback.
   Port 853 on the tunnel link stayed at 0:
   DoT leaves on the Wi-Fi link,
   outside the tunnel,
@@ -233,16 +236,22 @@ so the interface is the one the packet leaves on.
 
 ### Positive controls
 
-- `dig @1.1.1.1 example.org` sent plaintext port 53 and moved the tunnel link's port-53 counter by 1,
-  so that counter can see a plaintext query.
+- After the lookups,
+  `dig @1.1.1.1 example.org` sent one plaintext port-53 packet,
+  and both the tunnel link's row and the any-interface row moved from 0 to 1,
+  so the any-interface row can see a plaintext query wherever it leaves.
 - `dig @<router> example.org` got no reply after the IVPN change and moved no counter:
   the packet stopped before `postrouting`.
   The same query had answered before IVPN's DNS changed.
   `ivpn status` prints `Non-IVPN DNS : Blocked`;
   that this is the drop was not traced.
-  So the Wi-Fi port-53 counter has no passing control.
-  What backs "no plaintext to the router" is the Wi-Fi scope's `DNSOverTLS=yes` in the dump
-  and the router refusing port 853 (`openssl s_client -connect <router>:853` ended with `Connection refused`).
+  So the Wi-Fi link's own row has no passing control;
+  the any-interface row,
+  which has one,
+  covers it.
+- An earlier run reused one table across listings,
+  and `nft reset counters` did not zero its anonymous rule counters;
+  the fresh table replaced that reading.
 
 ### Works
 
@@ -261,8 +270,16 @@ so the interface is the one the packet leaves on.
 ### Fails
 
 - Names under the Wi-Fi link's `lan` search domain:
-  the router speaks no DoT,
-  so strict mode never asks it.
+  `resolvectl query --interface=<Wi-Fi link> no-such-host-check-20261214.lan` ended with
+  `All attempts to contact name servers or networks failed`,
+  because the router speaks no DoT
+  (`openssl s_client -connect <router>:853` ended with `Connection refused`).
+- Single-label names,
+  which the `lan` search domain would have sent to the router,
+  failed the same way;
+  `getent hosts` exited 2.
+- Names mDNS answers still resolve:
+  a reverse lookup of the router's address on the Wi-Fi link came back over `mDNS/IPv4`.
   Nothing in `~/.ssh/config` uses `.lan`;
   its hosts use `.local`,
   which mDNS answers.

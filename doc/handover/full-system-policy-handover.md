@@ -243,6 +243,24 @@ Unprofiled development processes remain a residual risk.
   `local/apparmor_parser` gained DAC capabilities and read access to `~/temp/agent` for drafts.
   See `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
   "Thirteenth batch".
+- On 2026-12-14,
+  on the owner's "Update/widen my permanent apparmor rules",
+  `local/nft`,
+  `man`,
+  `git`,
+  `helium`,
+  `lsb-release`,
+  `kscreenlocker_greet`,
+  `kscreenlocker_greet_worker`,
+  `wl-copy`,
+  `systemd-coredump`,
+  `systemd-analyze`,
+  `systemd-detect-virt` and `gh` gained rules for that day's audit-log denials;
+  `nft`,
+  `systemd-coredump` and `systemd-analyze` now read the whole home.
+  `zed` and the search-shadow folders `lsb-release` met were left alone.
+  See `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+  "Local rules widened for the day's denials at 2026-12-14T20:07:08-05:00".
 - Separately on 2026-11-26,
   an AppArmor test-created `~/.mozilla/firefox` directory made all three
   Firefox channels select fresh legacy profiles after restart.

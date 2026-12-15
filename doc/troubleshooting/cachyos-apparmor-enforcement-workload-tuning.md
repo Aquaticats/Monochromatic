@@ -288,6 +288,12 @@ Every touched profile listed `(enforce)` in `/sys/kernel/security/apparmor/profi
 (the `disable` folder links the other file,
 and the parser printed `Skipping profile in /etc/apparmor.d/disable: systemd-coredump`),
 so that file is the one to reload.
+The earlier batches' `append-a-batch-of-local-rules-and-load.ts` lived in scratch and no longer exists
+(no file of that name in the repository on 2026-12-14),
+so this batch was installed by hand:
+each `local/` file was written whole with `sudo install --mode=0644` and its profile reloaded.
+In real use afterwards,
+`sudo nft --file` loaded a counting table from a file under `~/temp/agent` for the DNS check.
 
 ```sh
 sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/<profile>
