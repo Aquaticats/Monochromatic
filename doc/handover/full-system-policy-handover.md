@@ -24,6 +24,13 @@ Unprofiled development processes remain a residual risk.
 
 ## Current policy controls
 
+- Since 2026-12-15 the policy comes from `apparmor` 5.0.2 and the CachyOS packages `apparmor.d`,
+  `apparmor.d-base` and `apparmor.d-tools`,
+  which replaced their `-git` versions.
+  Open:
+  the first reboot on them,
+  where `dbus-system` must be loaded and the duration of `apparmor.service` is worth reading.
+  See `doc/troubleshooting/cachyos-apparmor-5-upgrade-blocked-by-the-apparmor-d-git-version-cap.md`.
 - `/etc/apparmor/modes` contains `default enforce`,
   `include default`,
   `reload yes`,
