@@ -5,16 +5,14 @@
 //!  so every `tracing` event from this crate and the
 //! shared `truepeak-core` is routed to logcat through `paranoid-android`'s subscriber layer.
 //! The JNI create entries call `init()` at startup;
-//!  a `OnceLock` makes repeated calls (each
-//! JNI entry,
+//!  a `OnceLock` makes repeated calls (each JNI entry,
 //!  each process re-attach) idempotent.
 //!  The level is read from `RUST_LOG`
 //! (default `info`).
 
 /// What:
 ///      `use std::sync::OnceLock;`.
-///  A write-once cell (sibling `Once`) guarding the
-///           one-time global-subscriber install across concurrent JNI calls.
+///  A write-once cell (sibling `Once`) guarding the one-time global-subscriber install across concurrent JNI calls.
 /// Why:
 ///       Installing the global default twice would error;
 ///  the cell runs the closure once.

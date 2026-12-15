@@ -1,7 +1,6 @@
 //! JNI entries that read one track's cached true peak and clear it for a re-analysis.
 //!
-//! Both entries use the process-wide service handle that `nativeResolveGain` and
-//!  `nativeWarmTrack` use,
+//! Both entries use the process-wide service handle that `nativeResolveGain` and `nativeWarmTrack` use,
 //! so they read and clear the same cache the sweep writes.
 //!  Neither starts a measurement:
 //! the peek only reads,
@@ -234,8 +233,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePee
 /// false when none was stored or the handle is null.
 /// Why:
 ///       A re-analysis clears one track and no other,
-/// and the removal finishes before the
-///  caller measures again.
+/// and the removal finishes before the caller measures again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

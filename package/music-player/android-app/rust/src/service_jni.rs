@@ -2,47 +2,34 @@
 //! and the resolve-then-cache body they share.
 //!
 //! Kotlin creates the service once (`nativeTruePeakServiceCreate`),
-//! keeps the opaque
-//! `jlong` handle,
+//! keeps the opaque `jlong` handle,
 //! asks for a normalization gain on every track load (`nativeResolveGain`),
 //! upgrades estimate decisions in the background (`nativeWarmTrack`),
-//! and releases the
-//! handle on shutdown (`nativeTruePeakServiceRelease`).
+//! and releases the handle on shutdown (`nativeTruePeakServiceRelease`).
 //!  The handle type itself,
-//!  its two
-//! channels,
+//!  its two channels,
 //!  the cache and its actor thread live in `service.rs`;
-//!  this file is only the
-//! boundary the JVM calls,
-//!  kept out of `service.rs` so that file stays under the
-//! per-file code-line budget (`AGENTS.md`,
+//!  this file is only the boundary the JVM calls,
+//!  kept out of `service.rs` so that file stays under the per-file code-line budget (`AGENTS.md`,
 //! MXL).
 //!
 //! Dum-dum orientation for a TypeScript reader:
-//!  a cache lookup is cheap and blocking (a
-//! channel round trip),
+//!  a cache lookup is cheap and blocking (a channel round trip),
 //!  while a cache MISS needs a decode,
-//!  so `resolve_and_cache` is the
-//! one function that decides between them:
+//!  so `resolve_and_cache` is the one function that decides between them:
 //!  answer from the cache,
-//!  else open the Android
-//! file descriptor,
+//!  else open the Android file descriptor,
 //!  measure,
 //!  store the decision,
 //!  and answer with the gain.
-//!  Every
-//! failure along that path returns the shared `CEILING` gain (the -1 dBTP ceiling)
-//!  instead of an error,
+//!  Every failure along that path returns the shared `CEILING` gain (the -1 dBTP ceiling) instead of an error,
 //!  because the Kotlin side always needs a gain to apply:
-//!  playing a track
-//! slightly quiet beats playing nothing.
+//!  playing a track slightly quiet beats playing nothing.
 //!  Timestamps,
-//!  file names and stack strings never cross this
-//! boundary;
+//!  file names and stack strings never cross this boundary;
 //!  what crosses is a handle,
 //!  a file descriptor and a fingerprint in,
-//!  and one
-//! gain out.
+//!  and one gain out.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -52,13 +39,11 @@
 /// What:
 ///      `use std::os::fd::RawFd;`.
 ///  The Unix raw-file-descriptor alias (an `i32`,
-/// not the
-///           sibling `u32`,
+/// not the sibling `u32`,
 ///  because the OS reserves `-1` for "no fd").
 /// Why:
 ///       `resolve_and_cache` hands the JVM's `jint` descriptor to the decoder,
-///  which
-///           speaks in `RawFd`.
+///  which speaks in `RawFd`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,16 +59,14 @@ use crate::jni_call::{
     run_with_env,
 };
 /// The service handle type,
-/// and the helper that rebuilds a shared reference to it from the
-///  `jlong` Kotlin passes back.
+/// and the helper that rebuilds a shared reference to it from the `jlong` Kotlin passes back.
 use crate::service::{
     TruePeakService,
     service_ref,
 };
 /// What:
 ///      `use crate::{decode, truepeak};`.
-///  The Android decoder opener and the shared-source
-///           resolvers.
+///  The Android decoder opener and the shared-source resolvers.
 /// Why:
 ///       A cache miss opens the fd and drives it through `resolve_current`/`resolve_full`.
 ///
@@ -98,8 +81,7 @@ use crate::{
 /// What:
 ///      `use jni::EnvUnowned;`.
 ///  The per-call JVM argument (the former `JNIEnv`,
-/// renamed in
-///           jni 0.22).
+/// renamed in jni 0.22).
 /// Why:
 ///       The create entry reads its `JString` through `run_with_env`,
 ///  which needs it.
@@ -111,8 +93,7 @@ use crate::{
 use jni::EnvUnowned;
 /// What:
 ///      `use jni::objects::{JClass, JString};`.
-///  The calling class handle and a borrowed
-///           Java string argument.
+///  The calling class handle and a borrowed Java string argument.
 /// Why:
 ///       The create entry reads the database path as a `JString`.
 ///
@@ -145,13 +126,11 @@ use jni::sys::{
 };
 /// What:
 ///      `use truepeak_core::{CEILING, DecisionKind};`.
-///  The ceiling gain returned on every
-///           failure,
+///  The ceiling gain returned on every failure,
 ///  and the tag that says how exact a cached decision is.
 /// Why:
 ///       A miss that fails to decode answers with `CEILING`,
-///  and warming reuses a
-///           decision only when its kind is an exact one.
+///  and warming reuses a decision only when its kind is an exact one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -163,16 +142,14 @@ use truepeak_core::{
 };
 /// What:
 ///      `fn resolve_and_cache(service, fd, fingerprint, full) -> f32`.
-///  The shared body of
-///           both JNI resolve entries:
+///  The shared body of both JNI resolve entries:
 ///  cache hit -> its gain;
 ///  miss -> open the fd,
 ///  resolve
 ///           (probe-or-full when `full` is false,
 ///  always-exact when true),
 ///  cache,
-///  and return
-///           the gain;
+///  and return the gain;
 ///  any failure -> the ceiling fallback.
 /// Why:
 ///       One place holds the get/decode/put orchestration for foreground and warming.
@@ -283,18 +260,15 @@ fn resolve_and_cache(
 }
 
 /// What:
-///      `#[unsafe(no_mangle)] pub extern "system" fn Java_..._nativeTruePeakServiceCreate(...)
-///           -> jlong`.
+///      `#[unsafe(no_mangle)] pub extern "system" fn Java_..._nativeTruePeakServiceCreate(...) -> jlong`.
 ///  Open a service for the given database path and return its handle,
-///  or
-///           `0` on failure.
+///  or `0` on failure.
 /// Why:
 ///       Kotlin creates one service at startup with its app-private `decisions.db` path.
 /// Gotcha:
 ///    `extern "system"`:
 ///  no panic may cross this boundary;
-///  string read failure returns
-///           `0`.
+///  string read failure returns `0`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -395,8 +369,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTru
 ///      `#[unsafe(no_mangle)] pub extern "system" fn Java_..._nativeResolveGain(...) -> jfloat`.
 ///           Foreground:
 ///  return the normalization gain for the current track,
-///  resolving and
-///           caching a probe-or-full decision on a miss.
+///  resolving and caching a probe-or-full decision on a miss.
 /// Why:
 ///       Kotlin calls this on track load,
 ///  then applies the gain to the engine.
@@ -440,8 +413,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRes
 ///      `#[unsafe(no_mangle)] pub extern "system" fn Java_..._nativeWarmTrack(...) -> jfloat`.
 ///           Background warming:
 ///  full-scan a track to an EXACT decision and cache it,
-///  skipping
-///           tracks that are already exact.
+///  skipping tracks that are already exact.
 /// Why:
 ///       Kotlin's sweep calls this per track to upgrade probe estimates over idle time.
 ///

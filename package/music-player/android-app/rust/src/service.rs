@@ -4,20 +4,15 @@
 //!  The service owns a dedicated
 //! thread running a current-thread Tokio runtime and the shared `truepeak_core::DecisionCache`
 //! (a Turso-backed `decisions.db` in the app-private dir).
-//!  Because a Turso connection cannot be
-//! assumed `Send`,
+//!  Because a Turso connection cannot be assumed `Send`,
 //!  the connection never leaves that thread:
-//!  the handle is only two channel
-//! senders (both `Send + Sync`),
-//!  so a `&TruePeakService` shared across the foreground and
-//! warming JNI threads is sound.
+//!  the handle is only two channel senders (both `Send + Sync`),
+//!  so a `&TruePeakService` shared across the foreground and warming JNI threads is sound.
 //!  Cache reads and writes cross the channels;
 //!  the BLOCKING decode
 //! and shared-resolver call happen on the JNI calling thread (never the cache thread),
-//!  so a
-//! slow full scan never stalls a cache lookup.
-//!  This module also holds the JNI functions Kotlin
-//! calls:
+//!  so a slow full scan never stalls a cache lookup.
+//!  This module also holds the JNI functions Kotlin calls:
 //!  create,
 //!  release,
 //!  resolve (foreground),
@@ -40,8 +35,7 @@ use std::thread;
 ///  The JNI 64-bit integer (Kotlin `Long`),
 ///           the one JVM type wide enough to carry the opaque handle.
 /// Why:
-///       `service_ref` takes Kotlin's handle back as a `jlong` and rebuilds the
-///           `&TruePeakService`;
+///       `service_ref` takes Kotlin's handle back as a `jlong` and rebuilds the `&TruePeakService`;
 ///  the entries that call it live in `service_jni.rs`.
 ///
 /// In TS you'd write (pseudocode):
@@ -52,8 +46,7 @@ use jni::sys::jlong;
 
 /// What:
 ///      `use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};`.
-///  Unbounded
-///           request channels with synchronous `send`.
+///  Unbounded request channels with synchronous `send`.
 /// Why:
 ///       Sync JNI callers enqueue without an `await`;
 ///  the actor `recv().await`s.
@@ -73,8 +66,7 @@ use tokio::sync::mpsc::{
 ///  A single-value reply channel.
 /// Why:
 ///       A read request carries a `oneshot::Sender` the actor answers on;
-///  the caller
-///           blocks on the matching receiver.
+///  the caller blocks on the matching receiver.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,13 +80,10 @@ use tokio::sync::oneshot;
 ///  the cached value,
 ///  the Turso cache,
 ///  the shipped policy,
-///  and the
-///           shared stack-id hash.
+///  and the shared stack-id hash.
 /// Why:
 ///       The actor opens a cache and keys every read and write on the identity.
-///  The
-///           ceiling gain and the decision kind that the entries fall back on live in
-///           `service_jni.rs`.
+///  The ceiling gain and the decision kind that the entries fall back on live in `service_jni.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,12 +99,10 @@ use truepeak_core::{
 
 /// What:
 ///      `const DECODER_STACK_DESCRIPTION: &str = "...";`.
-///  A stable text description of the
-///           Android decode stack that produces the PCM the meter reads.
+///  A stable text description of the Android decode stack that produces the PCM the meter reads.
 /// Why:
 ///       Its hash is the `decoder_stack_id`;
-///  editing it when the decoder stack changes
-///           re-keys the cache,
+///  editing it when the decoder stack changes re-keys the cache,
 ///  so decisions from a different decoder are never reused.
 ///
 /// In TS you'd write (pseudocode):
@@ -126,13 +113,11 @@ const DECODER_STACK_DESCRIPTION: &str = "android:symphonia-0.6+opus-rev-5598766+
 
 /// What:
 ///      `fn decoder_stack_id() -> u64`.
-///  Hash the decoder-stack description with the
-///           shared crate's `stack_id`.
+///  Hash the decoder-stack description with the shared crate's `stack_id`.
 /// Why:
 ///       The platform owns its description;
 ///  the shared crate owns the derivation,
-///  the
-///           same FNV every other identity id uses.
+///  the same FNV every other identity id uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,8 +136,7 @@ fn decoder_stack_id() -> u64 {
 
 /// What:
 ///      `struct Read { fingerprint: u64, reply: oneshot::Sender<Option<Decision>> }`.
-///  One
-///           point-read request carrying its reply channel.
+///  One point-read request carrying its reply channel.
 /// Why:
 ///       A read blocks on the reply;
 ///  writes are a separate fire-and-forget channel.
@@ -316,11 +300,9 @@ enum Mutation {
 
 /// What:
 ///      `pub struct TruePeakService { read_tx, write_tx }`.
-///  The handle Kotlin holds as a
-///           `jlong`:
+///  The handle Kotlin holds as a `jlong`:
 ///  only the two channel senders (both `Send + Sync`),
-///  so a shared
-///           `&TruePeakService` is sound across JNI threads.
+///  so a shared `&TruePeakService` is sound across JNI threads.
 /// Why:
 ///       The Turso connection stays on the actor thread;
 ///  callers reach it by message.
@@ -369,8 +351,7 @@ impl TruePeakService {
     ///      `pub(crate) fn open(db_path: String) -> TruePeakService`.
     ///  Spawn the actor thread
     ///           for the database at `db_path` and return a handle;
-    ///  `pub(crate)` means every module in
-    ///           this crate may call it,
+    ///  `pub(crate)` means every module in this crate may call it,
     ///  though only the create entry in `service_jni.rs` does.
     /// Why:
     ///       One actor owns the runtime,
@@ -424,8 +405,7 @@ impl TruePeakService {
 
     /// What:
     ///      `fn get(&self, fingerprint: u64) -> Option<Decision>`.
-    ///  Block briefly for one
-    ///           cached decision,
+    ///  Block briefly for one cached decision,
     ///  or `None` on miss/closed actor.
     /// Why:
     ///       Both resolve and warm check the cache before decoding.
@@ -475,8 +455,7 @@ impl TruePeakService {
 
     /// What:
     ///      `fn put(&self, fingerprint: u64, decision: Decision)`.
-    ///  Fire-and-forget a
-    ///           decision to the actor.
+    ///  Fire-and-forget a decision to the actor.
     /// Why:
     ///       Persist without blocking the JNI thread;
     ///  precedence keeps an exact row.
@@ -628,8 +607,7 @@ async fn run(
 
 /// What:
 ///      `async fn open_cache(db_path: &str) -> Option<DecisionCache>`.
-///  Open the shared
-///           decision cache,
+///  Open the shared decision cache,
 ///  or `None` on failure (degraded).
 /// Why:
 ///       A bad cache file must not crash the actor;
@@ -658,8 +636,7 @@ async fn open_cache(db_path: &str) -> Option<DecisionCache> {
 }
 
 /// What:
-///      `async fn get(cache: Option<&DecisionCache>, identity: CacheIdentity, fingerprint:
-///           u64) -> Option<Decision>`.
+///      `async fn get(cache: Option<&DecisionCache>, identity: CacheIdentity, fingerprint: u64) -> Option<Decision>`.
 ///  Point-read a decision,
 ///  or `None` on miss/degraded/error.
 /// Why:
@@ -700,8 +677,7 @@ async fn get(
 }
 
 /// What:
-///      `async fn put(cache: Option<&DecisionCache>, identity: CacheIdentity, request:
-///           Write)`.
+///      `async fn put(cache: Option<&DecisionCache>, identity: CacheIdentity, request: Write)`.
 ///  Store one decision;
 ///  no-op when degraded.
 /// Why:
@@ -754,17 +730,14 @@ async fn forget(
 
 /// What:
 ///      `fn service_ref<'a>(handle: jlong) -> Option<&'a TruePeakService>`.
-///  Rebuild a
-///           shared reference from the opaque handle,
+///  Rebuild a shared reference from the opaque handle,
 ///  or `None` for the `0` sentinel.
 /// Why:
 ///       Every JNI method turns the `jlong` back into a `&TruePeakService`;
-///  sharing (not
-///           `&mut`) is sound because the handle is `Send + Sync` (only channel senders).
+///  sharing (not `&mut`) is sound because the handle is `Send + Sync` (only channel senders).
 /// Gotcha:
 ///    `unsafe` is a PROMISE the handle is valid and not released;
-///  Kotlin owns that
-///           contract (one live handle,
+///  Kotlin owns that contract (one live handle,
 ///  released once).
 ///
 /// In TS you'd write (pseudocode):

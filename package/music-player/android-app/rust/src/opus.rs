@@ -1,11 +1,9 @@
 //! Opus decode path.
 //!  symphonia 0.6 demuxes Ogg/Opus (parsing `OpusHead`,
 //! reporting the pre-skip in `Track::delay`,
-//!  and yielding raw Opus packets) but
-//! the symphonia meta-crate exposes no Opus decoder (the `symphonia-codec-opus`
+//!  and yielding raw Opus packets) but the symphonia meta-crate exposes no Opus decoder (the `symphonia-codec-opus`
 //! crate exists but is not wired into the `all` feature set),
-//!  so we feed those
-//! raw packets to libopus through the `opus` crate.
+//!  so we feed those raw packets to libopus through the `opus` crate.
 //!  Output is always 48 kHz.
 //! This is the Android port;
 //!  the decode semantics match the desktop crate.
@@ -13,8 +11,7 @@
 /// What:
 ///      `use symphonia::core::errors::Error;` imports symphonia's error enum.
 /// Why:
-///       We match its `ResetRequired` variant (treated as end-of-track) and propagate
-///           any other error.
+///       We match its `ResetRequired` variant (treated as end-of-track) and propagate any other error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -24,16 +21,14 @@ use symphonia::core::errors::Error;
 
 /// What:
 ///      `use symphonia::core::formats::{FormatReader, Track};`.
-///  `FormatReader` = the
-///           demuxer trait;
+///  `FormatReader` = the demuxer trait;
 ///  `Track` = one track's id,
 ///  codec params,
 ///  and timing (channels,
 ///           pre-skip `delay`,
 ///  `num_frames`).
 ///  The seeking enums (`SeekMode`/`SeekTo`) are
-///           not imported here because the actual seek happens inside `seek_format` in
-///           `decode.rs`;
+///           not imported here because the actual seek happens inside `seek_format` in `decode.rs`;
 ///  this module holds the demuxer and delegates.
 /// Why:
 ///       `OpusSource` stores a `Box<dyn FormatReader>` and reads channels/delay/
@@ -49,8 +44,7 @@ use symphonia::core::formats::{
 };
 
 /// What:
-///      `use symphonia::core::codecs::CodecParameters;` imports the enum a track's codec
-///  parameters come in.
+///      `use symphonia::core::codecs::CodecParameters;` imports the enum a track's codec parameters come in.
 ///  Its `audio` method selects the audio variant,
 ///  and the code passes that method by path to `and_then`.
 /// Why:
@@ -63,23 +57,18 @@ use symphonia::core::formats::{
 use symphonia::core::codecs::CodecParameters;
 
 /// What:
-///      `use crate::decode::{seek_format, AudioSpec, Source};` imports the shared seek
-///           helper,
+///      `use crate::decode::{seek_format, AudioSpec, Source};` imports the shared seek helper,
 ///  our spec record,
-///  and the `Source` interface from the sibling
-///           `decode.rs` module.
-///  The `{ ... }` is a grouped import (one statement pulling
-///           several names from the same path);
+///  and the `Source` interface from the sibling `decode.rs` module.
+///  The `{ ... }` is a grouped import (one statement pulling several names from the same path);
 ///  the names appear in the file's own order
 ///           (`seek_format` first),
 ///  which has no runtime meaning,
-///  it is just how the line
-///           is written.
+///  it is just how the line is written.
 /// Why:
 ///       `OpusSource` returns an `AudioSpec`,
 ///  implements `Source`,
-///  and delegates its
-///           `seek` to `seek_format` so the start-frame math lives in one place.
+///  and delegates its `seek` to `seek_format` so the start-frame math lives in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,10 +94,8 @@ use crate::error::PlayerError;
 /// What:
 ///      `const OPUS_RATE: u32 = 48_000;`.
 ///  A named compile-time constant:
-///  the fixed
-///           output sample rate libopus always decodes to.
-///  `u32` is a 32-bit UNSIGNED
-///           integer;
+///  the fixed output sample rate libopus always decodes to.
+///  `u32` is a 32-bit UNSIGNED integer;
 ///  siblings the reader might expect:
 ///  `i32` (signed),
 ///  `u16`,
@@ -118,9 +105,7 @@ use crate::error::PlayerError;
 /// Why:
 ///       Opus is defined to output 48 kHz;
 ///  naming it avoids a magic number.
-///  `u32` is
-///           chosen (not `i32`/`u64`) because it matches `AudioSpec.rate` and the opus
-///           crate's API,
+///  `u32` is chosen (not `i32`/`u64`) because it matches `AudioSpec.rate` and the opus crate's API,
 ///  so no casts are needed when this value flows into them.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,23 +116,19 @@ const OPUS_RATE: u32 = 48_000;
 
 /// What:
 ///      `const MAX_FRAMES_PER_CHANNEL: usize = 5760;`.
-///  The largest number of samples
-///           per channel a single Opus packet can decode to (a 120 ms frame at 48 kHz =
+///  The largest number of samples per channel a single Opus packet can decode to (a 120 ms frame at 48 kHz =
 ///           0.120 * 48000 = 5760).
 ///  `usize` is the unsigned integer wide enough to address
 ///           any byte in memory on this platform (32 bits on a 32-bit OS,
-///  64 on a 64-bit
-///           OS);
+///  64 on a 64-bit OS);
 ///  siblings:
 ///  `u32`,
 ///  `u64`,
 ///  `i32`,
 ///  `i64`.
 /// Why:
-///       We pre-allocate a scratch buffer big enough for any packet so `decode_float`
-///           never overflows it.
-///  `usize` (not `u32`/`u64`) because it sizes and indexes a
-///           buffer,
+///       We pre-allocate a scratch buffer big enough for any packet so `decode_float` never overflows it.
+///  `usize` (not `u32`/`u64`) because it sizes and indexes a buffer,
 ///  which is exactly what every std collection/slice API wants.
 ///
 /// In TS you'd write (pseudocode):
@@ -159,10 +140,8 @@ const MAX_FRAMES_PER_CHANNEL: usize = 5760;
 /// What:
 ///      `const STEREO: usize = 2;`.
 ///  Named constant for the stereo channel count,
-///  used
-///           to branch mono vs stereo.
-///  `usize` (not `u32`/`u8`) so it compares against the
-///           `usize` channel count without a cast.
+///  used to branch mono vs stereo.
+///  `usize` (not `u32`/`u8`) so it compares against the `usize` channel count without a cast.
 /// Why:
 ///       Avoid a bare `2` literal when classifying the layout.
 ///
@@ -176,8 +155,7 @@ const STEREO: usize = 2;
 ///      `const MONO: usize = 1;`.
 ///  Named constant for the mono channel count.
 ///  `usize`
-///           (not `u32`/`u8`) so it compares against the `usize` channel count without a
-///           cast.
+///           (not `u32`/`u8`) so it compares against the `usize` channel count without a cast.
 /// Why:
 ///       Avoid a bare `1` literal when classifying the layout.
 ///
@@ -190,15 +168,12 @@ const MONO: usize = 1;
 /// What:
 ///      `pub struct OpusSource { ... }`.
 ///  `pub` = visible outside this module;
-///  `struct`
-///           declares a record type (a bundle of named fields).
-///  This one holds the live
-///           Opus decode state.
+///  `struct` declares a record type (a bundle of named fields).
+///  This one holds the live Opus decode state.
 /// Why:
 ///       Bundles the demuxer,
 ///  libopus decoder,
-///  and reusable scratch so the `Source`
-///           methods can advance them.
+///  and reusable scratch so the `Source` methods can advance them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -207,16 +182,13 @@ const MONO: usize = 1;
 pub struct OpusSource {
     /// What:
     ///      `format: Box<dyn FormatReader>`.
-    ///  `Box<T>` is an owning pointer to a
-    ///           heap-allocated `T` with a SINGLE owner;
-    ///  `dyn FormatReader` is a
-    ///           type-erased trait object (any concrete demuxer implementing the trait).
+    ///  `Box<T>` is an owning pointer to a heap-allocated `T` with a SINGLE owner;
+    ///  `dyn FormatReader` is a type-erased trait object (any concrete demuxer implementing the trait).
     ///           Siblings of `Box`:
     ///  `Rc<T>` and `Arc<T>` (both shared/reference-counted).
     /// Why:
     ///       Source of raw Opus packets;
-    ///  we own it exclusively and free it when the
-    ///           struct drops.
+    ///  we own it exclusively and free it when the struct drops.
     ///  `Box` (not `Rc`/`Arc`) because nothing else shares it.
     ///
     /// In TS you'd write (pseudocode):
@@ -226,13 +198,11 @@ pub struct OpusSource {
     format: Box<dyn FormatReader>,
     /// What:
     ///      `decoder: opus::Decoder`.
-    ///  The libopus decoder VALUE stored inline (owned by
-    ///           this struct,
+    ///  The libopus decoder VALUE stored inline (owned by this struct,
     ///  not boxed:
     ///  it is a concrete type,
     ///  not a trait object).
-    ///  The
-    ///           `opus::` prefix is a path into the `opus` crate's module.
+    ///  The `opus::` prefix is a path into the `opus` crate's module.
     /// Why:
     ///       Decodes each Opus packet to f32 PCM.
     ///
@@ -244,8 +214,7 @@ pub struct OpusSource {
     /// What:
     ///      `track_id: u32`.
     ///  Id of the Opus track.
-    ///  `u32` (not `usize`/`u64`) because it
-    ///           matches symphonia's track-id width.
+    ///  `u32` (not `usize`/`u64`) because it matches symphonia's track-id width.
     /// Why:
     ///       Skip packets from other tracks.
     ///
@@ -257,10 +226,8 @@ pub struct OpusSource {
     /// What:
     ///      `channels: usize`.
     ///  Channel count kept as `usize` (1 or 2).
-    ///  `usize` (not
-    ///           `u16`/`u32`) so the buffer math (`frames * channels`,
-    ///  slice indices) needs
-    ///           no casts.
+    ///  `usize` (not `u16`/`u32`) so the buffer math (`frames * channels`,
+    ///  slice indices) needs no casts.
     /// Why:
     ///       Slice the decoded output and size the scratch buffer.
     ///
@@ -272,8 +239,7 @@ pub struct OpusSource {
     /// What:
     ///      `spec: AudioSpec`.
     ///  Cached rate(=48000)/channels/duration record,
-    ///  stored by
-    ///           value (owned inline).
+    ///  stored by value (owned inline).
     /// Why:
     ///       `spec()` returns it directly.
     ///
@@ -284,17 +250,13 @@ pub struct OpusSource {
     spec: AudioSpec,
     /// What:
     ///      `scratch: Vec<f32>`.
-    ///  `Vec<f32>` is a heap-allocated growable array of 32-bit
-    ///           floats that THIS struct owns;
+    ///  `Vec<f32>` is a heap-allocated growable array of 32-bit floats that THIS struct owns;
     ///  siblings:
-    ///  `&[f32]` (a borrowed view that
-    ///           owns nothing) and `[f32; N]` (a fixed-size stack array).
-    ///  libopus writes
-    ///           into it each call (sized `MAX_FRAMES_PER_CHANNEL * channels`).
+    ///  `&[f32]` (a borrowed view that owns nothing) and `[f32; N]` (a fixed-size stack array).
+    ///  libopus writes into it each call (sized `MAX_FRAMES_PER_CHANNEL * channels`).
     /// Why:
     ///       Avoid allocating a fresh buffer per packet.
-    ///  `Vec` (not `&[f32]`/`[f32; N]`)
-    ///           because it is owned,
+    ///  `Vec` (not `&[f32]`/`[f32; N]`) because it is owned,
     ///  reusable,
     ///  and sized at runtime from the channel count.
     ///
@@ -305,10 +267,8 @@ pub struct OpusSource {
     scratch: Vec<f32>,
     /// What:
     ///      `pre_skip: usize`.
-    ///  Remaining encoder-delay frames-per-channel to discard at
-    ///           the very start (Opus prepends silence/priming).
-    ///  `usize` (not `u32`) to match
-    ///           the frame-count arithmetic it participates in.
+    ///  Remaining encoder-delay frames-per-channel to discard at the very start (Opus prepends silence/priming).
+    ///  `usize` (not `u32`) to match the frame-count arithmetic it participates in.
     /// Why:
     ///       Dropping them avoids a click and aligns playback to t=0.
     ///
@@ -322,8 +282,7 @@ pub struct OpusSource {
 /// What:
 ///      `impl OpusSource { ... }`.
 ///  An inherent-impl block:
-///  it attaches methods directly
-///           to the `OpusSource` type (here just the constructor `new`),
+///  it attaches methods directly to the `OpusSource` type (here just the constructor `new`),
 ///  not via a trait.
 /// Why:
 ///       Holds `new`.
@@ -336,11 +295,9 @@ impl OpusSource {
     /// What:
     ///      `pub fn new(format: Box<dyn FormatReader>, track: Track, track_id: u32) -> Result<Self, PlayerError>`.
     ///           A public function.
-    ///  It takes ownership of the boxed demuxer and the owned
-    ///           `Track` (both moved in),
+    ///  It takes ownership of the boxed demuxer and the owned `Track` (both moved in),
     ///  plus a `u32` track id.
-    ///  `-> Result<Self, PlayerError>`
-    ///           returns either `Ok(Self)` on success or `Err(PlayerError)` on failure;
+    ///  `-> Result<Self, PlayerError>` returns either `Ok(Self)` on success or `Err(PlayerError)` on failure;
     ///           `Result<T, E>` is Rust's two-variant outcome type (it has no exceptions).
     ///           `Self` is an alias for `OpusSource`.
     /// Why:
@@ -591,8 +548,7 @@ impl OpusSource {
 /// What:
 ///      `impl Source for OpusSource { ... }`.
 ///  A trait-impl block:
-///  it makes `OpusSource`
-///           satisfy the shared `Source` interface by providing the trait's methods.
+///  it makes `OpusSource` satisfy the shared `Source` interface by providing the trait's methods.
 /// Why:
 ///       So `open()` can return it as `Box<dyn Source>` (a type-erased `Source`).
 ///
@@ -603,11 +559,9 @@ impl OpusSource {
 impl Source for OpusSource {
     /// What:
     ///      `fn spec(&self) -> AudioSpec { self.spec }`.
-    ///  A method taking `&self` (an
-    ///           immutable BORROW of the instance:
+    ///  A method taking `&self` (an immutable BORROW of the instance:
     ///  read-only,
-    ///  no ownership taken) and
-    ///           returning an `AudioSpec` by value.
+    ///  no ownership taken) and returning an `AudioSpec` by value.
     /// Why:
     ///       Report the stream shape.
     ///
@@ -630,11 +584,9 @@ impl Source for OpusSource {
 
     /// What:
     ///      `fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError>`.
-    ///  A method taking
-    ///           `&mut self` (an EXCLUSIVE mutable borrow:
+    ///  A method taking `&mut self` (an EXCLUSIVE mutable borrow:
     ///  it may mutate the instance,
-    ///  and no
-    ///           other borrow may coexist) because decoding advances the demuxer and decoder.
+    ///  and no other borrow may coexist) because decoding advances the demuxer and decoder.
     ///           Returns `Ok(Vec<f32>)` of interleaved samples or an `Err(PlayerError)`.
     /// Why:
     ///       Produce the next PCM block (or EOF).
@@ -828,13 +780,10 @@ impl Source for OpusSource {
 
     /// What:
     ///      `fn seek(&mut self, secs: f64) -> Result<(), PlayerError>`.
-    ///  A method taking
-    ///           `&mut self` (exclusive mutable borrow) and a 64-bit float `secs`.
-    ///  It returns
-    ///           `Result<(), PlayerError>`;
+    ///  A method taking `&mut self` (exclusive mutable borrow) and a 64-bit float `secs`.
+    ///  It returns `Result<(), PlayerError>`;
     ///  `()` is the unit type (the "no value" type,
-    ///  like
-    ///           TS `void`),
+    ///  like TS `void`),
     ///  so success carries no payload.
     /// Why:
     ///       Jump the demuxer to a time and clear decoder state.

@@ -1,38 +1,26 @@
 //! The JNI entries that drive one playback engine handle.
 //!
 //! Kotlin creates the engine once (`nativeEngineCreate`),
-//! hands the opaque `jlong` handle
-//! back on every later call,
+//! hands the opaque `jlong` handle back on every later call,
 //! and releases it last (`nativeEngineRelease`).
-//!  This file holds
-//! those entries and nothing else,
-//! so the crate root (`lib.rs`) keeps only its module
-//! list and the free-standing entries:
+//!  This file holds those entries and nothing else,
+//! so the crate root (`lib.rs`) keeps only its module list and the free-standing entries:
 //! the self-tests,
 //! the two decode benchmarks,
-//! the
-//! synthetic true-peak measurement and the output latency probe.
+//! the synthetic true-peak measurement and the output latency probe.
 //!
 //! Dum-dum orientation for a TypeScript reader:
-//!  an "opaque handle" is a number that
-//! stands in for an object the other side must not look inside,
-//!  the way a TS
-//! `Map<number, Engine>` hands back a key instead of the object itself.
-//!  Every entry
-//! here turns that number back into a `&mut Engine` and calls exactly one method on
-//! it;
+//!  an "opaque handle" is a number that stands in for an object the other side must not look inside,
+//!  the way a TS `Map<number, Engine>` hands back a key instead of the object itself.
+//!  Every entry here turns that number back into a `&mut Engine` and calls exactly one method on it;
 //!  the audio work itself happens on the engine's own worker thread,
-//! not on the
-//! thread that makes these calls.
+//! not on the thread that makes these calls.
 //!  The integer return codes (`0` ok,
 //!  `-1` bad fd,
-//!  `-2`
-//! dispatch failed,
+//!  `-2` dispatch failed,
 //!  `-3` no handle) are the exception to "no result":
-//! an entry that
-//! can fail reports why through them,
-//! because a Kotlin `void` and a Kotlin `Int` are
-//! different declarations on the other side.
+//! an entry that can fail reports why through them,
+//! because a Kotlin `void` and a Kotlin `Int` are different declarations on the other side.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,18 +30,14 @@
 
 /// What:
 ///      `use crate::engine;` names the sibling module `engine`,
-///  compiled from
-///           `engine.rs`.
+///  compiled from `engine.rs`.
 ///  `crate::` means "starting from this crate's root",
-///  which is
-///           `lib.rs`;
+///  which is `lib.rs`;
 ///  Rust paths reach the root from anywhere inside the crate that way.
 /// Why:
-///       Every entry below writes `engine::Engine` to name the type behind the
-///           handle;
+///       Every entry below writes `engine::Engine` to name the type behind the handle;
 ///  this import makes that path resolve here,
-///  so the moved code keeps
-///           reading exactly as it did in the crate root.
+///  so the moved code keeps reading exactly as it did in the crate root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,13 +46,10 @@
 use crate::engine;
 /// What:
 ///      `use crate::logging;` names the sibling module `logging` (`logging.rs`),
-///           which installs the `tracing` sink that sends log lines to Android
-///           logcat.
+///           which installs the `tracing` sink that sends log lines to Android logcat.
 /// Why:
-///       `nativeEngineCreate` installs that sink once before the engine logs
-///           anything;
-///  without the import the call would not resolve outside the crate
-///           root.
+///       `nativeEngineCreate` installs that sink once before the engine logs anything;
+///  without the import the call would not resolve outside the crate root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,13 +59,10 @@ use crate::logging;
 /// What:
 ///      `use jni::EnvUnowned;` imports the per-call interface pointer the JVM passes
 ///           to every native method (jni 0.22 renamed the former `JNIEnv` argument).
-///  It
-///           is valid only for the duration of one native call and only on the calling
-///           thread.
+///  It is valid only for the duration of one native call and only on the calling thread.
 /// Why:
 ///       Every entry's signature takes one as its first parameter,
-///  even the ones that
-///           ignore it (those name it `_env`).
+///  even the ones that ignore it (those name it `_env`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +74,7 @@ use jni::EnvUnowned;
 ///           class object that invoked the native method.
 /// Why:
 ///       Every JNI entry receives one as its second parameter;
-///  none of these entries
-///           uses it,
+///  none of these entries uses it,
 ///  so each names it `_class`.
 ///
 /// In TS you'd write (pseudocode):
@@ -111,19 +88,14 @@ use jni::objects::JClass;
 ///  `jlong` is a 64-bit signed integer
 ///           (wide enough to hold a pointer,
 ///  so it carries the engine handle),
-///  `jint` a 32-bit
-///           signed integer,
+///  `jint` a 32-bit signed integer,
 ///  `jdouble` a 64-bit float,
 ///  `jfloat` a 32-bit float,
-///  and `jboolean` an
-///           alias of Rust `bool` since jni 0.22.
-///  Siblings a Rust reader might expect are
-///           `u32`/`i64`/`f64`/`f32`;
-///  the `j*` aliases are used because the signatures must
-///           match exactly what the JVM passes.
+///  and `jboolean` an alias of Rust `bool` since jni 0.22.
+///  Siblings a Rust reader might expect are `u32`/`i64`/`f64`/`f32`;
+///  the `j*` aliases are used because the signatures must match exactly what the JVM passes.
 /// Why:
-///       The return codes and the `save position`/`duration` read-backs have to
-///           marshal through these exact types.
+///       The return codes and the `save position`/`duration` read-backs have to marshal through these exact types.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,14 +114,11 @@ use jni::sys::{
 };
 /// What:
 ///      `use std::os::fd::RawFd;` imports the Unix raw-file-descriptor type,
-///  a
-///           plain alias for `i32` (a 32-bit signed integer;
-///  the OS reserves `-1` for
-///           "no fd",
+///  a plain alias for `i32` (a 32-bit signed integer;
+///  the OS reserves `-1` for "no fd",
 ///  which is why it is signed and not the sibling `u32`).
 /// Why:
-///       `nativeEngineLoad` casts the JVM's `jint` to `RawFd` before handing it to
-///           the engine,
+///       `nativeEngineLoad` casts the JVM's `jint` to `RawFd` before handing it to the engine,
 ///  which speaks in `RawFd`.
 ///
 /// In TS you'd write (pseudocode):
@@ -168,17 +137,12 @@ use std::os::fd::RawFd;
 /// What:
 ///      JNI entry declaration.
 ///  No extra params;
-///  returns `jlong` (a 64-bit signed
-///           int) that secretly holds a raw pointer to a heap `Engine`,
-///  used as an
-///           opaque handle Kotlin passes back in later calls.
-///  We use `jlong` (not a
-///           narrower `jint`) because a pointer needs 64 bits on a 64-bit device.
+///  returns `jlong` (a 64-bit signed int) that secretly holds a raw pointer to a heap `Engine`,
+///  used as an opaque handle Kotlin passes back in later calls.
+///  We use `jlong` (not a narrower `jint`) because a pointer needs 64 bits on a 64-bit device.
 /// Why:
-///       Kotlin calls this once to create the engine and stash the handle (or 0 if
-///           the worker thread could not spawn).
-///  The handle must be released exactly
-///           once with `nativeEngineRelease` and only used from the one Kotlin thread
+///       Kotlin calls this once to create the engine and stash the handle (or 0 if the worker thread could not spawn).
+///  The handle must be released exactly once with `nativeEngineRelease` and only used from the one Kotlin thread
 ///           that owns it.
 ///
 /// In TS you'd write (pseudocode):
@@ -259,23 +223,19 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 #[unsafe(no_mangle)]
 /// What:
 ///      JNI entry declaration with THREE extra params:
-///  `handle: jlong` (the
-///           opaque engine handle from create),
+///  `handle: jlong` (the opaque engine handle from create),
 ///  `fd: jint` (the file descriptor),
-///  and
-///           `play: jboolean` (a Rust `bool`,
+///  and `play: jboolean` (a Rust `bool`,
 ///  whether to start playing).
 ///           Returns `jint` (0 ok,
 ///  or a negative error code).
 /// Why:
-///       Kotlin calls this to hand a borrowed `content://` fd (a
-///           `ParcelFileDescriptor.getFd()`,
+///       Kotlin calls this to hand a borrowed `content://` fd (a `ParcelFileDescriptor.getFd()`,
 ///  duplicated synchronously) to the engine
 ///           and optionally play it.
 ///  Returns 0 on success,
 ///  -1 bad fd,
-///  -2 dup/dispatch
-///           failed,
+///  -2 dup/dispatch failed,
 ///  -3 null handle.
 ///
 /// In TS you'd write (pseudocode):
@@ -382,14 +342,12 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 // ```
 #[unsafe(no_mangle)]
 /// What:
-///      JNI entry declaration taking the engine `handle: jlong` and returning
-///           NOTHING (no `-> ...`,
+///      JNI entry declaration taking the engine `handle: jlong` and returning NOTHING (no `-> ...`,
 ///  so the return type is `()`,
 ///  Rust's "unit"/void).
 /// Why:
 ///       Kotlin calls this to resume playback of the loaded track;
-///  it is
-///           fire-and-forget,
+///  it is fire-and-forget,
 ///  no result.
 ///
 /// In TS you'd write (pseudocode):
@@ -445,11 +403,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 // ```
 #[unsafe(no_mangle)]
 /// What:
-///      JNI entry declaration taking the engine `handle: jlong` and returning
-///           nothing (unit/void).
+///      JNI entry declaration taking the engine `handle: jlong` and returning nothing (unit/void).
 /// Why:
-///       Kotlin calls this to pause playback (keeping the loaded track and
-///           buffered audio);
+///       Kotlin calls this to pause playback (keeping the loaded track and buffered audio);
 ///  fire-and-forget.
 ///
 /// In TS you'd write (pseudocode):
@@ -557,8 +513,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 // ```
 #[unsafe(no_mangle)]
 /// What:
-///      JNI entry declaration taking the engine `handle: jlong` and a `volume:
-///           jfloat` (32-bit float,
+///      JNI entry declaration taking the engine `handle: jlong` and a `volume: jfloat` (32-bit float,
 ///  linear gain 0.0..1.0);
 ///  returns nothing (void).
 /// Why:
@@ -616,11 +571,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 // ```
 #[unsafe(no_mangle)]
 /// What:
-///      JNI entry declaration taking the engine `handle: jlong` and a `gain:
-///           jfloat` (32-bit float,
+///      JNI entry declaration taking the engine `handle: jlong` and a `gain: jfloat` (32-bit float,
 ///  linear normalization gain 0.0..1.0);
-///  returns
-///           nothing (void).
+///  returns nothing (void).
 /// Why:
 ///       Kotlin calls this to set the per-track loudness-normalization gain;
 ///           fire-and-forget.
@@ -676,8 +629,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 // ```
 #[unsafe(no_mangle)]
 /// What:
-///      JNI entry declaration taking the engine `handle: jlong` and returning a
-///           `jdouble` (64-bit float,
+///      JNI entry declaration taking the engine `handle: jlong` and returning a `jdouble` (64-bit float,
 ///  current position in seconds).
 /// Why:
 ///       Kotlin polls this to show the current playback position.
@@ -735,8 +687,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 // ```
 #[unsafe(no_mangle)]
 /// What:
-///      JNI entry declaration taking the engine `handle: jlong` and returning a
-///           `jdouble` (64-bit float,
+///      JNI entry declaration taking the engine `handle: jlong` and returning a `jdouble` (64-bit float,
 ///  track duration in seconds).
 /// Why:
 ///       Kotlin reads this to size the seek bar / show total length.
@@ -915,8 +866,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// Why:
 ///       `nativeEngineLoad` returns once the load is queued,
 ///  so a file that opens but does not decode fails later;
-///  Kotlin
-///           polls this to report that failure.
+///  Kotlin polls this to report that failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -971,8 +921,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 ///      JNI entry declaration taking the engine `handle: jlong` and returning a
 ///           `jboolean` (a Rust `bool` since jni 0.22).
 /// Why:
-///       Kotlin reads this "playWhenReady" intent (true from a play/load-and-play
-///           request until a pause),
+///       Kotlin reads this "playWhenReady" intent (true from a play/load-and-play request until a pause),
 ///  distinct from actual sounding.
 ///
 /// In TS you'd write (pseudocode):
@@ -1026,15 +975,12 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 // ```
 #[unsafe(no_mangle)]
 /// What:
-///      JNI entry declaration taking the engine `handle: jlong` and returning
-///           nothing (unit/void).
+///      JNI entry declaration taking the engine `handle: jlong` and returning nothing (unit/void).
 /// Why:
 ///       Kotlin calls this once to tear down the engine (stop the worker,
-///  close
-///           the AAudio stream,
+///  close the AAudio stream,
 ///  free the handle) and reclaim the leaked box;
-///  the
-///           handle must not be used afterwards.
+///  the handle must not be used afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

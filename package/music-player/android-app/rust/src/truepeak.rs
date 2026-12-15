@@ -4,35 +4,26 @@
 //! "True peak" (a.k.a.
 //!  inter-sample peak) is the highest level the analog waveform reaches
 //! AFTER a DAC reconstructs it between the stored samples;
-//!  it can sit above the largest
-//! stored sample.
+//!  it can sit above the largest stored sample.
 //!  The measurement policy (full-scan short tracks,
 //!  probe long ones),
-//!  the
-//! Catmull-Rom meter,
+//!  the Catmull-Rom meter,
 //!  the attenuate-only gain,
 //!  the window placement,
-//!  and the decision cache
-//! now all live once in the shared `truepeak-core` crate.
-//!  Android's old windowed policy (a
-//! `1.26` safety factor over four fixed windows) is GONE,
-//!  replaced by the shared proportional
-//! probe.
+//!  and the decision cache now all live once in the shared `truepeak-core` crate.
+//!  Android's old windowed policy (a `1.26` safety factor over four fixed windows) is GONE,
+//!  replaced by the shared proportional probe.
 //!  This module keeps only the Android glue:
-//!  a [`TruePeakSource`] adapter over the
-//! Android `decode::Source`,
-//!  and two resolvers that drive an already-opened source (the JNI
-//! opens it from a `content://` fd).
+//!  a [`TruePeakSource`] adapter over the Android `decode::Source`,
+//!  and two resolvers that drive an already-opened source (the JNI opens it from a `content://` fd).
 //!  The native service handle (`src/service.rs`) calls these
 //! and caches the resulting decisions.
-//!  See
-//! ../../../doc/handover/music-player-truepeak-core-integration.md.
+//!  See ../../../doc/handover/music-player-truepeak-core-integration.md.
 
 /// What:
 ///      `use crate::decode::Source;`.
 ///  The decoder trait,
-///  named by the adapter's `inner`
-///           field and driven through its `spec`/`next_chunk`/`seek` methods.
+///  named by the adapter's `inner` field and driven through its `spec`/`next_chunk`/`seek` methods.
 /// Why:
 ///       The adapter wraps a `Box<dyn Source>` and forwards to it.
 ///
@@ -56,16 +47,14 @@ use crate::error::PlayerError;
 /// What:
 ///      `use truepeak_core::{AudioSpec, Decision, TruePeakError, TruePeakSource,
 ///           default_policy, resolve_decision, resolve_full_scan};`.
-///  The shared source
-///           contract and descriptor,
+///  The shared source contract and descriptor,
 ///  the decision type,
 ///  the crate error,
 ///  the shipped policy,
 ///           and the two resolvers.
 /// Why:
 ///       The adapter implements `TruePeakSource`;
-///  the resolvers drive it under
-///           `default_policy` and return a `Decision`.
+///  the resolvers drive it under `default_policy` and return a `Decision`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,8 +72,7 @@ use truepeak_core::{
 
 /// What:
 ///      `pub use truepeak_core::true_peak_interleaved;`.
-///  Re-export the shared crate's
-///           whole-buffer meter helper under this module's path.
+///  Re-export the shared crate's whole-buffer meter helper under this module's path.
 /// Why:
 ///       The test-only `nativeTruePeakSynthetic` JNI entry in `lib.rs` calls
 ///           `truepeak::true_peak_interleaved(...)` to measure a synthetic signal on device
@@ -135,12 +123,10 @@ fn seek_failed(error: PlayerError) -> TruePeakError {
 
 /// What:
 ///      `struct AndroidSource { inner: Box<dyn Source> }`.
-///  A newtype wrapping the Android
-///           decoder so it satisfies the shared [`TruePeakSource`] contract.
+///  A newtype wrapping the Android decoder so it satisfies the shared [`TruePeakSource`] contract.
 /// Why:
 ///       The shared resolver drives any `TruePeakSource`;
-///  this adapts the Android decoder
-///           to it,
+///  this adapts the Android decoder to it,
 ///  bridging the seconds-based `seek` to the frame-based `seek_to_frame` and
 ///           mapping the Android `PlayerError` to the crate's `TruePeakError`.
 ///
@@ -164,8 +150,7 @@ struct AndroidSource {
 
 /// What:
 ///      `impl TruePeakSource for AndroidSource { ... }`.
-///  Implement the shared contract by
-///           forwarding to the wrapped decoder.
+///  Implement the shared contract by forwarding to the wrapped decoder.
 /// Why:
 ///       Let the shared resolvers measure Android audio without knowing the decoder.
 ///
@@ -176,8 +161,7 @@ struct AndroidSource {
 impl TruePeakSource for AndroidSource {
     /// What:
     ///      `fn spec(&self) -> AudioSpec`.
-    ///  Map the Android `decode::AudioSpec` to the
-    ///           shared `AudioSpec` (identical fields,
+    ///  Map the Android `decode::AudioSpec` to the shared `AudioSpec` (identical fields,
     ///  different crate).
     /// Why:
     ///       The resolver reads rate,
@@ -214,8 +198,7 @@ impl TruePeakSource for AndroidSource {
 
     /// What:
     ///      `fn next_chunk(&mut self) -> Result<Vec<f32>, TruePeakError>`.
-    ///  Forward the
-    ///           next decoded block,
+    ///  Forward the next decoded block,
     ///  mapping a decode error to `TruePeakError::Decode`.
     /// Why:
     ///       The meter feeds these blocks;
@@ -240,8 +223,7 @@ impl TruePeakSource for AndroidSource {
 
     /// What:
     ///      `fn seek_to_frame(&mut self, frame: u64) -> Result<(), TruePeakError>`.
-    ///  Seek
-    ///           the Android decoder to the interleaved frame by converting it to seconds
+    ///  Seek the Android decoder to the interleaved frame by converting it to seconds
     ///           (`frame / rate`),
     ///  mapping a seek error to `TruePeakError::Seek`.
     /// Why:
@@ -249,14 +231,11 @@ impl TruePeakSource for AndroidSource {
     ///  the Android decoder seeks by seconds.
     /// Gotcha:
     ///    The seconds-granular seek lands at the nearest packet boundary,
-    ///  not the exact
-    ///           frame,
+    ///  not the exact frame,
     ///  so probe windows are placed approximately.
-    ///  That is acceptable for the
-    ///           runtime:
+    ///  That is acceptable for the runtime:
     ///  the probe takes the loudest of several spread windows,
-    ///  and a few
-    ///           milliseconds of drift does not change which window is loudest.
+    ///  and a few milliseconds of drift does not change which window is loudest.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -295,16 +274,14 @@ impl TruePeakSource for AndroidSource {
 }
 
 /// What:
-///      `pub fn resolve_current(source: Box<dyn Source>) -> Result<Decision,
-///           TruePeakError>`.
+///      `pub fn resolve_current(source: Box<dyn Source>) -> Result<Decision, TruePeakError>`.
 ///  Resolve the foreground gain decision under the shipped policy:
 ///           full-scan a short track,
 ///  probe a long one.
 ///  Takes an already-opened decoder.
 /// Why:
 ///       The current-track path wants a usable gain quickly;
-///  the probe yields one for a
-///           long track without decoding the whole file.
+///  the probe yields one for a long track without decoding the whole file.
 /// Gotcha:
 ///    This BLOCKS on decode;
 ///  the JNI calls it off the caller's UI path.
@@ -338,13 +315,11 @@ pub fn resolve_current(source: Box<dyn Source>) -> Result<Decision, TruePeakErro
 /// What:
 ///      `pub fn resolve_full(source: Box<dyn Source>) -> Result<Decision, TruePeakError>`.
 ///           Resolve an EXACT gain decision by full-scanning the whole track,
-///  regardless of
-///           length.
+///  regardless of length.
 ///  Takes an already-opened decoder.
 /// Why:
 ///       Warming upgrades a probe estimate to an exact cached gain over idle time;
-///  the
-///           cache's exact-over-probe precedence then keeps the exact decision.
+///  the cache's exact-over-probe precedence then keeps the exact decision.
 /// Gotcha:
 ///    This BLOCKS on a full decode;
 ///  warming runs it at low thread priority.

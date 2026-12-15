@@ -2,19 +2,14 @@
 //!  the per-track primitive behind Kotlin's `AudioEngine`.
 //! A single worker thread owns the decode `Source`,
 //!  the SPSC ring producer,
-//!  and
-//! the AAudio output stream,
+//!  and the AAudio output stream,
 //!  and processes `Command`s;
-//!  the realtime AAudio callback
-//! only pops samples,
+//!  the realtime AAudio callback only pops samples,
 //!  gates on the play flag,
 //!  applies volume,
-//!  and advances the
-//! played-frame counter.
-//!  Kotlin drives it over JNI and POLLS state from `Control`'s
-//! atomics (no native-to-JVM callbacks).
-//!  Ports the desktop engine's ringbuf + worker
-//! model to AAudio;
+//!  and advances the played-frame counter.
+//!  Kotlin drives it over JNI and POLLS state from `Control`'s atomics (no native-to-JVM callbacks).
+//!  Ports the desktop engine's ringbuf + worker model to AAudio;
 //!  the queue/advance/shuffle stay in Kotlin's PlayerController.
 //!
 //! Threads,
@@ -22,8 +17,7 @@
 //!  `Engine::new` starts a background worker
 //! (`std::thread`).
 //!  Kotlin (running on the JVM,
-//!  calling in over JNI) talks to it two
-//! ways.
+//!  calling in over JNI) talks to it two ways.
 //!  Slow,
 //!  owned-state commands (load a file,
 //!  seek,
@@ -35,44 +29,32 @@
 //!  per-sample knobs (play,
 //! pause,
 //!  volume,
-//!  normalization gain) skip the queue and write shared ATOMIC fields
-//! in `Control` directly,
+//!  normalization gain) skip the queue and write shared ATOMIC fields in `Control` directly,
 //!  so the next audio callback observes them with no round trip.
 //! Unlike the desktop engine,
 //!  there is NO callback into the caller:
-//!  Kotlin polls the
-//! same `Control` atomics for position/duration/ended.
-//!  The atomics are the entire
-//! shared surface;
-//!  picture them as a small struct of values updated and read by three
-//! threads at once (JNI/main,
+//!  Kotlin polls the same `Control` atomics for position/duration/ended.
+//!  The atomics are the entire shared surface;
+//!  picture them as a small struct of values updated and read by three threads at once (JNI/main,
 //!  the decode worker,
-//!  the realtime AAudio callback) without
-//! a lock.
+//!  the realtime AAudio callback) without a lock.
 
 /// What:
 ///      `use std::os::fd::{BorrowedFd, RawFd};`.
-///  Two file-descriptor types from
-///           the standard library's Unix fd module.
-///  A "file descriptor" is the small
-///           integer the OS hands you to refer to an open file/socket/pipe.
-///  `RawFd` is
-///           literally that integer (a bare `i32`) with NO ownership meaning:
-///  holding
-///           one does not keep the file open and dropping one does not close it.
+///  Two file-descriptor types from the standard library's Unix fd module.
+///  A "file descriptor" is the small integer the OS hands you to refer to an open file/socket/pipe.
+///  `RawFd` is literally that integer (a bare `i32`) with NO ownership meaning:
+///  holding one does not keep the file open and dropping one does not close it.
 ///           `BorrowedFd<'fd>` is a typed,
-///  lifetime-tagged BORROW of an fd you do not
-///           own (you may use it but must not close it).
+///  lifetime-tagged BORROW of an fd you do not own (you may use it but must not close it).
 ///  Sibling you might expect:
 ///           `OwnedFd`,
 ///  which DOES own the fd and closes it on drop;
-///  we never construct
-///           one of those directly here,
+///  we never construct one of those directly here,
 ///  we go through `std::fs::File` instead.
 /// Why:
 ///       Kotlin passes the audio file's fd in as a plain integer over JNI;
-///  we need
-///           `RawFd` to receive it and `BorrowedFd` to wrap it safely before duplicating.
+///  we need `RawFd` to receive it and `BorrowedFd` to wrap it safely before duplicating.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +69,7 @@ use std::os::fd::{
 /// What:
 ///      `use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};`.
 ///           Lock-free shared cells plus the memory-ordering enum.
-///  An `AtomicBool` /
-///           `AtomicU32` / `AtomicU64` is a `bool` / 32-bit / 64-bit unsigned integer
+///  An `AtomicBool` / `AtomicU32` / `AtomicU64` is a `bool` / 32-bit / 64-bit unsigned integer
 ///           that MULTIPLE THREADS may read and write at the same time without a lock
 ///           or a data race;
 ///  reads and writes go through `.load()` / `.store()` methods,
@@ -97,22 +78,18 @@ use std::os::fd::{
 ///  `AtomicI32`/`AtomicI64`
 ///           (signed),
 ///  `AtomicUsize` (pointer-width);
-///  we pick the unsigned fixed-width
-///           ones because the values are sample rates,
+///  we pick the unsigned fixed-width ones because the values are sample rates,
 ///  channel counts,
 ///  frame counters,
 ///           and bit-patterns of `f32`s,
 ///  all naturally non-negative.
-///  `Ordering` is an
-///           enum picking how strongly a given atomic access synchronizes with others
+///  `Ordering` is an enum picking how strongly a given atomic access synchronizes with others
 ///           (its variants `Relaxed`/`Acquire`/`Release` appear below).
 /// Why:
 ///       Three threads (JNI/main,
 ///  decode worker,
-///  realtime callback) share playback
-///           state with no lock so the realtime path never blocks;
-///  atomics are how they
-///           hand values across thread boundaries safely.
+///  realtime callback) share playback state with no lock so the realtime path never blocks;
+///  atomics are how they hand values across thread boundaries safely.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,20 +106,15 @@ use std::sync::atomic::{
 
 /// What:
 ///      `use std::sync::mpsc::{self, Sender};`.
-///  The multi-producer/single-consumer
-///           channel:
+///  The multi-producer/single-consumer channel:
 ///  a thread-safe one-way queue.
 ///  `Sender` is the push end;
-///  the matching
-///           pop end is `Receiver` (we do not name it here because only the worker uses
-///           it,
+///  the matching pop end is `Receiver` (we do not name it here because only the worker uses it,
 ///  inside `engine_worker`).
-///  `self` also imports the `mpsc` module itself so
-///           we can call `mpsc::channel()` below.
+///  `self` also imports the `mpsc` module itself so we can call `mpsc::channel()` below.
 /// Why:
 ///       The JNI/main thread sends slow,
-///  owned-state `Command`s (load/seek/quit) to
-///           the worker thread through this queue.
+///  owned-state `Command`s (load/seek/quit) to the worker thread through this queue.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,27 +127,21 @@ use std::sync::mpsc::{
 
 /// What:
 ///      `use std::sync::Arc;`.
-///  `Arc<T>` = "Atomically Reference-Counted" shared
-///           pointer:
+///  `Arc<T>` = "Atomically Reference-Counted" shared pointer:
 ///  a value of `T` lives on the heap,
-///  and every `Arc` clone is another
-///           owner;
+///  and every `Arc` clone is another owner;
 ///  the `T` is freed only when the LAST `Arc` is dropped,
-///  and the counter
-///           is updated atomically so clones can live on different threads.
-///  Siblings the
-///           reader might expect:
+///  and the counter is updated atomically so clones can live on different threads.
+///  Siblings the reader might expect:
 ///  `Rc<T>`,
 ///  the same idea but with a NON-atomic counter,
 ///           usable only within one thread (cheaper,
-///  but would be rejected here because
-///           we cross threads);
+///  but would be rejected here because we cross threads);
 ///  `Box<T>`,
 ///  a single-owner heap pointer with no sharing.
 /// Why:
 ///       The one `Control` struct must be shared by three threads at once,
-///  so we wrap
-///           it in `Arc` and hand each thread its own clone of the pointer.
+///  so we wrap it in `Arc` and hand each thread its own clone of the pointer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,12 +151,9 @@ use std::sync::Arc;
 
 /// What:
 ///      `use std::thread::{self, JoinHandle};`.
-///  `thread::spawn`/`thread::Builder`
-///           start a worker;
-///  a `JoinHandle<T>` lets us later wait for that worker to
-///           finish (and recover its return value of type `T`).
-///  `self` imports the
-///           `thread` module itself so we can call `thread::Builder::new()`.
+///  `thread::spawn`/`thread::Builder` start a worker;
+///  a `JoinHandle<T>` lets us later wait for that worker to finish (and recover its return value of type `T`).
+///  `self` imports the `thread` module itself so we can call `thread::Builder::new()`.
 /// Why:
 ///       The engine runs decode/output on its own OS thread;
 ///  `Drop` joins it on exit.
@@ -210,8 +173,7 @@ use std::thread::{
 ///           (not a single name) so we can call `engine_worker::worker_run(...)` below.
 ///           `crate::` means "from the root of this crate" (this package).
 /// Why:
-///       `new` spawns the worker by handing the channel receiver and shared control
-///           to `worker_run`.
+///       `new` spawns the worker by handing the channel receiver and shared control to `worker_run`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -224,8 +186,7 @@ use crate::engine_worker;
 ///  Import the crate's one unified error enum
 ///           (defined in `error.rs`) so this file can return and construct it.
 /// Why:
-///       `load` returns `Result<(), PlayerError>` and builds a `PlayerError` when the
-///           worker has gone away.
+///       `load` returns `Result<(), PlayerError>` and builds a `PlayerError` when the worker has gone away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,20 +196,17 @@ use crate::error::PlayerError;
 
 /// What:
 ///      `pub(crate) const MILLIS_PER_SEC: f64 = 1000.0;`.
-///  A compile-time constant
-///           named `MILLIS_PER_SEC`.
+///  A compile-time constant named `MILLIS_PER_SEC`.
 ///  `pub(crate)` = visible to every module in THIS crate
 ///           but not to outside crates (sibling visibilities:
 ///  bare `pub` is fully public,
 ///           no modifier is private to this module).
-///  `f64` is a 64-bit IEEE-754 floating
-///           point number (Rust's "double");
+///  `f64` is a 64-bit IEEE-754 floating point number (Rust's "double");
 ///  its sibling `f32` is the 32-bit "single".
 /// Why:
 ///       We pick `f64` (not `f32`) because durations are computed and divided in
 ///           seconds where the extra precision avoids drift;
-///  the constant converts the
-///           worker's millisecond duration into the seconds Kotlin reads.
+///  the constant converts the worker's millisecond duration into the seconds Kotlin reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -258,24 +216,18 @@ pub(crate) const MILLIS_PER_SEC: f64 = 1000.0;
 
 /// What:
 ///      `pub(crate) struct Control { ... }`.
-///  A record type holding the shared
-///           lock-free playback state and telemetry.
-///  Every field is an atomic (see the
-///           imports above),
-///  so any of the three threads may touch any field at any time
-///           without a lock.
+///  A record type holding the shared lock-free playback state and telemetry.
+///  Every field is an atomic (see the imports above),
+///  so any of the three threads may touch any field at any time without a lock.
 ///  `pub(crate)` = visible crate-wide,
 ///  not to outside crates.
 /// Why:
 ///       This is the ENTIRE shared surface between threads:
-///  the worker writes track
-///           facts,
+///  the worker writes track facts,
 ///  the realtime callback writes progress,
-///  the main thread writes
-///           play/volume intent,
+///  the main thread writes play/volume intent,
 ///  and Kotlin polls everything.
-///  One atomic-only struct keeps
-///           the realtime audio path off any lock.
+///  One atomic-only struct keeps the realtime audio path off any lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -290,13 +242,10 @@ pub(crate) struct Control {
     ///      `pub(crate) playing: AtomicBool`.
     ///  A thread-safe boolean "play gate":
     ///           true means the callback drains the ring buffer to the speaker,
-    ///  false
-    ///           means it emits silence.
-    ///  `AtomicBool` (not a plain `bool`) so the
-    ///           realtime callback can read it while the main thread flips it.
+    ///  false means it emits silence.
+    ///  `AtomicBool` (not a plain `bool`) so the realtime callback can read it while the main thread flips it.
     /// Why:
-    ///       Play/pause must take effect on the very next audio buffer with no queue
-    ///           round trip,
+    ///       Play/pause must take effect on the very next audio buffer with no queue round trip,
     ///  so it lives here as an atomic rather than as a `Command`.
     ///
     /// In TS you'd write (pseudocode):
@@ -306,18 +255,14 @@ pub(crate) struct Control {
     pub(crate) playing: AtomicBool,
     /// What:
     ///      `pub(crate) volume_bits: AtomicU32`.
-    ///  The user volume stored as the RAW
-    ///           32 BITS of an `f32`,
+    ///  The user volume stored as the RAW 32 BITS of an `f32`,
     ///  not as a number you can do math on.
-    ///  `f32` has no
-    ///           atomic type,
+    ///  `f32` has no atomic type,
     ///  so we keep its bit-pattern in an `AtomicU32` (sibling
-    ///           `AtomicU64` would waste half the cell) and reinterpret it with
-    ///           `f32::from_bits` when reading.
+    ///           `AtomicU64` would waste half the cell) and reinterpret it with `f32::from_bits` when reading.
     /// Why:
     ///       The realtime callback multiplies every sample by this gain;
-    ///  storing it as
-    ///           atomic bits lets the main thread change volume mid-playback losslessly.
+    ///  storing it as atomic bits lets the main thread change volume mid-playback losslessly.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -326,13 +271,11 @@ pub(crate) struct Control {
     pub(crate) volume_bits: AtomicU32,
     /// What:
     ///      `pub(crate) rate: AtomicU32`.
-    ///  The loaded track's output sample rate in
-    ///           Hz,
+    ///  The loaded track's output sample rate in Hz,
     ///  or 0 when nothing is loaded.
     ///  `AtomicU32` (a 32-bit unsigned integer;
     ///           siblings `AtomicU64`/`AtomicUsize`) is plenty:
-    ///  sample rates are small
-    ///           positive numbers like 44100 or 48000.
+    ///  sample rates are small positive numbers like 44100 or 48000.
     /// Why:
     ///       `position_sec` divides the played-frame count by this rate to get seconds,
     ///           and the worker writes it on load/seek.
@@ -348,8 +291,7 @@ pub(crate) struct Control {
     ///           (1 = mono,
     ///  2 = stereo,
     ///  ...).
-    ///  Same `AtomicU32` choice and reasoning as
-    ///           `rate`:
+    ///  Same `AtomicU32` choice and reasoning as `rate`:
     ///  a small non-negative integer shared across threads.
     /// Why:
     ///       The output and frame math need to know how many samples make one frame.
@@ -361,17 +303,13 @@ pub(crate) struct Control {
     pub(crate) channels: AtomicU32,
     /// What:
     ///      `pub(crate) start_frame: AtomicU64`.
-    ///  The frame index the current stream
-    ///           STARTED at (the seek target),
-    ///  added to `frames_played` to get the true
-    ///           position.
+    ///  The frame index the current stream STARTED at (the seek target),
+    ///  added to `frames_played` to get the true position.
     ///  `AtomicU64` (a 64-bit unsigned integer;
-    ///  sibling `AtomicU32`
-    ///           would overflow) because frame counts on a long track can exceed 4 billion.
+    ///  sibling `AtomicU32` would overflow) because frame counts on a long track can exceed 4 billion.
     /// Why:
     ///       After a seek we restart the played-frame counter at zero,
-    ///  so we must add
-    ///           the seek base back to report an absolute position.
+    ///  so we must add the seek base back to report an absolute position.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -380,14 +318,11 @@ pub(crate) struct Control {
     pub(crate) start_frame: AtomicU64,
     /// What:
     ///      `pub(crate) frames_played: AtomicU64`.
-    ///  How many frames the realtime
-    ///           callback has ACTUALLY played since the last load/seek.
-    ///  `AtomicU64` for the
-    ///           same overflow reason as `start_frame` (a 32-bit sibling would wrap).
+    ///  How many frames the realtime callback has ACTUALLY played since the last load/seek.
+    ///  `AtomicU64` for the same overflow reason as `start_frame` (a 32-bit sibling would wrap).
     /// Why:
     ///       The callback bumps this each buffer;
-    ///  `position_sec` reads it to report how
-    ///           far into the track we are.
+    ///  `position_sec` reads it to report how far into the track we are.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -396,15 +331,12 @@ pub(crate) struct Control {
     pub(crate) frames_played: AtomicU64,
     /// What:
     ///      `pub(crate) duration_ms: AtomicU64`.
-    ///  The loaded track's total length in
-    ///           MILLISECONDS,
+    ///  The loaded track's total length in MILLISECONDS,
     ///  or 0 when unknown.
-    ///  `AtomicU64` because a long track in
-    ///           milliseconds easily exceeds the `AtomicU32` (~4.29 million ms ≈ 71 min)
+    ///  `AtomicU64` because a long track in milliseconds easily exceeds the `AtomicU32` (~4.29 million ms ≈ 71 min)
     ///           ceiling.
     /// Why:
-    ///       Kotlin polls this (converted to seconds via `MILLIS_PER_SEC`) for the
-    ///           progress bar's total length.
+    ///       Kotlin polls this (converted to seconds via `MILLIS_PER_SEC`) for the progress bar's total length.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -413,10 +345,8 @@ pub(crate) struct Control {
     pub(crate) duration_ms: AtomicU64,
     /// What:
     ///      `pub(crate) decode_done: AtomicBool`.
-    ///  Set true by the WORKER when the
-    ///           decoder hits end-of-file or errors.
-    ///  `AtomicBool` so the realtime callback
-    ///           can observe it without a lock.
+    ///  Set true by the WORKER when the decoder hits end-of-file or errors.
+    ///  `AtomicBool` so the realtime callback can observe it without a lock.
     /// Why:
     ///       The callback needs to know "no more samples are coming" so it can decide
     ///           the track ended once the ring buffer also drains.
@@ -428,15 +358,12 @@ pub(crate) struct Control {
     pub(crate) decode_done: AtomicBool,
     /// What:
     ///      `pub(crate) ended: AtomicBool`.
-    ///  Set true by the CALLBACK once
-    ///           `decode_done` is true AND the ring buffer has drained,
-    ///  i.e. the track
-    ///           truly finished sounding.
+    ///  Set true by the CALLBACK once `decode_done` is true AND the ring buffer has drained,
+    ///  i.e. the track truly finished sounding.
     ///  `AtomicBool` shared with the main thread's poller.
     /// Why:
     ///       Kotlin polls this to fire its one `onTrackEnded`;
-    ///  separating it from
-    ///           `decode_done` means "decoder finished" and "audio finished" are distinct.
+    ///  separating it from `decode_done` means "decoder finished" and "audio finished" are distinct.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -445,10 +372,8 @@ pub(crate) struct Control {
     pub(crate) ended: AtomicBool,
     /// What:
     ///      `pub(crate) norm_gain_bits: AtomicU32`.
-    ///  The per-track true-peak
-    ///           normalization gain,
-    ///  stored (like `volume_bits`) as the RAW BITS of an
-    ///           `f32` inside an `AtomicU32`,
+    ///  The per-track true-peak normalization gain,
+    ///  stored (like `volume_bits`) as the RAW BITS of an `f32` inside an `AtomicU32`,
     ///  since `f32` itself has no atomic form.
     /// Why:
     ///       The callback multiplies each sample by this gain alongside the user volume,
@@ -463,18 +388,15 @@ pub(crate) struct Control {
     ///      `pub(crate) failed_load: AtomicU64`.
     ///  The 1-based sequence number of the most recent `Command::Load` whose
     ///           file the worker could NOT open for playback (it did not decode,
-    /// had no rate or
-    ///           channels,
+    /// had no rate or channels,
     /// or no output could be built),
     /// or 0 when none has failed.
     ///  Written by the worker,
     ///  read by Kotlin.
     /// Why:
     ///       `nativeEngineLoad` returns as soon as the load is queued,
-    ///  so a decode that fails later on the
-    ///           worker thread has no other way back to Kotlin;
-    ///  the sequence number lets Kotlin tell the load it
-    ///           is waiting for from an older one.
+    ///  so a decode that fails later on the worker thread has no other way back to Kotlin;
+    ///  the sequence number lets Kotlin tell the load it is waiting for from an older one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -485,10 +407,8 @@ pub(crate) struct Control {
 
 /// What:
 ///      `impl Control { ... }`.
-///  The methods that belong to the `Control` struct (its
-///           constructor and two convenience readers).
-///  An `impl` block is where Rust hangs
-///           a type's methods,
+///  The methods that belong to the `Control` struct (its constructor and two convenience readers).
+///  An `impl` block is where Rust hangs a type's methods,
 ///  separate from the field declarations above.
 /// Why:
 ///       Group `Control`'s construction and its float-reading helpers with the type.
@@ -500,10 +420,8 @@ pub(crate) struct Control {
 impl Control {
     /// What:
     ///      `pub(crate) fn new() -> Control`.
-    ///  An associated CONSTRUCTOR function (no
-    ///           `self` parameter) that builds and returns a fresh `Control`.
-    ///  The `->
-    ///           Control` is the return type;
+    ///  An associated CONSTRUCTOR function (no `self` parameter) that builds and returns a fresh `Control`.
+    ///  The `-> Control` is the return type;
     ///  `pub(crate)` keeps it crate-visible.
     /// Why:
     ///       Give the engine one place to spin up the shared state with sane defaults.
@@ -639,11 +557,9 @@ impl Control {
     /// What:
     ///      `pub(crate) fn volume(&self) -> f32`.
     ///  A reader method.
-    ///  `&self` is a
-    ///           READ-ONLY BORROW of the `Control` (it lends the struct to the method
+    ///  `&self` is a READ-ONLY BORROW of the `Control` (it lends the struct to the method
     ///           without transferring ownership and without allowing mutation).
-    ///  Returns an
-    ///           `f32` (the 32-bit float;
+    ///  Returns an `f32` (the 32-bit float;
     ///  sibling `f64` is the wider double).
     /// Why:
     ///       The callback wants the volume as a usable float,
@@ -675,8 +591,7 @@ impl Control {
     /// What:
     ///      `pub(crate) fn norm_gain(&self) -> f32`.
     ///  The same shape as `volume`:
-    ///  a
-    ///           read-only-borrow (`&self`) reader returning an `f32`.
+    ///  a read-only-borrow (`&self`) reader returning an `f32`.
     /// Why:
     ///       Hand the callback the normalization gain as a usable float.
     ///
@@ -702,18 +617,14 @@ impl Control {
 /// What:
 ///      `pub(crate) enum Command { ... }`.
 ///  A SUM TYPE:
-///  a `Command` value is exactly
-///           ONE of the listed variants at a time.
+///  a `Command` value is exactly ONE of the listed variants at a time.
 ///  Two variants are tuple-style
 ///           (`Name(types...)`),
 ///  wrapping inner data.
-///  These are the worker inputs that
-///           need the worker's OWNED state (the open file and the output stream);
-///  the fast
-///           play/pause/volume knobs deliberately skip this enum and write atomics instead.
+///  These are the worker inputs that need the worker's OWNED state (the open file and the output stream);
+///  the fast play/pause/volume knobs deliberately skip this enum and write atomics instead.
 /// Why:
-///       Only commands that touch state the worker exclusively owns travel down the
-///           channel;
+///       Only commands that touch state the worker exclusively owns travel down the channel;
 ///  everything cheap stays lock-free.
 ///
 /// In TS you'd write (pseudocode):
@@ -728,14 +639,12 @@ pub(crate) enum Command {
     ///      `Load(std::fs::File, bool)`.
     ///  A tuple variant carrying TWO inner values:
     ///           a `std::fs::File` (an OWNED open file handle,
-    ///  here backed by a duplicate
-    ///           of the `content://` fd Kotlin passed) and a `bool` (whether to start
+    ///  here backed by a duplicate of the `content://` fd Kotlin passed) and a `bool` (whether to start
     ///           playing immediately).
     ///  `std::fs::File` owns its fd and closes it on drop.
     /// Why:
     ///       Opening and building the output needs the worker's owned state,
-    ///  so loading
-    ///           is a command,
+    ///  so loading is a command,
     ///  not an atomic write.
     ///
     /// In TS you'd write (pseudocode):
@@ -746,13 +655,10 @@ pub(crate) enum Command {
         /// What:
         ///      First field `.0` of the `Load` variant:
         ///  an OWNED `std::fs::File`
-        ///           (a handle that owns its underlying OS file descriptor and closes it
-        ///           on drop;
-        ///  here it wraps a DUPLICATE of the `content://` fd Kotlin
-        ///           passed across JNI).
+        ///           (a handle that owns its underlying OS file descriptor and closes it on drop;
+        ///  here it wraps a DUPLICATE of the `content://` fd Kotlin passed across JNI).
         ///  Siblings the reader might expect:
-        ///  the bare
-        ///           `RawFd`/`OwnedFd` integer handle,
+        ///  the bare `RawFd`/`OwnedFd` integer handle,
         ///  or a borrowed `&File`.
         /// Why:
         ///       The worker must OWN the open file so it can decode from it and close
@@ -766,11 +672,9 @@ pub(crate) enum Command {
         /// What:
         ///      Second field `.1` of the `Load` variant:
         ///  a `bool` flag,
-        ///  `true` to
-        ///           start playing immediately and `false` to load paused.
+        ///  `true` to start playing immediately and `false` to load paused.
         /// Why:
-        ///       Lets a single `Load` command both open the file and set the initial
-        ///           transport state,
+        ///       Lets a single `Load` command both open the file and set the initial transport state,
         ///  with no second round-trip down the channel.
         ///
         /// In TS you'd write (pseudocode):
@@ -781,8 +685,7 @@ pub(crate) enum Command {
     ),
     /// What:
     ///      `Seek(f64)`.
-    ///  A tuple variant wrapping one `f64` (the target position in
-    ///           seconds;
+    ///  A tuple variant wrapping one `f64` (the target position in seconds;
     ///  `f64` not `f32` for sub-millisecond precision over long tracks).
     /// Why:
     ///       Repositioning the source and flushing the ring is worker-owned work.
@@ -794,14 +697,11 @@ pub(crate) enum Command {
     Seek(
         /// What:
         ///      Unnamed field `.0` of the `Seek` variant:
-        ///  the target position in
-        ///           SECONDS as an `f64` (64-bit IEEE double;
-        ///  sibling `f32` is the 32-bit
-        ///           float,
+        ///  the target position in SECONDS as an `f64` (64-bit IEEE double;
+        ///  sibling `f32` is the 32-bit float,
         ///  too coarse for sub-millisecond accuracy over long tracks).
         /// Why:
-        ///       `f64` (not `f32`) keeps repositioning sample-accurate even on
-        ///           hour-long files.
+        ///       `f64` (not `f32`) keeps repositioning sample-accurate even on hour-long files.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -815,8 +715,7 @@ pub(crate) enum Command {
     ///  just a tag telling the worker to stop.
     /// Why:
     ///       Dropping the worker's owned state closes the AAudio stream,
-    ///  so quitting is
-    ///           a command that lets the worker tear itself down cleanly.
+    ///  so quitting is a command that lets the worker tear itself down cleanly.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -828,18 +727,14 @@ pub(crate) enum Command {
 /// What:
 ///      `pub struct Engine { ... }`.
 ///  The main-thread handle to the engine,
-///  i.e. the
-///           value that lives behind the JNI `jlong` Kotlin stores.
-///  `pub` (fully public)
-///           because Kotlin's JNI glue constructs and calls it.
-///  It holds the channel
-///           sender,
+///  i.e. the value that lives behind the JNI `jlong` Kotlin stores.
+///  `pub` (fully public) because Kotlin's JNI glue constructs and calls it.
+///  It holds the channel sender,
 ///  the worker's join handle,
 ///  the shared control,
 ///  and the play intent;
 ///           because the AAudio stream lives in the WORKER,
-///  this handle contains nothing
-///           thread-bound and is therefore `Send` (movable across threads).
+///  this handle contains nothing thread-bound and is therefore `Send` (movable across threads).
 /// Why:
 ///       One owner object Kotlin can hold,
 ///  call methods on,
@@ -858,10 +753,8 @@ pub struct Engine {
     /// What:
     ///      `tx: Sender<Command>`.
     ///  The SEND end of the command channel.
-    ///  `Sender<T>`
-    ///           is generic over the message type,
-    ///  pinned here to `Command` via the
-    ///           `<Command>` type argument.
+    ///  `Sender<T>` is generic over the message type,
+    ///  pinned here to `Command` via the `<Command>` type argument.
     /// Why:
     ///       `load`/`seek_to`/`drop` push commands to the worker through it.
     ///
@@ -872,19 +765,14 @@ pub struct Engine {
     tx: Sender<Command>,
     /// What:
     ///      `worker: Option<JoinHandle<()>>`.
-    ///  The worker's join handle wrapped in
-    ///           `Option`.
+    ///  The worker's join handle wrapped in `Option`.
     ///  `Option<T>` is Rust's null-safe "maybe a value" type:
-    ///  it is
-    ///           either `Some(value)` or `None`.
-    ///  `JoinHandle<()>` returns the unit type
-    ///           `()` (pronounced "unit",
+    ///  it is either `Some(value)` or `None`.
+    ///  `JoinHandle<()>` returns the unit type `()` (pronounced "unit",
     ///  Rust's "nothing" / `void`-like value),
-    ///  meaning
-    ///           the worker thread produces no result.
+    ///  meaning the worker thread produces no result.
     /// Why:
-    ///       `Drop` calls `.take()` to MOVE the handle out (leaving `None`) so it can
-    ///           join the worker exactly once;
+    ///       `Drop` calls `.take()` to MOVE the handle out (leaving `None`) so it can join the worker exactly once;
     ///  `Option` models "already joined".
     ///
     /// In TS you'd write (pseudocode):
@@ -895,10 +783,8 @@ pub struct Engine {
     /// What:
     ///      `control: Arc<Control>`.
     ///  The shared control,
-    ///  held through an `Arc` (the
-    ///           atomically reference-counted shared pointer from the imports).
-    ///  This handle
-    ///           owns one of the several `Arc` clones;
+    ///  held through an `Arc` (the atomically reference-counted shared pointer from the imports).
+    ///  This handle owns one of the several `Arc` clones;
     ///  the worker owns another.
     /// Why:
     ///       The main thread reads position/duration/playing/ended off this same shared
@@ -914,10 +800,8 @@ pub struct Engine {
     ///  A plain (non-atomic) boolean:
     ///  what Kotlin LAST asked
     ///           for (its `playWhenReady`),
-    ///  distinct from whether the engine is actually
-    ///           sounding right now.
-    ///  `bool` not `AtomicBool` because only this main-thread
-    ///           handle reads and writes it.
+    ///  distinct from whether the engine is actually sounding right now.
+    ///  `bool` not `AtomicBool` because only this main-thread handle reads and writes it.
     /// Why:
     ///       Lets `play_when_ready` report intent even when,
     ///  say,
@@ -935,10 +819,8 @@ pub struct Engine {
 ///      `impl Engine { ... }`.
 ///  The handle's methods:
 ///  construction,
-///  the JNI-facing
-///           control surface (load/play/pause/seek/volume/normalization),
-///  and the pollers
-///           Kotlin reads (position/duration/is_playing/is_ended/play_when_ready).
+///  the JNI-facing control surface (load/play/pause/seek/volume/normalization),
+///  and the pollers Kotlin reads (position/duration/is_playing/is_ended/play_when_ready).
 /// Why:
 ///       Group everything Kotlin calls over JNI with the `Engine` type.
 ///
@@ -950,17 +832,13 @@ impl Engine {
     /// What:
     ///      `pub fn new() -> Result<Engine, std::io::Error>`.
     ///  The constructor.
-    ///  Returns
-    ///           a `Result<Engine, std::io::Error>`:
-    ///  Rust's two-channel "either it worked or
-    ///           it failed" type,
-    ///  holding `Ok(Engine)` on success or `Err(io::Error)` on
-    ///           failure.
+    ///  Returns a `Result<Engine, std::io::Error>`:
+    ///  Rust's two-channel "either it worked or it failed" type,
+    ///  holding `Ok(Engine)` on success or `Err(io::Error)` on failure.
     ///  The only failure is the OS refusing to create the thread.
     /// Why:
     ///       Spawn the worker and hand back a ready-to-use handle,
-    ///  surfacing the rare
-    ///           thread-spawn failure instead of crashing.
+    ///  surfacing the rare thread-spawn failure instead of crashing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1051,23 +929,18 @@ impl Engine {
 
     /// What:
     ///      `pub fn load(&mut self, fd: RawFd, play: bool) -> Result<(), PlayerError>`.
-    ///           `&mut self` is a MUTABLE BORROW of the engine (this method may change its
-    ///           fields,
+    ///           `&mut self` is a MUTABLE BORROW of the engine (this method may change its fields,
     ///  here `play_intent`).
-    ///  `fd: RawFd` is the raw OS file-descriptor
-    ///           integer Kotlin passed over JNI;
+    ///  `fd: RawFd` is the raw OS file-descriptor integer Kotlin passed over JNI;
     ///  `play: bool` says whether to start playing.
     ///           Returns `Result<(), PlayerError>`:
-    ///  `Ok(())` (success carrying the unit
-    ///           value,
+    ///  `Ok(())` (success carrying the unit value,
     ///  i.e. "nothing") or `Err(PlayerError)`.
     /// Why:
     ///       Receive Kotlin's fd,
     ///  duplicate it so the worker can own a copy,
-    ///  and hand
-    ///           the file to the worker to open and (optionally) play.
-    ///  The caller guarantees
-    ///           `fd >= 0` and that the fd is alive for this synchronous call (Kotlin is
+    ///  and hand the file to the worker to open and (optionally) play.
+    ///  The caller guarantees `fd >= 0` and that the fd is alive for this synchronous call (Kotlin is
     ///           inside the file descriptor's `use {}`).
     ///
     /// In TS you'd write (pseudocode):
@@ -1159,8 +1032,7 @@ impl Engine {
     ///      `pub fn play(&mut self)`.
     ///  A control method that takes a MUTABLE BORROW
     ///           (`&mut self`) because it changes `play_intent`.
-    ///  No return type means it
-    ///           returns the unit value `()`.
+    ///  No return type means it returns the unit value `()`.
     /// Why:
     ///       Resume playback:
     ///  the realtime callback un-gates on its next buffer.
@@ -1197,12 +1069,10 @@ impl Engine {
     /// What:
     ///      `pub fn pause(&mut self)`.
     ///  The mirror of `play`:
-    ///  a `&mut self` control
-    ///           method returning nothing.
+    ///  a `&mut self` control method returning nothing.
     /// Why:
     ///       Pause:
-    ///  the callback emits silence on its next buffer while KEEPING the
-    ///           audio already buffered (so resume is instant).
+    ///  the callback emits silence on its next buffer while KEEPING the audio already buffered (so resume is instant).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1236,13 +1106,11 @@ impl Engine {
     ///  it only sends a command).
     ///           `position_sec: f64` is the seek target in seconds (`f64`,
     ///  not `f32`,
-    ///  for
-    ///           precision).
+    ///  for precision).
     ///  Returns nothing.
     /// Why:
     ///       Ask the worker to reposition the loaded track;
-    ///  the worker re-flushes the
-    ///           ring buffer.
+    ///  the worker re-flushes the ring buffer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1268,10 +1136,8 @@ impl Engine {
 
     /// What:
     ///      `pub fn set_volume(&self, volume: f32)`.
-    ///  A read-only-borrow (`&self`)
-    ///           method taking `volume: f32` (a 32-bit float linear gain;
-    ///  sibling `f64`
-    ///           would be needless precision for a volume knob).
+    ///  A read-only-borrow (`&self`) method taking `volume: f32` (a 32-bit float linear gain;
+    ///  sibling `f64` would be needless precision for a volume knob).
     ///  Returns nothing.
     /// Why:
     ///       Set the user volume;
@@ -1304,13 +1170,11 @@ impl Engine {
 
     /// What:
     ///      `pub fn set_normalization_gain(&self, gain: f32)`.
-    ///  The same shape as
-    ///           `set_volume`:
+    ///  The same shape as `set_volume`:
     ///  a read-only-borrow method taking an `f32` linear gain.
     /// Why:
     ///       Set the per-track true-peak normalization gain,
-    ///  applied together with the
-    ///           user volume in the callback.
+    ///  applied together with the user volume in the callback.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1338,8 +1202,7 @@ impl Engine {
 
     /// What:
     ///      `pub fn position_sec(&self) -> f64`.
-    ///  A read-only-borrow poller returning
-    ///           the current playback position in seconds as an `f64` (the wide double;
+    ///  A read-only-borrow poller returning the current playback position in seconds as an `f64` (the wide double;
     ///           sibling `f32` would lose precision for long-running positions).
     /// Why:
     ///       Kotlin polls this for the progress bar;
@@ -1407,8 +1270,7 @@ impl Engine {
 
     /// What:
     ///      `pub fn duration_sec(&self) -> f64`.
-    ///  A read-only-borrow poller returning the
-    ///           loaded track's duration in seconds as an `f64`.
+    ///  A read-only-borrow poller returning the loaded track's duration in seconds as an `f64`.
     /// Why:
     ///       Kotlin polls this for the progress bar's total length;
     ///  0 when unknown.
@@ -1434,10 +1296,8 @@ impl Engine {
 
     /// What:
     ///      `pub fn is_playing(&self) -> bool`.
-    ///  A read-only-borrow poller returning a
-    ///           plain `bool`:
-    ///  whether the engine is ACTUALLY sounding (playing and not yet
-    ///           ended),
+    ///  A read-only-borrow poller returning a plain `bool`:
+    ///  whether the engine is ACTUALLY sounding (playing and not yet ended),
     ///  which differs from `play_when_ready` (mere intent).
     /// Why:
     ///       Kotlin polls this to know if sound is really coming out right now.
@@ -1467,8 +1327,7 @@ impl Engine {
 
     /// What:
     ///      `pub fn is_ended(&self) -> bool`.
-    ///  A read-only-borrow poller returning a
-    ///           plain `bool`:
+    ///  A read-only-borrow poller returning a plain `bool`:
     ///  whether the loaded track has played through to its end.
     /// Why:
     ///       Kotlin's poller de-duplicates this into a single `onTrackEnded` callback.
@@ -1517,8 +1376,7 @@ impl Engine {
 
     /// What:
     ///      `pub fn play_when_ready(&self) -> bool`.
-    ///  A read-only-borrow poller returning
-    ///           a plain `bool`:
+    ///  A read-only-borrow poller returning a plain `bool`:
     ///  the last play INTENT Kotlin asked for (its `playWhenReady`),
     ///           true from a play / load-and-play request until a pause.
     /// Why:
@@ -1551,8 +1409,7 @@ impl Engine {
 ///           moment an `Engine` goes out of scope (when Kotlin's JNI glue frees the handle).
 /// Why:
 ///       Tell the worker to quit and wait for it,
-///  so the AAudio stream the worker owns
-///           is closed cleanly before the process moves on.
+///  so the AAudio stream the worker owns is closed cleanly before the process moves on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1562,8 +1419,7 @@ impl Drop for Engine {
     /// What:
     ///      `fn drop(&mut self)`.
     ///  The destructor method.
-    ///  `&mut self` because tearing the
-    ///           engine down mutates it (it `.take()`s the worker handle out).
+    ///  `&mut self` because tearing the engine down mutates it (it `.take()`s the worker handle out).
     ///  The runtime,
     ///           not your code,
     ///  calls this;

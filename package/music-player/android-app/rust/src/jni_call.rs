@@ -3,11 +3,9 @@
 //! jni 0.22 split the old `JNIEnv` into `EnvUnowned` (the argument the JVM passes) and `Env`
 //! (the type that carries the JNI calls,
 //! lent only to a body value that implements `JniBody`).
-//! Every entry that calls
-//! into the JVM (string reads,
+//! Every entry that calls into the JVM (string reads,
 //! array copies) goes through `run_with_env`,
-//! so a JNI error or a
-//! caught panic is logged through `tracing` (which reaches logcat) and the entry returns its
+//! so a JNI error or a caught panic is logged through `tracing` (which reaches logcat) and the entry returns its
 //! own sentinel,
 //! exactly as the former `match` on each `Result` did.
 
@@ -248,8 +246,7 @@ impl<'local> JniBody<'local, ()> for CopyArrayRegion<'_, 'local> {
 ///  returning `None` lets the entry keep that mapping in one `let ... else`.
 /// Gotcha:
 ///       `EnvUnowned::with_env` catches panics,
-/// so a panic no longer aborts the process
-///  at the `extern "system"` boundary;
+/// so a panic no longer aborts the process at the `extern "system"` boundary;
 /// it is logged here and reported as `None`.
 ///
 /// In TS you'd write (pseudocode):
