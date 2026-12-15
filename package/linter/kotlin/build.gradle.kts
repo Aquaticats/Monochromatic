@@ -16,9 +16,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // Standalone Kotlin/JVM build for the monorepo-wide detekt rule set. It compiles the
 // custom rules into a plugin jar and runs the detekt CLI over an arbitrary source
-// tree, the Kotlin parallel of package/linter/monochromatic-lint (a standalone linter invoked by
-// the root `lint:detekt` task over package/). detekt and the CLI resolve from
-// mavenCentral; nothing here ships in any application.
+// tree, the Kotlin parallel of package/linter/monochromatic-lint (a standalone linter whose
+// package `lint:detekt` tasks the root `lint:detekt` task fans out to). detekt and the CLI resolve
+// from mavenCentral; nothing here ships in any application.
 plugins {
     kotlin("jvm") version "2.4.21"
     // What:     Backtick-delimited `maven-publish` applies Gradle's built-in Maven publication plugin.
@@ -214,8 +214,8 @@ tasks.withType<Test>().configureEach {
 }
 
 // Run detekt with the custom require-kdoc rule set and detekt's default config
-// over the tree named by the `detektInput` Gradle property (the root `lint:detekt`
-// task passes the repo's package/ dir). Global --excludes drop build output,
+// over the tree named by the `detektInput` Gradle property (each package's
+// `lint:detekt` task passes that package's Kotlin source root). Global --excludes drop build output,
 // .gradle caches, build scripts (.kts), and test sources before parsing,
 // mirroring how require-tsdoc skips .test.ts.
 tasks.register<JavaExec>("detektCheck") {
