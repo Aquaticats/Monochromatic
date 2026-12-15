@@ -23,7 +23,7 @@ test.describe('prompt', () => {
     await loadHarness({ page, },);
 
     await page.evaluate(function openPrompt() {
-      globalThis.pendingPrompt = globalThis.moduleDom.prompt({ message: 'Name?', },);
+      globalThis.pendingPrompt = globalThis.domCore.prompt({ message: 'Name?', },);
     },);
 
     await page.locator('dialog.prompt-polyfill-dialog',).waitFor();
@@ -41,7 +41,7 @@ test.describe('prompt', () => {
     await loadHarness({ page, },);
 
     await page.evaluate(function openPrompt() {
-      globalThis.pendingPrompt = globalThis.moduleDom.prompt({ message: 'Name?', },);
+      globalThis.pendingPrompt = globalThis.domCore.prompt({ message: 'Name?', },);
     },);
 
     await page.locator('dialog.prompt-polyfill-dialog',).waitFor();
@@ -59,7 +59,7 @@ test.describe('prompt', () => {
     await loadHarness({ page, },);
 
     await page.evaluate(function openPrompt() {
-      globalThis.pendingPrompt = globalThis.moduleDom.prompt({ message: 'Name?', },);
+      globalThis.pendingPrompt = globalThis.domCore.prompt({ message: 'Name?', },);
     },);
 
     await page.locator('dialog.prompt-polyfill-dialog',).waitFor();
@@ -76,7 +76,7 @@ test.describe('prompt', () => {
     await loadHarness({ page, },);
 
     await page.evaluate(function openPrompt() {
-      globalThis.pendingPrompt = globalThis.moduleDom.prompt({ message: 'Name?', },);
+      globalThis.pendingPrompt = globalThis.domCore.prompt({ message: 'Name?', },);
     },);
 
     await page.locator('dialog.prompt-polyfill-dialog',).waitFor();
@@ -94,7 +94,7 @@ test.describe('prompt', () => {
     await loadHarness({ page, },);
 
     await page.evaluate(function openPrompt() {
-      globalThis.pendingPrompt = globalThis.moduleDom.prompt({ message: 'Name?', },);
+      globalThis.pendingPrompt = globalThis.domCore.prompt({ message: 'Name?', },);
     },);
 
     await page.locator('dialog.prompt-polyfill-dialog',).waitFor();
@@ -112,7 +112,7 @@ test.describe('prompt', () => {
     await loadHarness({ page, },);
 
     await page.evaluate(function openPrompt() {
-      globalThis.pendingPrompt = globalThis.moduleDom.prompt({
+      globalThis.pendingPrompt = globalThis.domCore.prompt({
         message: 'Rename file',
         classes: { dialog: 'rename-dialog', ok: 'rename-ok', },
       },);
