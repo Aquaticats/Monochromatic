@@ -365,10 +365,23 @@ $ mise run --skip-tools lint:markdown -- README.md
 
 ### Use rustup's listed alias in the project config
 
-Change the managed source `mise.no-env.toml` from `llvm-tools-preview` to `llvm-tools`,
-then regenerate `mise.toml` with the repository's file-enforcer workflow.
-Do not edit generated `mise.toml` directly.
-`file-enforcer.config.ts:719-721` owns that generated destination:
+Note 2026-12-15:
+`mise.no-env.toml` and `file-enforcer.config.ts` were deleted in `7bbe5719d5`,
+which made `mise.no-env.toml` the hand-written `mise.toml`;
+the Mise `[tools]` provisioning it configured has since moved to `toolchain.lock.json`.
+The workaround below is historical:
+do not edit a missing file,
+and the line numbers and quoted `file-enforcer.config.ts` text belong to the pre-cutover revision.
+
+The workaround changed the managed source `mise.no-env.toml` from `llvm-tools-preview` to `llvm-tools`,
+then regenerated `mise.toml` with the repository's file-enforcer workflow.
+Its component declaration was:
+
+```toml
+rust = { version = "nightly", components = "clippy,rust-src,llvm-tools" }
+```
+
+`file-enforcer.config.ts:719-721` owned the generated destination:
 
 ```ts
 await overwrite({
@@ -377,12 +390,6 @@ await overwrite({
 ${await cat(['./mise.no-env.toml',],)}
 ${envSection}`,
 },);
-```
-
-Use this component declaration in `mise.no-env.toml`:
-
-```toml
-rust = { version = "nightly", components = "clippy,rust-src,llvm-tools" }
 ```
 
 The state-disposable A/B probe verified that this is the only changed input and that the

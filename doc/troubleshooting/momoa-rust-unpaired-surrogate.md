@@ -131,7 +131,8 @@ not an observed execution result.
 - Scope:
    momoa Rust crate 3.2.6 from clone commit `8dfb563`.
   The primary agent measured matching SHA-256 values for published `parse.rs` and `readers.rs`.
-- The primary agent ran the std-only safe control via `mise run test:momoa-surrogate:control` under `~/temp/agent`.
+- The primary agent ran the std-only safe control via the scratch task `mise run test:momoa-surrogate:control` under `~/temp/agent`;
+  that task is not retained (see Reconstruct the safe control for the direct command).
   Its output was `checked char conversion: surrogate rejected, scalar accepted`.
   It asserts `char::from_u32(0xD800) == None` and `char::from_u32(0x41) == Some('A')`.
    The corresponding safe assertions are:
@@ -307,6 +308,47 @@ The [updated patch](momoa-rust-unpaired-surrogate.patch) passed `git apply --che
 
 ### Reconstruct the safe control
 
+The scratch mise tasks named earlier (`fetch`,
+`test:momoa-surrogate:control`,
+`test:safe-instrumented` and `test:upstream`) were defined only in an untracked private
+mise file under `~/temp/agent` that was not kept,
+and no tracked `mise.toml` defines them.
+Their direct commands,
+with `SCRATCH` set to the agent-created private root,
+are:
+
+```sh
+# fetch
+CARGO_HOME="$SCRATCH/cargo-home" cargo fetch --locked \
+  --manifest-path "$SCRATCH/momoa/rust/Cargo.toml"
+
+# test:momoa-surrogate:control (std-only; does not import or execute Momoa)
+cat > "$SCRATCH/control.rs" <<'RS'
+fn guard_unicode_escapes(source: &str) -> Result<(), &'static str> {
+    if source.contains(r"\u") {
+        return Err("Unicode escapes refused at this boundary");
+    }
+    Ok(())
+}
+
+fn main() {
+    assert_eq!(char::from_u32(0xD800), None);
+    assert_eq!(char::from_u32(0x41), Some('A'));
+    assert!(guard_unicode_escapes(r#"{"s":"\uD800"}"#).is_err());
+    assert!(guard_unicode_escapes(r#"{"s":"\u0041"}"#).is_err());
+    assert!(guard_unicode_escapes(r#"{"s":"\\uD800"}"#).is_err());
+    assert!(guard_unicode_escapes("plain text").is_ok());
+    println!("checked scalar and conservative escape guard: pass");
+}
+RS
+rustc --edition 2021 -o "$SCRATCH/momoa-surrogate-control" "$SCRATCH/control.rs"
+"$SCRATCH/momoa-surrogate-control"
+
+# test:safe-instrumented and test:upstream use the container command below:
+#   cargo run --locked --offline --example surrogate_safety
+#   cargo test --locked --offline
+```
+
 The [checked pre-fix patch](momoa-rust-unpaired-surrogate.prepatch.patch)
 and the [final prototype patch](momoa-rust-unpaired-surrogate.patch)
 apply independently to a clean checkout of Momoa commit `8dfb563`.
@@ -352,7 +394,7 @@ not a request for the user to supply credentials or execute them.
 ### Patterns that avoid the unsafe conversion (source-derived; patched subset tested)
 
 - `r#"{"s":"plain"}"#`:
-  no Unicode escape enters the `u` arm of `rust/src/parse.rs:326-348`.
+  no Unicode escape enters the `u` arm of `rust/src/parse.rs:335-351`.
 - `r#"{"s":"\u0041"}"#`:
   the escape represents scalar `A`;
   the patched public-entry example accepted it;
@@ -376,7 +418,7 @@ not a request for the user to supply credentials or execute them.
       let name = self.parse_string()?;
   ```
 - `r#"{"s":"\uD83D\uDE00"}"#`:
-  the first of an otherwise paired set is converted alone in `rust/src/parse.rs:326-348`.
+  the first of an otherwise paired set is converted alone in `rust/src/parse.rs:335-351`.
 
 These are **not** a catalog of observed error variants:
 undefined behavior has no reliable diagnostic.
@@ -405,7 +447,7 @@ fn guard_unicode_escapes(source: &str) -> Result<(), &'static str> {
 The harness verified that this predicate rejects every input containing `\u`,
 including `\uD800`,
 and accepts examples without that sequence.
-Source inspection of `rust/src/parse.rs:326-348` shows the guard removes all
+Source inspection of `rust/src/parse.rs:335-351` shows the guard removes all
 syntactically valid Unicode escape paths to unchecked scalar construction
 when it is applied before parsing.
 It also rejects harmless `\u0041`,
@@ -548,7 +590,7 @@ confirms `char::from_u32(0xD800) == None`. A checked pre-fix instrument
 failed on the valid surrogate-pair case, and the patched parser accepted
 the pair while rejecting isolated halves in a bounded container.
 
-Source trace: `rust/src/readers.rs:91-113` accepts the four ASCII hex
+Source trace: `rust/src/readers.rs:90-113` accepts the four ASCII hex
 digits following `\u` with `Some(nc) if nc.is_ascii_hexdigit() => len += 1`.
 `rust/src/tokens.rs:119-140` invokes `read_string(it, &cursor)` to
 produce `TokenKind::String`. `rust/src/parse.rs:326-351` then does:
@@ -564,7 +606,7 @@ through `jsonc::parse`. A paired high surrogate reaches the unsafe call
 before the low half can be combined. Rust documents surrogate construction
 through this API as undefined behavior.
 
-Suggested fix: at `rust/src/parse.rs:326-348`, decode valid pairs to
+Suggested fix: at `rust/src/parse.rs:335-351`, decode valid pairs to
 one Unicode scalar and report isolated high/low surrogate errors instead
 of constructing an invalid `char`. Add tests for ASCII escapes, valid
 pairs, isolated high/low halves, escaped backslashes, and object keys.

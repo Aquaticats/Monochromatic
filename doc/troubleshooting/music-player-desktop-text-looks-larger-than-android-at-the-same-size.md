@@ -52,13 +52,15 @@ every explanation of the feel itself is labeled speculation.
 
 ### Slint draws the size it is told to draw
 
-`ui/theme.slint:142` to `147` define the sizes as absolute lengths:
+`ui/theme.slint:152` to `157` define the sizes as absolute lengths:
 
 ```slint
 out property <length> body-large: 16px;
 out property <length> body-medium: 14px;
 out property <length> body-small: 12px;
 out property <length> title-large: 22px;
+out property <length> title-medium: 16px;
+out property <length> label-large: 14px;
 ```
 
 The window's `default-font-size` is wired to a Rust-side value,
@@ -1174,19 +1176,24 @@ and judged by a subagent that had not seen the key or the hypothesis.
 
 ## Verified workarounds
 
-- Write the five sizes as plain lengths,
-  20 px for the two pane titles and the group heading
-  (`ui/bars.slint:353` and `385`,
-  `ui/folders.slint:311`) and 14 px for the folder names and track titles
-  (`ui/folders.slint:320` and `333`,
-  `ui/tracks.slint:379`),
-  commit `9783adb90d`.
+- Set the four sizes in the `TextSize` global in `ui/text_size.slint`:
+  `pane-title` 20 px (`:9`),
+  `group-heading` 20 px (`:11`),
+  `folder-name` 14 px (`:13`) and `track-title` 14 px (`:15`).
+  The text sites read those properties:
+  `ui/bars.slint:393`,
+  `:413` and `:446`,
+  `ui/folders.slint:336`,
+  `:345` and `:359`,
+  and `ui/tracks.slint:389`.
+  Commit `9783adb90d` first wrote the five sizes as plain lengths at the layout sites;
+  commit `175ed3893f` moved the four values into `TextSize` for the text size setting.
   Tradeoff:
   the desktop sizes now differ from Android's by 2 on purpose,
   so the two apps no longer share one type scale;
-  any later change to the scale has to be made at these sites,
-  because no `Theme` token carries them.
-  The width probe in `folders.slint` and the visible name use the same 14 px,
+  any later change to the default scale has to be made in `ui/text_size.slint`,
+  because no `Theme` token carries these four sizes.
+  The width probe in `folders.slint` and the visible name use the same `TextSize.folder-name`,
   so a selected name never re-wraps.
   1546 desktop tests passed.
   The human confirmed "Looks good now."

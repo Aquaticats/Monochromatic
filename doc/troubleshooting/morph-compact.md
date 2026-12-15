@@ -24,7 +24,10 @@ which is what makes `npm install` walk so much.
 The marketplace clone ships a clean 43-KB lockfile.
 
 We do not file the npm half upstream (see "Why we do not file the npm half upstream").
-The morph-compact half is filed and the consumer-side workaround is to disable the plugin until upstream lands the fix.
+The morph-compact half is not filed:
+a draft is kept below,
+not to be posted without revalidation.
+The consumer-side workaround is to disable the plugin until upstream lands the fix.
 
 ---
 
@@ -381,9 +384,17 @@ disable the plugin instead.
    hooks fire in parallel;
   reordering doesn't help.
 
-## Draft upstream issue (DO NOT FILE without revalidating the five constraints)
+## Upstream filing decision and draft
 
-### Why we file this upstream
+Decision:
+not filed.
+The draft below is kept for the owner to decide whether to post it,
+after revalidating the constraints below and checking the tracker for a duplicate.
+Posting it would publish from the owner's GitHub account and ask the morph-compact maintainers
+to gate the `PreCompact` install;
+the owner decides whether to post.
+
+### Why this draft is worth filing upstream
 
 This repo's policy is to report an issue upstream only when ALL of the following hold:
 we are absolutely sure it is the upstream's fault,
@@ -443,10 +454,13 @@ Walking the five constraints against the morph-compact hook design:
     (0.16 s).
      The full diff is reproduced below.
 
-All five constraints hold.
-The draft below is fileable;
-revalidate constraints 3-4 if the project has changed when you actually file
-(check that the repo is still maintained and that no equivalent fix has already merged).
+The five constraints above hold for the hook design.
+The draft below is not filed;
+before posting it,
+complete the contribution-welcome check,
+revalidate constraints 3-4
+(check that the repo is still maintained and that no equivalent fix has already merged),
+and search the tracker for a duplicate.
 
 ### Draft (revalidate before filing)
 
@@ -548,16 +562,16 @@ Two changes to `hooks/hooks.json`:
    the gate naturally.
 
 ```diff
+diff --git a/hooks/hooks.json b/hooks/hooks.json
+index d2fcc24..352e61b 100644
 --- a/hooks/hooks.json
 +++ b/hooks/hooks.json
 @@ -5,7 +5,7 @@
          "hooks": [
            {
              "type": "command",
--            "command":
-  "npm install --silent --prefix ${CLAUDE_PLUGIN_ROOT} --omit=dev --no-audit --no-fund >/dev/null 2>&1 && node ${CLAUDE_PLUGIN_ROOT}/hooks/pre-compact.js"
-+            "command":
-  "([ -d \"${CLAUDE_PLUGIN_ROOT}/node_modules\" ] || npm install --silent --prefix \"${CLAUDE_PLUGIN_ROOT}\" --omit=dev --no-audit --no-fund >/dev/null 2>&1) && node \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-compact.js\""
+-            "command": "npm install --silent --prefix ${CLAUDE_PLUGIN_ROOT} --omit=dev --no-audit --no-fund >/dev/null 2>&1 && node ${CLAUDE_PLUGIN_ROOT}/hooks/pre-compact.js"
++            "command": "([ -d \"${CLAUDE_PLUGIN_ROOT}/node_modules\" ] || npm install --silent --prefix \"${CLAUDE_PLUGIN_ROOT}\" --omit=dev --no-audit --no-fund >/dev/null 2>&1) && node \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-compact.js\""
            }
          ]
        }
@@ -565,8 +579,7 @@ Two changes to `hooks/hooks.json`:
          "hooks": [
            {
              "type": "command",
--            "command":
-  "npm install --silent --prefix ${CLAUDE_PLUGIN_ROOT} --omit=dev --no-audit --no-fund >/dev/null 2>&1 && node ${CLAUDE_PLUGIN_ROOT}/hooks/session-start.js"
+-            "command": "npm install --silent --prefix ${CLAUDE_PLUGIN_ROOT} --omit=dev --no-audit --no-fund >/dev/null 2>&1 && node ${CLAUDE_PLUGIN_ROOT}/hooks/session-start.js"
 +            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.js\""
            }
          ]
@@ -598,32 +611,7 @@ Disable the plugin in `~/.claude/settings.json` `enabledPlugins` until
 this lands.
 ````
 
-The full patch as applied during prototyping:
 
-```diff
-diff --git a/hooks/hooks.json b/hooks/hooks.json
-index d2fcc24..352e61b 100644
---- a/hooks/hooks.json
-+++ b/hooks/hooks.json
-@@ -5,7 +5,7 @@
-         "hooks": [
-           {
-             "type": "command",
--            "command": "npm install --silent --prefix ${CLAUDE_PLUGIN_ROOT} --omit=dev --no-audit --no-fund >/dev/null 2>&1 && node ${CLAUDE_PLUGIN_ROOT}/hooks/pre-compact.js"
-+            "command": "([ -d \"${CLAUDE_PLUGIN_ROOT}/node_modules\" ] || npm install --silent --prefix \"${CLAUDE_PLUGIN_ROOT}\" --omit=dev --no-audit --no-fund >/dev/null 2>&1) && node \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-compact.js\""
-           }
-         ]
-       }
-@@ -15,7 +15,7 @@
-         "hooks": [
-           {
-             "type": "command",
--            "command": "npm install --silent --prefix ${CLAUDE_PLUGIN_ROOT} --omit=dev --no-audit --no-fund >/dev/null 2>&1 && node ${CLAUDE_PLUGIN_ROOT}/hooks/session-start.js"
-+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.js\""
-           }
-         ]
-       }
-```
 
 ## Why we do not file the npm half upstream
 
