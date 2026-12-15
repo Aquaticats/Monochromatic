@@ -13,8 +13,7 @@
 //!  and its first and last are the claim:
 //!  taken before anything reads a record,
 //!  and released after the plan is proved gone,
-//!  so an add or a second removal of the same slot meets it rather than interleaving
-//!  with this one's writes
+//!  so an add or a second removal of the same slot meets it rather than interleaving with this one's writes
 //!  (`doc/planning/cli-git-zfs-origin-cleanup-record-design.md`,
 //!  "The removal's one order of writes and removals").
 //!  Every refusal before a destroy leaves the clone unmounted with its records kept

@@ -200,7 +200,8 @@ fn the_registration_is_read_from_a_pointer_that_ends_in_a_space() {
 /// What:
 ///  Give a real Git registration a clone binding and change one fact at a time.
 /// Why:
-///  A prior add, a lock with different text and a replacement at the same path must stay manual.
+///  A prior add,
+///  a lock with different text and a replacement at the same path must stay manual.
 ///  A Git that only understands the ordinary path record must keep even a complete clone.
 ///
 /// In TS you'd write (pseudocode):

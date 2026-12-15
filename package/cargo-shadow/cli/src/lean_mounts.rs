@@ -362,8 +362,7 @@ use self::where_a_bind_mount_leads::{
 };
 /// What:
 /// `use rustix::fs::{Mode, OFlags};` imports the flags a folder is opened with,
-/// and the empty mode a descriptor that opens nothing
-/// needs.
+/// and the empty mode a descriptor that opens nothing needs.
 /// Why:
 /// The hold is one `open` of one folder with `O_PATH`,
 /// which is the only descriptor a folder this account may not read answers.
@@ -378,8 +377,7 @@ use rustix::fs::{
 };
 /// What:
 /// `use rustix::io::Errno;` imports the operating system's error codes,
-/// which the run below offers to `result::Result`'s `let Ok(_)
-/// else` and nothing else reads.
+/// which the run below offers to `result::Result`'s `let Ok(_) else` and nothing else reads.
 /// Why:
 /// One of them (`ENOENT`) is the kernel's own answer that the folder is not there,
 /// which is a folder no file system is mounted at,
@@ -1057,7 +1055,9 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
     return remember_for_pass(state, true);
 }
 
-/// A real maintenance pass may retire an exact, completed clone. A dry run only records observations.
+/// A real maintenance pass may retire an exact,
+/// completed clone.
+/// A dry run only records observations.
 pub(crate) fn remember_for_pass(
     state: Option<&Path>,
     dry_run: bool,

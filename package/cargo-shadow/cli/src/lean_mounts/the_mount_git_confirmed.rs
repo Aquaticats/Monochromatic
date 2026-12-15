@@ -1,7 +1,8 @@
 //! What:
 //!  Match a mount observed by Cargo with Git's record of a finished clone removal.
 //! Why:
-//!  The mount table can say that a filesystem went away. Only Git can confirm the exact clone was destroyed.
+//!  The mount table can say that a filesystem went away.
+//!  Only Git can confirm the exact clone was destroyed.
 //!  An old mount line stays protected until a person reconciles it.
 //!
 //! In TS you'd write (pseudocode):
@@ -27,14 +28,20 @@ use std::path::{
     PathBuf,
 };
 
-/// The optional line follows the ordinary mount line. Earlier versions ignore comments.
+/// The optional line follows the ordinary mount line.
+/// Earlier versions ignore comments.
 const PREFIX: &str = "git-zfs-v1";
 /// The digest in Git's creation marker has two hexadecimal characters per SHA-256 byte.
 const DIGITS: usize = 64;
-/// The protocol version, boot, checkout, clone, digest and unescaped pathname.
+/// The protocol version,
+/// boot,
+/// checkout,
+/// clone,
+/// digest and unescaped pathname.
 const FIELDS: usize = 6;
 
-/// Facts read in one pass, with the live kernel call supplied independently for the controls.
+/// Facts read in one pass,
+/// with the live kernel call supplied independently for the controls.
 #[derive(Clone, Copy)]
 pub(super) struct Observations<'a> {
     /// The lifetime within which unique mount numbers are never recycled.
@@ -53,7 +60,8 @@ pub(super) struct Observations<'a> {
 ///  Read the Linux mount number that cannot be recycled within one boot.
 /// Why:
 ///  The ordinary mount ID and device number can both be reused.
-///  An older kernel may ignore the requested field, so the returned mask is part of the proof.
+///  An older kernel may ignore the requested field,
+///  so the returned mask is part of the proof.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,14 +132,16 @@ fn digest_is_valid(text: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
 }
 
-/// Only a genuine absence counts. A broken link is a replacement.
+/// Only a genuine absence counts.
+/// A broken link is a replacement.
 fn absent(path: &Path) -> bool {
     return matches!(std::fs::symlink_metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound);
 }
 
 /// Decide which observations remain tied to the checkout seen by this pass.
 impl Observations<'_> {
-    /// Require one whole ZFS filesystem at exactly this path, with no mount stacked over it.
+    /// Require one whole ZFS filesystem at exactly this path,
+    /// with no mount stacked over it.
     fn zfs_root(
         &self,
         point: &Path,
@@ -165,7 +175,8 @@ impl Observations<'_> {
     }
 
     /// What:
-    ///  Observe only a freshly recorded, mounted clone when its mount line is first written.
+    ///  Observe only a freshly recorded,
+    ///  mounted clone when its mount line is first written.
     /// Why:
     ///  Attaching evidence to an older line would let a new occupant retire an older filesystem's protection.
     ///
@@ -204,7 +215,9 @@ impl Observations<'_> {
     ///  Compare the private completion receipt with the exact live observation.
     /// Why:
     ///  The same pathname can reappear after a reboot or while a parent filesystem is offline.
-    ///  A surviving mount, binding, registration or directory keeps the protection.
+    ///  A surviving mount,
+    ///  binding,
+    ///  registration or directory keeps the protection.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -251,9 +264,11 @@ impl Observations<'_> {
     }
 
     /// What:
-    ///  Forget a mount only on confirmation. A replacement invalidates the remembered evidence.
+    ///  Forget a mount only on confirmation.
+    ///  A replacement invalidates the remembered evidence.
     /// Why:
-    ///  The replacement may go offline before the next pass, leaving the old receipt behind.
+    ///  The replacement may go offline before the next pass,
+    ///  leaving the old receipt behind.
     ///  Its ordinary mount line must survive both passes.
     ///
     /// In TS you'd write (pseudocode):

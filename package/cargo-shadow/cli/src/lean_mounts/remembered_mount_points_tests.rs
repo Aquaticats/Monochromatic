@@ -803,8 +803,7 @@ mod the_parser_of_0_1_5_alpha_30 {
     /// and nothing when the line carries no second.
     /// Why:
     /// That shape wrote one line as `mount <ten digits> <path>`,
-    /// and a line of the record's own shape is
-    /// `mount <path>`.
+    /// and a line of the record's own shape is `mount <path>`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1612,7 +1611,8 @@ fn a_folder_whose_name_is_not_text_is_a_reason_of_its_own() {
 }
 
 /// What:
-///  One checkout, one newly observed mount and an unrelated entry already protected by Cargo.
+///  One checkout,
+///  one newly observed mount and an unrelated entry already protected by Cargo.
 /// Why:
 ///  A successful removal authorizes only the one observation Git confirmed.
 ///  The normal mount line must also remain readable to older Cargo shadows.

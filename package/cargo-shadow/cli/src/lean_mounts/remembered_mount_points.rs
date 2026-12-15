@@ -564,22 +564,17 @@ fn why_a_regular_file_could_not_be_read(
 /// The three answers,
 /// and what the first pass after an upgrade does with one:
 /// read the lines and leave the file as it is (nothing is asked of a person,
-/// and a cut record's lost lines leave the rule
-/// at once and for good);
+/// and a cut record's lost lines leave the rule at once and for good);
 /// read nothing,
 /// write nothing,
-/// keep every absence open on the record's account and say why (no wrong removal is
-/// possible,
-/// and every account that ran an older release must add one line by hand before the mount rule weighs
-/// anything);
+/// keep every absence open on the record's account and say why (no wrong removal is possible,
+/// and every account that ran an older release must add one line by hand before the mount rule weighs anything);
 /// read the lines and write the file again with the mark (nothing is asked of a person,
-/// and a cut record loses the same
-/// lines the first answer loses,
+/// and a cut record loses the same lines the first answer loses,
 /// with the file saying it is whole from then on).
 /// The answer taken is the third:
 /// the second closes more,
-/// and it is the answer to take in the round that makes the crate's own tests stop resting on
-/// this account's record,
+/// and it is the answer to take in the round that makes the crate's own tests stop resting on this account's record,
 /// because with the second a run at the crate's suite measured 1377 tests run,
 /// 1329 passed and 48 failed:
 /// 47 of them judge a fixture's absence against this account's own record of the mount points a pass saw,
@@ -679,7 +674,8 @@ pub(super) use confirmed::remember_for_run;
 /// What:
 ///  Keep each mount and any exact confirmation together in one staged write.
 /// Why:
-///  Only a newly added mount can gain evidence. An old line might protect a different filesystem.
+///  Only a newly added mount can gain evidence.
+///  An old line might protect a different filesystem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

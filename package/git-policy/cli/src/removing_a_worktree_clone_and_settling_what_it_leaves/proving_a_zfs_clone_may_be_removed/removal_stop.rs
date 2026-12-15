@@ -10,14 +10,11 @@
 //!  and to report the need for administrator lineage recovery before a retry:
 //!  "Name the mismatched dataset,
 //! snapshot or dependency,
-//! keep the registration and removal
-//!  record,
+//! keep the registration and removal record,
 //! and report the need for administrator lineage recovery before retry.
-//! Do not try a
-//!  subset,
+//! Do not try a subset,
 //! promote back automatically,
-//! or invoke ordinary Git removal to clear the slot"
-//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//! or invoke ordinary Git removal to clear the slot" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //! "Removal and recovery",
 //! step 2).
 //!  One type carries every stop so the removal has one place to print from and one place to keep its
@@ -186,8 +183,7 @@ pub enum WhatThePlanCouldNotDo {
 /// Why:
 ///  A stop before the first delete keeps the registration,
 ///  the records and every snapshot;
-///  a stop after one of the batch's requests keeps the plan's own record of what that request
-///  did,
+///  a stop after one of the batch's requests keeps the plan's own record of what that request did,
 ///  and its message says which of the two states it left.
 ///  Each arm names what a person has to change before a retry.
 ///
@@ -609,8 +605,7 @@ pub enum RemovalStop {
         clone: String,
     },
     /// The registration's lock holds words this add cannot attribute to itself,
-    /// so a person's lock may stand on it and the removal refuses before its first
-    /// write.
+    /// so a person's lock may stand on it and the removal refuses before its first write.
     TheLocksWordsAreNotThisAdds {
         /// The slot the lock stands on.
         slot: String,
@@ -618,8 +613,7 @@ pub enum RemovalStop {
         /// or why its read refused it.
         cause: String,
     },
-    /// The pool could not prove whether the clone a standing plan names is
-    /// gone,
+    /// The pool could not prove whether the clone a standing plan names is gone,
     /// so the plan's own resume path cannot be chosen.
     TheClonesAbsenceCouldNotBeProved {
         /// The slot the plan belongs to.

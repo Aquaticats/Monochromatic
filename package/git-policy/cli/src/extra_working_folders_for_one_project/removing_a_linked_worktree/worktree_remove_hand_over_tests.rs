@@ -111,8 +111,7 @@ fn a_handed_over_subvolume_takes_a_name_built_from_its_id() {
 /// Why:
 ///  The person's command must not wait for the delete,
 /// and the record is the only thing that outlives it:
-/// a
-///  record written before the rename and a directory renamed after it are both safe orders.
+/// a record written before the rename and a directory renamed after it are both safe orders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -478,8 +477,7 @@ fn a_claimed_record_whose_consumer_found_no_directory_is_deleted_here() {
 ///  so the removal deletes it here.
 /// Why:
 ///  The record is written before the rename so that a kill leaves one of two safe states,
-/// and a service that claims it in the window between
-///  the two finds the hidden path absent and settles it,
+/// and a service that claims it in the window between the two finds the hidden path absent and settles it,
 /// which would leave the worktree's files under a name no record names.
 ///  The state after that service ran is a record in `done`,
 /// which is what this control builds before the hand-over.
@@ -551,8 +549,7 @@ fn a_renamed_subvolume_whose_record_was_already_settled_is_deleted_here() {
 ///  (`worktree_remove_hand_over.rs`,
 /// `record_the_removal`),
 /// and a record that names another path can never find the directory it renamed.
-/// The removal then
-///  destroys the subvolume where it stands,
+/// The removal then destroys the subvolume where it stands,
 /// as it did before the hand-over existed,
 /// and the command still finishes.
 ///
@@ -1004,8 +1001,7 @@ fn the_status_change_stamp_moved(
 ///  and this is only the end of that loop:
 ///  a probe of 200 writes on another machine's filesystem (this workstation's ZFS,
 /// kernel 7.3.6,
-/// and not the rented guest
-///  the two reds ran on) left the stamp still in 187 of 200 writes with no pause,
+/// and not the rented guest the two reds ran on) left the stamp still in 187 of 200 writes with no pause,
 ///  in 73 of 200 with a 0.5 ms pause,
 ///  and in none of 200 from 1 ms on,
 ///  so one second holds between a hundred and a thousand of the guest's one-millisecond tick in hand,

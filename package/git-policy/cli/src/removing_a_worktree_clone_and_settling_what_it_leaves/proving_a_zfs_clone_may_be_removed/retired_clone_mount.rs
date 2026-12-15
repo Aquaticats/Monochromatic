@@ -54,10 +54,12 @@ fn mount_number(path: &Path) -> Option<u64> {
 
 impl MountedClone {
     /// What:
-    ///  Read a fresh add's exact creation marker, checkout and clone while the claim excludes another add.
+    ///  Read a fresh add's exact creation marker,
+    ///  checkout and clone while the claim excludes another add.
     /// Why:
     ///  After the unmount the same path would answer for the checkout underneath it.
-    ///  A resumed removal, an older add or a different registration layout supplies no proof.
+    ///  A resumed removal,
+    ///  an older add or a different registration layout supplies no proof.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -91,7 +93,8 @@ impl MountedClone {
     /// What:
     ///  Publish one receipt beside the former binding before releasing the slot.
     /// Why:
-    ///  A partial removal, an unreadable parent or a reused path leaves Cargo's protection intact.
+    ///  A partial removal,
+    ///  an unreadable parent or a reused path leaves Cargo's protection intact.
     ///  A write failure needs manual reconciliation and must never repeat a destroy.
     ///
     /// In TS you'd write (pseudocode):

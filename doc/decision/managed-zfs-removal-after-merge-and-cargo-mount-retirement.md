@@ -3,10 +3,12 @@
 ## Decision on December 14, 2026
 
 The owner answered both questions in the session on the Git wrapper and shadows.
-The first answer at 23:34 UTC was
-“A. Enable it for newly proven clones only. Keep manual removal for old or ambiguous ones.”
-The second answer was
-“A. Retire a proven completed clone automatically. Keep every other mount protected.”
+The first answer at 23:34 UTC was “A.
+Enable it for newly proven clones only.
+Keep manual removal for old or ambiguous ones.”
+The second answer was “A.
+Retire a proven completed clone automatically.
+Keep every other mount protected.”
 
 ## Git
 

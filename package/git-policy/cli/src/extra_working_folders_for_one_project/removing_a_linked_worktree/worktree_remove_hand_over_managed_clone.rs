@@ -13,10 +13,12 @@ use super::{
 };
 
 /// What:
-///  Run only the unforced, managed removal for a fresh clone the merge handed over.
+///  Run only the unforced,
+///  managed removal for a fresh clone the merge handed over.
 /// Why:
 ///  Git's ordinary removal and the removal around a foreign volume have no clone identity proof.
-///  A refusal here must end this attempt, even if the registration becomes a plain worktree.
+///  A refusal here must end this attempt,
+///  even if the registration becomes a plain worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

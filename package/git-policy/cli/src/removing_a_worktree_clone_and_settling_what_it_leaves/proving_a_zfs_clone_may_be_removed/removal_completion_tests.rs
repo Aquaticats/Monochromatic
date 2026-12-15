@@ -1675,7 +1675,8 @@ fn a_stop_before_the_lock_is_deleted_does_not_say_the_lock_went() {
 /// What:
 ///  Withdraw permission for a queued removal while the service holds the slot.
 /// Why:
-///  The worktree can change after a merge. A refusal has to precede unmounting and destroying it,
+///  The worktree can change after a merge.
+///  A refusal has to precede unmounting and destroying it,
 ///  and the next command must be able to claim the same slot.
 ///
 /// In TS you'd write (pseudocode):

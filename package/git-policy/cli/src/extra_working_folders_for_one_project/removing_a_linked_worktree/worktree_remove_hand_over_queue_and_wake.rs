@@ -146,12 +146,10 @@ pub fn worktree_removal_item(
 /// Why:
 ///   The record is written before the rename,
 /// so the two orders a kill can leave are both safe:
-/// a record whose path
-///  does not exist deletes nothing,
+/// a record whose path does not exist deletes nothing,
 /// and a rename whose record is missing is named by the leaving record written beside it
 ///  (`worktree_removal_leaving_that_outlives_its_record.rs`).
-/// Writing
-///  it twice is one record:
+/// Writing it twice is one record:
 /// the queue's id is the subvolume's and the directory that holds it,
 /// so a second write finds the first.
 /// A directory whose path is not valid UTF-8 is refused here,
@@ -314,11 +312,9 @@ impl ToldOfHandOver for ThroughTheService<'_> {
 ///   A record a service already settled names no directory,
 /// and neither does a claimed one:
 /// the claim is taken before the consumer looks,
-/// so a consumer that looked while
-///  the directory still stood at its old name found nothing to delete
+/// so a consumer that looked while the directory still stood at its old name found nothing to delete
 /// and settles the record without a delete.
-/// A record still
-///  queued is work a consumer has yet to begin,
+/// A record still queued is work a consumer has yet to begin,
 /// so only that one leaves the directory to the service.
 /// A queued record is asked for rather than listed,
 ///  which costs one lookup.
@@ -342,8 +338,7 @@ pub(crate) fn a_record_is_queued(
 /// and making the removal happen is a command the person chooses:
 /// the next `git commit` here wakes the service that runs the record,
 /// and `git worktree remove` of the same path removes the worktree now.
-///  The path is printed twice because
-/// the two commands name the same directory:
+///  The path is printed twice because the two commands name the same directory:
 /// an abbreviation or the wrong one of the removal's paths would leave a person running a command over another worktree.
 ///
 /// In TS you'd write (pseudocode):
@@ -489,8 +484,7 @@ pub(crate) fn hand_over_created_worktree(
 ///  and a record an older service cannot understand must not be lost to it.
 ///  So a worktree-removal record found refused with no attempt of its own behind it
 ///  (`tries` is nought,
-///  which only a record that never ran a retry has)
-///  is marked as tried,
+///  which only a record that never ran a retry has) is marked as tried,
 ///  queued again,
 ///  and said out loud on this command,
 ///  once:

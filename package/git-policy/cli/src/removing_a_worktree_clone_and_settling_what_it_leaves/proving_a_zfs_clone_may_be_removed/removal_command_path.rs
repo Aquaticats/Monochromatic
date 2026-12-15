@@ -12,14 +12,12 @@
 //!  the settle and the finish pass,
 //!  and no command reached any of them:
 //!  `SPEC.md` said the switch "waits on two things besides this build",
-//!  `cancel-worktree-removal` and a release whose printed sentences name only
-//!  what it has,
+//!  `cancel-worktree-removal` and a release whose printed sentences name only what it has,
 //!  and both are here
 //!  (`package/git-policy/cli/SPEC.md`,
 //!  "Removal of a ZFS worktree clone").
 //!  The seams are the live ones release code already carries,
-//!  so this file only chooses them and turns the order's two answers into a
-//!  line and a status:
+//!  so this file only chooses them and turns the order's two answers into a line and a status:
 //!  a finished removal prints its report and exits `0`,
 //!  and every stop prints its own sentence and exits `1`,
 //!  whether it is a refusal,
@@ -40,8 +38,7 @@
 //!  twice,
 //!  and both calls are in `removal_completion.rs`:
 //!  before the entry asks the handler for the unmount,
-//!  which is where the refusals a read can make
-//!  are made,
+//!  which is where the refusals a read can make are made,
 //!  and again after the plan and before the first destroy.
 //!  This file may not name the forced folder either:
 //!  that folder already uses this one for its plan's shapes,
@@ -86,8 +83,7 @@ pub const REMOVED_EXIT_CODE: i32 = 0;
 ///  the lines the person reads and the status the command ends in.
 /// Why:
 ///  A finished removal is no failure and no refusal,
-///  and the forwarded command path has one shape for "this step answered and
-///  Git does not run",
+///  and the forwarded command path has one shape for "this step answered and Git does not run",
 ///  so the status travels with the lines rather than the shape deciding it.
 ///
 /// In TS you'd write (pseudocode):
@@ -115,8 +111,7 @@ impl TheRemovalAnswer {
 
 /// What:
 ///  The one moment this command's own records carry,
-///  which is the moment the plan's `started=` field and the origin cleanup
-///  record's `startedAt` field both name.
+///  which is the moment the plan's `started=` field and the origin cleanup record's `startedAt` field both name.
 /// Why:
 ///  The origin cleanup record's reader accepts one spelling of a moment,
 ///  the design's own whole second with the machine's offset
@@ -174,7 +169,8 @@ pub fn complete_the_bound_clones_removal(
 }
 
 /// What:
-///  Share the live unmount, destruction and settlement path with the commit service.
+///  Share the live unmount,
+///  destruction and settlement path with the commit service.
 /// Why:
 ///  The service has one additional condition under the claim and cannot authorize force.
 ///  The live devices and the ordering of the removal stay the same on both paths.
@@ -268,8 +264,7 @@ pub(crate) fn remove_after_check(
 ///  A stop's status is what a person's script reads,
 ///  and one stop is not the ordinary refusal:
 ///  a forced act that went on in a child of the command's own session left the removal unfinished,
-///  so its status is the one every unfinished removal answers with and not
-///  `REMOVED_EXIT_CODE`,
+///  so its status is the one every unfinished removal answers with and not `REMOVED_EXIT_CODE`,
 ///  which says the worktree is gone
 ///  (the alpha.58 read's finding 5).
 ///  The mapping lives here rather than inline,

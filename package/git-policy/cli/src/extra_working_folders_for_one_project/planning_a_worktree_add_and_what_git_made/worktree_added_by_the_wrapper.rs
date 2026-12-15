@@ -131,7 +131,8 @@ pub fn record_or_log(
 /// What:
 ///  Whether the record beside the registration `admin` says this wrapper made the worktree at `worktree`.
 /// Why:
-///  This reader recognizes ordinary adds only. A managed clone needs its own proof.
+///  This reader recognizes ordinary adds only.
+///  A managed clone needs its own proof.
 ///  A record that cannot be read,
 ///  is empty,
 ///  or names another path is not this worktree's,
@@ -157,7 +158,8 @@ pub fn added_by_the_wrapper(
     });
 }
 
-/// Read a bounded, regular creation record without accepting a link.
+/// Read a bounded,
+/// regular creation record without accepting a link.
 fn read_creation(admin: &Path) -> Option<Vec<u8>> {
     return read_record_here(
         &admin.join(ADDED_RECORD_NAME),
@@ -180,14 +182,17 @@ fn read_creation(admin: &Path) -> Option<Vec<u8>> {
 pub(crate) enum Creation {
     /// A path recorded by the ordinary add.
     Ordinary,
-    /// A fresh, finished clone whose exact lock was still in place.
+    /// A fresh,
+    /// finished clone whose exact lock was still in place.
     #[cfg(target_os = "linux")]
     Clone(Box<BindingRecord>),
 }
 
 impl Creation {
     /// What:
-    ///  Check the type of the request and, for a clone, the entire binding the merge authorized.
+    ///  Check the type of the request and,
+    ///  for a clone,
+    ///  the entire binding the merge authorized.
     /// Why:
     ///  A replacement can have its own current identity file beside the registration.
     ///  Only the queued key survives independently of that folder.
@@ -218,10 +223,15 @@ pub(crate) fn clone_digest(binding: &BindingRecord) -> String {
 }
 
 /// What:
-///  A fixed length record of the complete, canonical binding, including this add's nonce.
+///  A fixed length record of the complete,
+///  canonical binding,
+///  including this add's nonce.
 /// Why:
-///  The binding covers the paths, directory identities, claim and ZFS identities.
-///  The prefix cannot begin an absolute pathname, so old wrappers keep these registrations.
+///  The binding covers the paths,
+///  directory identities,
+///  claim and ZFS identities.
+///  The prefix cannot begin an absolute pathname,
+///  so old wrappers keep these registrations.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -260,7 +270,8 @@ pub(crate) fn record_clone(
 /// What:
 ///  Check the exact registration and managed lock independently of the path in the marker.
 /// Why:
-///  A copied registration, a personal lock and even a shortened managed lock must keep the clone.
+///  A copied registration,
+///  a personal lock and even a shortened managed lock must keep the clone.
 ///  The removal also has to prove the live ZFS identities before it can unmount anything.
 ///
 /// In TS you'd write (pseudocode):
@@ -295,7 +306,8 @@ fn this_clone(
 ///  Accept a path record or an exact match to a completed clone add.
 /// Why:
 ///  Looking only at the lock would also admit old clones.
-///  The common directory is supplied by the verified registration, independently of the binding.
+///  The common directory is supplied by the verified registration,
+///  independently of the binding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
