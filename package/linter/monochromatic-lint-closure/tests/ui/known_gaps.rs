@@ -1,7 +1,7 @@
 // edition:2024
 // Known gaps: shapes where the closure is kept by a callee but the lint does not see through the wrapper, so the
 // closure stays reported. Each case names its gap. A future fix that recognises the wrapper turns the marker into
-// `allowed` and the golden output shrinks. Cases D0 and D3c are controls without a wrapper effect.
+// `allowed` and the golden output shrinks. `control_unwrapped_generic_parameter` is a control without a wrapper effect.
 
 use std::rc::Rc;
 use std::sync::Arc;

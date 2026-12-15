@@ -3,7 +3,8 @@
 Monorepo-wide [detekt][] rule set enforcing KDoc on every Kotlin declaration,
 the Kotlin counterpart of the repo's `require-tsdoc` oxlint rule for TypeScript.
 It is the Kotlin sibling of `package/linter/monochromatic-lint`:
-a standalone linter run over all of `package/` by the root `lint:detekt` task.
+a standalone linter that each package's `lint:detekt` task runs over that package's Kotlin source root,
+fanned out from the root `lint:detekt` task.
 
 ## Why this exists
 
@@ -52,12 +53,13 @@ which is what reaches local and nested declarations.
 ## How it runs monorepo-wide
 
 The root `lint:detekt` task (in `mise.toml`,
-part of the `lint` aggregate) invokes the detekt CLI over `package/` with this module's jar on `--plugins`.
+a standalone convenience task outside the `lint` aggregate) fans out to each package's own `lint:detekt`,
+which invokes the detekt CLI over that package's Kotlin source root with this module's jar on `--plugins`.
 Detekt's default config stays active,
 and this package adds `require-kdoc` on top:
 
 ```sh
-mise run lint:detekt    # scan all of package/
+mise run lint:detekt    # scan every package's Kotlin sources
 ```
 
 Global excludes drop build output,

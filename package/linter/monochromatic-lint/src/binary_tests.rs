@@ -189,7 +189,7 @@ fn run(
 }
 
 /// Decode JSONL:
-///  every non-empty line must be one JSON object.
+///  every line must be one JSON object.
 fn records(text: &str) -> Vec<serde_json::Value> {
     let mut values: Vec<serde_json::Value> = Vec::<serde_json::Value>::new();
     for line in text.lines() {

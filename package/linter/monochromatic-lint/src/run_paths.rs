@@ -36,12 +36,14 @@ use std::{
 ///  The language a file's extension selects.
 /// Why:
 ///  `.rs` is Rust,
-///  `.md` is Markdown and `.mdx` is MDX;
-///  nothing else is linted.
+///  `.md` is Markdown,
+///  `.mdx` is MDX,
+///  and a GitHub Actions workflow or composite action file is `Yaml`;
+///  other files are not linted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Language = 'rust' | 'markdown' | 'mdx';
+/// type Language = 'rust' | 'markdown' | 'mdx' | 'yaml';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Language {
@@ -61,7 +63,7 @@ pub enum Language {
 /// What:
 ///  Conversions from the file-level language.
 /// Why:
-///  The processor interface has its own tag for the same three languages.
+///  The processor interface has its own tag for each language.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
