@@ -2,7 +2,7 @@
 
 This file groups two independent oxlint issues that surface across the
 workspace.
- Each gets its own canonical section.
+Each gets its own canonical section.
 
 ---
 
@@ -13,38 +13,38 @@ workspace.
 Running `oxlint --type-aware .` from the monorepo root finishes with
 no type-aware diagnostics for files that should clearly trigger them
 (e.g. an obvious `no-floating-promises` violation).
- The same files
+The same files
 report the diagnostic when oxlint runs from inside the package
 directory.
 
 No error is printed;
- the type-aware check simply produces no findings.
+the type-aware check simply produces no findings.
 
 ### Root cause
 
 Oxlint discovers the nearest `tsconfig.json` by walking upward from
 the working directory.
- From the monorepo root the search resolves
+From the monorepo root the search resolves
 `./tsconfig.json` (the root config),
- whose `include`/`references`
+whose `include`/`references`
 configuration does not enumerate every package's `src/` tree.
- Files
+Files
 outside the root config's surface are not analysed by the type-aware
 backend;
- oxlint treats them as untyped and skips the rules that
+oxlint treats them as untyped and skips the rules that
 require type information.
 
 This is a configuration-discovery choice in oxlint,
- not a defect:
- it
+not a defect:
+it
 loads the config it finds and reports diagnostics for the files that
 config covers.
- The trap is silence rather than error.
+The trap is silence rather than error.
 
 ### Verification
 
 Version under test:
- oxlint as pinned in `mise.toml` (commit `main` as
+oxlint as pinned in `mise.toml` (commit `main` as
 of 2026-03-13).
 
 Reproduce:
@@ -63,20 +63,20 @@ the source tree is identical.
 ### Verified workaround
 
 Run oxlint from each package independently.
- The `lint:oxlint` task
+The `lint:oxlint` task
 template in `mise.toml` already does this:
- the root `lint:oxlint` task
+the root `lint:oxlint` task
 fans out across packages via `mise '/packages/...:lint:oxlint'`,
- so
+so
 every package executes with its own `tsconfig.json` in scope.
 
 Tradeoff:
- parallel fan-out across many packages spends more
+parallel fan-out across many packages spends more
 wall-clock startup time than a single invocation would;
- in practice
+in practice
 the per-package runs parallelise well and the additional cost is
 small.
- Type correctness wins over throughput.
+Type correctness wins over throughput.
 
 ### What does not work
 
@@ -118,8 +118,8 @@ small.
     ** No.
 
 Decision:
- no upstream report at this time.
- The per-package run pattern
+no upstream report at this time.
+The per-package run pattern
 is the documented escape hatch.
 
 ---
@@ -137,17 +137,17 @@ await something();
 
 The reviewer expects oxlint to ignore the comment (because oxlint
 rules do not use the `eslint/` prefix).
- It does not:
- the rule is
+It does not:
+the rule is
 suppressed.
- The same is true for arbitrary prefixes:
+The same is true for arbitrary prefixes:
 
 ```ts
 // oxlint-disable-next-line xyzzy/no-await-in-loop
 ```
 
 This is misleading rather than broken;
- it masks copy-paste mistakes
+it masks copy-paste mistakes
 from ESLint configs and produces inconsistent codebases.
 
 ### Root cause
@@ -156,24 +156,24 @@ The substring `.contains()` form documented in the original
 2026-03-13 snapshot of this file has since been closed upstream by an
 explicit `==` comparison after stripping the plugin prefix from the
 directive's stored rule name.
- A regression test at
+A regression test at
 `crates/oxc_linter/src/disable_directives.rs:2048-2086`
 (`directive_rule_name_is_matched_on_full_rule_name_not_substring`)
 locks the old `no-re-export` substring case shut.
 
 What survives is a different defect with the same surface symptom:
 the prefix is stripped **unconditionally**,
- without checking that the
+without checking that the
 prefix names a recognized oxlint plugin.
- So `eslint/no-await-in-loop`,
+So `eslint/no-await-in-loop`,
 `xyzzy/no-await-in-loop`,
- and any other made-up prefix still strip
+and any other made-up prefix still strip
 down to the bare rule name and equality-check successfully.
 
 Source citations against oxc commit
 `e182aee2599c275dc0bd93f52b4ddda70ff2c93b` (HEAD of `main` on
 2026-05-17,
- the snapshot used for the prototype below):
+the snapshot used for the prototype below):
 
 - `crates/oxc_linter/src/disable_directives.rs:281-340`:
    `contains()`
@@ -215,10 +215,10 @@ regardless of what prefix was used.
 ### Verification
 
 Version under test:
- oxc commit
+oxc commit
 `e182aee2599c275dc0bd93f52b4ddda70ff2c93b` (HEAD of `main`,
 2026-05-17),
- built with the toolchain pinned in
+built with the toolchain pinned in
 `rust-toolchain.toml` (rustc 1.95.0).
 
 Reproduce:
@@ -238,7 +238,7 @@ await x();
 ```
 
 Running oxlint over all three produces no diagnostics.
- The diagnostic
+The diagnostic
 returns only when the comment is removed entirely or when the rule
 name itself is mistyped (the unguarded prefix-strip then has nothing
 to compare against).
@@ -264,20 +264,20 @@ Canonical prefixes (matching `parse_rule_key` in `config/rules.rs`):
 ### Verified workaround
 
 When authoring a new disable comment,
- use the canonical prefix list
+use the canonical prefix list
 above.
- When reviewing existing code,
- normalise non-canonical prefixes
+When reviewing existing code,
+normalise non-canonical prefixes
 to the canonical form during the next touch of the file.
 
 Tradeoff:
- the existing tree contains many non-canonical prefixes
+the existing tree contains many non-canonical prefixes
 inherited from the pre-oxlint era (ESLint-style,
- parentheses-style
+parentheses-style
 such as `eslint(rule-name)`).
- A sweep-replace is feasible but would
+A sweep-replace is feasible but would
 churn the history of every package;
- normalising opportunistically is
+normalising opportunistically is
 the lower-risk path.
 
 ### What does not work
@@ -335,17 +335,17 @@ the lower-risk path.
 #### Prototype result
 
 Clone (private,
- throwaway):
- `/tmp/oxc-bug2-prototype.*/oxc`.
+throwaway):
+`/tmp/oxc-bug2-prototype.*/oxc`.
 Origin verified at `https://github.com/oxc-project/oxc.git`,
- HEAD
+HEAD
 `e182aee2599c275dc0bd93f52b4ddda70ff2c93b`.
 
 Patch file:
- [oxlint.patch](oxlint.patch).
+[oxlint.patch](oxlint.patch).
 The diff is 110 lines (one source hunk,
- one tests hunk);
- the file
+one tests hunk);
+the file
 header in the patch records the apply-and-verify commands.
 
 Test verification:
@@ -388,15 +388,15 @@ Test verification:
   same array.
 
 Decision:
- file upstream with the patch and the candidate test edit.
+file upstream with the patch and the candidate test edit.
 The 5-constraint audit now reads all-yes.
 
 ### Draft upstream issue
 
 Do not file as-is;
- review against the latest upstream `main` before
+review against the latest upstream `main` before
 opening,
- and re-run the verification harness against that HEAD to
+and re-run the verification harness against that HEAD to
 confirm the patch still applies and the casualty list has not grown.
 
 ````md
@@ -544,14 +544,14 @@ a canonical-plugin prefix. The remaining 1129 unit tests in
 ````
 
 Decision:
- ready to file upstream once a maintainer re-runs the
+ready to file upstream once a maintainer re-runs the
 verification harness against the latest `main` (no issue has been
 opened yet from this repository).
- The casualty is documented and
+The casualty is documented and
 intended.
- Re-evaluate constraint 4 if the maintainers reject the
+Re-evaluate constraint 4 if the maintainers reject the
 breaking-change cost;
- in that case the lint-disable-comments
+in that case the lint-disable-comments
 alternative becomes the next probe.
 
 ---
@@ -559,9 +559,9 @@ alternative becomes the next probe.
 ## Cross-reference
 
 ESLint was fully replaced by oxlint on 2026-03-13.
- The project will not
+The project will not
 re-adopt ESLint;
- the disable-comment prefix sweep applies only to the
+the disable-comment prefix sweep applies only to the
 non-canonical residue from the pre-oxlint era.
 
 ## Upstream bug: ignorePatterns resolved from CWD
@@ -642,7 +642,7 @@ let mut builder = GitignoreBuilder::new(base_root);
 When `root` is CWD (e.g. `package/test-fixture/my-pkg/`),
 the discovered file path `src/file.ts` is matched against `**/test-fixture/**`
 relative to that CWD.
- Since `src/file.ts` does not contain `test-fixture/`,
+Since `src/file.ts` does not contain `test-fixture/`,
 the pattern never matches.
 
 When `root` is the config file's parent directory (the repo root),
@@ -684,9 +684,9 @@ so `parent()` already equals CWD).
 
 Any monorepo that runs per-package lint tasks from subdirectories
 (e.g. mise,
- moon,
- turborepo,
- nx) with a shared root `.oxlintrc.json`
+moon,
+turborepo,
+nx) with a shared root `.oxlintrc.json`
 will have all `ignorePatterns` silently ignored.
 This is especially common in monorepo setups like:
 

@@ -1,22 +1,22 @@
 # Claude Code v2.1.140 `Edit`/`Write` fallback `PRH` uses `open(O_TRUNC) + writeFileSync`, exposing an empty-file window to concurrent readers
 
 Status:
- **root cause identified**;
- remediation proposed;
- upstream issue not yet filed.
+**root cause identified**;
+remediation proposed;
+upstream issue not yet filed.
 
 Affects Claude Code v2.1.140 (offsets in this document refer to the unpacked
 `cli.js` for that build;
- the helper has existed across recent builds).
+the helper has existed across recent builds).
 
 ## Symptom
 
 After Claude Code reports a successful `Edit` or `Write` on a file `F`,
 a concurrent reader (another process,
- a watcher,
- a follow-on `grep`) can briefly observe
+a watcher,
+a follow-on `grep`) can briefly observe
 `F` as **empty** or **partially-written**,
- even though both the prior on-disk content
+even though both the prior on-disk content
 and the new content contain the data being searched for.
 
 Concretely observed in this repo on 2026-05-12 at 20:17:
@@ -37,10 +37,10 @@ indicating that another process was concurrently writing the same file during th
 ## Verification
 
 Version under test:
- Claude Code v2.1.140 (linux x64,
- build
+Claude Code v2.1.140 (linux x64,
+build
 2026-05-12T18:28:21Z,
- sha
+sha
 `89b4b3854fac52fdb8f9970133c4afe00174b6b9`).
 
 The window is caused by the non-atomic fallback in Claude Code's write helper,
@@ -114,8 +114,8 @@ Single-process synchronous `writeFileSync` in a tight loop does not reproduce
 the window (libuv resolves the truncate and the write in the same tick from the
 single-process view).
 Cross-process readers,
- however,
- observe the truncate-write gap reliably.
+however,
+observe the truncate-write gap reliably.
 
 ## Root cause
 
@@ -125,7 +125,7 @@ Both the `Edit` and `Write` tools reach it through `j5H(H,$,q,K)` at offset 9863
 which forwards `{encoding: q}` without setting `allowSymlink` or `checkParentDir`.
 
 `PRH` body,
- lightly de-minified for readability:
+lightly de-minified for readability:
 
 ```javascript
 function PRH(H, $, q = { encoding: 'utf-8', },) {
@@ -229,7 +229,7 @@ Behaviour summary:
 
 The fallback path is the bug.
 `O_TRUNC` is observably non-atomic from another process' perspective;
- the proven
+the proven
 race window (see Reproduction) is wide enough to be caught by an ordinary `grep`
 running shortly after Edit reports success.
 
@@ -256,21 +256,21 @@ The catch block fires when any of the following throws in the atomic path:
 
 The specific trigger for any given observed failure is recorded in the
 `Failed to write file atomically: <err>` log line;
- without that line the
+without that line the
 trigger cannot be identified after the fact.
 
 ## Logging: how to capture the trigger
 
 The `E()` logger (offset 196795) gates by level (default threshold `debug`,
- set
+set
 via `CLAUDE_CODE_DEBUG_LOG_LEVEL`) and writes through `J49()` (offset 196298).
 `E()` calls in the fallback path use `{ level: 'error' }`,
- which passes the
+which passes the
 default threshold.
 
 Log destination,
- per `O8H()` (offset 197025),
- resolves in this order:
+per `O8H()` (offset 197025),
+resolves in this order:
 
 1.  The `--debug=<dir>` CLI arg,
      if present.
@@ -279,10 +279,10 @@ Log destination,
 4.  `~/.claude/debug/<sessionId>.txt`.
 
 The write sink branches on whether debug mode is active (`FV()`,
- set by `--debug`,
+set by `--debug`,
 `-d`,
- `DEBUG=1`,
- or `DEBUG_SDK=1`):
+`DEBUG=1`,
+or `DEBUG_SDK=1`):
 
 - Debug mode on:
    synchronous `appendFileSync` per record.
@@ -291,14 +291,14 @@ The write sink branches on whether debug mode is active (`FV()`,
   1000 ms flush interval and 100-byte buffer threshold.
 
 In the default (non-debug) configuration,
- queued writes can be lost if the
+queued writes can be lost if the
 process exits before the flush runs.
 This makes the failure self-concealing:
- the bug occurs,
- the log records the
+the bug occurs,
+the log records the
 trigger,
- the process exits before the log flushes,
- and the trigger is unknown
+the process exits before the log flushes,
+and the trigger is unknown
 to the user.
 
 **To capture the trigger on the next occurrence:
@@ -309,7 +309,7 @@ DEBUG=1 claude  # or: claude --debug
 ```
 
 Then on a reproducible failure,
- inspect:
+inspect:
 
 ```sh
 grep 'Failed to write file atomically' ~/.claude/debug/<sessionId>.txt
@@ -384,7 +384,7 @@ This is the only path that closes the window entirely.
 
 All offsets refer to the unpacked v2.1.140 binary at
 `~/.local/share/claude/versions/2.1.140`,
- extracted with `tweakcc unpack`:
+extracted with `tweakcc unpack`:
 
 - `PRH` (write helper):
    offset 988177.
@@ -410,7 +410,7 @@ All offsets refer to the unpacked v2.1.140 binary at
 ## Independent factors that made this particular incident harder to diagnose
 
 These are not the bug,
- but compounded the difficulty of pinning it on the day of
+but compounded the difficulty of pinning it on the day of
 the incident:
 
 - The session log (`.jsonl` under `~/.claude/projects/`) records the Edit attempts
@@ -459,7 +459,7 @@ All 5 constraints hold:
      no PR yet.
 
 Decision:
- worth filing.
+worth filing.
 
 ## Draft GitHub issue (kept as reference; revise before filing)
 

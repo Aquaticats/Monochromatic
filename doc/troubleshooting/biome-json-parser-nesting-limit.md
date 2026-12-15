@@ -3,11 +3,11 @@
 ## Symptom
 
 The native `jsonc-edit` port needs to accept 512 nested JSONC containers and reject a 513th opener.
- In a bounded probe,
- `biome_json_parser::parse_json` returned `has_errors() == false` for both array depths.
- It also returned no syntax error for 512 nested object members.
- An editor that treats the upstream syntax result as its whole acceptance contract would admit the unsupported depth.
- The probe did **not** observe a stack abort at these depths.
+In a bounded probe,
+`biome_json_parser::parse_json` returned `has_errors() == false` for both array depths.
+It also returned no syntax error for 512 nested object members.
+An editor that treats the upstream syntax result as its whole acceptance contract would admit the unsupported depth.
+The probe did **not** observe a stack abort at these depths.
 
 ## Root cause
 
@@ -22,8 +22,8 @@ pub struct JsonParserOptions {
 ```
 
 The published `biome_json_parser-0.5.7/src/syntax.rs:152-230` drives nested arrays and objects with an explicit stack.
- It suspends the parent and resumes it after the child,
- with no 512-depth rejection in this path:
+It suspends the parent and resumes it after the child,
+with no 512-depth rejection in this path:
 
 ```rust
 // biome_json_parser-0.5.7/src/syntax.rs:152-155,210-229
@@ -44,23 +44,23 @@ match stack.pop() {
 ```
 
 A search over the published parser's `src/` for a maximum nesting option or limit found `parse_sequence` calls,
- but no depth-setting branch.
- This is a **contract difference**,
- not evidence of a defect in Biome.
- The editor's existing structured parser uses a 512-depth boundary at
- `package/jsonc-edit/core-ts/src/parse.ts:21,54`.
- The upstream clone `~/temp/agent/biome-source-2026-09-24` at `2f629c5` still has the explicit-stack path in
- `crates/biome_json_parser/src/syntax.rs:159-238`;
- the published archive remains the authority for version 0.5.7.
+but no depth-setting branch.
+This is a **contract difference**,
+not evidence of a defect in Biome.
+The editor's existing structured parser uses a 512-depth boundary at
+`package/jsonc-edit/core-ts/src/parse.ts:21,54`.
+The upstream clone `~/temp/agent/biome-source-2026-09-24` at `2f629c5` still has the explicit-stack path in
+`crates/biome_json_parser/src/syntax.rs:159-238`;
+the published archive remains the authority for version 0.5.7.
 
 ## Verification
 
 The published parser archive SHA-256 is
- `9c6d23fb9b683e6356c094b4a0cb38f8aa0acee60ce9c3ef24628d21a204de4d`,
- matching the scratch Cargo.lock checksum.
- Run `mise run test:isolated` from `~/temp/agent/jsonc-regex-audit/biome/` to repeat the public-API tests
- under the offline 2 GiB/2 CPU execution manifest `~/temp/agent/biome-execution-manifest.md`.
- Bounded debug and optimized release suites passed all focused tests after the consumer guard was added.
+`9c6d23fb9b683e6356c094b4a0cb38f8aa0acee60ce9c3ef24628d21a204de4d`,
+matching the scratch Cargo.lock checksum.
+Run `mise run test:isolated` from `~/temp/agent/jsonc-regex-audit/biome/` to repeat the public-API tests
+under the offline 2 GiB/2 CPU execution manifest `~/temp/agent/biome-execution-manifest.md`.
+Bounded debug and optimized release suites passed all focused tests after the consumer guard was added.
 
 - Accepted case:
    `"[".repeat(512) + "0" + "]".repeat(512)` parses upstream and through the editor guard.
@@ -81,9 +81,9 @@ The published parser archive SHA-256 is
 ## Verified workaround
 
 The disposable adapter parses with Biome,
- rejects upstream diagnostics and scalar roots,
- then walks the grammar tokens without recursion.
- Its relevant depth branch is:
+rejects upstream diagnostics and scalar roots,
+then walks the grammar tokens without recursion.
+Its relevant depth branch is:
 
 ```rust
 // ~/temp/agent/jsonc-regex-audit/biome/lib.rs
@@ -101,21 +101,21 @@ for token in parsed.syntax().descendants_tokens(biome_rowan::Direction::Next) {
 ```
 
 The syntax-error check runs **before** the token walk,
- so skipped malformed tokens do not become trusted delimiters.
- `text_trimmed()` excludes comment trivia and keeps quoted strings quoted;
- the false-positive control above passed.
- This is a consumer-side acceptance gate,
- not an upstream parser configuration.
+so skipped malformed tokens do not become trusted delimiters.
+`text_trimmed()` excludes comment trivia and keeps quoted strings quoted;
+the false-positive control above passed.
+This is a consumer-side acceptance gate,
+not an upstream parser configuration.
 
 Tradeoff:
- This gate runs after Biome has allocated the parsed syntax tree.
- It establishes the editor's accepted/rejected boundary at the tested depths,
- but is not an early resource limit for arbitrary adversarial nesting.
- A separately validated lexical preflight or an input-size policy would be needed
+This gate runs after Biome has allocated the parsed syntax tree.
+It establishes the editor's accepted/rejected boundary at the tested depths,
+but is not an early resource limit for arbitrary adversarial nesting.
+A separately validated lexical preflight or an input-size policy would be needed
 if early resource rejection is required.
- It also does not implement attached comments,
- exact numeric values,
- or immutable edits.
+It also does not implement attached comments,
+exact numeric values,
+or immutable edits.
 
 ## What does not work
 
@@ -129,9 +129,9 @@ if early resource rejection is required.
 ## Upstream filing decision
 
 `.out-of-scope/` has no Biome or JSON nesting exemption.
- `gh search issues 'json parser maximum nesting depth' --repo biomejs/biome --include-prs --limit 20`
- returned no results.
- No upstream report is proposed:
+`gh search issues 'json parser maximum nesting depth' --repo biomejs/biome --include-prs --limit 20`
+returned no results.
+No upstream report is proposed:
 
 - **Upstream fault:**
    No.
@@ -154,8 +154,8 @@ if early resource rejection is required.
 ## Upstream filing artifact
 
 Do not file as-is.
- A future request for an optional parser limit would be a feature request,
- not a report that Biome is broken:
+A future request for an optional parser limit would be a feature request,
+not a report that Biome is broken:
 
 ~~~md
 # Optional maximum nesting policy for JSON parsing

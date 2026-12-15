@@ -319,22 +319,22 @@ states the absence is known
 STRACE CONTROL NOT RUN: stop-lock-push-slow-cleanup (no strace on PATH, and CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED states that this run has none; the container gate image installs strace)
 ```
 
-  The shape here was changed on 2026-11-25
-  (`doc/decision/cli-git-strace-controls-fail-unless-the-absence-is-acknowledged.md`,
-  "Fail unless acknowledged"):
-  this section first recorded the other shape,
-  a line and a pass on every run without the tracer unless
-  `CLI_GIT_REQUIRE_STRACE` (which only the gate image set) made the control fail.
-  Every control that needs `strace` now reads the one rule in
-  `src/native/testing/strace_the_controls_run_under.rs`,
-  and that variable was removed from the gate image and from this crate.
+The shape here was changed on 2026-11-25
+(`doc/decision/cli-git-strace-controls-fail-unless-the-absence-is-acknowledged.md`,
+"Fail unless acknowledged"):
+this section first recorded the other shape,
+a line and a pass on every run without the tracer unless
+`CLI_GIT_REQUIRE_STRACE` (which only the gate image set) made the control fail.
+Every control that needs `strace` now reads the one rule in
+`src/native/testing/strace_the_controls_run_under.rs`,
+and that variable was removed from the gate image and from this crate.
 
-  The three controls passed here in 0.00 s each,
-  printing such a line in a run that acknowledged the absence
-  (`keep/green-lock-controls-alone-without-a-tracer.log`).
-  The host itself now installs `strace` 7.3 (`pacman -Q strace`,
-  2026-11-25),
-  so the arms that prove the rule use a fixture `PATH` that holds no program of that name rather than removing the host's.
+The three controls passed here in 0.00 s each,
+printing such a line in a run that acknowledged the absence
+(`keep/green-lock-controls-alone-without-a-tracer.log`).
+The host itself now installs `strace` 7.3 (`pacman -Q strace`,
+2026-11-25),
+so the arms that prove the rule use a fixture `PATH` that holds no program of that name rather than removing the host's.
 
 ### What is not claimed
 

@@ -1,8 +1,8 @@
 # Bun 1.3.10 `node:fs` `glob`/`globSync` silently skip dot files because the internal bridge omits `dot: true`
 
 Status:
- **root cause identified**;
- upstream issue filed:
+**root cause identified**;
+upstream issue filed:
 [oven-sh/bun#28021](https://github.com/oven-sh/bun/issues/28021).
 
 Note 2026-11-09T16:36:36-05:00:
@@ -13,11 +13,11 @@ Note 2026-11-09T16:36:36-05:00:
 `fs.glob` and `fs.globSync` from `node:fs/promises` / `node:fs`
 never match dot files (files starting with `.`) when running on
 Bun,
- regardless of pattern.
- Both wildcard patterns (`*`,
- `**/*`)
+regardless of pattern.
+Both wildcard patterns (`*`,
+`**/*`)
 and explicit dot patterns (`.*`,
- `.hidden`) return empty results
+`.hidden`) return empty results
 for dot entries:
 
 ```ts
@@ -37,7 +37,7 @@ conditions.
 ## Root cause
 
 Bun's `fs.glob` delegates to `Bun.Glob.scan()` internally.
- The
+The
 bridge function `mapOptions` in `src/js/internal/fs/glob.ts`
 builds scan options but never sets `dot: true`:
 
@@ -65,14 +65,14 @@ var out: ScanOpts = .{
 ```
 
 Since `mapOptions` never overrides this default,
- all dot files
+all dot files
 are excluded from `fs.glob` results.
 
 ### Node.js comparison
 
 Node.
 js `fs.glob` has no `dot` option either,
- but its behaviour
+but its behaviour
 differs from Bun's:
 
 - **Explicit dot patterns** (`**/.gitignore`,
@@ -89,23 +89,23 @@ differs from Bun's:
 
 Node.
 js uses minimatch internally,
- where wildcards skip dot files
+where wildcards skip dot files
 by default (standard Unix glob behaviour).
- Node.
+Node.
 js correctly
 matches dot files when the dot is literal in the pattern.
- Bun
+Bun
 skips dot files unconditionally because `Bun.Glob` with `dot:
 false` ignores them even in literal positions.
 
 Node.
 js has a related but distinct inconsistency:
- globstar (`**`)
+globstar (`**`)
 prevents dot-file matching even with literal dot prefixes.
- See
+See
 [nodejs/node#56321](https://github.com/nodejs/node/issues/56321)
 (filed Dec 2024,
- closed Dec 2025 without adding a `dot` option).
+closed Dec 2025 without adding a `dot` option).
 
 ### Why this has not been widely reported
 
@@ -192,7 +192,7 @@ file in the working tree carries it now.
 ### Use `Bun.Glob` with `dot: true`
 
 For Bun-specific code paths that need dot-file matching,
- use
+use
 `Bun.Glob` directly rather than `node:fs/promises` glob:
 
 ```ts
@@ -203,17 +203,17 @@ for await (const m of glob.scan({ cwd: '/path', dot: true, },)) {
 ```
 
 Tradeoff:
- code becomes Bun-specific and cannot run unchanged on
+code becomes Bun-specific and cannot run unchanged on
 Node.
 js.
- `AGENTS.md` prefers cross-runtime patterns;
- accept the
+`AGENTS.md` prefers cross-runtime patterns;
+accept the
 exception here because `fs.glob` is broken in Bun for this case.
 
 ### Restructure to avoid dot-file globs
 
 When the use case is "match a specific named file",
- use a direct
+use a direct
 `readdir`/`stat` rather than a glob:
 
 ```ts
@@ -224,9 +224,9 @@ for (const e of entries)
 ```
 
 Tradeoff:
- more verbose;
- no pattern flexibility.
- Appropriate when
+more verbose;
+no pattern flexibility.
+Appropriate when
 the dot-file set is small and known.
 
 ## What does not work
@@ -263,12 +263,12 @@ return {
 This aligns with Node.
 js behaviour where explicit dot patterns
 match dot files.
- Wildcard exclusion of dot files is handled by
+Wildcard exclusion of dot files is handled by
 minimatch/glob pattern semantics,
- not by the `dot` flag:
+not by the `dot` flag:
 `Bun.Glob`'s `dot` flag controls whether the scanner emits dot
 entries at all,
- which is a lower level than pattern matching.
+which is a lower level than pattern matching.
 
 ## Source evidence
 

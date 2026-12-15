@@ -1,14 +1,14 @@
 # Claude Code sandbox pipe breakage investigation
 
 Status:
- **root cause identified**;
- [upstream issue filed](https://github.com/anthropics/claude-code/issues/31968)
+**root cause identified**;
+[upstream issue filed](https://github.com/anthropics/claude-code/issues/31968)
 
 ## Summary
 
 All pipes at the top level of Claude Code's bash sandbox are broken.
 `echo hello | cat` produces no output.
- `echo hello | wc -l` produces no output.
+`echo hello | wc -l` produces no output.
 Every piped command silently fails.
 
 Appending `; true` (or any trailing command) after the pipe fixes it:
@@ -27,9 +27,9 @@ eval "source $SNAPSHOT && shopt -u extglob || true && eval \"$USER_CMD\" \< /dev
 ```
 
 The `\<` before `/dev/null` is the bug.
- Backslash-quoting `<` inside a double-quoted
+Backslash-quoting `<` inside a double-quoted
 string makes it a **literal character argument** to eval,
- not a redirect operator
+not a redirect operator
 on the eval command.
 
 ### What happens step by step
@@ -58,29 +58,29 @@ on the eval command.
 In `execute_disk_command()` (execute_cmd.
 c:
 5770),
- the child process for `cat`:
+the child process for `cat`:
 
 1.  `do_piping()` at line 5870 correctly sets fd 0 to the pipe read end via `dup2(pipe_in, 0)`
 2.  `do_redirections()` at line 5884 applies the `< /dev/null` redirect,
      overwriting fd 0 with `/dev/null`
 
 The pipe data from `echo hello` arrives at the pipe write end,
- but `cat` reads from `/dev/null` and gets EOF immediately.
+but `cat` reads from `/dev/null` and gets EOF immediately.
 
 ### Why `; true` fixes it
 
 With `; true` appended,
- the user command is `echo hello | cat; true`.
+the user command is `echo hello | cat; true`.
 The inner eval joins to:
- `echo hello | cat; true < /dev/null`.
+`echo hello | cat; true < /dev/null`.
 Now `< /dev/null` redirects `true` (not `cat`),
- so the pipe remains intact.
+so the pipe remains intact.
 
 ### Why it doesn't reproduce outside the sandbox
 
 The correct eval chain should use `<` (a redirect operator on the eval command),
 not `\<` (a literal argument).
- With unescaped `<`:
+With unescaped `<`:
 
 ```bash
 # CORRECT: < is a redirect on eval itself, stdin of eval becomes /dev/null
@@ -94,7 +94,7 @@ bash -c 'eval "echo hello | cat" \< /dev/null'
 ```
 
 Outside Claude Code,
- reproduction attempts used `< /dev/null` (unescaped),
+reproduction attempts used `< /dev/null` (unescaped),
 which correctly redirects eval's stdin rather than passing `<` as an argument.
 The bug only manifests with the escaped `\<` form.
 
@@ -162,11 +162,11 @@ function oAD(H, $ = true,) {
 ```
 
 `ID` is the shell-quoting function.
- `ID(["echo hello | cat", "<", "/dev/null"])`
+`ID(["echo hello | cat", "<", "/dev/null"])`
 produces `'echo hello | cat' '<' '/dev/null'`:
- three quoted tokens.
+three quoted tokens.
 The `<` becomes a literal argument `'<'`,
- not a redirect operator.
+not a redirect operator.
 
 ### `HLD`: pipe-aware redirect insertion (the correct path, but not used in sandbox)
 
@@ -196,9 +196,9 @@ if (!q.useSandbox && Y.includes('|',) && O)
 ```
 
 Inside the sandbox (`q.useSandbox === true`),
- `HLD` is never called.
+`HLD` is never called.
 The `oAD` path is always used,
- which shell-quotes `<` as a literal argument.
+which shell-quotes `<` as a literal argument.
 
 ### `odH`: fallback for complex commands (works correctly)
 
@@ -209,8 +209,8 @@ function odH(H,) {
 ```
 
 Used for commands with backticks,
- `$()`,
- or control-flow keywords.
+`$()`,
+or control-flow keywords.
 This path works because `< /dev/null` is appended as raw text outside `ID()`.
 
 ### Final assembly
@@ -228,10 +228,10 @@ source '/snapshot' && shopt ... && eval 'echo hello | cat' '<' '/dev/null' && pw
 ```
 
 The inner `eval` receives args `echo hello | cat`,
- `<`,
- `/dev/null`,
+`<`,
+`/dev/null`,
 joins them into `echo hello | cat < /dev/null`,
- and `< /dev/null` becomes
+and `< /dev/null` becomes
 a redirect on `cat` (the rightmost simple command in the pipeline).
 
 ## Fix
@@ -254,14 +254,14 @@ Two bugs to fix:
 
 The purpose of `< /dev/null` is to prevent user commands from reading Claude Code's
 IPC socket (which is the shell's stdin).
- Redirecting eval's stdin achieves this correctly;
+Redirecting eval's stdin achieves this correctly;
 the redirected stdin propagates to all child commands without interfering with pipes.
 
 ## Related: stdin-reading hang with `&&`/`;` chains
 
 The same `\<` bug causes a different symptom when the user command contains `&&` or `;`
 but **no pipes**.
- Tools like `rg` and `fd` auto-detect whether stdin is a TTY:
+Tools like `rg` and `fd` auto-detect whether stdin is a TTY:
 
 - TTY stdin:
    search current directory (normal interactive behavior)
@@ -276,7 +276,7 @@ which appends it to the last simple command in the chain.
 ### Example
 
 User command:
- `rg -l 'pattern' --type ts && cat results.txt`
+`rg -l 'pattern' --type ts && cat results.txt`
 
 After eval joins its arguments:
 
@@ -285,21 +285,21 @@ rg -l 'pattern' --type ts && cat results.txt < /dev/null
 ```
 
 `< /dev/null` redirects `cat`'s stdin (harmless),
- but `rg` gets the original
+but `rg` gets the original
 non-TTY socket as stdin.
- Without an explicit path argument,
- `rg` enters
+Without an explicit path argument,
+`rg` enters
 stdin-reading mode and blocks forever.
 
 ### Why bare `rg` (no chain) doesn't hang
 
 Without `&&` or `;`,
- eval produces `rg -l 'pattern' --type ts < /dev/null`.
+eval produces `rg -l 'pattern' --type ts < /dev/null`.
 The redirect applies directly to `rg`,
- giving it immediate EOF.
+giving it immediate EOF.
 `rg` reads nothing from stdin and exits with code 2 ("no files were searched"):
 fast,
- but wrong results (it searched stdin instead of the filesystem).
+but wrong results (it searched stdin instead of the filesystem).
 
 ### Workaround
 

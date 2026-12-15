@@ -1,21 +1,21 @@
 # Slint 1.17 rejects a self-referential `rem` (e.g. `default-font-size: 0.9rem`) as a binding loop, where CSS resolves the same against the root's initial value
 
 Tool:
- Slint 1.17.0 (crates.io checksum `a54a407d1a0cbaa71d830ae7c236064b171368ea18db3b51ea3f2ce3f19519ee`).
+Slint 1.17.0 (crates.io checksum `a54a407d1a0cbaa71d830ae7c236064b171368ea18db3b51ea3f2ce3f19519ee`).
 Surface trigger:
- setting a `Window`'s `default-font-size` (or any property that feeds the `rem` base) to an
+setting a `Window`'s `default-font-size` (or any property that feeds the `rem` base) to an
 expression that itself contains `rem`,
- to scale the whole type system relatively.
+to scale the whole type system relatively.
 Failure mode:
- the compiler errors with a binding loop,
- so there is no pure-markup way to say "the base font is
+the compiler errors with a binding loop,
+so there is no pure-markup way to say "the base font is
 90% of the OS/inherited font".
- CSS does allow the analogous `:root { font-size: 0.9rem }`.
+CSS does allow the analogous `:root { font-size: 0.9rem }`.
 
 ## Symptom
 
 Trying to shrink every font by a relative factor in one place,
- the natural move is:
+the natural move is:
 
 ```slint
 export component AppWindow inherits Window {
@@ -34,7 +34,7 @@ error: The binding for the property 'default-font-size' is part of a binding loo
 ```
 
 A web developer expects this to work,
- because the CSS equivalent does:
+because the CSS equivalent does:
 
 ```css
 :root { font-size: 0.9rem; }   /* resolves to 0.9 * the initial 16px = 14.4px, no loop */
@@ -43,18 +43,18 @@ A web developer expects this to work,
 ## Root cause
 
 `rem` in Slint is defined relative to the window's resolved `default-font-size`.
- The compiler lowers a `rem`
+The compiler lowers a `rem`
 literal into a multiplication by that property (`i-slint-compiler-1.17.0/expression_tree.rs:619`,
- `Px = "px" ->
+`Px = "px" ->
 LogicalLength`,
- and the `rem` unit resolves against the window default font size).
- So `default-font-size: 0.9rem`
+and the `rem` unit resolves against the window default font size).
+So `default-font-size: 0.9rem`
 expands to `default-font-size = 0.9 * default-font-size`:
- the property's binding reads the property.
- Slint's
+the property's binding reads the property.
+Slint's
 binding-analysis pass walks the dependency graph,
- sees the self-edge,
- and reports it:
+sees the self-edge,
+and reports it:
 
 ```rust
 // i-slint-compiler-1.17.0/passes/binding_analysis.rs:362
@@ -62,47 +62,47 @@ diag.push_error(format!("The binding for the property '{}' is part of a binding 
 ```
 
 (The line just above,
- `:360`,
- is the deprecated-path warning variant;
- current Slint takes the error path.)
+`:360`,
+is the deprecated-path warning variant;
+current Slint takes the error path.)
 
 The web behaves differently by an explicit special case,
- not by tolerating the cycle.
- In CSS,
- `rem` is the font
+not by tolerating the cycle.
+In CSS,
+`rem` is the font
 size of the root element,
- but "when used on the `font-size` of the root element,
- `rem` refers to the property's
+but "when used on the `font-size` of the root element,
+`rem` refers to the property's
 initial value" (CSS Values and Units;
- MDN `<length>`).
- So on `:root`,
- `rem` resolves against the browser initial
+MDN `<length>`).
+So on `:root`,
+`rem` resolves against the browser initial
 (commonly 16px),
- breaking the self-reference before it forms.
- Slint has no such carve-out for
+breaking the self-reference before it forms.
+Slint has no such carve-out for
 `default-font-size`,
- and its `rem` always points at the resolved value of that same property,
- so the cycle is
+and its `rem` always points at the resolved value of that same property,
+so the cycle is
 real and is rejected.
 
 A related but distinct restriction (documented separately in
 [slint-widget-font-size-rem.md](slint-widget-font-size-rem.md)) is that `rem` cannot appear in a `global` at all,
 because a `global` has no window,
- so there the compiler cannot even resolve `rem` to a property.
- This doc is about
+so there the compiler cannot even resolve `rem` to a property.
+This doc is about
 the self-reference loop inside a window,
- not the global case.
+not the global case.
 
 ## Verification
 
 Version under test:
- Slint 1.17.0 (checksum above);
- `slint-viewer` 1.17.0;
- a Chromium-based browser via
+Slint 1.17.0 (checksum above);
+`slint-viewer` 1.17.0;
+a Chromium-based browser via
 `agent-browser` for the CSS side.
 
 Fails,
- Slint self-referential `rem`:
+Slint self-referential `rem`:
 
 ```slint
 export component T inherits Window {
@@ -117,8 +117,8 @@ error: The binding for the property 'default-font-size' is part of a binding loo
 ```
 
 Works,
- the web analogue (same self-reference,
- resolves against the initial 16px):
+the web analogue (same self-reference,
+resolves against the initial 16px):
 
 ```html
 <!DOCTYPE html>
@@ -134,16 +134,16 @@ getComputedStyle(document.documentElement).fontSize
 ## Verified workarounds
 
 The scale factor must be applied outside the `rem` system,
- so it cannot read `rem` back.
- Two ways,
- both used or
+so it cannot read `rem` back.
+Two ways,
+both used or
 considered in this repo.
 
 Apply the factor from the host language (what `music-player/desktop-app` does).
- Expose the resolved base to the
+Expose the resolved base to the
 host as a plain `length`,
- and let the host set an absolute base.
- In `.slint`:
+and let the host set an absolute base.
+In `.slint`:
 
 ```slint
 in property <length> base-font-size;              // host sets this
@@ -154,10 +154,10 @@ changed os-font-size => { root.probe-os-font(root.os-font-size); }
 ```
 
 In Rust,
- apply the factor once,
- guarded against the feedback re-entry (setting `base-font-size` changes
+apply the factor once,
+guarded against the feedback re-entry (setting `base-font-size` changes
 `os-font-size`,
- which re-fires the callback):
+which re-fires the callback):
 
 ```rust
 // src/ui_font_scale.rs
@@ -170,25 +170,25 @@ app.on_probe_os_font(move |os_px| {
 ```
 
 Tradeoffs:
- the base becomes an absolute value the host computes,
- so the relativity now lives in host code,
- not
+the base becomes an absolute value the host computes,
+so the relativity now lives in host code,
+not
 markup.
- Because Slint reads the OS font from the desktop portal asynchronously,
- the value is not available at
+Because Slint reads the OS font from the desktop portal asynchronously,
+the value is not available at
 window creation;
- the code waits for the `changed` event and applies the factor once.
- Live mid-session OS-font
+the code waits for the `changed` event and applies the factor once.
+Live mid-session OS-font
 changes are not tracked by this one-shot (the override decouples `os-font-size` from the platform value after the
 first apply);
- tracking those needs a portal subscription in the host.
+tracking those needs a portal subscription in the host.
 
 Pin an absolute base (simplest,
- loses relativity).
- `default-font-size: 12px` scales everything off a fixed base.
+loses relativity).
+`default-font-size: 12px` scales everything off a fixed base.
 Tradeoff:
- it stops tracking the OS/inherited font entirely,
- which is usually the opposite of what a relative
+it stops tracking the OS/inherited font entirely,
+which is usually the opposite of what a relative
 `0.9rem` was reaching for.
 
 ## What does not work
@@ -211,9 +211,9 @@ Tradeoff:
 ## Upstream filing decision
 
 `.out-of-scope/` was checked for a Slint or CSS-parity exemption;
- none matches,
- so the filing check runs.
- It stops
+none matches,
+so the filing check runs.
+It stops
 at constraint 1.
 
 1.  Is it really upstream's fault?
@@ -252,12 +252,12 @@ at constraint 1.
      not an upstream change.
 
 Decision:
- do not file.
- No new issue,
- no comment.
- This doc is the durable artifact.
- If a future session wants to
+do not file.
+No new issue,
+no comment.
+This doc is the durable artifact.
+If a future session wants to
 pursue the CSS-parity carve-out,
- that is a feature request to scope against Slint's `rem` semantics,
- and it should
+that is a feature request to scope against Slint's `rem` semantics,
+and it should
 link this doc's root-cause trace rather than be filed as a bug.

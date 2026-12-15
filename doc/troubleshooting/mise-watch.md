@@ -2,7 +2,7 @@
 
 This file groups five independent mise + watchexec issues
 that bit the editord dev-server watch loop.
- Each gets its own
+Each gets its own
 canonical section.
 
 ---
@@ -31,10 +31,10 @@ DEBUG $ watchexec --restart --watch src/server -- /home/user/.local/bin/mise run
 mise 2026.3.8 parses these flags on the CLI side (they appear
 in `--help`) but does not forward them to watchexec when it
 spawns the child process.
- The `-J` flag is particularly
+The `-J` flag is particularly
 confusing because mise remaps watchexec's lowercase `-j`
 (filter-prog) to uppercase `-J`,
- while taking `-j` for its own
+while taking `-j` for its own
 `--jobs`.
 
 ### Verified workaround
@@ -52,7 +52,7 @@ run = "watchexec -w src/server --no-meta -j @src/server/content-changed.jaq -r -
 ```
 
 Note the flag difference:
- use lowercase `-j` (watchexec native) not uppercase `-J` (mise alias).
+use lowercase `-j` (watchexec native) not uppercase `-J` (mise alias).
 
 ### What does not work
 
@@ -99,8 +99,8 @@ Versions under test:
     [mise-watch.patch](mise-watch.patch).
 
 Decision:
- worth raising as an issue;
- the calling-watchexec-
+worth raising as an issue;
+the calling-watchexec-
 directly workaround removes the urgency.
 
 #### Verified DEBUG output comparison
@@ -118,7 +118,7 @@ mise trust "$FRESH/mise.toml"
 ```
 
 Pre-patch (HEAD `70c2f0b`,
- `cargo build --release -p mise`):
+`cargo build --release -p mise`):
 
 ```text
 $ mise -vv watch -w "$FRESH" --fs-events create,modify -J @"$FRESH/minimal.jaq" echo-hi
@@ -132,7 +132,7 @@ DEBUG [src/cli/watch.rs:225] $ watchexec --watch /tmp/tmp.MF9OvLfNoe -- /tmp/...
 ```
 
 Every filter flag is silently dropped:
- the spawned `watchexec` argv has only `--watch`
+the spawned `watchexec` argv has only `--watch`
 and the trailing task command.
 
 Post-patch (same HEAD plus the diff in `mise-watch.patch`):
@@ -149,19 +149,19 @@ DEBUG [src/cli/watch.rs:258] $ watchexec --watch /tmp/tmp.MF9OvLfNoe --filter-pr
 ```
 
 Both `--no-meta` and `--fs-events` reach watchexec,
- and the jaq filter program is forwarded
+and the jaq filter program is forwarded
 as `--filter-prog @file` (watchexec's long form for `-j`;
- mise reserves `-j` for `--jobs`,
+mise reserves `-j` for `--jobs`,
 so it advertises `-J` to its own users and the patch translates by emitting the unambiguous
 long flag).
 
 `--fs-events` is forwarded only when the user-provided set differs from the clap default
 (`create,remove,rename,modify,metadata`).
- Forwarding the default unconditionally would
+Forwarding the default unconditionally would
 collide with `--no-meta` because watchexec also rejects both being given together.
 
 Tests passing post-patch (`cargo test --release -p mise`,
- filtered to `cli::watch`):
+filtered to `cli::watch`):
 
 ```text
 running 4 tests
@@ -173,7 +173,7 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 952 filtered out
 ```
 
 Broader sanity check (`cargo test --release -p mise --bins`):
- 956 / 956 pass.
+956 / 956 pass.
 
 ### Draft upstream issue (kept as reference; revise before filing)
 
@@ -283,64 +283,64 @@ long form is self-documenting.
 `mise watch -w src/server -r -- start:server` restarts the
 server process when file metadata changes (mtime from
 `touch`,
- `chmod`) or when a file is written with identical
+`chmod`) or when a file is written with identical
 content (e.g. format-on-save producing the same output,
- or
+or
 Ctrl+S without changes).
 
 This causes problems when editing the watched project's own source files
 in a tool served by that project (editord editing its own source).
 Every save restarts the server,
- killing WebSocket connections and LSP servers.
+killing WebSocket connections and LSP servers.
 
 ### Root cause
 
 By default,
- watchexec triggers on all filesystem event types
+watchexec triggers on all filesystem event types
 including `Modify(Metadata(Any))`.
- A bare `touch` or `chmod`
+A bare `touch` or `chmod`
 fires this event even though file content is unchanged.
 
 For content-preserving writes (editor saves identical bytes),
 the OS reports `Modify(Data(Any))`,
- a real data write event,
+a real data write event,
 because it cannot distinguish "same bytes" from "different
 bytes" at the kernel level.
 
 ### Verified workaround
 
 Two layers,
- in different places:
+in different places:
 
 **Layer 1:
- `--no-meta` on watchexec**:
- suppresses `Modify(Metadata(Any))`
+`--no-meta` on watchexec**:
+suppresses `Modify(Metadata(Any))`
 events at the kernel level.
- Handles `touch`,
- `chmod`,
- and similar
+Handles `touch`,
+`chmod`,
+and similar
 metadata-only changes.
 
 **Layer 2:
- skip-on-identical-content in editord's save handler**:
+skip-on-identical-content in editord's save handler**:
 `saveFile` reads the existing file before writing and returns early when
 the new content matches.
- No write happens,
- no fs event fires,
- no restart.
+No write happens,
+no fs event fires,
+no restart.
 This covers the dogfooding case (editing editord's own source from within
 editord),
- which is the practical reason the filter existed.
+which is the practical reason the filter existed.
 
 An earlier version used `-j @content-changed.jaq` on watchexec for the
 content-hash check.
- That layer was removed because watchexec hangs on
+That layer was removed because watchexec hangs on
 SIGINT when `-j` is used;
- see "watchexec `-j` filter program hangs on
+see "watchexec `-j` filter program hangs on
 SIGINT" below.
 
 **Behavior,
- by event:
+by event:
 **
 
 - `touch` (mtime only):
@@ -391,19 +391,19 @@ SIGINT" below.
 editord's `dev:server` runs through `@monochromatic-dev/watch-restart-cli`,
 which maintains an in-process content-hash cache and re-hashes every
 file on each filesystem event.
- A write with identical bytes (whoever
+A write with identical bytes (whoever
 issued it:
- editord's `saveFile`,
- vim's `formatprg`,
- vscode's
+editord's `saveFile`,
+vim's `formatprg`,
+vscode's
 `editor.formatOnSave`,
- `cp -p` from a sibling shell) produces a cache
+`cp -p` from a sibling shell) produces a cache
 hit and no restart.
- The save-side skip in `saveFile` stays;
- it is
+The save-side skip in `saveFile` stays;
+it is
 strictly cheaper than the watch-side compare (no write,
- no event,
- no
+no event,
+no
 hash) for the editord-on-editord path it already covered.
 
 ### Why we do not file this upstream
@@ -429,8 +429,8 @@ hash) for the editord-on-editord path it already covered.
     ** N/A.
 
 Decision:
- no upstream report.
- Fix lives at our boundary
+no upstream report.
+Fix lives at our boundary
 (saveFile early-return + watch-restart's content-hash cache).
 
 ---
@@ -441,9 +441,9 @@ Decision:
 
 When the dev server restarts (via watchexec or manual
 kill+restart),
- the new instance generates a new
+the new instance generates a new
 `crypto.randomUUID()` auth token.
- The browser client has the
+The browser client has the
 old token embedded in its WebSocket URL and cannot reconnect;
 every reconnect attempt fails with "unauthorized".
 
@@ -451,7 +451,7 @@ every reconnect attempt fails with "unauthorized".
 
 The auth token was generated in-memory on every startup with
 no persistence.
- The client's `EditorWsClient` reconnects with
+The client's `EditorWsClient` reconnects with
 exponential backoff but always uses the original token from
 `#wsUrl` (set once in the constructor).
 
@@ -496,12 +496,12 @@ on the next manual start.
 ### Why we do not file this upstream
 
 Internal to editord;
- no external upstream.
- 5 constraints
+no external upstream.
+5 constraints
 walked:
- not applicable.
- Decision:
- no upstream report.
+not applicable.
+Decision:
+no upstream report.
 
 ---
 
@@ -510,14 +510,14 @@ walked:
 ### Symptom
 
 After switching to `watchexec` directly,
- restarts fail with
+restarts fail with
 `EADDRINUSE` because the previous server process still holds
 the port.
 
 ### Root cause
 
 When the inner command is `mise run start:server`,
- the
+the
 process tree is:
 
 ```text
@@ -526,10 +526,10 @@ watchexec → mise → sh → bun src/server/index.ts
 
 watchexec sends SIGTERM to its direct child (`mise`) on
 restart.
- mise exits,
- but the signal does not propagate
+mise exits,
+but the signal does not propagate
 through the task shell to `bun`.
- The bun process orphans and keeps
+The bun process orphans and keeps
 the port bound.
 
 ### Verified workaround
@@ -541,22 +541,22 @@ watchexec -w src/server -r -- bun src/server/index.ts
 ```
 
 Process tree:
- `watchexec → bun`.
- SIGTERM goes directly to bun,
+`watchexec → bun`.
+SIGTERM goes directly to bun,
 the signal handler runs,
- the port is released before the new instance starts.
+the port is released before the new instance starts.
 
 ### Update (2026-05)
 
 editord's `dev:server` migrated off watchexec to
 `@monochromatic-dev/watch-restart-cli`.
- The new tree is even
+The new tree is even
 shallower (`watch-restart → bun`,
- no intermediate wrapper at all) because
+no intermediate wrapper at all) because
 the watcher spawns the bun child directly via `node:child_process.spawn`
 with `stdio: 'inherit'`.
- SIGTERM still reaches bun by construction;
- the
+SIGTERM still reaches bun by construction;
+the
 mitigation principle (flat process tree) is preserved by tool choice
 rather than by careful argv composition.
 
@@ -594,8 +594,8 @@ rather than by careful argv composition.
     invocation.
 
 Decision:
- no upstream report.
- Mitigation lives in the task
+no upstream report.
+Mitigation lives in the task
 definition.
 
 ---
@@ -606,7 +606,7 @@ definition.
 
 `mise run //package/desktop-daemon/editord:dev` does not return to the
 terminal on Ctrl+C.
- Three processes survive the signal and block the
+Three processes survive the signal and block the
 terminal indefinitely:
 
 ```text
@@ -622,10 +622,10 @@ whose `mise.toml` still declares `dev`.
 
 `bun` and the other two parallel tasks (`watch:build:js:client`,
 `watch:build:css`) exit cleanly.
- `watchexec` does not.
- The wrapping shell and
+`watchexec` does not.
+The wrapping shell and
 the parent `mise` wait on it,
- so the terminal cannot be released.
+so the terminal cannot be released.
 
 Subsequent SIGINT and SIGTERM signals to the hung `watchexec` are ignored.
 Only SIGKILL kills it.
@@ -634,9 +634,9 @@ Only SIGKILL kills it.
 
 `watchexec` 2.5.1 enters a permanent hang on SIGINT when the
 `-j` (filter program) flag is used.
- The bug is reproducible
+The bug is reproducible
 in isolation,
- with no editord plumbing:
+with no editord plumbing:
 
 ```sh
 mkdir -p /tmp/quietdir && echo "true" > /tmp/minimal.jaq
@@ -648,7 +648,7 @@ watchexec -w /tmp/quietdir -j @/tmp/minimal.jaq -- sleep 9999
 ```
 
 Bisection of flags confirms `-j` is the trigger.
- First SIGINT exits the
+First SIGINT exits the
 following invocations cleanly:
 
 - `watchexec -w DIR -r -- CMD`
@@ -663,20 +663,20 @@ First SIGINT hangs the following invocations:
    same hang**)
 
 watchexec's `--help` documents `-j` accepts either an inline jaq expression or,
- if the argument starts with `@`,
- a path to a file containing a jaq program.
- The hang affects **both forms** because the cycle lives in
+if the argument starts with `@`,
+a path to a file containing a jaq program.
+The hang affects **both forms** because the cycle lives in
 `FilterProgs::new` (`crates/cli/src/filterer/progs.rs:66-115`),
- which is called whenever `-j` is present regardless of where the program comes from.
- Reproduced 2026-05-11 with watchexec 2.5.1:
- a process running `watchexec -w /tmp/x -j 'true' -- sleep 9999` survives the first SIGINT and only dies on SIGKILL.
+which is called whenever `-j` is present regardless of where the program comes from.
+Reproduced 2026-05-11 with watchexec 2.5.1:
+a process running `watchexec -w /tmp/x -j 'true' -- sleep 9999` survives the first SIGINT and only dies on SIGKILL.
 
 The watchexec docs (CLI `--help` and the discussions link at
 <https://github.com/watchexec/watchexec/discussions/592>)
 advertise the inline form on equal footing with `@file`.
- There is no documented warning that either form hangs on SIGINT.
- The draft upstream issue at the end of this section should call out that inline jaq is affected too,
- so an upstream fix covers both code paths.
+There is no documented warning that either form hangs on SIGINT.
+The draft upstream issue at the end of this section should call out that inline jaq is affected too,
+so an upstream fix covers both code paths.
 
 #### Source-level trace
 
@@ -698,8 +698,8 @@ tokio::spawn(async {
 
 `receiver.blocking_recv()` returns `None` only when every `Sender` is
 dropped.
- The matching `Sender` lives in `FilterProgs.channel`,
- held by
+The matching `Sender` lives in `FilterProgs.channel`,
+held by
 `Arc<WatchexecFilterer>` in `Config.filterer`
 (`ChangeableFilterer = Arc<RwLock<Arc<dyn Filterer>>>`).
 
@@ -719,7 +719,7 @@ Arc<Config>
 
 `InnerState.watchexec` is set inside `run_watchexec` (`crates/cli/src/lib.rs:42-45`)
 after the closure has already captured `state`.
- The cycle is established
+The cycle is established
 before the first event arrives.
 
 When SIGINT fires:
@@ -755,7 +755,7 @@ When SIGINT fires:
      the process never exits.
 
 Without `-j`,
- no `FilterProgs` and no `spawn_blocking` task is created,
+no `FilterProgs` and no `spawn_blocking` task is created,
 so the runtime aborts the async tasks and exits despite the same cycle
 existing on the closure side.
 
@@ -774,36 +774,36 @@ Versions under test:
 Resolved in two stages.
 
 Stage 1 (2026-04,
- commit `27051b66`):
- remove `-j` from `dev:server`;
- move
+commit `27051b66`):
+remove `-j` from `dev:server`;
+move
 the content-equality check into editord's `saveFile`.
- The `--no-meta`
+The `--no-meta`
 flag stays.
- Covered the editord-on-editord dogfooding case but external
+Covered the editord-on-editord dogfooding case but external
 editors doing byte-identical format-on-save still triggered a restart.
 
 Stage 2 (2026-05):
- editord's `dev:server` migrates off watchexec
+editord's `dev:server` migrates off watchexec
 entirely to `@monochromatic-dev/watch-restart-cli`.
- The new
+The new
 package owns an in-process content-hash cache (suppressing byte-identical
 writes regardless of writer,
- including external editors' format-on-save),
+including external editors' format-on-save),
 spawns the bun child directly via `node:child_process` (one process
 layer;
- SIGTERM reaches the child without traversing a wrapper),
- and has
+SIGTERM reaches the child without traversing a wrapper),
+and has
 no jaq filter program at all;
- so neither the SIGINT hang nor the deep-
+so neither the SIGINT hang nor the deep-
 tree EADDRINUSE failure mode can recur for this task.
- The watchexec bug
+The watchexec bug
 remains real;
- the editord loop simply no longer touches the code path.
+the editord loop simply no longer touches the code path.
 
 The "mise watch drops --no-meta and -J" section above still stands as a
 general mise/watchexec interaction bug;
- the editord task's escape from
+the editord task's escape from
 it was to call watchexec directly (stage 1) and then to leave watchexec
 behind (stage 2).
 
@@ -887,21 +887,21 @@ All 5 constraints hold:
      See "Verified prototype" below.
 
 Decision:
- worth filing.
+worth filing.
 
 ### Verified prototype
 
 Fresh clone of `https://github.com/watchexec/watchexec.git` at HEAD
 `9d8e3443ee5fbbf07baa0e0bff2c2c63d40f1a4f` (the post-2.5.1 commit cited in
 "Source-level trace";
- cited files byte-identical to v2.5.1).
- Two pre/post
+cited files byte-identical to v2.5.1).
+Two pre/post
 binaries built at `target/release/watchexec`,
- scripted SIGINT-hang
+scripted SIGINT-hang
 reproducer at `repro/sigint-check.sh` inside the prototype workspace.
 
 Pre/post timings (deadline +6s after SIGINT,
- SIGKILL on overrun):
+SIGKILL on overrun):
 
 ```text
 [prepatch/inline] HANG: alive 5.67s after SIGINT; killing with SIGKILL
@@ -911,30 +911,30 @@ Pre/post timings (deadline +6s after SIGINT,
 ```
 
 Control runs without `-j` exit in 0.00s both pre- and post-patch,
- confirming
+confirming
 the patch is targeted (no regression on the non-`-j` shutdown path).
 
 `cargo test --workspace --release` post-patch:
- all suites pass
+all suites pass
 (`watchexec_signals` 5/5,
- `watchexec_supervisor` 8/8,
- doc-tests across
+`watchexec_supervisor` 8/8,
+doc-tests across
 `watchexec_cli`,
- `watchexec_events`,
- `watchexec_filterer_globset`,
+`watchexec_events`,
+`watchexec_filterer_globset`,
 `watchexec_filterer_ignore` clean).
 
 Full patch text in `mise-watch.patch` (sibling file),
- section "Bug 5".
- Two hunks in `crates/cli/src/config.rs`:
- change
+section "Bug 5".
+Two hunks in `crates/cli/src/config.rs`:
+change
 `make_config`'s `let state = state.clone();` to `let state =
 Arc::downgrade(state);`,
- and rewrite the matching `let state =
+and rewrite the matching `let state =
 state.clone();` inside `on_action_async` to `let Some(state) =
 state.upgrade() else { debug!(...); return Box::new(async move { action })
 };`.
- Comments inline name the cycle being broken and the upgrade-fails
+Comments inline name the cycle being broken and the upgrade-fails
 path.
 
 ### Draft upstream issue (kept as reference; revise before filing)

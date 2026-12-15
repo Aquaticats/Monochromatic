@@ -2,7 +2,7 @@
 
 This document records one cluster of task-orchestration documentation defects in
 pnpm 12:
- two first-party pages state different `--no-bail` failure semantics,
+two first-party pages state different `--no-bail` failure semantics,
 and the flags that decide those semantics are hidden from `pnpm run --help`.
 The product behavior is unambiguous and tested upstream;
 only the documentation and help surface are wrong.
@@ -29,13 +29,13 @@ code after they settle.
 ```
 
 Surface trigger:
- `pnpm -r --no-bail run <script>`
+`pnpm -r --no-bail run <script>`
 (or the `pnpm -r --no-bail <script>` shorthand)
 in a workspace where one project's task fails and another project's task
 depends on it.
 
 Resulting failure mode:
- the dependent task never runs and is reported as skipped,
+the dependent task never runs and is reported as skipped,
 contradicting the "all tasks will finish" sentence a reader of `cli/recursive`
 relied on when aggregating tasks such as tests across a workspace.
 
@@ -56,7 +56,7 @@ Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
 ```
 
 Secondary symptom in the same cluster:
- `--no-bail`,
+`--no-bail`,
 `--bail`,
 and `--resume-from` are documented on `https://pnpm.io/cli/recursive` and
 `https://pnpm.io/workspace-task-orchestration`,
@@ -156,7 +156,7 @@ fn scheduler_without_bail_skips_transitive_dependents_of_a_failure() {
 ```
 
 Call chain from flag to behavior:
- `pnpm/crates/cli/src/cli_args/cli_command.rs:333-334`
+`pnpm/crates/cli/src/cli_args/cli_command.rs:333-334`
 parses `--no-bail` as a hidden global,
 `pnpm/crates/cli/src/cli_args/dispatch_script.rs:182`
 maps it with `no_bail: !config.bail`,
@@ -193,7 +193,7 @@ treated the two pages as an unresolved two-way contradiction,
 blocking any conclusion about failure tolerance.
 That reading was too generous to `cli/recursive.md`.
 The probe and the scheduler sources cited here disprove one statement outright:
- dependents do not finish under `--no-bail`,
+dependents do not finish under `--no-bail`,
 so the sentence "all tasks will finish" is false as written,
 while `workspace-task-orchestration.md:228-230` matches shipped behavior.
 
@@ -235,7 +235,7 @@ Source revisions:
   `~/temp/agent/upstream-prototype.KryEvjK1/pnpm.io` for the prototype below.
 
 Runnable harness:
- a disposable three-project workspace,
+a disposable three-project workspace,
 no external dependencies,
 where one project's task fails,
 one project depends on it,
@@ -508,7 +508,7 @@ on 2026-10-28
 after the user authorized filing.
 
 Update 2026-10-29:
- the issue body was rewritten to link to selection,
+the issue body was rewritten to link to selection,
 the `TXF` rule,
 after the user asked for it.
 Doc quotes now carry `#:~:text=` links to the rendered pages
@@ -519,7 +519,7 @@ Every link was opened with `agent-browser`;
 the text-fragment links scrolled the quoted sentences into view
 and the permalinks resolved their `#L` anchors.
 One caveat measured while verifying:
- `pnpm.io`'s SPA hydration occasionally resets scroll after a match,
+`pnpm.io`'s SPA hydration occasionally resets scroll after a match,
 so a failed first probe does not mean the link is wrong;
 re-opening the same URL scrolls correctly.
 The help-hidden flags in `pnpm/crates/cli/src/cli_args/cli_command.rs` are a
@@ -576,7 +576,7 @@ docs/cli/recursive.md:70:After a task fails, tasks that depend on it are skipped
 ```
 
 Verification argument:
- the patched sentences restate the behavior the fixture produced
+the patched sentences restate the behavior the fixture produced
 (dependent `@probe/app` skipped,
 independent `@probe/free` completed,
 exit `1`)

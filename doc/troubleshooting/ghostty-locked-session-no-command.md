@@ -4,7 +4,7 @@
 
 `ghostty -e <command>` launched from an agent session appears to open a window
 that "instantly dies",
- and the command never runs.
+and the command never runs.
 What is actually on the system:
 
 -   a live `ghostty` process,
@@ -17,7 +17,7 @@ What is actually on the system:
      and no file the command was told to write.
 
 Observed shell transcript,
- with the process still alive after three minutes:
+with the process still alive after three minutes:
 
 ```sh
 $ ps --no-headers -eo pid,etimes,args | rg 'title=diag-lc'
@@ -31,26 +31,26 @@ poll_schedule_timeout.constprop.0
 ```
 
 There is no error message anywhere:
- not on the launching shell's stderr,
- not in
+not on the launching shell's stderr,
+not in
 the redirect the command was given,
- not in the journal.
+not in the journal.
 The failure is silent in both directions,
- which is why it reads as "the window
+which is why it reads as "the window
 died" rather than "the window never got a surface".
 
 ## Root cause
 
 Ghostty's GTK apprt does not create the terminal until the OpenGL area has been
 realized AND resized once,
- and the terminal is what spawns the `-e` command.
+and the terminal is what spawns the `-e` command.
 While the KDE screen locker holds the session,
- a newly mapped toplevel never
+a newly mapped toplevel never
 reaches that point,
- so the process sits in its event loop forever with no child.
+so the process sits in its event loop forever with no child.
 
 The core surface starts out null,
- and the comment says exactly why
+and the comment says exactly why
 (`src/apprt/gtk/class/surface.zig:618`):
 
 ```zig
@@ -67,9 +67,9 @@ The core surface starts out null,
 ```
 
 Realizing the GLArea is not enough on its own.
- `glareaRealize` says the
+`glareaRealize` says the
 initialization is deferred again,
- to the first resize
+to the first resize
 (`src/apprt/gtk/class/surface.zig:3226`):
 
 ```zig
@@ -81,7 +81,7 @@ initialization is deferred again,
 
 The resize handler is what finally builds it
 (`src/apprt/gtk/class/surface.zig:3293` for the handler,
- and the call at its
+and the call at its
 tail):
 
 ```zig
@@ -107,7 +107,7 @@ io_thread: termio.Thread,
 ```
 
 `Surface.init` is the only place it is initialized,
- with the exec backend
+with the exec backend
 (`src/Surface.zig:654`):
 
 ```zig
@@ -130,7 +130,7 @@ and the same function spawns the thread that runs it (`src/Surface.zig:712`):
 
 The child process is spawned from that thread and nowhere else
 (`src/termio/Exec.zig:84`,
- whose `threadEnter` runs on entry to the IO thread):
+whose `threadEnter` runs on entry to the IO thread):
 
 ```zig
 pub fn threadEnter(
@@ -154,19 +154,19 @@ pub fn threadEnter(
 ```
 
 So no realize plus resize means no core surface,
- no `Surface.init`,
- no termio,
- no
+no `Surface.init`,
+no termio,
+no
 IO thread,
- and therefore no `fork`/`exec` of the `-e` command at all.
+and therefore no `fork`/`exec` of the `-e` command at all.
 That is consistent with every measurement above:
- GTK and the GL context are up,
+GTK and the GL context are up,
 which is why the DRM render node is open,
- and nothing downstream of the surface
+and nothing downstream of the surface
 exists.
 
 WHAT DISPROVED THE OBVIOUS READINGS,
- recorded so the next investigator does not
+recorded so the next investigator does not
 re-derive them:
 
 -   "The login shell kills it."
@@ -187,16 +187,16 @@ re-derive them:
     and relaunching with four alive still stalled.
 
 The finding that settled it was a POSITIVE CONTROL:
- the simplest possible
+the simplest possible
 command,
- `bash -c 'echo CTL1 > mark; sleep 60'`,
- in exactly the form that had
+`bash -c 'echo CTL1 > mark; sleep 60'`,
+in exactly the form that had
 worked twenty minutes earlier,
- also stalled.
- Since the command form had been
+also stalled.
+Since the command form had been
 ruled out,
- the difference had to be session state,
- and it was:
+the difference had to be session state,
+and it was:
 
 ```sh
 $ dbus-send --session --print-reply --dest=org.freedesktop.ScreenSaver \
@@ -206,25 +206,25 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.ScreenSaver \
 
 Note that `loginctl` disagrees with the compositor here and must not be trusted
 for this check:
- it reported `LockedHint=no`,
- `Active=yes`,
- `State=active` for the
+it reported `LockedHint=no`,
+`Active=yes`,
+`State=active` for the
 session at the same moment the screen locker reported active.
 
 ## Verification
 
 Version under test:
- Ghostty 1.3.1 (`ghostty --version`),
- source read at tag
+Ghostty 1.3.1 (`ghostty --version`),
+source read at tag
 `v1.3.1`,
- commit `332b2ae`,
- on Fedora with KDE Plasma on Wayland
+commit `332b2ae`,
+on Fedora with KDE Plasma on Wayland
 (`WAYLAND_DISPLAY=wayland-0`,
- `XDG_SESSION_TYPE` Wayland,
- `plasmalogin`).
+`XDG_SESSION_TYPE` Wayland,
+`plasmalogin`).
 
 Harness,
- which needs no external tool and distinguishes the two states:
+which needs no external tool and distinguishes the two states:
 
 ```sh
 # Is the compositor's screen locker holding the session?
@@ -244,7 +244,7 @@ cat /proc/"${pid}"/task/*/children   # empty means no command was spawned
 ```
 
 WORKS,
- with the screen locker inactive:
+with the screen locker inactive:
 
 -   `ghostty -e bash -c '<command>'`
 -   `ghostty -e bash -lc '<command>'`,
@@ -254,23 +254,23 @@ WORKS,
 -   several instances launched together with `--gtk-single-instance=false`
 
 STRENGTH OF THIS HALF OF THE CATALOG:
- the failing half was measured against a
+the failing half was measured against a
 `GetActive` reading of `true` taken at the same moment.
 The working half was not;
- it is a timing correlation,
- since those runs happened
+it is a timing correlation,
+since those runs happened
 while the user was at the machine and the screen was demonstrably in use.
 The reading is almost certainly `false` there,
- but nobody captured it.
+but nobody captured it.
 CLOSING THIS COSTS ONE HARNESS RUN:
- while the session is unlocked,
- run the block
+while the session is unlocked,
+run the block
 above and record the `GetActive` line beside the `RAN` marker.
 Do that before treating the correlation as measured.
 
 STALLS,
- with the screen locker active,
- all of them silently and identically:
+with the screen locker active,
+all of them silently and identically:
 
 -   every one of the above,
      including the trivial `echo` case
@@ -360,13 +360,13 @@ STALLS,
 ## Upstream filing decision
 
 Checked `.out-of-scope/` first:
- the only file mentioning any of these tools is
+the only file mentioning any of these tools is
 `.out-of-scope/claude-code-upstream-bugs.md`,
- which exempts Claude Code,
- not
+which exempts Claude Code,
+not
 Ghostty.
- No exemption matches,
- so the six constraints apply.
+No exemption matches,
+so the six constraints apply.
 
 1.  IS IT REALLY UPSTREAM'S FAULT?
       PARTLY.
@@ -413,32 +413,32 @@ Ghostty.
       NO.
 
 So constraints 4 and 5 are unevaluated rather than met,
- and the auto-prototype
+and the auto-prototype
 trigger ("1 through 5 hold or sorta-hold") is not reached.
- NOTHING IS FILED,
- and
+NOTHING IS FILED,
+and
 no draft issue is kept,
- because a draft written before the duplicate search and
+because a draft written before the duplicate search and
 the contribution-policy read would be a draft nobody should send.
 
 WHAT THE NEXT SESSION SHOULD DO IF THIS IS WORTH PURSUING,
- in order:
- read
+in order:
+read
 `CONTRIBUTING.md` and the issue templates in the clone;
- run
+run
 `gh search issues --repo ghostty-org/ghostty` and `gh search prs` over both open
 and closed state for terms from the symptom (`-e` command not running,
- no child
+no child
 process,
- locked session,
- screen locker) and from the cause (core surface
+locked session,
+screen locker) and from the cause (core surface
 initialized on first resize,
- unrealized GLArea);
- read any matching thread in
+unrealized GLArea);
+read any matching thread in
 full;
- and only then decide between an additive comment,
- a new issue,
- and nothing.
+and only then decide between an additive comment,
+a new issue,
+and nothing.
 The consumer-side workarounds above stand regardless of upstream movement,
- which
+which
 is why none of this blocks the work that found it.

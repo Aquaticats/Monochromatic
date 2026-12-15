@@ -77,9 +77,9 @@ Tradeoffs:
 
 Found 2026-09-15 while verifying `package/config/pnpr/src/publish-missing-versions.ts`.
 On pnpm 12.3.4,
- `--config.dedupe-direct-deps=false` no longer changes the install layout,
- so the `pack:npm` workaround in the top-level "Verified workaround" section
- leaves `pnpm pack` failing with the same error.
+`--config.dedupe-direct-deps=false` no longer changes the install layout,
+so the `pack:npm` workaround in the top-level "Verified workaround" section
+leaves `pnpm pack` failing with the same error.
 `.github/workflows/npm-release.yml` moved to the environment variable in `c92279465`.
 These places still pass the ignored flag and need the same change:
 
@@ -93,11 +93,11 @@ These places still pass the ignored flag and need the same change:
 
 pnpm 12 is the Rust CLI (formerly pacquet).
 Every `--config.<key>=<value>` token goes through an allow-list that drops unported keys without a message,
- and `dedupe-direct-deps` is not on it.
+and `dedupe-direct-deps` is not on it.
 The environment variable takes a separate path that covers every setting in the schema.
 Cited source is tag `v12.3.4`,
- commit `666c35e95c17f1a36414adc28bc25a73a8f1f67f`,
- in a depth-1 clone.
+commit `666c35e95c17f1a36414adc28bc25a73a8f1f67f`,
+in a depth-1 clone.
 
 The CLI strips the tokens from argv before clap parses it:
 
@@ -108,7 +108,7 @@ The CLI strips the tokens from argv before clap parses it:
 
 `classify` accepts any dotted key.
 It rejects a token only when `setting_takes` says the value does not fit,
- and `setting_takes` answers `true` for every key outside `BARE_SETTING_FLAGS`:
+and `setting_takes` answers `true` for every key outside `BARE_SETTING_FLAGS`:
 
 ```rust
 // pnpm/crates/cli/src/config_overrides.rs:829
@@ -137,7 +137,7 @@ fn setting_takes(key: &str, value: &str) -> bool {
 ```
 
 `set` matches a fixed list of keys,
- and everything else reaches the empty fallback arm:
+and everything else reaches the empty fallback arm:
 
 ```rust
 // pnpm/crates/cli/src/config_overrides.rs:240
@@ -152,9 +152,9 @@ fn setting_takes(key: &str, value: &str) -> bool {
 
 The `_ => {}` arm is line 302.
 `rg dedupe pnpm/crates/cli/src/config_overrides.rs` prints nothing:
- `ConfigOverrides` has no `dedupe_direct_deps` field,
- so `ConfigOverrides::apply` (called at `pnpm/crates/cli/src/cli_args/dispatch.rs:145`)
- has nothing to copy onto `Config`.
+`ConfigOverrides` has no `dedupe_direct_deps` field,
+so `ConfigOverrides::apply` (called at `pnpm/crates/cli/src/cli_args/dispatch.rs:145`)
+has nothing to copy onto `Config`.
 The type's own doc comment states the tradeoff:
 
 ```rust
@@ -175,12 +175,12 @@ The type's own doc comment states the tradeoff:
 ```
 
 The mise-installed pnpm 12.3.4 is that standalone binary
- (`~/.local/share/mise/installs/pnpm/12.3.4/pnpm`),
- so the flag is consumed and lost.
+(`~/.local/share/mise/installs/pnpm/12.3.4/pnpm`),
+so the flag is consumed and lost.
 
 The environment variable works because `pnpm/crates/config/src/lib.rs:3717`
- calls `WorkspaceSettings::from_pnpm_config_env`,
- which reads the key directly:
+calls `WorkspaceSettings::from_pnpm_config_env`,
+which reads the key directly:
 
 ```rust
 // pnpm/crates/config/src/env_overlay.rs:225
@@ -203,20 +203,20 @@ The module header explains both the precedence and why `npm_config_dedupe_direct
 ```
 
 pnpm 11.10.0 honored the flag (the top-level "Verification" section),
- so this is a pnpm 12 regression.
+so this is a pnpm 12 regression.
 pnpm.io still documents the form on its CLI page
- ([pnpm CLI][pnpm-cli],
+([pnpm CLI][pnpm-cli],
 `pnpm/pnpm.io` `docs/pnpm-cli.md:29` and `:42` at `3ee793826`),
- and the v12.0.0 release notes do not mention removing it.
+and the v12.0.0 release notes do not mention removing it.
 pnpm/pnpm `main` at `8f20a3fd69748b1f6eb5c6a7c54d5917456a2013` (after 12.4.1)
- still has no `dedupe` match in `pnpm/crates/cli/src/config_overrides.rs`.
+still has no `dedupe` match in `pnpm/crates/cli/src/config_overrides.rs`.
 
 ### Verification
 
 A disposable worktree at `00bd2867b` deleted every `node_modules` directory before each case,
- ran `pnpm install --frozen-lockfile` with the listed change,
- and checked for `package/or-throw/core/node_modules/@monochromatic-dev/config-typescript`
- (script `dedupe-env-probe.ts` in that session's scratchpad):
+ran `pnpm install --frozen-lockfile` with the listed change,
+and checked for `package/or-throw/core/node_modules/@monochromatic-dev/config-typescript`
+(script `dedupe-env-probe.ts` in that session's scratchpad):
 
 ```text
 default: install exit 0, config-typescript linked in or-throw: false
@@ -226,21 +226,21 @@ env npm_config_dedupe_direct_deps=false: install exit 0, config-typescript linke
 ```
 
 With the environment variable set for the whole run,
- `pnpm pack` succeeded for `module-or-throw` and `oxlint-plugin-tsdoc`,
- and both published to a local pnpr and installed in a disposable consumer.
+`pnpm pack` succeeded for `module-or-throw` and `oxlint-plugin-tsdoc`,
+and both published to a local pnpr and installed in a disposable consumer.
 Adding `--force` to the command-line form did not link the dependency either.
 
 A layout installed with the variable does not survive a later plain `pnpm install`:
- a publish run whose build tasks invoked pnpm without the variable restored the root-only link,
- and pack failed again.
+a publish run whose build tasks invoked pnpm without the variable restored the root-only link,
+and pack failed again.
 
 #### Other `--config.` keys
 
 Any key missing from `ConfigOverrides::set` is dropped the same way.
 `config-flag-probe.ts` (that session's scratchpad) recreated a single-package project depending on `is-number@7.0.0`
- for each case,
- ran the pnpm 12.3.4 binary's `install` with the listed change,
- and checked the result:
+for each case,
+ran the pnpm 12.3.4 binary's `install` with the listed change,
+and checked the result:
 
 ```text
 default: exit 0, node_modules/.pnpm true, node_modules/is-number true, pnpm-lock.yaml true
@@ -260,20 +260,20 @@ env pnpm_config_symlink=false: exit 0, node_modules/.pnpm true, node_modules/is-
    the workspace probe in "Verification" is the evidence for that key.
 
 `--config.node-linker=hoisted` was tried first as the control and discarded:
- neither the flag nor `pnpm_config_node_linker=hoisted` changed whether `node_modules/.pnpm` existed,
- so that check could not show a difference.
+neither the flag nor `pnpm_config_node_linker=hoisted` changed whether `node_modules/.pnpm` existed,
+so that check could not show a difference.
 `node-linker` is on the allow-list,
- so it says nothing about dropped keys.
+so it says nothing about dropped keys.
 
 The bare flag is not a way around the drop:
- `pnpm install --dedupe-direct-deps=false` on 12.3.4 exits with clap's
- `error: unexpected argument '--dedupe-direct-deps' found`,
- because the key is also missing from `BARE_SETTING_FLAGS`.
+`pnpm install --dedupe-direct-deps=false` on 12.3.4 exits with clap's
+`error: unexpected argument '--dedupe-direct-deps' found`,
+because the key is also missing from `BARE_SETTING_FLAGS`.
 
 ### Verified workaround
 
 Set `pnpm_config_dedupe_direct_deps=false` in the environment of every pnpm command in the packing job,
- as `.github/workflows/pnpr-publish.yml` does at job level.
+as `.github/workflows/pnpr-publish.yml` does at job level.
 
 Tradeoffs:
 
@@ -289,15 +289,15 @@ Tradeoffs:
 ### Pass `--config.dedupe-direct-deps=false` on pnpm 12.3.4
 
 See "pnpm 12.3.4 ignores the command-line override":
- the flag installs the deduplicated layout unchanged,
- with or without `--force`,
- because `ConfigOverrides::set` drops the key.
+the flag installs the deduplicated layout unchanged,
+with or without `--force`,
+because `ConfigOverrides::set` drops the key.
 
 ### Pass `--dedupe-direct-deps=false` or `npm_config_dedupe_direct_deps=false` on pnpm 12.3.4
 
 The bare flag fails argument parsing with `error: unexpected argument '--dedupe-direct-deps' found`.
 The `npm_config_` variable is not read at all (`env_overlay.rs:8`),
- so the workspace probe keeps the root-only link.
+so the workspace probe keeps the root-only link.
 
 ### Repeat pnpm install with repository defaults
 
@@ -324,36 +324,36 @@ Pnpm issue [#9566][pnpm-9566] is open,
 labeled `type: bug`,
 and matches the observed error plus workaround.
 The repository has a verified mitigation
- (the `pnpm_config_dedupe_direct_deps` variable on pnpm 12);
+(the `pnpm_config_dedupe_direct_deps` variable on pnpm 12);
 no additional upstream report is needed unless pnpm maintainers request a new pnpm 11 reproduction.
 Its workaround says to turn off `dedupe-direct-deps` and force an install,
- without naming a spelling,
- so the pnpm 12 flag drop is a separate bug:
- see "pnpm 12 drops `--config.dedupe-direct-deps`".
+without naming a spelling,
+so the pnpm 12 flag drop is a separate bug:
+see "pnpm 12 drops `--config.dedupe-direct-deps`".
 
 ### pnpm 12 drops `--config.dedupe-direct-deps`
 
 Decision:
- all six constraints hold,
- so the new-issue draft in "Draft issue" is fileable once a human completes "Before filing".
+all six constraints hold,
+so the new-issue draft in "Draft issue" is fileable once a human completes "Before filing".
 Nothing was filed or commented upstream from this session.
 
 `.out-of-scope/` was checked:
- it has no entry for pnpm or for command-line configuration overrides.
+it has no entry for pnpm or for command-line configuration overrides.
 
 #### Duplicate search
 
 `gh search issues --repo pnpm/pnpm --include-prs`,
- open and closed,
- for `dedupe-direct-deps`,
- `dedupeDirectDeps`,
- `"--config." ignored`,
- and `config override unknown key pacquet` (no results).
+open and closed,
+for `dedupe-direct-deps`,
+`dedupeDirectDeps`,
+`"--config." ignored`,
+and `config override unknown key pacquet` (no results).
 No issue or pull request title in those results reports the `--config.dedupe-direct-deps` drop.
 Closest hits
- (#14450 and #9566 read in full,
- #12009 and #14101 searched for `dedupe` and `--config.`,
- the rest by title and state):
+(#14450 and #9566 read in full,
+#12009 and #14101 searched for `dedupe` and `--config.`,
+the rest by title and state):
 
 - [#14450][pnpm-14450] (closed):
    `pnpm deploy --legacy` ignored `--config.allow-unused-patches` on pnpm 12.
@@ -419,9 +419,9 @@ Closest hits
 #### Prototype fix
 
 Patch:
- [`pnpm-pack-dedupe-direct-deps.patch`](pnpm-pack-dedupe-direct-deps.patch),
- against pnpm/pnpm `main` at `8f20a3fd69748b1f6eb5c6a7c54d5917456a2013`
- (`git apply --check` passes on a clean worktree of that commit).
+[`pnpm-pack-dedupe-direct-deps.patch`](pnpm-pack-dedupe-direct-deps.patch),
+against pnpm/pnpm `main` at `8f20a3fd69748b1f6eb5c6a7c54d5917456a2013`
+(`git apply --check` passes on a clean worktree of that commit).
 It mirrors #14459:
 
 - `pnpm/crates/cli/src/config_overrides.rs`:
@@ -444,27 +444,27 @@ It mirrors #14459:
 - a `.changeset/dedupe-direct-deps-cli-override.md` patch note for `pacquet`.
 
 Build bounds:
- `podman run --rm --memory=2g --cpus=2` with `docker.io/library/rust:1.97-bookworm`,
- only a fresh `mktemp` prototype directory mounted (clone,
- a throwaway `CARGO_HOME` holding a copy of the `upstream-prototype.hkarDR0l` crate cache,
- which has no credentials file,
- and target directory),
- no credentials in the environment,
- `RUSTUP_TOOLCHAIN=1.97.1` (the image's toolchain;
- upstream pins `1.97.0`),
- `CARGO_PROFILE_DEV_DEBUG=0`,
- and `CARGO_INCREMENTAL=0`.
+`podman run --rm --memory=2g --cpus=2` with `docker.io/library/rust:1.97-bookworm`,
+only a fresh `mktemp` prototype directory mounted (clone,
+a throwaway `CARGO_HOME` holding a copy of the `upstream-prototype.hkarDR0l` crate cache,
+which has no credentials file,
+and target directory),
+no credentials in the environment,
+`RUSTUP_TOOLCHAIN=1.97.1` (the image's toolchain;
+upstream pins `1.97.0`),
+`CARGO_PROFILE_DEV_DEBUG=0`,
+and `CARGO_INCREMENTAL=0`.
 The clone's `.cargo/config.toml` block
- that points crates.io at the pnpm-managed `.pnpm/crates` vendor directory
- was deleted locally,
- because a `pnpm install` the container did not run populates that directory;
- the patch does not include that edit.
+that points crates.io at the pnpm-managed `.pnpm/crates` vendor directory
+was deleted locally,
+because a `pnpm install` the container did not run populates that directory;
+the patch does not include that edit.
 With `--jobs 2`,
- rustc compiling `pnpm-cli` was killed with `signal: 9, SIGKILL` at the 2 GiB limit,
- so the recorded runs use `--jobs 1`.
+rustc compiling `pnpm-cli` was killed with `signal: 9, SIGKILL` at the 2 GiB limit,
+so the recorded runs use `--jobs 1`.
 
 Test command,
- run once with only the two tests added and again with the fix applied:
+run once with only the two tests added and again with the fix applied:
 
 ```sh
 podman run --rm --memory=2g --cpus=2 \
@@ -498,19 +498,19 @@ test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 2119 filtered out; 
 ```
 
 The 62 unit tests include every `config_overrides` test,
- among them `no_bare_setting_flag_shadows_a_global_option`,
- which proves the new bare flag collides with no global clap option.
+among them `no_bare_setting_flag_shadows_a_global_option`,
+which proves the new bare flag collides with no global clap option.
 The ten existing `dedupe_direct_deps` integration tests pass before and after.
 
 User-boundary check:
- the draft's reproduction script ran in `docker.io/library/node:24-slim` (same 2 GiB,
- 2 CPU bounds) with each binary mounted as `pnpm`.
+the draft's reproduction script ran in `docker.io/library/node:24-slim` (same 2 GiB,
+2 CPU bounds) with each binary mounted as `pnpm`.
 pnpm 12.3.4 ended with
- `ls: cannot access 'packages/dup/node_modules/is-number': No such file or directory`;
+`ls: cannot access 'packages/dup/node_modules/is-number': No such file or directory`;
 the patched debug binary (reporting `12.4.1`) listed `LICENSE`,
- `README.md`,
- `index.js`,
- and `package.json` from the linked package.
+`README.md`,
+`index.js`,
+and `package.json` from the linked package.
 `dedupe-minimal-repro.ts` (that session's scratchpad) gave the same split with the environment variable as a control:
 
 ```text
@@ -528,13 +528,13 @@ pnpm_config_dedupe_direct_deps=false pnpm install: exit 0, packages/dup/node_mod
 ```
 
 Not run:
- upstream's full test suite,
- `just lint`,
- `just dylint`,
- and formatting
- (the image has no `rustfmt`,
- and upstream's `rustfmt.toml` sets `chain_complexity_layout`);
- `CONTRIBUTING.md` asks for the full suite before a pull request.
+upstream's full test suite,
+`just lint`,
+`just dylint`,
+and formatting
+(the image has no `rustfmt`,
+and upstream's `rustfmt.toml` sets `chain_complexity_layout`);
+`CONTRIBUTING.md` asks for the full suite before a pull request.
 
 #### Before filing
 

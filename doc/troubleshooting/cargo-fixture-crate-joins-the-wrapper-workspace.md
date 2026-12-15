@@ -63,9 +63,9 @@ not repository configuration.
 and says of it:
 "It does not travel with a clone.
 A fresh machine,
- a new contributor,
- or a container build needs the same two lines,
- or intermediates go back into `<package>/target/`."
+a new contributor,
+or a container build needs the same two lines,
+or intermediates go back into `<package>/target/`."
 The container gate is that container build,
 so its fixture root is inside the wrapper crate.
 

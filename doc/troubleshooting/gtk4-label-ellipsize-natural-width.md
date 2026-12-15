@@ -3,20 +3,20 @@
 An ellipsized `GtkLabel` without `max-width-chars` reports the whole untruncated text as its
 NATURAL width (ellipsize only shrinks the minimum).
 That inflated natural width propagates up through every ancestor's size request,
- and
+and
 `GtkBoxLayout` grows all such children toward their naturals before expand flags are even
 consulted,
- so sibling widgets drift off a fixed pixel grid with no warning,
- no error,
- and no
+so sibling widgets drift off a fixed pixel grid with no warning,
+no error,
+and no
 reaction to `set_hexpand(false)`.
 
 Found while building `package/file-manager/variant-gtk-sticky`:
- every pane header shows a
+every pane header shows a
 long absolute path in an ellipsized label,
- and the strip's per-column 320px `GtkFixed` canvases
+and the strip's per-column 320px `GtkFixed` canvases
 rendered 394px wide,
- displacing every later column ~74px right of its debug rail.
+displacing every later column ~74px right of its debug rail.
 
 ## Symptom
 
@@ -41,11 +41,11 @@ rendered 394px wide,
 Three GTK behaviors compose.
 All citations are from the GNOME/gtk GitHub mirror at commit
 `904b21fb235a8eb9b699224692ecfe6ee72b0e71` (2026-07-09),
- matching the system GTK 4.22.4 the
+matching the system GTK 4.22.4 the
 apps link against.
 
 First:
- an ellipsized label's natural width is the FULL text width unless `max-width-chars`
+an ellipsized label's natural width is the FULL text width unless `max-width-chars`
 bounds it.
 `gtk/gtklabel.c:1124` (`get_default_widths`) returns natural `-1` (unbounded) when
 `max_width_chars` is unset:
@@ -62,7 +62,7 @@ bounds it.
 
 and `gtk/gtklabel.c:1159` (`get_static_size`) then measures the layout unconstrained and
 reports its size as the natural width;
- ellipsize only affects the MINIMUM (measured at
+ellipsize only affects the MINIMUM (measured at
 layout width 0 a few lines later):
 
 ```c
@@ -78,25 +78,25 @@ layout width 0 a few lines later):
 ```
 
 This is documented behavior,
- not a bug:
- the `width-chars` documentation says the label
+not a bug:
+the `width-chars` documentation says the label
 "claims the width of the entire content as its natural width" and points at
 `max-width-chars` as the remedy
 (<https://docs.gtk.org/gtk4/property.Label.max-width-chars.html>).
 
 Second:
- natural sizes propagate.
- A `GtkFixed`'s natural width covers its children's extents,
+natural sizes propagate.
+A `GtkFixed`'s natural width covers its children's extents,
 a vertical `GtkBox`'s natural width is its widest child,
- so one long header label inflates the
+so one long header label inflates the
 whole pane's and then the whole canvas's natural width.
 `set_size_request(320, …)` raises only the MINIMUM;
- it does not cap the natural.
+it does not cap the natural.
 
 Third:
- `GtkBoxLayout` distributes spare space toward children's naturals BEFORE expand flags
+`GtkBoxLayout` distributes spare space toward children's naturals BEFORE expand flags
 matter.
- `gtk/gtkboxlayout.c:753`:
+`gtk/gtkboxlayout.c:753`:
 
 ```c
           /* Bring children up to size first */
@@ -112,27 +112,27 @@ matter.
 
 Only leftover space after that pass goes to children whose `gtk_widget_compute_expand` is
 true (`gtk/gtkboxlayout.c:793`).
- With two canvases whose naturals both exceeded the viewport,
+With two canvases whose naturals both exceeded the viewport,
 `gtk_distribute_natural_allocation` split the 148px surplus evenly,
- producing the equal
+producing the equal
 394/394 widths that looked exactly like expand distribution.
 
 ## Verification
 
 Environment:
- GTK 4.22.4 (`pkg-config --modversion gtk4`),
- gtk4-rs 0.11,
- Wayland,
+GTK 4.22.4 (`pkg-config --modversion gtk4`),
+gtk4-rs 0.11,
+Wayland,
 hosted in `package/nested-wayland-session/cli` at 800x600.
 
 Harness 1,
- minimal probe (proves `set_hexpand(false)` itself works,
- i.e. expand was NOT the
+minimal probe (proves `set_hexpand(false)` itself works,
+i.e. expand was NOT the
 mechanism):
- a `GtkBox` with two 320px-request `GtkFixed` children,
- each holding an
+a `GtkBox` with two 320px-request `GtkFixed` children,
+each holding an
 `hexpand(true)` label with tiny text;
- one canvas gets `set_hexpand(false)`.
+one canvas gets `set_hexpand(false)`.
 
 ```rust
 // Cargo.toml: gtk4 = { version = "0.11", features = ["v4_12"] }
@@ -145,7 +145,7 @@ fixed.put(&child, 0.0, 0.0);
 ```
 
 Output (800px window,
- 12px spacing):
+12px spacing):
 
 ```txt
 PROBE plain: width=468 compute_expand=true | pinned(false): width=320 compute_expand=false hexpand_set=true
@@ -153,29 +153,29 @@ PROBE plain: width=468 compute_expand=true | pinned(false): width=320 compute_ex
 
 `set_hexpand(false)` pins the canvas at 320 exactly as `gtk/gtkwidget.c:8386`
 (`gtk_widget_update_computed_expand`) documents:
- with `hexpand_set`,
- the child walk is skipped.
+with `hexpand_set`,
+the child walk is skipped.
 
 Harness 2,
- real reproduction (proves the natural-width mechanism):
- the pre-fix
+real reproduction (proves the natural-width mechanism):
+the pre-fix
 `file-manager-gtk-sticky` per-column layout,
- rebuilt from a clean worktree WITH
+rebuilt from a clean worktree WITH
 `set_hexpand(false)` added to every canvas,
- run in the nested compositor against a fixture
+run in the nested compositor against a fixture
 whose pane headers show long `/tmp/...` paths.
 Pixel-measuring the screenshot (canvas debug tint scanned per column) still shows canvases at
 394px and the second column's pane at x=406 instead of 332.
 
 Harness 3,
- the cause isolated:
- same worktree,
- one change,
- `max_width_chars(1)` on the header
+the cause isolated:
+same worktree,
+one change,
+`max_width_chars(1)` on the header
 title label.
- Canvas overflow disappears entirely and the second column's pane renders at
+Canvas overflow disappears entirely and the second column's pane renders at
 x=338..651,
- inside its 332..652 rail.
+inside its 332..652 rail.
 
 Works cleanly:
 
@@ -255,7 +255,7 @@ Fails:
 ## Upstream filing decision
 
 `.out-of-scope/` was checked:
- no GTK exemption exists.
+no GTK exemption exists.
 
 1.  Really upstream's fault?
      No. The behavior is documented at
@@ -284,9 +284,9 @@ Fails:
      the "fix" is using the documented property.
 
 Decision:
- nothing to file.
- No draft issue is kept because the upstream documentation already
+nothing to file.
+No draft issue is kept because the upstream documentation already
 states the behavior and the remedy;
- a duplicate-search pass was therefore limited to
+a duplicate-search pass was therefore limited to
 confirming the documentation (GNOME wiki "HowDoI/Labels" and the gtk4 property docs say it
 outright).

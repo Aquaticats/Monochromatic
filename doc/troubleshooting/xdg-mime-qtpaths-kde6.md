@@ -12,25 +12,25 @@ Browsers has been installed. Enjoy!
 
 The installer asks `xdg-mime` to register both `x-scheme-handler/https` and
 `x-scheme-handler/http`,
- which accounts for the repeated warning.
+which accounts for the repeated warning.
 The warning does not mean that Qt 6 is absent.
 The observed Fedora 44 host has `/usr/bin/qtpaths6`,
- but not an unversioned `qtpaths` command.
+but not an unversioned `qtpaths` command.
 
 ## Root cause
 
 The observed system package is Fedora `xdg-utils 1.2.1-5.fc44`.
 Its source corresponds to upstream tag `v1.2.1`,
- commit
+commit
 `356c380ad6fecc9ce6bea1f6a77986ba67402c80`.
 
 ### The KDE helper calls an unavailable executable
 
 On KDE 5 or newer,
- `make_default_kde` obtains the configuration directory by invoking the unversioned
+`make_default_kde` obtains the configuration directory by invoking the unversioned
 `qtpaths` command.
 Upstream `xdg-utils` v1.2.1,
- `scripts/xdg-mime.in:167-171`:
+`scripts/xdg-mime.in:167-171`:
 
 ```sh
 vendor="$1"
@@ -47,7 +47,7 @@ The command substitution therefore emits `qtpaths: command not found` and leaves
 
 `xdg-mime default` invokes both the KDE helper and the generic helper for every desktop except LXQt.
 Upstream v1.2.1,
- `scripts/xdg-mime.in:666-674`:
+`scripts/xdg-mime.in:666-674`:
 
 ```sh
 case "$DE" in
@@ -63,10 +63,10 @@ esac
 ```
 
 The generic helper writes the default to `XDG_CONFIG_HOME/mimeapps.list`,
- falling back to
+falling back to
 `$HOME/.config/mimeapps.list`.
 Upstream v1.2.1,
- `scripts/xdg-mime.in:292-308`:
+`scripts/xdg-mime.in:292-308`:
 
 ```sh
 make_default_generic()
@@ -84,9 +84,9 @@ make_default_generic()
 `qtpaths6 --writable-path ConfigLocation` returns `/home/user/.config` on the observed host.
 The KDE and generic helpers therefore target the same `mimeapps.list` file for the default application.
 The KDE helper would also add an `[Added Associations]` entry,
- but that addition is unnecessary here:
+but that addition is unnecessary here:
 `software.Browsers.desktop` already declares both URL schemes in its `MimeType` key,
- and
+and
 `update-desktop-database` registered both associations.
 
 The [MIME Applications specification][mime-associations] defines `[Added Associations]` as associations
@@ -100,8 +100,8 @@ MimeType=x-scheme-handler/http;x-scheme-handler/https;
 ### Upstream removed the dependency
 
 Upstream commit `e6a6e4f1fbcb029bac0cb8eecdeb2879694e1ba8`,
- committed 2025-02-07,
- fixes issue
+committed 2025-02-07,
+fixes issue
 [xdg-utils#258][upstream-issue].
 Current `scripts/xdg-mime.in:183-187` uses a shell helper instead of `qtpaths`:
 
@@ -128,7 +128,7 @@ get_xdg_config_home()
 
 Fedora 44 still packages the older v1.2.1 implementation without that commit.
 The Fedora Rawhide spec for `1.2.1-6.fc45` also lists no patch for this change,
- so a newer Fedora rebuild of the
+so a newer Fedora rebuild of the
 same upstream release is not evidence that the warning is fixed.
 
 ## Verification
@@ -143,9 +143,9 @@ Verified 2026-08-14 with:
 - Upstream fix commit `e6a6e4f1fbcb029bac0cb8eecdeb2879694e1ba8`.
 
 A disposable-home reproduction produced the warning,
- returned status zero,
- wrote the default,
- and queried it
+returned status zero,
+wrote the default,
+and queried it
 successfully:
 
 ```sh
@@ -184,7 +184,7 @@ fixture.desktop
 ```
 
 The set command returned zero,
- and the generated `mimeapps.list` contained:
+and the generated `mimeapps.list` contained:
 
 ```ini
 [Default Applications]
@@ -225,7 +225,7 @@ software.Browsers.desktop
 ```
 
 Tradeoff:
- future `xdg-mime default` callers can print the same warning until the packaged script includes the
+future `xdg-mime default` callers can print the same warning until the packaged script includes the
 upstream fix.
 An installer that incorrectly treats any stderr as failure could report a false failure even though
 `xdg-mime` returns zero.
@@ -242,17 +242,17 @@ PATH="$fixture_root/bin:$PATH" xdg-mime default fixture.desktop x-scheme-handler
 ```
 
 Tradeoff:
- a persistent user-level symlink changes command resolution for every caller and can become stale after
+a persistent user-level symlink changes command resolution for every caller and can become stale after
 packaging changes.
 It is unnecessary when the generic registration already succeeds,
- so ignoring the warning is preferred.
+so ignoring the warning is preferred.
 
 ### Use a packaged version containing the upstream fix
 
 A distribution package based on upstream commit `e6a6e4f1` or newer removes the `qtpaths` dependency.
 
 Tradeoff:
- Fedora's v1.2.1 rebuilds do not currently contain that commit.
+Fedora's v1.2.1 rebuilds do not currently contain that commit.
 Replacing `/usr/bin/xdg-mime` manually would bypass package management and is not recommended.
 
 ## What does not work
@@ -274,17 +274,17 @@ Replacing `/usr/bin/xdg-mime` manually would bypass package management and is no
 ### Upstream filing decision
 
 No `.out-of-scope/` entry covers `xdg-utils`,
- MIME registration,
- or KDE command naming.
+MIME registration,
+or KDE command naming.
 
 The exact diagnostic and cause already exist as [xdg-utils#258][upstream-issue].
 Upstream commit `e6a6e4f1` closes that issue by removing the `qtpaths` dependency.
 The NixOS tracker also contains the matching downstream report
 [NixOS/nixpkgs#338263][nix-issue].
 No new upstream issue or comment would add reproduction,
- root-cause,
- fix,
- or affected-version information.
+root-cause,
+fix,
+or affected-version information.
 
 The required filing constraints resolve as follows:
 
@@ -315,7 +315,7 @@ The required filing constraints resolve as follows:
 Do not file a new issue or comment.
 The existing upstream issue and merged fix contain the complete actionable information.
 The remaining Fedora release lag is not a new xdg-utils defect,
- and the observed Browsers installation completed
+and the observed Browsers installation completed
 its intended registration.
 
 [mime-associations]: https://specifications.freedesktop.org/mime-apps-spec/latest/associations.html

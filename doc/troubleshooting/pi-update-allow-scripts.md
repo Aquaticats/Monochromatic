@@ -25,7 +25,7 @@ The observed global Pi extension tree had one physical installed copy of each pa
 ```
 
 The `87 packages` count came from lockfile inventory duplication,
- not from 87 physical directories.
+not from 87 physical directories.
 
 ## Root cause
 
@@ -34,7 +34,7 @@ The cause has three layers.
 ### Pi extension installs do not use Monochromatic's pnpm overrides
 
 `pi update` updates extension npm packages before self-update.
- Pi 0.78.0's installed CLI calls
+Pi 0.78.0's installed CLI calls
 `packageManager.update()` when the update target includes extensions.
 
 `<pi-coding-agent>` below means
@@ -70,7 +70,7 @@ return ["install", ...specs, "--prefix", installRoot, "--legacy-peer-deps"];
 ```
 
 Global extension installs use `agentDir/npm`;
- project extension installs use `.pi/npm`.
+project extension installs use `.pi/npm`.
 
 ```js
 // <pi-coding-agent>/dist/core/package-manager.js:1562-1569
@@ -86,18 +86,18 @@ getNpmInstallRoot(scope, temporary) {
 ```
 
 That npm root is independent from the Monochromatic pnpm workspace.
- The pnpm overrides that remove
+The pnpm overrides that remove
 `@earendil-works/pi-ai>@google/genai` and `@earendil-works/pi-tui>koffi` do not affect
 `/var/home/user/.pi/agent/npm`.
 
 ### `pi-mcp-adapter` directly depends on Pi host packages
 
 The observed global settings include `npm:pi-mcp-adapter`,
- and the global extension npm project records
+and the global extension npm project records
 `pi-mcp-adapter` as a direct dependency.
 
 `pi-mcp-adapter@2.8.0` declares `@earendil-works/pi-ai` and `@earendil-works/pi-tui` as regular dependencies,
- not
+not
 peer dependencies:
 
 ```jsonc
@@ -188,7 +188,7 @@ package entries=7011
 
 The duplication is reproducible when npm receives a `--prefix` path through `/home/user` while `/home` is a symlink to
 `var/home`.
- Repeated lockfile-only installs in a scratch prefix under `/home/user` add another `var/` segment each run:
+Repeated lockfile-only installs in a scratch prefix under `/home/user` add another `var/` segment each run:
 
 ```json
 [
@@ -238,9 +238,9 @@ Version context:
    symlink to `var/home`
 
 `npm ls` in the global Pi extension root shows the direct ancestry.
- The command exits with `ELSPROBLEMS` because the
+The command exits with `ELSPROBLEMS` because the
 installed Pi peer packages are invalid for `@aliou/pi-linkup`'s exact `0.74.0` peer range,
- but the dependency chain is
+but the dependency chain is
 still printed:
 
 ```text
@@ -284,25 +284,25 @@ The same scratch install without `pi-mcp-adapter` contained none of the target p
 ```
 
 The stale project-local root under `Monochromatic/.pi/npm` is a separate artifact.
- Its package files are dated
+Its package files are dated
 2026-05-14,
- project settings contain no packages,
- and its `protobufjs` version is `7.5.8`,
- not the `7.6.2` version
+project settings contain no packages,
+and its `protobufjs` version is `7.5.8`,
+not the `7.6.2` version
 reported by the 2026-06-01 warning.
- It was not the source of the new `pi update` warning.
+It was not the source of the new `pi update` warning.
 
 ## Verified workarounds
 
 ### Remove or replace `pi-mcp-adapter`
 
 Removing `pi-mcp-adapter` from the scratch extension set removes `@earendil-works/pi-ai`,
- `@earendil-works/pi-tui`,
+`@earendil-works/pi-tui`,
 `@google/genai`,
- `koffi`,
- and `protobufjs` from the npm lock.
- Tradeoff:
- MCP adapter functionality is gone unless a
+`koffi`,
+and `protobufjs` from the npm lock.
+Tradeoff:
+MCP adapter functionality is gone unless a
 replacement extension supplies it.
 
 Applied on this machine at 2026-11-24T03:31:00-05:00,
@@ -334,28 +334,28 @@ not what an extension receives at run time.
 ### Patch or fork `pi-mcp-adapter` metadata
 
 If Pi's extension loader supplies `@earendil-works/pi-ai` and `@earendil-works/pi-tui` as host APIs,
- the package should
+the package should
 move those entries from `dependencies` to `peerDependencies`.
- Tradeoff:
- this must be verified against the adapter's
+Tradeoff:
+this must be verified against the adapter's
 sampling and TUI paths,
- because `sampling-handler.ts` imports runtime values from `@earendil-works/pi-ai`,
- and panel
+because `sampling-handler.ts` imports runtime values from `@earendil-works/pi-ai`,
+and panel
 rendering imports runtime values from `@earendil-works/pi-tui`.
 
 ### Rebuild the Pi extension npm root from a canonical path
 
 A clean scratch install through a `/var/home/user/...` prefix did not create `var/var/...` lockfile entries.
- Rebuilding
+Rebuilding
 `/var/home/user/.pi/agent/npm` from a clean package root through the canonical path should remove the inflated warning
 count.
- Tradeoff:
- this only fixes duplicate lockfile inventory.
- While `pi-mcp-adapter` remains installed,
- the clean graph
+Tradeoff:
+this only fixes duplicate lockfile inventory.
+While `pi-mcp-adapter` remains installed,
+the clean graph
 still contains one each of `@google/genai`,
- `koffi`,
- and `protobufjs`.
+`koffi`,
+and `protobufjs`.
 
 ## What does not work
 

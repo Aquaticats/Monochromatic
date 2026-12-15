@@ -9,9 +9,9 @@ Bus error (core dumped) pi
 ```
 
 The terminal remains in Pi's keyboard protocol after the crash.
- The shell then
+The shell then
 interprets terminal response bytes as commands,
- producing strings such as:
+producing strings such as:
 
 ```text
 bash: command not found: pi2
@@ -19,19 +19,19 @@ bash: command not found: 1:3u5
 ```
 
 The coredump reports signal `7 (BUS)`.
- Its native stack names `libfff_c.so`,
+Its native stack names `libfff_c.so`,
 `ffi-rs.linux-x64-gnu.node`,
- and `fff_live_grep`.
+and `fff_live_grep`.
 
 ## Root cause
 
 The auto-mode ask notification is not the crashing process.
- The coredump's main
+The coredump's main
 Pi thread is inside FFF's native live-grep path,
- not `nano-spawn`,
- `notify-send`,
+not `nano-spawn`,
+`notify-send`,
 or auto-mode.
- Installed package metadata identifies `@ff-labs/pi-fff` and
+Installed package metadata identifies `@ff-labs/pi-fff` and
 `@ff-labs/fff-node` as version `0.9.6`.
 
 The v0.9.6 source trace is:
@@ -70,13 +70,13 @@ The v0.9.6 source trace is:
 
 A direct `notify-send` probe on the affected host exited with status `0` and
 wrote nothing to stdout or stderr.
- This places the fault in FFF's native grep
+This places the fault in FFF's native grep
 implementation or its input/state,
- not in the terminal notification subprocess.
+not in the terminal notification subprocess.
 
 Related FFF reports are [issue 618][fff-618],
- [issue 422][fff-422],
- and
+[issue 422][fff-422],
+and
 [issue 476][fff-476].
 
 ## Verification
@@ -115,19 +115,19 @@ notify-send --app-name=Pi 'Pi auto-mode approval required' 'diagnostic notificat
 ```
 
 This exited with status `0`,
- with empty stdout and stderr.
- Auto-mode's unit suite,
+with empty stdout and stderr.
+Auto-mode's unit suite,
 type check,
- and build also passed after the notification implementation.
+and build also passed after the notification implementation.
 
 ## What we learned today
 
 The nearest published reproducer was useful as a differential check,
- not as a
+not as a
 patch for this crash.
- At FFF parent commit
+At FFF parent commit
 `b8e16d884bbef3625db6de13fb02f8a4275ed26d`,
- the issue 618 test reproduced:
+the issue 618 test reproduced:
 
 ```text
 unsafe precondition(s) violated: slice::from_raw_parts requires the pointer to be aligned and non-null
@@ -136,15 +136,15 @@ process didn't exit successfully ... (signal: 6, SIGABRT)
 
 The already-published fix in commit
 `8e8b09f2d37882cf48254f8287ab4bf663abecaf` made that test pass,
- and the patched
+and the patched
 checkout passed all 93 `fff-search` library tests.
- The installed FFF 0.9.6
+The installed FFF 0.9.6
 source already contains that fix.
 
 Therefore that patch does not explain or fix the reported coredump.
- The exact
+The exact
 query and fixture are still missing,
- and no applicable patch was found today.
+and no applicable patch was found today.
 The nearest reproducer can be rerun in an FFF checkout with:
 
 ```bash
@@ -153,7 +153,7 @@ cargo test --package fff-search --test grep_overflow_path_constraint_segfault
 
 The prototype ran this command in a container limited to 2 GiB of memory and two
 CPUs.
- Its disposable checkout and patch were deleted after the differential
+Its disposable checkout and patch were deleted after the differential
 check.
 
 ## Verified workarounds
@@ -188,14 +188,14 @@ check.
 ## Upstream filing decision
 
 No new upstream issue is drafted.
- The duplicate search found related FFF issues
+The duplicate search found related FFF issues
 422,
- 476,
- and 618,
- including completed fixes for earlier native crash variants.
+476,
+and 618,
+including completed fixes for earlier native crash variants.
 The current coredump lacks the FFF query and project fixture needed to identify a
 new defect,
- so another report would be non-additive.
+so another report would be non-additive.
 
 The six-constraint check is:
 

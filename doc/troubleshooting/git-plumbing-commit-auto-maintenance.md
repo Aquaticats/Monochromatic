@@ -103,7 +103,7 @@ while the wrapper's landings accumulated packs without limit.
 
 Every Git process that looks up an object walks the pack list until one pack holds it
 (`packfile.c:2149`,
- `find_pack_entry`):
+`find_pack_entry`):
 
 ```c
 	for (l = store->packs.head; l; l = l->next) {
@@ -285,4 +285,4 @@ and nothing reminds the user.
     Not applicable.
 
 Decision:
- nothing to file.
+nothing to file.

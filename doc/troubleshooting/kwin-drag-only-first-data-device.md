@@ -4,16 +4,16 @@ so a winit/Slint app's separately-bound drag-and-drop device never receives file
 A file dragged from Dolphin onto the Slint file-manager prototype
 (`package/file-manager/app/`) on a native KWin Wayland session does
 nothing:
- no drop,
- and the drag cursor shows the "forbidden" (no-drop) icon while
+no drop,
+and the drag cursor shows the "forbidden" (no-drop) icon while
 hovering the app.
- The identical app receives the same drag correctly under the
+The identical app receives the same drag correctly under the
 project's Smithay-based nested compositor
 (`package/nested-wayland-session/cli`,
- its `drop-file` command).
- The difference
+its `drop-file` command).
+The difference
 is not the app:
- it is how KWin selects which of a client's `wl_data_device`
+it is how KWin selects which of a client's `wl_data_device`
 objects receives a drag.
 
 ## Symptom
@@ -37,19 +37,19 @@ objects receives a drag.
 The app drives Wayland drag-and-drop itself because winit 0.30 has no Wayland
 DnD (documented in
 [slint-drag-and-drop-file-lists.md](slint-drag-and-drop-file-lists.md)).
- It
+It
 shares winit's connection on a second thread
 (`Backend::from_foreign_display`) and co-binds its own `wl_data_device`,
- the same
+the same
 technique `smithay-clipboard` uses.
- That adapter is correct;
- the failure is
+That adapter is correct;
+the failure is
 upstream of it.
 
 ## Root cause
 
 A single Wayland client can bind `wl_data_device` more than once.
- This app's
+This app's
 process ends up owning **two** on one connection:
 
 - One bound by Slint's clipboard.
@@ -67,16 +67,16 @@ process ends up owning **two** on one connection:
 
 KWin selects the target of a drag by taking the **first** of the target client's
 data devices,
- and never reconsiders.
- Verified against the KWin source at commit
+and never reconsiders.
+Verified against the KWin source at commit
 `4303c6b42` (current master) and re-checked at tag `v6.7.1` (the running
 version);
- the subagent investigation also confirmed the same shape at `v6.0.0`,
+the subagent investigation also confirmed the same shape at `v6.0.0`,
 `v6.2.0`,
- and `v6.3.0`.
+and `v6.3.0`.
 
 The drop handler is chosen by `dropHandlerForSurface`,
- which returns
+which returns
 `list.first()` (`src/wayland/seat.cpp:181`):
 
 ```cpp
@@ -93,7 +93,7 @@ AbstractDropHandler *SeatInterface::dropHandlerForSurface(SurfaceInterface *surf
 
 `dataDevicesForSurface` walks the seat's flat `dataDevices` list in
 registration order,
- keeping those whose native `wl_client` matches the target
+keeping those whose native `wl_client` matches the target
 surface's client (`src/wayland/seat.cpp:131`):
 
 ```cpp
@@ -114,11 +114,11 @@ QList<DataDeviceInterface *> SeatInterfacePrivate::dataDevicesForSurface(Surface
 ```
 
 The drag-start path is the same shape,
- taking `[0]`
+taking `[0]`
 (`src/wayland/seat.cpp:1297`).
- KWin's own comment (`src/wayland/seat.cpp:479`)
+KWin's own comment (`src/wayland/seat.cpp:479`)
 documents this as a deliberate simplification,
- and names the exact case that
+and names the exact case that
 breaks us:
 
 ```cpp
@@ -129,31 +129,31 @@ breaks us:
 ```
 
 So the drag enter goes to the client's first device (Slint's clipboard),
- which
+which
 has no drag handling and ignores it.
- The app's own device,
- bound second,
- never
+The app's own device,
+bound second,
+never
 receives `enter`,
- so the app never calls `accept`,
- and the source shows the
+so the app never calls `accept`,
+and the source shows the
 no-drop cursor.
- Client identity is not the problem:
- KWin filters by native
+Client identity is not the problem:
+KWin filters by native
 `wl_client`,
- and the shared-connection design keeps both devices on one client
+and the shared-connection design keeps both devices on one client
 (this was independently proven by the Smithay test,
- whose routing has the same
+whose routing has the same
 `same_client_as` filter and delivered the drag).
 
 Smithay does not have this limitation:
- both its server DnD grab and its client
+both its server DnD grab and its client
 DnD grab iterate **every** matching data device
 (`smithay-0.7.0 src/wayland/selection/data_device/server_dnd_grab.rs:154` and
 `dnd_grab.rs:170`,
- `for device in ... .filter(|d| d.id().same_client_as(...))`),
+`for device in ... .filter(|d| d.id().same_client_as(...))`),
 so the app's second device receives the drag there.
- That is why the automated
+That is why the automated
 `drop-file` test passed and the real Dolphin drag did not.
 
 ### Earlier wrong readings (do not re-derive)
@@ -203,7 +203,7 @@ Under test:
    Dolphin (KDE `kioworker` file manager).
 
 Harness (drive it yourself;
- a real human drag is more reliable than synthetic
+a real human drag is more reliable than synthetic
 input on a multi-monitor session):
 
 ```sh
@@ -329,14 +329,14 @@ printf 'drop-file /tmp/hello.txt\n'   | socat - UNIX-CONNECT:/tmp/nws.sock  # ok
 ## Upstream filing artifact
 
 `.out-of-scope/` was checked:
- no exemption covers KWin,
- Plasma,
- Wayland,
- or
+no exemption covers KWin,
+Plasma,
+Wayland,
+or
 data-device behavior.
- The six-constraint check follows;
- all six hold,
- so the
+The six-constraint check follows;
+all six hold,
+so the
 draft below is fileable.
 
 ### Six-constraint check
@@ -388,12 +388,12 @@ The patch changes `SeatInterfacePrivate::Drag::target`
 (`QPointer<AbstractDropHandler>`) to `targets`
 (`QList<QPointer<AbstractDropHandler>>`) and updates the five sites that used it
 (`setDragTarget`,
- `notifyDragMotion`,
- `endDrag`,
- `cancelDrag`,
- and the
+`notifyDragMotion`,
+`endDrag`,
+`cancelDrag`,
+and the
 `startDrag` origin path).
- Correctness argument:
+Correctness argument:
 
 - Single-device case (every app today):
    `dataDevicesForSurface` returns one
@@ -425,38 +425,38 @@ The patch changes `SeatInterfacePrivate::Drag::target`
    The patch applies cleanly to `KDE/kwin` HEAD `4303c6b42`.
 
 Verification not run:
- exercising it needs a full KWin + KF6 6.27.0 build plus its
+exercising it needs a full KWin + KF6 6.27.0 build plus its
 integration DnD test (`autotests/integration/dnd_test.cpp` spins up a whole
 compositor).
- That build is disproportionate for this session (bleeding-edge KF6,
+That build is disproportionate for this session (bleeding-edge KF6,
 large disk footprint,
- and this machine has hit disk limits).
- The failure itself
+and this machine has hit disk limits).
+The failure itself
 is already reproduced above on the running KWin 6.7.1;
- a maintainer,
- or a future
+a maintainer,
+or a future
 session with a KWin build,
- should confirm the post-patch success and,
- per
+should confirm the post-patch success and,
+per
 `CONTRIBUTING.md`,
- may add a two-data-device case to the DnD autotest.
+may add a two-data-device case to the DnD autotest.
 
 ### Duplicate search
 
 KDE uses `bugs.kde.org` and `invent.kde.org`,
- not GitHub.
- Searched for KWin
+not GitHub.
+Searched for KWin
 drag-and-drop delivered to only the first / multiple data devices / clipboard
 override.
- No existing report matches this specific behavior;
- nearest hits are
+No existing report matches this specific behavior;
+nearest hits are
 unrelated (XWayland interop,
- a Firefox missing-`leave` fix,
- a GTK
+a Firefox missing-`leave` fix,
+a GTK
 drag-motion-on-activate issue).
- Maintainer awareness is recorded only in their own
+Maintainer awareness is recorded only in their own
 TODO;
- no tracked bug or merge request addresses it.
+no tracked bug or merge request addresses it.
 
 ### Draft merge request (fileable)
 
@@ -507,11 +507,11 @@ could be added to `autotests/integration/dnd_test.cpp`.
 ~~~
 
 Decision:
- **fileable** as a merge request on `invent.kde.org/plasma/kwin` with the
+**fileable** as a merge request on `invent.kde.org/plasma/kwin` with the
 patch attached.
- The consumer-side fix (a single data device in the app) is
+The consumer-side fix (a single data device in the app) is
 implemented regardless,
- because it resolves the user's problem without waiting on
+because it resolves the user's problem without waiting on
 upstream.
 
 ## Related docs

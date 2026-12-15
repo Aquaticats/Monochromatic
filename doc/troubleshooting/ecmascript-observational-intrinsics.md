@@ -134,7 +134,7 @@ Any of those caller-owned functions can change state.
 Primitive arguments take direct conversion branches and cannot expose caller-owned mutable state.
 
 `JSON.stringify` is different.
- Its `SerializeJSONProperty` operation reads `toJSON` and calls it when callable
+Its `SerializeJSONProperty` operation reads `toJSON` and calls it when callable
 (`spec.html:48387`):
 
 ```html
@@ -149,7 +149,7 @@ Primitive arguments take direct conversion branches and cannot expose caller-own
 
 The earlier idea that serialization and reflection calls could share one observational catalog class was wrong.
 The algorithms differ at the exact user-code dispatch boundary,
- so each callable requires its own audit.
+so each callable requires its own audit.
 
 ECMA-402 commit `5273ed81c1a81cd87aaaaf87df48e7084d38259c`
 defines `Date.prototype.toLocaleString` in
@@ -176,7 +176,7 @@ The catalog therefore keeps argument positions opaque while accepting calls with
 
 The source under test is TC39 ECMA-262 commit
 `1355a23e48aaf2b1d7b6cbfad0fb98bce999cfd1`,
- cloned on 2026-07-13.
+cloned on 2026-07-13.
 Node.
 js `v26.5.0` produced the recorded runtime result:
 

@@ -264,8 +264,8 @@ it has an explicit unreachable default owned by `wg-quicker`.
     so changing upstream behavior would oppose its stated semantics and the auto-prototype gate does not apply.
 
 No `.out-of-scope/` entry matches `iproute2`,
- Linux FIBs,
- or this diagnostic.
+Linux FIBs,
+or this diagnostic.
 Searches of open and closed GitHub issues and pull requests in `iproute2/iproute2` found no GitHub duplicate.
 The behavior is already covered by the [2019 netdev thread][netdev-thread] and
 [Debian bug 991016][debian-bug].

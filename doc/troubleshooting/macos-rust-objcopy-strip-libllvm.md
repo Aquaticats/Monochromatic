@@ -6,10 +6,10 @@ but the binary is still stripped
 
 A `cargo build --release` of `package/music-player/desktop-app` on the Apple
 Silicon Mac (`ssh m1`,
- rustc 1.98.0-nightly,
- `nightly-aarch64-apple-darwin`)
+rustc 1.98.0-nightly,
+`nightly-aarch64-apple-darwin`)
 finishes successfully (exit 0) but prints one warning,
- because the
+because the
 `[profile.release] strip = "symbols"` setting runs `rust-objcopy` as a post-link
 step and it aborts:
 
@@ -23,9 +23,9 @@ warning: `music-player` (build script) generated 1 warning
 ```
 
 It also appears on the unmodified crate:
- the `strip = "symbols"` profile setting
+the `strip = "symbols"` profile setting
 predates the cross-platform work,
- so it is not caused by the cpal/QoS/identity
+so it is not caused by the cpal/QoS/identity
 changes.
 
 ## Root cause
@@ -33,8 +33,8 @@ changes.
 `rustc`'s `strip = "symbols"` invokes the toolchain's bundled `rust-objcopy`,
 which dynamically loads `libLLVM.dylib` via the `@rpath/libLLVM.dylib` install
 name and the `LC_RPATH` `@loader_path/../lib`.
- Two facts,
- both verified on the
+Two facts,
+both verified on the
 box:
 
 - The dylib exists at exactly the searched path
@@ -61,16 +61,16 @@ box:
   standalone but did NOT silence the build warning.
 
 The warning is non-fatal:
- the build still produces the binary.
+the build still produces the binary.
 
 ## Verification
 
 Toolchain:
- `nightly-aarch64-apple-darwin`,
- rustc 1.98.0-nightly,
- libLLVM
+`nightly-aarch64-apple-darwin`,
+rustc 1.98.0-nightly,
+libLLVM
 22.1.6-rust-1.98.0-nightly,
- macOS 26.5.1 (arm64).
+macOS 26.5.1 (arm64).
 
 The produced binary is already stripped despite the warning:
 
@@ -89,9 +89,9 @@ ls -la /tmp/mp-copy                         # 8,622,848 bytes (16 bytes smaller)
 ```
 
 So the symbol table is already gone before the warned step runs;
- the failing
+the failing
 `rust-objcopy` pass is redundant on this target.
- The shipped Mach-O (and therefore
+The shipped Mach-O (and therefore
 the signed `.app`) is small and stripped.
 
 ## Verified workarounds
@@ -136,7 +136,7 @@ the signed `.app`) is small and stripped.
 ## Upstream filing decision
 
 Nothing to file from this repo.
- Walking the 6-constraint check stops at the first
+Walking the 6-constraint check stops at the first
 constraint:
 
 1.  Is it upstream's fault?
@@ -158,5 +158,5 @@ constraint:
     class of issue has appeared there before.
 
 Because there is no impact on the artifact,
- this doc records the diagnosis and the
+this doc records the diagnosis and the
 "do nothing" decision rather than keeping a fileable issue draft.

@@ -29,40 +29,40 @@ error: zod@catalog: failed to resolve
 ```
 
 Every JSR-hosted package (`@logtape/*`,
- `@optique/*`,
- `@cspotcode/outdent`,
- `zod`)
+`@optique/*`,
+`@cspotcode/outdent`,
+`zod`)
 fails with `502 Bad Gateway` when Bun resolves them.
 Non-JSR packages resolve fine.
 `curl https://npm.jsr.io/@jsr/zod__zod` from the same host returns
 200,
- which initially suggests a Bun-side bug;
- the real cause sits on the
+which initially suggests a Bun-side bug;
+the real cause sits on the
 JSR edge.
 
 Tracked upstream:
- [jsr-io/jsr#1323](https://github.com/jsr-io/jsr/issues/1323).
+[jsr-io/jsr#1323](https://github.com/jsr-io/jsr/issues/1323).
 
 ## Root cause
 
 JSR's npm compatibility layer is a Cloudflare-edge worker that returns
 **502 Bad Gateway** when the request includes an `If-None-Match` header,
 regardless of whether the etag is valid,
- stale,
- or garbage.
+stale,
+or garbage.
 
 Bun's package manager maintains an HTTP cache at `~/.bun/install/cache/`
 and sends `If-None-Match` from that cache on every subsequent fetch.
 `curl` does not send conditional headers by default,
- which is why
+which is why
 ad-hoc manual probes succeed while `bun install` fails.
 
 Per RFC 9110 Section 13.1.2,
- the server must return 304 (etag match) or
+the server must return 304 (etag match) or
 200 (no match) for a conditional GET.
- 502 is never a valid response.
+502 is never a valid response.
 The defect lives on JSR's side;
- Bun's behaviour conforms to the HTTP
+Bun's behaviour conforms to the HTTP
 specification.
 
 ## Verification
@@ -102,22 +102,22 @@ bun install
 ```
 
 Or,
- equivalently,
- the workspace task:
+equivalently,
+the workspace task:
 
 ```sh
 mise run fix:jsr
 ```
 
 Tradeoff:
- the cache is reset every time,
- so `bun install` does not benefit
+the cache is reset every time,
+so `bun install` does not benefit
 from cached etag negotiation.
- On a workspace with hundreds of dependencies
+On a workspace with hundreds of dependencies
 the bandwidth cost is one full re-download of any JSR metadata that
 otherwise would have validated with a 304.
- Tolerable;
- non-JSR caching is
+Tolerable;
+non-JSR caching is
 unaffected.
 
 ## What does not work
@@ -142,9 +142,9 @@ unaffected.
 
 JSR's tracker already has [jsr-io/jsr#1323](https://github.com/jsr-io/jsr/issues/1323)
 open against this exact behaviour,
- so a fresh report would duplicate
+so a fresh report would duplicate
 without adding evidence.
- Walking the five constraints anyway:
+Walking the five constraints anyway:
 
 1.  **Is it really upstream's fault?
     ** Yes.
@@ -174,6 +174,6 @@ without adding evidence.
     patch is impossible.
 
 Decision:
- keep the workaround in `mise run fix:jsr`;
- re-evaluate when
+keep the workaround in `mise run fix:jsr`;
+re-evaluate when
 issue #1323 closes or shows movement.

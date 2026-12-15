@@ -3,8 +3,8 @@
 ## Symptom
 
 Code that works on Chrome,
- Firefox,
- and desktop Safari silently
+Firefox,
+and desktop Safari silently
 breaks on every iPhone and iPad:
 
 - Tap-to-zoom,
@@ -25,45 +25,45 @@ breaks on every iPhone and iPad:
   indication the CSS property was not honoured.
 
 Affects interactive canvases,
- drawing surfaces,
- map controls,
+drawing surfaces,
+map controls,
 custom gesture handlers;
- anything relying on
+anything relying on
 `touch-action: none` to suppress native gestures.
 
 ## Root cause
 
 iOS Safari claims to support `touch-action: none` since iOS 13
 (2019) but does not reliably honour it.
- The browser can still
+The browser can still
 intercept touch sequences for its own gesture recognition
 (scroll,
- page zoom,
- context menu,
- text selection),
- firing
+page zoom,
+context menu,
+text selection),
+firing
 `pointercancel` and killing the application's pointer event
 stream mid-gesture.
 
 The W3C Pointer Events specification states that
 `touch-action: none` must prevent the browser from consuming
 touch input for built-in behaviours (scrolling,
- pinch-zoom,
+pinch-zoom,
 navigation gestures).
- When the browser decides to handle a
+When the browser decides to handle a
 touch natively,
- it fires `pointercancel` so the application
+it fires `pointercancel` so the application
 abandons the gesture.
- WebKit fires `pointercancel` even when
+WebKit fires `pointercancel` even when
 `touch-action: none` is set on the target element,
- violating
+violating
 the specification.
 
 The result:
- `touch-action: none` means "none" on Chromium and
+`touch-action: none` means "none" on Chromium and
 Gecko;
- on WebKit it means "some,
- whenever we feel like it".
+on WebKit it means "some,
+whenever we feel like it".
 
 ### Timeline of neglect
 
@@ -111,26 +111,26 @@ Versions under test:
   workarounds verified to not break the working browsers.
 
 Reproduce:
- add a canvas with `touch-action: none` and a
+add a canvas with `touch-action: none` and a
 `pointerdown`/`pointermove`/`pointerup` handler.
- On any iPhone or
+On any iPhone or
 iPad,
- observe `pointercancel` firing during certain gesture
+observe `pointercancel` firing during certain gesture
 sequences (especially drag-after-long-press,
- fast pan,
- or
+fast pan,
+or
 multi-touch start).
- On every other browser,
- no `pointercancel`
+On every other browser,
+no `pointercancel`
 fires.
 
 Verified fix applied in this project in
 `package/doodle-widget/app/src/client/pointer-handlers-zoom.ts`
 and `package/doodle-widget/app/src/styles.ts`.
 Tested on a physical iPhone running iOS Safari;
- all three
+all three
 workaround changes (below) are required;
- removing any one
+removing any one
 causes the zoom tool to fail on iOS.
 
 ## Verified workaround (three changes; all required)
@@ -140,11 +140,11 @@ CSS alone is not sufficient.
 ### 1. `touchstart` and `touchmove` listeners with `preventDefault()`
 
 The actual fix:
- prevent default on the native touch events
+prevent default on the native touch events
 before iOS enters gesture recognition,
- which is before pointer
+which is before pointer
 events are generated.
- Listeners must be registered with
+Listeners must be registered with
 `{ passive: false }` because iOS Safari defaults touch listeners
 to passive.
 
@@ -167,18 +167,18 @@ mode) so scrolling and native gestures still work when the
 application does not need to suppress them.
 
 Tradeoff:
- every interactive surface must register both
+every interactive surface must register both
 listeners;
- missing one re-creates the failure.
- The
+missing one re-creates the failure.
+The
 `{ passive: false }` form blocks the main thread if the handler
 is slow,
- so the body must stay short.
+so the body must stay short.
 
 ### 2. `event.preventDefault()` on `pointerdown`
 
 Secondary defence:
- prevents iOS from cancelling the pointer
+prevents iOS from cancelling the pointer
 event sequence after `pointerdown` fires.
 
 ```ts
@@ -191,11 +191,11 @@ canvas.addEventListener('pointerdown',
 ```
 
 Tradeoff:
- prevents the default action (text selection,
- link
+prevents the default action (text selection,
+link
 follow) even on desktop.
- Acceptable on a canvas;
- not on
+Acceptable on a canvas;
+not on
 ordinary text elements.
 
 ### 3. `-webkit-touch-callout: none` CSS
@@ -203,7 +203,7 @@ ordinary text elements.
 Suppresses the iOS long-press context menu (link preview,
 copy/paste popover) that fires after ~500 ms of holding.
 Without this,
- any long-press gesture (e.g. long-press-to-zoom-
+any long-press gesture (e.g. long-press-to-zoom-
 out) triggers the system callout instead.
 
 ```css
@@ -214,8 +214,8 @@ out) triggers the system callout instead.
 ```
 
 Tradeoff:
- WebKit-only prefix;
- harmless on other browsers but
+WebKit-only prefix;
+harmless on other browsers but
 adds a prefix to the maintenance surface.
 
 ## What does not work
@@ -246,14 +246,14 @@ Every tutorial and MDN page says "set `touch-action: none` to
 prevent the browser from handling touch input.
 " Correct on
 Chromium and Gecko;
- a half-truth on WebKit.
- Developers write
+a half-truth on WebKit.
+Developers write
 `touch-action: none`,
- test on desktop,
- ship,
- and then get bug
+test on desktop,
+ship,
+and then get bug
 reports from every iPhone user.
- The failure is silent.
+The failure is silent.
 
 ## Why we do not file this upstream
 
@@ -282,8 +282,8 @@ Already filed (multiple times across twelve years).
     ** No (closed source).
 
 Decision:
- no new upstream report from us.
- The three-change
+no new upstream report from us.
+The three-change
 workaround is well-known and ships in this project;
- see the
+see the
 verified-fix paths cited above.

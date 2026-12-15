@@ -5,15 +5,15 @@
 > Use `~/temp/agent` for current work.
 
 Current status (2026-06-06):
- ESLint intentionally parses disable comment
+ESLint intentionally parses disable comment
 reasons only after a whitespace-surrounded run of two or more hyphens.
- The
+The
 shortest supported separator is ` -- `.
- Longer runs such as ` -------- ` are
+Longer runs such as ` -------- ` are
 also supported.
- A single hyphen,
- a colon,
- or `--` without whitespace stays in
+A single hyphen,
+a colon,
+or `--` without whitespace stays in
 the directive value and is treated as part of the rule name.
 
 ## Symptom
@@ -36,7 +36,7 @@ foo;
 ```
 
 Alternate separators do not split the directive from the reason.
- ESLint treats
+ESLint treats
 the entire suffix as the rule identifier and then also reports the original
 rule violation:
 
@@ -109,10 +109,10 @@ justification = "";
 
 The parser splits only on `\s-{2,}\s` in
 `package/plugin-kit/src/config-comment-parser.js:210`.
- That means the
+That means the
 separator must have whitespace before it,
- at least two hyphens,
- and whitespace
+at least two hyphens,
+and whitespace
 after it:
 
 ```js
@@ -159,23 +159,23 @@ parseDirective(string) {
 ```
 
 So unsupported separators are not rejected by a separate reason parser.
- They are
+They are
 never recognized as separators.
- The disable directive's rule-name parser sees
+The disable directive's rule-name parser sees
 `no-undef - reason`,
- `no-undef: reason`,
- or `no-undef --reason` as the rule
+`no-undef: reason`,
+or `no-undef --reason` as the rule
 identifier.
 
 The behavior comes from RFC 33 rather than an accidental implementation detail.
 The RFC motivation says directive comments need colocated explanations because
 exceptions to static analysis need maintenance context,
- but ESLint previously
+but ESLint previously
 had no comfortable way to write that explanation
 (`eslint/rfcs/designs/2019-description-in-directive-comments/README.md:11-14`).
 The detailed design chose exactly the same split pattern,
 `\s-{2,}\s`,
- in
+in
 `eslint/rfcs/designs/2019-description-in-directive-comments/README.md:17`:
 
 ```md
@@ -199,7 +199,7 @@ whitespace-surrounded hyphen run rather than arbitrary free text:
 
 Earlier issue discussion also pushed against arbitrary trailing text because it
 would increase directive parsing complexity and the surface area for bugs.
- That
+That
 concern appears in
 [eslint/eslint#11298](https://github.com/eslint/eslint/issues/11298#issuecomment-456223984)
 and
@@ -273,7 +273,7 @@ Cleanly supported patterns:
   and recorded `justification: "reason"`.
 
 Failure variant,
- unrecognized rule identifier plus unsuppressed original rule:
+unrecognized rule identifier plus unsuppressed original rule:
 
 - `// eslint-disable-next-line no-undef - reason` produced
   `Definition for rule 'no-undef - reason' was not found.` and
@@ -299,8 +299,8 @@ foo;
 ```
 
 Tradeoff:
- the reason syntax is fixed by ESLint.
- A whitespace-surrounded hyphen
+the reason syntax is fixed by ESLint.
+A whitespace-surrounded hyphen
 run is the only separator family that round-trips through ESLint's
 `suppressedMessages[].suppressions[].justification` field.
 
@@ -313,8 +313,8 @@ foo;
 ```
 
 Tradeoff:
- it is less common than ` -- `,
- but it is documented and covered by the
+it is less common than ` -- `,
+but it is documented and covered by the
 same `\s-{2,}\s` parser.
 
 ### Put the explanation in a separate normal comment
@@ -327,9 +327,9 @@ foo;
 ```
 
 Tradeoff:
- ESLint does not attach the normal comment to the suppression
+ESLint does not attach the normal comment to the suppression
 justification field,
- so formatter output and `suppressedMessages` consumers do
+so formatter output and `suppressedMessages` consumers do
 not treat the explanation as part of the directive.
 
 ## What does not work
@@ -344,20 +344,20 @@ not treat the explanation as part of the directive.
    such as `no-undef because reason`.
 
 All of these keep the supposed reason inside the directive value,
- so ESLint
+so ESLint
 looks for a rule with that whole string as its name.
 
 ## Upstream filing artifact
 
 Nothing to file as-is.
- This is intended,
- documented behavior from a merged RFC,
+This is intended,
+documented behavior from a merged RFC,
 not an upstream defect.
 
 ### Out-of-scope check
 
 No matching exemption was found under `.out-of-scope/`.
- Checked the current
+Checked the current
 files there on 2026-06-06.
 
 ### Duplicate and history search

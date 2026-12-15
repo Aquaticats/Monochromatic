@@ -16,8 +16,8 @@ See the confounds section for what the comparison cannot support.
 
 A turn ends with a well-formed report whose final sentence announces the next action.
 Observed final sentences,
- verbatim,
- each immediately followed by the user typing `Continue.`:
+verbatim,
+each immediately followed by the user typing `Continue.`:
 
 - `Next: fixture and test, then the sweep with pre-registered reading criteria.`
 - `Next: implement #118, with the directory-candidate guard I traced beforehand.`
@@ -29,7 +29,7 @@ Observed final sentences,
 The last of those states in the present tense that the work is underway,
 then emits `end_turn` without starting it.
 Of the Opus 5 cases,
- all but one announce future work in the closing region of the message.
+all but one announce future work in the closing region of the message.
 
 ## Measurement
 
@@ -39,11 +39,11 @@ covering 2026-07-05 to 2026-08-06,
 474 human-typed turns.
 A turn counts as a restart nudge when a human-typed message under 200 characters
 asks the agent to resume (`continue`,
- `go on`,
- `keep going`,
- `are you working`,
- `you stopped`,
- and similar).
+`go on`,
+`keep going`,
+`are you working`,
+`you stopped`,
+and similar).
 Model attribution comes from the `message.model` field of the assistant turn preceding the nudge.
 
 Two counting bases appear in this document and they do not agree,
@@ -51,7 +51,7 @@ so every figure names which one it uses.
 Model-attributed counting keeps only the human turns whose preceding assistant turn ran the named model.
 Whole-session counting keeps every human turn in the transcript.
 Sessions switch models,
- so the same session yields different totals:
+so the same session yields different totals:
 the longest Opus 5 session is 43 turns with 15 nudges model-attributed,
 and 50 turns with 16 nudges whole-session.
 Figures in this section are model-attributed.
@@ -90,7 +90,7 @@ This is a descriptive difference between two populations,
 not an isolated model effect.
 
 Session-level spread,
- which rules out a single unrepresentative session.
+which rules out a single unrepresentative session.
 A session counts for a model when any human turn in it was attributed to that model,
 so a session running several models counts for each and the totals overlap:
 
@@ -106,14 +106,14 @@ so a session running several models counts for each and the totals overlap:
 
 Session length alone does not explain the rate.
 The two longest Fable 5 sessions,
- 51 and 50 human turns,
+51 and 50 human turns,
 ran at 8% and 0%.
 The longest Opus 4.8 session,
- 62 turns,
- ran at 6%.
+62 turns,
+ran at 6%.
 Both long Opus 5 sessions,
- 43 and 14 turns,
- ran at 35% and 29% independently.
+43 and 14 turns,
+ran at 35% and 29% independently.
 Session length and task shape are distinct,
 and the confounds section shows the long sessions differ in shape,
 so this comparison bounds session length as an explanation without isolating the model.
@@ -184,8 +184,8 @@ it is concentrated in queue-shaped work,
 and it persisted across every corrective this repository applied.
 An unconfounded rate comparison between models
 would need the same task shape,
- period,
- and instructions on both arms,
+period,
+and instructions on both arms,
 which this corpus does not contain.
 
 ## What was ruled out
@@ -225,15 +225,15 @@ Nudges continued afterward on 07-30 and 08-06.
 Hook friction:
 upstream issue 84007 hypothesizes that governance gates bias the agent toward safe turn endings.
 The same Stop hook,
- `ccsr`,
- was active across every model in this corpus,
+`ccsr`,
+was active across every model in this corpus,
 including the Fable 5 sessions measured at 3.4%,
 so gate friction does not account for the difference here.
 
 ## Upstream reports
 
 Two independent reporters,
- neither of them this repository's user:
+neither of them this repository's user:
 
 - `anthropics/claude-code` issue 84007,
    opened 2026-08-05,
@@ -247,8 +247,8 @@ Two independent reporters,
   against version 2.1.219.
 
 A third report,
- issue 69415,
- covers `API Error: Connection closed mid-response`.
+issue 69415,
+covers `API Error: Connection closed mid-response`.
 That is a distinct failure.
 In this corpus it accounts for the `<synthetic>` model rows,
 where the transcript records a truncated response rather than a completed turn.
@@ -257,12 +257,12 @@ where the transcript records a truncated response rather than a completed turn.
 
 The Stop hook is the repository's existing enforcement point,
 `ccsr`,
- from `package/claude-code-plugin/stop-reminder`,
+from `package/claude-code-plugin/stop-reminder`,
 whose handler lives in
 `package/claude-code-plugin/source/src/handler/stop-reminder/index.ts`.
 It already blocks stops for hedging language,
- uncited categorical dismissals,
- and trailing questions.
+uncited categorical dismissals,
+and trailing questions.
 
 Measured hook behavior across the corpus:
 67 blocking events,
@@ -273,8 +273,8 @@ The handler returned `{}` unconditionally when `stop_hook_active` was set.
 
 The three turns carrying two blocks are not evidence that the hook re-armed.
 This repository runs two Stop hooks,
- `ccsr` and `cctt`,
- plus goal blocks,
+`ccsr` and `cctt`,
+plus goal blocks,
 so two blocks in one turn is more readily two hooks than one hook firing twice.
 
 ### Measured on a throwaway
@@ -296,9 +296,9 @@ Both runs behaved identically:
   which is not a fixed number.
 
 A third run,
- of the shipped handler rather than a minimal probe,
+of the shipped handler rather than a minimal probe,
 ended after 17 dispatches,
- all of them forced continuations.
+all of them forced continuations.
 So 9 is not a Claude Code constant.
 
 A fourth run refines the claim.
@@ -315,7 +315,7 @@ An earlier revision of this document concluded no cap existed,
 on the strength of the 31-dispatch run alone.
 
 The cap bounds an idle loop,
- not a busy one.
+not a busy one.
 The runs overridden at 9 produced no tool calls and repeated a one-word reply;
 the run that reached 31 worked on every continuation.
 So a hook that keeps a busy agent blocked is not bounded by the platform,
@@ -325,15 +325,15 @@ which is why the depth guard stays even though the platform cap exists.
 
 The `Stop` input carried exactly these keys:
 `background_tasks`,
- `cwd`,
- `hook_event_name`,
- `last_assistant_message`,
+`cwd`,
+`hook_event_name`,
+`last_assistant_message`,
 `permission_mode`,
- `prompt_id`,
- `session_crons`,
- `session_id`,
+`prompt_id`,
+`session_crons`,
+`session_id`,
 `stop_hook_active`,
- `transcript_path`.
+`transcript_path`.
 
 ### Undocumented Stop fields
 
@@ -383,13 +383,13 @@ this repository's own hook now emits Stop feedback on every turn.
 The corpus contains 94 Stop-hook feedback records on the main branch.
 Only 67 carry a `hook_blocking_error` attachment;
 the remaining 27 are goal-condition blocks,
- described in the goal feature section.
+described in the goal feature section.
 
 A block counts as a rescue when the forced continuation issues at least one tool call
 before the next stop boundary,
 where the boundary is the next human turn,
- the next block,
- or end of session.
+the next block,
+or end of session.
 
 Pooling every block hides the difference that matters,
 so the figures are given by block type.
@@ -419,8 +419,8 @@ Split by what did the blocking:
   and 10% were followed by a nudge anyway.
 
 Restricted to `claude-opus-5`,
- 49 blocks,
- the same split is sharper:
+49 blocks,
+the same split is sharper:
 
 - Goal-condition blocks,
    27:
@@ -442,7 +442,7 @@ The one-shot guard is therefore not the main bottleneck,
 though it is not irrelevant either.
 A single block puts the agent back to work in the large majority of cases,
 and on the closest analogue,
- Opus 5 text-detector blocks,
+Opus 5 text-detector blocks,
 roughly one block in five produced no tool call
 and roughly one in four was followed by a nudge regardless.
 So bounded progress-rearmed re-blocking would recover something,
@@ -465,8 +465,8 @@ for example
 
 Per block it performs better than the phrase detectors:
 all 27 issued tool calls,
- state-changing calls,
- and task-state changes,
+state-changing calls,
+and task-state changes,
 and none was immediately followed by a nudge.
 
 It did not prevent the session from needing nudges.
@@ -535,11 +535,11 @@ Off by default since 2026-09-25 at the user's request.
 The user reports that `claude-opus-5-5` does not end turns on announced-but-undone work,
 so the forced-continuation reason had become a distraction.
 `MONOCHROMATIC_STOP_AUTO_CONTINUE` is now an opt-in switch:
- `on`,
- `1`,
- `true`,
- or `yes` enables it,
- and any other value or none leaves it off.
+`on`,
+`1`,
+`true`,
+or `yes` enables it,
+and any other value or none leaves it off.
 The response-quality detectors in the same `ccsr` hook stay active.
 
 ### What this does not achieve
@@ -550,7 +550,7 @@ and the gap is structural rather than a tuning problem.
 
 A Stop hook extends the current turn.
 When the chain ends,
- at the depth limit or because the agent stopped producing work,
+at the depth limit or because the agent stopped producing work,
 the session idles waiting for the user exactly as before.
 So the mechanism converts one user turn into many agent turns;
 it does not remove the need for the next user turn.
@@ -562,9 +562,9 @@ No hook can close that gap.
 All 16 hook events fire in reaction to something already happening,
 and every output field they carry
 (`decision`,
- `reason`,
- `additionalContext`,
- `systemMessage`)
+`reason`,
+`additionalContext`,
+`systemMessage`)
 modifies the turn in progress.
 None starts a turn.
 The `prompt` field in `UserPromptSubmit` is input describing a prompt the user already submitted,
@@ -580,8 +580,8 @@ Its subsequent firings are scheduled by the harness rather than chosen by the mo
 so the rejection applies to starting the loop and not to sustaining it.
 
 **Decision,
- 2026-08-07:
- the gap is accepted and will not be closed.**
+2026-08-07:
+the gap is accepted and will not be closed.**
 The measured problem was 33.8% of Opus 5 turns needing a nudge,
 and that cost is now absorbed inside each turn.
 What remains is one prompt per chain end,
@@ -605,7 +605,7 @@ the hook forced eleven turns that each restated the same blocker,
 until Claude Code's cap overrode it.
 
 Three releases now apply,
- each read from state rather than from the response text
+each read from state rather than from the response text
 and none asking the agent whether it considers itself finished:
 
 - A background task is running,
@@ -664,7 +664,7 @@ both found by exercising the built hook rather than by unit tests:
   so no test touches process state.
 
 The cost falls on every session,
- not only queue-shaped ones.
+not only queue-shaped ones.
 A turn that genuinely had nothing left to do
 now receives forced continuations up to the depth limit,
 including on short question-and-answer turns.
@@ -701,7 +701,7 @@ Yield therefore fell to zero once the session's unexamined surface was exhausted
 after roughly a dozen blocks on an unusually deep backlog of unverified assertions.
 
 Read carefully,
- because this cuts both ways.
+because this cuts both ways.
 The mechanism worked far better here than the disposable probe suggested,
 and the reason is that this session had genuine unexamined surface:
 a long analysis whose figures had been asserted from memory rather than re-derived.
@@ -751,7 +751,7 @@ and each carries its disposition.
 No option here had an established effect on this failure.
 The model comparison is confounded,
 and the one state-based mechanism actually deployed,
- the goal feature,
+the goal feature,
 rescued every stop it caught while its session still needed 16 nudges.
 The ranking below weighed expected value against implementation cost,
 not proven results.

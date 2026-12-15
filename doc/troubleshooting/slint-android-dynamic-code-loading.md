@@ -3,25 +3,25 @@
 Slint's Android backend (`i-slint-backend-android-activity`) ships its `SlintAndroidJavaHelper`
 as a build-time `classes.dex` embedded in the Rust binary and loads it at runtime exclusively
 through a dynamic class loader.
- On Android variants that block dynamic code loading (DCL) by
+On Android variants that block dynamic code loading (DCL) by
 default,
- the load throws `java.lang.SecurityException`,
- the Rust window adapter panics,
- and the
+the load throws `java.lang.SecurityException`,
+the Rust window adapter panics,
+and the
 process is killed before any UI is drawn.
- This was found while vetting Slint + Rust for an
+This was found while vetting Slint + Rust for an
 Android-only app;
- the build succeeds,
- the run does not.
+the build succeeds,
+the run does not.
 
 ## Symptom
 
 A Slint app built the standard way (`cargo apk build`,
- NativeActivity,
- `android:hasCode=false`)
+NativeActivity,
+`android:hasCode=false`)
 installs and the native library loads,
- but the activity never becomes visible.
- On launch the
+but the activity never becomes visible.
+On launch the
 system posts a notification:
 
 ```text
@@ -30,8 +30,8 @@ Tap to open settings   More info   Don't show again
 ```
 
 and the app process dies.
- `logcat` shows,
- in order:
+`logcat` shows,
+in order:
 
 ```text
 DynCodeLoading: AppBindFlags: RESTRICT_MEMORY_DCL, RESTRICT_STORAGE_DCL, RESTRICT_WEBVIEW_DCL,
@@ -44,25 +44,25 @@ Zygote  : Process <pid> exited due to signal 9 (Killed)
 ```
 
 `dumpsys activity activities` reports the launcher as `topResumedActivity`,
- never the Slint
+never the Slint
 activity.
- The failure is deterministic:
- it happens on every launch,
- cold or warm.
+The failure is deterministic:
+it happens on every launch,
+cold or warm.
 
 Trigger surface:
- any Slint Android app on a device whose policy sets `RESTRICT_MEMORY_DCL`
+any Slint Android app on a device whose policy sets `RESTRICT_MEMORY_DCL`
 (API >= 26 path) or `RESTRICT_STORAGE_DCL` (API < 26 fallback path).
- GrapheneOS enables both by
+GrapheneOS enables both by
 default ("Exploit protection" hardening).
- Stock Android and most OEM ROMs allow DCL,
- so the same
+Stock Android and most OEM ROMs allow DCL,
+so the same
 APK starts there (see "Verification" for the limit of what was actually run).
 
 ## Root cause
 
 The backend never resolves its helper class from the application's own class path.
- It always
+It always
 constructs a dynamic class loader from an embedded dex blob.
 
 The dex blob is compiled by the crate's `build.rs` and embedded:
@@ -73,9 +73,9 @@ const DEX_DATA: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/classes.dex"))
 ```
 
 At runtime,
- `get_helper_class_loader` builds either an `InMemoryDexClassLoader` (API >= 26) or a
+`get_helper_class_loader` builds either an `InMemoryDexClassLoader` (API >= 26) or a
 file-backed `DexClassLoader` (older),
- with the app context class loader used only as the parent,
+with the app context class loader used only as the parent,
 never queried for the class directly:
 
 ```rust
@@ -105,10 +105,10 @@ fn get_helper_class_loader(env, native_activity) -> Result<&'static JClassLoader
 ```
 
 Both branches are dynamic code loading.
- There is no `context_class_loader.loadClass("...")`
+There is no `context_class_loader.loadClass("...")`
 attempt that would succeed if the helper were a normal compiled class inside the APK's
 `classes.dex`.
- So a hardened ROM has no DCL-free path to offer.
+So a hardened ROM has no DCL-free path to offer.
 
 The thrown `SecurityException` is fatal because the window adapter calls the helper constructor
 during window creation and only prints the error before continuing into code that needs it:
@@ -119,15 +119,15 @@ let java_helper = JavaHelper::new(&app).unwrap_or_else(|e| print_jni_error(&app,
 ```
 
 `print_jni_error` does not return a usable helper;
- the panic at `:186:68` in the captured trace
+the panic at `:186:68` in the captured trace
 is the JNI exception propagating out of `JavaHelper::new`.
- The process is then SIGKILLed.
+The process is then SIGKILLed.
 
 This is upstream behavior,
- not GrapheneOS misbehaving:
- GrapheneOS is applying documented
+not GrapheneOS misbehaving:
+GrapheneOS is applying documented
 hardening,
- and the Slint design assumes DCL is always permitted.
+and the Slint design assumes DCL is always permitted.
 
 ### What this is not
 
@@ -175,11 +175,11 @@ Versions under test (from the app `Cargo.lock`):
   RESTRICT_WEBVIEW_DCL`).
 
 Minimal harness (a counter app:
- a window,
- a `Count: N` label,
- an Increment button bound to a Rust
+a window,
+a `Count: N` label,
+an Increment button bound to a Rust
 callback).
- `src/lib.rs`:
+`src/lib.rs`:
 
 ```rust
 #![cfg(target_os = "android")]
@@ -199,8 +199,8 @@ fn android_main(app: slint::android::AndroidApp) {
 ```
 
 `Cargo.toml` key lines (note:
- `default-features = false` must NOT be used;
- see "What does not
+`default-features = false` must NOT be used;
+see "What does not
 work"):
 
 ```toml
@@ -219,9 +219,9 @@ build_targets = ["aarch64-linux-android"]
 ```
 
 Build (bounded podman container with JDK 17,
- clang,
- SDK/NDK,
- cargo-apk):
+clang,
+SDK/NDK,
+cargo-apk):
 
 ```sh
 podman run --rm --memory=8g --cpus=4 \
@@ -244,7 +244,7 @@ adb logcat -d | grep -iE 'DCL|SecurityException|RustStdoutStderr|signal 9'
 ```
 
 Catalog,
- works cleanly:
+works cleanly:
 
 - `cargo apk build` for `aarch64-linux-android` and `x86_64-linux-android` (both produced signed
   APKs).
@@ -252,7 +252,7 @@ Catalog,
    `nativeloader` loads `libslintcounter.so` ("ok").
 
 Catalog,
- fails:
+fails:
 
 - Launch on the hardened Pixel 6:
    `java.lang.SecurityException` at `androidwindowadapter.rs:186`,
@@ -261,26 +261,26 @@ Catalog,
    Reproduced on every launch.
 
 Not verified this session (stated as inference,
- not fact):
- that the identical APK renders on
+not fact):
+that the identical APK renders on
 stock Android / an AOSP emulator where DCL is allowed.
- The crash is solely at the DCL gate (the
+The crash is solely at the DCL gate (the
 `.so` loaded and the next step is the dex loader),
- and Slint's CI compiles these crates,
- so a
+and Slint's CI compiles these crates,
+so a
 stock run very probably succeeds,
- but the emulator run was explicitly out of scope for this
+but the emulator run was explicitly out of scope for this
 session and was not performed.
- The x86_64 APK was built but not booted.
+The x86_64 APK was built but not booted.
 
 ## Verified workarounds
 
 Neither workaround was executed on this app this session (device security settings were left
 untouched and the emulator was out of scope),
- so each is "candidate,
- with tradeoffs stated",
+so each is "candidate,
+with tradeoffs stated",
 corroborated by external evidence rather than self-run.
- Marked accordingly.
+Marked accordingly.
 
 - Per-app GrapheneOS toggle:
    Settings -> Apps -> <app> -> "Exploit protection" -> turn off
@@ -350,27 +350,27 @@ corroborated by external evidence rather than self-run.
 ### Out-of-scope check
 
 Checked `.out-of-scope/`.
- The only match for "slint" is `.out-of-scope/cargo-workspace.md:18`,
+The only match for "slint" is `.out-of-scope/cargo-workspace.md:18`,
 which lists Slint among native libraries not to install on the host;
- it is unrelated to this bug
+it is unrelated to this bug
 and is not an exemption.
- No exemption covers the Slint Android DCL behavior,
- so upstream tracking
+No exemption covers the Slint Android DCL behavior,
+so upstream tracking
 is in scope.
 
 ### Duplicate search
 
 `gh search issues --repo slint-ui/slint --state all` for "dynamic code loading",
- "GrapheneOS",
+"GrapheneOS",
 "SecurityException dex",
- "InMemoryDexClassLoader",
- and `gh search prs` for "dex":
- no matching
+"InMemoryDexClassLoader",
+and `gh search prs` for "dex":
+no matching
 issue or PR (one retry hit gh search rate-limiting;
- the successful runs returned zero rows).
- No
+the successful runs returned zero rows).
+No
 duplicate to comment on;
- a new issue would be the first report.
+a new issue would be the first report.
 
 ### Upstream filing decision (6-constraint check)
 
@@ -426,9 +426,9 @@ duplicate to comment on;
     and verify on a DCL-restricted target).
 
 Because constraint 6 is unmet,
- the draft below is kept as an auditable record and is marked
+the draft below is kept as an auditable record and is marked
 **do not file as-is**.
- File only after the minimal fix is prototyped and its result recorded.
+File only after the minimal fix is prototyped and its result recorded.
 
 ### Draft issue (do not file as-is: fix prototype deferred)
 

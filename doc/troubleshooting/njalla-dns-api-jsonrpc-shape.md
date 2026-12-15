@@ -2,9 +2,9 @@
 with `-32000 Invalid arguments` when the endpoint path lacks its trailing slash
 
 Date:
- 2026-10-09.
+2026-10-09.
 Subject:
- `POST https://njal.la/api/1` with a well-formed JSON-RPC body returns an
+`POST https://njal.la/api/1` with a well-formed JSON-RPC body returns an
 argument-validation error,
 while the identical body posted to
 `https://njal.la/api/1/` succeeds.

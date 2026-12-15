@@ -20,7 +20,7 @@ the supply-chain age check during install:
 
 The trigger is a `minimumReleaseAgeExclude` list that carries more than one
 `name@version` entry for the same package name,
- for example the shape that
+for example the shape that
 accumulates as each new release is added over time:
 
 ```yaml
@@ -32,29 +32,29 @@ minimumReleaseAgeExclude:
 ```
 
 The oldest entry (`0.75.4`) is honored;
- the newest (`0.79.4`),
- the one within
+the newest (`0.79.4`),
+the one within
 the age cutoff and the reason you added it,
- is not.
- The same install passes
+is not.
+The same install passes
 the gate once the per-version entries for that package are replaced with a
 single bare-name entry (`@earendil-works/pi-ai`) or a single `||` union entry.
 
 `pnpm config list` shows every entry present in the merged config,
- so the
+so the
 entries are read;
- they are just not all applied.
+they are just not all applied.
 
 ## Root cause
 
 The lockfile verifier consults the exclude list,
- but the policy it builds
+but the policy it builds
 collapses multiple same-name entries to the first one.
- Source is the pnpm
+Source is the pnpm
 11.6.0 bundle at
 `~/.local/share/mise/installs/npm-pnpm/11.6.0/lib/node_modules/pnpm/dist/pnpm.mjs`
 (line numbers are bundle offsets;
- the original modules are named in the bundle
+the original modules are named in the bundle
 comments).
 
 The age verifier skips the check when the package is excluded
@@ -83,9 +83,9 @@ function isExcluded(policy, name, version2) {
 ```
 
 The policy is built one rule per exclude entry,
- in list order
+in list order
 (`// ../config/version-policy/lib/index.js`,
- `dist/pnpm.mjs:64603`):
+`dist/pnpm.mjs:64603`):
 
 ```js
 function createPackageVersionPolicy(patterns) {
@@ -100,9 +100,9 @@ function createPackageVersionPolicy(patterns) {
 
 Each `name@version` entry parses to a rule whose `exactVersions` is a single
 element (`dist/pnpm.mjs:64652`).
- Multiple versions are expressed within one
+Multiple versions are expressed within one
 entry via a `||` union,
- which is the hint that one package is meant to be one
+which is the hint that one package is meant to be one
 entry (`dist/pnpm.mjs:64672`):
 
 ```js
@@ -120,7 +120,7 @@ function parseExactVersionsUnion(versionsStr) {
 ```
 
 The defect is the evaluator:
- it returns on the first rule whose name matches,
+it returns on the first rule whose name matches,
 never consulting later rules for the same name
 (`dist/pnpm.mjs:64640`):
 
@@ -141,20 +141,20 @@ function evaluateVersionPolicy(rules, pkgName) {
 
 So `policy('@earendil-works/pi-ai')` returns `['0.75.4']` (the first entry),
 and `['0.75.4'].includes('0.79.4')` is false,
- so the age check applies and
+so the age check applies and
 `0.79.4` is rejected.
- A bare-name entry parses to `exactVersions: []`,
- which
+A bare-name entry parses to `exactVersions: []`,
+which
 the evaluator treats as "all versions" via the `length === 0` branch,
- which is
+which is
 why the bare-name workaround exempts every version.
 
 This interacts badly with how the list grows.
- `pnpm audit --fix` /
+`pnpm audit --fix` /
 `pnpm audit --fix=update` append a fresh `name@version` entry for each patched
 release and never merge or clean them
 (`dist/pnpm.mjs:170593`,
- and pnpm/pnpm#11668):
+and pnpm/pnpm#11668):
 
 ```js
 const existing = manifest.minimumReleaseAgeExclude ?? [];
@@ -164,42 +164,42 @@ manifest.minimumReleaseAgeExclude = [...existing, ...newEntries];
 
 The newest appended entry is the one a developer needs exempted right after a
 release,
- and it is exactly the entry the first-match evaluator never reaches.
+and it is exactly the entry the first-match evaluator never reaches.
 
 ### Earlier wrong hypothesis
 
 During investigation the first conclusion was "pnpm 11.6.0 ignores
 `minimumReleaseAgeExclude` for the verification step (a plumbing or caching
 bug)".
- That was wrong.
- `pnpm config list` showed all entries present in the
+That was wrong.
+`pnpm config list` showed all entries present in the
 merged config,
- and `isExcluded` / `createNpmResolutionVerifier` above do
+and `isExcluded` / `createNpmResolutionVerifier` above do
 consult the exclude list.
- The exclude is honored,
- but only for the first
+The exclude is honored,
+but only for the first
 same-name rule.
- The disproving evidence was that replacing the four packages'
+The disproving evidence was that replacing the four packages'
 per-version entries with bare-name entries made a plain `pnpm install` pass
 with no environment override,
- which a config-not-reaching-the-verifier bug
+which a config-not-reaching-the-verifier bug
 could not explain.
 
 ## Verification
 
 Version under test:
- pnpm `11.6.0` (release tag `v11.6.0`),
- resolved by mise at
+pnpm `11.6.0` (release tag `v11.6.0`),
+resolved by mise at
 `~/.local/share/mise/installs/npm-pnpm/11.6.0`.
- `minimumReleaseAge` was active
+`minimumReleaseAge` was active
 (non-zero) in the environment under test,
- and `minimumReleaseAgeStrict` makes
+and `minimumReleaseAgeStrict` makes
 the violation a hard install failure.
 
 The behavior is reproducible from the pure version-policy logic,
- with no pnpm
+with no pnpm
 build,
- by replicating the three functions above:
+by replicating the three functions above:
 
 ```js
 // repro.mjs (Node) -- mirrors dist/pnpm.mjs createPackageVersionPolicy/evaluateVersionPolicy/parseVersionPolicyRule
@@ -245,13 +245,13 @@ Patterns that work (newest version exempt):
 - one union entry `@x/p@0.75.4 || 0.79.4` (the listed versions).
 
 End-to-end confirmation in this repo:
- with four `@earendil-works/pi-*`
+with four `@earendil-works/pi-*`
 packages each listed as eight separate `name@version` entries
 (`0.75.4` through `0.79.4`),
- `pnpm install` failed with the symptom above on
+`pnpm install` failed with the symptom above on
 the `0.79.4` entries.
- After collapsing each package to a bare-name entry,
- a
+After collapsing each package to a bare-name entry,
+a
 plain `pnpm install` (no `PNPM_CONFIG_MINIMUM_RELEASE_AGE` override) completed
 and reported "Already up to date" with no violation.
 
@@ -321,14 +321,14 @@ and reported "Already up to date" with no violation.
 ## Upstream filing decision
 
 `.out-of-scope/` was checked:
- no exemption for pnpm exists (the
+no exemption for pnpm exists (the
 `bun-install.md` entry concerns Bun versus pnpm as the package manager,
- not a
+not a
 pnpm bug exemption),
- so upstream tracking is in scope.
+so upstream tracking is in scope.
 
 Duplicate search (`gh search issues`/`gh search prs` on `pnpm/pnpm`,
- terms
+terms
 drawn from symptom and cause):
 
 - pnpm/pnpm#11881 (closed) and PR pnpm/pnpm#12010 (merged):
@@ -353,7 +353,7 @@ drawn from symptom and cause):
 
 No existing issue describes the first-match evaluator dropping later same-name
 entries.
- The contribution would be a new issue.
+The contribution would be a new issue.
 
 Six-constraint check:
 
@@ -405,18 +405,18 @@ Six-constraint check:
 ### Prototype
 
 Cloned `pnpm/pnpm` (origin `https://github.com/pnpm/pnpm.git`,
- HEAD
+HEAD
 `b6826b7d0b3e195bdfbb47233100419777360cb4`) into a disposable
 `/tmp/agent/` directory.
- `config/version-policy/src/index.ts` matches the
+`config/version-policy/src/index.ts` matches the
 11.6.0 bundle cited above.
- The minimal fix accumulates `exactVersions` across
+The minimal fix accumulates `exactVersions` across
 every rule whose name matcher matches,
- instead of returning on the first match.
+instead of returning on the first match.
 Accumulating in the evaluator (rather than merging by exact package name) is
 the robust choice because `nameMatcher` comes from `@pnpm/config.matcher` and
 may be a `*` glob,
- so two rules can match the same name without sharing a
+so two rules can match the same name without sharing a
 literal `packageName`.
 
 ```diff
@@ -439,10 +439,10 @@ literal `packageName`.
 
 Verified with a targeted repro (`node repro.mjs`) that copies the real
 `parseVersionPolicyRule`,
- `createPackageVersionPolicy`,
- and both the original
+`createPackageVersionPolicy`,
+and both the original
 and fixed `evaluateVersionPolicy` verbatim,
- no pnpm build needed:
+no pnpm build needed:
 
 ```text
 two same-name per-version entries (the audit --fix shape)
@@ -463,15 +463,15 @@ RESULT: bug reproduced under original, resolved under fix
 ```
 
 The fix preserves the single-entry,
- `||`-union,
- and bare-name cases and
+`||`-union,
+and bare-name cases and
 additionally honors every listed version when a name appears in multiple
 entries.
- All six constraints now hold,
- so the draft below is fileable.
- Filing
+All six constraints now hold,
+so the draft below is fileable.
+Filing
 posts to a third-party tracker (an outward-facing action),
- so it is left for a
+so it is left for a
 maintainer to submit rather than filed automatically.
 
 ### Draft upstream issue

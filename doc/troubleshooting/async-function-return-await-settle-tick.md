@@ -5,7 +5,7 @@
 An `async` function that returns a deferred promise settles its caller at a
 different microtask depth depending on whether the body writes
 `return await deferred.promise` or `return deferred.promise`:
- the awaited form
+the awaited form
 settles one tick early when the deferred is already settled.
 
 Porting a third-party `async function` that returns `new Promise(executor)`
@@ -68,7 +68,7 @@ export async function pMap<Element, NewElement>(
 
 The probe counts microtask ticks from attaching handlers until the run
 promise settles,
- once for each implementation:
+once for each implementation:
 
 ```js
 // probe shape used against both implementations
@@ -95,9 +95,9 @@ The differential fuzz campaign
 (`mise run //package/upstream-fork/p-map.fuzz:fuzz`) cannot see this class of
 difference:
 its traces are gate-controlled with macrotask separators,
- which
+which
 never resolve sub-tick differences.
- Microtask-count probes are the validating
+Microtask-count probes are the validating
 instrument.
 
 ## Verified workarounds
@@ -128,12 +128,12 @@ instrument.
 ## Upstream filing artifact
 
 None.
- This is ECMAScript-specified promise adoption behavior
- (`AsyncFunctionStart` resolving the returned thenable),
- not a defect in V8,
+This is ECMAScript-specified promise adoption behavior
+(`AsyncFunctionStart` resolving the returned thenable),
+not a defect in V8,
 Node,
- or `p-map`,
- so the filing constraints do not apply.
- The durable artifact
+or `p-map`,
+so the filing constraints do not apply.
+The durable artifact
 is this file plus the tick probe quoted in
 [Verification](#verification).

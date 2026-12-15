@@ -32,17 +32,17 @@ async function startApplication() {
 
 This repo hit the symptom while building
 `package/electron-infra/app-counter/src/main.ts`:
- the app logged that it was waiting for Electron
+the app logged that it was waiting for Electron
 readiness,
- then the nested Wayland boundary test never observed the renderer state.
- Replacing the
+then the nested Wayland boundary test never observed the renderer state.
+Replacing the
 entry-module top-level await with `startElectronCounterApp()` fixed the startup path.
 
 ## Root cause
 
 Electron exposes an internal `process.appCodeLoaded` callback to the browser-process Node
 environment.
- In `electron/electron` commit `54acd1b3900db4503dc486691f2e68c3aec1efe3`,
+In `electron/electron` commit `54acd1b3900db4503dc486691f2e68c3aec1efe3`,
 `shell/common/node_bindings.cc:991` to `995` installs that callback:
 
 ```cpp
@@ -63,7 +63,7 @@ void NodeBindings::SetAppCodeLoaded() {
 ```
 
 The browser startup path waits for that signal before continuing.
- `shell/common/node_bindings.h:178`
+`shell/common/node_bindings.h:178`
 to `180` states the contract:
 
 ```cpp
@@ -99,7 +99,7 @@ while (!app_code_loaded_ && !browser->is_shutting_down()) {
 ```
 
 For ESM entry points,
- `lib/browser/init.ts:194` to `199` awaits the main module import before calling
+`lib/browser/init.ts:194` to `199` awaits the main module import before calling
 `appCodeLoaded`:
 
 ```ts
@@ -113,7 +113,7 @@ runEntryPointWithESMLoader(async (cascadedLoader: any) => {
 ```
 
 The `ready` promise resolves later.
- `shell/browser/browser.cc:220` to `225` marks the app ready and
+`shell/browser/browser.cc:220` to `225` marks the app ready and
 notifies observers:
 
 ```cpp
@@ -127,7 +127,7 @@ for (BrowserObserver& observer : observers_)
 ```
 
 `app.whenReady()` is bound to `Browser::WhenReady`.
- `shell/browser/browser.cc:228` to `235` shows that
+`shell/browser/browser.cc:228` to `235` shows that
 it returns the promise resolved by the ready path:
 
 ```cpp
@@ -150,7 +150,7 @@ The deadlock is therefore circular:
 
 Electron's ESM tutorial already says ES modules are asynchronous and only side effects from the main
 entry imports execute before `ready`.
- `doc/tutorial/esm.md:53` to `57` in the upstream clone:
+`doc/tutorial/esm.md:53` to `57` in the upstream clone:
 
 ```md
 ES Modules are loaded **asynchronously**. This means that only side effects
@@ -179,9 +179,9 @@ Verified against:
   `app.commandLine.appendSwitch('ozone-platform', 'wayland')` in each fixture app.
 
 The reproduction harness creates temporary ESM apps,
- launches each through the repo nested Wayland
+launches each through the repo nested Wayland
 session,
- and checks whether the app writes a readiness file within the deadline:
+and checks whether the app writes a readiness file within the deadline:
 
 ```js
 // doc/troubleshooting/electron-esm-whenready.md
@@ -270,9 +270,9 @@ async function startElectronCounterApp(): Promise<void> {
 ```
 
 Tradeoff:
- errors thrown after the first async boundary must be caught or otherwise surfaced inside
+errors thrown after the first async boundary must be caught or otherwise surfaced inside
 the startup function,
- because the entry module no longer awaits the promise.
+because the entry module no longer awaits the promise.
 
 ### Use `app.whenReady().then(...)`
 
@@ -284,8 +284,8 @@ app.whenReady().then(() => {
 ```
 
 Tradeoff:
- this repo's TypeScript style prefers `async` and `await`,
- so this workaround is better for
+this repo's TypeScript style prefers `async` and `await`,
+so this workaround is better for
 external Electron examples than for repo code.
 
 ## What does not work
@@ -307,18 +307,18 @@ external Electron examples than for repo code.
 ### Upstream filing decision
 
 No `.out-of-scope/` entry covers Electron ESM startup documentation.
- Checked
+Checked
 `.out-of-scope/bun-install.md`,
- `.out-of-scope/cargo-workspace.md`,
+`.out-of-scope/cargo-workspace.md`,
 `.out-of-scope/claude-code-upstream-bugs.md`,
- `.out-of-scope/codex-harness.md`,
+`.out-of-scope/codex-harness.md`,
 `.out-of-scope/jsr.md`,
- `.out-of-scope/lightningcss.md`,
+`.out-of-scope/lightningcss.md`,
 `.out-of-scope/low-impact-typescript-formatting.md`,
- `.out-of-scope/module-es-monolith.md`,
+`.out-of-scope/module-es-monolith.md`,
 `.out-of-scope/pi-gpt55-long-context.md`,
- `.out-of-scope/terminal-title-fork-parity-tests.md`,
- and
+`.out-of-scope/terminal-title-fork-parity-tests.md`,
+and
 `.out-of-scope/typescript-project-references.md`.
 
 Duplicate search:
@@ -364,7 +364,7 @@ Constraint check:
 ### Additive comment draft for `electron/electron#41369`
 
 Do not post without user approval.
- This draft adds a current-version reproduction and source trace
+This draft adds a current-version reproduction and source trace
 to the existing docs PR instead of opening a duplicate issue.
 
 ~~~md

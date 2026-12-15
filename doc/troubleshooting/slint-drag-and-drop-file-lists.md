@@ -6,35 +6,35 @@
 
 Slint 1.17.0 exposes a working in-process drag-and-drop surface (`DragArea` and
 `DropArea`,
- made public in this release),
- so a Slint app can drag items between
+made public in this release),
+so a Slint app can drag items between
 its own panes with a typed app-local payload and a copy/move/link action.
 It has no OS-native file drag-and-drop:
 a file dragged from the OS file manager into the window is not delivered to Slint,
 and a drag started from the window advertises no file-list (`text/uri-list`) to
 other applications.
 This holds on both the winit and the Qt backend,
- so switching backends does not
+so switching backends does not
 unlock file drag-and-drop for a file manager.
 
 This blocks two of the file-manager plan's drag-and-drop spike pass criteria
 ("external drops expose file paths or file URLs to Rust",
- "outbound drags
+"outbound drags
 advertise OS-native file-list payloads") while the other two ("internal drags
 carry structured app-local data",
- "copy and move are distinguishable") pass.
+"copy and move are distinguishable") pass.
 
 ## Symptom
 
 In the prototype at `package/file-manager/app/`,
- dragging a directory
+dragging a directory
 row onto another pane works end to end:
 the row's `DragArea` payload (its `(pane, row)` identity) reaches the target
 pane's `DropArea`,
- and the negotiated move/copy action is recorded.
+and the negotiated move/copy action is recorded.
 
 What does not work,
- for a file manager:
+for a file manager:
 
 - Dragging a file from the OS file manager (Files,
    Finder,
@@ -58,11 +58,11 @@ What does not work,
 ### The transfer type has no file-list representation
 
 Slint's drag payload is `DataTransfer`,
- which carries exactly three
+which carries exactly three
 representations:
 plain text,
- an image,
- and application-internal `user_data`
+an image,
+and application-internal `user_data`
 (`~/.cargo/registry/src/index.crates.io-*/i-slint-core-1.17.0/data_transfer.rs:72`):
 
 ```rust
@@ -74,19 +74,19 @@ struct DataTransferInner {
 
 `user_data` is an `Rc<dyn Any>`:
 a process-local pointer whose `PartialEq` compares by `Rc::as_ptr`,
- so it is
+so it is
 meaningful only inside the same address space and cannot cross to another
 application.
 There is no `text/uri-list`,
- file-path,
- or file-list variant.
+file-path,
+or file-list variant.
 This matches the plan's earlier source fact that `data_transfer.rs` has a TODO
 for custom binary data providers and MIME types.
 
 ### Released 1.17.0 has no native drag path at all
 
 In the version the prototype pins,
- a drag never reaches the platform.
+a drag never reaches the platform.
 The core `StartDrag` handler arms an in-window drag directly and calls no backend
 hook
 (`i-slint-core-1.17.0/input.rs:1381-1396`):
@@ -109,8 +109,8 @@ The backend native-drag hook (`start_drag`) is invoked nowhere in 1.17.0 core:
 a search of `i-slint-core-1.17.0/` for `start_drag` finds only an unrelated local
 variable in `items/drag_n_drop.rs:166` (`let start_drag = dx > threshold || ...`).
 So in 1.17.0,
- drag-and-drop is in-process on every backend,
- and no external file
+drag-and-drop is in-process on every backend,
+and no external file
 drop is intercepted:
 the winit backend crate has no `DroppedFile`/`HoveredFile`/`start_drag` handling
 (a search of `i-slint-backend-winit-1.17.0/` for those returns nothing;
@@ -120,9 +120,9 @@ its only "drag" code is window-resize dragging).
 
 A later commit on the 1.17 line (the assessment clone at commit `2447c69`) adds a
 native-drag offer,
- but it still carries no file-list.
+but it still carries no file-list.
 The offer is made only when the payload has serializable text or an image,
- and
+and
 otherwise falls back to the in-window drag
 (`internal/core/input.rs:1324-1354`):
 
@@ -143,11 +143,11 @@ fn offer_native_drag(/* ... */) {
 ```
 
 Only the Qt backend implements the `start_drag` hook,
- and it builds a `QMimeData`
+and it builds a `QMimeData`
 with only text and image,
- never `setUrls`
+never `setUrls`
 (`internal/backends/qt/qt_window.rs:2464-2543`,
- clone `2447c69`):
+clone `2447c69`):
 
 ```cpp
 QMimeData *mime = new QMimeData();
@@ -160,7 +160,7 @@ qdrag->setMimeData(mime);
 
 The Qt inbound bridge is symmetric:
 it reads only text and image from the incoming `QMimeData`,
- never `hasUrls()`
+never `hasUrls()`
 (`internal/backends/qt/qt_window.rs:288-313`):
 
 ```cpp
@@ -171,11 +171,11 @@ QImage image = mime->hasImage() ? qvariant_cast<QImage>(mime->imageData()) : QIm
 ```
 
 So even the post-1.17.0 Qt backend carries no file-list in either direction,
- and
+and
 the winit backend still has no native drag at all.
 The `start_drag`-on-Qt-only fact from the plan describes this post-1.17.0 code;
 it does not give the file manager OS file drag-and-drop,
- because the payload it
+because the payload it
 transfers has no file representation.
 
 ### DataTransfer is only reachable through a doc-hidden path in 1.17.0
@@ -183,7 +183,7 @@ transfers has no file representation.
 Constructing a `DataTransfer` from Rust to set the app-local payload is awkward on
 1.17.0:
 the crate-root `slint::DataTransfer` alias landed after the release,
- and the bare
+and the bare
 `slint::private_unstable_api::DataTransfer` is a private glob import (rustc
 `E0603`).
 The only reachable public path is inside the doc-hidden module
@@ -203,10 +203,10 @@ The in-process `DropEvent`/`DragAction`/`DragArea`/`DropArea` surface itself is
 public in 1.17.0:
 `DropEvent` is `pub struct DropEvent` in
 `i-slint-common-1.17.0/builtin_structs.rs:91`,
- whereas in
+whereas in
 `i-slint-common-1.16.1/builtin_structs.rs:110` it was a private
 `BuiltinPrivateStruct::DropEvent`,
- so the in-process DnD widgets became public in
+so the in-process DnD widgets became public in
 1.17.0.
 
 ## Verification
@@ -214,19 +214,19 @@ public in 1.17.0:
 Version under test:
 the prototype depends on crates.io Slint `1.17.0` (`slint`,
 `i-slint-backend-winit`,
- `slint-build`);
+`slint-build`);
 source for the version under test is the installed crates under
 `~/.cargo/registry/src/index.crates.io-*/` (`slint-1.17.0`,
- `i-slint-core-1.17.0`,
+`i-slint-core-1.17.0`,
 `i-slint-common-1.17.0`,
- `i-slint-compiler-1.17.0`,
- `i-slint-backend-winit-1.17.0`).
+`i-slint-compiler-1.17.0`,
+`i-slint-backend-winit-1.17.0`).
 Post-1.17.0 source (the native-drag offer,
- the Qt backend) is the assessment clone
+the Qt backend) is the assessment clone
 at `/tmp/agent/slint-file-manager-assessment-20260705`,
- commit `2447c69` (1.17
+commit `2447c69` (1.17
 line,
- ahead of the 1.17.0 release).
+ahead of the 1.17.0 release).
 
 Reproduction harness:
 build the prototype with the embedded Slint MCP server and drive it headless.
@@ -248,26 +248,26 @@ The package's tasks today are `build`,
 and `test`.
 
 Works (internal pane-to-pane drag,
- this prototype):
+this prototype):
 `find_elements_by_id` the row `DragArea`s / `AppWindow::touch` and the pane
 `AppWindow::drop` areas,
- then `drag_element` from a row's center to a different
+then `drag_element` from a row's center to a different
 pane's center.
 The drop fires and Rust records the identity and action,
- read back on
+read back on
 `AppWindow::hud-e` and logged.
 A move drag (default mode) logs
 `internal pane-to-pane drop source_pane_id=0 source_row=0 target_pane_id=1 action="move"`;
 after clicking `AppWindow::btn-dragcopy` (copy mode),
- the same drag logs
+the same drag logs
 `action="copy"`.
 A plain left-click on a row still selects and does not drop,
- so the `DragArea`
+so the `DragArea`
 wrap leaves selection intact.
 The drop target center lands over the destination pane's `ListView` rows,
- and the
+and the
 drop still fires,
- confirming the `Flickable` forwards `DragMove`/`Drop`
+confirming the `Flickable` forwards `DragMove`/`Drop`
 (`i-slint-core-1.17.0` `items/flickable.rs` returns `ForwardAndIgnore` for those)
 rather than swallowing them.
 
@@ -294,7 +294,7 @@ Cannot be exercised headless (both fail through the built-in path):
 
 Carry the app-local identity in `DataTransfer::user_data` and keep the payload
 free of text and image,
- so the drag stays in-window on every backend and behaves
+so the drag stays in-window on every backend and behaves
 deterministically:
 
 ```rust
@@ -346,20 +346,20 @@ the file manager needs a native adapter per OS around Slint pointer events (the
 plan's failure action).
 Inbound needs the platform's dropped-file event
 (winit's `DroppedFile`/`HoveredFile`/`HoveredFileCancelled` where available,
- or a
+or a
 platform hook),
- surfaced into Rust as file paths.
+surfaced into Rust as file paths.
 Outbound needs the platform's native drag with a `text/uri-list` payload
 (`QMimeData::setUrls` on Qt,
- `NSFilePromiseProvider`/`NSPasteboard` on macOS,
+`NSFilePromiseProvider`/`NSPasteboard` on macOS,
 `IDataObject`/`DoDragDrop` on Windows,
- XDND/`text/uri-list` on X11/Wayland).
+XDND/`text/uri-list` on X11/Wayland).
 `crabnebula-dev/drag-rs` is reference material only,
- per the plan.
+per the plan.
 This adapter belongs in the native-integration milestone,
- at the consumer
+at the consumer
 boundary,
- so it solves the user-facing need regardless of upstream movement.
+so it solves the user-facing need regardless of upstream movement.
 
 ## What does not work
 
@@ -379,22 +379,22 @@ boundary,
 
 `.out-of-scope/` has no Slint exemption for this bug class
 (the only Slint mention is `.out-of-scope/cargo-workspace.md:18`,
- about not
+about not
 installing Slint on the host,
- unrelated).
+unrelated).
 
 Duplicate search:
 `gh search issues --repo slint-ui/slint "drag drop file"` and
 `"start_drag native drag"` return the tracking issue
 [`slint-ui/slint#1967`][issue-1967],
- "better Drag 'n' Drop handling" (open,
+"better Drag 'n' Drop handling" (open,
 labelled `a:language-slint`,
- `api`).
+`api`).
 No separate file-list / `text/uri-list` / `start_drag` issue exists.
 
 Diff of our findings against the thread:
 issue `#1967` is the maintainers' own DnD design issue,
- and a maintainer
+and a maintainer
 (`ogoffart`) has already enumerated both of our gaps as known future work:
 
 - external drop into Slint:
@@ -417,8 +417,8 @@ issue `#1967` is the maintainers' own DnD design issue,
   mimetype and a filename or some other clipboard content."
 
 Both gaps we found are named there,
- in the maintainers' own words,
- with the exact
+in the maintainers' own words,
+with the exact
 winit events and the mimetype+filename requirement.
 Our source trace adds precision (the specific 1.17.0 lines and the Qt
 text/image-only bridge) but nothing the maintainers do not already know about
@@ -456,15 +456,15 @@ Six-constraint check:
 
 Decision:
 do not open a new issue (`#1967` is the duplicate),
- and post no comment
+and post no comment
 (`#1967` already documents both gaps in the maintainers' own words,
- so nothing we
+so nothing we
 have advances the thread).
 There is no fileable draft;
 the fix is the consumer-side per-OS native adapter recorded above,
- deferred to the
+deferred to the
 native-integration milestone,
- which solves the user-facing problem regardless of
+which solves the user-facing problem regardless of
 upstream movement.
 
 [issue-1967]: https://github.com/slint-ui/slint/issues/1967

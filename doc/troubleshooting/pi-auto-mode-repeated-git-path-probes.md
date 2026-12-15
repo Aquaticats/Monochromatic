@@ -1,7 +1,7 @@
 # Pi auto-mode 0.0.1 read events emit repeated missing-Git PATH probe logs
 
 Status:
- resolved.
+resolved.
 
 Note 2026-11-09T16:49:15-05:00:
 these citations in this record name paths that no longer exist.

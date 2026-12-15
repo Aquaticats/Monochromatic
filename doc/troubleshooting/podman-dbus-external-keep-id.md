@@ -2,18 +2,18 @@
 
 When music-player runs inside rootless podman against the host D-Bus session
 bus,
- zbus 5.16.0's SASL EXTERNAL handshake is rejected,
- so Slint's winit
+zbus 5.16.0's SASL EXTERNAL handshake is rejected,
+so Slint's winit
 color-scheme watcher cannot read the system theme (window stays light) and
 rfd's portal file picker cannot open.
- Mapping the host uid into the container
+Mapping the host uid into the container
 with `--userns=keep-id` fixes both.
 
 ## Symptom
 
 Launching the GUI through the container (`mise run //package/music-player/desktop-app:run`)
 prints,
- on stderr:
+on stderr:
 
 ```text
 Error watching for xdg color schemes: D-Bus handshake failed: EXTERNAL rejected by the server. Accepted mechanisms: [EXTERNAL]
@@ -21,13 +21,13 @@ Error watching for xdg color schemes: D-Bus handshake failed: EXTERNAL rejected 
 
 The window then renders in light theme regardless of the host's dark
 preference.
- The Open button's folder picker (also a portal call) silently
+The Open button's folder picker (also a portal call) silently
 fails to appear for the same reason,
- because it shares the same session-bus
+because it shares the same session-bus
 client.
 
 A separate,
- benign line often precedes it and is unrelated:
+benign line often precedes it and is unrelated:
 
 ```text
 amdgpu: os_same_file_description couldn't determine if two DRM fds reference the same file description.
@@ -39,15 +39,15 @@ not affect rendering.
 ## Root cause
 
 The D-Bus session bus authenticates with the SASL EXTERNAL mechanism:
- the
+the
 client asserts a uid,
- and the daemon validates it against the connecting
+and the daemon validates it against the connecting
 socket's peer credential (`SO_PEERCRED`).
- zbus asserts the process's effective
+zbus asserts the process's effective
 uid.
 
 zbus 5.16.0,
- `src/connection/handshake/mod.rs:99`:
+`src/connection/handshake/mod.rs:99`:
 
 ```rust
 fn sasl_auth_id() -> Result<String> {
@@ -63,8 +63,8 @@ fn sasl_auth_id() -> Result<String> {
 ```
 
 zbus 5.16.0,
- `src/connection/handshake/client.rs:40` and `:92`,
- where that id
+`src/connection/handshake/client.rs:40` and `:92`,
+where that id
 becomes the EXTERNAL credential and a rejection becomes the error:
 
 ```rust
@@ -78,13 +78,13 @@ Command::Rejected(accepted) => {
 ```
 
 Rootless podman runs the container as uid 0 by default.
- From the host kernel,
+From the host kernel,
 where the daemon lives (outside the container user namespace),
- that process's
+that process's
 peer credential is the mapped real uid (here 1000).
- So zbus asserts uid 0
+So zbus asserts uid 0
 while the daemon sees 1000;
- the mismatch yields `REJECTED EXTERNAL`.
+the mismatch yields `REJECTED EXTERNAL`.
 
 Both failing features reach this same code path:
 
@@ -98,21 +98,21 @@ Both failing features reach this same code path:
   client connection in `src/proxy.rs:40` with `let cnx = zbus::Connection::session().await?;`.
 
 An earlier hypothesis blamed the socket itself.
- That was wrong:
- a direct read
+That was wrong:
+a direct read
 of the same setting through GLib's gdbus succeeds even as container uid 0 (see
 Verification),
- so the socket is reachable and the daemon does answer.
- The
+so the socket is reachable and the daemon does answer.
+The
 failure is specific to a client that asserts its uid in EXTERNAL,
- which zbus
+which zbus
 does and GLib (empirically) does not.
 
 ## Verification
 
 Versions under test (crates.
 io,
- checksums from `Cargo.lock`):
+checksums from `Cargo.lock`):
 
 - zbus 5.16.0,
    checksum `eee682d202a77e4a9f3b2c2bdf48a7b28af5c08c34ddf66f98c93e5e39464285`.
@@ -124,18 +124,18 @@ io,
    checksum `f4df6ec88d452e3c22e418d20c96bc1ccbc9509e81e6596426d3388bf226a5f9`.
 
 Host:
- Fedora,
- rootless podman,
- host uid 1000,
- session bus socket at
+Fedora,
+rootless podman,
+host uid 1000,
+session bus socket at
 `$XDG_RUNTIME_DIR/bus` (mode `srw-rw-rw-`,
- owned by the host user).
+owned by the host user).
 
 This minimal Python harness reproduces zbus's behaviour exactly:
- send a nul
+send a nul
 byte,
- then `AUTH EXTERNAL <hex of getuid()>`,
- and read the daemon's reply.
+then `AUTH EXTERNAL <hex of getuid()>`,
+and read the daemon's reply.
 
 ```python
 # dbus-external-test.py
@@ -150,7 +150,7 @@ print(f"asserted uid={uid} -> {s.recv(1024)!r}")
 ```
 
 Failing case (default rootless,
- asserts uid 0):
+asserts uid 0):
 
 ```bash
 podman run --rm --security-opt label=disable \
@@ -161,7 +161,7 @@ podman run --rm --security-opt label=disable \
 ```
 
 Working case (`--userns=keep-id`,
- asserts uid 1000):
+asserts uid 1000):
 
 ```bash
 podman run --rm --userns=keep-id --security-opt label=disable \
@@ -172,7 +172,7 @@ podman run --rm --userns=keep-id --security-opt label=disable \
 ```
 
 End-to-end portal read (the exact setting Slint queries;
- `uint32 1` is
+`uint32 1` is
 prefer-dark) succeeds under keep-id:
 
 ```bash
@@ -187,11 +187,11 @@ podman run --rm --userns=keep-id --security-opt label=disable \
 ```
 
 Diagnostic contrast:
- the same gdbus call also returns `(<<uint32 1>>,)` under
+the same gdbus call also returns `(<<uint32 1>>,)` under
 plain rootless (uid 0).
- GLib's EXTERNAL path is not rejected where zbus's is.
+GLib's EXTERNAL path is not rejected where zbus's is.
 GLib's internal credential handling was not traced to source here;
- the claim
+the claim
 is limited to the observed behaviour difference.
 
 In-container uid under each mapping (no D-Bus needed):
@@ -207,11 +207,11 @@ podman run --rm --userns=keep-id localhost/monochromatic/music-player id
 
 Add `--userns=keep-id` to the `podman run` invocation in the `run` task
 (`package/music-player/desktop-app/mise.toml`).
- The host uid maps identically
+The host uid maps identically
 into the container,
- so zbus asserts 1000,
- matching the peer credential,
- and the
+so zbus asserts 1000,
+matching the peer credential,
+and the
 handshake returns `OK`.
 
 Tradeoffs:
@@ -263,7 +263,7 @@ Tradeoffs:
 ## Why we do not file this upstream
 
 The 5-constraint check,
- walked explicitly:
+walked explicitly:
 
 1.  Is it really upstream's fault?
      No. zbus implements SASL EXTERNAL per the
@@ -297,9 +297,9 @@ The 5-constraint check,
     not upstream's.
 
 Constraint 1 fails,
- so the auto-prototype step does not trigger and no upstream
+so the auto-prototype step does not trigger and no upstream
 issue is drafted.
- The actionable fix lives at our boundary,
- the `run` task,
- and
+The actionable fix lives at our boundary,
+the `run` task,
+and
 is recorded above.

@@ -1,12 +1,12 @@
 # Invisible characters that change how a document parses
 
 Measured 2026-08-12 against `one-among-us/data` at pin
- `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`,
- 92 entries,
+`a41fc607ea5a70d8a7625cc67d5ed8c444f53379`,
+92 entries,
 184 files.
 
 Two production defects in `@monochromatic-dev/module-translation-repair` came
- from characters nobody can see.
+from characters nobody can see.
 Both were found by accident,
 one after the other,
 and each cost a corpus pass.
@@ -16,26 +16,26 @@ This census exists so the third one is found by measurement instead.
 
 A Markdown parser decides where a paragraph ends by finding a BLANK line.
 CommonMark counts a line as blank only when it holds nothing but U+0020 and
- U+0009.
+U+0009.
 Every other whitespace-looking character makes a line NON-blank,
 so the parser
- reads it as a paragraph continuation and welds the paragraphs either side of it
- into one block.
+reads it as a paragraph continuation and welds the paragraphs either side of it
+into one block.
 
 Nothing downstream can recover from that.
 Block counts stop matching between the original and its translation,
 the two
- sides pair one-to-one until the first weld,
+sides pair one-to-one until the first weld,
 and from there every block pairs
- with the wrong one.
+with the wrong one.
 The stages that follow are all comparisons,
 so each one compares the wrong pair
- and reports confidently about it.
+and reports confidently about it.
 
 ## What the corpus actually contains
 
 Every occurrence of fifteen suspicious characters across both sides of all 92
- entries.
+entries.
 Ten files carry any of them:
 
 ```text
@@ -52,7 +52,7 @@ people/republic_o85611/page.en.md   NARROW-NBSP=2
 ```
 
 Absent entirely:
- U+200C,
+U+200C,
 U+200D,
 U+2060,
 U+2028,
@@ -67,7 +67,7 @@ and TAB.
 Presence is not the question.
 A character only welds paragraphs when it sits on a line by itself,
 so each
- occurrence was checked against the line holding it:
+occurrence was checked against the line holding it:
 
 -   `Toka_ls/page.en.md` lines 30,
     42 and 50 hold a byte-order mark and nothing
@@ -81,35 +81,35 @@ so each
     because the line was never going to be blank.
 
 So the weld defect's blast radius across this corpus is three lines in one file,
- and it is closed.
+and it is closed.
 The remaining odd characters are harmless where they sit.
 
 `gqt/page.md` is the separate CRLF defect:
 its frontmatter closing fence read as
- `---\r`,
+`---\r`,
 which matched no closing fence,
 so the whole document parsed as body
- with a phantom heading.
+with a phantom heading.
 Fixed in `front-matter.ts`.
 
 ## The corpus contains no fenced code blocks at all
 
 Confirmed by fixed-string search across all 184 files:
 no ```` ``` ```` and no `~~~`
- anywhere.
+anywhere.
 That bounds a whole second family.
 Masking cannot corrupt fenced content here,
 comment delimiters cannot hide
- inside code here,
+inside code here,
 and fence markers cannot hide inside comments here,
 because
- there is no code to hide in.
+there is no code to hide in.
 
 A cross-check with `` git grep --extended-regexp '^\s*(\`\`\`|~~~)' `` reported
- matches in nearly every file and was wrong.
+matches in nearly every file and was wrong.
 Backslash-backtick is the buffer-start anchor in GNU regex,
 so each `` \` ``
- became a zero-width assertion and the alternation matched almost every line.
+became a zero-width assertion and the alternation matched almost every line.
 The fixed-string search is the one to trust.
 
 ## HTML comments are present and every one is balanced
@@ -120,53 +120,53 @@ none is unterminated,
 and no file ends inside one.
 `maskHtmlComments` recognises `<!--` without regard to context,
 so an
- unterminated delimiter inside code would mask from there to end of input;
+unterminated delimiter inside code would mask from there to end of input;
 that
- cannot happen at this pin.
+cannot happen at this pin.
 
 ## What this means for a pass already running
 
 Every parser change landed while `pass10` was in flight is provably inert on
- this corpus except on the two entries named here.
+this corpus except on the two entries named here.
 The invisible-character masking touches `Toka_ls` and nothing else;
 the
- front-matter line-ending fix touches `gqt` and nothing else;
+front-matter line-ending fix touches `gqt` and nothing else;
 the fence
- exemption touches nothing,
+exemption touches nothing,
 since there are no fences.
 
 So a pass started before those fixes stays usable for its other entries,
 and
- only `Toka_ls` and `gqt` need excluding or re-running.
+only `Toka_ls` and `gqt` need excluding or re-running.
 Wiring in the section aligner would add `XingZ60` to that list,
 because it is
- the only entry whose heading counts differ.
+the only entry whose heading counts differ.
 
 ## Two holes the census proves are unexercised
 
 Neither of these can happen in this corpus.
 Both are real,
 and both are cheap to close now rather than after a corpus grows
- a case.
+a case.
 
 ### A line of non-ASCII space still welds and is not masked
 
 `isInvisibleOnly` tests `character.trim() !== ''` for anything outside its
- invisible set.
+invisible set.
 U+00A0,
 U+202F and U+3000 are ECMAScript whitespace,
 so `trim()` reports them
- empty and the scan skips them without ever setting `sawInvisible`.
+empty and the scan skips them without ever setting `sawInvisible`.
 A line holding only a non-breaking space is therefore left exactly as it is,
- and it welds paragraphs precisely as a byte-order mark does.
+and it welds paragraphs precisely as a byte-order mark does.
 
 This is the same trap that broke the first draft of the function,
 one level out:
- there,
+there,
 `trim()` hid U+FEFF from a whitespace-first check;
 here,
 it hides the
- non-ASCII spaces from the invisibility check.
+non-ASCII spaces from the invisibility check.
 
 ### Masking does not know about fenced code
 
@@ -174,67 +174,67 @@ Inside a ```` ``` ```` fence,
 a line holding a zero-width space is CONTENT.
 Blanking it rewrites the document being repaired,
 which is the one thing a
- length-preserving mask exists to avoid.
+length-preserving mask exists to avoid.
 No corpus fence contains an invisible-only line,
 so the fix is provably inert
- here.
+here.
 
 ## Three known gaps, real and inert at this pin
 
 None is worth building against this corpus.
 Each would matter if the corpus were refreshed,
 so each is written down with
- what makes it inert rather than left to be rediscovered.
+what makes it inert rather than left to be rediscovered.
 
 ### CRLF documents get no invisible-line masking at all
 
 `maskInvisibleLines` splits on `\n`,
 so under CRLF every line fragment ends in a
- carriage return,
+carriage return,
 and `\r` is deliberately not in the invisible set:
 putting it
- there would reinterpret a terminator as content and let it be replaced with a
- space.
+there would reinterpret a terminator as content and let it be replaced with a
+space.
 The line therefore fails the predicate and is returned untouched.
 
 That is a missed weld and never a rewrite,
 so it cannot corrupt anything,
 and
- the one CRLF file at this pin carries no invisible characters at all.
+the one CRLF file at this pin carries no invisible characters at all.
 The fix when it matters is a shared line scanner returning content and
- terminator separately,
+terminator separately,
 feeding only the content to the predicate and preserving
- the terminator verbatim,
+the terminator verbatim,
 which also lets both maskers stop keeping separate
- ideas of what a line is.
+ideas of what a line is.
 
 ### A weld inside a blockquote is not masked
 
 A line spelled `>` followed by an invisible character shows a reader nothing
- beyond the marker,
+beyond the marker,
 and it welds the blockquote's paragraphs.
 `isInvisibleOnly` sees the `>` and correctly reports the line as visible,
 since
- it knows nothing about container prefixes.
+it knows nothing about container prefixes.
 
 This was ASKED,
 not merely unobserved:
 the census reports the visible content of
- every line carrying one of these characters,
+every line carrying one of these characters,
 and no such line is a blockquote
- marker with nothing after it.
+marker with nothing after it.
 The two blockquote lines that do carry a zero-width space,
 in `Y1Ran`,
 both
- carry a full sentence beside it.
+carry a full sentence beside it.
 
 ### Fence indentation is measured from the line, not the container
 
 `fencedLineFlags` reads indentation from the line start,
 while CommonMark
- measures it from the enclosing container.
+measures it from the enclosing container.
 A fence inside a list item whose content column is four or more therefore reads
- as unfenced,
+as unfenced,
 and an invisible-only line inside that code block would be masked.
 Inert because the corpus contains no fenced code blocks at all.
 
@@ -245,7 +245,7 @@ and it prints no corpus prose beyond the line each hit sits on.
 The corpus is UNLICENSED:
 its content must never be committed,
 so keep the
- output in `node_modules/.monochromatic/` or a scratch directory.
+output in `node_modules/.monochromatic/` or a scratch directory.
 
 ```bash
 # from the corpus clone, at the pin the runtime uses
@@ -254,7 +254,7 @@ so keep the
 
 For each file,
 count the characters listed in `INVISIBLE_CHARACTERS` plus the
- non-ASCII spaces,
+non-ASCII spaces,
 and for every hit report whether its line is otherwise blank.
 A hit on an otherwise-blank line is a weld;
 a hit inside visible text is not.

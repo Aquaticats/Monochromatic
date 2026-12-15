@@ -1,14 +1,14 @@
 # oxlint --fix with oxlint-plugin-no-restricted-syntax 0.0.1 writes unparseable text for bare-parameter arrows
 
 Status (2026-10-22):
- the corrupting fixer is fixed in `5544041a52`,
+the corrupting fixer is fixed in `5544041a52`,
 and the glued-async regression case
- is added in `b7b416ae2f`.
+is added in `b7b416ae2f`.
 The 20 files the corruption reached were restored in
- `20a3a73271` and `0c2f35836d` and re-formatted through the fixed fixer in `60d4795f95`.
- The formatting-commit step now runs the `lint:parse` gate (`9e3f228e65`).
+`20a3a73271` and `0c2f35836d` and re-formatted through the fixed fixer in `60d4795f95`.
+The formatting-commit step now runs the `lint:parse` gate (`9e3f228e65`).
 Incident
- tracking:
+tracking:
 issue 1794 [issue-1794][].
 
 ## Symptom
@@ -120,12 +120,12 @@ if (!isWhitespaceChar(fullText.charAt(index,),))
   return 0;
 ```
 
-   So `async(x) => x` keeps `async` at the start of the scanned text,
-   the slice
-   returns `async(x)`,
-   and the template's `async ` prefix plus the name plus that
-   slice yields `async function fasync(x) { ... }`,
-   renaming the declaration.
+So `async(x) => x` keeps `async` at the start of the scanned text,
+the slice
+returns `async(x)`,
+and the template's `async ` prefix plus the name plus that
+slice yields `async function fasync(x) { ... }`,
+renaming the declaration.
 
 The fix (`5544041a52`) takes bare parameter lists from AST parameter text
 (`paramTexts` passed from `no-arrow-function.ts:143`),

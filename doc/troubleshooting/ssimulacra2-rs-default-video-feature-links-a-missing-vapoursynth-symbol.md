@@ -1,9 +1,9 @@
 # `ssimulacra2_rs` 0.5.2 fails to link with `undefined symbol: vsscript_createScript` when it is built with its default features
 
 Status:
- diagnosed on this machine 2026-12-03;
- the row that installs the tool is in `toolchain.plan.jsonc`,
- and its `options.cargoNoDefaultFeatures` is what the diagnosis is for.
+diagnosed on this machine 2026-12-03;
+the row that installs the tool is in `toolchain.plan.jsonc`,
+and its `options.cargoNoDefaultFeatures` is what the diagnosis is for.
 Unapproved and non-final.
 
 ## Symptom

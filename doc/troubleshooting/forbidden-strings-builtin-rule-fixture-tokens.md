@@ -9,7 +9,7 @@ moved 2026-11-03 in `4a7706221a`.
 
 A merge commit that brings `doc/audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json`
 into a line of history that lacked it is refused by the commit guard,
- even though the file was already on `origin/main`:
+even though the file was already on `origin/main`:
 
 ```text
 {"schemaVersion":1,"sequence":0,"type":"finding","trigger":"pre-forward","policyId":"security/forbidden-strings","severity":"error","code":"security/forbidden-strings/forbidden-string","message":"Forbidden string matched at line 2883 (rule hashicorp-tf-password).","path":"doc/audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json","fix":"none"}
@@ -17,10 +17,10 @@ into a line of history that lacked it is refused by the commit guard,
 
 The same finding repeats for lines 2900 and 2917.
 Made from the branch's side (`git merge origin/main` in a branch worktree),
- the commit is refused before it lands (`trigger: pre-forward`).
+the commit is refused before it lands (`trigger: pre-forward`).
 Made from `main`'s side,
- the commit lands,
- but the post-commit pass reports the same three lines and holds the automatic push:
+the commit lands,
+but the post-commit pass reports the same three lines and holds the automatic push:
 
 ```text
 {"schemaVersion":1,"sequence":3,"type":"commit-landed","oid":"19f6aa50ecb3bf2a88bbaec55a89fb5f305b04f8","outcome":"post-commit-blocked","message":"Commit 19f6aa50ecb3bf2a88bbaec55a89fb5f305b04f8 remains local; post-commit gate blocked automatic backup."}
@@ -28,7 +28,7 @@ Made from `main`'s side,
 
 The matched values are not credentials.
 Each is the synthetic token a test case selected,
- forwarded as a WebDAV password to a `.invalid` endpoint:
+forwarded as a WebDAV password to a `.invalid` endpoint:
 
 ```text
 doc/audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json:2861 (after the workaround)
@@ -42,17 +42,17 @@ doc/audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json:2861 (after 
 ```
 
 The password line is shown here as it reads after the workaround;
- before it,
- the value repeated the selected token.
+before it,
+the value repeated the selected token.
 This case's token is the 22-character one the rule never reported;
- the three reported cases used shorter tokens of the same shape.
+the three reported cases used shorter tokens of the same shape.
 
 ## Root cause
 
 ### The rule is a Terraform rule that runs on every file
 
 The built-in rule is ported from betterleaks,
- `package/forbidden-strings/cli/data/builtin-rules.txt:407-411`:
+`package/forbidden-strings/cli/data/builtin-rules.txt:407-411`:
 
 ```text
 # package/forbidden-strings/cli/data/builtin-rules.txt:407
@@ -64,20 +64,20 @@ The built-in rule is ported from betterleaks,
 ```
 
 A JSON key ending in `PASSWORD`,
- a colon,
- and a quoted value of 8 to 20 characters from `[a-zA-Z0-9=_\-]` satisfies it.
+a colon,
+and a quoted value of 8 to 20 characters from `[a-zA-Z0-9=_\-]` satisfies it.
 Three of the receipt's four non-empty values were 17 or 19 characters long;
- the fourth,
- at 22,
- is longer than the rule's 20-character limit and was never reported.
+the fourth,
+at 22,
+is longer than the rule's 20-character limit and was never reported.
 The scanner states both missing features in `package/forbidden-strings/cli/README.md:91` and `:95`:
- no per-rule path scoping and no per-rule allowlists.
+no per-rule path scoping and no per-rule allowlists.
 
 ### A merge is scanned against every parent
 
 `forbidden-strings` is registered for every content trigger,
- including manual push,
- `package/git-policy/cli/src/native/policy_trigger.rs:138-145`:
+including manual push,
+`package/git-policy/cli/src/native/policy_trigger.rs:138-145`:
 
 ```rust
 // package/git-policy/cli/src/native/policy_trigger.rs:138
@@ -97,7 +97,7 @@ The scanner states both missing features in `package/forbidden-strings/cli/READM
 move the policy engine modules into a policy folder).
 
 and the manual-push scope is each new commit's own delta against all of its parents,
- `package/git-policy/cli/SPEC.md:3068-3070`:
+`package/git-policy/cli/SPEC.md:3068-3070`:
 
 ```md
 <!-- package/git-policy/cli/SPEC.md:3068 -->
@@ -107,19 +107,19 @@ the whole tree only for parentless commits,
 ```
 
 So any true merge of a line that lacks the file with one that has it carries the file in its delta against the parent that lacked it,
- whichever side the merge is made from,
- and there is no skip for a blob the remote already holds.
+whichever side the merge is made from,
+and there is no skip for a blob the remote already holds.
 The guard skips explicit dry runs (`package/git-policy/cli/SPEC.md:3079`),
- so a `git push --dry-run` cannot preview the refusal.
+so a `git push --dry-run` cannot preview the refusal.
 
 ## Verification
 
 Scanner build under test:
- `forbidden-strings 0.4.1`
- (`package/forbidden-strings/cli/target/release/forbidden-strings --help`;
- the source tree reads `0.5.0`).
+`forbidden-strings 0.4.1`
+(`package/forbidden-strings/cli/target/release/forbidden-strings --help`;
+the source tree reads `0.5.0`).
 The harness `s245/split/scan-control.ts` in the session's scratch directory ran this from an empty directory,
- so that only the built-in rules load:
+so that only the built-in rules load:
 
 ```sh
 # from an empty directory, once per input
@@ -137,26 +137,26 @@ Results on 2026-10-19:
    exit `0`.
 
 Values that match the rule:
- any quoted run of 8 to 20 characters drawn only from letters,
- digits,
- `=`,
- `_` and `-`,
- such as a hyphenated three-word fixture token.
+any quoted run of 8 to 20 characters drawn only from letters,
+digits,
+`=`,
+`_` and `-`,
+such as a hyphenated three-word fixture token.
 Values that do not:
- shorter than 8 or longer than 20 such characters,
- or containing any other character,
- such as the `<`,
- `>` and spaces of `<same as selectedSyntheticToken>`.
+shorter than 8 or longer than 20 such characters,
+or containing any other character,
+such as the `<`,
+`>` and spaces of `<same as selectedSyntheticToken>`.
 
 ## Verified workarounds
 
 ### Replace the fixture value with a placeholder that names its source
 
 Applied on 2026-10-19 on the owner's choice,
- to make the merge of `translation-repair-rebased` into `main` pushable:
- each non-empty `SCCACHE_WEBDAV_PASSWORD` value in the receipt became `<same as selectedSyntheticToken>`.
+to make the merge of `translation-repair-rebased` into `main` pushable:
+each non-empty `SCCACHE_WEBDAV_PASSWORD` value in the receipt became `<same as selectedSyntheticToken>`.
 The rewrite refused to run unless every replaced value equalled the `selectedSyntheticToken` of its own case,
- so the receipt still says what was forwarded.
+so the receipt still says what was forwarded.
 The empty value of the case that forwarded nothing is unchanged.
 
 Tradeoffs:
@@ -191,12 +191,12 @@ Tradeoffs:
 ## Upstream filing decision
 
 Nothing is filed:
- both the scanner and the commit guard are repository-owned
- (`package/forbidden-strings/cli`,
- `package/git-policy/cli`),
- and the upstream betterleaks rule is not at fault,
- because it is scoped to `.tf` and `.hcl` files,
- as `builtin-rules.txt:409` records.
+both the scanner and the commit guard are repository-owned
+(`package/forbidden-strings/cli`,
+`package/git-policy/cli`),
+and the upstream betterleaks rule is not at fault,
+because it is scoped to `.tf` and `.hcl` files,
+as `builtin-rules.txt:409` records.
 Walking the six constraints for the ported rule:
 
 1.  Upstream's fault:
@@ -216,8 +216,8 @@ Walking the six constraints for the ported rule:
      for the same reason.
 
 The durable local fix is per-rule path scoping or an allowance mechanism in the scanner,
- which the README lists as missing;
- adding it changes a security scanner's skip logic and was not chosen for this incident.
+which the README lists as missing;
+adding it changes a security scanner's skip logic and was not chosen for this incident.
 
 ## Update 2026-10-29: a merge of content a parent already holds is no longer refused
 

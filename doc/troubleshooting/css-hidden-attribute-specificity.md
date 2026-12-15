@@ -4,10 +4,10 @@
 
 An element whose `hidden` HTML attribute is set keeps painting on
 screen.
- The DOM reports the attribute correctly,
- JS that introspects
+The DOM reports the attribute correctly,
+JS that introspects
 the element confirms the state,
- and yet the box is still visible:
+and yet the box is still visible:
 
 ```js
 el.hidden = true;
@@ -17,14 +17,14 @@ console.log(getComputedStyle(el,).display,); // "grid"  (expected: "none")
 
 Discovered in paper2vn's chapter-card overlay
 (`.chapter-card { display: grid }`):
- a beat advance set
+a beat advance set
 `chapterCard.hidden = true` and the overlay stayed visible until a
 later beat that swapped the display state again.
 
 ## Root cause
 
 The HTML `hidden` attribute has no intrinsic styling priority.
- Every
+Every
 modern browser exposes it through a user-agent stylesheet rule:
 
 ```css
@@ -34,27 +34,27 @@ modern browser exposes it through a user-agent stylesheet rule:
 ```
 
 The attribute selector `[hidden]` has specificity `(0, 1, 0)`.
- So does
+So does
 any class selector such as `.chapter-card`.
- Under CSS cascade rules,
+Under CSS cascade rules,
 when origin and specificity tie,
- the rule that appears later in source
+the rule that appears later in source
 order wins.
 
 The user agent stylesheet is the earliest origin layer (well before
 author styles),
- but inside the author origin the UA rule no longer
+but inside the author origin the UA rule no longer
 participates.
- Most projects mirror the UA rule inside their reset
+Most projects mirror the UA rule inside their reset
 stylesheet (so it survives a CSS framework's reset),
- and place the
+and place the
 reset near the top of the build output.
- Any layout rule loaded after
+Any layout rule loaded after
 the reset with equal specificity beats it.
- The `hidden` attribute
+The `hidden` attribute
 stays `true`,
- the DOM reflects the state,
- but the rule that sets
+the DOM reflects the state,
+but the rule that sets
 `display: grid` is the cascade winner.
 
 ## Verification
@@ -70,7 +70,7 @@ Version under test:
 
 All three browsers exhibit the same cascade behaviour because the
 specificity tie-breaker is defined by the CSS Cascade Level 5 spec,
- not
+not
 the engine.
 
 Minimal reproduction:
@@ -93,7 +93,7 @@ Minimal reproduction:
 
 `getComputedStyle(document.querySelector('.card')).display` returns
 `"grid"`.
- Swap the rules so `.card` comes first and `[hidden]` after,
+Swap the rules so `.card` comes first and `[hidden]` after,
 and the same query returns `"none"`.
 
 ## Verified workarounds
@@ -101,7 +101,7 @@ and the same query returns `"none"`.
 ### Place `[hidden]` after layout rules in source order
 
 In paper2vn's `package/webapp-edu/paper2vn/src/styles.ts`,
- the
+the
 `[hidden]` rule lives at the very end of the stylesheet:
 
 ```ts
@@ -117,21 +117,21 @@ $({
 ```
 
 Tradeoff:
- every future contributor must continue to place new layout
+every future contributor must continue to place new layout
 rules **above** the `[hidden]` block.
- The constraint is one line of
+The constraint is one line of
 convention;
- a stylesheet linter cannot generally enforce "this rule
+a stylesheet linter cannot generally enforce "this rule
 must be last" without project-specific configuration.
- Acceptable
+Acceptable
 because the stylesheet is a single file with a clear top-down flow.
 
 ### `@layer reset { [hidden] { display: none } }` (alternative)
 
 Wrapping the reset in a CSS layer makes it always lose to **unlayered**
 rules,
- the opposite of what is needed.
- The correct application is to
+the opposite of what is needed.
+The correct application is to
 put **layout rules** in a layer and leave `[hidden]` unlayered:
 
 ```css
@@ -146,16 +146,16 @@ put **layout rules** in a layer and leave `[hidden]` unlayered:
 ```
 
 Tradeoff:
- every layout rule in the codebase needs to move into the
+every layout rule in the codebase needs to move into the
 layer;
- mixed authoring (some layered,
- some unlayered) re-introduces
+mixed authoring (some layered,
+some unlayered) re-introduces
 the source-order trap.
- The codebase does not currently use `@layer`
+The codebase does not currently use `@layer`
 elsewhere,
- so adopting it for this single concern would be
+so adopting it for this single concern would be
 inconsistent.
- Worth revisiting when the project adopts layers more
+Worth revisiting when the project adopts layers more
 broadly.
 
 ## What does not work
@@ -184,9 +184,9 @@ broadly.
 ## Why we do not file this upstream
 
 The behaviour is a documented feature of the CSS cascade,
- not a
+not a
 browser defect.
- Walking the 5 constraints:
+Walking the 5 constraints:
 
 1.  **Is it really upstream's fault?
     ** No. CSS Cascade Level 5
@@ -211,7 +211,7 @@ browser defect.
     boundary (source order in `styles.ts`).
 
 Decision:
- no upstream report.
- The cascade rule is correct;
- the
+no upstream report.
+The cascade rule is correct;
+the
 remediation is on our side.

@@ -1,88 +1,88 @@
 # AWS CloudFront mirror: hostname correction and Free-plan restrictions
 
 Original investigation:
- 2026-05-09.
+2026-05-09.
 Reassessment:
- 2026-09-07.
+2026-09-07.
 CAA renewal remedy:
- 2026-10-09.
- The mirror leaf became an ANAME carrying its own CAA,
- a second hostname
+2026-10-09.
+The mirror leaf became an ANAME carrying its own CAA,
+a second hostname
 `mirror.amazon.aquati.cat` was added under a label that terminates the climb,
 and issue 6 is retracted.
- See
+See
 [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md).
 Hostname move:
- 2026-10-09,
- later the same day.
- The public mirror hostname moved from
+2026-10-09,
+later the same day.
+The public mirror hostname moved from
 `aws.aquati.cat` to `amazon.aquati.cat`,
- the label that already carried the four
+the label that already carried the four
 Amazon CAA records and already terminated the climb for
 `mirror.amazon.aquati.cat`.
 `aws.aquati.cat` is retired:
- all six of its DNS records are deleted and the
+all six of its DNS records are deleted and the
 name now answers `NOERROR` with no address,
- exactly as a label that never
+exactly as a label that never
 existed does.
- Every `aws.aquati.cat` mention after this paragraph is a
+Every `aws.aquati.cat` mention after this paragraph is a
 historical record and keeps its original text;
- the current serving names are
+the current serving names are
 `amazon.aquati.cat` and `mirror.amazon.aquati.cat`.
 The same change removed `0 issue "certainly.com"` from the apex,
- so
+so
 `dig +short CAA aquati.cat` returns only `0 issue "letsencrypt.org"` again,
 which is the property this document was written to protect.
- The Fastly mirror
+The Fastly mirror
 moved to the same leaf-CAA shape at `fastly.aquati.cat`.
- Tracked as
+Tracked as
 [issue 674](https://github.com/Aquaticat/Monochromatic/issues/674).
 Origin move:
- 2026-12-04.
- Step 17 of the site update's runbook replaced the origin this document describes:
+2026-12-04.
+Step 17 of the site update's runbook replaced the origin this document describes:
 both AWS names now serve their own copy of each build from a private S3 bucket,
 read through Origin Access Control,
 and a clean-URL rewrite function took the place of the viewer-request function `AquatiCat-OriginHost`.
- The record is the entry of 2026-12-04T08:15:11-05:00 in
+The record is the entry of 2026-12-04T08:15:11-05:00 in
 [`TODO.site-update-decisions-and-open-questions.md`](../../package/ssg/aquati.cat/TODO.site-update-decisions-and-open-questions.md).
- Issue 7 and the mirror status of 2026-09-07 describe the origin before that move.
- The DNS,
- CAA and certificate records of this document do not depend on the origin.
+Issue 7 and the mirror status of 2026-09-07 describe the origin before that move.
+The DNS,
+CAA and certificate records of this document do not depend on the origin.
 Re-measured:
- 2026-12-07T16:51:07-05:00,
- with `dig` against the authoritative server `1-you.njalla.no`,
- `openssl s_client` and `curl`.
- The apex answers only `0 issue "letsencrypt.org"`.
+2026-12-07T16:51:07-05:00,
+with `dig` against the authoritative server `1-you.njalla.no`,
+`openssl s_client` and `curl`.
+The apex answers only `0 issue "letsencrypt.org"`.
 `amazon.aquati.cat` answers the four Amazon `issue` records beside A and AAAA records and no CNAME;
 `mirror.amazon.aquati.cat` answers a CNAME to the distribution domain;
 `aws.aquati.cat` answers nothing.
- Both AWS names serve a certificate with subject `CN=amazon.aquati.cat`,
- issuer `Amazon ECDSA 256 M04`,
- `notBefore` 2026-10-09 and `notAfter` 2027-04-24,
- which `curl` accepted on each name,
- and both answer HTTP 200 with `server: AmazonS3`.
- The ACM validation CNAMEs were read at 2026-12-07T17:06:18-05:00:
- `aws acm describe-certificate` names one CNAME per name,
- both with validation status `SUCCESS`,
- and the authoritative server answers each with the value ACM names.
- The certificate reports `ISSUED`,
- `EC-prime256v1`,
- renewal eligibility `ELIGIBLE` and one resource using it.
+Both AWS names serve a certificate with subject `CN=amazon.aquati.cat`,
+issuer `Amazon ECDSA 256 M04`,
+`notBefore` 2026-10-09 and `notAfter` 2027-04-24,
+which `curl` accepted on each name,
+and both answer HTTP 200 with `server: AmazonS3`.
+The ACM validation CNAMEs were read at 2026-12-07T17:06:18-05:00:
+`aws acm describe-certificate` names one CNAME per name,
+both with validation status `SUCCESS`,
+and the authoritative server answers each with the value ACM names.
+The certificate reports `ISSUED`,
+`EC-prime256v1`,
+renewal eligibility `ELIGIBLE` and one resource using it.
 `fastly.aquati.cat` answers `0 issue "certainly.com"` beside one A and one AAAA record and no CNAME,
 and serves a certificate issued by `Certainly Intermediate R1` with `notBefore` 2026-11-25.
- With no `certainly.com` record at the apex,
- that issuance shows the leaf CAA authorizes Certainly on its own.
- The wire cannot tell Njalla's `ANAME` from a plain address record,
- so it does not show which of the two the leaf holds.
+With no `certainly.com` record at the apex,
+that issuance shows the leaf CAA authorizes Certainly on its own.
+The wire cannot tell Njalla's `ANAME` from a plain address record,
+so it does not show which of the two the leaf holds.
 Subject:
- Setting up `aws.aquati.cat` as a public CloudFront mirror of
+Setting up `aws.aquati.cat` as a public CloudFront mirror of
 self-hosted `aquati.cat` while keeping the apex CAA limited to
 `letsencrypt.org`.
- Records issues 1 to 6 along the AWS-side configuration
+Records issues 1 to 6 along the AWS-side configuration
 path (certificate issuance,
- DNS,
- distribution creation),
- plus issue 7
+DNS,
+distribution creation),
+plus issue 7
 (CloudFront HTTP 502).
 The reassessment retracts the inference that this proves an unfinished TLS 1.3 rollout.
 
@@ -105,23 +105,23 @@ and verification limits.
 ## Background
 
 `aquati.cat` is self-hosted on Hetzner using Caddy.
- The apex CAA record is:
+The apex CAA record is:
 
 ```text
 aquati.cat. IN CAA 0 issue "letsencrypt.org"
 ```
 
 The goal:
- serve `aws.aquati.cat` as a public CloudFront mirror without
+serve `aws.aquati.cat` as a public CloudFront mirror without
 broadening the apex CAA to permit Amazon.
- Keeping the apex CAA narrow
+Keeping the apex CAA narrow
 preserves the property that only Let's Encrypt may issue certificates for
 `aquati.cat`.
 
 Context for priority:
- `fastly.aquati.cat` already exists as a working
+`fastly.aquati.cat` already exists as a working
 mirror,
- so `aws.aquati.cat` is diversification rather than a primary
+so `aws.aquati.cat` is diversification rather than a primary
 alternative path.
 The original disposition was to wait.
 That priority judgment does not establish an AWS rollout defect;
@@ -153,7 +153,7 @@ alt-svc: h2="aws.aquati.cat:443"; ma=86400
 
 This forces the cert at `aws.aquati.cat` to cover both `aquati.cat` and
 `aws.aquati.cat`,
- which in turn requires the apex CAA to permit Amazon.
+which in turn requires the apex CAA to permit Amazon.
 That breaks the goal of keeping the apex CAA letsencrypt-only.
 
 ### Minimal repro
@@ -172,14 +172,14 @@ aws acm request-certificate \
 
 RFC 7838 section 2.1 requires the alternative service to present a TLS
 certificate that is valid for the **original** origin,
- not just for the
+not just for the
 alternative service host name.
- So a cross-origin `Alt-Svc` from
+So a cross-origin `Alt-Svc` from
 `aquati.cat` to `aws.aquati.cat` forces the alternative service's cert to
 include `aquati.cat` as a SAN.
- ACM's CAA check then reads the apex CAA,
+ACM's CAA check then reads the apex CAA,
 which permits only Let's Encrypt,
- and refuses to issue.
+and refuses to issue.
 
 Citation:
 <https://datatracker.ietf.org/doc/html/rfc7838#section-2.1>
@@ -187,13 +187,13 @@ Citation:
 ### Verified solution
 
 Drop `Alt-Svc` from the apex response.
- The CloudFront mirror is served as
+The CloudFront mirror is served as
 its own origin (`https://aws.aquati.cat`),
- not as an alternative origin
+not as an alternative origin
 for `aquati.cat`.
- The cert can then be a single-name cert for
+The cert can then be a single-name cert for
 `aws.aquati.cat` only,
- and the apex is no longer a CAA-relevant name
+and the apex is no longer a CAA-relevant name
 during ACM issuance.
 
 ### Verification commands
@@ -208,11 +208,11 @@ curl -sI https://aquati.cat/ | grep -i alt-svc
 ### Symptom
 
 With no CAA record at `aws.aquati.cat`,
- ACM's CAA check walks up to the
+ACM's CAA check walks up to the
 apex,
- finds `letsencrypt.org` only,
- and refuses to issue.
- The validation
+finds `letsencrypt.org` only,
+and refuses to issue.
+The validation
 status moves through `PENDING_VALIDATION` and then fails with a CAA error
 referencing `aquati.cat`.
 
@@ -231,23 +231,23 @@ aws acm request-certificate \
 ### Root cause
 
 RFC 8659 section 3 specifies the CAA tree-walk.
- Starting from the queried
+Starting from the queried
 name,
- the resolver requests CAA records;
- if the set is empty,
- it walks up
+the resolver requests CAA records;
+if the set is empty,
+it walks up
 to the parent label and repeats;
- the walk terminates at the first label
+the walk terminates at the first label
 that has a non-empty CAA record set,
- or at the DNS root.
+or at the DNS root.
 
 For `aws.aquati.cat`,
- the walk starts at `aws.aquati.cat` (no CAA),
- moves
+the walk starts at `aws.aquati.cat` (no CAA),
+moves
 to `aquati.cat` (apex CAA `letsencrypt.org` only),
- and stops there.
+and stops there.
 Amazon is not in the apex set,
- so ACM refuses.
+so ACM refuses.
 
 Citation:
 <https://datatracker.ietf.org/doc/html/rfc8659#section-3>
@@ -255,9 +255,9 @@ Citation:
 ### Verified solution
 
 Place a CAA record at `aws.aquati.cat` that permits Amazon.
- The walk now
+The walk now
 terminates one level below the apex and never reads the apex CAA.
- The
+The
 apex CAA stays untouched.
 
 ```text
@@ -265,13 +265,13 @@ aws.aquati.cat. 300 IN CAA 0 issue "amazon.com"
 ```
 
 For full AWS CA coverage,
- AWS documents four issuer domains:
+AWS documents four issuer domains:
 `amazon.com`,
- `amazontrust.com`,
- `awstrust.com`,
- `amazonaws.com`.
+`amazontrust.com`,
+`awstrust.com`,
+`amazonaws.com`.
 `amazon.com` alone is sufficient for ACM-issued certs in practice,
- but
+but
 adding all four is safer if AWS rotates the issuing CA.
 
 ### Verification commands
@@ -289,9 +289,9 @@ dig +short CAA aquati.cat
 ### Symptom
 
 Requesting an ACM cert with `--key-algorithm EC_secp384r1` succeeds.
- The
+The
 cert is issued and validated normally.
- Attaching it to a new CloudFront
+Attaching it to a new CloudFront
 distribution then fails with:
 
 ```text
@@ -302,14 +302,14 @@ valid certificate chain.
 ```
 
 The error string lists four conditions,
- none of which apply:
- the cert
+none of which apply:
+the cert
 exists,
- it is in `us-east-1`,
- it is valid (`Status: ISSUED`),
- and its
+it is in `us-east-1`,
+it is valid (`Status: ISSUED`),
+and its
 chain is complete.
- The actual cause (an unsupported key algorithm) is
+The actual cause (an unsupported key algorithm) is
 not mentioned anywhere in the error.
 
 ### Minimal repro
@@ -336,22 +336,22 @@ aws cloudfront create-distribution --distribution-config '{
 ### Root cause
 
 CloudFront supports a restricted set of public key algorithms.
- Per the
+Per the
 AWS documentation,
- the supported algorithms are RSA at 1024,
- 2048,
- 3072,
+the supported algorithms are RSA at 1024,
+2048,
+3072,
 or 4096 bits,
- plus ECDSA `prime256v1` (P-256).
- `EC_secp384r1` (P-384) is
+plus ECDSA `prime256v1` (P-256).
+`EC_secp384r1` (P-384) is
 not on the supported list.
 
 The `InvalidViewerCertificate` error message does not mention algorithm,
 which makes the diagnosis non-obvious;
- the message reads as if the ARN
+the message reads as if the ARN
 were wrong,
- the region were wrong,
- or the chain were broken.
+the region were wrong,
+or the chain were broken.
 
 Citation:
 <https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html#https-requirements-size-of-public-key>
@@ -359,7 +359,7 @@ Citation:
 ### Verified solution
 
 Re-request the cert with a supported algorithm.
- `EC_prime256v1` is the
+`EC_prime256v1` is the
 closest equivalent:
 
 ```bash
@@ -390,19 +390,19 @@ aws cloudfront create-distribution --distribution-config '{...}'
 ### Symptom
 
 After replacing the rejected `EC_secp384r1` cert (issue 3),
- the next
+the next
 expectation is that a fresh validation CNAME is needed for the new
 request.
- The existing validation record from the previous (failed)
+The existing validation record from the previous (failed)
 request is still in DNS.
 
 ### Observation
 
 `describe-certificate` for the new request returns the **same**
 validation CNAME name and value as the old request.
- The pre-existing
+The pre-existing
 record validates the new request immediately,
- with no DNS edits.
+with no DNS edits.
 
 ### Minimal repro
 
@@ -424,28 +424,28 @@ aws acm describe-certificate --certificate-arn <new-arn> \
 
 ACM derives the validation CNAME deterministically from the AWS account
 ID and the domain name.
- The same `(account, domain)` tuple always yields
+The same `(account, domain)` tuple always yields
 the same `_<token>.<domain>` CNAME pointing to
 `_<value>.<token>.acm-validations.aws.`,
- regardless of the cert's key
+regardless of the cert's key
 algorithm,
- validity period,
- or whether a previous request was abandoned.
+validity period,
+or whether a previous request was abandoned.
 
 This is not called out in a single canonical AWS doc,
- but it is
+but it is
 consistent across cert reissuance,
- deletion-and-recreation,
- and
+deletion-and-recreation,
+and
 algorithm changes for the same domain in the same account.
- Confirmed
+Confirmed
 empirically here.
 
 ### Verified solution
 
 When re-requesting an ACM cert for the same domain in the same account,
 leave the validation CNAME in place.
- ACM picks it up on the next
+ACM picks it up on the next
 describe poll and validates the replacement request without any DNS
 change.
 
@@ -468,9 +468,9 @@ aws acm describe-certificate --certificate-arn <new-arn> \
 ### Symptom
 
 After the cert is issued,
- the next step is to point `aws.aquati.cat` at
+the next step is to point `aws.aquati.cat` at
 the CloudFront distribution via a CNAME.
- Adding the CNAME at the
+Adding the CNAME at the
 registrar (Njalla) fails:
 
 ```text
@@ -494,18 +494,18 @@ aws.aquati.cat. IN CNAME <distribution>.cloudfront.net.
 ### Root cause
 
 RFC 1912 section 2.4 states plainly:
- a CNAME record is not allowed to
+a CNAME record is not allowed to
 coexist with any other data.
- RFC 2181 section 10.5.1 narrows the
+RFC 2181 section 10.5.1 narrows the
 exception to DNSSEC sibling records (the `SIG`/`NXT` family in the
 original text,
- with later equivalents).
- CAA is not on that exception
+with later equivalents).
+CAA is not on that exception
 list.
 
 The CAA record placed at `aws.aquati.cat` in issue 2 therefore blocks
 the CNAME add.
- Njalla enforces this at the registrar layer.
+Njalla enforces this at the registrar layer.
 
 Citations:
 
@@ -520,8 +520,8 @@ Remove the CAA record at `aws.aquati.cat` before adding the CNAME:
 2.  Add `aws.aquati.cat. IN CNAME <distribution>.cloudfront.net.`.
 
 **Better solution,
- measured 2026-10-09**:
- the conflict only exists for a
+measured 2026-10-09**:
+the conflict only exists for a
 real CNAME.
 Njalla's `ANAME` type is a flattening alias that answers A and AAAA with
 no CNAME on the wire,
@@ -569,25 +569,25 @@ The text below is kept as the record of what was believed.
 
 Removing the CAA at `aws.aquati.cat` (issue 5) appears to re-expose the
 original problem from issue 2:
- with no CAA at the subdomain,
- the CAA
+with no CAA at the subdomain,
+the CAA
 tree-walk would reach the apex,
- hit `letsencrypt.org` only,
- and block
+hit `letsencrypt.org` only,
+and block
 ACM's renewal of the cert.
 
 ### Why it stays safe
 
 RFC 8659 section 3 requires CAs to follow CNAME aliases during CAA
 processing.
- When the queried name has no CAA records but does have a
+When the queried name has no CAA records but does have a
 CNAME,
- the resolver follows the alias and walks the CAA chain from the
+the resolver follows the alias and walks the CAA chain from the
 **target** of the CNAME,
- not from the parent of the original name.
+not from the parent of the original name.
 
 After `aws.aquati.cat` becomes a CNAME,
- the CAA processing chain at
+the CAA processing chain at
 ACM renewal time is:
 
 1.  `aws.aquati.cat`:
@@ -608,17 +608,17 @@ ACM renewal time is:
      no CAA.
 
 No restrictive CAA is encountered along the chain.
- ACM is permitted,
+ACM is permitted,
 and renewal works.
 
 The apex CAA at `aquati.cat` is never read during this process.
- Once
+Once
 the CNAME is followed,
- the walk continues up the **target's** parent
+the walk continues up the **target's** parent
 chain (`cloudfront.net`,
- `net`,
- root),
- not back into the original tree.
+`net`,
+root),
+not back into the original tree.
 
 Citation:
 <https://datatracker.ietf.org/doc/html/rfc8659#section-3>
@@ -649,9 +649,9 @@ dig +short CAA cloudfront.net
 ### Symptom
 
 After completing issues 1 to 6,
- the CloudFront distribution `<distribution-id>`
+the CloudFront distribution `<distribution-id>`
 deploys cleanly.
- The first end-to-end test against `https://aws.aquati.cat/`
+The first end-to-end test against `https://aws.aquati.cat/`
 returns HTTP 502 from CloudFront:
 
 ```bash
@@ -1425,17 +1425,17 @@ Its historical rejection does not make future execution safe.
 Status:
 mirror restoration verified on 2026-09-07.
 **Superseded,
- 2026-12-04**:
- the origin moved to a private S3 bucket,
- as the "Origin move" paragraph of this document's opening records,
- so the sentences of this status about the deployed function and the original policies
+2026-12-04**:
+the origin moved to a private S3 bucket,
+as the "Origin move" paragraph of this document's opening records,
+so the sentences of this status about the deployed function and the original policies
 describe the distribution before that move.
- The CAA and CNAME records and the served certificate's names and dates in this section
+The CAA and CNAME records and the served certificate's names and dates in this section
 match the re-measurement of 2026-12-07T16:51:07-05:00.
- `amazon.aquati.cat` answered A and AAAA records and no CNAME,
- which fits the ANAME but cannot tell it from a plain address record;
- the validation CNAMEs match too,
- read at 2026-12-07T17:06:18-05:00.
+`amazon.aquati.cat` answered A and AAAA records and no CNAME,
+which fits the ANAME but cannot tell it from a plain address record;
+the validation CNAMEs match too,
+read at 2026-12-07T17:06:18-05:00.
 The deployed function overrides origin HTTP Host and TLS SNI to `aquati.cat`.
 Both original policies remain associated,
 and all other distribution fields match the original snapshot.
@@ -1467,7 +1467,7 @@ Each placeholder is recoverable from the account with one read-only call:
    target).
 
 DNS records,
- measured on 2026-10-09 after the hostname move:
+measured on 2026-10-09 after the hostname move:
 
 - `aquati.cat. IN CAA 0 issue "letsencrypt.org"` (apex).
    This is the only
@@ -1517,7 +1517,7 @@ DNS records,
   listing the name as an alias.
 
 ACM cert,
- current as of 2026-10-09 after the hostname move:
+current as of 2026-10-09 after the hostname move:
 
 - Region:
    `us-east-1` (mandatory for CloudFront viewer certs).
@@ -1708,21 +1708,21 @@ The following alternatives were considered and rejected:
 ## Why we do not file these upstream
 
 Walked per issue against the 5-constraint upstream-filing check.
- Default
+Default
 policy:
- do not file.
- The audit trail is the point.
+do not file.
+The audit trail is the point.
 
 ### Issues 1, 2, 5, 6: RFC-mandated behavior
 
 Issues 1 (RFC 7838 forces multi-SAN cert for cross-origin Alt-Svc),
- 2
+2
 (RFC 8659 tree-walk reaches apex),
- 5 (RFC 1912 plus RFC 2181 ban
+5 (RFC 1912 plus RFC 2181 ban
 CAA-vs-CNAME coexistence),
- 6 (RFC 8659 CNAME-following keeps chain safe)
+6 (RFC 8659 CNAME-following keeps chain safe)
 are RFC-mandated behaviors,
- not bugs.
+not bugs.
 
 1.  **Upstream's fault?
     ** No. RFCs 7838,
@@ -1748,28 +1748,28 @@ are RFC-mandated behaviors,
     ** Not applicable.
 
 **Decision:
- no upstream report.
+no upstream report.
 ** The "fix" is to understand the spec
 and route around it (issue 1:
- drop Alt-Svc;
- issue 2:
- place subdomain
+drop Alt-Svc;
+issue 2:
+place subdomain
 CAA;
- issue 5:
- remove subdomain CAA before adding CNAME;
- issue 6:
+issue 5:
+remove subdomain CAA before adding CNAME;
+issue 6:
 trust the CNAME-following walk).
 
 ### Issue 3: CloudFront InvalidViewerCertificate error string omits key algorithm cause
 
 The error string lists four conditions (ARN,
- region,
- validity,
- chain),
+region,
+validity,
+chain),
 none of which apply when the cause is an unsupported key algorithm
 (`EC_secp384r1`).
- UX defect,
- not a behavior defect.
+UX defect,
+not a behavior defect.
 
 1.  **Upstream's fault?
     ** Yes.
@@ -1802,18 +1802,18 @@ none of which apply when the cause is an unsupported key algorithm
     item with the misleading message and the actual cause.
 
 **Decision:
- do not file as a bug.
+do not file as a bug.
 ** Already-existing internal
 diagnosis is enough;
- AWS does not provide a tracker that accepts UX
+AWS does not provide a tracker that accepts UX
 feedback at a granularity finer than Re:
 Post.
- If a Re:
+If a Re:
 Post post would
 help future searchers find the diagnosis,
- the draft below is the
+the draft below is the
 content.
- Do not file as-is.
+Do not file as-is.
 
 ````md
 **Title:** CloudFront `InvalidViewerCertificate` error string does not
@@ -1842,10 +1842,10 @@ algorithm is not in the supported set.
 
 ACM derives the validation CNAME deterministically from the AWS account
 ID and the domain name,
- so re-requests for the same `(account, domain)`
+so re-requests for the same `(account, domain)`
 reuse the existing CNAME.
- This is consistent and useful,
- but not
+This is consistent and useful,
+but not
 documented in a single canonical AWS doc.
 
 1.  **Upstream's fault?
@@ -1873,12 +1873,12 @@ documented in a single canonical AWS doc.
     one-paragraph addition.
 
 **Decision:
- low-priority docs feedback only.
+low-priority docs feedback only.
 ** Future investigators
 can find the diagnosis here;
- AWS docs feedback widget is the route if
+AWS docs feedback widget is the route if
 filed.
- Do not file as a bug.
+Do not file as a bug.
 
 ### Issue 7: upstream filing decision
 

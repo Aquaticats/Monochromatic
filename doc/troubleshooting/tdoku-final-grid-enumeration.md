@@ -144,7 +144,7 @@ Output:
 
 `sample_grids 1000` also completed in every warm-cache benchmark run.
 That command uses `GetGrid`,
- not `EnumerateGrids`.
+not `EnumerateGrids`.
 
 ### Input that fails before the patch
 
@@ -235,8 +235,8 @@ The first-index and final-range probes verify both continuation and terminal beh
 No `.out-of-scope/` entry covers T-Doku or Sudoku enumeration.
 Searches across open and closed T-Doku issues and pull requests for
 `last grid list_grids`,
- `EnumerateGrids segfault`,
- and related container-crash terms found no duplicate.
+`EnumerateGrids segfault`,
+and related container-crash terms found no duplicate.
 
 1.  **Is it really upstream's fault?
     ** Yes.

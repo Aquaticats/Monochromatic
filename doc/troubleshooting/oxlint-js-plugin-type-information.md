@@ -306,7 +306,7 @@ guesses.
 The exact feature request already exists as
 [`oxc-project/oxc#19596`](https://github.com/oxc-project/oxc/issues/19596),
 "linter:
- make type information available to custom JS plugins.
+make type information available to custom JS plugins.
 "
 The issue is open.
 On 2026-06-12 its assignee reported that there was no update.

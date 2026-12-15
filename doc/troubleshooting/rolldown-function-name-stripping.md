@@ -4,9 +4,9 @@
 
 A named function expression used as an object property value keeps its name
 in source execution
- (`node src.ts`)
- but loses it in the bundled output
- (`rolldown
+(`node src.ts`)
+but loses it in the bundled output
+(`rolldown
 --configLoader native`):
 
 ```ts
@@ -25,23 +25,23 @@ AssertionError: expected '/* Wrapped with to() */…' to equal '/* Wrapped with 
 ```
 
 The marker shows `to`,
- the property key the function expression was assigned
+the property key the function expression was assigned
 to,
- instead of the declared name.
+instead of the declared name.
 
 ## Root cause
 
 An anonymous function expression assigned as an object property value gets
 its `name` from the property key
- (ECMAScript `SetFunctionName`),
- and a named
+(ECMAScript `SetFunctionName`),
+and a named
 function expression keeps its own name.
- Rolldown's minified bundle drops the
+Rolldown's minified bundle drops the
 inner name binding
- (it is unreferenced),
- which turns the named expression
+(it is unreferenced),
+which turns the named expression
 into an anonymous one,
- so property-key inference runs:
+so property-key inference runs:
 
 ```js
 // package/upstream-fork/p-memoize/dist/final/neutral/index.mjs
@@ -51,15 +51,15 @@ let memoized=mimicFunction({to:function({args}){/* … */},from:fn,ignoreNonConf
 `mimicFunction` reads `to.name` before copying the source identity
 (`src/mimic-function.ts`:
 `const { name, } = to;`),
- so the wrapper marker and
+so the wrapper marker and
 any name-dependent output silently change with the build mode.
 
 Earlier reading was wrong:
 blaming the source shape
- (`to: function memoized`)
+(`to: function memoized`)
 is not the cause;
- the same source keeps the name under `node src.ts`.
- Only the
+the same source keeps the name under `node src.ts`.
+Only the
 bundled artifact loses it.
 
 ## Verification
@@ -105,11 +105,11 @@ to: Object.defineProperty(
 
 Tradeoffs:
 the name is now data instead of syntax,
- so renaming the wrapper
+so renaming the wrapper
 requires editing the string too;
- the comment above the call site names the
+the comment above the call site names the
 reason.
- The marker output is stable across build modes and matches the
+The marker output is stable across build modes and matches the
 unbundled source exactly.
 
 ## What does not work
@@ -130,11 +130,11 @@ and fail against `dist`.
 ## Upstream filing artifact
 
 Nothing to add.
- Dropping unreferenced name bindings in minified output is
+Dropping unreferenced name bindings in minified output is
 standard minifier behavior
- (source maps and `keepNames`-style options are the
+(source maps and `keepNames`-style options are the
 documented escape hatches),
- and this fork's fix is a runtime-owned name
+and this fork's fix is a runtime-owned name
 assignment.
- Revisit only if a `keepNames` guarantee is verified for the
+Revisit only if a `keepNames` guarantee is verified for the
 repository's rolldown config and preferred over the explicit assignment.

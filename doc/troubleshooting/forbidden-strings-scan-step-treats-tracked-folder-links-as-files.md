@@ -155,12 +155,12 @@ The error becomes a finding and counts toward exit 1:
 and the README states the rule it implements at
 `package/forbidden-strings/cli/README.md:730-735`:
 "A file that cannot be opened (broken symlink,
- permission denied,
- deleted during scan)
- produces `PATH: read error: <reason>` on stderr and counts toward the exit-1
- total.
- A secret-scanning gate must not pass silently on a file it could not
- inspect.").
+permission denied,
+deleted during scan)
+produces `PATH: read error: <reason>` on stderr and counts toward the exit-1
+total.
+A secret-scanning gate must not pass silently on a file it could not
+inspect.").
 
 The walk (`--all`) never meets this,
 because it filters index entries by mode:

@@ -40,13 +40,13 @@ The surface error variants in a runnable harness are:
 ## Root cause
 
 The confusion is documentation wording,
- not an indication that Clippy configuration has stopped working.
+not an indication that Clippy configuration has stopped working.
 The page titled "Configuring Clippy" starts with an unstable-file warning before saying that the file is
 `clippy.toml` or `.clippy.toml`.
 
 From rust-clippy source,
 commit `64c7431d6cd823d1a7663165c7e59d78e6dc726a`,
- cloned from
+cloned from
 `https://github.com/rust-lang/rust-clippy.git`:
 
 `rust-clippy/book/src/configuration.md:1`
@@ -90,7 +90,7 @@ They do not describe it as a general Clippy parameter file.
 
 From Cargo source,
 commit `a335d47ff8036918d3d548dabd513dc0444096a9`,
- cloned from
+cloned from
 `https://github.com/rust-lang/cargo.git`:
 
 `cargo/src/doc/src/reference/manifest.md:526`
@@ -327,8 +327,8 @@ Earlier wrong hypothesis to avoid:
 Rust is not expecting projects to avoid lint configuration.
 The harness below disproves that reading because `[lints.clippy] unwrap_used = "deny"` caused
 `clippy::unwrap_used` diagnostics for `Result::unwrap`,
- `Result::unwrap_err`,
- and `Option::unwrap`.
+`Result::unwrap_err`,
+and `Option::unwrap`.
 
 A second wrong hypothesis to avoid:
 Cargo `[lints.clippy]` has not absorbed all `clippy.toml` functionality.
@@ -531,8 +531,8 @@ The harness above verifies that Clippy 0.1.98 enforces it.
 
 Tradeoff:
 `clippy::unwrap_used` covers `Result::unwrap`,
- `Result::unwrap_err`,
- and `Option::unwrap`.
+`Result::unwrap_err`,
+and `Option::unwrap`.
 It is not suitable when the policy is only "ban `Result::unwrap`".
 
 ### Use `clippy.toml` for lint parameters that Cargo does not forward

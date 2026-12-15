@@ -128,7 +128,7 @@ Use `IntrinsicSize.Max` for a control whose width should equal the unwrapped lab
 Also set `maxLines = 1` and an overflow policy on the `Text` itself.
 
 Tradeoff:
- a single label wider than the screen is ellipsized rather than wrapped.
+a single label wider than the screen is ellipsized rather than wrapped.
 That preserves one-tab-per-label geometry and prevents horizontal overflow.
 
 ## What does not work

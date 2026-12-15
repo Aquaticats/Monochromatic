@@ -12,7 +12,7 @@ moved 2026-10-20 in `093f32832a`.
 ## Symptom
 
 During the #413 design interview,
- the user reported this Advisor error:
+the user reported this Advisor error:
 
 ```text
 advisor: provider call failed for hyper/deepseek-v4-flash-0731 on attempt 1:
@@ -21,10 +21,10 @@ advisor: provider call failed for hyper/deepseek-v4-flash-0731 on attempt 1:
 
 The requested correction is just-in-time provider exclusion within the current Advisor operation.
 Do not preflight credit balances,
- persist the exclusion into another call,
- or silently switch an explicitly requested model.
+persist the exclusion into another call,
+or silently switch an explicitly requested model.
 The interview decisions are recorded in
- `doc/handover/pi-advisor-413-grilling.md`.
+`doc/handover/pi-advisor-413-grilling.md`.
 The user confirmed the design and authorized implementation.
 The resolution and verification evidence are recorded in the Resolution section.
 
@@ -34,19 +34,19 @@ The resolution and verification evidence are recorded in the Resolution section.
 
 Installed `@charmland/pi-hyper-provider@0.3.2` registers Pi's OpenAI-compatible adapter.
 Its `src/index.ts:112` starts the provider registration,
- and `src/index.ts:138` selects:
+and `src/index.ts:138` selects:
 
 ```typescript
 api: openAICompletionsApi(),
 ```
 
 The installed `src/index.ts` matched the read-only clone at commit
- `ac3ed634636b9e8eddad3e02e358943a5a829737` by `diff --brief`.
+`ac3ed634636b9e8eddad3e02e358943a5a829737` by `diff --brief`.
 
 Pi source references in this document use tag `v0.85.1`,
- commit `d981de1229ef899957bbe968bc8dcda02a21f477`.
+commit `d981de1229ef899957bbe968bc8dcda02a21f477`.
 In `packages/ai/src/api/openai-completions.ts:708`,
- the adapter records the terminal state and a formatted string:
+the adapter records the terminal state and a formatted string:
 
 ```typescript
 output.stopReason = options?.signal?.aborted ? "aborted" : "error";
@@ -61,12 +61,12 @@ return prefix !== undefined ? `${prefix} (${norm.status}): ${norm.body}` : `${no
 
 The surrounding function preserves an existing message when it already carries the body.
 Consequently,
- the classifier must tolerate supported terminal-message forms rather than assume an SDK error object survives.
+the classifier must tolerate supported terminal-message forms rather than assume an SDK error object survives.
 
 ### The response callback is not the rejection boundary
 
 In `packages/ai/src/api/openai-completions.ts:366`,
- the adapter awaits the SDK request before invoking `onResponse` at line 374:
+the adapter awaits the SDK request before invoking `onResponse` at line 374:
 
 ```typescript
 const { data: openaiStream, response } = await retryProviderRequest(
@@ -111,13 +111,13 @@ if ((response.stopReason === 'error') && isAdvisorCreditExhaustion(diagnostic,))
 
 The operation ledger retains the provider identity and exclusion.
 The final `onDispatch` gate rereads that exclusion after authentication,
- before another provider request can start.
+before another provider request can start.
 Successful review text is never used to infer exhausted credits.
 
 ## Verification
 
 The installed adapter was exercised without network requests or real credentials,
- using an injected `fetch` and synthetic SSE or HTTP-error responses.
+using an injected `fetch` and synthetic SSE or HTTP-error responses.
 Installed versions were `@earendil-works/pi-ai@0.85.1` and `openai@6.40.0`.
 
 Run the following from the repository root:
@@ -200,12 +200,12 @@ No live Hyper balance or production request was queried.
 Read terminal `errorMessage` at the provider-completion boundary.
 The wrapped fixture preserves the exhausted-credit message and billing type needed for call-local classification.
 Use provider identity from the selected model,
- not a string inside the provider's body.
+not a string inside the provider's body.
 
 Tradeoff:
- classification depends on supported diagnostic forms until the adapter exposes structured error identity.
+classification depends on supported diagnostic forms until the adapter exposes structured error identity.
 An unrecognized error stays an ordinary provider failure;
- do not claim it proves exhausted credits.
+do not claim it proves exhausted credits.
 The operation block and routing tests are implemented.
 The resolution deliberately remains call-local and does not add persistent provider health or balance preflights.
 
@@ -223,31 +223,31 @@ The resolution deliberately remains call-local and does not add persistent provi
 ## Resolution
 
 The implementation adds call-local provider exclusion at candidate selection
- and again immediately before provider dispatch.
+and again immediately before provider dispatch.
 Default calls can recover serially through other eligible scoped models without enabling overlap.
 Explicit requests remain exact.
 Already-running calls can still contribute usable reviews;
- one failed request does not retroactively discard their results.
+one failed request does not retroactively discard their results.
 
 The full Advisor unit suite passed,
- including getter-backed scope changes during authentication and the reported billing-error shape.
+including getter-backed scope changes during authentication and the reported billing-error shape.
 The guarded `verify:host` task exercised the built extension in real Pi hosts with disposable homes
- and only faux providers.
+and only faux providers.
 Serial credit recovery,
- explicit-model failure,
- collected overlap,
- straggler cancellation,
- and successful and failed slash-command persistence passed.
+explicit-model failure,
+collected overlap,
+straggler cancellation,
+and successful and failed slash-command persistence passed.
 Host assertions checked top-level tool usage,
- per-attempt accounting,
- metadata-only progress,
- and empty child stderr.
+per-attempt accounting,
+metadata-only progress,
+and empty child stderr.
 
 Guard controls ran in a separate disposable worktree:
- removing the final provider gate allowed an additional fixture `hyper` dispatch
- and failed the regression;
- removing candidate filtering selected a blocked model;
- removing the live-scope gate failed scope-change regressions.
+removing the final provider gate allowed an additional fixture `hyper` dispatch
+and failed the regression;
+removing candidate filtering selected a blocked model;
+removing the live-scope gate failed scope-change regressions.
 Restoring the guards and rebuilding made the affected suites pass.
 The main-worktree credit suite remained green while the separate mutated artifact existed.
 No real provider was called by these controls.
@@ -258,13 +258,13 @@ The repository's `.out-of-scope/` inventory was checked.
 `pi-gpt55-long-context.md` concerns context metadata and does not cover this behavior.
 
 Searches for `billing error` in open and closed Pi issues and pull requests found
- [Pi issue #7234](https://github.com/earendil-works/pi/issues/7234)
- about preserving structured HTTP status and error kind,
- and [Pi issue #6025](https://github.com/earendil-works/pi/issues/6025)
- about another provider's credit-exhaustion classification.
+[Pi issue #7234](https://github.com/earendil-works/pi/issues/7234)
+about preserving structured HTTP status and error kind,
+and [Pi issue #6025](https://github.com/earendil-works/pi/issues/6025)
+about another provider's credit-exhaustion classification.
 Both threads and comments were read.
 The first search invocation used an incorrectly quoted repository qualifier;
- rerunning with `--repo earendil-works/pi` produced the cited results.
+rerunning with `--repo earendil-works/pi` produced the cited results.
 
 1.  **Upstream fault:**
      The requested call-local Advisor routing policy is our extension's responsibility.
@@ -291,4 +291,4 @@ The first search invocation used an incorrectly quoted repository qualifier;
 
 Nothing additive is being filed upstream.
 The structured-error concern already has an issue;
- this task proceeds at the Advisor boundary.
+this task proceeds at the Advisor boundary.

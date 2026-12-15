@@ -1,35 +1,35 @@
 # Qt 6.11.1 QML SIGSEGV on teardown in QQmlDelegateModelItem::destroyObjectLater with nested async-Loader reuseItems ListViews
 
 A QML scene built from nested `ListView`s with `reuseItems: true`,
- whose delegates are
+whose delegates are
 wrapped in asynchronous `Loader`s (the shape a virtualized column-strip file manager
 needs,
- see [qt-qml-listview-fast-scroll-recycling.md](qt-qml-listview-fast-scroll-recycling.md)),
+see [qt-qml-listview-fast-scroll-recycling.md](qt-qml-listview-fast-scroll-recycling.md)),
 crashes with SIGSEGV on application teardown.
- The run itself is fine at a steady 60 fps;
+The run itself is fine at a steady 60 fps;
 the segfault happens only on shutdown,
- inside Qt's reusable-delegate pool drain.
+inside Qt's reusable-delegate pool drain.
 
 Resolution:
- the crash is on exit only and is accepted (or avoided with a one-line clean
+the crash is on exit only and is accepted (or avoided with a one-line clean
 exit);
- Qt 6.12 does not fix it (the change there is a pure refactor),
- and the project does
+Qt 6.12 does not fix it (the change there is a pure refactor),
+and the project does
 not want to own a Qt patch.
- Details below.
+Details below.
 
 Platform caveat (important):
- "accept the on-exit crash" holds only on Linux,
- where the
+"accept the on-exit crash" holds only on Linux,
+where the
 process just exits non-zero silently.
- On macOS the same SIGSEGV is caught by the OS
+On macOS the same SIGSEGV is caught by the OS
 CrashReporter and raises a user-visible "quit unexpectedly" dialog,
- which is unacceptable for
+which is unacceptable for
 a shipping app.
- Verified on an Apple Silicon Mac (see Verification).
- This is a decisive reason
+Verified on an Apple Silicon Mac (see Verification).
+This is a decisive reason
 the file-manager project chose GTK4 over Qt;
- see
+see
 `doc/handover/file-manager-toolkit-exploration.md`.
 
 ## Symptom
@@ -91,18 +91,18 @@ QQmlDelegateModel::~QQmlDelegateModel
 QQuickItemView::~QQuickItemView                       (QtQuick)
 ```
 
-  The QML log also prints the teardown-race warnings just before the crash:
-   `Object or
+The QML log also prints the teardown-race warnings just before the crash:
+`Object or
   context destroyed during incubation` and `There are still "43" items in the process of
   being created at engine destruction.`
 
 ## Root cause
 
 The recursive teardown reaches an inner `ListView`,
- whose delegate model drains its
+whose delegate model drains its
 reuse pool,
- and the pool drain dereferences an already-freed delegate object.
- Walking
+and the pool drain dereferences an already-freed delegate object.
+Walking
 the chain in `qtdeclarative` v6.11.1 (`src/qmlmodels/qqmldelegatemodel.cpp`):
 
 The delegate-model destructor unconditionally drains the reuse pool:
@@ -162,18 +162,18 @@ void QQmlDelegateModelItem::destroyObjectLater()
 ```
 
 In a release build the `Q_ASSERT`s are compiled out.
- When the outer column delegate (an
+When the outer column delegate (an
 async-`Loader`-wrapped `Item`) is destroyed by `QObject::deleteChildren` during the
 recursive app-exit teardown,
- the inner `ListView`'s reuse pool still holds pooled
+the inner `ListView`'s reuse pool still holds pooled
 delegate items whose backing object and context have already been freed by that same
 recursive destruction.
- The pool drain then runs `QQmlData::get(m_object)` and
+The pool drain then runs `QQmlData::get(m_object)` and
 `ownContext->...` over freed memory,
- giving the use-after-free SIGSEGV.
- The function
+giving the use-after-free SIGSEGV.
+The function
 already carries a `QTBUG-87228` comment about app-exit destruction,
- so this exact path
+so this exact path
 has prior teardown-bug history.
 
 Refuted hypotheses (do not re-derive these):
@@ -269,18 +269,18 @@ QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 \
 /opt/homebrew/opt/qt/bin/qml strip-virtualization.qml   # window renders, then crashes on Qt.quit()
 ```
 
-  Confirms the same use-after-free on a different OS and a different windowing/graphics stack
-  (Cocoa QPA,
-   Metal RHI,
-   not Wayland/OpenGL),
-   so the bug is in the delegate-model teardown
-  logic,
-   not platform integration.
-   Unlike Linux,
-   macOS surfaces it as a CrashReporter
-  `.ips` report in `~/Library/Logs/DiagnosticReports/` and a "quit unexpectedly" dialog.
-   Read
-  the report's exception and faulting-thread frames with:
+Confirms the same use-after-free on a different OS and a different windowing/graphics stack
+(Cocoa QPA,
+Metal RHI,
+not Wayland/OpenGL),
+so the bug is in the delegate-model teardown
+logic,
+not platform integration.
+Unlike Linux,
+macOS surfaces it as a CrashReporter
+`.ips` report in `~/Library/Logs/DiagnosticReports/` and a "quit unexpectedly" dialog.
+Read
+the report's exception and faulting-thread frames with:
 
 ```sh
 F=~/Library/Logs/DiagnosticReports/qml-*.ips
@@ -292,18 +292,18 @@ print(chr(10).join(d["threads"][ft]["frames"][i].get("symbol","?") for i in rang
 ## Qt 6.12 does not fix it: the crash-site change is a pure refactor
 
 The crash-site code changed between v6.11.1 and 6.12,
- but the change is behaviorally
+but the change is behaviorally
 identical,
- so it is not a fix.
- In `destroyObjectLater`,
- v6.11.1 calls
+so it is not a fix.
+In `destroyObjectLater`,
+v6.11.1 calls
 
 ```cpp
 data->ownContext->clearContext();
 ```
 
 and 6.12 (tag `v6.12.0-beta1`,
- and `dev`) calls
+and `dev`) calls
 
 ```cpp
 data->ownContext->emitDestruction();
@@ -328,36 +328,36 @@ void QQmlContextData::clearContext()
 ```
 
 6.12 merely split that body into two named methods,
- `emitDestruction()` and
+`emitDestruction()` and
 `clearExpressions()` (the "Split ~QQmlContextData() into smaller parts" refactor),
- and
+and
 `destroyObjectLater` calls them separately.
- 6.12's `clearExpressions()` is byte-identical
+6.12's `clearExpressions()` is byte-identical
 to the loop inside 6.11.1's `clearContext()`,
- and `destroyCacheItem` and
+and `destroyCacheItem` and
 `~QQmlDelegateModelPrivate` are byte-identical between the two versions.
- The
+The
 use-after-free root cause (the pool holds delegate items whose `m_object` is already
 freed during nested teardown) is untouched.
 
 Conclusion:
- updating to Qt 6.12 does not fix this crash.
- The reading of the crash-site
+updating to Qt 6.12 does not fix this crash.
+The reading of the crash-site
 implementations is conclusive,
- so the multi-hour 6.12 build was not run.
- If a later `dev`
+so the multi-hour 6.12 build was not run.
+If a later `dev`
 change alters the pool or teardown ownership (rather than just this refactor),
 re-evaluate against that commit.
 
 ## Resolution: accept the on-exit crash, or exit clean without owning a Qt patch
 
 The crash is purely on teardown,
- after the event loop exits;
- the running app is stable at
+after the event loop exits;
+the running app is stable at
 60 fps.
- Qt 6.12 does not fix it and a forked or backported Qt is more surface to own over
+Qt 6.12 does not fix it and a forked or backported Qt is more surface to own over
 time,
- so the options are to accept the crash (Linux only) or force a clean exit.
+so the options are to accept the crash (Linux only) or force a clean exit.
 
 - Accept the crash on exit (Linux only).
    The process is already shutting down,
@@ -433,23 +433,23 @@ Confirmed not reliable:
 ## Upstream filing decision
 
 `.out-of-scope/` checked:
- no Qt or QML exemption,
- so upstream tracking would be in scope.
+no Qt or QML exemption,
+so upstream tracking would be in scope.
 
 Duplicate search (`bugreports.qt.io`,
- web and tracker):
- the delegate-model and ListView
+web and tracker):
+the delegate-model and ListView
 teardown-crash family is well-reported,
- for example QTBUG-29727 ("ListView contains all
+for example QTBUG-29727 ("ListView contains all
 items as children even destructed ones",
- SIGSEGV),
- QTBUG-58255 (SIGSEGV in
+SIGSEGV),
+QTBUG-58255 (SIGSEGV in
 `QQmlDelegateModelPrivate::object`),
- QTBUG-50992 ("Object destroyed during incubation"),
+QTBUG-50992 ("Object destroyed during incubation"),
 and QTBUG-65225.
- None is the exact nested-`reuseItems`-on-teardown variant reproduced
+None is the exact nested-`reuseItems`-on-teardown variant reproduced
 here,
- but the class is clearly known upstream.
+but the class is clearly known upstream.
 
 Six-constraint check:
 
@@ -482,20 +482,20 @@ Six-constraint check:
      so there is no minimal patch to attach.
 
 Decision:
- do not file a new issue now.
- The crash is accepted on exit,
- the bug family is
+do not file a new issue now.
+The crash is accepted on exit,
+the bug family is
 already well-reported upstream,
- and the project does not want to own a fix.
- This is
+and the project does not want to own a fix.
+This is
 recorded rather than filed,
- per the do-not-file-by-default policy.
- If that changes,
- the
+per the do-not-file-by-default policy.
+If that changes,
+the
 minimal reproductions (`min2img.qml`,
- `min2loader.qml`) plus the root-cause trace above
+`min2loader.qml`) plus the root-cause trace above
 are ready to attach to a new report,
- or as a comment on the closest existing issue if one
+or as a comment on the closest existing issue if one
 proves to be the same bug.
 
 ## Related

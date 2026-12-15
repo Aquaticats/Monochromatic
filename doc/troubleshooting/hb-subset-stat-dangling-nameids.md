@@ -4,24 +4,24 @@ Subsetting a variable font with `hb-subset-wasm` default options copies
 the `STAT` table through unchanged while pruning most name records.
 `STAT`'s axis records and axis-value entries then point at name IDs
 that no longer exist in the subset's `name` table.
- Firefox's
+Firefox's
 downloadable-font sanitizer (OTS) flags the first dangling reference,
 discards the whole `STAT` table,
- and logs console errors on every load
+and logs console errors on every load
 of a page using the font.
- The font still renders;
- the failure is
+The font still renders;
+the failure is
 console noise plus a subset that is no longer a conformant variable
 font.
 
 ## Symptom
 
 Loading a page whose `@font-face` uses the subsetted font logs,
- in
+in
 Firefox (151.0 under playwright 1.61.1,
- and user-observed in desktop
+and user-observed in desktop
 Firefox),
- two error-level console messages:
+two error-level console messages:
 
 ```txt
 downloadable font: STAT: Invalid nameID: 298
@@ -35,81 +35,81 @@ downloadable font: Table discarded
 The reported ID (`298` for Inter 4.001) is whichever `STAT`-referenced
 name ID the sanitizer hits first among those the subsetter dropped.
 Chromium loads the same font without logging anything.
- Text renders
+Text renders
 correctly in both engines,
- including the variable weight axis.
+including the variable weight axis.
 
 Trigger:
- any `hb-subset-wasm` `subset()` call on a font with a `STAT`
+any `hb-subset-wasm` `subset()` call on a font with a `STAT`
 table whose axis or axis-value name IDs fall outside the set the
 subsetter retains,
- which for Inter is all of `STAT`'s IDs above 275.
+which for Inter is all of `STAT`'s IDs above 275.
 
 ## Root cause
 
 Three components interact.
- The defect is owned by hb-subset-wasm's
+The defect is owned by hb-subset-wasm's
 build configuration,
- with a latent inconsistency in HarfBuzz that
+with a latent inconsistency in HarfBuzz that
 makes such a configuration possible;
- OTS behaves correctly.
- Source
+OTS behaves correctly.
+Source
 pins:
- `kyosuke/hb-subset-wasm@82fe83faa429fd4c1b9af1b3d99829d67fde50ba`
+`kyosuke/hb-subset-wasm@82fe83faa429fd4c1b9af1b3d99829d67fde50ba`
 (the npm 0.4.0 `gitHead`),
- `harfbuzz/harfbuzz@3ef8709829a5884517ad91a97b32b9435b2f20d1`
+`harfbuzz/harfbuzz@3ef8709829a5884517ad91a97b32b9435b2f20d1`
 (tag `10.4.0`,
- the version the wrapper bundles as its `deps/harfbuzz`
+the version the wrapper bundles as its `deps/harfbuzz`
 submodule,
- per its `.gitmodules` and `README.md:177-179`) plus
+per its `.gitmodules` and `README.md:177-179`) plus
 harfbuzz HEAD `4509695c7873a8ff9320613bb8cdd65426436970`,
- and
+and
 `khaledhosny/ots@2c594bcace426510c317a9bb9fb9acdfb71ea00a`.
 
 An earlier reading in this repo was wrong and is recorded here so it
 does not get re-derived:
- the wc README briefly claimed "the
+the wc README briefly claimed "the
 `hb-subset-wasm` step leaves a STAT entry pointing at a dropped name
 record" as though hb-subset inherently drops STAT-referenced names.
 It does not.
- Stock HarfBuzz has collected STAT's name IDs during
+Stock HarfBuzz has collected STAT's name IDs during
 subsetting since 7.2.0 (that older default-build bug was
 [harfbuzz#4162][],
- fixed by [harfbuzz PR #4168][] the next day),
- and a
+fixed by [harfbuzz PR #4168][] the next day),
+and a
 control run with a HarfBuzz wasm build that lacks the wrapper's flag
 (harfbuzzjs via subset-font 2.5.0) keeps every STAT-referenced name on
 the same input.
- The wrapper's build flag is the cause.
+The wrapper's build flag is the cause.
 
 ### hb-subset-wasm compiles HarfBuzz with `HB_NO_STYLE`
 
 `scripts/build-wasm.sh:85` at 82fe83f,
- inside the CFLAGS array:
+inside the CFLAGS array:
 
 ```bash
   -DHB_NO_STYLE
 ```
 
 (`HB_NO_VAR` is notably absent,
- so `fvar` name collection stays
+so `fvar` name collection stays
 enabled,
- which is why IDs 256 through 275 survive.)
- The wrapper never
+which is why IDs 256 through 275 survive.)
+The wrapper never
 touches name IDs otherwise:
- `wasm/wrapper.c` configures only flags,
+`wasm/wrapper.c` configures only flags,
 unicode/glyph sets,
- passthrough/drop table tags,
- axis pinning,
- and
+passthrough/drop table tags,
+axis pinning,
+and
 layout features;
- a repo-wide search for
+a repo-wide search for
 `name_id|nameid|NAME_ID|HB_SUBSET_SETS_NAME` has zero matches.
 
 ### HarfBuzz under `HB_NO_STYLE`: closure compiled out, STAT still emitted
 
 With `HB_NO_STYLE`,
- the STAT table accelerator does not exist;
+the STAT table accelerator does not exist;
 harfbuzz@3ef8709 `src/hb-ot-face-table-list.hh:68-70`:
 
 ```cpp
@@ -136,7 +136,7 @@ _nameid_closure (hb_subset_plan_t* plan,
 ```
 
 The default retained set is tiny;
- `src/hb-subset-input.cc:43-44`:
+`src/hb-subset-input.cc:43-44`:
 
 ```cpp
   hb_set_add_range (sets.name_ids, 0, 6);
@@ -154,9 +154,9 @@ and the name subsetter filters records by that plan set;
 
 But the STAT dispatch in the subsetter is **not** guarded by
 `HB_NO_STYLE`,
- and passes the table through verbatim when no axes are
+and passes the table through verbatim when no axes are
 being pinned;
- `src/hb-subset.cc:539-541`:
+`src/hb-subset.cc:539-541`:
 
 ```cpp
   case HB_OT_TAG_STAT:
@@ -166,23 +166,23 @@ being pinned;
 
 (the local harness confirms the 220-byte STAT is byte-identical
 before and after subsetting).
- Net effect in an `HB_NO_STYLE` build:
+Net effect in an `HB_NO_STYLE` build:
 `name` keeps 0-6 plus `fvar`'s references,
- STAT keeps all of its own,
+STAT keeps all of its own,
 and every STAT-only reference dangles.
- The same unguarded dispatch
+The same unguarded dispatch
 exists at harfbuzz HEAD (`src/hb-subset.cc:282-284` at 4509695c7,
 `_hb_subset_table_passthrough`),
- so this is configuration-dependent,
+so this is configuration-dependent,
 not version-dependent;
- harfbuzz's own `HB_LEAN` profile also defines
+harfbuzz's own `HB_LEAN` profile also defines
 `HB_NO_STYLE` (`src/hb-config.hh:57,85`).
- When STAT's `collect_name_ids`
+When STAT's `collect_name_ids`
 is compiled in,
- it collects the design-axis name IDs,
- the surviving
+it collects the design-axis name IDs,
+the surviving
 axis-value name IDs,
- and `elidedFallbackNameID`
+and `elidedFallbackNameID`
 (`src/hb-ot-stat-table.hh:518-540`).
 
 ### OTS (vendored in Firefox) correctly flags and discards the table
@@ -203,25 +203,25 @@ bool OpenTypeSTAT::ValidateNameId(uint16_t nameid) {
 
 `IsValidNameId` is a membership test against the parsed name table
 (`src/name.cc:366`,
- `return this->name_ids.count(nameID);`).
+`return this->name_ids.count(nameID);`).
 `Table::Drop` (`src/ots.cc:1141-1152`) sets `m_shouldSerialize =
 false`,
- logs the formatted message (the `STAT: ` prefix comes from
+logs the formatted message (the `STAT: ` prefix comes from
 `Table::Message`,
- `src/ots.cc:1117-1121`) plus the literal
+`src/ots.cc:1117-1121`) plus the literal
 `"Table discarded"`,
- and serialization then skips the table
+and serialization then skips the table
 (`src/ots.cc:871-874` via `Font::GetTable`,
- `src/ots.cc:1073-1077`)
+`src/ots.cc:1073-1077`)
 while the font as a whole passes.
- Firefox vendors OTS
+Firefox vendors OTS
 (`gfx/ots/moz.yaml` pins `origin.revision: 57df657…`;
- `stat.cc` and
+`stat.cc` and
 `name.cc` are identical between that revision and 2c594bc);
- the
+the
 `downloadable font: ` prefix is added by Gecko's user-font error
 reporting,
- not OTS.
+not OTS.
 
 [harfbuzz#4162]: https://github.com/harfbuzz/harfbuzz/issues/4162
 [harfbuzz PR #4168]: https://github.com/harfbuzz/harfbuzz/pull/4168
@@ -374,18 +374,18 @@ Two catalogs fall out of the output:
 
 `package/wc/app/src/page.browser.test.ts` collects
 every error-level console message and asserts the list is empty;
- run
+run
 `mise run test:browser:firefox -- wc/app` from the
 repo root.
- With the defect present it fails with both messages quoted
+With the defect present it fails with both messages quoted
 under Symptom;
- with either workaround below it passes.
+with either workaround below it passes.
 
 ## Verified workarounds
 
 Byte figures below come from subsetting the pinned Inter with an
 identical charset and re-encoding to woff2,
- varying only the option
+varying only the option
 under test.
 
 ### Drop STAT during subsetting (shipped)
@@ -395,24 +395,24 @@ await subset(sfnt, { text, layoutFeatures: '*', dropTables: ['STAT'] });
 ```
 
 Output woff2:
- 41,136 bytes vs 41,172 for the defaults.
- No sanitizer
+41,136 bytes vs 41,172 for the defaults.
+No sanitizer
 messages;
- `fvar`/`gvar`/`avar` still carry the variable axes,
- so CSS
+`fvar`/`gvar`/`avar` still carry the variable axes,
+so CSS
 `font-weight: 100 900` keeps working.
- This is what
+This is what
 `package/wc/app/src/subset-fonts.ts` ships.
 
 Tradeoffs:
- the subset is no longer a spec-conformant variable font
+the subset is no longer a spec-conformant variable font
 (the OpenType spec expects variable fonts to carry `STAT`),
- and any
+and any
 consumer that reads `STAT` for style mapping (font managers,
- desktop
+desktop
 style pickers,
- `fc-query`) loses axis-value names.
- Browsers render
+`fc-query`) loses axis-value names.
+Browsers render
 identically with and without it.
 
 ### Pass the name table through unsubsetted
@@ -422,19 +422,19 @@ await subset(sfnt, { text, layoutFeatures: '*', passthroughTables: ['name'] });
 ```
 
 Output woff2:
- 41,980 bytes (+808 over the defaults).
- `STAT` survives
+41,980 bytes (+808 over the defaults).
+`STAT` survives
 and every reference resolves (verified with the harness above:
 `dangling STAT refs: []`),
- so the subset stays a conformant variable
+so the subset stays a conformant variable
 font.
 
 Tradeoffs:
- ships every upstream name record (copyright,
- license URL,
+ships every upstream name record (copyright,
+license URL,
 all named-instance strings) in a web-delivery artifact where nothing
 reads them;
- the byte cost grows with the font's name-table size.
+the byte cost grows with the font's name-table size.
 
 ## What does not work
 
@@ -472,46 +472,46 @@ reads them;
 ## Upstream filing decision
 
 `.out-of-scope/` was checked (2026-07-02):
- no exemption covers
+no exemption covers
 hb-subset-wasm,
- HarfBuzz,
- or OTS,
- so the full audit applies.
- OTS needs
+HarfBuzz,
+or OTS,
+so the full audit applies.
+OTS needs
 no filing at all:
- its sanitizer is doing exactly its job.
- Two
+its sanitizer is doing exactly its job.
+Two
 candidates remain,
- audited separately below.
- Duplicate search,
- both
+audited separately below.
+Duplicate search,
+both
 trackers,
- open and closed:
- the kyosuke/hb-subset-wasm tracker has zero
+open and closed:
+the kyosuke/hb-subset-wasm tracker has zero
 issues and zero PRs ever;
- on the HarfBuzz tracker,
- all issues matching
+on the HarfBuzz tracker,
+all issues matching
 "STAT" were enumerated plus targeted queries ("STAT nameID",
- "nameid
+"nameid
 closure",
- "OTS STAT",
- "Invalid nameID",
- "HB_NO_STYLE").
- [harfbuzz#4162][]
+"OTS STAT",
+"Invalid nameID",
+"HB_NO_STYLE").
+[harfbuzz#4162][]
 is the same symptom for pre-7.2.0 **default** builds (closed,
- fixed by
+fixed by
 [harfbuzz PR #4168][]);
- no issue exists about `HB_NO_STYLE` builds
+no issue exists about `HB_NO_STYLE` builds
 emitting STAT with dangling references,
- so a new issue is not a
+so a new issue is not a
 duplicate;
- the drafts below reference #4162 as prior art.
- Related but
+the drafts below reference #4162 as prior art.
+Related but
 distinct:
- harfbuzz PR #5623 (merged,
- first in 12.2.0) stops
+harfbuzz PR #5623 (merged,
+first in 12.2.0) stops
 **collecting** STAT name IDs when STAT is dropped,
- the inverse concern.
+the inverse concern.
 
 ### Candidate 1: hb-subset-wasm (primary owner)
 
@@ -597,7 +597,7 @@ distinct:
     +1,268 bytes (+0.21%).
 
 All six constraints hold;
- the draft below is fileable as-is.
+the draft below is fileable as-is.
 
 ~~~md
 Title: Default build emits STAT tables whose nameIDs dangle after name subsetting (Firefox/OTS discards STAT)
@@ -744,7 +744,7 @@ run end-to-end as described above).
     (it is checked before the switch).
 
 All six constraints hold;
- the draft below is fileable as-is.
+the draft below is fileable as-is.
 
 ~~~md
 Title: [subset] HB_NO_STYLE builds emit STAT with dangling nameIDs (OTS rejects the table)
@@ -811,10 +811,10 @@ described.
 ~~~
 
 Neither draft has been filed;
- filing is the user's call.
- If filed,
- the
+filing is the user's call.
+If filed,
+the
 HarfBuzz one must keep its AI-assistance disclosure to comply with
 their `CODE_OF_AI_CONDUCT.md`,
- and a PR would carry an `Assisted-by:`
+and a PR would carry an `Assisted-by:`
 trailer per the same policy.

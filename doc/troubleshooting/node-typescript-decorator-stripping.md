@@ -5,9 +5,9 @@ so test files cannot apply decorators syntactically
 ## Symptom
 
 Running a `.ts` file through `node` directly
- (the repository's `test:unit` harness
+(the repository's `test:unit` harness
 runs test files as `node <file>`)
- fails as soon as the file contains decorator
+fails as soon as the file contains decorator
 syntax:
 
 ```text
@@ -20,19 +20,19 @@ SyntaxError: Invalid or unexpected token
 ```
 
 The same file compiles cleanly under `tsc`,
- and the same error appears under
+and the same error appears under
 the CommonJS loader path
- (`at wrapSafe (node:internal/modules/cjs/loader:1888:18)`),
+(`at wrapSafe (node:internal/modules/cjs/loader:1888:18)`),
 so it is the type-stripping transform,
- not module resolution.
+not module resolution.
 
 ## Root cause
 
 Node's built-in TypeScript support strips type annotations only;
- decorators
+decorators
 are not erasable syntax
- (they change runtime semantics),
- so the loader hands the
+(they change runtime semantics),
+so the loader hands the
 decorator token to the JavaScript parser unchanged and the parser rejects
 `@`.
 
@@ -50,10 +50,10 @@ console.log('decorators-ok', typeof new C().m);
 ```
 
 `node dec.ts` fails at the `@dec` line;
- `tsc --noEmit` on the same file passes.
+`tsc --noEmit` on the same file passes.
 `node --experimental-transform-types` is not available on this Node build
 (`node: bad option: --experimental-transform-types`),
- so no flag opts in.
+so no flag opts in.
 
 ## Verification
 
@@ -92,11 +92,11 @@ decoration.initialize(alpha,);
 Tradeoffs:
 the runtime's real `ClassMethodDecoratorContext` construction is
 not exercised
- (the standard library provides no constructor for it),
- so
+(the standard library provides no constructor for it),
+so
 initializer registration and `context.name` handling are verified against a
 shape double;
- TypeScript still type-checks real decorator application in a
+TypeScript still type-checks real decorator application in a
 separate `tsc`-only probe.
 
 ## What does not work
@@ -119,9 +119,9 @@ consumers run.
 ## Upstream filing artifact
 
 Nothing to add.
- Non-erasable syntax rejection is documented Node behavior
+Non-erasable syntax rejection is documented Node behavior
 (the loader's remit is erasable annotations only),
- and no architectural
+and no architectural
 prototype exists here for a strip-types decorator transform.
- Revisit only
+Revisit only
 if Node ships decorator support in its transform pipeline.

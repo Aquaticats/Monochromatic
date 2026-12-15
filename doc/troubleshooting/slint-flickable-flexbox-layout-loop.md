@@ -6,24 +6,24 @@
 
 This was diagnosed while `music-player` pinned Slint commit
 `85e3eb76819762cdcaa732fa87533ff896546bac`.
- The app now uses the Slint
+The app now uses the Slint
 1.17.0 crates.
 io release,
- but it keeps the same breakpoint workaround because the
+but it keeps the same breakpoint workaround because the
 problem shape is a `Flickable` whose implicit layout width comes from a wrapped
 `FlexboxLayout` child.
- That shape can compile and then panic with
+That shape can compile and then panic with
 `Recursion detected` at runtime.
- A variant also emits binding-loop warnings during
+A variant also emits binding-loop warnings during
 build.
 
 ## Symptom
 
 The first side-by-side page navigation attempt kept the page-button grid and
 track rows in one wrapping `FlexboxLayout` inside one `Flickable`.
- The release
+The release
 build finished,
- then the app panicked before the window became usable:
+then the app panicked before the window became usable:
 
 ```txt
 thread 'main' (...) panicked at .../internal/core/properties.rs:628:9:
@@ -32,7 +32,7 @@ Recursion detected
 
 A breakpointed variant that still placed `flick := Flickable` inside a
 `HorizontalLayout` compiled,
- but Slint warned about a horizontal layout-info
+but Slint warned about a horizontal layout-info
 loop:
 
 ```txt
@@ -46,17 +46,17 @@ panic at runtime
 ## Root cause
 
 The audited Slint source is `/tmp/agent/slint-20260601`,
- with origin
+with origin
 `https://github.com/slint-ui/slint.git` and commit
 `85e3eb76819762cdcaa732fa87533ff896546bac`.
- That commit is an ancestor of
+That commit is an ancestor of
 Slint `v1.17.0`,
- the release now used by the desktop app packages.
+the release now used by the desktop app packages.
 
 Slint's compiler gives `Flickable` implicit preferred and maximum sizes from
 layout children when the app does not bind the `Flickable`'s own width or
 height.
- The relevant source is
+The relevant source is
 `internal/compiler/passes/flickable.rs:149-155`:
 
 ```rust
@@ -72,7 +72,7 @@ if !flickable_elem.borrow().bindings.contains_key("width") {
 
 The same pass also supplies a default viewport width from the `Flickable` width
 and the child layout minimum widths.
- The source is
+The source is
 `internal/compiler/passes/flickable.rs:157-178`:
 
 ```rust
@@ -104,9 +104,9 @@ set_binding_if_not_explicit(flickable_elem, "viewport-width", || {
 
 Wrapped flex cross-axis layout information needs a main-axis container
 constraint for accurate wrapping.
- The lowering code either uses a supplied
+The lowering code either uses a supplied
 constraint or reads the layout geometry size.
- The source is
+The source is
 `internal/compiler/llr/lower_layout_expression.rs:518-545`:
 
 ```rust
@@ -130,9 +130,9 @@ if is_cross_axis {
 ```
 
 At runtime,
- the flex layout helper uses that constraint as the main-axis size
+the flex layout helper uses that constraint as the main-axis size
 for Taffy wrapping.
- The source is `internal/core/layout.rs:1965-1968` and
+The source is `internal/core/layout.rs:1965-1968` and
 `:1997-2020`:
 
 ```rust
@@ -182,7 +182,7 @@ Those pieces form the loop in this app shape:
 
 Slint's binding analysis recognizes loops involving window layout and reports
 some of them as warnings rather than hard errors.
- The source is
+The source is
 `internal/compiler/passes/binding_analysis.rs:358-363`:
 
 ```rust
@@ -206,7 +206,7 @@ if !context.error_on_binding_loop_with_window_layout && has_window_layout {
 ```
 
 The panic is the runtime property lock detecting the recursive get.
- The source
+The source
 is `internal/core/properties.rs:624-628`:
 
 ```rust
@@ -219,9 +219,9 @@ assert!(!self.lock_flag(), "Recursion detected");
 ## Verification
 
 Version under test:
- Slint git commit
+Slint git commit
 `85e3eb76819762cdcaa732fa87533ff896546bac`,
- read from
+read from
 `/tmp/agent/slint-20260601` with `git rev-parse HEAD`.
 
 Failing patterns:
@@ -271,7 +271,7 @@ Finished `release` profile [optimized] target(s) in 12.44s
 ```
 
 The process stayed running after startup,
- with no binding-loop warning and no
+with no binding-loop warning and no
 `Recursion detected` panic in stderr.
 
 ## Verified workarounds
@@ -291,18 +291,18 @@ flick := Flickable {
 ```
 
 Trade-off:
- the scrollbar gutter is now a fixed 18px subtraction in the queue
+the scrollbar gutter is now a fixed 18px subtraction in the queue
 rectangle.
- The value keeps the previous prominent custom scrollbar gutter,
- but
+The value keeps the previous prominent custom scrollbar gutter,
+but
 future scrollbar width changes need the subtraction updated with it.
 
 ### Use breakpointed content branches inside the shared Flickable
 
 Patch shape in `package/music-player/desktop-app/ui/app.slint:424`,
- `:500`,
+`:500`,
 `:517`,
- and `:522`:
+and `:522`:
 
 ```slint
 if root.width >= 900px: HorizontalLayout { }
@@ -312,11 +312,11 @@ if root.width < 900px: VerticalLayout { }
 ```
 
 Trade-off:
- the transition is controlled by an explicit breakpoint instead of a
+the transition is controlled by an explicit breakpoint instead of a
 pure minimum-width wrap rule.
- The app still preserves the intended user
+The app still preserves the intended user
 behavior:
- wide viewports show all page buttons beside the selected tracks;
+wide viewports show all page buttons beside the selected tracks;
 narrow viewports show all page buttons above the selected tracks.
 
 ## What does not work

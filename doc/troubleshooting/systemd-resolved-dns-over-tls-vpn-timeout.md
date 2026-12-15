@@ -13,7 +13,7 @@ a lookup can print this warning before eventually returning an answer:
 It is not GitHub's DNS server.
 `/etc/resolv.conf` is a symlink to
 `/run/systemd/resolve/stub-resolv.conf`,
- which contains:
+which contains:
 
 ```text
 nameserver 127.0.0.53
@@ -23,8 +23,8 @@ search lan
 
 The observed command did not fail permanently.
 Its first attempt timed out,
- `nslookup` retried,
- and the same process returned:
+`nslookup` retried,
+and the same process returned:
 
 ```text
 Server:         127.0.0.53
@@ -38,7 +38,7 @@ Address: 140.82.114.3
 
 Recurrence is expected if resolver state returns to the first VPN DNS server.
 This run observed the switch away from that server,
- but did not demonstrate a complete cycle back to it.
+but did not demonstrate a complete cycle back to it.
 The VPN link had these resolver properties before the failing lookup:
 
 ```text
@@ -49,27 +49,27 @@ DNS Domain: ~.
 ```
 
 After the delayed lookup,
- `Current DNS Server` was `1.1.1.1`.
+`Current DNS Server` was `1.1.1.1`.
 
 ## Root cause
 
 Strict DNS-over-TLS is effective on a VPN link whose first DNS server did not complete a TCP port 853
 connection from this host within the probe window.
 `systemd-resolved` waited on that path,
- switched to the second server,
- and eventually answered.
+switched to the second server,
+and eventually answered.
 BIND's shorter UDP wait for the local stub expired first,
- so `nslookup` reported one timed-out attempt and retried.
+so `nslookup` reported one timed-out attempt and retried.
 
 The evidence identifies a failed TCP port 853 path,
- not why that path drops traffic.
+not why that path drops traffic.
 The DNS server might lack DNS-over-TLS support,
- or a firewall or network segment might filter that port.
+or a firewall or network segment might filter that port.
 
 ### Step 1: nslookup sends the query to the local stub
 
 The generated `/etc/resolv.conf` names `127.0.0.53`,
- so `nslookup` sends an ordinary UDP DNS packet to
+so `nslookup` sends an ordinary UDP DNS packet to
 `systemd-resolved` on loopback.
 Both UDP and TCP listeners were present on `127.0.0.53:53`.
 The loopback interface was up.
@@ -87,7 +87,7 @@ BIND 9.18.50 defines its default UDP timeout as five seconds in `bin/dig/dighost
 ```
 
 When the receive operation times out,
- `bin/dig/dighost.c:4043-4068` emits the exact diagnostic and queues another
+`bin/dig/dighost.c:4043-4068` emits the exact diagnostic and queues another
 UDP request while retries remain:
 
 ```c
@@ -120,8 +120,8 @@ if (eresult != ISC_R_SUCCESS) {
 ```
 
 This explains both parts of the surface behavior:
- the warning is printed for the expired attempt,
- but the process
+the warning is printed for the expired attempt,
+but the process
 continues because retries remain.
 
 ### Step 2: strict DNS-over-TLS is effective on the VPN link
@@ -139,14 +139,14 @@ Link 43 (mx-que-mx1): yes
 
 No explicit per-link mode was found in the link's current-boot resolver configuration.
 The current-boot journal recorded bus updates for the link's DNS servers,
- route domain,
- and default-route flag,
- but no DNS-over-TLS setter call.
+route domain,
+and default-route flag,
+but no DNS-over-TLS setter call.
 This is consistent with global inheritance,
- though the effective `yes` value alone cannot distinguish inheritance from an explicit identical setting.
+though the effective `yes` value alone cannot distinguish inheritance from an explicit identical setting.
 
 In systemd 259.7,
- `src/resolve/resolved-link.c:819-825` returns the manager's global mode when the link mode is unset:
+`src/resolve/resolved-link.c:819-825` returns the manager's global mode when the link mode is unset:
 
 ```c
 DnsOverTlsMode link_get_dns_over_tls_mode(Link *l) {
@@ -205,7 +205,7 @@ If the DNS server does not support DNS-over-TLS all DNS requests will fail.</par
 
 The global settings and the VPN link both had the `~.` route-only domain.
 For equally specific routing-domain matches,
- `man/systemd-resolved.service.xml:207-212` says the resolver sends the
+`man/systemd-resolved.service.xml:207-212` says the resolver sends the
 query to all associated scopes in parallel:
 
 ```xml
@@ -220,11 +220,11 @@ domain configured, in which case the query is sent to all of them in parallel).<
 The parallel global path is inferred from that documented rule;
 packet-level tracing of its timing was not captured in this run.
 `resolvectl monitor` did identify interface index 43,
- the VPN link,
- on the eventual answer.
+the VPN link,
+on the eventual answer.
 The VPN scope initially selected `198.245.51.147`.
 For a TLS feature level,
- `src/resolve/resolved-dns-transaction.c:686-692` selects port 853:
+`src/resolve/resolved-dns-transaction.c:686-692` selects port 853:
 
 ```c
 if (t->server->port > 0)
@@ -255,7 +255,7 @@ The probe does not distinguish absent DNS-over-TLS support from path filtering.
 ### Step 4: systemd-resolved switches servers after the failed attempt
 
 The resolver intentionally retains one current server until an error,
- then rotates.
+then rotates.
 `man/systemd-resolved.service.xml:320-331` documents that behavior:
 
 ```xml
@@ -295,7 +295,7 @@ The observed transition matched this call chain:
 
 The `nslookup` client gives its loopback UDP request five seconds.
 The first resolver transaction exceeded that boundary,
- so the client warned.
+so the client warned.
 Its retry then received the answer produced after `systemd-resolved` had switched servers.
 
 ## Verification
@@ -328,8 +328,8 @@ commit a8b15d5d21271c63deea160c15b958c23a267022
 The warning is state-dependent.
 It appears when `Current DNS Server` on the VPN link is the first entry and strict DNS-over-TLS is active.
 The following commands capture the precondition,
- trigger,
- and server transition:
+trigger,
+and server transition:
 
 ```bash
 VPN_LINK=mx-que-mx1
@@ -402,23 +402,23 @@ This completed in 0.03 seconds.
 
 Tradeoff:
 it bypasses `systemd-resolved`,
- split DNS,
- the configured Cloudflare Gateway policy,
- and any VPN DNS-leak controls.
+split DNS,
+the configured Cloudflare Gateway policy,
+and any VPN DNS-leak controls.
 It is suitable as a diagnostic or emergency one-off command,
- not a system-wide fix.
+not a system-wide fix.
 
 ## Durable remediation choices not applied
 
 These choices change resolver or VPN policy,
- so the diagnosis did not apply them to the live system.
+so the diagnosis did not apply them to the live system.
 They require selecting the intended security boundary first.
 
 ### Set the VPN link's DNS-over-TLS mode explicitly
 
 A per-link `DNSOverTLS=no` setting would stop that link from inheriting strict global mode.
 DNS packets would remain inside the encrypted VPN tunnel,
- but would use ordinary DNS within that tunnel.
+but would use ordinary DNS within that tunnel.
 
 - Pro:
    narrow change that leaves strict DNS-over-TLS enabled for the global Cloudflare servers.
@@ -431,7 +431,7 @@ DNS packets would remain inside the encrypted VPN tunnel,
 ### Replace or remove the VPN DNS server with the failing port 853 path
 
 Configure the VPN integration so every listed per-link server has a working strict DNS-over-TLS path,
- or omit the
+or omit the
 `198.245.51.147` entry.
 
 - Pro:
@@ -458,10 +458,10 @@ The resolver can then downgrade when a per-link server's TLS path fails.
 ### Remove the competing VPN DNS route
 
 If the intended policy is truly to send every query to the configured Cloudflare Gateway,
- configure the VPN not to
+configure the VPN not to
 publish its own `~.` DNS route and server list.
 The kernel currently routes the Cloudflare DNS addresses through the VPN interface,
- so this can retain VPN transport,
+so this can retain VPN transport,
 but the VPN product's own policy must be checked before changing it.
 
 - Pro:
@@ -479,7 +479,7 @@ Route removal changes DNS ownership.
 Opportunistic mode weakens the broadest policy.
 
 If the real goal is instead to force every query through Cloudflare Gateway filtering,
- route removal ranks first.
+route removal ranks first.
 That different ranking depends on a security preference not established by this diagnosis.
 
 ## What does not work
@@ -510,10 +510,10 @@ That different ranking depends on a security preference not established by this 
 
 No matching exemption exists in `.out-of-scope/`.
 Searches of open and closed systemd issues and pull requests for combinations of `DNSOverTLS`,
- `VPN`,
- `per-link`,
+`VPN`,
+`per-link`,
 `global`,
- and `timeout` found no duplicate.
+and `timeout` found no duplicate.
 The BIND delayed-input issue 4044 is related only by wording and does not match the signal or input path.
 
 The six filing constraints are:
@@ -556,6 +556,6 @@ The six filing constraints are:
 
 Nothing should be filed upstream.
 There is no additive bug report or comment draft because the source,
- documentation,
- and live behavior agree.
+documentation,
+and live behavior agree.
 The actionable artifact is this local configuration diagnosis.

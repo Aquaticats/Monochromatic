@@ -1,12 +1,12 @@
 # GTK 4.22: first Enter in a keyboard-driven app closes the pane or does nothing, because focus lands on the wrong widget and GtkListView rows only activate when a row has focus
 
 Two stacked keyboard traps hit any GTK 4 app that expects "launch,
- press Enter,
- first row
+press Enter,
+first row
 activates" (the contract a browser list UI trivially provides and our nested-Wayland boundary
 tests encode).
 Found while building `package/file-manager/variant-gtk-sticky`,
- whose boundary test sends
+whose boundary test sends
 `key enter` as its first input.
 
 ## Symptom
@@ -32,13 +32,13 @@ Found while building `package/file-manager/variant-gtk-sticky`,
 
 All citations from the GNOME/gtk GitHub mirror at commit
 `904b21fb235a8eb9b699224692ecfe6ee72b0e71`,
- matching system GTK 4.22.4.
+matching system GTK 4.22.4.
 
 Trap A:
- `gtk_widget_grab_focus` on a non-focusable container delegates to the first focusable
+`gtk_widget_grab_focus` on a non-focusable container delegates to the first focusable
 descendant,
- in tree order.
- `gtk/gtkwidget.c:5261`:
+in tree order.
+`gtk/gtkwidget.c:5261`:
 
 ```c
 gtk_widget_grab_focus_child (GtkWidget *widget)
@@ -55,19 +55,19 @@ gtk_widget_grab_focus_child (GtkWidget *widget)
 ```
 
 Our pane is a vertical box whose FIRST child is the header,
- and the header's only focusable
+and the header's only focusable
 widget is its close `GtkButton`.
 So "focus the pane" focused the close button,
- and Enter,
- which activates the focused widget,
+and Enter,
+which activates the focused widget,
 activated "close".
 The same landing spot is reached by GTK's initial focus assignment when a window maps with no
 explicit focus.
 
 Trap B:
- Enter does not activate "the selected row";
- it activates the FOCUSED widget,
- and a
+Enter does not activate "the selected row";
+it activates the FOCUSED widget,
+and a
 `GtkListView` row emits `list.activate-item` from its own activate signal.
 `gtk/gtklistfactorywidget.c:63`:
 
@@ -87,29 +87,29 @@ wired as the row widget's activate signal at `gtk/gtklistfactorywidget.c:344`
 (`gtk_widget_class_set_activate_signal (widget_class, signals[ACTIVATE_SIGNAL])`).
 When keyboard focus sits on the `GtkListView` container itself (which is where a plain
 `grab_focus()` lands),
- no ROW has focus,
- so Enter activates nothing,
- even though
+no ROW has focus,
+so Enter activates nothing,
+even though
 `GtkSingleSelection` renders row 0 as selected.
 Selection and focus are independent;
- arrow keys move focus into and between rows
+arrow keys move focus into and between rows
 (`gtk_list_base_focus`,
- `gtk/gtklistbase.c:551`),
- which is why Down-then-Enter worked and
+`gtk/gtklistbase.c:551`),
+which is why Down-then-Enter worked and
 activated row 1.
 
 ## Verification
 
 Environment:
- GTK 4.22.4,
- gtk4-rs 0.11,
- app hosted in `package/nested-wayland-session/cli`
+GTK 4.22.4,
+gtk4-rs 0.11,
+app hosted in `package/nested-wayland-session/cli`
 (800x600),
- driven over its control socket,
- state observed via the app's mirrored JSON file.
+driven over its control socket,
+state observed via the app's mirrored JSON file.
 
 Reproduction commands (from this repo,
- pre-fix commits of `file-manager-gtk-sticky`):
+pre-fix commits of `file-manager-gtk-sticky`):
 
 ```sh
 mise run //package/nested-wayland-session/cli:build
@@ -122,7 +122,7 @@ cargo build --release   # in package/file-manager/variant-gtk-sticky
 ```
 
 Works cleanly (both fixes in,
- current package state):
+current package state):
 
 - `key enter` as first input activates row 0 (boundary test step 2 passes,
   `mise run //package/file-manager/variant-gtk-sticky:test:wayland`).
@@ -132,8 +132,8 @@ Works cleanly (both fixes in,
   `single_click_activate`.
 
 Fails (pre-fix):
- the two symptom flows above,
- deterministically.
+the two symptom flows above,
+deterministically.
 
 ## Verified workarounds
 
@@ -187,7 +187,7 @@ Fails (pre-fix):
 ## Upstream filing decision
 
 `.out-of-scope/` was checked:
- no GTK exemption exists.
+no GTK exemption exists.
 
 1.  Really upstream's fault?
      No for trap A (documented focus delegation,
@@ -217,11 +217,11 @@ Fails (pre-fix):
     recorded above.
 
 Decision:
- nothing to file.
- GTK's issue tracker lives on gitlab.
+nothing to file.
+GTK's issue tracker lives on gitlab.
 gnome.
 org (not searchable via
 `gh`);
- the keybinding design intent is already recorded in the linked work item,
- which is the
+the keybinding design intent is already recorded in the linked work item,
+which is the
 thread a future session should read before reconsidering.

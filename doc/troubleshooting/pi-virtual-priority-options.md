@@ -301,7 +301,7 @@ and OAuth lifecycle require candidate verification.
 
 The consumer extension is implemented at `package/pi-plugin/openai-fast`.
 Its live request checks passed;
- complete offline verification is tracked in [the design record](../planning/pi-openai-fast.md).
+complete offline verification is tracked in [the design record](../planning/pi-openai-fast.md).
 
 ## What does not work
 
@@ -516,7 +516,7 @@ GlobalInstallationError: Pi global package replacement did not produce the expec
 ```
 
 This was a consumer assertion error,
- not a failed native installation.
+not a failed native installation.
 The verifier had already compared non-package settings successfully.
 Its unrelated-package comparison had not run when the path assertion failed.
 
@@ -546,29 +546,29 @@ Pi's `docs/packages.md` explicitly says relative local paths resolve from their 
 
 The initial repository assertion used `installedPackages.includes(packagePath)`.
 A relative declaration did not equal the absolute input string,
- although it resolved to the same package.
+although it resolved to the same package.
 The replacement assertion uses the installed native `isLocalPath()` and `resolvePath()` helpers,
- accepts string and object declarations,
- and resolves against `dirname(settingsPath)`.
+accepts string and object declarations,
+and resolves against `dirname(settingsPath)`.
 Incumbent checks recognize versioned and object-form npm declarations.
 
 ### Verification and workaround
 
 Build,
- type checking,
- the complete offline suite,
- zero-warning lint,
- and extension-host verification passed on pi `1.0.0`.
+type checking,
+the complete offline suite,
+zero-warning lint,
+and extension-host verification passed on pi `1.0.0`.
 Native installed-package discovery also passed ordinary and fast Luna live requests.
 Only the fast requests supplied priority;
- both used the original model ID.
+both used the original model ID.
 
 The installed verifier now resolves the same native agent directory as installation,
- rebases the source to a relative path inside disposable state,
- and preserves object declaration filters.
+rebases the source to a relative path inside disposable state,
+and preserves object declaration filters.
 This consumer-side fix does not alter native installation semantics.
 It depends on the installed unbundled path helpers,
- so host upgrades require these installation probes as well as the provider tests.
+so host upgrades require these installation probes as well as the provider tests.
 
 A disposable reproduction of the corrected installation task:
 
@@ -604,8 +604,8 @@ try {
 
 The executed installation controls covered a string incumbent and a versioned filtered-object incumbent.
 Both retained defaults,
- exact enabled-model scope,
- and an unrelated filtered package declaration.
+exact enabled-model scope,
+and an unrelated filtered package declaration.
 Native discovery controls covered:
 
 - Correct relative declaration:
@@ -640,20 +640,20 @@ It also records failure to reuse the installed tree lock metadata because `node_
 that lockfile.
 Npm reported removing the incumbent and changing 80 packages.
 Those entries include active provider,
- process,
- Radius,
- subagent,
- and BTW packages.
+process,
+Radius,
+subagent,
+and BTW packages.
 The log does not establish that all changed entries moved to new versions.
 
 Npm also reported 14 vulnerabilities:
- 1 low,
- 2 moderate,
- and 11 high.
+1 low,
+2 moderate,
+and 11 high.
 No audit remediation was attempted.
 The affected active extension factories were exercised in disposable,
- credential-free,
- offline state.
+credential-free,
+offline state.
 Settings preservation must not be described as dependency-tree preservation.
 
 ### What does not work
@@ -682,9 +682,9 @@ Settings preservation must not be described as dependency-tree preservation.
     no upstream patch is warranted.
 
 Upstream filing artifact:
- nothing to add.
+nothing to add.
 The upstream-fault gate fails,
- so no issue or comment is proposed for expected package-source normalization.
+so no issue or comment is proposed for expected package-source normalization.
 
 ## Backend evidence boundary
 
@@ -711,14 +711,14 @@ and latency remain unverified.
 `openai-fast` and `openai-codex-fast` appeared in available-model lists even when their own base providers
 had no configured authentication.
 The committed real-CLI matrix passed with both sources configured,
- but failed with only native OpenAI,
- only legacy Codex,
- or neither configured.
+but failed with only native OpenAI,
+only legacy Codex,
+or neither configured.
 The failing assertions reported `expected true to equal false` for the orphan fast provider.
 
 This was an extension defect.
 The initial integration tests covered configured sources,
- but omitted unconfigured-source visibility.
+but omitted unconfigured-source visibility.
 
 ### Root cause
 
@@ -743,7 +743,7 @@ function check(): Promise<AuthCheck> {
 That descriptor belonged to `KEYLESS_AUTH`
 (replaced by `createKeylessAuth` on 2026-10-02).
 It correctly avoided adapter-owned request credentials,
- but incorrectly declared independent availability.
+but incorrectly declared independent availability.
 
 Pi authenticates each provider before filtering its models.
 Upstream `packages/ai/src/models.ts:682` checks the credential under the provider's own identity:
@@ -775,7 +775,7 @@ The installed equivalent is
 `package/pi-plugin/openai-fast/node_modules/@earendil-works/pi-coding-agent/dist/core/virtual-models.js:114`.
 The extension's empty physical filter and correct target hiding did not imply correct virtual-provider visibility.
 Fresh disposable homes reproduced the failure,
- excluding retained user cache as the startup cause.
+excluding retained user cache as the startup cause.
 
 ### Verification
 
@@ -809,21 +809,21 @@ The verified working catalog after correction includes:
    native OpenAI and its companion share availability.
 
 Before correction,
- the native-only,
- legacy-only,
- and neither-configured cases formed the failing catalog:
- every fast namespace was incorrectly advertised.
+the native-only,
+legacy-only,
+and neither-configured cases formed the failing catalog:
+every fast namespace was incorrectly advertised.
 The both-configured positive control passed before and after correction.
 
 Every child uses disposable settings and auth files,
- excludes inherited provider credentials,
- and sends no inference request.
+excludes inherited provider credentials,
+and sends no inference request.
 The stored auth bytes remain unchanged.
 The command-backed-key fixture first proves its marker is observable,
- then confirms availability checks do not execute the command.
+then confirms availability checks do not execute the command.
 `host-auth-catalog.unit.test.ts` and `native-openai.unit.test.ts` also verify disappearance after logout,
- independent source visibility,
- and reappearance after reconfiguration in the same bound session.
+independent source visibility,
+and reappearance after reconfiguration in the same bound session.
 The full rebuilt package suite and zero-warning source lint pass.
 
 ### Verified correction and tradeoffs
@@ -843,7 +843,7 @@ return { type: 'api_key', source: 'routes-to-original-provider' };
 Startup uses the native runtime's source-scoped availability check at
 `package/pi-plugin/openai-fast/src/index.ts:189`.
 After binding,
- the active registry owns the check at `package/pi-plugin/openai-fast/src/original-dispatch.ts:115`:
+the active registry owns the check at `package/pi-plugin/openai-fast/src/original-dispatch.ts:115`:
 
 ```ts
 // package/pi-plugin/openai-fast/src/original-dispatch.ts:115
@@ -852,19 +852,19 @@ return available.length > 0;
 ```
 
 Both paths use source-only chat availability,
- not a different authentication-method policy.
+not a different authentication-method policy.
 Request auth remains delegated to the original provider;
- no fast credential is stored or copied.
+no fast credential is stored or copied.
 
 Tradeoffs:
 startup requires a native source-readiness view using pi's original auth path,
- and availability checks enumerate the source's available chat models.
+and availability checks enumerate the source's available chat models.
 The complete registry still contains registered definitions and internal targets;
- this correction controls filtered availability,
- not complete-catalog metadata.
+this correction controls filtered availability,
+not complete-catalog metadata.
 A saved virtual selection can remain recorded after logout.
 Pi then rejects its stale route with `which has no credentials`,
- rather than silently selecting an ordinary model.
+rather than silently selecting an ordinary model.
 
 ### What does not work
 
@@ -882,7 +882,7 @@ Pi then rejects its stale route with `which has no credentials`,
 
 Only the physical-filter and unconditional-readiness approaches were present in the failed implementation.
 The remaining rejected mechanisms were excluded by the native source trace and the live-bound fixture contract,
- not represented as separately executed patches.
+not represented as separately executed patches.
 
 ### Upstream filing decision
 
@@ -915,7 +915,7 @@ Checked `.out-of-scope/codex-harness.md` and `.out-of-scope/pi-gpt55-long-contex
 Neither applies to this local pi-provider availability correction.
 Upstream filing artifact:
 nothing to add,
- because the defect was in this repository's adapter readiness declaration.
+because the defect was in this repository's adapter readiness declaration.
 
 [tier-issue]: https://github.com/earendil-works/pi/issues/4643
 [profile-issue]: https://github.com/earendil-works/pi/issues/6738

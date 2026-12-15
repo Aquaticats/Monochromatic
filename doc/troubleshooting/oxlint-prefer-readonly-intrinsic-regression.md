@@ -1,15 +1,15 @@
 # `prefer-readonly-parameter-types` reports every ECMAScript intrinsic as opaque, 1,661 workspace findings
 
 Status:
- root cause identified.
- The findings are the intended output of the catalog-free fail-closed architecture,
+root cause identified.
+The findings are the intended output of the catalog-free fail-closed architecture,
 whose workspace-wide migration was never completed.
- Not an accidental regression,
- and not an upstream bug.
+Not an accidental regression,
+and not an upstream bug.
 
 Last verified:
- 2026-07-27,
- with `@oxlint/plugins` 1.75.0 and `typescript` 7.0.2.
+2026-07-27,
+with `@oxlint/plugins` 1.75.0 and `typescript` 7.0.2.
 
 ## Symptom
 
@@ -17,9 +17,9 @@ Any package-scoped lint reports errors from the project-owned rule
 `prefer-readonly-parameter-type(prefer-readonly-parameter-types)` on ordinary ECMAScript intrinsic calls.
 
 For `package/toml-edit/core`,
- 136 errors,
- every one from this rule.
- Verbatim:
+136 errors,
+every one from this rule.
+Verbatim:
 
 ```text
 x prefer-readonly-parameter-type(prefer-readonly-parameter-types): The function input named "left" is used as the
@@ -32,18 +32,18 @@ This rule cannot inspect enough of those calls to know what they might change.
 ```
 
 The same shape appears for `blocks.filter`,
- `path.slice`,
- `Object.entries`,
- `String`,
- and `Error.isError`.
+`path.slice`,
+`Object.entries`,
+`String`,
+and `Error.isError`.
 
 It is not package-specific.
- `package/caught-value/core` is 38 lines whose only calls are `Error.isError` and
+`package/caught-value/core` is 38 lines whose only calls are `Error.isError` and
 `String`,
- and it reports two errors of the same class.
+and it reports two errors of the same class.
 
 Workspace-wide,
- from `mise run lint:oxlint` at the repository root on 2026-07-27:
+from `mise run lint:oxlint` at the repository root on 2026-07-27:
 
 ```text
 Found 3902 warnings and 2329 errors.
@@ -51,8 +51,8 @@ Finished in 530.7s on 2670 files with 479 rules using 16 threads.
 ```
 
 Of those,
- 1,661 findings are this rule.
- The next most frequent rule is `no-unsafe-member-access` at 754.
+1,661 findings are this rule.
+The next most frequent rule is `no-unsafe-member-access` at 754.
 
 ## Root cause
 
@@ -65,17 +65,17 @@ The rule was deliberately made catalog-free and fail-closed on 2026-07-22 and 20
 > or reported as opaque.
 
 `Array.prototype.every`,
- `String`,
- and `Error.isError` have no repository-owned implementation to derive from,
+`String`,
+and `Error.isError` have no repository-owned implementation to derive from,
 cannot be placed inside a verified isolation boundary at the call site,
 and are no longer covered by a catalog.
- They are therefore reported as opaque,
- exactly as designed.
+They are therefore reported as opaque,
+exactly as designed.
 
 The same commit series recognised this and responded by exempting only one directory.
 `package/config/oxlint/src/overrides.ts:255-270`,
- added by `32a06a75b` on 2026-07-23,
- says so in its own words:
+added by `32a06a75b` on 2026-07-23,
+says so in its own words:
 
 ```ts
 /**
@@ -96,13 +96,13 @@ const readonlyEffectSelfHostingOverride = {
 
 "Cannot soundly use its own strict opacity policy to prove ECMAScript collections" is the whole finding.
 That statement is true of every package in the workspace,
- not only of the rule's own implementation.
+not only of the rule's own implementation.
 The exemption was scoped to `**/oxlint-plugin/prefer-readonly-parameter-type/**` and nothing else,
 so the remaining 142 workspace projects inherit the strict policy with no way to satisfy it.
 
 The audit records the architecture decision and the performance gates but does not mention the
 workspace-wide finding count,
- so this consequence is currently untracked.
+so this consequence is currently untracked.
 
 ## An earlier reading was wrong
 
@@ -112,15 +112,15 @@ workspace-wide finding count,
 > Its captured output contains zero occurrences of the replacement rule ID [...]
 
 Read alone,
- that looks like proof of a regression,
- because the steady state was zero findings and it is now 1,661.
+that looks like proof of a regression,
+because the steady state was zero findings and it is now 1,661.
 It is not.
- The gate predates the catalog-free work by eight days.
+The gate predates the catalog-free work by eight days.
 It certified the **replacement rule migration**,
- before the external-effect catalogs were retired
+before the external-effect catalogs were retired
 (`e2cda4e35`,
- 2026-07-22) and before demand analysis began failing closed (`4bdbc0478`,
- 2026-07-23).
+2026-07-22) and before demand analysis began failing closed (`4bdbc0478`,
+2026-07-23).
 Treating 2026-07-14 as a valid "before" for the current behaviour compares two different architectures.
 
 ## Verification
@@ -134,7 +134,7 @@ uncommitted lockfile: @oxlint/plugins 1.75.0
 ```
 
 Tested directly,
- in a worktree installed from the committed lockfile:
+in a worktree installed from the committed lockfile:
 
 ```bash
 git worktree add "${HOME}/temp/agent/oxlint-bisect" HEAD
@@ -146,27 +146,27 @@ node ../../monorepo-task/core-exec/src/oxlint-wrapper.ts --type-aware
 ```
 
 Result under 1.74.0:
- `Found 0 warnings and 2 errors`.
+`Found 0 warnings and 2 errors`.
 Result under 1.75.0 in the main checkout:
- `Found 0 warnings and 2 errors`.
+`Found 0 warnings and 2 errors`.
 The plugin version is not a factor.
 
 Smallest reproduction:
- lint `package/caught-value/core`,
- whose entire source is two intrinsic calls.
+lint `package/caught-value/core`,
+whose entire source is two intrinsic calls.
 
 ## Attempted fix: derive receiver survival from read-only views, abandoned
 
 The "finish the migration" option was built and measured,
- then reverted.
- Recording it so the next attempt
+then reverted.
+Recording it so the next attempt
 starts from the blocker rather than from the idea.
 
 ### The idea
 
 TypeScript declares a read-only view beside each mutable collection and places on it exactly the operations
 that survive when the holder may not mutate the value.
- Membership of that view is upstream's own assertion,
+Membership of that view is upstream's own assertion,
 so a recognizer could read it off the resolved declaration without any handwritten effect catalog.
 
 Measured facts supporting it:
@@ -198,16 +198,16 @@ Measured facts supporting it:
   enumeration.
 
 With the recognizer wired to suppress receiver opacity only,
- `toml-edit` went from 136 findings to 78,
- and
+`toml-edit` went from 136 findings to 78,
+and
 `caught-value` stayed at 2 as predicted.
 
 ### Why it was reverted
 
 The premise is that `Readonly*` membership proves the receiver survives the call.
- It proves less than the
+It proves less than the
 opacity encodes.
- Two claims are involved:
+Two claims are involved:
 
 - The member does not structurally mutate the receiver collection.
    Provable from membership.
@@ -215,19 +215,19 @@ opacity encodes.
    What receiver opacity actually encodes.
 
 The first does not imply the second.
- `join` coerces elements through `String`,
- `toSorted()` without a
+`join` coerces elements through `String`,
+`toSorted()` without a
 comparator runs the default comparator,
- and `toLocaleString` likewise.
- Suppressing opacity for those reverses
+and `toLocaleString` likewise.
+Suppressing opacity for those reverses
 the audited removal of static plain-data exemptions,
- caught by
+caught by
 `rejects static plain-data claims without runtime isolation`.
 
 Narrowing to calls where the caller supplies the observing function (an argument whose type is definitely
 callable) fixed that test and two others,
- but not the core objection.
- Three audited fixtures in
+but not the core objection.
+Three audited fixtures in
 `package/test-fixture/oxlint-no-restricted-syntax/src/valid/typescript-sync-adapter.ts` pin exactly the
 narrowed case as opaque:
 
@@ -242,46 +242,46 @@ export function arrayCallbackSemanticEffect(
 ```
 
 `effect-summaries.unit.test.ts` expects `opaque: [0]` for it,
- and the same for
+and the same for
 `objectArraySortCallbackEffect`,
- which passes an explicit comparator over deeply readonly elements.
+which passes an explicit comparator over deeply readonly elements.
 `workspace-source-effect.unit.test.ts` expects `opaque: [0]` for `applyCargoPlan`,
- whose only relevant calls
+whose only relevant calls
 are `plan.blocks.filter(...)` and `plan.enforcements.reduce(...)`.
 
 So the audited design already answers the question:
- a read-only view member that hands caller-owned element
+a read-only view member that hands caller-owned element
 identities to a callback stays opaque,
- because the callback invocation is itself an unresolved boundary.
+because the callback invocation is itself an unresolved boundary.
 `readonly T[]` does not make elements readonly,
- and the analyzer will not assume the callback is harmless.
+and the analyzer will not assume the callback is harmless.
 
 ### What this means for the option
 
 "Finish the migration" is not blocked on a recognizer.
- It is blocked on an effect-model change:
- the summary
+It is blocked on an effect-model change:
+the summary
 carries one opacity flag per parameter,
- conflating structural mutation of the receiver with reachability of
+conflating structural mutation of the receiver with reachability of
 user code from the receiver.
- Separating those two would let `Readonly*` membership discharge the first while
+Separating those two would let `Readonly*` membership discharge the first while
 the second keeps propagating,
- which is what the audited tests require.
+which is what the audited tests require.
 
 That is a change to what counts as proof,
- so it belongs in the audit
+so it belongs in the audit
 (`doc/audit/tech-prefer-readonly-native-effect-analysis-vet-2026-07-22.md`),
- not in a drive-by patch.
+not in a drive-by patch.
 
 This diagnosis held.
- The model split was drafted as a decision,
- amended four times as probing contradicted the
+The model split was drafted as a decision,
+amended four times as probing contradicted the
 draft,
- then implemented.
- The recognizer described here was reinstated unchanged in substance;
- what unblocked it
+then implemented.
+The recognizer described here was reinstated unchanged in substance;
+what unblocked it
 was the model change,
- exactly as this section predicted.
+exactly as this section predicted.
 
 ## What does not work
 
@@ -317,49 +317,49 @@ was the model change,
 ## Resolution
 
 The third option was chosen and implemented.
- `doc/decision/prefer-readonly-effect-model-split.md` records the
+`doc/decision/prefer-readonly-effect-model-split.md` records the
 decision,
- the derivation verified against TypeScript 7.0.2,
- and the measured results.
+the derivation verified against TypeScript 7.0.2,
+and the measured results.
 
 The model now carries two claims instead of one opacity flag.
- Receiver structure is discharged by membership of
+Receiver structure is discharged by membership of
 a default-library `Readonly*` interface;
- reachable user code is discharged only by analyzing the
+reachable user code is discharged only by analyzing the
 caller-supplied observer,
- related to the receiver through the member's own instantiated signature.
- Summaries
+related to the receiver through the member's own instantiated signature.
+Summaries
 gained an `elementApplications` relation,
- because the existing call-edge propagation skips callees without
+because the existing call-edge propagation skips callees without
 summaries and a default-library member never has one.
 
 Measured over 2,694 files afterwards:
- 1,364 findings for this rule.
- That is not a matched before-and-after
+1,364 findings for this rule.
+That is not a matched before-and-after
 against the 1,661 in this document's title,
- since concurrent work changed the workspace between the runs;
- the
+since concurrent work changed the workspace between the runs;
+the
 decision document explains why and records the mechanism verification that does hold on real code.
 
 `caught-value` still reports its two errors.
- Those are argument-side findings on `String` and `Error.isError`,
+Those are argument-side findings on `String` and `Error.isError`,
 which can invoke getters,
- proxy traps or `toJSON`,
- so they are the rule being correct rather than the
+proxy traps or `toJSON`,
+so they are the rule being correct rather than the
 regression this document describes.
 
 One question this resolution does not settle:
- `readonlyEffectSelfHostingOverride` in
+`readonlyEffectSelfHostingOverride` in
 `package/config/oxlint/src/overrides.ts` still exempts only the rule's own directory.
- Whether it should now
+Whether it should now
 narrow further,
- widen,
- or stay is a policy decision under `LN7` and needs approval.
+widen,
+or stay is a policy decision under `LN7` and needs approval.
 
 ## Options as they stood
 
 `AGENTS.md` `LN7` forbids loosening lint rules without prior approval,
- and all three plausible resolutions were
+and all three plausible resolutions were
 policy decisions rather than mechanical cleanups.
 
 - Widen the exemption.
@@ -383,35 +383,35 @@ policy decisions rather than mechanical cleanups.
 ## Upstream filing decision
 
 Nothing to file.
- The 6-constraint check does not apply.
+The 6-constraint check does not apply.
 
 Constraint 1 (is it really upstream's fault?
 ) fails outright:
- the behaviour originates in the repository-owned
+the behaviour originates in the repository-owned
 `package/oxlint-plugin/prefer-readonly-parameter-type` and a repository-owned architecture decision recorded in
 `doc/audit/tech-prefer-readonly-native-effect-analysis-vet-2026-07-22.md`.
- `@oxlint/plugins` was tested at two
+`@oxlint/plugins` was tested at two
 versions and is not implicated.
- There is no upstream claim to make,
- so constraints 2 through 6 are not reached and
+There is no upstream claim to make,
+so constraints 2 through 6 are not reached and
 no duplicate search was run.
 
 `.out-of-scope/` was checked and holds no oxlint or oxc exemption;
- it did not need to gate anything here.
+it did not need to gate anything here.
 
 ## Related defect fixed during this investigation
 
 Separate from the intrinsic question,
- and worth distinguishing because it **suppressed** findings rather than
+and worth distinguishing because it **suppressed** findings rather than
 creating them.
 
 `nearestOwnedCallable` walked parent pointers to find a call's enclosing callable,
- stopping only on a self-parented
+stopping only on a self-parented
 node.
- A source file reports no parent at all rather than parenting itself,
- despite the non-optional `parent` in
+A source file reports no parent at all rather than parenting itself,
+despite the non-optional `parent` in
 TypeScript's node types,
- so the walk assigned an absent parent to the cursor and the next predicate read `.kind`
+so the walk assigned an absent parent to the cursor and the next predicate read `.kind`
 off it:
 
 ```text
@@ -424,9 +424,9 @@ off it:
 ```
 
 The trigger is a callable in the inbound closure that is itself invoked at module top level,
- such as `await main();`
+such as `await main();`
 at the end of `package/toml-edit/core/src/conformance/decode.ts`.
- The walk from that call passes no callable
+The walk from that call passes no callable
 before reaching the source file.
 
 Two properties made it hard to see:
@@ -440,20 +440,20 @@ Two properties made it hard to see:
   the crash site could not be located from lint output.
 
 Both are fixed.
- The walk stops on an absent parent (`01f85074a`,
- reshaped in `a2a7e7f5a` to avoid a nullish union),
+The walk stops on an absent parent (`01f85074a`,
+reshaped in `a2a7e7f5a` to avoid a nullish union),
 and the log uses `caughtValueStack` from `@monochromatic-dev/caught-value-core` so frames survive (`5c8a624a9`).
 A regression test covers the top-level-invocation shape;
- reverting the guard fails it with the original `TypeError`.
+reverting the guard fails it with the original `TypeError`.
 
 Fixing the crash raised `toml-edit` from 133 to 139 reported errors,
- because the crashed file previously emitted a
+because the crashed file previously emitted a
 single `semanticBridgeUnavailable` diagnostic in place of its real findings.
 That diagnostic no longer exists:
- an internal failure now logs a warning rather than
+an internal failure now logs a warning rather than
 reporting,
- so the same situation today shows the findings missing and a warning naming the
+so the same situation today shows the findings missing and a warning naming the
 file,
- with no diagnostic standing in for them.
- The count is 136 after the
+with no diagnostic standing in for them.
+The count is 136 after the
 duplicate-predicate refactors landed.

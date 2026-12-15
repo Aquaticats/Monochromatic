@@ -1,9 +1,9 @@
 # Fastly's REST API answers 200 with an empty list, 500, or 404 for TLS and domain resources that exist and are serving traffic
 
 Date:
- 2026-10-09.
+2026-10-09.
 Subject:
- `GET https://api.fastly.com/service/{id}/version/{n}/domain` returns `[]` for
+`GET https://api.fastly.com/service/{id}/version/{n}/domain` returns `[]` for
 a service whose domain is live and serving TLS traffic,
 `GET /service?page[size]=20` returns HTTP 500 with a generic retry message,
 and four `/tls/...` read paths return 404 for resources whose identifiers the
@@ -664,7 +664,7 @@ Both are corrected here.
     `go vet ./pkg/commands/domain/` is clean and `go build ./...` succeeds.
 
 Decision,
- API findings:
+API findings:
 do not file.
 There is no public source repository and
 no public tracker for `api.fastly.com`.
@@ -675,14 +675,14 @@ channel for it is Fastly support,
 because the fault is server-side.
 
 Decision,
- CLI `--json` finding:
+CLI `--json` finding:
 all six constraints hold,
- so the draft below is
+so the draft below is
 fileable as-is.
 It has **not** been filed.
 Opening an issue on a third-party
 tracker is an external action,
- and this repository's agent guidance requires
+and this repository's agent guidance requires
 authorization for that rather than treating it as implied by writing the draft.
 
 ~~~md

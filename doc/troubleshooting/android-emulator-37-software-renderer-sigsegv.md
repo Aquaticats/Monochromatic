@@ -150,7 +150,7 @@ Pkg.BuildId=15917651
 ```
 
 The release is Android Emulator 37.1.11 Stable from July 30,
- 2026,
+2026,
 according to the [official release notes][emulator-releases].
 
 ### Failing catalog
@@ -182,7 +182,7 @@ ANDROID_AVD_HOME="$HOME/temp/agent/issue460-avd-home" \
 ```
 
 On 2026-09-23,
- the same installed Fold AVD also crashed on SIGSEGV with the emulator's
+the same installed Fold AVD also crashed on SIGSEGV with the emulator's
 implicit software renderer when started as follows:
 
 ```bash
@@ -192,7 +192,7 @@ emulator -avd Pixel_9_Pro_Fold -no-window -no-audio
 The process logged `Graphics Adapter Android Emulator OpenGL ES Translator (Google SwiftShader)`;
 `coredumpctl info 3324401` recorded signal 11 from `qemu-system-x86_64-headless` before
 `adb` became ready.
- This additional invocation supports the failing catalog but does
+This additional invocation supports the failing catalog but does
 not isolate `-no-window` itself as the cause.
 
 ### Working catalog
@@ -222,7 +222,7 @@ boot_completed=1
 ```
 
 On 2026-09-23,
- the existing Fold AVD also reached `sys.boot_completed=1` and exposed
+the existing Fold AVD also reached `sys.boot_completed=1` and exposed
 `cmd device_state` with a windowed host-GPU invocation:
 
 ```bash
@@ -230,11 +230,11 @@ emulator -avd Pixel_9_Pro_Fold -no-audio -gpu host -no-snapshot-load
 ```
 
 This comparison changes renderer and window mode together;
- the prior read-only
+the prior read-only
 headless `-gpu host` positive control showed that a window is not required for host-GPU success on this host.
 That is a fact about the crash only:
 agents still launch headful (see "Rule for agents").
- The music-player APK and test APK installed on that emulator.
+The music-player APK and test APK installed on that emulator.
 The real Android instrumentation runner then executed the migration suite:
 
 ```text

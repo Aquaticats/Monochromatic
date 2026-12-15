@@ -4,10 +4,10 @@
 
 After editing a hook entry in `~/.codex/hooks.json`,
 the hook stops running entirely.
- No error card appears;
- the hook summary simply omits that handler,
- shadow records stop arriving,
- and the `/hooks` view shows the hook as modified.
+No error card appears;
+the hook summary simply omits that handler,
+shadow records stop arriving,
+and the `/hooks` view shows the hook as modified.
 
 Adding a harmless flag such as `"async": true` is enough to trigger it.
 
@@ -16,7 +16,7 @@ Adding a harmless flag such as `"async": true` is enough to trigger it.
 Codex approves a hook's normalized declaration,
 not its file text and
 not the script it runs.
- `hook_hash` hashes one handler's
+`hook_hash` hashes one handler's
 `event_name`,
 group `matcher`,
 and normalized handler config
@@ -27,9 +27,9 @@ and normalized handler config
 `statusMessage`,
 `additionalContextLimit`) as recursively key-sorted compact JSON,
 then SHA-256 with a `sha256:` prefix.
- Any declaration change moves that hash,
- `hook_trust_status` reports `Modified`,
- and dispatch skips the handler until it is approved again.
+Any declaration change moves that hash,
+`hook_trust_status` reports `Modified`,
+and dispatch skips the handler until it is approved again.
 
 Evidence read from the codex source at commit `83086188ae`
 (openai/codex,
@@ -81,18 +81,18 @@ and the recomputed values kept the hooks running after a flag change.
   matching `/hooks`.
 
 Relevant for hook authors:
- codex's `"async": true` is a command-handler field like Claude Code's.
- Async handlers run in the background,
- their `decision` and control fields are dropped,
- and session shutdown aborts handlers still running
- (`hooks/src/engine/command_runner.rs`,
+codex's `"async": true` is a command-handler field like Claude Code's.
+Async handlers run in the background,
+their `decision` and control fields are dropped,
+and session shutdown aborts handlers still running
+(`hooks/src/engine/command_runner.rs`,
 `schedule_async_hook`;
- `hooks/src/registry.rs`,
+`hooks/src/registry.rs`,
 `shutdown`).
- A hook that records a final observation at `Stop` can therefore lose it
- to teardown;
- this repository's cost-dismissal `Stop` leg runs async anyway,
- by the owner's 2026-11-01 decision,
- accepting that risk for the turn-end latency;
- see `doc/research/claude-code-hooks-sync-vs-async.md` for the
- Claude Code side and its measured delivery timing.
+A hook that records a final observation at `Stop` can therefore lose it
+to teardown;
+this repository's cost-dismissal `Stop` leg runs async anyway,
+by the owner's 2026-11-01 decision,
+accepting that risk for the turn-end latency;
+see `doc/research/claude-code-hooks-sync-vs-async.md` for the
+Claude Code side and its measured delivery timing.

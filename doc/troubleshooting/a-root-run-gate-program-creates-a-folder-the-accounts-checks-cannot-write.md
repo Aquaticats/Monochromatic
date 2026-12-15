@@ -1,10 +1,10 @@
 # A root-run gate program made a `node_modules/.monochromatic` folder the account's checks could not write
 
 Unapproved and non-final:
- the owner declares completion.
+the owner declares completion.
 Written on 2026-12-10 by the round for issue 6898,
- over the post-split rented gate run of that day and the `gr-check-1` machine this round made and destroyed,
- with `package/git-policy/cli` at `0.6.1-alpha.67` and the toolchain `toolchain.lock.json` pins.
+over the post-split rented gate run of that day and the `gr-check-1` machine this round made and destroyed,
+with `package/git-policy/cli` at `0.6.1-alpha.67` and the toolchain `toolchain.lock.json` pins.
 
 ## Symptom
 

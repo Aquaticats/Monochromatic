@@ -11,7 +11,7 @@ its `node_modules/.bin` directory exists.
 ## Symptom
 
 Before commit `13dcfb114`,
- `file-enforcer.config.ts` copied raw
+`file-enforcer.config.ts` copied raw
 `fs.promises.glob()` output into the generated `mise.toml` `_.path` list.
 A regeneration on another filesystem could move existing entries and change
 which duplicate executable appeared first in `PATH`.
@@ -65,8 +65,8 @@ included in the iteration results.
 
 `file-enforcer.config.ts:614-624` keeps the root `node_modules/.bin` directory
 first,
- sorts discovered package bin directories,
- then constructs a `Set` before
+sorts discovered package bin directories,
+then constructs a `Set` before
 creating TOML:
 
 ```ts
@@ -124,21 +124,21 @@ The following checks passed on 2026-07-11:
 
 The consumer-side `toSorted()` plus `Set` construction is the durable workaround.
 It is applied before `file-enforcer` writes generated `mise.toml`,
- so a later
+so a later
 synchronization cannot undo either normalization.
 
 The intentional tradeoff is lexical path precedence for duplicate binaries.
 The current installation has thirteen duplicate executable names among the
 materialized package bins.
 For example,
- the sorted order makes
+the sorted order makes
 `package/pi-plugin/advisor/node_modules/.bin` win for `pi` and
 `package/git-clone-size/cli/node_modules/.bin` win for `tsc`.
 
 ## Regeneration on a partially installed workspace deletes entries
 
 Membership is installation-dependent,
- so `mise run file-enforcer` on a workspace where some packages have no
+so `mise run file-enforcer` on a workspace where some packages have no
 materialized `node_modules/.bin` writes a shorter `_.path` list than the committed one.
 The diff reads as
 a deliberate removal and is not one.
@@ -146,28 +146,28 @@ a deliberate removal and is not one.
 Observed 2026-08-06 while regenerating `CLAUDE.md` after an `AGENTS.md` edit.
 That run also rewrote
 `mise.toml`,
- dropping seven entries including `package/git-policy/cli/node_modules/.bin` and
+dropping seven entries including `package/git-policy/cli/node_modules/.bin` and
 `package/config/oxlint/node_modules/.bin`,
- on a machine where those directories were absent.
+on a machine where those directories were absent.
 
 This is the one place `WC2` in `AGENTS.md`,
- "managed -> edit source,
- run file-enforcer,
- commit output
+"managed -> edit source,
+run file-enforcer,
+commit output
 as-is",
- needs a qualifier.
+needs a qualifier.
 Commit the generated file the edit was for.
 Check `git diff` for the generated
 `mise.toml` separately,
- and restore it with `git checkout --` when the only change is `_.path` membership,
+and restore it with `git checkout --` when the only change is `_.path` membership,
 because those entries belong to whoever has the packages installed rather than to whoever last ran the
 generator.
 
 Staging explicit scoped pathspecs,
- which `CLG` already requires,
- is what keeps this from landing by
+which `CLG` already requires,
+is what keeps this from landing by
 accident:
- a pathspec naming `AGENTS.md` and `CLAUDE.md` cannot carry a `mise.toml` rewrite with it.
+a pathspec naming `AGENTS.md` and `CLAUDE.md` cannot carry a `mise.toml` rewrite with it.
 
 ## What does not work
 
@@ -221,6 +221,6 @@ The filing gate is not met:
     The consumer-side fix is complete because the first constraint fails.
 
 No issue,
- comment,
- or pull request draft is retained.
+comment,
+or pull request draft is retained.
 Do not file an upstream report as-is.

@@ -3,12 +3,12 @@
 ## Symptom
 
 Every mise task whose shell was `node -e` and whose body used top-level `await` failed in one terminal
- while succeeding in another,
- on the same repo,
- commit,
- and Node v26.5.0.
+while succeeding in another,
+on the same repo,
+commit,
+and Node v26.5.0.
 The shared `dispatch_workspace_node` prefix in `mise.no-env.toml` uses top-level `await`,
- so every dispatch task was affected.
+so every dispatch task was affected.
 The failing terminal printed:
 
 ```text
@@ -25,8 +25,8 @@ SyntaxError: await is only valid in async functions and the top level bodies of 
 ```
 
 A second variant of the same failure (reproduced locally with `NODE_OPTIONS='--no-experimental-detect-module'`)
- reports frame `evalTypeScript (node:internal/process/execution:302:24)`
- and omits the `Expected ';', '}' or <eof>` line.
+reports frame `evalTypeScript (node:internal/process/execution:302:24)`
+and omits the `Expected ';', '}' or <eof>` line.
 The successful terminal ran the identical body as an ES module (stack URLs like `file:///...<pkg>/[eval1]`).
 
 ## Root cause
@@ -35,9 +35,9 @@ All citations are `nodejs/node` at tag `v26.5.0`.
 
 `--eval` without `--input-type` defaults to CommonJS.
 `lib/internal/main/eval_string.js:59-68` picks the eval function;
- with type stripping enabled (`--strip-types`,
- default on) it is `evalTypeScript`,
- and the final fallback comment is explicit:
+with type stripping enabled (`--strip-types`,
+default on) it is `evalTypeScript`,
+and the final fallback comment is explicit:
 
 ```js
   } else if (tsEnabled) {
@@ -60,8 +60,8 @@ function shouldUseModuleEntryPoint(name, body) {
 ```
 
 With `--no-experimental-detect-module` the first conjunct is false,
- so `evalTypeScript` compiles the body as a CommonJS contextified script (`lib/internal/process/execution.js:292`),
- where top-level `await` is a `SyntaxError`.
+so `evalTypeScript` compiles the body as a CommonJS contextified script (`lib/internal/process/execution.js:292`),
+where top-level `await` is a `SyntaxError`.
 The catch block then strips types and retries the same CommonJS compile (`lib/internal/process/execution.js:295-302`):
 
 ```js
@@ -76,35 +76,35 @@ The catch block then strips types and retries the same CommonJS compile (`lib/in
 ```
 
 The two symptom variants are the two exits of that catch:
- when the type-stripper itself rejects the source,
- the original error is rethrown with the stripper's message spliced into the stack (`decorateCJSErrorWithTSMessage`,
- `lib/internal/process/execution.js:249-257` called at `:307`),
- producing the `Expected ';', '}' or <eof>` line and frame `:292`;
- when stripping succeeds,
- the second `compileScript` throws the same top-level-await `SyntaxError` at frame `:302`.
+when the type-stripper itself rejects the source,
+the original error is rethrown with the stripper's message spliced into the stack (`decorateCJSErrorWithTSMessage`,
+`lib/internal/process/execution.js:249-257` called at `:307`),
+producing the `Expected ';', '}' or <eof>` line and frame `:292`;
+when stripping succeeds,
+the second `compileScript` throws the same top-level-await `SyntaxError` at frame `:302`.
 
 A falsified hypothesis,
- recorded so nobody re-derives it:
- the nearest `package.json` `"type": "module"` field does **not** govern `--eval`.
+recorded so nobody re-derives it:
+the nearest `package.json` `"type": "module"` field does **not** govern `--eval`.
 Both the failing package (`package/claude-code-plugin/source`)
- and a passing one (`package/pi-plugin/auto-mode`) declare `"type": "module"`;
- the behavior difference tracked the detection flag alone,
- and a bare `node -e` body with top-level `await` ran fine
- from a scratch directory whose `package.json` had no `type` field (detection on).
+and a passing one (`package/pi-plugin/auto-mode`) declare `"type": "module"`;
+the behavior difference tracked the detection flag alone,
+and a bare `node -e` body with top-level `await` ran fine
+from a scratch directory whose `package.json` had no `type` field (detection on).
 
 Why the user's terminal had detection disabled was not identified (candidates:
- `NODE_OPTIONS`,
- a Node config file);
- the repro below is equivalent and deterministic.
+`NODE_OPTIONS`,
+a Node config file);
+the repro below is equivalent and deterministic.
 
 ## Verification
 
 Version under test:
- Node v26.5.0 (mise-managed).
+Node v26.5.0 (mise-managed).
 
 Fails (detection off,
- bare eval,
- top-level `await`):
+bare eval,
+top-level `await`):
 
 ```bash
 export NODE_OPTIONS='--no-experimental-detect-module'
@@ -123,17 +123,17 @@ mise run //package/claude-code-plugin/source:lint:types   # after commit fa20a73
 ```
 
 CommonJS-style bodies (`require(...)`,
- no top-level `await`) keep working under bare `node -e` in every configuration;
- the runbook tasks in `doc/runbook/k8s-playground.md` are that shape and were left unchanged.
+no top-level `await`) keep working under bare `node -e` in every configuration;
+the runbook tasks in `doc/runbook/k8s-playground.md` are that shape and were left unchanged.
 
 ## Verified workaround (shipped, commit fa20a73a7)
 
 Pin the input type in every mise task shell:
 `shell = "node --input-type=module-typescript -e"` (`mise.no-env.toml`,
- all package `mise.toml` files;
- root `mise.toml` regenerated).
+all package `mise.toml` files;
+root `mise.toml` regenerated).
 `lib/internal/main/eval_string.js:38` routes that flag through `parseAndEvalModuleTypeScript`,
- which strips types and evaluates as a module unconditionally.
+which strips types and evaluates as a module unconditionally.
 
 Tradeoffs:
 

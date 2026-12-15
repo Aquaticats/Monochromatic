@@ -1,13 +1,13 @@
 # Commit service units of deleted worktrees kept listening and retrying for ever
 
 Date:
- 2026-11-11T09:30-05:00.
+2026-11-11T09:30-05:00.
 Subject:
- the units of a throwaway repository deleted by a proof kept a socket listening and a service retrying its push every 600 s,
- and nothing noticed the repository was gone.
+the units of a throwaway repository deleted by a proof kept a socket listening and a service retrying its push every 600 s,
+and nothing noticed the repository was gone.
 Owner's rules this serves:
- "nothing should ever wait forever or indefinitely"
- and "The wrapper should have cleaned up after itself automatically deterministically."
+"nothing should ever wait forever or indefinitely"
+and "The wrapper should have cleaned up after itself automatically deterministically."
 
 ## Symptom
 

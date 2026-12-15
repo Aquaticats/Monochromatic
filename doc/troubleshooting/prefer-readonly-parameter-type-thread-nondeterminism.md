@@ -2,7 +2,7 @@
 
 Running the same lint twice over the same unmodified sources produces different diagnostics.
 The difference is a whole finding appearing or disappearing,
- not a reordering.
+not a reordering.
 Passing `--threads 1` removes it entirely.
 
 ## Symptom
@@ -35,7 +35,7 @@ the difference being exactly this one diagnostic.
 ## Root cause
 
 Pinned,
- and reproducible without threads at all.
+and reproducible without threads at all.
 
 A callable's foreign-borrowed verdict depends on how much of the effect graph happened to be
 expanded when its summary was first requested.
@@ -52,12 +52,12 @@ const foreignParameterIndexes = verifiedForeignKeys.has(key,)
 ```
 
 `completeForeignBorrowedGraph` is itself order-independent:
- it walks `indexedSourceFiles`,
- which
+it walks `indexedSourceFiles`,
+which
 is the whole configured scope however little has been reached.
 The gate in front of it is not.
 `foreignByCallable.current` is recomputed after each expansion over the **reached** graph,
- so
+so
 whether the hint is non-empty when a callable is queried is a fact about which files the lint run
 happened to visit first.
 An empty hint skips the proof and answers "not foreign",
@@ -66,10 +66,10 @@ foreign ownership suppresses the readonly offer,
 so the unproven answer emits an offer the proven one withholds.
 
 Measured directly,
- one process,
- one project,
- one callable,
- no threads involved:
+one process,
+one project,
+one callable,
+no threads involved:
 
 ```text
 before expanding siblings: {"foreign":[],"written":[],"opaque":[]}
@@ -77,23 +77,23 @@ after expanding siblings:  {"foreign":[0],"written":[],"opaque":[]}
 ```
 
 The probe opens `wayland-state.ts`,
- reads `stateMatches`,
- then requests summaries for every
+reads `stateMatches`,
+then requests summaries for every
 callable in `wayland-test.ts`,
- `wayland-control.ts`,
- `wayland-process.ts` and
+`wayland-control.ts`,
+`wayland-process.ts` and
 `wayland-constants.ts`,
- and reads `stateMatches` again.
+and reads `stateMatches` again.
 `wayland-test.ts` declares `expected: ForeignBorrowed<ExpectedObservedState>` and reaches
 `stateMatches` through `waitForObservedState`,
 so the marker is real and the second answer is the correct one.
 
 Threads are therefore not the cause but an amplifier.
 They decide the order files reach the rule,
- and the order decides the answer.
+and the order decides the answer.
 
 The earlier hypotheses are recorded as refuted rather than deleted,
- so nobody re-derives them:
+so nobody re-derives them:
 
 - **The in-memory summary cache colliding across scopes.**
    `summariesByProject` is addressed by
@@ -151,15 +151,15 @@ and `summariesByProject` in `effect-summary-cache.ts:59`.
 An answer that depends on which files were analyzed first would explain everything measured,
 and those are the places such a dependence could live.
 That is a hypothesis,
- not a trace:
+not a trace:
 nothing here yet demonstrates which piece of that state changes the answer.
 
 ## Verification
 
 oxlint 1.75.0,
- from the pnpm catalog.
+from the pnpm catalog.
 Sixteen logical CPUs,
- so the default thread count is sixteen.
+so the default thread count is sixteen.
 Every run is the same command over the same unmodified working tree at commit `54a1d06d4`:
 
 ```bash
@@ -169,7 +169,7 @@ mise run //package/electron-infra/core:lint:oxlint 2>&1 \
 
 The single-threaded form injects `--threads 1` through the wrapper's
 `OXLINT_THREADS` environment variable,
- read at
+read at
 `package/monorepo-task/core-exec/src/oxlint-wrapper.ts:50`:
 
 ```bash
@@ -178,7 +178,7 @@ OXLINT_THREADS=1 mise run //package/electron-infra/core:lint:oxlint 2>&1 \
 ```
 
 Measured,
- counting runs that reported the offer:
+counting runs that reported the offer:
 
 - Default threads,
    cache left warm:
@@ -209,7 +209,7 @@ offers.
 
 Fewer findings alongside more offers is the signature of more analysis completing:
 an unresolved call produces a report,
- and resolving it removes the report and can produce an
+and resolving it removes the report and can produce an
 offer instead.
 That points the same way as everything else here,
 and it is a far larger effect than the single flipping offer characterized above.
@@ -223,7 +223,7 @@ which this does not affect.
 
 Once the cause is known the flakiness reproduces as a plain function of the file set,
 single-threaded,
- from `package/electron-infra/core`:
+from `package/electron-infra/core`:
 
 ```bash
 W=package/monorepo-task/core-exec/dist/final/node/oxlint-wrapper.mjs
@@ -245,13 +245,13 @@ Invoke the wrapper directly.
 ## Fixed, and what it cost
 
 The gate is gone:
- the complete proof now decides every foreign question,
- and the optimistic
+the complete proof now decides every foreign question,
+and the optimistic
 per-expansion pass that fed the gate went with it,
- nothing having read its answer any more.
+nothing having read its answer any more.
 
 Measured after,
- on the same package that produced the symptom:
+on the same package that produced the symptom:
 eight of eight multi-threaded repeats agree,
 where seven of seventeen disagreed before,
 and all four file sets that used to disagree now report the same thing.
@@ -261,14 +261,14 @@ the flaky one,
 and moves nothing else.
 
 It cost 57 percent of sweep wall time when it landed,
- 616 seconds to 966.
+616 seconds to 966.
 Running the proof unconditionally cost 110 percent;
 a pre-scan skipping any scope whose sources name neither marker identifier recovers the
 difference,
 and is an equivalence rather than a trade,
 since `isForeignBorrowedType` can only detect a marker written under one of those names.
 The two sweeps are byte-identical,
- which is the check rather than the argument.
+which is the check rather than the argument.
 
 Two attempts to memoize the closure across callables were both rejected by the sweep and are
 recorded in task #34 so nobody repeats them.
@@ -285,17 +285,17 @@ What changed is who asks for it.
 The proof left `CallableEffectSummary` for `EffectSummaryIndex.proveForeignBorrowed`,
 so the verifier demands it only when one of the four verdicts that read it could move,
 and `includeActiveSource` and `verifyOverloadConsistency`,
- which never read it,
- stopped paying.
+which never read it,
+stopped paying.
 
 Measured at one thread from the repository root,
- same tree:
+same tree:
 884.8s with the proof eager against 511.1s deferred.
 The residual was then measured directly rather than inferred from that difference,
 by timing every closure call in an instrumented build:
 67 closures across 128 packages,
- 5301.7ms in total,
- which is 1.04 percent of the sweep.
+5301.7ms in total,
+which is 1.04 percent of the sweep.
 
 The findings are unchanged:
 1937 findings and 32 offers on both sides,
@@ -346,7 +346,7 @@ OXLINT_THREADS=1 mise run //:lint:oxlint
 ```
 
 Tradeoff:
- the workspace sweep is the slowest thing in the repo already,
+the workspace sweep is the slowest thing in the repo already,
 and this serializes it.
 It buys a comparable result and buys nothing else,
 so it belongs on measurement runs rather than on ordinary linting.

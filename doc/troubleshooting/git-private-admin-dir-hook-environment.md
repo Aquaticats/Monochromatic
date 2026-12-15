@@ -55,11 +55,11 @@ GIT_WORK_TREE=.
 
 `GIT_DIR=<abs>` with no work tree at all
 (neither `--work-tree`,
- `GIT_WORK_TREE`,
- nor an honoured `core.worktree`)
+`GIT_WORK_TREE`,
+nor an honoured `core.worktree`)
 produces the same subdirectory view,
 but through a different,
- documented path:
+documented path:
 Git regards the current directory as the work tree top.
 
 ### Behavior C: `core.worktree` from the wrong source is silently dropped
@@ -86,7 +86,7 @@ exactly like Behavior B.
 ## Root cause
 
 Source:
- Git `v2.55.0` (`e9019fcafe0040228b8631c30f97ae1adb61bcdc`),
+Git `v2.55.0` (`e9019fcafe0040228b8631c30f97ae1adb61bcdc`),
 cloned with `gh repo clone git/git -- --depth 1 --branch v2.55.0`.
 `master` at `0f8e75ab` (2026-09-23) keeps both behaviors:
 `setup_work_tree()` still exports `.` (`setup.c:505-510` there),
@@ -151,9 +151,9 @@ because `.` is then resolved against the new directory.
 
 The `.` is a deliberate choice.
 Commit `0ed748134748` ("setup_work_tree:
- adjust relative $GIT_WORK_TREE after moving cwd",
+adjust relative $GIT_WORK_TREE after moving cwd",
 Nguyễn Thái Ngọc Duy,
- 2010-12-27) says:
+2010-12-27) says:
 
 ```text
 Instead of making $GIT_WORK_TREE absolute too, we just say "." and let
@@ -281,7 +281,7 @@ repository format and discovery keys have to come from the repository itself.
 ## Verification
 
 Verified 2026-09-25 against Fedora `git-core-2.55.0-1.fc44.x86_64` (`/usr/bin/git`,
- `git version 2.55.0`),
+`git version 2.55.0`),
 source-traced at tag `v2.55.0` (`e9019fcafe0040228b8631c30f97ae1adb61bcdc`).
 The `git` on this repo's `PATH` is a wrapper,
 so each run pinned `/usr/bin/git` and put it first on the hooks' `PATH`,
@@ -378,7 +378,7 @@ Relative `GIT_WORK_TREE=.` (Behavior B):
    hook still started in `<repo>` with `GIT_WORK_TREE=.`).
 
 Work tree silently falls back to the current directory (Behavior C,
- plus the documented `GIT_DIR`-only case):
+plus the documented `GIT_DIR`-only case):
 
 - B4 `GIT_DIR=<abs>` only (documented fallback)
 - C1 `--git-dir=<adm> -c core.worktree=<abs>`
@@ -484,14 +484,14 @@ third-party hook frameworks that `cd` internally still break.
 so the constraint check applies.
 Git takes bug reports on `git@vger.kernel.org`,
 not GitHub issues (`.github/CONTRIBUTING.md`,
- `README.md:32-36`).
+`README.md:32-36`).
 Duplicate search:
 `gh search prs --repo git/git` and `--repo gitgitgadget/git` for hook and worktree terms,
 and web searches of the list archives for "git -c core.worktree" and the `setup_work_tree` rewrite,
 found no report of either behavior;
 `lore.kernel.org` itself rejected automated access (Anubis challenge),
 so the archive search went through indexing mirrors (`ratatoskr.run`,
- `public-inbox.org`).
+`public-inbox.org`).
 
 #### Behavior B
 

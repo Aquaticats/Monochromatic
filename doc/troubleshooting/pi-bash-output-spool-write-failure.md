@@ -7,7 +7,7 @@
 ## Symptom
 
 Pi showed related failures on Linux during July 10,
- 2026:
+2026:
 
 - Three concurrent `bash` tools rendered `No result provided`,
    then Pi surfaced:
@@ -241,7 +241,7 @@ TMPDIR="$HOME/temp/agent/pi-runtime-tmp" pi
 
 This avoids the `tmpfs` user quota and redirects extension temporary files.
 The tradeoff is persistence:
- files survive until explicitly cleaned,
+files survive until explicitly cleaned,
 and every launcher must inherit the variable.
 The directory must exist and be writable before Pi starts.
 

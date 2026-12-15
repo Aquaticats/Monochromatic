@@ -52,7 +52,7 @@ Bazzite 44 enables Fedora's
 Its rules prepend a regional family only when the font pattern carries the
 matching language.
 For Simplified Chinese,
- lines 101 to 109 contain:
+lines 101 to 109 contain:
 
 ```xml
 <match>
@@ -157,16 +157,16 @@ sansserif.0.32.fullName=Noto Sans CJK JP
 ```
 
 The cache's property order is lexical,
- so the numeric suffix is the component
+so the numeric suffix is the component
 index,
- not the file line's visual position.
+not the file line's visual position.
 
 ### Mixed CJK plain text has no automatic regional answer
 
 Unicode assigns one CJK unified ideograph code point to character identities
 that can have different conventional glyphs in Chinese,
 Japanese,
- and Korean typography.
+and Korean typography.
 The Unicode CJK FAQ says that determining a character's language from its code
 point is largely impossible.
 It recommends language context or heuristics instead.
@@ -253,7 +253,7 @@ if (state.SECONDARY_FONT_FAMILY != null) {
 
 `editor-impl/ComplementaryFontsRegistry.java:168-191`
 tries registered families in order,
- then the logical monospaced fallback:
+then the logical monospaced fallback:
 
 ```java
 List<String> fontFamilies = preferences.getEffectiveFontFamilies();
@@ -466,7 +466,7 @@ For content with language metadata,
 use a renderer that preserves tags such as `ja`,
 `zh-Hans`,
 `zh-Hant`,
- or `ko` so the font's `locl` forms can work.
+or `ko` so the font's `locl` forms can work.
 
 ### Per-launch font language default
 
@@ -486,7 +486,7 @@ FC_LANG=ja \
 Use `zh-cn`,
 `zh-tw`,
 `zh-hk`,
- or `ko` instead when appropriate.
+or `ko` instead when appropriate.
 A disposable exact-JBR probe with `LANG=en_US.UTF-8` measured:
 
 ```text
@@ -516,10 +516,10 @@ Use the candidate XML as
 Fontconfig's installed `50-user.conf:5-12` explicitly loads both
 `$XDG_CONFIG_HOME/fontconfig/conf.d` and
 `$XDG_CONFIG_HOME/fontconfig/fonts.conf`,
- so no system file needs editing.
+so no system file needs editing.
 
 After creating the file,
- refresh fontconfig and restart IntelliJ IDEA:
+refresh fontconfig and restart IntelliJ IDEA:
 
 ```bash
 fc-cache --force --verbose
@@ -527,7 +527,7 @@ fc-cache --force --verbose
 
 Verify the order with the baseline `fc-match --sort` harness.
 After IntelliJ restarts,
- open a file containing representative CJK text and
+open a file containing representative CJK text and
 run `Show Fonts Used by Editor` from `Find Action`.
 The expected regional family is `Noto Sans CJK SC` in this sample.
 
@@ -569,11 +569,11 @@ Restart IntelliJ IDEA after rollback.
 ### IntelliJ editor fallback only
 
 Open `Settings | Editor | Font`,
- expand `Typography Settings`,
- and set
+expand `Typography Settings`,
+and set
 `Fallback font` to the desired `Noto Sans CJK <region>` family.
 For a terminal,
- set the separate fallback under
+set the separate fallback under
 `Settings | Tools | Terminal | Font Settings` to
 `Noto Sans Mono CJK <region>`.
 
@@ -615,9 +615,9 @@ Tradeoffs:
 ### Upstream filing decision
 
 No `.out-of-scope/` entry covers IntelliJ,
- JBR,
- fontconfig,
- or CJK fallback.
+JBR,
+fontconfig,
+or CJK fallback.
 GitHub searches across open and closed JetBrainsRuntime issues and pull requests
 for `fontconfig CJK fallback` returned no match.
 Equivalent searches in `JetBrains/intellij-community` for

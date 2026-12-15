@@ -27,8 +27,8 @@ Installing that tarball externally then emits:
 ## Root cause
 
 pnpm tag `v11.11.0`,
- commit `8e1e4c0aaece387dfda16377b2ba31f7a1a2602c`,
- transforms all three dependency
+commit `8e1e4c0aaece387dfda16377b2ba31f7a1a2602c`,
+transforms all three dependency
 fields in
 `pnpm11/releasing/exportable-manifest/src/index.ts:61`:
 
@@ -57,7 +57,7 @@ if (!manifest?.name || !manifest?.version) {
 Catalog conversion occurs in the same export path through `resolveCatalogProtocol` at
 `pnpm11/releasing/exportable-manifest/src/index.ts:147`.
 `npm pack` does not execute pnpm's exportable-manifest conversion,
- so it cannot substitute this workspace's catalog
+so it cannot substitute this workspace's catalog
 ranges.
 
 The earlier idea that a production-only filter would skip development dependency conversion was wrong.

@@ -54,7 +54,7 @@ resolve the same TypeScript 7.0.2 manifest.
 ## Root cause
 
 This is a TypeSlayer 0.1.32 compatibility gap with TypeScript 7,
- not a bad `tsconfig.json` and not a missing compiler.
+not a bad `tsconfig.json` and not a missing compiler.
 There are two independent incompatibilities.
 
 ### TypeSlayer requires a private TypeScript package subpath
@@ -90,7 +90,7 @@ args.push(&compiler_require);
 ```
 
 For the default compiler and this pnpm workspace,
- the resulting command begins with:
+the resulting command begins with:
 
 ```text
 pnpm exec node --eval "require('typescript/bin/tsc')" slay-gurrrl-slay
@@ -107,9 +107,9 @@ Its published manifest maps the command name to that file at
 ```
 
 The `bin` field tells package managers which command shim to create.
- It does not make the same path importable.
+It does not make the same path importable.
 TypeScript 7 also defines an export map at `node_modules/typescript/package.json:37-51`,
- and that map does not include
+and that map does not include
 `./bin/tsc`:
 
 ```json
@@ -123,14 +123,14 @@ TypeScript 7 also defines an export map at `node_modules/typescript/package.json
 ```
 
 Node's package-entry-point rules make unlisted subpaths private once `exports` exists.
- Node therefore rejects
+Node therefore rejects
 TypeSlayer's package specifier before loading the compiler.
- This behavior has existed since Node 12,
- so Node 26 emits
+This behavior has existed since Node 12,
+so Node 26 emits
 the diagnostic but did not introduce the incompatibility.
 
 TypeScript 6.0.2 has no `exports` field and permits the same deep import.
- This version boundary was verified directly.
+This version boundary was verified directly.
 
 ### TypeScript 7 trace output does not match TypeSlayer's loader
 
@@ -138,9 +138,9 @@ Resolving the compiler executable by its absolute package-bin path bypasses the 
 That alone is not a complete fix.
 
 TypeScript 7 creates one type tracer for each checker.
- At the exact 7.0.2 source tag
+At the exact 7.0.2 source tag
 `typescript/v7.0.2`,
- commit `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`,
+commit `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`,
 `internal/tracing/tracing.go:413-432` assigns each checker a separate file and records it in a legend:
 
 ```go
@@ -174,7 +174,7 @@ if err := tr.fs.WriteFile(legendPath, string(legendData)); err != nil {
 ```
 
 By contrast,
- TypeSlayer fixes its expected type filename to `types.json` in
+TypeSlayer fixes its expected type filename to `types.json` in
 `packages/typeslayer/src-tauri/src/validate/types_json.rs:9`:
 
 ```rust
@@ -208,14 +208,14 @@ types_3.json
 ```
 
 Even `--singleThreaded` produced `legend.json`,
- `trace.json`,
- and `types_0.json`,
- not `types.json`.
+`trace.json`,
+and `types_0.json`,
+not `types.json`.
 
 The initial hypothesis that changing only the compiler entrypoint would restore TypeScript 7 support was therefore
 incomplete.
- The package-bin resolver successfully printed `Version 7.0.2`,
- but a real trace exposed the second,
+The package-bin resolver successfully printed `Version 7.0.2`,
+but a real trace exposed the second,
 independent output-format mismatch.
 
 ### TypeScript 7 replaces the Node launcher process when possible
@@ -236,9 +236,9 @@ execFileSync(exe, process.argv.slice(2), { stdio: "inherit" });
 ```
 
 Successful `execve()` replaces the Node process,
- so normalization sequenced after `require()` never runs.
+so normalization sequenced after `require()` never runs.
 The fork implementation disables `process.execve` for trace generation,
- forcing the synchronous child-process fallback and preserving the parent process long enough to normalize outputs.
+forcing the synchronous child-process fallback and preserving the parent process long enough to normalize outputs.
 It also retains an exit hook for compiler launchers that call `process.exit()` directly.
 
 ### Native `processTypeReferences` events may omit `args`
@@ -402,7 +402,7 @@ Fixture configuration:
 ```
 
 TypeScript 6.0.2,
- using TypeSlayer's original compiler-loading pattern:
+using TypeSlayer's original compiler-loading pattern:
 
 ```bash
 node --eval "require('typescript/bin/tsc')" slay-gurrrl-slay \
@@ -419,10 +419,10 @@ types.json
 ```
 
 Both files parsed as JSON arrays.
- The fixture produced 614 trace events and 30,563 type entries.
+The fixture produced 614 trace events and 30,563 type entries.
 
 TypeScript 7.0.2,
- invoked through its actual executable so the export-map failure cannot mask later behavior:
+invoked through its actual executable so the export-map failure cannot mask later behavior:
 
 ```bash
 node node_modules/typescript/bin/tsc \
@@ -632,7 +632,7 @@ Use a disposable analysis checkout or fixture whose `typescript` dependency is e
 ```
 
 After installing that fixture,
- the exact compiler command TypeSlayer constructs resolves and produces the two files its
+the exact compiler command TypeSlayer constructs resolves and produces the two files its
 loader expects.
 The full compiler invocation and output layout were verified in the Trace-layout harness.
 For the unmodified upstream build,
@@ -699,19 +699,19 @@ That UI route was not exercised and is therefore not recorded as a verified work
 ### Upstream filing decision
 
 No matching `.out-of-scope/` exemption exists.
- The TypeScript project-reference and low-impact formatter exemptions are
+The TypeScript project-reference and low-impact formatter exemptions are
 unrelated to TypeSlayer compiler loading or trace formats.
 
 The upstream tracker search inspected all 26 TypeSlayer issues and all 11 pull requests visible on 2026-07-25 for
 `ERR_PACKAGE_PATH_NOT_EXPORTED`,
- `TypeScript 7`,
- `types_0.json`,
- and `legend.json`.
- It found no duplicate.
- Issue
+`TypeScript 7`,
+`types_0.json`,
+and `legend.json`.
+It found no duplicate.
+Issue
 [dimitropoulos/typeslayer#28](https://github.com/dimitropoulos/typeslayer/issues/28) mentions
 `typescript/bin/tsc`,
- but it covers the distinct case where TypeScript is not installed.
+but it covers the distinct case where TypeScript is not installed.
 
 The six filing constraints resolve as follows:
 
@@ -760,7 +760,7 @@ The six filing constraints resolve as follows:
     and passed regression tests plus built-application UI verification.
 
 Constraint 3 still fails for the unmodified upstream 0.1.32 release,
- so default policy remains not to file the draft as a
+so default policy remains not to file the draft as a
 bug report.
 The fork is implementation evidence that can support a future feature contribution if upstream begins accepting
 TypeScript 7 compatibility work.

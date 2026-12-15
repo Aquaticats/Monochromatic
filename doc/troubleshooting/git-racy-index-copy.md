@@ -123,7 +123,7 @@ so `is_racy_stat` returned false,
 and `git add --all -- <pathspecs>` against the private index skipped the edited file.
 Installing through a freshly written lock
 (`installIndex` in `commit-transaction-workspace.ts`,
- `installRecoveredIndex` in `commit-transaction-recovery-files.ts`)
+`installRecoveredIndex` in `commit-transaction-recovery-files.ts`)
 had the same effect on the real index.
 
 An earlier fixture draft was wrong about which paths it covered.

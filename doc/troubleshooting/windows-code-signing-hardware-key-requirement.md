@@ -3,7 +3,7 @@
 ## Symptom
 
 Two surprises hit anyone trying to Authenticode-sign a Windows binary,
- especially from Linux or CI:
+especially from Linux or CI:
 
 - You buy a standard organization (OV) code-signing certificate expecting a `.pfx` file to feed to `signtool` or
   `osslsigncode`,
@@ -23,22 +23,22 @@ Two surprises hit anyone trying to Authenticode-sign a Windows binary,
 ## Root cause
 
 The CA/Browser Forum's Baseline Requirements for the Issuance and Management of Code Signing Certificates,
- via
+via
 Ballot CSC-17,
- made hardware key protection mandatory effective 2023-06-01.
- Subscriber private keys for both OV
+made hardware key protection mandatory effective 2023-06-01.
+Subscriber private keys for both OV
 (standard) and EV code-signing certificates must be generated and stored in a crypto module meeting FIPS 140-2
 Level 2 / Common Criteria EAL 4+ (or equivalent),
- and the keys must be non-exportable.
- Source:
- CA/Browser Forum
+and the keys must be non-exportable.
+Source:
+CA/Browser Forum
 code-signing requirements,
  <https://cabforum.org/working-groups/code-signing/requirements/> (the versioned PDF,
- for
+for
 example v3.
 x,
- states the key-protection requirement and its effective date).
- Reputable CAs document the same change,
+states the key-protection requirement and its effective date).
+Reputable CAs document the same change,
 for example GlobalSign's advisory,
 <https://support.globalsign.com/code-signing/advisory/new-requirements-related-private-key-protection-codesigning-certificates>,
 and SSL.
@@ -46,31 +46,31 @@ com note that since 2023-06-01 OV/IV certs are issued only on FIPS USB tokens or
 service.
 
 Consequence for cross-platform signing:
- a physical USB token is awkward to use from a headless Linux host (it needs
+a physical USB token is awkward to use from a headless Linux host (it needs
 vendor PKCS#11 middleware and a connected reader),
- so a cloud HSM exposed over PKCS#11 is the practical
+so a cloud HSM exposed over PKCS#11 is the practical
 Linux-drivable path.
 
 The name-exposure point is not a 2023 change but is easy to forget:
- Authenticode records the certificate subject,
+Authenticode records the certificate subject,
 and Windows surfaces it.
- An organization (OV) certificate's subject is the organization's legal name,
- which is why
+An organization (OV) certificate's subject is the organization's legal name,
+which is why
 this project signs under a registered organization rather than an individual (see
 [../decision/desktop-app-code-signing.md](../decision/desktop-app-code-signing.md)).
 
 ## Verification
 
 Tool under test:
- `osslsigncode` 2.14 (the latest upstream release on 2026-10-29,
- compiled from source by the build stage of this repo's
+`osslsigncode` 2.14 (the latest upstream release on 2026-10-29,
+compiled from source by the build stage of this repo's
 `package/music-player/desktop-app/Containerfile.sign` on CachyOS),
- built against OpenSSL 3.6.5.
- The earlier verification used osslsigncode 2.9 from the Fedora 41 package with OpenSSL 3.2;
- neither the Arch nor the CachyOS repositories package the tool.
- Its `sign` usage confirms both
+built against OpenSSL 3.6.5.
+The earlier verification used osslsigncode 2.9 from the Fedora 41 package with OpenSSL 3.2;
+neither the Arch nor the CachyOS repositories package the tool.
+Its `sign` usage confirms both
 the legacy `.pfx` path and the PKCS#11 path (`-pkcs11module` and `-pkcs11cert` still exist;
- the 2.9 option `-pkcs11engine` is now `-engine`,
+the 2.9 option `-pkcs11engine` is now `-engine`,
 and `-provider` was added):
 
 ```text
@@ -83,10 +83,10 @@ and `-provider` was added):
 ```
 
 The `sign:windows` task was run on 2026-10-29 with the throwaway self-signed `.pfx` path
- on a 19-section PE executable built with the Windows GNU cross compiler of this repository;
- it ended with `Signature verification: ok`,
+on a 19-section PE executable built with the Windows GNU cross compiler of this repository;
+it ended with `Signature verification: ok`,
 `Number of verified signatures: 1` and `Succeeded`.
- The PKCS#11 path was not exercised,
+The PKCS#11 path was not exercised,
 because it needs a real certificate and the CA's module.
 
 What still works:
@@ -154,7 +154,7 @@ What fails:
 ## Upstream filing decision
 
 Nothing to file.
- This walks the 6-constraint check only to record why:
+This walks the 6-constraint check only to record why:
 
 1.  Is it upstream's fault?
      No. The hardware-key mandate is a CA/Browser Forum industry policy,
@@ -166,9 +166,9 @@ Nothing to file.
      also not a tool defect.
 
 Because constraint 1 fails,
- the remaining constraints do not apply and there is no tool tracker to file against.
+the remaining constraints do not apply and there is no tool tracker to file against.
 `osslsigncode` behaves correctly;
- the constraint is the policy itself,
- which is not something a GitHub issue can
+the constraint is the policy itself,
+which is not something a GitHub issue can
 change.
- No `.out-of-scope/` exemption is needed because there is no upstream filing to make.
+No `.out-of-scope/` exemption is needed because there is no upstream filing to make.

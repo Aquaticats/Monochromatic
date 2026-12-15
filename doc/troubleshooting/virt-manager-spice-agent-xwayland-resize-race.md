@@ -25,9 +25,9 @@
 ## Symptom
 
 virt-manager had **Auto resize VM with window** enabled,
- but resizing its
+but resizing its
 console left the guest at 1280x800.
- The host console allocation changed,
+The host console allocation changed,
 while both the first DRM preferred mode and labwc's current mode remained
 1280x800.
 
@@ -40,7 +40,7 @@ spice-vdagent[1800]: could not connect to X-server
 
 `~/.local/bin/follow-preferred-mode` was alive and correctly applied the
 first mode in `/sys/class/drm/card*-Virtual-1/modes`.
- Its input never changed,
+Its input never changed,
 so changing that helper would only have hidden the earlier break in the
 resize path.
 
@@ -73,16 +73,16 @@ The source trace establishes this sequence:
     applies it with `wlr-randr`.
 
 This explains an initially surprising result:
- QEMU updates virtio-gpu before
+QEMU updates virtio-gpu before
 normal guest handling of the monitor message,
- but spice-gtk still requires a
+but spice-gtk still requires a
 connected SPICE guest agent before it sends the message at all.
 
 The agent logged `xrandr output ID NOT FOUND` under satellite's XRandR
 emulation.
- Direct XRandR reconfiguration was not the successful output path:
+Direct XRandR reconfiguration was not the successful output path:
 the QEMU display event changed the kernel preference,
- then
+then
 `follow-preferred-mode` changed the real labwc output with `wlr-randr`.
 
 ## Root cause
@@ -102,7 +102,7 @@ ExecStart=/usr/bin/spice-vdagent -x
 
 The xwayland-satellite user unit also starts from the graphical-session
 transaction.
- Its local drop-in pins the server to `:12` and imports that
+Its local drop-in pins the server to `:12` and imports that
 value only in `ExecStartPost`:
 
 ```ini
@@ -114,9 +114,9 @@ ExecStartPost=-/usr/bin/dbus-update-activation-environment DISPLAY=:12
 ```
 
 No dependency edge existed between the units,
- so systemd started them in
+so systemd started them in
 parallel.
- The failing boot journal captured the race:
+The failing boot journal captured the race:
 
 ```text
 [19.734543] Started spice-vdagent.service
@@ -126,20 +126,20 @@ parallel.
 ```
 
 The agent inherited stale `DISPLAY=:0`,
- exited before satellite was ready on
+exited before satellite was ready on
 `:12`,
- and had no restart policy.
- The SPICE virtio channel therefore stayed
+and had no restart policy.
+The SPICE virtio channel therefore stayed
 disconnected.
- spice-gtk's `agent_connected` guard suppressed every monitor
+spice-gtk's `agent_connected` guard suppressed every monitor
 configuration,
- QEMU retained 1280x800 as the preferred mode,
- and the labwc
+QEMU retained 1280x800 as the preferred mode,
+and the labwc
 follower correctly observed no change.
 
 `~/.config/autostart/spice-vdagent.desktop` with `Hidden=true` only disables
 the XDG desktop-autostart copy.
- It does not remove the native systemd user
+It does not remove the native systemd user
 unit from `graphical-session.target`.
 
 ## Correction
@@ -165,19 +165,19 @@ systemctl --user restart spice-vdagent.service
 
 `Requires` makes satellite part of the agent's transaction and propagates an
 explicit satellite stop or restart to the agent,
- as specified by
+as specified by
 [`systemd.unit(5)`][systemd-unit].
- `After` prevents the agent
+`After` prevents the agent
 from starting until satellite's start job,
- including its `ExecStartPost`,
+including its `ExecStartPost`,
 completes.
- The explicit environment assignment prevents a later stale
+The explicit environment assignment prevents a later stale
 user-manager value from selecting `:0`.
 
 No `Restart=on-failure` was added.
- A restart would make this specific race
+A restart would make this specific race
 less visible but would leave the missing dependency in place.
- Ordering the
+Ordering the
 actual prerequisite is both narrower and deterministic.
 
 The deployed file and its canonical copy had identical SHA-256 digest
@@ -201,21 +201,21 @@ The deployed file and its canonical copy had identical SHA-256 digest
 
 Restarting the native user `spice-vdagent.service` after satellite was active
 made the channel connected.
- A real host console resize then changed both the
+A real host console resize then changed both the
 DRM preferred mode and labwc current mode from 1400x2810 to 1600x2210.
- This
+This
 isolated the failure to agent startup rather than QEMU,
- virtio-gpu,
- labwc,
- or
+virtio-gpu,
+labwc,
+or
 the preferred-mode follower.
 
 ### Cold-reboot test
 
 After installing the drop-in,
- the guest rebooted to boot ID
+the guest rebooted to boot ID
 `3289175d-02a4-41e6-a1c4-d8a6331d197a`.
- Its journal showed:
+Its journal showed:
 
 ```text
 [14.156793] Starting xwayland-satellite.service
@@ -238,21 +238,21 @@ Post-boot checks confirmed:
 
 An explicit `systemctl --user restart xwayland-satellite.service` also
 exercised dependency propagation.
- The satellite PID changed from 1950 to
+The satellite PID changed from 1950 to
 6020 and the agent PID from 2049 to 6032.
- Both units returned active,
- the
+Both units returned active,
+the
 SPICE channel reconnected,
- and a subsequent resize again produced matching
+and a subsequent resize again produced matching
 1800x1810 preferred and current modes at scale 2.
- No extra `PartOf` edge is
+No extra `PartOf` edge is
 needed for explicit restarts because this systemd version propagates them
 through `Requires`.
 
 The differing height offsets are expected because spice-gtk sizes from the
 console display allocation,
- not the outer KWin frame.
- The important invariant
+not the outer KWin frame.
+The important invariant
 is that each host allocation changed the kernel preferred mode and labwc
 current mode together.
 
@@ -261,56 +261,56 @@ current mode together.
 ### The virt-manager setting was disabled
 
 False.
- The per-VM value was already `resize-guest=1`,
- and virt-manager's
+The per-VM value was already `resize-guest=1`,
+and virt-manager's
 source showed that value reaches spice-gtk's `resize-guest` property.
 Toggling it could not repair a disconnected agent channel.
 
 ### The preferred-mode follower was broken
 
 False.
- The process was alive and followed every preferred-mode change once
+The process was alive and followed every preferred-mode change once
 QEMU emitted one.
- Before agent recovery,
- the kernel preference itself was
+Before agent recovery,
+the kernel preference itself was
 stuck at 1280x800.
 
 ### A connected spice-vdagent swallowed QEMU's kernel update
 
 False.
- This was an earlier misdiagnosis.
- With the agent disabled,
- spice-gtk
+This was an earlier misdiagnosis.
+With the agent disabled,
+spice-gtk
 sent no monitor configuration.
- With the agent connected,
- QEMU's SPICE display
+With the agent connected,
+QEMU's SPICE display
 callback updated virtio-gpu and the follower applied the resulting preferred
 mode.
- The source trace and the causal recovery test agree.
+The source trace and the causal recovery test agree.
 
 ### Mutter D-Bus errors were fatal on labwc
 
 False.
- The agent logged that `org.gnome.Mutter.DisplayConfig` had no owner,
+The agent logged that `org.gnome.Mutter.DisplayConfig` had no owner,
 which is expected outside Mutter.
- It continued through its XRandR path via
+It continued through its XRandR path via
 xwayland-satellite.
 
 ### Launching a debug agent from SSH proved the graphical path
 
 Inconclusive.
- `spice-vdagentd` identified graphical session 1,
- while the
+`spice-vdagentd` identified graphical session 1,
+while the
 SSH-launched agent belonged to session 23.
- Restarting the existing user unit
+Restarting the existing user unit
 inside the graphical user manager avoided that session mismatch and produced
 the connected-channel result.
 
 ### Adding only a restart policy was sufficient
 
 Rejected.
- It could recover after a timing-dependent delay,
- but it would not
+It could recover after a timing-dependent delay,
+but it would not
 encode the real prerequisite or guarantee the correct display value.
 
 ## Contributing conditions
@@ -331,18 +331,18 @@ encode the real prerequisite or guarantee the correct display value.
 
 This is a local integration fault between a stock SPICE agent unit and a
 custom xwayland-satellite session layout.
- The agent unit cannot name every
+The agent unit cannot name every
 possible external Xwayland provider,
- while the satellite unit does not own
+while the satellite unit does not own
 SPICE startup.
- The correct dependency belongs in this environment's user-unit
+The correct dependency belongs in this environment's user-unit
 override.
 
 No upstream issue is warranted:
- the failure is resolved,
- reproducible only
+the failure is resolved,
+reproducible only
 under this local composition,
- and no deferred upstream fix remains to track.
+and no deferred upstream fix remains to track.
 
 ## Source and environment record
 
@@ -359,23 +359,23 @@ Source was inspected at these exact revisions:
   `98b060da3a4f92b2a994ead5b16a87e783baf77c`.
 
 The runtime versions came from `flatpak info`,
- `virsh version`,
- guest
+`virsh version`,
+guest
 `rpm -q`,
- and `uname -r`.
- The virt-manager Flatpak's manifest names the
+and `uname -r`.
+The virt-manager Flatpak's manifest names the
 spice-gtk 0.42 tarball,
- and its library identifies itself as compiled from
+and its library identifies itself as compiled from
 spice-gtk 0.42.
- The official spice-gtk `v0.42` tag resolves to the same
+The official spice-gtk `v0.42` tag resolves to the same
 `f04479c16f...` commit as the inspected checkout.
- The installed satellite
+The installed satellite
 RPM is 0.8.1-1.fc44,
- although its startup banner reports version 0.8.0.
+although its startup banner reports version 0.8.0.
 Unit structure and ordering came from
 `systemctl --user cat`,
- `systemctl --user list-dependencies`,
- and
+`systemctl --user list-dependencies`,
+and
 `journalctl --user -b -o short-monotonic`.
 
 [virt-manager-viewer]: https://github.com/virt-manager/virt-manager/blob/v5.1.0/virtManager/details/viewers.py#L730-L741

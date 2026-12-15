@@ -1,35 +1,35 @@
 # json-with-comments v0.1.5: escaped UTF-16 surrogates reach an unchecked Rust character
 
 Status:
- **source-proven safety failure with a checked prototype verified in an isolated container**.
- The original unsafe path was never run on surrogate input.
- The prototype is not an upstream release and still rejects unpaired surrogates,
- which this repository's JSONC editor must retain.
- No upstream issue or patch was sent.
+**source-proven safety failure with a checked prototype verified in an isolated container**.
+The original unsafe path was never run on surrogate input.
+The prototype is not an upstream release and still rejects unpaired surrogates,
+which this repository's JSONC editor must retain.
+No upstream issue or patch was sent.
 
 ## Symptom
 
 Passing source text such as `r#""\uD800""#` to `json_with_comments::from_str::<String>` reaches
- `char::from_u32_unchecked(0xD800)`.
- The same applies to an isolated low surrogate and to the high half of a valid pair such as `\uD83D\uDE00`.
- A surrogate is not a valid Rust `char`,
- so this is undefined behavior under [Rust's documented safety precondition][rust-char],
- not a predictable parsing error.
- There is no observed runtime error string to quote because the unsafe original was not executed on these inputs.
- A JSON source with two backslashes before `u`,
- such as `r#""\\uD800""#`,
- is a different case:
- it escapes a literal backslash rather than constructing a surrogate.
+`char::from_u32_unchecked(0xD800)`.
+The same applies to an isolated low surrogate and to the high half of a valid pair such as `\uD83D\uDE00`.
+A surrogate is not a valid Rust `char`,
+so this is undefined behavior under [Rust's documented safety precondition][rust-char],
+not a predictable parsing error.
+There is no observed runtime error string to quote because the unsafe original was not executed on these inputs.
+A JSON source with two backslashes before `u`,
+such as `r#""\\uD800""#`,
+is a different case:
+it escapes a literal backslash rather than constructing a surrogate.
 
 ## Root cause
 
 The inspected repository is `hayas1/json-with-comments` at tag `v0.1.5`,
- commit `6584e3495fecca3a1d73a14b8f0f11794faf5e0e`.
- Its `Cargo.toml:1-9` identifies package `json-with-comments` version 0.1.5.
- That tag is not a verified crates.io publication:
- exact-name crates.io API lookup returned no crate,
- and the README instead documents a Git dependency.
- The source call chain is:
+commit `6584e3495fecca3a1d73a14b8f0f11794faf5e0e`.
+Its `Cargo.toml:1-9` identifies package `json-with-comments` version 0.1.5.
+That tag is not a verified crates.io publication:
+exact-name crates.io API lookup returned no crate,
+and the README instead documents a Git dependency.
+The source call chain is:
 
 1.  Public `from_str` delegates to a string tokenizer (`src/de.rs:61-65`):
 
@@ -106,23 +106,23 @@ The inspected repository is `hayas1/json-with-comments` at tag `v0.1.5`,
 ## Verification
 
 The source checkout at `~/temp/agent/json-with-comments-2026-09-24` was pinned to the tag's commit.
- The disposable prototype lives under `~/temp/agent/upstream-prototype.9JtuZCZL/json-with-comments`.
- Its origin and commit were checked before editing.
- The attached [patch](json-with-comments-surrogate-escape.patch) changes only `src/de/token.rs`
- and adds `tests/surrogate_safety.rs`.
- It never invokes the original unchecked constructor on invalid input.
+The disposable prototype lives under `~/temp/agent/upstream-prototype.9JtuZCZL/json-with-comments`.
+Its origin and commit were checked before editing.
+The attached [patch](json-with-comments-surrogate-escape.patch) changes only `src/de/token.rs`
+and adds `tests/surrogate_safety.rs`.
+It never invokes the original unchecked constructor on invalid input.
 
 The focused `mise run test:json-with-comments:prototype` and full
- `mise run test:json-with-comments:full-prototype` tasks ran the patched clone inside
- `podman run --memory=2g --cpus=2 --rm` with only that disposable clone mounted,
- using `docker.io/library/rust:1.97-bookworm` at local image ID
- `a0635962c16d5f26400703edd4317175cf9531f3285d632613f9da227f9c71d1`.
- The final full run passed 86 unit tests,
- three added surrogate tests,
- and 64 existing integration tests.
- The `cargo test --all-targets` process exited 0.
- The test output also contained an unrelated compiler warning at
- `src/value/de/deserializer.rs:38:23` about `mismatched_lifetime_syntaxes`.
+`mise run test:json-with-comments:full-prototype` tasks ran the patched clone inside
+`podman run --memory=2g --cpus=2 --rm` with only that disposable clone mounted,
+using `docker.io/library/rust:1.97-bookworm` at local image ID
+`a0635962c16d5f26400703edd4317175cf9531f3285d632613f9da227f9c71d1`.
+The final full run passed 86 unit tests,
+three added surrogate tests,
+and 64 existing integration tests.
+The `cargo test --all-targets` process exited 0.
+The test output also contained an unrelated compiler warning at
+`src/value/de/deserializer.rs:38:23` about `mismatched_lifetime_syntaxes`.
 
 - Accepted controls in the **patched** clone:
    `"\u0041"` decodes to `A`;
@@ -138,10 +138,10 @@ The focused `mise run test:json-with-comments:prototype` and full
    Both `from_str` and `from_str_raw` returned errors for these cases.
 
 The pre-patch finding is a source-level proof of a violated unsafe precondition,
- **not** a runtime reproduction of the original undefined behavior.
- The invalid controls were deliberately not run on the unpatched tag.
- A reader can verify the patch in a **fresh disposable** checkout at the pinned tag from this repository root.
- The command sequence does not run the original unsafe code on the invalid controls:
+**not** a runtime reproduction of the original undefined behavior.
+The invalid controls were deliberately not run on the unpatched tag.
+A reader can verify the patch in a **fresh disposable** checkout at the pinned tag from this repository root.
+The command sequence does not run the original unsafe code on the invalid controls:
 
 ```bash
 # doc/troubleshooting/json-with-comments-surrogate-escape.md
@@ -180,10 +180,10 @@ The checked patch's integration test file contains the complete inputs and asser
 ## Upstream filing decision
 
 No matching exemption exists under this repository's `.out-of-scope/` entries.
- Searches of upstream open and closed issues and PRs for `surrogate` and `unsafe unicode` found no duplicate;
- the upstream issue list contained only an unrelated comment-value request ([issue 35][issue-35]).
- The upstream release list names `v0.1.5` as the latest published GitHub release.
- No external message was sent.
+Searches of upstream open and closed issues and PRs for `surrogate` and `unsafe unicode` found no duplicate;
+the upstream issue list contained only an unrelated comment-value request ([issue 35][issue-35]).
+The upstream release list names `v0.1.5` as the latest published GitHub release.
+No external message was sent.
 
 1.  **Upstream fault:**
     yes.
@@ -209,8 +209,8 @@ No matching exemption exists under this repository's `.out-of-scope/` entries.
     its new and existing tests passed.
 
 These satisfy the technical filing gates,
- but upstream communication remains separate from this repository's port request and needs authorization.
- The following draft is **local only**.
+but upstream communication remains separate from this repository's port request and needs authorization.
+The following draft is **local only**.
 
 ~~~md
 Title: Escaped surrogate reaches `char::from_u32_unchecked` in JSONC string parsing

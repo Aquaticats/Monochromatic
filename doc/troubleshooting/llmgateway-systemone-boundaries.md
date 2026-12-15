@@ -348,9 +348,9 @@ no semantic answers were returned.
 Repository:
  <https://github.com/theopenco/llmgateway>.
 Revision:
- `4affe8bf02559880fea74fa5ba685ad2cb19168d`.
+`4affe8bf02559880fea74fa5ba685ad2cb19168d`.
 Read-only clone:
- `~/temp/agent/llmgateway-auto-mode-source-2026-09-26`.
+`~/temp/agent/llmgateway-auto-mode-source-2026-09-26`.
 The route's SHA-256 is `9eb34513cc6dfc6e8c4aa8b9d9a0dfa114f40c6129ff24563d43001feb67b841`.
 Source paths in this document are relative to that pinned clone.
 The hosted deployment's matching revision has not been established.
@@ -501,7 +501,7 @@ not a claim that every metadata-only request stores its prompt.
 ## Verification
 
 Private harness:
- `~/temp/agent/llmgateway-route-probe-2026-09-26`.
+`~/temp/agent/llmgateway-route-probe-2026-09-26`.
 The harness copies inspected route source,
 removes its import region,
 strips TypeScript annotations with Node,
@@ -525,11 +525,11 @@ mise --no-env --no-hooks run probe
 ```
 
 Pinned base image:
- `bbc51c187ec813fd7c6a49afd22c15efdfe969b8c3a9a9cd49193c8a03908984`.
+`bbc51c187ec813fd7c6a49afd22c15efdfe969b8c3a9a9cd49193c8a03908984`.
 Built probe image:
- `0a55e1fbafe71f9bf6b539e0c8011b7d9ce7ba768690143c801fb3de5160dd53`.
+`0a55e1fbafe71f9bf6b539e0c8011b7d9ce7ba768690143c801fb3de5160dd53`.
 Runtime:
- 2 GiB memory including swap allowance,
+2 GiB memory including swap allowance,
 2 CPUs,
 64 PIDs,
 60-second container timeout,
@@ -626,9 +626,9 @@ Private client and artifact:
 `~/temp/agent/jev-context-boundary-2026-09-26/probe.mjs`
 and `result-initial.json` in the same directory.
 Client SHA-256:
- `1b9cbaf2d5451a39b6377a48378189e31c91e74eccb6bd55bd7f64589db0a647`.
+`1b9cbaf2d5451a39b6377a48378189e31c91e74eccb6bd55bd7f64589db0a647`.
 Artifact SHA-256:
- `a3ca521bc98bcc04330b3ab04dfb05626bc148d06794ca6d039798c6d6b1e3f7`.
+`a3ca521bc98bcc04330b3ab04dfb05626bc148d06794ca6d039798c6d6b1e3f7`.
 The create-new artifact prevents an unchanged rerun from overwriting evidence.
 The probe uses one admitted credential,
 rejects redirects,

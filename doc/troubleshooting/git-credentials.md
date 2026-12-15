@@ -18,13 +18,13 @@ moved 2026-11-03 in `d88fd7ab2a`.
 ## Symptom
 
 `git push` works.
- `mise upgrade gh` runs successfully (e.g. moves
+`mise upgrade gh` runs successfully (e.g. moves
 gh from 2.89.0 to 2.90.0).
- `git push` now fails with an
+`git push` now fails with an
 authentication error.
- Running `gh auth setup-git` again restores
+Running `gh auth setup-git` again restores
 credentials,
- but the fix lasts only until the next upgrade.
+but the fix lasts only until the next upgrade.
 
 ```sh
 git push                 # works
@@ -100,13 +100,13 @@ With mise it fails:
   `os.Executable()`.
 
 When mise installs a new gh version,
- the old versioned directory
+the old versioned directory
 (`mise/installs/gh/2.89.0/`) is removed,
- and the gitconfig entry
+and the gitconfig entry
 points to a nonexistent binary.
- The credential helper invocation
+The credential helper invocation
 fails;
- git falls back to interactive auth or errors out.
+git falls back to interactive auth or errors out.
 
 ## Verification
 
@@ -118,18 +118,18 @@ Versions under test:
 - git 2.45+
 
 Reproduce:
- install gh via mise;
- run `gh auth setup-git`;
- inspect
+install gh via mise;
+run `gh auth setup-git`;
+inspect
 `~/.gitconfig` to see the versioned path;
- run `mise upgrade gh`;
+run `mise upgrade gh`;
 attempt `git push`;
- observe the auth failure.
+observe the auth failure.
 
 ## Verified workaround: rewrite to the stable mise shim path + set `GH_PATH` env
 
 Two changes,
- both required.
+both required.
 
 ### Fix 1: Replace versioned paths in `~/.gitconfig` with the stable mise shim
 
@@ -143,14 +143,14 @@ Two changes,
 ```
 
 The shim is a symlink to the mise binary,
- which dynamically
+which dynamically
 resolves the correct gh version at runtime.
- The shim path never
+The shim path never
 changes across upgrades.
 
 Tradeoff:
- the gitconfig is hand-edited;
- future `gh auth
+the gitconfig is hand-edited;
+future `gh auth
 setup-git` invocations will overwrite it back to the versioned
 path unless Fix 2 is also applied.
 
@@ -169,15 +169,15 @@ GH_PATH = "/var/home/user/.local/share/mise/shims/gh"
 
 `factory.go:43-46` checks `GH_PATH` before calling
 `os.Executable()`.
- With this env var set,
- `gh auth setup-git`
+With this env var set,
+`gh auth setup-git`
 writes the shim path instead of the versioned path.
 
 Tradeoff:
- `GH_PATH` overrides gh's own resolution everywhere,
- not
+`GH_PATH` overrides gh's own resolution everywhere,
+not
 just for `setup-git`.
- Acceptable because the shim is the correct
+Acceptable because the shim is the correct
 binary in all gh invocations on this machine.
 
 ## What does not work
@@ -343,11 +343,11 @@ not a verified wrapper-source repair or recovery of the separate migration incid
 
 `gh auth status` may show a `gho_*` token (OAuth) rather than a
 `ghp_*` token (PAT).
- OAuth tokens can expire independently of
+OAuth tokens can expire independently of
 the credential-helper path issue.
- If credentials fail even with
+If credentials fail even with
 a correct shim path,
- check `gh auth status` for token expiry and
+check `gh auth status` for token expiry and
 re-authenticate via `gh auth login`.
 
 ## Why we do not file this upstream

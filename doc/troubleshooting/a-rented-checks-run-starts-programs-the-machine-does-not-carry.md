@@ -1,10 +1,10 @@
 # A rented checks run starts programs the machine does not carry
 
 Unapproved and non-final:
- the owner declares completion.
+the owner declares completion.
 Written on 2026-12-10 by the round for the post-split rented checks run,
- over the `gr-check-1` machine this round made and destroyed,
- with `package/git-policy/cli` at `0.6.1-alpha.67` and the toolchain `toolchain.lock.json` pins.
+over the `gr-check-1` machine this round made and destroyed,
+with `package/git-policy/cli` at `0.6.1-alpha.67` and the toolchain `toolchain.lock.json` pins.
 
 ## Symptom
 

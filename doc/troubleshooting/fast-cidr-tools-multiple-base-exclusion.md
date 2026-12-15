@@ -56,7 +56,7 @@ The first call to `excludeNets` therefore changes the first base to an empty rem
 ### Mutation shifts the next base into the current index
 
 `src/exclude.ts:103-124` first merges the base list,
- then mutates it while walking one exclusion:
+then mutates it while walking one exclusion:
 
 ```ts
 const basenets = _basenets.length === 1
@@ -79,7 +79,7 @@ for (let i = 0, len = exclnets.length; i < len; i++) {
 ```
 
 For the first base,
- `splice(0, 1)` removes that base.
+`splice(0, 1)` removes that base.
 The second original base moves from index one to index zero.
 
 ### The unconditional increment skips the shifted base
@@ -91,15 +91,15 @@ index++;
 ```
 
 After the splice,
- `index` becomes one while the unprocessed second base is now at zero.
+`index` becomes one while the unprocessed second base is now at zero.
 The loop ends because the array length is one.
 The second base reaches output unchanged.
 
 An earlier possibility was that opt-in sorting caused the wrong result.
 That reading is false.
 Sorting runs at `src/exclude.ts:130-132`,
- after subtraction,
- and cannot restore an interval that the loop should
+after subtraction,
+and cannot restore an interval that the loop should
 have removed.
 
 ## Verification
@@ -167,7 +167,7 @@ The reproduction uses two IPv4 `/30` bases covered by one IPv4 `/28` exclusion.
 
 The minimal prototype moves `index++` into the unchanged branch.
 Changed entries are removed without advancing,
- so the shifted original base is processed next.
+so the shifted original base is processed next.
 The prototype also adds the missing regression vector.
 
 The patch is [`fast-cidr-tools-multiple-base-exclusion.patch`](fast-cidr-tools-multiple-base-exclusion.patch).
@@ -196,12 +196,12 @@ The transcript is `~/temp/agent/wg-cidr-validation/logs/proc_24-stdout.log`.
 
 The current `wg-allowedips` plan uses `cidr-tools` 12.1.3.
 The same five-vector consumer harness,
- including this reproduction,
- passed against its published artifact.
+including this reproduction,
+passed against its published artifact.
 
 Tradeoff:
- `cidr-tools` has one runtime dependency and deliberately rudimentary parsing,
- so the planned `node:net` address
+`cidr-tools` has one runtime dependency and deliberately rudimentary parsing,
+so the planned `node:net` address
 check and prefix bounds remain necessary.
 This workaround avoids project-owned set arithmetic and the defect entirely.
 
@@ -213,10 +213,10 @@ and consume a forked release.
 The prototype proves the patch against the upstream suite and failing built-artifact assertion.
 
 Tradeoff:
- the project becomes responsible for publishing,
- provenance,
- dependency updates,
- and rebasing until upstream
+the project becomes responsible for publishing,
+provenance,
+dependency updates,
+and rebasing until upstream
 ships the fix.
 The package still has a larger runtime graph and four upstream lint warnings.
 
@@ -249,15 +249,15 @@ No matching open or closed issue or pull request was found with these literal re
 - `basenets splice`.
 
 The repository has no `CONTRIBUTING.md`,
- issue template,
- pull request template,
- code of conduct,
- security policy,
+issue template,
+pull request template,
+code of conduct,
+security policy,
 or AI-assistance policy.
 No matching exemption exists under this repository's `.out-of-scope/` directory.
 External pull requests [7][pr-7] and [8][pr-8] received maintainer review,
- were merged,
- and reached release 0.3.4.
+were merged,
+and reached release 0.3.4.
 
 ### Upstream filing decision
 

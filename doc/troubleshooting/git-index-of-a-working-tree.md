@@ -13,23 +13,23 @@ reports nothing for that repository:
   where no `.git` exists at all.
 
 `forbidden-strings --all` had exactly that shape
- (`package/forbidden-strings/cli/src/walk.rs`,
+(`package/forbidden-strings/cli/src/walk.rs`,
 issue 1232).
 It fell back to its walker-only output,
- which honours `.gitignore`,
- so the force-added,
+which honours `.gitignore`,
+so the force-added,
 tracked files the union existed to recover were never
- scanned and the run exited clean.
+scanned and the run exited clean.
 
 ## How Git decides
 
 The rules below are read from `setup.c` in `git/git` at tag `v2.56.0`
- (`read_gitfile_raw`,
+(`read_gitfile_raw`,
 `read_gitfile_gently`,
 `is_git_directory`,
- `get_common_dir_noenv`,
+`get_common_dir_noenv`,
 `repo_discovery_find_dir`)
- and then checked against the installed `git version 2.56.0`.
+and then checked against the installed `git version 2.56.0`.
 
 ### Finding the Git directory
 
@@ -96,11 +96,11 @@ Measured consequences:
 
 `<gitdir>/commondir`,
 when present,
- names the directory holding the shared state,
- with every trailing `\n` and `\r` stripped and a relative entry resolved
- against `<gitdir>`.
+names the directory holding the shared state,
+with every trailing `\n` and `\r` stripped and a relative entry resolved
+against `<gitdir>`.
 A linked worktree's `config` and its objects and refs live there,
- while its own directory holds only per-worktree state and the index.
+while its own directory holds only per-worktree state and the index.
 
 Measured for `git worktree add`:
 
@@ -113,20 +113,20 @@ Measured for `git worktree add`:
 ```
 
 A submodule's `.git` file holds a relative line instead,
- for example `gitdir: ../../.git/modules/vendor/sub`.
+for example `gitdir: ../../.git/modules/vendor/sub`.
 
 ### Which file is the index
 
 `<gitdir>/index` unless `GIT_INDEX_FILE` names a different file,
- which Git reads relative to the current directory.
+which Git reads relative to the current directory.
 Git sets that variable itself for some commands and hooks,
- so a reader that ignores it can read a different index than the command in
- progress uses.
+so a reader that ignores it can read a different index than the command in
+progress uses.
 
 ## Verification
 
 Reproduced with throwaway fixtures under a scratch directory,
- using the installed Git binary:
+using the installed Git binary:
 
 ```text
 gitdir: <abs>            no trailing newline  -> rev-parse --git-dir succeeds
@@ -142,38 +142,38 @@ gitdir: <plain dir>      not a repository     -> fatal: gitfile does not point
 ```
 
 The scanning side of the fix lives in
- `package/forbidden-strings/cli/src/git_working_tree.rs`,
- and its Git-parity tests assert these shapes against the installed `git`
- binary rather than against the reader's own expectations
- (`package/forbidden-strings/cli/src/git_working_tree_tests.rs`).
+`package/forbidden-strings/cli/src/git_working_tree.rs`,
+and its Git-parity tests assert these shapes against the installed `git`
+binary rather than against the reader's own expectations
+(`package/forbidden-strings/cli/src/git_working_tree_tests.rs`).
 
 ## What the scanner does when it cannot use the index
 
 The walk still runs,
- so every file the walker sees is scanned,
- and one line on stderr names the file that could not be used and why:
+so every file the walker sees is scanned,
+and one line on stderr names the file that could not be used and why:
 
 ```text
 forbidden-strings: the tracked-file union is unavailable: <path>: <cause>; tracked files that .gitignore hides are not covered by this scan
 ```
 
 That line does not change the exit status,
- so a scan whose visible files are clean still exits `0`
- while saying its coverage is incomplete;
- treat the line as a failed gate.
+so a scan whose visible files are clean still exits `0`
+while saying its coverage is incomplete;
+treat the line as a failed gate.
 A directory with no `.git` entry above it prints no such line,
- because nothing there claims a working tree.
+because nothing there claims a working tree.
 
 ## Boundaries this reader does not cross
 
 `GIT_DIR`,
 `GIT_WORK_TREE`,
 and `core.worktree` name a different working tree
- root,
- `GIT_CEILING_DIRECTORIES` and the mount-point stop bound discovery,
- and Git's ownership checks reject a repository owned by another user.
+root,
+`GIT_CEILING_DIRECTORIES` and the mount-point stop bound discovery,
+and Git's ownership checks reject a repository owned by another user.
 Honouring those needs Git's configuration and ownership machinery,
- which the scanner does not link,
- so the scanned directory stays the working tree root.
+which the scanner does not link,
+so the scanned directory stays the working tree root.
 `GIT_INDEX_FILE` **is** honoured,
- because it names the very file the reader opens.
+because it names the very file the reader opens.

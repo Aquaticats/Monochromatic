@@ -3,7 +3,7 @@
 This file groups four independent rolldown 1.0.0-rc.
 9 issues
 that bite client-side and isomorphic workspace builds.
- Each
+Each
 has its own canonical section.
 
 ---
@@ -13,14 +13,14 @@ has its own canonical section.
 Upstream issue:
 [rolldown/rolldown#2758](https://github.com/rolldown/rolldown/issues/2758)
 (open,
- assigned to `@shulaoda`,
- and no longer on hold).
- Status checked 2026-09-09.
- See
- [`doc/research/rolldown-import-attributes-upstream-status.md`](../research/rolldown-import-attributes-upstream-status.md)
- for the upstream timeline,
- capacity evidence,
- and donation assessment.
+assigned to `@shulaoda`,
+and no longer on hold).
+Status checked 2026-09-09.
+See
+[`doc/research/rolldown-import-attributes-upstream-status.md`](../research/rolldown-import-attributes-upstream-status.md)
+for the upstream timeline,
+capacity evidence,
+and donation assessment.
 
 ### Symptom
 
@@ -32,7 +32,7 @@ import sql from './schema.sql' with { type: 'text', };
 
 emits `PARSE_ERROR` because rolldown parses `.sql` as
 JavaScript.
- The `with` clause is stored but does not affect
+The `with` clause is stored but does not affect
 how the module is loaded.
 
 ### Root cause
@@ -40,7 +40,7 @@ how the module is loaded.
 Rolldown's Rust AST scanner parses `with { type: 'text' }`
 clauses and stores them in an `import_attribute_map` keyed by
 `ImportRecordIdx`.
- The scanner does not set
+The scanner does not set
 `asserted_module_type` on the import record based on the
 `type` attribute value.
 
@@ -67,7 +67,7 @@ What does not work:
   (`ModuleType::Asset`).
 
 Source citations (rolldown `main` commit `9704b5650`,
- checked 2026-09-09):
+checked 2026-09-09):
 
 - `crates/rolldown/src/ast_scanner/mod.rs:902-923`:
    stores
@@ -83,9 +83,9 @@ Source citations (rolldown `main` commit `9704b5650`,
 ### Verification
 
 Version under test:
- rolldown 1.0.0-rc.
+rolldown 1.0.0-rc.
 9.
- Reproduce by
+Reproduce by
 importing any non-JS asset with `with { type: 'text' }` in a
 client-side bundle.
 
@@ -104,15 +104,15 @@ Bridges the gap by using the `transform` hook to rewrite
 specifiers (appending `?__importattr=<type>` query params)
 and the `load` hook to serve the file content as a JS
 module.
- For dynamic imports where rolldown's scanner
+For dynamic imports where rolldown's scanner
 discovers dependencies before `transform` runs,
- the
+the
 `resolveId` hook re-parses the importer source with
 `parseSync` to find the attribute type.
 
 Tradeoff:
- requires a custom plugin;
- the specifier rewrite
+requires a custom plugin;
+the specifier rewrite
 shows up in the dependency graph as a query-suffixed module.
 
 #### `moduleTypes` input option
@@ -124,10 +124,10 @@ inputOptions: { moduleTypes: { '.sql': 'text' } }
 ```
 
 Tradeoff:
- extension-wide;
- does not respect per-import `with`
+extension-wide;
+does not respect per-import `with`
 clauses.
- Use only when all files of an extension are the
+Use only when all files of an extension are the
 same module type.
 
 ### What does not work
@@ -144,7 +144,7 @@ same module type.
 ### Why we do not file this upstream (already filed; now assigned)
 
 Already represented by rolldown/rolldown#2758.
- 5 constraints:
+5 constraints:
 
 1.  **Is it really upstream's fault?
     ** Yes;
@@ -165,8 +165,8 @@ Already represented by rolldown/rolldown#2758.
     the prototype.
 
 Decision:
- no new upstream report;
- the existing issue is the
+no new upstream report;
+the existing issue is the
 right venue.
 
 ---
@@ -176,15 +176,15 @@ right venue.
 Upstream issue:
 [oxc-project/oxc#10139](https://github.com/oxc-project/oxc/issues/10139)
 (closed,
- wontfix).
- Date 2026-03-15.
+wontfix).
+Date 2026-03-15.
 
 ### Symptom
 
 Rolldown re-exports `parseSync` from `rolldown/utils` and
 ESTree types via
 `export type * as ESTree from '@oxc-project/types'`.
- The
+The
 `@oxc-project/types` package declares OXC-native type names:
 
 - `StringLiteral` with `type: "StringLiteral"`
@@ -214,21 +214,21 @@ if (node.source.type === 'Literal')
 ### Root cause
 
 The OXC team has stated this is intentional;
- they do not aim
+they do not aim
 to align `@oxc-project/types` with ESTree.
- Recommendation:
+Recommendation:
 use types from another ESTree-compatible implementation
 (Acorn or TS-ESLint) when ESTree compatibility is needed.
 
 ### Verification
 
 Version under test:
- rolldown 1.0.0-rc.
+rolldown 1.0.0-rc.
 9 (re-exports
 `@oxc-project/types`).
- Reproduce by writing a plugin that
+Reproduce by writing a plugin that
 inspects literal values via narrowed types;
- observe the type
+observe the type
 errors.
 
 ### Verified workaround
@@ -243,14 +243,14 @@ if ('value' in node && typeof node.value === 'string') {
 ```
 
 Tradeoff:
- loses compile-time guarantees that type
+loses compile-time guarantees that type
 discrimination would provide.
- For plugin code that operates
+For plugin code that operates
 on small AST surfaces,
- the runtime check is acceptable.
- For
+the runtime check is acceptable.
+For
 larger plugins,
- switch the type imports to Acorn or
+switch the type imports to Acorn or
 TS-ESLint types.
 
 ### What does not work
@@ -266,7 +266,7 @@ TS-ESLint types.
 ### Why we do not file this upstream (closed wontfix)
 
 Already represented by oxc-project/oxc#10139.
- Decision:
+Decision:
 adapt to upstream's choice by switching type sources if
 needed.
 
@@ -279,11 +279,11 @@ Date 2026-03-22.
 ### Symptom
 
 When `platform: 'neutral'`,
- rolldown defaults
+rolldown defaults
 `resolve.mainFields` to `[]`.
- Neither `module` nor `main` is
+Neither `module` nor `main` is
 consulted;
- packages relying on these fields silently fail
+packages relying on these fields silently fail
 with `UNRESOLVED_IMPORT` warnings and are treated as
 externals.
 
@@ -300,8 +300,8 @@ TypeError: The specifier "<package>" was a bare specifier, but was not remapped 
 
 Transitive dependencies fail too (bundling `jspdf` leaves
 `fast-png`,
- `canvg`,
- `stackblur-canvas` unresolved).
+`canvg`,
+`stackblur-canvas` unresolved).
 
 ### Root cause
 
@@ -316,27 +316,27 @@ Per-platform `mainFields` defaults (from
    `[]`
 
 With `[]`,
- rolldown only resolves packages that have an
+rolldown only resolves packages that have an
 `exports` field with matching conditions.
- Packages without
+Packages without
 `exports` (or whose `exports` conditions don't match the
 neutral platform) become unresolvable.
 
 ### Verification
 
 Version under test:
- rolldown 1.0.0-rc.
+rolldown 1.0.0-rc.
 9 (via tsdown).
 Reproduce:
- set `platform: 'neutral'` in a tsdown config
+set `platform: 'neutral'` in a tsdown config
 without overriding `resolve.mainFields`;
- bundle a project
+bundle a project
 that depends on a package without `exports`.
 
 ### Verified workaround: set `resolve.mainFields` explicitly via `inputOptions`
 
 In tsdown,
- `resolve` is a rolldown `InputOptions` property,
+`resolve` is a rolldown `InputOptions` property,
 not a top-level tsdown config option:
 
 ```ts
@@ -351,11 +351,11 @@ export default defineConfig({
 ```
 
 Tradeoff:
- must be remembered for every neutral-platform
+must be remembered for every neutral-platform
 config.
- The override duplicates the defaults of the
+The override duplicates the defaults of the
 `browser` platform;
- consider whether `platform: 'browser'` is
+consider whether `platform: 'browser'` is
 actually wanted instead.
 
 ### What does not work
@@ -413,14 +413,14 @@ tsdown:
     ** No.
 
 Decision:
- no upstream report from us yet.
+no upstream report from us yet.
 
 ---
 
 ## Bug 4: `node:` subpath imports produce `UNRESOLVED_IMPORT` under non-Node platforms
 
 Date 2026-04-04 (initial).
- Prototype audit 2026-05-17.
+Prototype audit 2026-05-17.
 
 ### Symptom
 
@@ -429,30 +429,30 @@ Static imports like
 `import { posix } from 'node:path/posix'` emit
 `[UNRESOLVED_IMPORT] Could not resolve 'node:path/posix'`
 when `platform` is `'neutral'` or `'browser'`.
- Subpath
+Subpath
 specifiers affected include `node:path/win32`,
 `node:stream/promises`,
- `node:stream/consumers`,
+`node:stream/consumers`,
 `node:stream/web`,
- `node:dns/promises`,
+`node:dns/promises`,
 `node:readline/promises`,
- `node:timers/promises`,
- and any
+`node:timers/promises`,
+and any
 other `node:` subpath export.
 
 Bare parent specifiers (`node:path`,
- `node:assert`,
- etc.)
+`node:assert`,
+etc.)
 also produce the same warning under `platform: 'neutral'`
 unless they are explicitly listed in `external`.
- The earlier
+The earlier
 reading that "the bare parent specifier `node:path` resolves
 fine under all platforms" was wrong;
- the workspace happened
+the workspace happened
 to list bare names in `external`,
- which masked the warning
+which masked the warning
 for those specifiers only.
- The prototype fixture
+The prototype fixture
 (`crates/rolldown/tests/rolldown/resolve/neutral_platform_node_subpath/`)
 shows both bare and subpath specifiers failing identically
 when no external list is set.
@@ -462,30 +462,30 @@ when no external list is set.
 oxc-resolver's builtin-module detection is gated on a single
 `builtin_modules` flag that controls both `node:`-prefixed
 specifiers and bare names (`fs`,
- `path`).
- Rolldown only sets
+`path`).
+Rolldown only sets
 the flag to `true` when `platform` is `Node`
 (`crates/rolldown_resolver/src/resolver_config.rs:133`:
 `builtin_modules: matches!(platform, Platform::Node)`).
- On
+On
 `neutral` or `browser`,
- `builtin_modules` is `false`,
- so the
+`builtin_modules` is `false`,
+so the
 resolver never short-circuits `node:` specifiers as
 builtins.
 
 Under `Platform::Neutral`,
- every `node:`-prefixed import
+every `node:`-prefixed import
 falls through to `resolve_utils.rs`'s NotFound branch and
 gets the "Module not found,
- treating it as an external
+treating it as an external
 dependency" warning plus the misleading "Main fields must be
 configured explicitly when using the 'neutral' platform"
 help text.
- The fall-through still externalises the specifier
+The fall-through still externalises the specifier
 in the output,
- so the bundle is correct at runtime;
- only the
+so the bundle is correct at runtime;
+only the
 diagnostic noise is wrong.
 
 Source locations (rolldown HEAD `14f967a43`,
@@ -508,7 +508,7 @@ Source locations (rolldown HEAD `14f967a43`,
   ESM defaults to `Browser` platform.
 
 oxc-resolver (v11.19.1,
- the version in rolldown's
+the version in rolldown's
 `Cargo.toml`):
 
 - `src/lib.rs:466-481`:
@@ -528,11 +528,11 @@ oxc-resolver (v11.19.1,
 ### Verification
 
 Version under test:
- rolldown HEAD `14f967a43`
+rolldown HEAD `14f967a43`
 (`v1.0.1-19-g14f967a43`).
- The doc was originally written
+The doc was originally written
 against `v1.0.0-rc.9`;
- the relevant code path is unchanged.
+the relevant code path is unchanged.
 
 Reproduction fixture
 (`crates/rolldown/tests/rolldown/resolve/neutral_platform_node_subpath/`):
@@ -565,7 +565,7 @@ Pre-patch run (`INSTA_UPDATE=always cargo test -p rolldown
 Both warnings carry the "Main fields must be configured
 explicitly when using the 'neutral' platform" help message,
 which is misleading:
- the issue is unrelated to main fields.
+the issue is unrelated to main fields.
 
 ### Verified workaround: import from the parent module
 
@@ -581,18 +581,18 @@ posix.parse(somePath,);
 ```
 
 Tradeoff:
- imports the entire parent module's surface;
- loses
+imports the entire parent module's surface;
+loses
 the narrower import that subpath imports were designed for.
 For tree-shaken bundles the cost is minimal.
- Note that the
+Note that the
 parent specifier still needs to be in `external` for
 `platform: 'neutral'` builds to suppress the
 `UNRESOLVED_IMPORT` warning.
 
 For code that must also run in browsers (where `node:path`
 does not exist),
- use a computed specifier to prevent static
+use a computed specifier to prevent static
 resolution:
 
 ```ts
@@ -605,8 +605,8 @@ const nodePath = hasNodeRuntime
 The workspace previously referenced
 `package/module/es/src/path/index.ts` as a call site for
 this pattern;
- that path no longer exists,
- so the pattern may
+that path no longer exists,
+so the pattern may
 have moved or been removed.
 
 ### What does not work
@@ -631,29 +631,29 @@ inputOptions: {
 `crates/rolldown_plugin/src/utils/resolve_id_check_external.rs:33-34`
 calls `bundle_options.external.call(specifier, importer, false)`
 **before** the resolver runs.
- `IsExternal::StringOrRegex` does a
+`IsExternal::StringOrRegex` does a
 literal string match,
- so `external: ['node:path/posix']` short
+so `external: ['node:path/posix']` short
 circuits and externalises before oxc-resolver ever sees the
 specifier.
- (The earlier reading that "externalisation applies
+(The earlier reading that "externalisation applies
 after resolution,
- and the specifier fails during resolution"
+and the specifier fails during resolution"
 was true for an older revision and no longer holds;
- the
+the
 prototype fixture re-runs cleanly when the same `_config.json`
 is given an `external` list.
 )
 
 Tradeoff:
- must enumerate each subpath;
- missed entries still
+must enumerate each subpath;
+missed entries still
 trigger the warning.
- For a small fixed set of `node:`
+For a small fixed set of `node:`
 subpaths this is workable,
- but it does not generalise (e.g.
+but it does not generalise (e.g.
 to a glob covering every `node:*/promises` entry);
- a
+a
 function-form `external: (id) => id.startsWith('node:')`
 generalises but loses the static analysis upstream consumers
 might rely on.
@@ -681,7 +681,7 @@ Patch applied to a fresh upstream clone
 
 Effect on the reproduction fixture (the warnings block
 disappears,
- the emitted module is unchanged):
+the emitted module is unchanged):
 
 ````diff
 --- pre-patch/artifacts.snap
@@ -711,14 +711,14 @@ disappears,
 Broader integration-test impact
 (`cargo test -p rolldown --test integration`,
 1710 pass / 5 fail;
- the 5 failures are environmental
+the 5 failures are environmental
 pre-existing baselines verified by re-running the same
 fixtures with the patch stashed:
- `cjs-module-lexer` and
+`cjs-module-lexer` and
 `util-deprecate` npm packages are not installed in the
 clone,
- and the `test262` submodule is not present).
- The
+and the `test262` submodule is not present).
+The
 patch updated 9 existing snapshots in the same run:
 
 - 7 esbuild ports
@@ -771,19 +771,19 @@ patch updated 9 existing snapshots in the same run:
 The gate flip therefore solves the documented `node:`-prefix
 symptom but bypasses browser-field disabling for bare
 builtins;
- it is not the minimal fix.
- A correct upstream
+it is not the minimal fix.
+A correct upstream
 change either (a) adds a `node:`-prefix-only flag in
 oxc-resolver (e.g. `builtin_modules_node_prefix`) that is
 separable from the bare-name builtin check,
- or
+or
 (b) intercepts `node:`-prefixed builtins inside rolldown
 itself,
- in `resolve_id_with_plugins.rs:122-131` immediately
+in `resolve_id_with_plugins.rs:122-131` immediately
 after the http/data-url auto-external block,
- so bare names
+so bare names
 still flow through the browser-field map.
- Both options keep
+Both options keep
 `builtin_modules: matches!(platform, Platform::Node)`
 intact for bare names.
 
@@ -835,8 +835,8 @@ intact for bare names.
    re-validate the next attempt.
 
 Decision:
- worth filing upstream;
- the audit and prototype
+worth filing upstream;
+the audit and prototype
 both inform the report.
 
 ### Draft upstream issue (do not file as-is)

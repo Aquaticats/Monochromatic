@@ -2,7 +2,7 @@
 
 This file groups three independent editor-install issues that
 developers on this workspace have hit.
- Each gets its own canonical
+Each gets its own canonical
 section.
 
 ---
@@ -13,28 +13,28 @@ section.
 
 When opening a workspace in a development container or via Remote-WSL
 from a non-Microsoft-branded VS Code (VSCodium,
- OSS builds,
- or
+OSS builds,
+or
 distro-packaged builds without Microsoft branding),
- the automatic
+the automatic
 VS Code Server download fails.
- The remote window never finishes
+The remote window never finishes
 connecting;
- logs show a failure to fetch the server tarball.
+logs show a failure to fetch the server tarball.
 
 ### Root cause
 
 VS Code's "download server on first connect" code path uses Microsoft
 download endpoints that are gated on the Microsoft branding bit being
 set in the client.
- Non-MS builds either omit the branding or use
+Non-MS builds either omit the branding or use
 substituted endpoints that may not serve the matching server build.
 The result is a fetch failure with no automatic fallback.
 
 This is a Microsoft licensing choice (the server is licensed only to
 official VS Code clients),
- not a defect.
- Non-MS clients are not
+not a defect.
+Non-MS clients are not
 entitled to the same download path.
 
 ### Verification
@@ -46,8 +46,8 @@ Version under test:
 - VS Code OSS distro builds (fails at server fetch)
 
 Reproduce:
- open a Remote-WSL workspace from a non-MS build;
- the
+open a Remote-WSL workspace from a non-MS build;
+the
 connection fails during the "Downloading VS Code Server…" step.
 
 ### Verified workaround: download the server tarball manually
@@ -64,13 +64,13 @@ tar -xz -C ~/.vscode-server/bin -f vscode-server.tar.gz
 ```
 
 Tradeoff:
- the server is technically licensed for use with Microsoft
+the server is technically licensed for use with Microsoft
 clients;
- running it under VSCodium may violate the terms of service.
+running it under VSCodium may violate the terms of service.
 For pure development use this is a workspace decision;
- for any
+for any
 distribution or commercial deployment,
- switch to Microsoft VS Code or
+switch to Microsoft VS Code or
 to an editor with a permissively licensed server (code-server,
 openvscode-server).
 
@@ -104,9 +104,9 @@ openvscode-server).
     ** N/A.
 
 Decision:
- no upstream report.
- Use Microsoft VS Code,
- or accept the
+no upstream report.
+Use Microsoft VS Code,
+or accept the
 manual server install with the licence implications named.
 
 ---
@@ -124,22 +124,22 @@ sudo add-apt-repository ppa:maveonair/helix-editor
 
 PPAs (Personal Package Archives) are Launchpad-hosted Ubuntu
 repositories.
- `add-apt-repository` looks up the PPA owner via the
+`add-apt-repository` looks up the PPA owner via the
 Launchpad API by Ubuntu series name.
- On Debian,
- the system's series
+On Debian,
+the system's series
 name does not match any Ubuntu series,
- so the API query returns
+so the API query returns
 `None`,
- and the Python script that prepares the PPA URL dereferences
+and the Python script that prepares the PPA URL dereferences
 `None.people` and raises `AttributeError`.
 
 This is a documented limitation of PPAs:
- they are Ubuntu-specific.
+they are Ubuntu-specific.
 Debian and its non-Ubuntu derivatives cannot consume them.
- The
+The
 crash is the surface of that limitation;
- the underlying impossibility
+the underlying impossibility
 is the architectural mismatch.
 
 ### Verification
@@ -151,7 +151,7 @@ Version under test:
 - Ubuntu 24.04+ (works correctly)
 
 Reproduce on Debian:
- the `add-apt-repository ppa:...` invocation
+the `add-apt-repository ppa:...` invocation
 raises the AttributeError verbatim.
 
 ### Verified workarounds
@@ -166,12 +166,12 @@ brew install helix
 ```
 
 Tradeoff:
- introduces a second package manager.
- Homebrew on Linux is
+introduces a second package manager.
+Homebrew on Linux is
 self-contained under `/home/linuxbrew`,
- so it does not collide with
+so it does not collide with
 APT,
- but every developer must bootstrap it once.
+but every developer must bootstrap it once.
 
 #### Pre-built binary from GitHub releases
 
@@ -182,10 +182,10 @@ sudo mv helix-25.01-x86_64-linux/hx /usr/local/bin/
 ```
 
 Tradeoff:
- no automatic updates.
- Each release must be downloaded
+no automatic updates.
+Each release must be downloaded
 manually.
- Suitable for pinning to a known-good version.
+Suitable for pinning to a known-good version.
 
 #### Build from source
 
@@ -196,10 +196,10 @@ cargo install --path helix-term --locked
 ```
 
 Tradeoff:
- requires a Rust toolchain (`cargo`);
- compile time is
+requires a Rust toolchain (`cargo`);
+compile time is
 minutes on first build.
- Useful when needing unreleased fixes from
+Useful when needing unreleased fixes from
 `master`.
 
 ### What does not work
@@ -238,10 +238,10 @@ minutes on first build.
     ** No.
 
 Decision:
- no upstream report.
- Use Homebrew,
- prebuilt binary,
- or
+no upstream report.
+Use Homebrew,
+prebuilt binary,
+or
 source build.
 
 ---
@@ -252,7 +252,7 @@ source build.
 
 After following an install guide that writes `export PATH=...` for
 Homebrew,
- common commands stop working:
+common commands stop working:
 
 ```bash
 $ ls
@@ -272,20 +272,20 @@ export PATH="/home/linuxbrew/.linuxbrew/bin"
 
 The shell's PATH now contains only `/home/linuxbrew/.linuxbrew/bin`;
 `/usr/bin`,
- `/bin`,
- and `/usr/local/bin` are not searched,
- so all
+`/bin`,
+and `/usr/local/bin` are not searched,
+so all
 system commands fail to resolve.
 
 ### Verification
 
 Reproduce in a new shell session:
- run the BAD command and try
+run the BAD command and try
 `ls`,
- `cd`,
- `cat`.
- All fail.
- Run the corrected form (below) and the
+`cd`,
+`cat`.
+All fail.
+Run the corrected form (below) and the
 commands resolve again.
 
 ### Verified workaround
@@ -300,9 +300,9 @@ The trailing `:$PATH` preserves the prior search path so system
 binaries continue to resolve.
 
 Tradeoff:
- prepending means Homebrew binaries beat system binaries
+prepending means Homebrew binaries beat system binaries
 when names collide.
- This is usually the goal (Homebrew newer than
+This is usually the goal (Homebrew newer than
 system) but can surprise scripts that assumed a specific path.
 Append (`PATH=$PATH:...`) only when system binaries should win.
 
@@ -341,8 +341,8 @@ Append (`PATH=$PATH:...`) only when system binaries should win.
     ** N/A.
 
 Decision:
- no upstream report.
- The fix is to use the correct
+no upstream report.
+The fix is to use the correct
 prepend form.
 
 ---
@@ -359,18 +359,18 @@ Warning: The post-install step did not complete successfully
 ```
 
 Helix runs,
- but it links against Homebrew's libc and libgcc copies
+but it links against Homebrew's libc and libgcc copies
 under `/home/linuxbrew/.linuxbrew/...`,
- doubling disk usage and
+doubling disk usage and
 making the editor sensitive to Homebrew library updates.
 
 ### Root cause
 
 Homebrew compiles its formulae against its own toolchain when a
 system gcc is not detected.
- The "post-install warning" surfaces the
+The "post-install warning" surfaces the
 toolchain mismatch but does not fail the install.
- The result is a
+The result is a
 working binary linked to Homebrew's runtime instead of the system's.
 
 ### Verification
@@ -401,10 +401,10 @@ brew install helix   # uses system gcc now
 ```
 
 Tradeoff:
- the system gcc adds APT-managed packages to the system
+the system gcc adds APT-managed packages to the system
 inventory.
- Acceptable for a development machine;
- less so for a
+Acceptable for a development machine;
+less so for a
 container image trying to minimise size.
 
 ### What does not work
@@ -441,8 +441,8 @@ container image trying to minimise size.
     ** N/A.
 
 Decision:
- no upstream report.
- Install system gcc first.
+no upstream report.
+Install system gcc first.
 
 ---
 
@@ -455,5 +455,5 @@ hx --health   # language server status; warnings about missing runtime
 ```
 
 Helix uses language servers (no plugin system);
- configuration lives
+configuration lives
 under `~/.config/helix/`.

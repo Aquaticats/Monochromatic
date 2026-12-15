@@ -21,11 +21,11 @@ No production collector or SDK patch has been implemented.
 ## Source identity
 
 Installed package:
- `@earendil-works/pi-coding-agent@0.87.1`.
+`@earendil-works/pi-coding-agent@0.87.1`.
 Upstream repository: <https://github.com/earendil-works/pi>.
 Tag `v0.87.1` resolves to `f07218c4d4bbc12bef056a7058c3dd49dfe41abe`.
 Read-only clone:
- `~/temp/agent/pi-input-provenance-2026-09-26`.
+`~/temp/agent/pi-input-provenance-2026-09-26`.
 The cloned license is MIT.
 
 The probe uses inspected compiled method bodies from the installed package,
@@ -317,7 +317,7 @@ The retained writer/response/scope binding is still required.
 ## Verification
 
 Private harness:
- `~/temp/agent/pi-input-provenance-probe-2026-09-26`.
+`~/temp/agent/pi-input-provenance-probe-2026-09-26`.
 It extracts the inspected compiled methods using checked unique boundaries
 and executes those bodies in a VM with explicit host-service doubles.
 It does not import the full SDK modules,
@@ -333,9 +333,9 @@ mise --no-env --no-hooks run probe
 ```
 
 Base image:
- `bbc51c187ec813fd7c6a49afd22c15efdfe969b8c3a9a9cd49193c8a03908984`.
+`bbc51c187ec813fd7c6a49afd22c15efdfe969b8c3a9a9cd49193c8a03908984`.
 Probe image:
- `104fe7d55d74ad816462178c6ee0f2e239f5daefd037b50f1c0ebae5df354019`.
+`104fe7d55d74ad816462178c6ee0f2e239f5daefd037b50f1c0ebae5df354019`.
 The Containerfile uses COPY only.
 Runtime bounds are 2 GiB memory including swap allowance,
 2 CPUs,

@@ -12,7 +12,7 @@ The call is observational,
 but a full `Readonly<TextEncoder>` projection remains unsupported because it also retains mutating `encodeInto`.
 `new TextDecoder(...).decode(bytes)` also initially remained unresolved even though it does not change `bytes`.
 Unlike encoder `encode`,
- decoder `decode` operates on decoder state,
+decoder `decode` operates on decoder state,
 so its exact effect belongs on the receiver rather than the input buffer.
 
 ## Root cause

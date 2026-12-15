@@ -6,7 +6,7 @@ A custom WireGuard interface can be up with a recent handshake while fresh appli
 physical ISP addresses.
 
 The observed interface was `mx-que-mx1`.
- Unmarked route probes selected that interface for both tested public destinations:
+Unmarked route probes selected that interface for both tested public destinations:
 
 ```text
 198.50.177.220 dev mx-que-mx1 src 172.17.170.170
@@ -14,14 +14,14 @@ The observed interface was `mx-que-mx1`.
 ```
 
 Firefox,
- Chromium,
- a fresh neutral systemd scope,
- and IVPN's geo API all observed the physical IPv4 address
+Chromium,
+a fresh neutral systemd scope,
+and IVPN's geo API all observed the physical IPv4 address
 `104.247.226.233`.
- A fresh API request changed neither WireGuard transfer counter while IVPN split tunneling was active.
+A fresh API request changed neither WireGuard transfer counter while IVPN split tunneling was active.
 
 IVPN Desktop itself was disconnected,
- but its inverse split-tunnel setting remained enabled:
+but its inverse split-tunnel setting remained enabled:
 
 ```text
 Split Tunnel : Enabled
@@ -36,27 +36,27 @@ fwmark 0xca6c lookup ivpn-exclude-tbl
 ```
 
 Table `ivpn-exclude-tbl`,
- numeric table `17`,
- carried physical defaults through `wlan0`.
+numeric table `17`,
+carried physical defaults through `wlan0`.
 
 Disabling IVPN split tunneling exposed an independent `wg-quicker` defect in the version before commit
 `2d94b86fd`.
- Peer endpoint `121.127.43.196:2049` was covered by a non-default `AllowedIPs` prefix and routed into
+Peer endpoint `121.127.43.196:2049` was covered by a non-default `AllowedIPs` prefix and routed into
 `mx-que-mx1` itself.
- A fresh request then added transmitted WireGuard bytes but received none and timed out.
- `wg-quicker down mx-que-mx1` removed the recursive routes and restored physical connectivity.
+A fresh request then added transmitted WireGuard bytes but received none and timed out.
+`wg-quicker down mx-que-mx1` removed the recursive routes and restored physical connectivity.
 
 The IPv6 rules the same client wrote before an IPv6 route existed are in [`ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md`](./ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md).
 
 ## Root cause
 
 This is the interaction of intended IVPN inverse-mode semantics and the old `wg-quicker` route design.
- It is not a Firefox-specific failure.
+It is not a Firefox-specific failure.
 
 ### IVPN intentionally bypasses VPNs for ordinary applications
 
 IVPN Desktop 3.15.13 describes inverse mode as selected-app-only VPN use.
- `cli/commands/splittun.go:216-219` says every other application uses the default connection:
+`cli/commands/splittun.go:216-219` says every other application uses the default connection:
 
 ```go
 c.BoolVar(&c.onInverse, cmd_name_on_inverse, false,
@@ -97,7 +97,7 @@ ${bin_iptables} -w ${_iptables_locktime} -I ${OUTPUT_mangle} \
 
 Lines 216 through 218 insert TCP and UDP destination-port `53` returns after the mark command in source order.
 Because every rule uses iptables `-I`,
- those returns execute before the mark rule:
+those returns execute before the mark rule:
 
 ```sh
 ${bin_iptables} -w ${_iptables_locktime} -I ${OUTPUT_mangle} \
@@ -128,10 +128,10 @@ ${_bin_ip} -6 route replace default via ${_def_gatewayIPv6} dev ${_def_interface
 ```
 
 A plain `ip route get <destination>` has no application packet mark.
- It therefore reported the custom WireGuard route while real application packets followed IVPN table `17`.
+It therefore reported the custom WireGuard route while real application packets followed IVPN table `17`.
 
 The daemon keeps this behavior active independently of current IVPN connection state.
- `daemon/service/service.go:1275-1279` passes both preference state and current connection state into split-tunnel
+`daemon/service/service.go:1275-1279` passes both preference state and current connection state into split-tunnel
 configuration:
 
 ```go
@@ -145,10 +145,10 @@ return splittun.ApplyConfig(enabled, prefs.IsInverseSplitTunneling(),
 ### Old `wg-quicker` routing trapped its own endpoint
 
 Before commit `2d94b86fd`,
- automatic routing put non-`/0` allowed prefixes directly in the main table and enabled
+automatic routing put non-`/0` allowed prefixes directly in the main table and enabled
 WireGuard's fwmark policy table only for literal `/0` prefixes.
- The generated route set included `121.127.43.196`,
- so the most specific main-table match sent the peer's outer UDP
+The generated route set included `121.127.43.196`,
+so the most specific main-table match sent the peer's outer UDP
 packets back into `mx-que-mx1`.
 
 The fixed design is recorded in `package/wg/cli-quicker/src/tunnel-route.ts:149-156`:
@@ -163,15 +163,15 @@ The fixed design is recorded in `package/wg/cli-quicker/src/tunnel-route.ts:149-
 
 The implementation allocates the mark and table for every nonempty automatic route set at
 `package/wg/cli-quicker/src/tunnel-route.ts:201-230`.
- Ordinary inner packets use the policy table.
- WireGuard outer packets carry the interface fwmark,
- skip that table,
- and retain the physical main-table path.
+Ordinary inner packets use the policy table.
+WireGuard outer packets carry the interface fwmark,
+skip that table,
+and retain the physical main-table path.
 
 The earlier endpoint-only hypothesis was incomplete.
- Endpoint recursion explained the timeout only after IVPN's override was removed.
- It did not explain why active-IVPN requests completed through the ISP without changing WireGuard counters.
- The observed `0xca6c` rule and IVPN source establish that first path.
+Endpoint recursion explained the timeout only after IVPN's override was removed.
+It did not explain why active-IVPN requests completed through the ISP without changing WireGuard counters.
+The observed `0xca6c` rule and IVPN source establish that first path.
 
 ## Verification
 
@@ -185,15 +185,15 @@ version:3.15.13 (date:2026-07-06 commit:ae77f76bb8cf1ee0d155ab9e0dd4cecbc32e8fcb
 ```
 
 IVPN source tag `v3.15.13`,
- commit `ae77f76bb8cf1ee0d155ab9e0dd4cecbc32e8fcb`,
- was cloned read-only from
+commit `ae77f76bb8cf1ee0d155ab9e0dd4cecbc32e8fcb`,
+was cloned read-only from
 `https://github.com/ivpn/desktop-app.git` into private scratch path
 `~/temp/agent/ivpn-desktop-3.15.13-20260801`.
- Its origin,
- tag,
- commit,
- and clean status were checked.
- No third-party source file was modified.
+Its origin,
+tag,
+commit,
+and clean status were checked.
+No third-party source file was modified.
 
 ### Read-only diagnosis harness
 
@@ -212,9 +212,9 @@ sudo wg show mx-que-mx1 transfer
 ```
 
 The decisive difference is the marked lookup.
- When IVPN inverse split tunneling is active,
- mark `0xca6c` selects table `17` and its physical default.
- The two transfer readings determine whether the request entered WireGuard.
+When IVPN inverse split tunneling is active,
+mark `0xca6c` selects table `17` and its physical default.
+The two transfer readings determine whether the request entered WireGuard.
 
 ### Disposable regression harness
 
@@ -225,10 +225,10 @@ mise run //package/wg/cli-quicker:test:integration:route
 ```
 
 The harness creates client and server network namespaces,
- a physical veth path,
- and two WireGuard peers.
- Client endpoint `203.0.113.1` is deliberately covered by non-default `AllowedIPs = 192.0.0.0/2`.
- It verifies:
+a physical veth path,
+and two WireGuard peers.
+Client endpoint `203.0.113.1` is deliberately covered by non-default `AllowedIPs = 192.0.0.0/2`.
+It verifies:
 
 - exact IVPN mark/table conflict rejects `up` before interface creation;
 - marked outer endpoint traffic retains the physical veth path;
@@ -299,21 +299,21 @@ if !isEnable {
 
 The script removes mark rules and flushes table `17` at
 `daemon/References/Linux/etc/splittun.sh:495-505`.
- On the affected host,
- the command returned `Split Tunnel : Disabled`;
- both family rule lists reverted to standard
+On the affected host,
+the command returned `Split Tunnel : Disabled`;
+both family rule lists reverted to standard
 local/main/default rules and the IVPN nft matches disappeared.
 
 Tradeoff:
- this disables IVPN's complete split-tunnel feature,
- including its saved selected-application behavior.
- It does not erase the saved app list because `-off` does not use the separate `-clean` reset path.
+this disables IVPN's complete split-tunnel feature,
+including its saved selected-application behavior.
+It does not erase the saved app list because `-off` does not use the separate `-clean` reset path.
 
 ### Use fixed `wg-quicker`
 
 Commit `2d94b86fd` routes every automatic `AllowedIPs` prefix through the marked policy table.
- It also checks both family rule sets before creating the interface.
- `package/wg/cli-quicker/src/policy-routing-conflict.ts:124-129` rejects IVPN's exact rule with:
+It also checks both family rule sets before creating the interface.
+`package/wg/cli-quicker/src/policy-routing-conflict.ts:124-129` rejects IVPN's exact rule with:
 
 ```text
 IVPN Desktop split tunneling is active (fwmark 0xca6c, table 17) and would bypass this WireGuard tunnel.
@@ -321,15 +321,15 @@ Disable IVPN split tunneling with `ivpn splittun -off` before running `wg-quicke
 ```
 
 Tradeoff:
- automatic non-default prefixes now use a WireGuard policy table instead of direct main-table routes and receive
+automatic non-default prefixes now use a WireGuard policy table instead of direct main-table routes and receive
 source-mark validation plus nft ingress protection.
- Separate automatic tunnels have separate tables;
+Separate automatic tunnels have separate tables;
 policy-rule priority decides overlapping prefixes before longest-prefix matching can compare routes across those
 tables.
- Explicit numeric `Table`,
- `Table = off`,
- physical connected routes,
- and marked application exemptions keep their
+Explicit numeric `Table`,
+`Table = off`,
+physical connected routes,
+and marked application exemptions keep their
 separate semantics.
 
 ## What does not work
@@ -449,13 +449,13 @@ the owner handles IVPN's side.
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers IVPN or this behavior.
- Searches covered open and closed issues and pull requests for `inverse split tunnel`,
- `split tunnel wireguard`,
+Searches covered open and closed issues and pull requests for `inverse split tunnel`,
+`split tunnel wireguard`,
 `fwmark 0xca6c`,
- and endpoint-routing terms.
- Issue [#272][issue-272] is the related feature request and confirms inverse mode is an opt-in VPN design.
- Its full body and comments were read.
- It does not report a defect in the observed behavior.
+and endpoint-routing terms.
+Issue [#272][issue-272] is the related feature request and confirms inverse mode is an opt-in VPN design.
+Its full body and comments were read.
+It does not report a defect in the observed behavior.
 
 1.  **Is it really upstream's fault?**
      No.
@@ -488,6 +488,6 @@ No `.out-of-scope/` entry covers IVPN or this behavior.
     WireGuard endpoint recursion.
 
 Nothing should be filed upstream and there is no additive comment for issue [#272][issue-272].
- Posting the observation there would restate the requested behavior rather than advance that thread.
+Posting the observation there would restate the requested behavior rather than advance that thread.
 
 [issue-272]: https://github.com/ivpn/desktop-app/issues/272

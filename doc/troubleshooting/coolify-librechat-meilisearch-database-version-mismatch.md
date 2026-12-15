@@ -35,13 +35,13 @@ The following messages are separate from this failure:
 The persistent `meilisearch-data` volume retained a 1.12.3 database while a
 container recreation resolved `getmeili/meilisearch:latest` to engine 1.53.1.
 A plain Docker restart does not pull an image,
- but a Coolify redeploy or image
+but a Coolify redeploy or image
 pull can recreate a container from a newer image behind a mutable tag.
 
 Meilisearch reads the database version and rejects any mismatch unless the
 upgrade option is enabled.
- In Meilisearch tag `v1.53.1`,
- commit
+In Meilisearch tag `v1.53.1`,
+commit
 `577f7af28942b71782eab1e59f44ad8296ce0a92`,
 `crates/meilisearch/src/lib.rs:476-489` contains the gate:
 
@@ -81,10 +81,10 @@ pub upgrade_db: bool,
 ```
 
 A direct upgrade from this database version is supported.
- The lower bound in
+The lower bound in
 `crates/index-scheduler/src/upgrade/mod.rs:64-70` rejects versions before
 1.12.0,
- not 1.12.3:
+not 1.12.3:
 
 ```rust
 if initial_version < (1, 12, 0) {
@@ -116,7 +116,7 @@ Verified on 2026-09-03 with the published container images:
 
 The disposable harness created a 1.12.3 index containing one document,
 stopped that engine,
- and mounted the same directory into 1.53.1:
+and mounted the same directory into 1.53.1:
 
 ```bash
 mkdir --parents /tmp/meili-upgrade-test
@@ -163,7 +163,7 @@ podman run --rm \
 
 The disposable one-document migration verifies the specific format transition
 and option spelling.
- It does not substitute for restoring and testing a backup
+It does not substitute for restoring and testing a backup
 of a production volume or for exercising LibreChat's search interface.
 
 ## Verified workarounds
@@ -172,51 +172,51 @@ of a production volume or for exercising LibreChat's search interface.
 
 Pin the Meilisearch image to `getmeili/meilisearch:v1.12.3` and retain the
 original volume.
- This is the least invasive recovery before any migration has
+This is the least invasive recovery before any migration has
 changed the volume.
 
 Tradeoff:
- 1.12.3 is not the version in LibreChat's current deployment Compose,
+1.12.3 is not the version in LibreChat's current deployment Compose,
 and Meilisearch only maintains its latest engine release.
 
 ### Align LibreChat with 1.35.1 and rebuild search
 
 Pin `getmeili/meilisearch:v1.35.1` to a new named volume,
- retain the old volume,
+retain the old volume,
 and run LibreChat's documented `reset-meili-sync` command.
- This follows
+This follows
 LibreChat's current `deploy-compose.yml` pairing and treats Meilisearch as the
 rebuildable conversation-search index while MongoDB remains authoritative.
 
 Tradeoff:
- reindexing consumes storage,
- processor time,
- and OpenSearch downtime
+reindexing consumes storage,
+processor time,
+and OpenSearch downtime
 in proportion to the stored conversation and message data.
- Any custom data
+Any custom data
 stored directly in Meilisearch would not be recreated by LibreChat and must be
 migrated instead.
 
 ### Upgrade the existing volume to 1.53.1
 
 After a cold,
- restore-tested backup,
- pin
+restore-tested backup,
+pin
 `getmeili/meilisearch:v1.53.1`,
- set `MEILI_UPGRADE_DB=true`,
- and keep LibreChat
+set `MEILI_UPGRADE_DB=true`,
+and keep LibreChat
 stopped until `GET /tasks?types=upgradeDatabase` reports `status: succeeded`.
 Remove the variable after the first successful migration.
 
 Tradeoff:
- Meilisearch documents that this upgrade is not atomic,
- downgrade is
+Meilisearch documents that this upgrade is not atomic,
+downgrade is
 not supported after it starts,
- and 1.53.1 is newer than LibreChat's published
+and 1.53.1 is newer than LibreChat's published
 1.35.1 Compose pairing.
- The disposable verification covered one index and one
+The disposable verification covered one index and one
 document,
- not a production LibreChat dataset.
+not a production LibreChat dataset.
 
 ## What does not work
 
@@ -240,12 +240,12 @@ document,
 ### Upstream filing decision
 
 No `.out-of-scope/` entry covers this incident.
- Searches of open and closed
+Searches of open and closed
 Meilisearch issues found issue
 [meilisearch/meilisearch#5534](https://github.com/meilisearch/meilisearch/issues/5534),
 where a mutable container image produced the same mismatch and enabling the
 then-current upgrade variable resolved it.
- LibreChat discussion
+LibreChat discussion
 [danny-avila/LibreChat#9812](https://github.com/danny-avila/LibreChat/discussions/9812)
 points operators to LibreChat's reset synchronization procedure.
 
@@ -279,7 +279,7 @@ points operators to LibreChat's reset synchronization procedure.
 
 The behavior is documented and the existing issue already records the same
 resolution.
- There is nothing additive to file or comment upstream.
+There is nothing additive to file or comment upstream.
 
 ## References
 

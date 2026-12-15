@@ -4,7 +4,7 @@ This silently opens LFS uploads.
 
 This note records a 2026-10-01 diagnosis against wrangler 4.136.1
 (installed by mise as `npm:wrangler`,
- bundle at
+bundle at
 `~/.local/share/mise/installs/npm-wrangler/4.136.1/v11/21c81b-18d7c2394ad08a0a-0/node_modules/.pnpm/wrangler@4.136.1/node_modules/wrangler/wrangler-dist/cli.js`),
 cross-checked against upstream `cloudflare/workers-sdk` commit
 `7f57b1c60002ae3f077dd9c1e8cc482371065ef4`.
@@ -168,8 +168,8 @@ and two candidate mechanisms were measured and excluded:
 
 What remains untested is whether something earlier in wrangler's startup
 (configuration load,
- `requireAuth`,
- telemetry) consumes or closes `process.stdin` before the handler reads it.
+`requireAuth`,
+telemetry) consumes or closes `process.stdin` before the handler reads it.
 Settling that needs an instrumented run of the installed binary against a
 disposable Worker,
 which was not worth the account mutation for this note.

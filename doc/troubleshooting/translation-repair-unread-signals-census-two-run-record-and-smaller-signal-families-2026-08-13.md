@@ -12,7 +12,7 @@ which lists every file of this record.
 ## Census two: what a run records across the 56 settled entries
 
 Taken 2026-08-13 from `node_modules/.monochromatic/translation-repair-runs`,
- collapsing each finding's parenthesised payload so kinds group.
+collapsing each finding's parenthesised payload so kinds group.
 Each pair is occurrences,
 then how many entries carry the kind at least once.
 
@@ -33,13 +33,13 @@ then how many entries carry the kind at least once.
 The rest of the tail runs to single figures:
 `no-quotes`,
 `unknown-severity`,
- `unknown-vote`,
+`unknown-vote`,
 `duplicate-check`,
 `missing-check`,
 `refine-rolled-back`,
- `non-translation dominance`,
+`non-translation dominance`,
 and the per-quorum `non-translation votes stand`
- lines.
+lines.
 
 Most of it is ordinary bookkeeping.
 Two families are not.
@@ -48,9 +48,9 @@ Two families are not.
 
 Every `unknown-` finding carries the value the model actually sent,
 so the
- census can read them off rather than guess.
+census can read them off rather than guess.
 Over the same 56 entries there are
- nine in total:
+nine in total:
 
 ```text
   4  unknown-regrade-severity ()
@@ -66,70 +66,70 @@ Severity accepts `neutral`,
 `critical`.
 So four are the model omitting the field,
 three are it inventing a word outside
- the vocabulary,
+the vocabulary,
 and one is an invented vote.
 
 The ninth is the interesting one.
 `minor,` is a VALID severity rejected for a
- trailing comma,
+trailing comma,
 which is the same shape as the Kimi-K3 channel-marker defect:
- a good answer lost to a formatting artefact rather than to disagreement.
+a good answer lost to a formatting artefact rather than to disagreement.
 It is one occurrence out of 4098 adjudicated issues,
 so it is recorded rather
- than acted on.
+than acted on.
 Should this family grow,
 punctuation trimming before the
- vocabulary check is the cheap half of the fix.
+vocabulary check is the cheap half of the fix.
 
 ## The refiner goes silent on whole entries
 
 Recorded in full in `doc/planning/naturalness-lane-reach.md`,
 because it bears
- on a decision waiting there.
+on a decision waiting there.
 In summary:
 `stage-quorum-unmet` is 34
- occurrences and every one is `refiner 0/1`,
+occurrences and every one is `refiner 0/1`,
 which is the artifact stating the
- roster size itself.
+roster size itself.
 The partition is exact,
 29 entries heard from it always
- and 7 never,
+and 7 never,
 so the cause is entry-determined.
 
 ALREADY FIXED,
 and the census predates the fix.
 That population ran to
- 2026-08-11,
+2026-08-11,
 and `eb21ffa6b` on 08-12 took the lane from one refiner to three.
 Quorum is two now,
 so a single lost voice cannot empty the stage,
 and `pass13`
- shows every `refine-candidates` finding at `3/3 heard`.
+shows every `refine-candidates` finding at `3/3 heard`.
 The finding stands as
- a description of the old population and not of the current pipeline.
+a description of the old population and not of the current pipeline.
 
 `quorumMet` itself is read where it matters.
 `restoration-judge.ts` and
- `derivability-probe.ts` both mark a seed unjudged rather than accept a
- minority verdict.
+`derivability-probe.ts` both mark a seed unjudged rather than accept a
+minority verdict.
 The other eight callers of `gatherStageVoices` do not read
- it,
+it,
 relying on their own downstream guards.
 
 ## Dropped merge opinions do not explain the duplicate issues
 
 `group-index-out-of-range` is the adjudication panel naming a cluster number
- that does not exist;
+that does not exist;
 `adjudicate-wire.ts` drops that merge opinion and records
- the finding.
+the finding.
 A dropped merge opinion leaves claims unmerged,
 which looked like
- a candidate mechanism for the duplicates in
- `doc/planning/duplicate-accepted-issues.md`.
+a candidate mechanism for the duplicates in
+`doc/planning/duplicate-accepted-issues.md`.
 
 Measured over the same 56 entries,
 split by whether an entry carries any
- dropped merge opinion:
+dropped merge opinion:
 
 ```text
   entries WITH a dropped merge opinion   16 entries  1503 accepted  36.8% duplicate
@@ -139,15 +139,15 @@ split by whether an entry carries any
 No effect,
 and no monotone relation inside the affected group either:
 the entry
- with the most dropped opinions has a lower duplicate rate than several
- carrying one.
+with the most dropped opinions has a lower duplicate rate than several
+carrying one.
 The hypothesis is refuted.
 
 The duplicate rate here is higher than the 21.5% recorded in the planning doc
- because the key is looser.
+because the key is looser.
 This measurement groups on an issue's first
- target-side span,
+target-side span,
 where the planning doc required every span to match.
 They
- count one phenomenon at two strictnesses,
+count one phenomenon at two strictnesses,
 and neither contradicts the other.

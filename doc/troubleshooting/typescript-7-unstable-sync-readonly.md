@@ -21,26 +21,26 @@ Mapped readonly properties therefore require an explicitly version-tested adapte
 `Symbol.checkFlags` field.
 
 Version context:
- the repository moved from `typescript@7.0.2` to `typescript@7.1.0-beta` (published 2026-10-20T16:45:47Z),
- which renamed the API entry points.
+the repository moved from `typescript@7.0.2` to `typescript@7.1.0-beta` (published 2026-10-20T16:45:47Z),
+which renamed the API entry points.
 `typescript/unstable/*` no longer resolves (`ERR_PACKAGE_PATH_NOT_EXPORTED`);
- the same API now ships at `typescript/sync`,
+the same API now ships at `typescript/sync`,
 `typescript/async`,
 `typescript/fs`,
 `typescript/path`,
- `typescript/proto`,
+`typescript/proto`,
 `typescript/ast`,
 `typescript/ast/is`,
 `typescript/ast/factory`,
 `typescript/ast/utils`,
- `typescript/ast/scanner`,
+`typescript/ast/scanner`,
 `typescript/ast/visitor`,
 and `typescript/ast/clone`.
 The package root `typescript` stays version-only,
- and the rename changed no symbol names.
+and the rename changed no symbol names.
 Evidence recorded before that move keeps its original text with an in-place rename note
- (the moved-identifier rule `WR6` in `AGENTS.md`),
- and `node_modules/.pnpm/typescript@7.0.2/` citations name 7.0.2 virtual-store paths that the move removed.
+(the moved-identifier rule `WR6` in `AGENTS.md`),
+and `node_modules/.pnpm/typescript@7.0.2/` citations name 7.0.2 virtual-store paths that the move removed.
 
 ## Root cause
 
@@ -58,14 +58,14 @@ and the semantic API under an explicitly unstable subpath:
 
 (Path renamed to `typescript/sync` in 7.1.0-beta,
 2026-10-20;
- the `./unstable/` segment is gone from every entry and the root `.` export stays version-only.)
+the `./unstable/` segment is gone from every entry and the root `.` export stays version-only.)
 
 The [TypeScript 7.0 announcement][typescript-7-announcement] states that 7.0 does not ship a stable API and expects a
 new API in 7.1.
 The exported unstable subpath is therefore usable by explicit project choice,
 not a compatibility continuation of `createProgram`.
 The 7.1.0-beta rename moved the export paths only;
- it changed no symbol names (verified during the 2026-10-20 move).
+it changed no symbol names (verified during the 2026-10-20 move).
 
 ### The synchronous API is a native-process client
 
@@ -149,7 +149,7 @@ callable declaration in the configured project.
 The installed synchronous client exposes that operation at
 `node_modules/.pnpm/typescript@7.0.2/node_modules/typescript/dist/api/sync/api.js:711-721`
 (a 7.0.2 virtual-store path that the 7.1.0-beta move removed;
- the same relative file `dist/api/sync/api.js` ships in `typescript@7.1.0-beta`):
+the same relative file `dist/api/sync/api.js` ships in `typescript@7.1.0-beta`):
 
 ```javascript
 getSignatureUsage(signatureDecl) {
@@ -877,7 +877,7 @@ The repository workaround remains pinned and shape-guarded until that report or 
     The consumer-side forced-signal workaround isolates the emitting path and removes the diagnostic.
 
 Suggested issue title
- (the `typescript/unstable/sync` path in it was renamed `typescript/sync` in 7.1.0-beta,
+(the `typescript/unstable/sync` path in it was renamed `typescript/sync` in 7.1.0-beta,
 2026-10-20):
 `typescript/unstable/sync API close can print context canceled to stderr`.
 

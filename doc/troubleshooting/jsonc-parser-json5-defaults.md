@@ -852,25 +852,25 @@ Tradeoffs:
 ## Upstream filing decision
 
 `.out-of-scope/` was checked:
- it has no entry for `jsonc-parser`,
- dprint,
- or JSONC tooling.
+it has no entry for `jsonc-parser`,
+dprint,
+or JSONC tooling.
 Nothing was filed or commented upstream from this session.
 
 ### Duplicate search
 
 Searched 2026-09-17 with `gh search issues --repo dprint/jsonc-parser --include-prs` and `gh search prs`,
- open and closed,
- for an empty query (all 88 issues and pull requests listed and read by title),
- `json5`,
- `strict`,
- `default options`,
- `set_value`,
- `number`,
- `description`,
- `allow_comments`,
- `comments not allowed`,
- and `comments`.
+open and closed,
+for an empty query (all 88 issues and pull requests listed and read by title),
+`json5`,
+`strict`,
+`default options`,
+`set_value`,
+`number`,
+`description`,
+`allow_comments`,
+`comments not allowed`,
+and `comments`.
 Threads read in full:
 
 - [#18][jsonc-18] (closed,
@@ -898,15 +898,15 @@ Threads read in full:
    the maintainer fixed both parser implementations and released 0.33.1.
 
 No issue or pull request reports `allow_comments: false` being ignored by `CstRootNode::parse` or `AsTokens`,
- asks for stricter defaults,
- or discusses `set_value` equality.
+asks for stricter defaults,
+or discusses `set_value` equality.
 
 ### Loose defaults, `set_value` equality, and the crate description
 
 Decision:
- do not file.
+do not file.
 Constraint 1 fails for every item,
- and constraint 5 fails for a default change.
+and constraint 5 fails for a default change.
 
 1.  **Upstream's fault:**
     no.
@@ -967,8 +967,8 @@ JSON one.
 ### `allow_comments: false` ignored by `CstRootNode::parse`
 
 Decision:
- all six constraints hold,
- so the draft in "Draft issue" is fileable once a human completes "Before filing".
+all six constraints hold,
+so the draft in "Draft issue" is fileable once a human completes "Before filing".
 
 1.  **Upstream's fault:**
     yes.
@@ -1005,12 +1005,12 @@ Decision:
 ### Prototype fix
 
 Patch:
- [`jsonc-parser-json5-defaults.patch`](jsonc-parser-json5-defaults.patch),
- against `dprint/jsonc-parser` `main` at `e6e383704fd9a5b5e14d2de84cab0e3fcf187ecb` (tag `0.33.2`;
- `git apply --check` passes on a clean clone of that commit).
+[`jsonc-parser-json5-defaults.patch`](jsonc-parser-json5-defaults.patch),
+against `dprint/jsonc-parser` `main` at `e6e383704fd9a5b5e14d2de84cab0e3fcf187ecb` (tag `0.33.2`;
+`git apply --check` passes on a clean clone of that commit).
 It adds `parse_to_ast::tests::strict_should_error_comments_collected_as_tokens`,
- `cst::test::comments_when_not_allowed`,
- and this check:
+`cst::test::comments_when_not_allowed`,
+and this check:
 
 ```diff
 --- a/src/parse_to_ast.rs
@@ -1028,20 +1028,20 @@ It adds `parse_to_ast::tests::strict_should_error_comments_collected_as_tokens`,
 ```
 
 Build bounds:
- a fresh `mktemp --directory "${HOME}/temp/agent/upstream-prototype.XXXXXXXX"` clone
- (origin `https://github.com/dprint/jsonc-parser.git`,
- push URL disabled,
- HEAD verified as `e6e3837`),
- built and tested only in `podman run --rm --memory=2g --cpus=2` with `docker.io/library/rust:1.97-bookworm`,
- only the prototype directory mounted (clone,
- a throwaway `CARGO_HOME`,
- and target directory),
- no credentials in the environment,
- and `RUSTUP_TOOLCHAIN=1.97.1`
- (upstream's `rust-toolchain.toml` pins `1.94.0`).
+a fresh `mktemp --directory "${HOME}/temp/agent/upstream-prototype.XXXXXXXX"` clone
+(origin `https://github.com/dprint/jsonc-parser.git`,
+push URL disabled,
+HEAD verified as `e6e3837`),
+built and tested only in `podman run --rm --memory=2g --cpus=2` with `docker.io/library/rust:1.97-bookworm`,
+only the prototype directory mounted (clone,
+a throwaway `CARGO_HOME`,
+and target directory),
+no credentials in the environment,
+and `RUSTUP_TOOLCHAIN=1.97.1`
+(upstream's `rust-toolchain.toml` pins `1.94.0`).
 
 Test command,
- run once with only the tests added (without `CARGO_INCREMENTAL=0`) and again with the fix applied:
+run once with only the tests added (without `CARGO_INCREMENTAL=0`) and again with the fix applied:
 
 ```sh
 podman run --rm --memory=2g --cpus=2 \
@@ -1064,7 +1064,7 @@ test result: FAILED. 160 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out
 ```
 
 Patched,
- every command in upstream's `.github/workflows/ci.yml` test jobs:
+every command in upstream's `.github/workflows/ci.yml` test jobs:
 
 - `cargo test --all-features`:
    162 unit,
@@ -1086,9 +1086,9 @@ Patched,
    7 doctests passed.
 
 User-boundary check:
- the "Harness" crate with `[patch.crates-io] jsonc-parser = { path = "/patched" }`,
- the patched clone mounted read-only,
- printed `Comments are not allowed` for all 18 entry-point and input combinations of the `comments` binary.
+the "Harness" crate with `[patch.crates-io] jsonc-parser = { path = "/patched" }`,
+the patched clone mounted read-only,
+printed `Comments are not allowed` for all 18 entry-point and input combinations of the `comments` binary.
 The main binary's output differed from the unpatched run only in the three `strict-json` comment lines:
 
 ```text
@@ -1098,8 +1098,8 @@ strict-json "// only a comment"              ERR(Comments are not allowed on lin
 ```
 
 The reproducer in "Draft issue" also ran as written against unpatched 0.33.2
- (as a third binary of the "Harness" crate)
- and failed only at the second assert:
+(as a third binary of the "Harness" crate)
+and failed only at the second assert:
 
 ```text
 thread 'main' (1) panicked at src/bin/draft.rs:11:5:
@@ -1107,9 +1107,9 @@ assertion failed: CstRootNode::parse("[1] // 1", &options).is_err()
 ```
 
 Not run:
- `cargo fmt` and `cargo clippy`
- (the image has no `rustfmt` or `clippy` component),
- and the benchmark job.
+`cargo fmt` and `cargo clippy`
+(the image has no `rustfmt` or `clippy` component),
+and the benchmark job.
 
 ### Before filing
 

@@ -4,23 +4,23 @@ Styling a native `<progress>` element's own background or border (for
 example `background-color: transparent` to get a see-through track)
 switches both Firefox and Chromium from the natively themed widget,
 which honors `accent-color`,
- to an unthemed fallback rendering that
+to an unthemed fallback rendering that
 ignores it.
- The fallback fill is a UA blue in Firefox
+The fallback fill is a UA blue in Firefox
 (`rgb(0, 100, 180)`,
- plus a blue-tinted `rgb(143, 143, 157)` border)
+plus a blue-tinted `rgb(143, 143, 157)` border)
 and exactly CSS `green` on `gray` in Chromium (`rgb(0, 128, 0)` on
 `rgb(128, 128, 128)`).
- In that fallback state,
- only the engine-specific
+In that fallback state,
+only the engine-specific
 pseudo-elements (`::-moz-progress-bar`,
 `::-webkit-progress-bar`/`::-webkit-progress-value`) recolor the bar.
 
 ## Symptom
 
 No error is logged anywhere;
- the failure is visual.
- For a bar meant to
+the failure is visual.
+For a bar meant to
 render a near-white fill on a transparent track (the wc frequency
 bars):
 
@@ -38,37 +38,37 @@ bars):
 
 Surface patterns that trigger the fallback (verified in both engines):
 `background-color` on the element,
- opaque or `transparent`;
- `border`
+opaque or `transparent`;
+`border`
 on the element;
- `appearance: none`.
+`appearance: none`.
 
 ## Root cause
 
 Both engines implement the same architecture,
- specified by
+specified by
 [CSS-UI-4 §7.2.1][css-ui-4] ("Properties Disabling Native
 Appearance"):
- a widget with author-origin border or background
+a widget with author-origin border or background
 properties is rendered as a "devolved widget" instead of the native
 one.
- `accent-color` only feeds the native painting path,
- so it dies
+`accent-color` only feeds the native painting path,
+so it dies
 with the devolution.
- Source pins:
- Gecko at
+Source pins:
+Gecko at
 `mozilla-firefox/firefox@d92a7ec0e622782fe62529bb3a4809780da01d6c`
 (HEAD;
- every file cited below was diffed against the
+every file cited below was diffed against the
 `FIREFOX_151_0_RELEASE` tag `79eeaf756b8cee11ca4c173a7b86b04b22db707b`
 and is byte-identical except where noted),
- Chromium at the
+Chromium at the
 149.0.7827.55 tag `chromium/chromium@3188f8a607ae7e067593be8aab7f02d2451fec07`.
 
 ### Gecko
 
 The devolution trigger.
- `layout/forms/nsProgressFrame.cpp:237-240`:
+`layout/forms/nsProgressFrame.cpp:237-240`:
 
 ```cpp
 bool nsProgressFrame::ShouldUseNativeStyle() const {
@@ -80,15 +80,15 @@ bool nsProgressFrame::ShouldUseNativeStyle() const {
 consumed by `widget/nsNativeTheme.cpp:144-161` (`IsWidgetStyled`
 returns `!progressFrame->ShouldUseNativeStyle()` for
 `StyleAppearance::ProgressBar`),
- which `widget/Theme.cpp`
+which `widget/Theme.cpp`
 (`ThemeSupportsWidget`,
- lines 1578/1599) uses to reject the widget.
+lines 1578/1599) uses to reject the widget.
 The flag is set by Stylo whenever **any** border or background
 longhand has an author-origin cascaded value,
- regardless of the value,
+regardless of the value,
 so `background-color: transparent` and `border-style: none` both
 count;
- `servo/components/style/properties/cascade.rs:1246-1252`:
+`servo/components/style/properties/cascade.rs:1246-1252`:
 
 ```rust
 if self
@@ -100,15 +100,15 @@ if self
 ```
 
 Only the element's own style is consulted,
- never the pseudo's,
- which
+never the pseudo's,
+which
 is why styling `::-moz-progress-bar` alone does nothing on a pristine
 element.
 
 Why `accent-color` works only while themed.
- The themed painter reads
+The themed painter reads
 the element's computed accent;
- `widget/ThemeColors.cpp:106-121`:
+`widget/ThemeColors.cpp:106-121`:
 
 ```cpp
 ThemeAccentColor::ThemeAccentColor(const ComputedStyle& aStyle, ColorScheme aScheme)
@@ -126,12 +126,12 @@ feeding `Theme::ComputeProgressColors` (`widget/Theme.cpp:435-442`,
 `return std::make_pair(aColors.Accent().Get(), aColors.Accent().GetDark())`);
 the default when `auto` is `sDefaultAccent = 0xff0060df`
 (`widget/ThemeColors.h:15-16`),
- matching the measured pristine fill
+matching the measured pristine fill
 `rgb(0,96,223)`.
- When themed,
- the `::-moz-progress-bar` child is
+When themed,
+the `::-moz-progress-bar` child is
 never painted at all;
- `layout/forms/nsProgressFrame.cpp:86-93`:
+`layout/forms/nsProgressFrame.cpp:86-93`:
 
 ```cpp
 void nsProgressFrame::BuildDisplayList(...) {
@@ -144,14 +144,14 @@ void nsProgressFrame::BuildDisplayList(...) {
 ```
 
 The devolved colors are hardcoded in the UA sheet,
- and the fill is a
+and the fill is a
 literal color,
- not the `AccentColor` keyword,
- which is why no accent
+not the `AccentColor` keyword,
+which is why no accent
 can influence it;
- `layout/style/res/forms.css:617-646` (lines 598-627
+`layout/style/res/forms.css:617-646` (lines 598-627
 in the 151 tag,
- byte-identical):
+byte-identical):
 
 ```css
 progress {
@@ -176,13 +176,13 @@ progress::slider-fill {
 ```
 
 `#0064b4` is exactly the measured devolved fill `rgb(0,100,180)`.
- The
+The
 border color:
- `ThreeDShadow` is forced,
- for web content,
- to a
+`ThreeDShadow` is forced,
+for web content,
+to a
 stand-in value;
- `widget/nsXPLookAndFeel.cpp:660-668`:
+`widget/nsXPLookAndFeel.cpp:660-668`:
 
 ```cpp
       // deprecated in CSS Color Level 4, same as Buttonborder:
@@ -194,7 +194,7 @@ stand-in value;
 ```
 
 `0x8f8f9d` is exactly the measured border `rgb(143,143,157)`;
- all four
+all four
 sides look uniform because `ThreeDShadow` and `ThreeDHighlight` map to
 the same stand-in.
 
@@ -213,7 +213,7 @@ bool LayoutTheme::IsControlStyled(AppearanceValue appearance, const ComputedStyl
 
 after which `AdjustAppearanceWithAuthorStyle` sets the effective
 appearance to `kNone`.
- The `::-webkit-progress-*` pseudos are real
+The `::-webkit-progress-*` pseudos are real
 shadow-DOM elements that are `display: none` while native appearance
 is in effect;
 `third_party/blink/renderer/core/html/shadow/progress_shadow_element.cc:49-58`:
@@ -231,19 +231,19 @@ void ProgressShadowElement::AdjustStyle(ComputedStyleBuilder& builder) {
 so pseudo rules are inert on a pristine element and spring to life
 exactly when author styling (or `appearance: none`) devolves the
 widget.
- The devolved colors are UA-stylesheet defaults;
+The devolved colors are UA-stylesheet defaults;
 `third_party/blink/renderer/core/html/resources/html.css`:
 `progress::-webkit-progress-bar { background-color: gray; … }`
 (lines 1444-1448) and
 `progress::-webkit-progress-value { background-color: green; … }`
 (lines 1466-1472);
- CSS `green`/`gray` are exactly the measured
+CSS `green`/`gray` are exactly the measured
 `rgb(0,128,0)` and `rgb(128,128,128)`.
 
 On the themed path,
- the author accent is used as-is for the fill,
+the author accent is used as-is for the fill,
 near-white included;
- `ui/native_theme/native_theme_base.cc:843-844`:
+`ui/native_theme/native_theme_base.cc:843-844`:
 
 ```cpp
 flags.setColor(GetAccentOrControlColorForState(
@@ -251,15 +251,15 @@ flags.setColor(GetAccentOrControlColorForState(
 ```
 
 (`GetAccentOrControlColorForState`,
- lines 540-554,
- returns
+lines 540-554,
+returns
 `accent_color.value()` unmodified for the normal state;
- the default
+the default
 without an accent is `kColorWebNativeControlAccent`,
- measured
+measured
 `rgb(0,117,255)`).
- There is no near-white rejection anywhere;
- what
+There is no near-white rejection anywhere;
+what
 exists is a scheme flip for the rest of the control;
 `third_party/blink/renderer/core/paint/theme_painter_default.cc:136-151`:
 
@@ -282,29 +282,29 @@ dark-scheme `rgb(59,59,59)` track.
 ### Spec sanction
 
 [CSS-UI-4][css-ui-4] §7.2.1,
- on devolved widgets:
- "Certain
+on devolved widgets:
+"Certain
 properties,
- when declared in the Author Origin,
- will disable the
+when declared in the Author Origin,
+will disable the
 native appearance of certain widgets.
- … then that widget is rendered
+… then that widget is rendered
 as a devolved widget.";
- the property list explicitly includes
+the property list explicitly includes
 `background-color` and the border color/style/width longhands.
- And
+And
 §7.1 on `accent-color`:
- "The UA must maintain contrast for legibility
+"The UA must maintain contrast for legibility
 of the control,
- and in order to do so may adjust the luminance or
+and in order to do so may adjust the luminance or
 brightness of the color or make color substitutions in other parts of
 the control",
- which blesses Chromium's scheme flip.
- The CSSWG
+which blesses Chromium's scheme flip.
+The CSSWG
 discussed the contrast mechanism in [csswg-drafts#6159][wg6159] and
 resolved (2021-07-14) to keep single-color `accent-color` and leave
 the contrast behavior to UAs;
- Chromium's flip landed as
+Chromium's flip landed as
 [Gerrit CL 2907972][cl2907972] ("Implement new accent-color contrast
 algorithm").
 
@@ -315,12 +315,12 @@ algorithm").
 ## Verification
 
 Versions under test:
- Firefox 151.0 and Chromium 149.0.7827.55,
- the
+Firefox 151.0 and Chromium 149.0.7827.55,
+the
 browsers bundled with playwright 1.61.1,
- run inside the
+run inside the
 `monochromatic-playwright` podman image.
- The Firefox blue-fill symptom
+The Firefox blue-fill symptom
 was also user-observed in desktop Firefox (dark scheme).
 
 ### Harness
@@ -328,9 +328,9 @@ was also user-observed in desktop Firefox (dark scheme).
 Save the probe below as
 `package/wc/app/src/progress-probe.browser.test.ts`
 (the path matters:
- `playwright.browser.config.ts` matches
+`playwright.browser.config.ts` matches
 `wc/app/src/**/*.browser.test.ts`),
- run it with
+run it with
 
 `package/wc/app/src/progress-probe.browser.test.ts` is not in the working tree and no commit in
 this repository carries it.
@@ -341,11 +341,11 @@ mise run test:browser:chromium -- progress-probe --reporter=list
 ```
 
 and delete the file afterward.
- It renders one `<progress value="50">`
+It renders one `<progress value="50">`
 per CSS variant and reports each element screenshot's dominant
 quantized colors;
- the test always passes,
- the console output is the
+the test always passes,
+the console output is the
 data.
 
 ```ts
@@ -403,7 +403,7 @@ test('progress variant color probe', async ({ page }, testInfo) => {
 ### What works cleanly
 
 Measured 2026-07-02;
- colors are quantized dominant screenshot colors,
+colors are quantized dominant screenshot colors,
 fill listed first.
 
 - **Firefox,
@@ -532,7 +532,7 @@ recorded here so they do not get re-derived.
 
 `package/wc/app/src/styles-results.ts` accepts the
 fallback path (the design needs a transparent track,
- which is author
+which is author
 styling) and pins every box in it:
 
 ```css
@@ -550,12 +550,12 @@ Pixel-verified in both engines by
 `package/wc/app/src/page.browser.test.ts`.
 
 Tradeoffs:
- the fill relies on nonstandard vendor pseudo-elements,
- one
+the fill relies on nonstandard vendor pseudo-elements,
+one
 rule per engine,
- and other engines (WebKit/Safari was not tested here)
+and other engines (WebKit/Safari was not tested here)
 need their own audit;
- the `accent-color` declaration does nothing in
+the `accent-color` declaration does nothing in
 the two tested engines and is carried only as intent documentation and
 future-proofing.
 
@@ -563,18 +563,18 @@ future-proofing.
 
 If the design does not require author background or border on the
 element,
- `accent-color` alone recolors the fill in both engines with
+`accent-color` alone recolors the fill in both engines with
 no vendor CSS.
 
 Tradeoffs:
- the track and border keep native chrome,
- so a transparent
+the track and border keep native chrome,
+so a transparent
 or palette-controlled track is unreachable;
- and Chromium may flip the
+and Chromium may flip the
 track and border to the opposite color scheme when the accent
 contrasts poorly with the current one (a white accent turns the track
 `rgb(59,59,59)`),
- so the surrounding chrome is engine-chosen and can
+so the surrounding chrome is engine-chosen and can
 leave the palette even though the fill color itself is honored.
 
 ## What does not work
@@ -597,37 +597,37 @@ leave the palette even though the fill color itself is honored.
 ## Upstream filing decision
 
 `.out-of-scope/` was checked (2026-07-02):
- no exemption covers
+no exemption covers
 Firefox/Gecko,
- Chromium/Blink,
- or the CSSWG,
- so the audit applies.
+Chromium/Blink,
+or the CSSWG,
+so the audit applies.
 
 Duplicate search:
- Bugzilla REST (quicksearch plus summary-substring
+Bugzilla REST (quicksearch plus summary-substring
 queries for accent-color with progress,
- "accent-color ignored",
+"accent-color ignored",
 progress border color) surfaced no bug about accent-color dying on an
 author-styled progress or about the `#8f8f9d` border;
- the closest hits
+the closest hits
 are the accent-color implementation bugs 1705605 ("Prototype
 accent-color") and 1722031 ("Ship accent-color"),
- both RESOLVED FIXED.
+both RESOLVED FIXED.
 On the Chromium side,
- the in-source TODO references crbug 1216137,
+the in-source TODO references crbug 1216137,
 which sits behind a sign-in wall and could not be read;
- the Gerrit CL
+the Gerrit CL
 2907972 implementing the scheme flip is merged and intentional.
- The
+The
 CSSWG already debated the contrast mechanism in
 [csswg-drafts#6159][wg6159] and closed it 2021-07-14 with "RESOLVED:
 Close issue,
- one color accent-color for now",
- leaving the mechanism to
+one color accent-color for now",
+leaving the mechanism to
 UAs.
 
 The six constraints,
- walked:
+walked:
 
 1.  **Really upstream's fault?**
      No. Every observed behavior is an
@@ -680,21 +680,21 @@ The six constraints,
     not.
 
 Decision:
- file nothing,
- comment nowhere.
- [csswg-drafts#6159][wg6159]
+file nothing,
+comment nowhere.
+[csswg-drafts#6159][wg6159]
 is the only live-adjacent thread,
- it is closed by WG resolution,
- and
+it is closed by WG resolution,
+and
 everything measured here (accent honored while themed,
- scheme flip on
+scheme flip on
 low contrast,
- devolution on author styling) confirms the resolved
+devolution on author styling) confirms the resolved
 design rather than adding to it;
- there is nothing an additive comment
+there is nothing an additive comment
 could carry.
- A conceivable enhancement request ("devolved progress
+A conceivable enhancement request ("devolved progress
 fill should follow `accent-color`") would be a CSSWG spec discussion,
 not an engine bug,
- and is not worth opening for a problem the vendor
+and is not worth opening for a problem the vendor
 pseudos already solve.

@@ -3,8 +3,8 @@
 Two host-only build failures hit `package/music-player/desktop-app` and `package/terminal/app` when
 building natively instead of in the podman container (see `doc/decision/desktop-app-podman-build.md`).
 Both are specific to the immutable-Fedora host layout (Bazzite 44,
- ostree) and do not occur in the container,
- which
+ostree) and do not occur in the container,
+which
 has a conventional `/usr/lib` layout and a physical `HOME`.
 
 1.  bindgen cannot find `stdbool.h`:
@@ -15,20 +15,20 @@ has a conventional `/usr/lib` layout and a physical `HOME`.
     because the global cache resolves through the `/home -> var/home` symlink while the build root is physical.
 
 Both are fixed at our boundary by host-only env in each package `mise.toml` (`host_env` var).
- The details,
- the
+The details,
+the
 reproductions,
- and the upstream-filing decisions follow.
+and the upstream-filing decisions follow.
 
 ## Issue 1: bindgen cannot find stdbool.h
 
 ### Symptom
 
 Any bindgen-using `-sys` crate in these packages fails its build script.
- The bindgen consumers are `libspa-sys`,
+The bindgen consumers are `libspa-sys`,
 `pipewire-sys`,
- and `audiopus_sys` (music-player) and `libghostty-vt-sys` (terminal).
- Verbatim:
+and `audiopus_sys` (music-player) and `libghostty-vt-sys` (terminal).
+Verbatim:
 
 ```text
 /usr/include/pipewire-0.3/pipewire/version.h:14:10: fatal error: 'stdbool.h' file not found
@@ -38,19 +38,19 @@ Unable to generate bindings: ClangDiagnostic("/usr/include/pipewire-0.3/pipewire
 ```
 
 `stdbool.h` is a compiler builtin header (it ships with clang,
- not glibc),
- so the failure is about clang's resource
+not glibc),
+so the failure is about clang's resource
 directory,
- not about pipewire-devel or glibc-headers.
+not about pipewire-devel or glibc-headers.
 
 ### Root cause
 
 clang derives its resource directory (where builtin headers like `stdbool.h`,
- `stddef.h`,
- and the intrinsics live)
+`stddef.h`,
+and the intrinsics live)
 from the location of the libclang it is loaded from.
- bindgen passes no `-resource-dir` by default,
- so clang uses
+bindgen passes no `-resource-dir` by default,
+so clang uses
 that derived default.
 
 On this host the two locations disagree:
@@ -64,26 +64,26 @@ ls -d /usr/lib64/clang 2>/dev/null        # -> absent
 ```
 
 clang,
- loaded from `/usr/lib64/libclang.so.22.1`,
- looks beside itself for `/usr/lib64/clang/22/include` and finds
+loaded from `/usr/lib64/libclang.so.22.1`,
+looks beside itself for `/usr/lib64/clang/22/include` and finds
 nothing,
- so `stdbool.h` is unresolved.
- Fedora deliberately places the clang resource tree under `/usr/lib`,
- so the
+so `stdbool.h` is unresolved.
+Fedora deliberately places the clang resource tree under `/usr/lib`,
+so the
 fix is to point clang at it explicitly.
 
 `LIBCLANG_PATH=/usr/lib64` (set in each package `mise.toml`) only tells clang-sys where to load libclang from;
- it
+it
 does not change where clang looks for resource headers.
 
 ### Verification
 
 Versions under test:
- clang-libs 22.1.5-1.
+clang-libs 22.1.5-1.
 fc44,
- bindgen 0.72.1,
- libspa-sys 0.10.0,
- host PipeWire 1.6.5.
+bindgen 0.72.1,
+libspa-sys 0.10.0,
+host PipeWire 1.6.5.
 
 ```bash
 # FAIL: no resource-dir -> stdbool.h not found (above)
@@ -99,7 +99,7 @@ Both were run in the session that produced this doc.
 ### Verified workaround
 
 Set `BINDGEN_EXTRA_CLANG_ARGS` on the host branch only,
- computing the resource dir so an LLVM bump needs no edit.
+computing the resource dir so an LLVM bump needs no edit.
 This is the `hostEnv()` helper in each package's `cargo_dispatch` var:
 
 ```js
@@ -109,19 +109,19 @@ const resourceDir = clangDirs[clangDirs.length - 1]
 ```
 
 That glob was too wide,
- and on 2026-11-26 it cost a round a failed build on CachyOS with clang 23.1.5:
- the clang package also installs its analyzer driver scripts beside the version directory,
- so `globSync('/usr/lib/clang/*')` returned the seven paths `/usr/lib/clang/23`,
- `analyze-c++`,
- `analyze-cc`,
- `c++-analyzer`,
- `ccc-analyzer`,
- `intercept-c++`
- and `intercept-cc`,
- and `.sort()` made the last one the resource dir.
- The symptom is this issue's own (`fatal error: 'stdbool.h' file not found`,
- from `libspa-sys` 0.10.1 `build.rs:57`),
- with `/usr/lib/clang/intercept-cc` named as the directory in use instead of `/usr/lib/clang/23`.
+and on 2026-11-26 it cost a round a failed build on CachyOS with clang 23.1.5:
+the clang package also installs its analyzer driver scripts beside the version directory,
+so `globSync('/usr/lib/clang/*')` returned the seven paths `/usr/lib/clang/23`,
+`analyze-c++`,
+`analyze-cc`,
+`c++-analyzer`,
+`ccc-analyzer`,
+`intercept-c++`
+and `intercept-cc`,
+and `.sort()` made the last one the resource dir.
+The symptom is this issue's own (`fatal error: 'stdbool.h' file not found`,
+from `libspa-sys` 0.10.1 `build.rs:57`),
+with `/usr/lib/clang/intercept-cc` named as the directory in use instead of `/usr/lib/clang/23`.
 
 ```js
 // Only a versioned clang resource directory holds the C headers: the clang package also installs
@@ -132,24 +132,24 @@ const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdb
 ```
 
 Matching the header keeps the `-resource-dir` meaning (`stdbool.h` is the file that must resolve)
- and still picks the highest installed major.
- `package/music-player/desktop-app` and `package/terminal/app` carry it in `mise.toml` and in their
- `task.ts` mirrors.
+and still picks the highest installed major.
+`package/music-player/desktop-app` and `package/terminal/app` carry it in `mise.toml` and in their
+`task.ts` mirrors.
 
 Tradeoff:
- the glob picks the highest installed clang major and assumes it is ABI-compatible with the libclang
+the glob picks the highest installed clang major and assumes it is ABI-compatible with the libclang
 clang-sys loads.
- That holds while a single LLVM is layered (the normal case);
- if several clang majors are layered,
+That holds while a single LLVM is layered (the normal case);
+if several clang majors are layered,
 pin the dir to the one matching `LIBCLANG_PATH`.
- No change to the generated bindings.
+No change to the generated bindings.
 
 The container is unaffected:
- it installs `clang-devel`,
- which provides a conventional resource dir,
- and podman does
+it installs `clang-devel`,
+which provides a conventional resource dir,
+and podman does
 not forward host env into it,
- so `BINDGEN_EXTRA_CLANG_ARGS` stays host-side.
+so `BINDGEN_EXTRA_CLANG_ARGS` stays host-side.
 
 ### What does not work
 
@@ -171,9 +171,9 @@ not forward host env into it,
 ### Symptom
 
 The terminal build fails inside `libghostty-vt-sys`'s vendored Ghostty `zig build`,
- while running a generated
+while running a generated
 codegen step.
- Verbatim:
+Verbatim:
 
 ```text
 error: failed to spawn and capture stdio from ./../../../../../../var/home/user/Monochromatic/package/terminal/app/target/release/build/libghostty-vt-sys-c49e05344848fff5/out/ghostty-src/.zig-cache/o/c2021477bddae9a9776f08e7b1136e99/uucode_build_tables: FileNotFound
@@ -185,17 +185,17 @@ zig build failed with status exit status: 1
 ```
 
 The spawn path is relative (`./../../../../../../var/home/...`):
- a relative prefix glued onto what should be an
+a relative prefix glued onto what should be an
 absolute path.
- Only the host hits this;
- the container,
- with clean physical paths,
- does not.
+Only the host hits this;
+the container,
+with clean physical paths,
+does not.
 
 ### Root cause
 
 `libghostty-vt-sys` 0.1.1 invokes `zig build` with no `--global-cache-dir`,
- so zig falls back to
+so zig falls back to
 `$ZIG_GLOBAL_CACHE_DIR` or `$HOME/.cache/zig`:
 
 ```rust
@@ -220,27 +220,27 @@ node -e 'console.log(process.cwd())'  # -> /var/home/user/... (physical; process
 ```
 
 So zig's default global cache is `$HOME/.cache/zig` = `/home/user/.cache/zig` (symlink-rooted),
- while the in-tree
+while the in-tree
 `.zig-cache` and the spawned exe sit under the physical `/var/home/...`.
- zig 0.15's build runner executes each
+zig 0.15's build runner executes each
 build-step exe with `cd <cache>/o/<hash> && <relative-path-to-exe>` (it prefixes relative path arguments).
- When the
+When the
 two roots are in different path-spaces (symlink vs physical),
- the computed relative path escapes to the wrong base
+the computed relative path escapes to the wrong base
 and the exe is not found.
 
 This is the residual of ziglang/zig#24216 ("running a binary relative to a setCwd broken on latest master",
- labeled
+labeled
 bug,
- closed 2025-06-18).
- Its main case was fixed by PR #24218 ("std.
+closed 2025-06-18).
+Its main case was fixed by PR #24218 ("std.
 Build.
 Step.
 Run:
- prefix relative path arguments
+prefix relative path arguments
 with '.
 /'").
- That fix is already in our zig:
+That fix is already in our zig:
 
 ```bash
 gh api repos/ziglang/zig/compare/0.15.2...36499c251c592d10a8258b1562bee22e5fb7899a --jq '.status'
@@ -248,16 +248,16 @@ gh api repos/ziglang/zig/compare/0.15.2...36499c251c592d10a8258b1562bee22e5fb789
 ```
 
 Yet 0.15.2 still fails here,
- matching the maintainer's note in #24216 that a related relative-`--cache-dir` bug
+matching the maintainer's note in #24216 that a related relative-`--cache-dir` bug
 remained ("That looks like a separate (but definitely related) bug;
- I'll look at it later").
+I'll look at it later").
 
 ### Verification
 
 Versions under test:
- zig 0.15.2 (mise),
- libghostty-vt-sys 0.1.1,
- Ghostty pin `bebca84`.
+zig 0.15.2 (mise),
+libghostty-vt-sys 0.1.1,
+Ghostty pin `bebca84`.
 
 ```bash
 cd package/terminal/app
@@ -278,16 +278,16 @@ ZIG_GLOBAL_CACHE_DIR="$PWD/target/zig-global-cache" \
 ```
 
 The isolation (clean default cache,
- no override) reproducing the failure is what disproves the "poisoned cache"
+no override) reproducing the failure is what disproves the "poisoned cache"
 hypothesis:
- the physical cache path is the fix,
- not the clear.
+the physical cache path is the fix,
+not the clear.
 
 ### Verified workaround
 
 Pin `ZIG_GLOBAL_CACHE_DIR` to a physical path under the package target on the host branch (`process.cwd()`
 resolves physically).
- This is part of the terminal `hostEnv()` helper in `mise.toml`:
+This is part of the terminal `hostEnv()` helper in `mise.toml`:
 
 ```js
 // ZIG_GLOBAL_CACHE_DIR: `${process.cwd()}/target/zig-global-cache`
@@ -304,23 +304,23 @@ SLINT_ENABLE_EXPERIMENTAL_FEATURES = "1"
 ```
 
 `relative = true` is important:
- Cargo resolves the value through the config file's real path,
+Cargo resolves the value through the config file's real path,
 so opening the repo through `/home/user/Monochromatic` still yields a physical `/var/home/user/Monochromatic/...`
 cache path.
- Verified with `cargo check --manifest-path package/terminal/app/Cargo.toml` from the repo root;
+Verified with `cargo check --manifest-path package/terminal/app/Cargo.toml` from the repo root;
 the direct Cargo path completed successfully after this config was added.
 
 Tradeoff:
- a per-package zig cache,
- not shared with other zig builds,
- so the first build refetches and recompiles
+a per-package zig cache,
+not shared with other zig builds,
+so the first build refetches and recompiles
 Ghostty.
- Negligible,
- since terminal is the only crate using zig.
- No change to build output.
- The container is
+Negligible,
+since terminal is the only crate using zig.
+No change to build output.
+The container is
 unaffected (its cache lives in a named volume with physical container paths;
- host env is not forwarded).
+host env is not forwarded).
 
 ### What does not work
 
@@ -369,16 +369,16 @@ unaffected (its cache lives in a named volume with physical container paths;
      Moot given (1).
 
 Decision:
- do not file.
- The fix belongs at our boundary (`mise.toml` `host_env`),
- where it is.
- Searched
+do not file.
+The fix belongs at our boundary (`mise.toml` `host_env`),
+where it is.
+Searched
 `rust-lang/rust-bindgen` for "stdbool.
 h not found" and "resource-dir libclang":
- no matching actionable defect;
- the
+no matching actionable defect;
+the
 pattern is configuration,
- consistent with constraint 1.
+consistent with constraint 1.
 
 ### Issue 2: existing issue, do not refile
 
@@ -411,21 +411,21 @@ pattern is configuration,
     movement.
 
 Existing issue:
- [ziglang/zig#24216](https://github.com/ziglang/zig/issues/24216) (closed,
- main case fixed by
+[ziglang/zig#24216](https://github.com/ziglang/zig/issues/24216) (closed,
+main case fixed by
 PR #24218).
- Our reproduction on 0.15.2 with an ostree symlinked-HOME global cache is a concrete instance of the
+Our reproduction on 0.15.2 with an ostree symlinked-HOME global cache is a concrete instance of the
 acknowledged residual.
- A search for an open follow-up ("relative cache-dir") found none,
- so there is no live thread
+A search for an open follow-up ("relative cache-dir") found none,
+so there is no live thread
 to comment on;
- this doc records the reproduction.
- If an open follow-up appears later,
- the draft below becomes the
+this doc records the reproduction.
+If an open follow-up appears later,
+the draft below becomes the
 additive contribution.
 
 Draft (do not file as-is;
- kept for a future session if an open follow-up appears):
+kept for a future session if an open follow-up appears):
 
 ~~~md
 Title: 0.15.2 build runner spawns a step exe via a broken relative path when the global cache is a symlinked path (residual of #24216)

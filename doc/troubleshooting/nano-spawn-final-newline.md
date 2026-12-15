@@ -70,7 +70,7 @@ const [stdout, stderr] = await Promise.all([
 ```
 
 Tradeoff:
- the caller owns nonzero-exit handling and the rare signal-without-exit-code case.
+the caller owns nonzero-exit handling and the rare signal-without-exit-code case.
 This is the correct boundary when exact output bytes decoded as text are part of the assertion.
 
 ### Keep `nano-spawn` when terminal newlines are irrelevant
@@ -78,7 +78,7 @@ This is the correct boundary when exact output bytes decoded as text are part of
 Use `result.stdout` and `result.stderr` when one final line terminator is intentionally insignificant.
 
 Tradeoff:
- the result cannot distinguish output ending with no newline from output ending with one newline.
+the result cannot distinguish output ending with no newline from output ending with one newline.
 Do not use that result for a final-newline contract.
 
 ## What does not work

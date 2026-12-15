@@ -6,8 +6,8 @@ so a thermal probe in an agent command wedges the call;
 
 Probing an Apple Silicon machine's thermal state over `ssh` before a benchmark
 run,
- with what reads like a status query,
- hangs until the caller's timeout:
+with what reads like a status query,
+hangs until the caller's timeout:
 
 ```bash
 ssh m1 'pmset -g thermlog'
@@ -16,10 +16,10 @@ ssh m1 'pmset -g thermlog'
 
 In the meow cache key hash vet's Apple M1 run this consumed a 120-second command
 budget on the first machine probe and produced nothing to show for it.
- The
+The
 sibling query on the same line,
- `pmset -g therm`,
- answers immediately:
+`pmset -g therm`,
+answers immediately:
 
 ```bash
 ssh m1 'pmset -g therm'
@@ -33,8 +33,8 @@ The two differ by four characters and behave nothing alike.
 ## Root cause
 
 `thermlog` is not a query.
- `man pmset` describes it as a log,
- not a snapshot,
+`man pmset` describes it as a log,
+not a snapshot,
 and it is documented next to the other streaming form:
 
 ```text
@@ -46,36 +46,36 @@ Not available on all platforms.
 
 The `...log` forms subscribe to a notification stream and print an entry when one
 arrives.
- On a machine that is not thermally limited no notification ever
+On a machine that is not thermally limited no notification ever
 arrives,
- so the process produces zero bytes and stays alive indefinitely.
- There
+so the process produces zero bytes and stays alive indefinitely.
+There
 is no "print the log so far and exit" behaviour to fall back on:
- the empty output
+the empty output
 is not a truncated answer,
- it is the whole answer for a machine with nothing to
+it is the whole answer for a machine with nothing to
 report.
 
 `therm`,
- by contrast,
- reads the current warning levels and exits.
- Its three
+by contrast,
+reads the current warning levels and exits.
+Its three
 `Note:` lines name the three things it reports when they have been recorded:
- a
+a
 thermal warning level,
- a performance warning level,
- and a CPU power status.
- The
+a performance warning level,
+and a CPU power status.
+The
 form those take when they are present was not observed here,
- because the machine
+because the machine
 never registered one;
- `CPU_Speed_Limit` is the string commonly cited for the CPU
+`CPU_Speed_Limit` is the string commonly cited for the CPU
 power status,
- and that is recall from training rather than something this
+and that is recall from training rather than something this
 investigation saw.
 
 The "Not available on all platforms" line in the manual is a second trap:
- on a
+on a
 platform where `thermlog` is unavailable the silence looks identical.
 
 ## Verification
@@ -88,7 +88,7 @@ platform where `thermlog` is unavailable the silence looks identical.
    reached over `ssh`.
 
 Bounded reproduction,
- which is the only safe way to run it:
+which is the only safe way to run it:
 
 ```bash
 timeout 20 ssh -o BatchMode=yes m1 'pmset -g thermlog' > out.log 2>&1
@@ -97,7 +97,7 @@ wc -c < out.log    # 0         (nothing was printed in 20 seconds)
 ```
 
 The one-shot form on the same machine,
- in the same session:
+in the same session:
 
 ```bash
 ssh -o BatchMode=yes m1 'pmset -g therm'
@@ -108,24 +108,24 @@ ssh -o BatchMode=yes m1 'pmset -g therm'
 ```
 
 Used as intended,
- `pmset -g therm` ran 100 times in that vet,
- before and after
+`pmset -g therm` ran 100 times in that vet,
+before and after
 each of 50 benchmark runs,
- always returning immediately,
- and `CPU_Speed_Limit`
+always returning immediately,
+and `CPU_Speed_Limit`
 appeared in none of them.
 
 What this probe does and does not establish:
- it reports the warning levels macOS
+it reports the warning levels macOS
 has recorded,
- so an absence of `CPU_Speed_Limit` is evidence that macOS did not
+so an absence of `CPU_Speed_Limit` is evidence that macOS did not
 register a limit.
- No positive control was run for it,
- because forcing a genuine
+No positive control was run for it,
+because forcing a genuine
 thermal limit on the owner's machine is not something to do on purpose,
- so a
+so a
 campaign that wants to rule out throttling should also compare run order:
- later
+later
 runs being at least as fast as earlier ones is independent evidence.
 
 ## Verified workarounds
@@ -233,7 +233,7 @@ runs being at least as fast as earlier ones is independent evidence.
 ## Upstream filing decision
 
 Nothing to file,
- and nothing was filed or commented.
+and nothing was filed or commented.
 The 6-constraint check stops at the first constraint:
 
 1.  **Is it really upstream's fault?
@@ -252,9 +252,9 @@ The 6-constraint check stops at the first constraint:
      Constraints 2 through 6 are not reached.
 
 This is also not a repository issue:
- the durable value here is the rule that a
+the durable value here is the rule that a
 `...log` subcommand of a system tool is a stream,
- that an agent command must bound
+that an agent command must bound
 anything it has not confirmed terminates,
- and that bounding the caller is not the
+and that bounding the caller is not the
 same as stopping the callee on a remote machine.

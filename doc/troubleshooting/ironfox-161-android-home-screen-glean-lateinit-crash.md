@@ -59,8 +59,8 @@ private fun dispatchLoading() {
 ```
 
 Source:
- `mozilla-firefox/firefox@9c70d5d48c86`,
- `mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/recentsyncedtabs/RecentSyncedTabFeature.kt#L111-L113`.
+`mozilla-firefox/firefox@9c70d5d48c86`,
+`mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/recentsyncedtabs/RecentSyncedTabFeature.kt#L111-L113`.
 
 `start()` runs from the feature's lifecycle hook inside the fragment `onStart`,
 so the exception it raises lands on the main thread and takes the process down.
@@ -80,8 +80,8 @@ context.getSystemService<StorageStatsManager>()?.let { storageStatsManager ->
 ```
 
 Source:
- `mozilla-firefox/firefox@9c70d5d48c86`,
- `mobile/android/fenix/app/src/main/java/org/mozilla/fenix/perf/StorageStatsMetrics.kt#L50-L53`.
+`mozilla-firefox/firefox@9c70d5d48c86`,
+`mobile/android/fenix/app/src/main/java/org/mozilla/fenix/perf/StorageStatsMetrics.kt#L50-L53`.
 
 ### The metric's backing object sits in a `lateinit` field
 
@@ -101,15 +101,15 @@ internal fun getInner(): TimingDistributionMetric {
 ```
 
 Source:
- `mozilla/glean@3ba8d2e34a4f`,
- `glean-core/android/src/main/java/mozilla/telemetry/glean/private/TimingDistributionMetricType.kt#L25-L45`.
+`mozilla/glean@3ba8d2e34a4f`,
+`glean-core/android/src/main/java/mozilla/telemetry/glean/private/TimingDistributionMetricType.kt#L25-L45`.
 
 On the crashing build the accessor throws rather than initializing,
 so in what IronFox ships the guard is either absent or does not run on this path.
 The `getInner(TimingDistributionMetricType.kt:8)` frame plus the Kotlin message is the whole of the evidence here,
 and this is the one link the source trace does not close.
 What would settle it:
- read the Glean source the IronFox build pins,
+read the Glean source the IronFox build pins,
 or disassemble `TimingDistributionMetricType` out of the installed APK.
 
 ### IronFox removes Glean and leaves these call sites behind
@@ -129,7 +129,7 @@ rg -o '^(\+\+\+|---) [ab]/\S+' patches/fenix-liberate-glean.patch \
 Code search over the whole IronFox tree at `967d0250` finds no patch that edits
 `recentSyncedTabTimeToLoad` or `queryStatsDuration`.
 The runtime agrees:
- both call sites execute on the device,
+both call sites execute on the device,
 and both throw.
 
 ### Earlier reading that was wrong
@@ -138,12 +138,12 @@ The first hypothesis was a Glean initialization race of the Mozilla bug 1992617 
 which produces this exact exception at startup.
 That predicts an intermittent failure that clears once initialization finishes.
 The measurement does not support it:
- the `StorageStatsMetrics` throw reproduced on six of six cold starts,
+the `StorageStatsMetrics` throw reproduced on six of six cold starts,
 with no start recovering a working metric later,
 and no line carrying the `glean/Glean` log tag appears in any buffer on this device,
 which is what Glean prints when it initializes.
 The simpler reading fits every observation:
- Glean is not initialized in this build at all,
+Glean is not initialized in this build at all,
 so each surviving metric call site throws every time it runs rather than only at startup.
 
 ## Verification
@@ -163,8 +163,8 @@ Device and build under test:
   with `Settings > Homepage` opening screen `Homepage after four hours of inactivity`.
 
 Observed history on 2026-12-02:
- eight fatal crashes between `17:59:14` and `18:00:30`,
- all identical to the trace above,
+eight fatal crashes between `17:59:14` and `18:00:30`,
+all identical to the trace above,
 then a clean process from `18:03:28`.
 Exit history older than the `17:36` boot is unavailable
 (`/proc/uptime` read 2309 s at `18:14`),
@@ -238,7 +238,7 @@ Applied and verified on this device at `18:22`:
   which needs no switch.
 
 Tradeoff:
- the home screen loses its Continue (jump back in) row while the toggle is off.
+the home screen loses its Continue (jump back in) row while the toggle is off.
 Bookmarks,
 shortcuts and recently visited stay.
 The toggle is a plain preference,
@@ -339,13 +339,13 @@ which the patch rewords;
 no code reference to a Glean metric remains in either file.
 
 Not verified,
- and why:
- no behavioural run.
+and why:
+no behavioural run.
 A proof needs the IronFox build itself (`Containerfile` plus the patch stack,
- a full Firefox for Android build),
+a full Firefox for Android build),
 which is hours and tens of gigabytes,
 and no Kotlin toolchain is installed here (`kotlinc`,
- `ktlint` and `ktfmt` are all absent),
+`ktlint` and `ktfmt` are all absent),
 so the patched files were not even compiled.
 The failure the patch must prevent cannot be reproduced without that build.
 [`.out-of-scope/codeberg.md`](../../.out-of-scope/codeberg.md) also exempts that build while its
@@ -520,7 +520,7 @@ each item with what was observed:
    and a container cannot host it.
 
 Risk to the poster:
- posting puts the account behind a public comment on a project where four other users already reported the same crash.
+posting puts the account behind a public comment on a project where four other users already reported the same crash.
 The account is visible to everyone reading the thread,
 and the comment may read as duplicative if it adds nothing.
 The host itself is now restricting machine-generated content,
@@ -530,7 +530,7 @@ Whether to post is the account owner's decision,
 and the project has since settled it:
 nothing is filed on Codeberg (see the exemption at the top of this section).
 Independently of that,
- this doc would not recommend posting:
+this doc would not recommend posting:
 constraint 4 is unclear rather than met,
 and constraint 6 passes only as an applicability-checked prototype,
 which is weaker than the standard a filing should carry.
@@ -550,7 +550,7 @@ kept in the draft:
 
 Draft comment for #470.
 **Do not post**:
- `.out-of-scope/codeberg.md` rules out Codeberg filings,
+`.out-of-scope/codeberg.md` rules out Codeberg filings,
 and the owner has not approved posting.
 
 ~~~md

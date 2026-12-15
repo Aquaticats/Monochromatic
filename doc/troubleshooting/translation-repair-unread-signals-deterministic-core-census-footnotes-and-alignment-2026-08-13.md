@@ -29,41 +29,41 @@ ALIGNMENT findings
 10 of those 15 unresolved references were FALSE.
 `shihai4h/page.en.md` carries ten references and ten definitions,
 and a raw
- scan of the text finds every one of them,
+scan of the text finds every one of them,
 yet the graph reported
- `definitions: []` and called all ten references unresolved.
+`definitions: []` and called all ten references unresolved.
 
 Cause:
 `parseDocument` built the node list from FLATTENED children and the
- footnote graph from the RAW ones.
+footnote graph from the RAW ones.
 Every definition in that file sits inside a disclosure container,
 so
- `flattenContainers` promoted them for the node list while the graph,
+`flattenContainers` promoted them for the node list while the graph,
 walking
- the unflattened tree,
+the unflattened tree,
 saw a container where a definition should be.
 
 The same disagreement corrupted identifiers.
 `buildFootnoteGraph` names blocks `block/N` by position in the list it walks,
- so every id it emitted after a container named a different block than the one
- the document exposes under that name.
+so every id it emitted after a container named a different block than the one
+the document exposes under that name.
 
 Fixed by flattening once and sharing the result.
 After the fix:
 5 findings across 1 file,
 all real.
 `XingZ60/page.en.md` carries 5 references and 0 definitions while its Chinese
- side resolves 9 of 9,
+side resolves 9 of 9,
 which is consistent with that translation being
- incomplete.
+incomplete.
 Corpus totals are 107 references against 102 definitions,
 and no graph
- identifier names a block that does not exist.
+identifier names a block that does not exist.
 
 Nothing reads `footnoteGraph` outside `parse-document.ts`,
 which is why a
- deterministic detector could be wrong about 10 of its 15 outputs without
- anyone noticing.
+deterministic detector could be wrong about 10 of its 15 outputs without
+anyone noticing.
 
 ## The alignment mismatch finding is a false alarm 6 times out of 7
 
@@ -96,35 +96,35 @@ Only ONE of the seven actually mispaired:
 ```
 
 Five of the seven had EQUAL chunk counts and differed only in the leading node
- kind of the first chunk,
+kind of the first chunk,
 which is what the shape test (then `mirrored`,
 now
- `equalShape`) also checks;
+`equalShape`) also checks;
 the proportional fallback then paired them by index
- anyway and no harm was done.
+anyway and no harm was done.
 `XIEPT2` had unequal counts and still paired by index.
 Only `XingZ60` slid,
 and sliding is no longer possible:
 a count mismatch goes to
- the forced aligner rather than to a proportional merge.
+the forced aligner rather than to a proportional merge.
 
 So the blast radius for genuine mispairing is one entry,
 and this is the right
- way to have established it.
+way to have established it.
 An earlier check used HEADING counts as the proxy and got the right answer for
- the wrong reason:
+the wrong reason:
 chunk counts are what the aligner compares,
 and they differ
- from heading counts because content before the first heading forms a chunk.
+from heading counts because content before the first heading forms a chunk.
 
 Anyone gating on `structure-mismatch` would discard six good entries to catch
- one bad one.
+one bad one.
 
 ## Alignment never drops content
 
 Checked separately,
 since a merge could in principle leave blocks in no pair:
- across all 92 entries,
+across all 92 entries,
 every block on both sides belongs to some pair.
 `XIEPT2`'s extra target chunk is merged rather than lost.
 
@@ -132,9 +132,9 @@ every block on both sides belongs to some pair.
 
 The point of the fixed graph is that it can now be trusted,
 so it was pointed
- at the pipeline's own output:
+at the pipeline's own output:
 parse each settled entry's input translation and
- its `repairedText`,
+its `repairedText`,
 and compare the two graphs.
 
 56 entries examined,
@@ -162,38 +162,38 @@ Four different corruptions:
     pointing at a definition that has never existed.
 
 Three further entries changed footnote counts while staying internally
- consistent:
+consistent:
 `Huasheng` lost a matched pair,
 `XIEPT2` gained one,
 `hakureico`
- gained two.
+gained two.
 Those are not corruption on this measure,
 and whether a repair
- should be inventing or removing footnotes at all is a separate question.
+should be inventing or removing footnotes at all is a separate question.
 
 Every one of the four passed the integrity check and shipped,
 because integrity
- is `downgradeCount`,
+is `downgradeCount`,
 which counts only MDX grammar downgrades.
 Breaking a
- footnote leaves the grammar perfectly valid.
+footnote leaves the grammar perfectly valid.
 
 This is the whole thesis in one measurement:
 the pipeline computes a
- deterministic detector for exactly this damage,
+deterministic detector for exactly this damage,
 on every document,
 and never
- consults it.
+consults it.
 
 ### What was done about it
 
 `footnoteBreakCount` now joins `downgradeCount` in the candidate integrity
- gate:
+gate:
 a patched chunk may carry no more footnote findings than the chunk it
- replaced.
+replaced.
 Comparison rather than an absolute count,
 so a chunk holding a dangling
- reference the translation arrived with is still repairable.
+reference the translation arrived with is still repairable.
 
 Two limits,
 both deliberate and neither hidden:
@@ -219,5 +219,5 @@ both deliberate and neither hidden:
 Both rest on the graph being right,
 which until 2026-08-13 it was not:
 it would
- have reported ten false breaks on `shihai4h` and could not see a definition
- inside a container at all.
+have reported ten false breaks on `shihai4h` and could not see a definition
+inside a container at all.

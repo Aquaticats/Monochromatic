@@ -12,15 +12,15 @@ That claim confused the logger call with console emission.
 The production entry call is `parseCss` in `package/css/core-edit/src/parse.ts:42-48`.
 The other production trace in `package/jsonc-edit/core-ts/src/parse-jsonc.ts:42-52` reports
 an exception-driven parser fallback,
- not function entry.
- `package/logger/core/src/tagged.ts:67-68`
+not function entry.
+`package/logger/core/src/tagged.ts:67-68`
 forwards the public trace method and is not a call site to migrate.
 
 ## Root cause
 
 The logger creates the same kind of record for either level and dispatches it to every
 available sink.
- `package/logger/core/src/create-logger.ts:455-472,579-585`:
+`package/logger/core/src/create-logger.ts:455-472,579-585`:
 
 ```ts
 function createMethod(level: Level,): (message: string,) => void {
@@ -76,7 +76,7 @@ tagged({
 ```
 
 The tagged wrapper only prepends its tag,
- regardless of the level;
+regardless of the level;
 `package/logger/core/src/tagged.ts:48-68` contains:
 
 ```ts
@@ -111,12 +111,12 @@ if ((!getVerbose()) && SILENT_LEVELS.has(record.level,))
 ```
 
 This suppression occurs **after** message formatting and logger dispatch.
- It applies to the
+It applies to the
 console sink,
- not every sink:
- `package/logger/core/src/default-sinks.node.ts:34-42`
+not every sink:
+`package/logger/core/src/default-sinks.node.ts:34-42`
 includes `createFileSink()`,
- whose `write` method appends JSON records
+whose `write` method appends JSON records
 (`package/logger/core/src/sink/file.ts:266-279`):
 
 ```ts
@@ -137,7 +137,7 @@ Therefore a suppressed console does not imply a zero-cost log call or
 suppressed file output.
 
 With verbose console output enabled,
- `trace` and `debug` deliberately diverge.
+`trace` and `debug` deliberately diverge.
 `package/logger/core/src/sink/console.ts:143-151,255-286` maps trace to `console.trace`;
 debug writes to process stderr when present and otherwise uses `console.debug`:
 
@@ -177,10 +177,10 @@ calls the mapped console method for trace:
 ```
 
 Node 26.8.2 emits stack frames for `console.trace('trace probe')`,
- unlike
+unlike
 `console.debug('debug probe')` (probed with both calls in a bounded Node container).
 That occurs when the console emits the trace,
- not at every `logger.trace()` invocation.
+not at every `logger.trace()` invocation.
 Changing the `parseCss` call would also change its record level and formatted prefix;
 `package/logger/core/src/sink/console.ts:168-173` formats the prefix as:
 
@@ -197,21 +197,21 @@ The verbose console output and its diagnostic stack would change too.
 
 The logger source was inspected at `a43e52f03bb3021f2b085f480bcde27364cc14b8`.
 The fixture first appears in `e205c9e42`;
- check out that commit or a descendant,
+check out that commit or a descendant,
 then build the unchanged logger with `mise run //package/logger/core:build:js:node`.
 The repeatable fixture is
 [performance.logging.bench.mjs](performance.logging.bench.mjs).
- It calls a tagged logger
+It calls a tagged logger
 with the same message construction as `parseCss`,
- alternates level order after warmup,
+alternates level order after warmup,
 reports individual times in microseconds per call,
- and separately tests a forced stack
+and separately tests a forced stack
 capture as a positive control.
- The container is limited to two CPUs,
- 2 GiB,
- no network,
+The container is limited to two CPUs,
+2 GiB,
+no network,
 and read-only mounts of the fixture and built logger.
- Run each mode separately:
+Run each mode separately:
 
 ```bash
 # From the repository root: no-op sink
@@ -248,17 +248,17 @@ podman run --rm --memory=2g --cpus=2 --pids-limit=128 --network=none \
 The emitted mode drains each record in its own microtask so console stack costs are visible;
 it does not model bursts grouped into one console call.
 The redirect discards the benchmark's diagnostic console output,
- not its timing JSON or process exit code.
+not its timing JSON or process exit code.
 Before trusting that redirected output,
- a separate integration probe initialized the same console sink in the same bounded Node image,
+a separate integration probe initialized the same console sink in the same bounded Node image,
 logged one tagged trace and one tagged debug record,
- and flushed both.
+and flushed both.
 Its stdout was empty;
- its stderr held both entries,
- trace stack frames,
- and no logger-internal error.
+its stderr held both entries,
+trace stack frames,
+and no logger-internal error.
 Both methods emitted to stderr in this Node runtime,
- so the observed difference is not a change of output stream.
+so the observed difference is not a change of output stream.
 Reproduce the output check without redirecting stderr:
 
 ```bash
@@ -280,7 +280,7 @@ podman run --rm --memory=2g --cpus=2 --pids-limit=128 --network=none \
 ```
 
 On Node 26.8.2 in `node:26-slim`,
- the ten samples per level were:
+the ten samples per level were:
 
 - No-op sink:
    trace 0.399 to 1.296 µs/call;
@@ -302,11 +302,11 @@ On Node 26.8.2 in `node:26-slim`,
    so it does not establish an equivalent-output speedup.
 
 These numbers cover logger-entry calls,
- **not** full CSS parsing throughput,
- browser
+**not** full CSS parsing throughput,
+browser
 console behavior,
- or real file-sink throughput.
- The source comparison explains why
+or real file-sink throughput.
+The source comparison explains why
 switching severity cannot avoid caller-side formatting or record construction.
 
 ## Verified resolution
@@ -314,15 +314,15 @@ switching severity cannot avoid caller-side formatting or record construction.
 Keep the function-entry trace in `parseCss` and the fallback trace in `parseJsonOrMiss`.
 There is no supported suppressed-console improvement from replacing either with debug;
 retaining trace also preserves the diagnostic level and verbose console stack.
- The tradeoff
+The tradeoff
 is that verbose console emission continues to pay for its stack,
- as designed.
- If a future
+as designed.
+If a future
 specific caller favors a stack-free debug message,
- compare that workload and accept the
+compare that workload and accept the
 change in level/output explicitly rather than applying a workspace-wide substitution.
 No logging-performance rule was added to `AGENTS.md`,
- at the user's explicit request despite that issue acceptance criterion.
+at the user's explicit request despite that issue acceptance criterion.
 
 ## What does not work
 
@@ -341,11 +341,11 @@ No logging-performance rule was added to `AGENTS.md`,
 ## Upstream filing decision
 
 This is a repository-owned documentation correction,
- not a third-party logger defect.
+not a third-party logger defect.
 The `.out-of-scope/` entries contain no matching logger exemption.
- Issue #130 already
+Issue #130 already
 tracks this exact premise;
- there is no second issue or additive upstream comment to file.
+there is no second issue or additive upstream comment to file.
 
 1.  **Upstream fault?**
      No:

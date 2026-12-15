@@ -3,49 +3,49 @@
 ## Symptom
 
 A MelonLoader-modded Unity game (PlantsVsZombiesRH.exe,
- the PvZ Fusion 4.0.5 Multi-lang pack)
- launches and renders normally,
- but no mod ever loads:
- no fresh `MelonLoader/Logs/<date>.log` appears,
- the MelonLoader console never opens,
- and the translator mod's UI stays in the game's original language.
+the PvZ Fusion 4.0.5 Multi-lang pack)
+launches and renders normally,
+but no mod ever loads:
+no fresh `MelonLoader/Logs/<date>.log` appears,
+the MelonLoader console never opens,
+and the translator mod's UI stays in the game's original language.
 
 There is no error dialog.
- `WINEDEBUG=+loaddll` shows the cause on one line:
+`WINEDEBUG=+loaddll` shows the cause on one line:
 
 ```text
 0024:trace:loaddll:build_module Loaded L"Z:\var\home\user\Games\PvZ-Fusion\Game Files\VERSION.dll" at 00006FFFFD3D0000: builtin
 ```
 
 The app-directory path is printed,
- but the module is tagged `builtin`.
- With the same install and an explicit override the line becomes `native`
- and MelonLoader writes its log within seconds.
+but the module is tagged `builtin`.
+With the same install and an explicit override the line becomes `native`
+and MelonLoader writes its log within seconds.
 
 Surface trigger:
- any game or app whose loader hook is an app-dir DLL named after a DLL
- Wine also ships as a builtin.
- Doorstop-style proxies (MelonLoader,
- BepInEx,
- ASI loaders) default to `version.dll`,
- and the same shadowing applies to `winhttp.dll`,
- `dwrite.dll`,
- or `d3d9.dll` proxies whenever a matching builtin exists.
+any game or app whose loader hook is an app-dir DLL named after a DLL
+Wine also ships as a builtin.
+Doorstop-style proxies (MelonLoader,
+BepInEx,
+ASI loaders) default to `version.dll`,
+and the same shadowing applies to `winhttp.dll`,
+`dwrite.dll`,
+or `d3d9.dll` proxies whenever a matching builtin exists.
 
 ## Root cause
 
 A wrong diagnosis recorded here so it is not re-derived:
- the MelonLoader install was first blamed
- (missing .NET runtime,
- corrupt proxy DLL).
- That reading is wrong:
- the proxy file loads fine as `native` under an explicit override,
- and the `builtin` tag on the failing trace line means the mapped image
- is Wine's,
- not the proxy's.
+the MelonLoader install was first blamed
+(missing .NET runtime,
+corrupt proxy DLL).
+That reading is wrong:
+the proxy file loads fine as `native` under an explicit override,
+and the `builtin` tag on the failing trace line means the mapped image
+is Wine's,
+not the proxy's.
 
 Step by step,
- against wine-mirror/wine tag `wine-11.0` (commit `db11d0fe6a1`):
+against wine-mirror/wine tag `wine-11.0` (commit `db11d0fe6a1`):
 
 1.  The exe's implicit import of `VERSION.dll` reaches
     `load_dll`,
@@ -115,16 +115,16 @@ Step by step,
 ## Verification
 
 Versions under test:
- WineHQ Wine 11.0 from Flathub
- (`app/org.winehq.Wine/x86_64/stable`,
- build commit `2b7feee9cd37329c1fecd0c45960b0634cd0e684a3f1fd895df8771612ed2865`),
- source tag `wine-11.0` (`db11d0fe6a1`);
- game pack `PvZ.Fusion.Multi-lang.4.0.5.2.Alpha.by.Blooms.zip`
- (MelonLoader 0.7.3 Open-Beta,
- proxy `version.dll` 11,057,664 bytes).
+WineHQ Wine 11.0 from Flathub
+(`app/org.winehq.Wine/x86_64/stable`,
+build commit `2b7feee9cd37329c1fecd0c45960b0634cd0e684a3f1fd895df8771612ed2865`),
+source tag `wine-11.0` (`db11d0fe6a1`);
+game pack `PvZ.Fusion.Multi-lang.4.0.5.2.Alpha.by.Blooms.zip`
+(MelonLoader 0.7.3 Open-Beta,
+proxy `version.dll` 11,057,664 bytes).
 
 Harness (cwd is the game directory,
- one run per load order):
+one run per load order):
 
 ```bash
 cd '/var/home/user/Games/PvZ-Fusion/Game Files'
@@ -133,9 +133,9 @@ env -u DISPLAY WINE_VIDEO_DRIVER=wayland WINEDEBUG=+loaddll WINEDLLOVERRIDES="ve
 ```
 
 Watch two outputs:
- the `build_module ... VERSION.dll` lines,
- and whether a new file appears in
- `Game Files/MelonLoader/Logs/`.
+the `build_module ... VERSION.dll` lines,
+and whether a new file appears in
+`Game Files/MelonLoader/Logs/`.
 
 ### Catalog that works cleanly
 
@@ -165,21 +165,21 @@ WINEDLLOVERRIDES="version=n,b"
 ```
 
 Verified across full game sessions
- (mods load,
- translated UI appears).
- Tradeoffs:
- the native-first order applies to every `version.dll` load in that
- process,
- so a genuinely broken app-shipped `version.dll` would now win;
- keeping `,b` retains Wine's builtin as the fallback that serves the
- proxy's forwarded calls.
+(mods load,
+translated UI appears).
+Tradeoffs:
+the native-first order applies to every `version.dll` load in that
+process,
+so a genuinely broken app-shipped `version.dll` would now win;
+keeping `,b` retains Wine's builtin as the fallback that serves the
+proxy's forwarded calls.
 
 ### Upgrade to Wine 11.6 or newer
 
 Wine 11.6 added `prefer_native_heuristics`
- (`dlls/ntdll/unix/loadorder.c:423` in tag `wine-11.6`),
- which prefers the app-dir dll when its `CompanyName` version resource is
- present and does not start with `Microsoft`:
+(`dlls/ntdll/unix/loadorder.c:423` in tag `wine-11.6`),
+which prefers the app-dir dll when its `CompanyName` version resource is
+present and does not start with `Microsoft`:
 
 ```c
     if (!version_find_key( &entry, companyW, &entry )) return FALSE;
@@ -191,14 +191,14 @@ Wine 11.6 added `prefer_native_heuristics`
 ```
 
 The `wine-11.6` announcement lists
- "DLL load order heuristics to better support game mods"
- as the headline change.
- Tradeoffs:
- heuristic,
- so a proxy without a version resource,
- or one stamped `CompanyName = Microsoft`,
- still needs the override;
- not exercised here because the Flathub build under test is 11.0.
+"DLL load order heuristics to better support game mods"
+as the headline change.
+Tradeoffs:
+heuristic,
+so a proxy without a version resource,
+or one stamped `CompanyName = Microsoft`,
+still needs the override;
+not exercised here because the Flathub build under test is 11.0.
 
 ## What does not work
 
@@ -228,30 +228,30 @@ The `wine-11.6` announcement lists
 ### Duplicate search
 
 Searched Wine's trackers on 2026-10-26:
- the WineHQ Bugzilla
- (web search for `doorstop version.dll builtin`,
- `app directory native dll load order`,
- `version.dll builtin shadow`),
- the wine-bugs archive mirrors,
- and gitlab.winehq.org.
- `bugs.winehq.org` direct fetch is behind the Anubis anti-bot wall,
- so thread bodies were read through search-engine excerpts only.
- No open or closed report describes an app-dir doorstop proxy being
- shadowed by a builtin.
+the WineHQ Bugzilla
+(web search for `doorstop version.dll builtin`,
+`app directory native dll load order`,
+`version.dll builtin shadow`),
+the wine-bugs archive mirrors,
+and gitlab.winehq.org.
+`bugs.winehq.org` direct fetch is behind the Anubis anti-bot wall,
+so thread bodies were read through search-engine excerpts only.
+No open or closed report describes an app-dir doorstop proxy being
+shadowed by a builtin.
 
 Nearest historical traffic:
- the 2011 wine-users thread
- "Windows has a behavior where if a DLL is located in the same directory
- as an application,
+the 2011 wine-users thread
+"Windows has a behavior where if a DLL is located in the same directory
+as an application,
 windows preferentially chooses the DLL's in that
- directory",
- answered by moderator `vitamin` with
- "If Wine's dll isn't compiled to prefer native Wine will always try
- it's own first.
+directory",
+answered by moderator `vitamin` with
+"If Wine's dll isn't compiled to prefer native Wine will always try
+it's own first.
 This is intentional."
- That statement,
- plus the 11.6 heuristic,
- frames the Upstream filing decision.
+That statement,
+plus the 11.6 heuristic,
+frames the Upstream filing decision.
 
 ### Upstream filing decision
 
@@ -286,10 +286,10 @@ This is intentional."
     and the consumer-side override already solves the user-facing problem.
 
 Outcome:
- nothing to file.
- The fix exists upstream and the workaround covers current
- installations.
- Re-test on Wine 11.6 plus when the Flathub build moves past 11.0.
- No `.out-of-scope/` exemption applies
- (checked 2026-10-26:
- no wine entry).
+nothing to file.
+The fix exists upstream and the workaround covers current
+installations.
+Re-test on Wine 11.6 plus when the Flathub build moves past 11.0.
+No `.out-of-scope/` exemption applies
+(checked 2026-10-26:
+no wine entry).

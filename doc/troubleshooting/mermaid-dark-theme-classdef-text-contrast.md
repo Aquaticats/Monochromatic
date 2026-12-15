@@ -1,7 +1,7 @@
 # Mermaid 11.16.1 dark theme with fill-only `classDef` styles produces unreadable light nodes
 
 Status:
- resolved in this repository by commit `e917b3e10`.
+resolved in this repository by commit `e917b3e10`.
 This is a consumer styling error,
 not a confirmed Mermaid defect.
 

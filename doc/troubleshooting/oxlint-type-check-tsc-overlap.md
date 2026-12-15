@@ -31,7 +31,7 @@ while configuration and program-creation diagnostics follow a separate path.
 The behavior has four steps.
 
 First,
- the shared repository config enables type-aware lint rules and compiler diagnostics.
+the shared repository config enables type-aware lint rules and compiler diagnostics.
 `package/config/oxlint/src/config-base.ts:28-35` contains:
 
 ```ts
@@ -44,7 +44,7 @@ options: {
 ```
 
 Second,
- the package task delegates to Oxlint without repeating those config options on the CLI.
+the package task delegates to Oxlint without repeating those config options on the CLI.
 The source task template at `mise.no-env.toml:589-596`,
 `task_templates.lint:oxlint`,
 contains:
@@ -73,10 +73,10 @@ The `apps/oxlint/CHANGELOG.md:685-690` entry for Oxlint `1.51.0` records that `t
 2026-03-02.
 
 Third,
- Oxlint combines the CLI and config settings before constructing the type-aware runner.
+Oxlint combines the CLI and config settings before constructing the type-aware runner.
 The Oxlint `1.74.0` source at commit `2d4e8d20644e0e7446f0a381894b45ea339a0625`,
 `apps/oxlint/src/lint.rs:377-381`,
- contains:
+contains:
 
 ```rust
 let type_aware =
@@ -97,7 +97,7 @@ let lint_runner = match LintRunner::builder(options, linter)
 ```
 
 Fourth,
- Oxlint sends the type-check choice and the selected lint paths to `tsgolint`.
+Oxlint sends the type-check choice and the selected lint paths to `tsgolint`.
 `crates/oxc_linter/src/tsgolint.rs:605-614` contains:
 
 ```rust
@@ -127,7 +127,7 @@ semanticDiagnosticsByFile := program.GetSemanticDiagnosticsWithoutNoEmitFilterin
 
 This path produces the `typescript(TS1109)` label.
 It is a TypeScript compiler diagnostic returned through Oxlint,
- not an Oxlint rule named `TS1109`.
+not an Oxlint rule named `TS1109`.
 
 The important scope boundary is the `files` collection.
 `internal/linter/linter.go:121-132` intersects the TypeScript program with the paths Oxlint supplied:
@@ -166,7 +166,7 @@ if len(program_diagnostics) > 0 && !suppressProgramDiagnostics {
 That distinction matters in this repository.
 The TypeScript config includes `src/**/*.ts` at
 `package/config/typescript/tsconfig.options.json:2-6`,
- while Oxlint ignores generated TypeScript files at
+while Oxlint ignores generated TypeScript files at
 `package/config/oxlint/src/config-base.ts:84-89`:
 
 ```ts
@@ -330,14 +330,14 @@ Working catalog:
   This proves `--type-aware` alone is not a compiler-check replacement.
 
 Failing catalog,
- semantic diagnostics:
+semantic diagnostics:
 
 ```text
 semantic.ts:1:14: error typescript(TS2322): Type 'number' is not assignable to type 'string'.
 ```
 
 Failing catalog,
- syntactic diagnostics:
+syntactic diagnostics:
 
 ```text
 syntax.ts:1:23: error: Unexpected token
@@ -405,8 +405,8 @@ It also retains the repository's established `--build` wrapper behavior while Ox
 experimental.
 
 Tradeoff:
- ordinary lint-selected `.ts` files are checked twice,
- once through `tsgolint` and once through `tsc`.
+ordinary lint-selected `.ts` files are checked twice,
+once through `tsgolint` and once through `tsc`.
 
 ### Use `lint:oxlint` compiler diagnostics for early feedback
 

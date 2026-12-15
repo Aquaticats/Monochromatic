@@ -15,14 +15,14 @@ Recorded from [issue 553](https://github.com/Aquaticat/Monochromatic/issues/553)
 
 Every Gradle build launched from an exempted application cgroup under the watched `app.slice`
 (Ghostty,
- Steam,
- Helium,
- Pale Moon,
- Firefox Nightly,
- ChatGPT,
- Interpreter,
- Qure,
- and OdyTTY)
+Steam,
+Helium,
+Pale Moon,
+Firefox Nightly,
+ChatGPT,
+Interpreter,
+Qure,
+and OdyTTY)
 fails with:
 
 ```text

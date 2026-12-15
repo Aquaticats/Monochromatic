@@ -1,15 +1,15 @@
 # Momoa 3.2.6: an unpaired `\u` surrogate in Rust JSONC parsing reaches undefined behavior
 
 Status:
- **source diagnosis and isolated prototype verified**.
- The original unsafe
+**source diagnosis and isolated prototype verified**.
+The original unsafe
 parser was never executed on surrogate input.
- A checked pre-fix instrument and
+A checked pre-fix instrument and
 patched parser were exercised in a bounded container;
- the patch and tests are
+the patch and tests are
 local evidence,
- not an upstream release.
- No external filing was sent.
+not an upstream release.
+No external filing was sent.
 
 ## Symptom
 
@@ -21,8 +21,8 @@ it is not a normal parser error whose precise message can be quoted.
 No runtime manifestation of the original unsafe implementation was observed.
 The checked pre-fix and patched-parser outcomes are recorded under Verification.
 A high surrogate in a purported pair,
- such as `\uD83D\uDE00`,
- also reaches
+such as `\uD83D\uDE00`,
+also reaches
 the unchecked conversion of its first code unit before pairing can occur.
 This document does not claim a particular runtime manifestation.
 
@@ -41,7 +41,7 @@ The primary agent measured SHA-256 on the clone and the downloaded published 3.2
 `rust/src/parse.rs` matched at `1f63390201ea871c4f7d6e5ddc69d71394a2b459d0f032f3c327507f41cbfea3`;
 `rust/src/readers.rs` matched at `4b15e59cb354a65ecd2fa9e8bfb99260a6638183e7a7e34d70abed69ee763b6d`.
 This pins the unsafe call chain to the published source,
- not just a branch with the same manifest version.
+not just a branch with the same manifest version.
 
 1.  `rust/src/readers.rs:79-113` validates the escape's next four characters as
     ASCII hexadecimal digits,
@@ -134,10 +134,10 @@ This pins the unsafe call chain to the published source,
 
 [Rust's `char` documentation][rust-char] and [the Rust Reference][rust-reference-char]
 exclude surrogates `0xD800..=0xDFFF` from valid `char` values;
- the Reference
+the Reference
 calls construction of an invalid `char` immediate undefined behavior.
- This is a source-level safety finding,
- not an observed execution result.
+This is a source-level safety finding,
+not an observed execution result.
 
 ## Verification
 
@@ -189,7 +189,7 @@ Its `origin` was verified as `humanwhocodes/momoa` and its push URL disabled.
 The pre-fix probe temporarily replaced the unchecked constructor in
 `rust/src/parse.rs` with a checked conversion that returned an error before
 creating an invalid `char`.
- The final [prototype patch](momoa-rust-unpaired-surrogate.patch)
+The final [prototype patch](momoa-rust-unpaired-surrogate.patch)
 replaces that instrumentation with checked surrogate-pair decoding.
 A separate `rust/examples/surrogate_safety.rs` calls the public JSONC parser.
 The original unsafe call was **not** executed on the suspect input.
@@ -279,73 +279,73 @@ The original unsafe call was **not** executed on the suspect input.
 
 The upstream Rust suite was separately run as `mise run test:upstream`
 with the same container image,
- mounts,
- network policy,
- and bounds,
- invoking
+mounts,
+network policy,
+and bounds,
+invoking
 `cargo test --locked --offline`.
- `rust/tests/parse_test.rs:500-506` reads
+`rust/tests/parse_test.rs:500-506` reads
 fixture files under the disposable clone;
- a search of `rust/tests` found no
+a search of `rust/tests` found no
 other process or network path.
- The test dependency graph adds `glob`,
+The test dependency graph adds `glob`,
 `test-case`,
- and its proc macros,
- with no new build scripts in the inspected
+and its proc macros,
+with no new build scripts in the inspected
 resolved graph.
- The bounded full Rust suite then passed:
- the parser integration
+The bounded full Rust suite then passed:
+the parser integration
 suite reported 52 passes and token suite 41 passes;
- no test failed.
- The
+no test failed.
+The
 `should_parse_json_files` glob is not empty in this checkout (the primary agent
 measured 51 matching `.txt` fixtures).
- The separate public-entry example was
+The separate public-entry example was
 run via `cargo run --example surrogate_safety`,
- not by `cargo test`.
+not by `cargo test`.
 
 The checked pre-fix instrumentation was run through
 `mise run test:safe-instrumented` in this container.
- It exited 101 after
+It exited 101 after
 compiling the pinned crate and its dependencies.
- The public-entry example
+The public-entry example
 asserted that a valid pair parses,
- and failed at
+and failed at
 `rust/examples/surrogate_safety.rs:36`:
 `assertion failed: momoa::jsonc::parse(r#"{"s":"\uD83D\uDE00"}"#).is_ok()`.
 The checked instrumentation returns an ordinary error on the high half;
 **this is a safe positive control,
- not execution of the original undefined behavior**.
+not execution of the original undefined behavior**.
 This is the safe failing control for the patched result that follows.
 
 The disposable clone was then changed to decode a high/low `\u` pair into
 one checked scalar and return `MomoaError::UnexpectedElement` for isolated
 halves.
- Running the same bounded `mise run test:safe-instrumented` command
+Running the same bounded `mise run test:safe-instrumented` command
 exited 0 and printed `safe surrogate consumer cases passed`.
 The example was expanded and rerun in the same bounded container.
 It exited 0 and printed `safe surrogate consumer cases passed` after checking
 isolated high/low errors in values and an isolated high key,
- a high half followed by a
+a high half followed by a
 non-low escape,
- a valid pair in a key,
- `\u0041`,
- and a literal escaped
+a valid pair in a key,
+`\u0041`,
+and a literal escaped
 backslash.
- It also inspected the parsed string and asserted the valid pair
+It also inspected the parsed string and asserted the valid pair
 decodes to `😀`.
 This does not prove every JSON string or escape path works;
 the repair targets invalid `char` construction only.
 In particular,
- the unchanged `rust/src/parse.rs:327` uses
+the unchanged `rust/src/parse.rs:327` uses
 `text.trim_matches('"')`;
 this prototype does not test trailing escaped
 quotes or claim general string-decoder correctness.
- No original unchecked
+No original unchecked
 parser invocation occurred in any run.
- The prototype uses the generic
+The prototype uses the generic
 `UnexpectedElement` error at the string token's start,
- not a diagnostic naming
+not a diagnostic naming
 the surrogate or its exact escape offset.
 
 A further rerun of the patched example in the same bounded container exited 0
@@ -353,24 +353,24 @@ and printed `safe surrogate consumer cases passed`.
 It asserted the specific
 `UnexpectedElement` variant for isolated high and low halves in values and
 keys,
- interrupted or mismatched pairs,
- and a pair followed by a lone low
+interrupted or mismatched pairs,
+and a pair followed by a lone low
 half.
- It checked decoded boundary pairs `U+10000` and `U+10FFFF`,
+It checked decoded boundary pairs `U+10000` and `U+10FFFF`,
 neighboring
 BMP scalars,
- `U+0000`,
+`U+0000`,
 mixed-case hexadecimal,
- adjacent pairs with surrounding
+adjacent pairs with surrounding
 text,
- an object key,
- ASCII `\u0041`,
+an object key,
+ASCII `\u0041`,
 and a literal escaped backslash.
- Truncated
+Truncated
 and nonhex escapes returned errors without panic.
- The original unsafe parser
+The original unsafe parser
 was not executed on any surrogate input.
- The [updated patch](momoa-rust-unpaired-surrogate.patch)
+The [updated patch](momoa-rust-unpaired-surrogate.patch)
 passed `git apply --check` against the clean clone again.
 
 ### Reconstruct the safe control
@@ -379,19 +379,19 @@ The [checked pre-fix patch](momoa-rust-unpaired-surrogate.prepatch.patch)
 and the [final prototype patch](momoa-rust-unpaired-surrogate.patch)
 apply independently to a clean checkout of Momoa commit `8dfb563`.
 Each includes the same public-entry example.
- `git apply --check` passed on
+`git apply --check` passed on
 both patches against the clean published-source-matching clone.
 **Never run the unmodified parser** on a surrogate escape.
 
 An agent can create two separate private scratch clones,
- disable their push
+disable their push
 URLs,
- apply the checked patch to one and the final patch to the other,
- and
+apply the checked patch to one and the final patch to the other,
+and
 fetch the pinned `rust/Cargo.lock` dependencies to a private Cargo home.
 The following is the actual container command shape used for each clone.
 Replace `SCRATCH` with the agent-created private root;
- the source mount is
+the source mount is
 read-only and the container has no user repository or real home mount:
 
 ```sh
@@ -411,16 +411,16 @@ podman run \
 
 The checked patch was rerun on its separate disposable clone with the
 expanded example:
- the earlier invalid cases returned expected errors,
+the earlier invalid cases returned expected errors,
 then `decoded_value` failed at `rust/examples/surrogate_safety.rs:52`
 with `valid JSONC: Unexpected element found. (1:6)` (exit 101).
 This is a safe valid-pair control;
- it did not construct an invalid `char`.
+it did not construct an invalid `char`.
 The final patch passed the expanded example (exit 0).
 The same container command with `cargo test --locked --offline` ran the
 upstream Rust suite successfully on the final patch.
 These are verification instructions for an agent,
- not a request for the
+not a request for the
 user to supply credentials or execute them.
 
 ### Patterns that avoid the unsafe conversion (source-derived; patched subset tested)
@@ -459,21 +459,21 @@ user to supply credentials or execute them.
   is converted alone in `rust/src/parse.rs:326-348`.
 
 These are **not** a catalog of observed error variants:
- undefined behavior
+undefined behavior
 has no reliable diagnostic.
- No unsafe reproducer was executed on the host.
+No unsafe reproducer was executed on the host.
 
 ## Verified workarounds
 
 The following conservative guard was compiled and exercised in the std-only
 `~/temp/agent/momoa-surrogate-control.rs` harness.
- Call it at every consumer
+Call it at every consumer
 entry point **before** any Momoa parse call;
- no other path may bypass it.
+no other path may bypass it.
 The guard was not wired to an unpatched Momoa parser;
- that integration remains
+that integration remains
 unverified.
- Only the separate patched parser was run inside the container.
+Only the separate patched parser was run inside the container.
 
 ```rust
 // Consumer-side guard; does not import or execute Momoa.
@@ -492,19 +492,19 @@ and accepts examples without that sequence.
 Source inspection of `rust/src/parse.rs:326-348` shows the guard removes all
 syntactically valid Unicode escape paths to unchecked scalar construction
 when it is applied before parsing.
- It also rejects harmless `\u0041`,
+It also rejects harmless `\u0041`,
 literal escaped backslashes,
- comments containing `\u`,
+comments containing `\u`,
 and invalid text that
 would already fail parsing.
- This over-rejection is deliberate.
+This over-rejection is deliberate.
 Callers needing Unicode escape support or exact acceptance semantics must
 choose a different parser or implement and validate a full JSONC-aware guard.
 
 ## What does not work
 
 These alternatives were rejected by source inspection,
- not runtime trials:
+not runtime trials:
 
 - Replacing `r#"{"s":"\uD800"}"#` with `r#"{"s":"\\uD800"}"#` is
   not a reproduction of the same input:
@@ -531,14 +531,14 @@ These alternatives were rejected by source inspection,
 ## Upstream filing decision
 
 The `.out-of-scope/` directory was listed.
- Its entries include
+Its entries include
 `cargo-workspace.md` and `typescript-project-references.md`,
 but no Momoa
 or unpaired-surrogate exemption;
- there is no listed exemption to cite.
+there is no listed exemption to cite.
 No external issue,
- PR,
- or comment was posted.
+PR,
+or comment was posted.
 
 Repository-scoped GitHub web searches covered open and closed issues and PRs
 for [surrogate][issue-surrogate],
@@ -550,13 +550,13 @@ PR searches ([surrogate][pr-surrogate],
 [from_u32_unchecked][pr-unsafe],
 [unicode][pr-unicode],
 and [unpaired][pr-unpaired]).
- No matching report was identified.
+No matching report was identified.
 The [Unicode offsets PR #204][pr-offsets] concerns byte offsets of
 multi-byte characters,
- not escaped surrogate scalar construction.
- Its
+not escaped surrogate scalar construction.
+Its
 maintainer response asks that Rust and JS behavior stay aligned,
- which
+which
 matters to a future fix but is not a rejection of this safety report.
 The primary agent also ran repository-scoped `gh search issues` for `surrogate`,
 `from_u32_unchecked`,
@@ -571,7 +571,7 @@ Those returned only unrelated dependency updates and Unicode-offset work,
 including [PR #204][pr-offsets],
 not this unchecked surrogate construction.
 No duplicate was found in the inspected queries;
- source and tracker state can change.
+source and tracker state can change.
 
 1.  **Upstream fault:
      yes.**
@@ -643,15 +643,15 @@ No duplicate was found in the inspected queries;
      even in the container.
 
 All filing constraints have supporting evidence,
- with the stated limitation
+with the stated limitation
 that the pre-fix result is a **checked instrument**,
 not observed undefined
 behavior.
- Default policy is not to file;
- posting externally still requires
+Default policy is not to file;
+posting externally still requires
 the user's authorization.
- The following draft is kept locally,
- not sent.
+The following draft is kept locally,
+not sent.
 
 ### New-issue draft (not sent)
 

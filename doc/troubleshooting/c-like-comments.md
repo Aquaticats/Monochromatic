@@ -4,7 +4,7 @@
 
 The comment-preserving JSONC parser in `package/jsonc-edit/core-ts` terminates a
 block comment at the **first** `*/` it encounters,
- regardless of whether that
+regardless of whether that
 `*/` sits inside a `//` line comment or a quoted string written within the
 enclosing `/* */` block:
 
@@ -19,25 +19,25 @@ enclosing `/* */` block:
 
 The parser closes the block comment at the `*/` on the third line.
 Everything from `in it` onward is then parsed as document content,
- and the
+and the
 document fails to parse as JSONC.
 
 ## Root cause
 
 Block comments do not nest in any C-family language.
 The closing `*/` is always the first `*/` after the opening `/*`,
- with no
+with no
 exception for quotes,
- line comments,
- or any other syntactic context inside the
+line comments,
+or any other syntactic context inside the
 comment body.
 A comment is the shape `/* … */` where `…` is "any characters up to,
- but not
+but not
 including,
- the first `*/`".
+the first `*/`".
 
 `package/jsonc-edit/core-ts/src/scan.ts` implements exactly that,
- with no
+with no
 heuristic to second-guess it:
 
 ```ts
@@ -47,11 +47,11 @@ const close = source.indexOf('*/', index + 2,);
 `scanBlockComment` returns the body up to that offset.
 There is no attempt to skip a `*/` that happens to fall inside a `//` line
 comment within the block,
- because the comment body has no inner structure to
+because the comment body has no inner structure to
 inspect:
- a correct exception would need a second-order state machine
+a correct exception would need a second-order state machine
 ("inside a line comment,
- inside a block comment") that the grammar does not have.
+inside a block comment") that the grammar does not have.
 
 ## Verification
 
@@ -73,7 +73,7 @@ parseJsonc({
 ## Verified workaround
 
 When a comment must contain `*/`,
- write it as `//` line comments instead of a
+write it as `//` line comments instead of a
 `/* */` block:
 
 ```jsonc
@@ -84,9 +84,9 @@ When a comment must contain `*/`,
 ```
 
 Line comments terminate at the newline,
- so an embedded `*/` is just text.
+so an embedded `*/` is just text.
 JSONC configuration in this workspace favors `//` already,
- so the cost is small.
+so the cost is small.
 
 ## What does not work
 
@@ -107,12 +107,12 @@ JSONC configuration in this workspace favors `//` already,
 ## Why we do not file this upstream
 
 The parser is in-tree (`package/jsonc-edit/core-ts`);
- there is no external
+there is no external
 upstream.
 The behavior matches every C-family language and is intentional:
- the first `*/`
+the first `*/`
 wins,
- by design.
+by design.
 The limitation is accepted and documented here rather than worked around.
 
 ## Related

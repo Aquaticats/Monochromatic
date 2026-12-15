@@ -24,7 +24,7 @@ user_pref("browser.display.prefers_color_scheme", 2);
 ## Root cause
 
 This is intentional product behavior,
- not a failure to detect the desktop theme.
+not a failure to detect the desktop theme.
 Pale Moon defaults the preference to light and gives the user explicit control.
 
 UXP commit `659c690d5b34cc3e46c5ba8a6e00f134d8d20c35`,

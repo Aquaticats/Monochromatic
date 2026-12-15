@@ -6,15 +6,15 @@
 
 A horizontally virtualized strip renders a windowed subset of columns inside a
 `Flickable` whose `viewport-width` is the full strip width,
- and swaps the Slint
+and swaps the Slint
 model when the visible window changes.
 When the model is replaced wholesale (a new `ModelRc`,
- via the generated
+via the generated
 `set_columns` setter) while the user is dragging or wheeling,
- the gesture stops
+the gesture stops
 advancing and the strip appears to snap back toward the start.
 Mutating one persistent `VecModel` incrementally instead (insert,
- remove,
+remove,
 set-row-data) leaves the gesture undisturbed and scrolling is smooth.
 
 ## Symptom
@@ -42,22 +42,22 @@ the strip jumps to a far column and stays there.
 Slow-scroll stutter and fast-scroll stale frames also appeared while the model
 was rebuilt on every scroll event (before the rebuild was gated to window
 changes);
- both are the same wholesale-rebuild cost.
+both are the same wholesale-rebuild cost.
 
 ## Root cause
 
 Slint's `Flickable` computes a pointer-drag step from the LIVE viewport position
 each move event,
- and warns in its own source that this position is unstable when
+and warns in its own source that this position is unstable when
 inner scrollables are involved.
 
 The drag `MouseEvent::Moved` arm reads the current `viewport_x`,
- adds the mouse
+adds the mouse
 delta,
- clamps,
- and writes it back
+clamps,
+and writes it back
 (`internal/core/items/flickable.rs:835-872`,
- clone commit `2447c69`):
+clone commit `2447c69`):
 
 ```rust
 // Important constraint: The viewport_y might not be stable, and might jump around
@@ -80,15 +80,15 @@ viewport_x.set(new_viewport_position.x_length());
 Replacing the whole columns model (a new `ModelRc` handed to the generated
 `set_columns`) makes the `Repeater` discard every column instance and build new
 ones,
- and each rebuilt column contains a `ListView` (itself a `Flickable`) that
+and each rebuilt column contains a `ListView` (itself a `Flickable`) that
 resets to the top.
 That is exactly the "inner scrollables make the viewport jump" case the comment
 warns about,
- happening every frame the model is replaced.
+happening every frame the model is replaced.
 Because the drag delta is `viewport_x.get() + mouse_delta`,
- a destabilized
+a destabilized
 `viewport_x` between move events corrupts the accumulated scroll,
- so the gesture
+so the gesture
 cannot make net progress.
 
 `ensure_in_bound` clamps the position to the content bounds
@@ -107,7 +107,7 @@ fn ensure_in_bound(flick: Pin<&Flickable>, p: LogicalPoint, flick_rc: &ItemRc) -
 ```
 
 The clamp uses the explicit `viewport-width` (the full strip width),
- so the bound
+so the bound
 is huge and is NOT what caps the gesture.
 
 ### Earlier hypothesis that was wrong
@@ -126,29 +126,29 @@ if *x_out_of_bounds && !x.has_binding() {
 ```
 
 The prototype two-way binds `viewport-x <=> h-scroll-px`,
- so `x.has_binding()` is
+so `x.has_binding()` is
 true and this reset never fires.
 Two independent facts disprove the reset hypothesis:
 this binding guard,
- and the observation that a slider setting `h-scroll-px`
+and the observation that a slider setting `h-scroll-px`
 directly holds a far position through the same model replacements.
 The cap is gesture-position corruption during the rebuild,
- not a viewport reset.
+not a viewport reset.
 
 ## Verification
 
 Version under test:
 the app depends on crates.io Slint `1.17.0`
 (`slint`,
- `i-slint-backend-winit`,
- `slint-build`).
+`i-slint-backend-winit`,
+`slint-build`).
 Source traced in the Slint clone at
 `/tmp/agent/slint-file-manager-assessment-20260705`,
- commit `2447c69`
+commit `2447c69`
 (1.17 line;
- the `Flickable` gesture architecture cited here is unchanged in the
+the `Flickable` gesture architecture cited here is unchanged in the
 1.17.0 release,
- whose `flickable.rs` carries the same `Moved`-arm delta logic and
+whose `flickable.rs` carries the same `Moved`-arm delta logic and
 `ensure_in_bound`).
 
 Reproduction harness:
@@ -180,7 +180,7 @@ thumb sits at zero.
 Works (persistent model mutated incrementally):
 after eight drags the screenshot shows columns near index 130 and the strip holds
 that position;
- column build count over the whole session is about a dozen instead
+column build count over the whole session is about a dozen instead
 of thousands.
 The author also confirmed real mouse-wheel scrolling is smooth and holds far
 positions.
@@ -188,8 +188,8 @@ positions.
 ## Verified workarounds
 
 Keep ONE persistent `VecModel<ColumnView>`,
- set on the window once,
- and never
+set on the window once,
+and never
 replace it.
 Mutate it through `Repeater`/`ModelNotify` instead:
 
@@ -204,8 +204,8 @@ Mutate it through `Repeater`/`ModelNotify` instead:
 
 The implementation is `package/file-manager/app/src/model_sync.rs`
 (the `sync_horizontal`,
- `refresh_all_in_window`,
- and `refresh_column` methods),
+`refresh_all_in_window`,
+and `refresh_column` methods),
 driven from `src/controller.rs`.
 
 `package/file-manager/app/src/model_sync.rs` is not in the working tree and no commit in this
@@ -272,8 +272,8 @@ Continuing to the 6-constraint check:
     The framework behaves as designed.
 
 Constraint 1 fails,
- so the remaining constraints are not evaluated and nothing is
+so the remaining constraints are not evaluated and nothing is
 filed upstream.
 There is no Slint bug here;
 the fix is to use the incremental-model pattern Slint intends,
- recorded above.
+recorded above.

@@ -4,7 +4,7 @@
 
 Executing a built CLI or script file directly (`./dist/final/node/cli.mjs`,
 `${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs`,
- a symlink pointing at the file) when its first line is not `#!`
+a symlink pointing at the file) when its first line is not `#!`
 produces one of three failure modes instead of a Node program:
 
 1.  The file's first shell-parseable line names `import` and no display is reachable
@@ -28,10 +28,10 @@ produces one of three failure modes instead of a Node program:
 
 Execution that never goes through a shell reports `Exec format error (os error 8)` instead
 (for example `timeout ./cli.mjs`,
- where `timeout` calls `execve` directly).
+where `timeout` calls `execve` directly).
 
 Not affected:
- `node_modules/.bin/<command>` under pnpm,
+`node_modules/.bin/<command>` under pnpm,
 whose wrapper ends in `exec node "$basedir/../<pkg>/<target>" "$@"`,
 so the interpreter is explicit and the target's first line is never consulted.
 A file without the executable bit fails with `Permission denied` before any of the modes above.
@@ -85,12 +85,12 @@ A file without the executable bit fails with `Permission denied` before any of t
     without one it fails with the X-server error quoted in "Symptom".
 
 Wrong earlier reading,
- kept so it is not re-derived:
- the issue #139 brief says Unix bin wrappers
+kept so it is not re-derived:
+the issue #139 brief says Unix bin wrappers
 "fall through to `/bin/sh`",
- which reads as a kernel fallback.
+which reads as a kernel fallback.
 The kernel does no such thing;
- `execve` returns `ENOEXEC` and only a shell's command execution path
+`execve` returns `ENOEXEC` and only a shell's command execution path
 re-runs the file.
 Kernel `binfmt_script` dispatches `#!` lines only.
 
@@ -138,7 +138,7 @@ Patterns that work cleanly:
      no shell parse attempted.
 
 Patterns that fail,
- by variant:
+by variant:
 
 1.  ImageMagick error variant:
      shebangless executable whose first parsed command word is `import`,
@@ -213,7 +213,7 @@ Patterns that fail,
 
 Nothing to file.
 The failure is the composition of three documented,
- by-design behaviors,
+by-design behaviors,
 so the six-constraint check fails at the first constraint.
 
 1.  Is it really upstream's fault?

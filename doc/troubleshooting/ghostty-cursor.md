@@ -3,9 +3,9 @@
 ## Symptom
 
 Ghostty is configured with `cursor-style = bar`.
- The shell prompt
+The shell prompt
 shows a bar cursor.
- Launching `claude` (Claude Code CLI) replaces
+Launching `claude` (Claude Code CLI) replaces
 the cursor in the input area with a solid block:
 
 1.  Set `cursor-style = bar` in `~/.config/ghostty/config`.
@@ -16,13 +16,13 @@ the cursor in the input area with a solid block:
     Ghostty's configured cursor style.
 
 On exiting Claude Code,
- the bar cursor returns to the shell prompt.
+the bar cursor returns to the shell prompt.
 
 ## Root cause
 
 Claude Code's input area does not use the real terminal cursor at
 all.
- The Ink terminal-UI framework (React-style rendering for TTYs)
+The Ink terminal-UI framework (React-style rendering for TTYs)
 hides the cursor on mount and renders a **visual** cursor by
 inverse-video-printing a space character via Chalk's `inverse`
 modifier.
@@ -44,23 +44,23 @@ Source locations in the extracted Claude Code bundle
   DECSCUSR cursor-style sequence.
 
 On mount,
- Ink sends `\x1b[?25l` to hide the real terminal cursor.
+Ink sends `\x1b[?25l` to hide the real terminal cursor.
 The cursor stays hidden for the entire session,
- so Ghostty's
+so Ghostty's
 configured shape is moot:
- the user is looking at an inverse-video
+the user is looking at an inverse-video
 block painted by the application,
- not the terminal cursor.
+not the terminal cursor.
 
 On exit,
- Ink sends `\x1b[?25h` to restore visibility,
- and Ghostty's
+Ink sends `\x1b[?25h` to restore visibility,
+and Ghostty's
 shell-integration `PS1` hook re-issues `\e[5 q` to restore the bar.
 
 A separate,
- related finding (covered below) is in Ghostty's
+related finding (covered below) is in Ghostty's
 terminfo,
- but it is independent of the Claude Code rendering choice.
+but it is independent of the Claude Code rendering choice.
 
 ## Verification
 
@@ -71,11 +71,11 @@ Version under test:
 - Bash or zsh with Ghostty shell integration enabled
 
 Reproduce:
- set `cursor-style = bar` in Ghostty's config;
- verify the
+set `cursor-style = bar` in Ghostty's config;
+verify the
 shell prompt's bar cursor;
- launch `claude`;
- observe the block.
+launch `claude`;
+observe the block.
 
 Inspecting the bundle for cursor-related sequences confirms the
 finding:
@@ -100,22 +100,22 @@ Ghostty's side is behaving correctly:
 The combination of "Claude Code hides the cursor" and "Claude Code
 never emits a DECSCUSR" means no Ghostty setting can affect the
 appearance,
- because the rendered glyph is application-layer,
- not
+because the rendered glyph is application-layer,
+not
 terminal-layer.
 
 ## Verified workaround
 
 There is no workaround that recovers Ghostty's bar shape while
 Claude Code is running.
- The cursor the user sees is application
+The cursor the user sees is application
 output;
- the terminal does not control it.
+the terminal does not control it.
 
 Tradeoff:
- accept the visual divergence between shell prompt
+accept the visual divergence between shell prompt
 (bar) and Claude Code prompt (block).
- The alternative is to wait
+The alternative is to wait
 for a Claude Code update that supports cursor-style customisation
 (see upstream tracking below).
 
@@ -174,8 +174,8 @@ Walking the 5 constraints:
     ** No.
 
 Decision:
- no new upstream report.
- Subscribe to existing tickets if
+no new upstream report.
+Subscribe to existing tickets if
 needed.
 
 ### Existing upstream tickets
@@ -195,24 +195,24 @@ needed.
 Located at `ghostty.zig:116`.
 
 When programs that consult terminfo (vim,
- neovim,
- tmux) need to
+neovim,
+tmux) need to
 restore cursor style after switching modes,
- they emit the `Se`
+they emit the `Se`
 capability.
- Ghostty's `Se` resolves to `\E[2 q` (steady block),
+Ghostty's `Se` resolves to `\E[2 q` (steady block),
 which triggers the `.steady_block` branch in `setCursorStyle`
 instead of the `.default` branch that would restore the
 configured `cursor-style`.
- The result is that programs which
+The result is that programs which
 faithfully use terminfo end up with a steady block rather than
 the user's preferred bar.
 
 This is **independent** of the Claude Code finding above (Claude
 Code does not use terminfo at all).
- It affects different
+It affects different
 applications,
- but the root cause is in Ghostty's terminfo
+but the root cause is in Ghostty's terminfo
 definition.
 
 ### Upstream filing audit (Ghostty)
@@ -301,9 +301,9 @@ definition.
     without a separate runtime probe.
 
 Decision:
- already fixed upstream;
- no new issue to file.
- See next
+already fixed upstream;
+no new issue to file.
+See next
 subsection for the upstream artefacts and the release window.
 
 ### Upstream status (Ghostty)
@@ -322,15 +322,15 @@ The fix was filed and merged before this audit ran:
    `6c68650920804a202a3208d7d355368c9dd28a46`.
 
 The fix is not yet in any tagged release.
- As of audit time,
- the
+As of audit time,
+the
 latest tag is `v1.3.1`,
- which still ships `Se=\E[2 q`;
- upstream
+which still ships `Se=\E[2 q`;
+upstream
 `main` is 842 commits ahead of `v1.3.1` and carries the corrected
 value.
- Users on releases hit the bug until the next tag;
- users
+Users on releases hit the bug until the next tag;
+users
 building from `main` are already covered.
 
 Audit verified against upstream clone `ghostty-org/ghostty` at
@@ -343,12 +343,12 @@ commit `e90b7c9fadadb5b7f936506dfd4f995729093108` (`origin`
 ### Draft upstream issue (kept for audit trail, do not file)
 
 Do not file:
- duplicates closed [#12482][gh-issue-12482],
- fixed by
+duplicates closed [#12482][gh-issue-12482],
+fixed by
 merged PR [#12487][gh-pr-12487].
- Kept here so the 5-constraint
+Kept here so the 5-constraint
 audit above has the draft it would have produced,
- and so a future
+and so a future
 session reading this doc can see what the proposed report would
 have looked like.
 

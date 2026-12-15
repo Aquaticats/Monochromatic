@@ -2,19 +2,19 @@
 
 When the nested compositor (`package/nested-wayland-session/cli`) exits on the control
 socket's `quit` while hosting an Electron app,
- the app's Wayland connection dies under it and
+the app's Wayland connection dies under it and
 Chromium logs a fatal-looking pair of lines during teardown.
 In every reproduced case the boundary test still passes (compositor exit code 0);
- one early
+one early
 run failed with a nonzero exit that did not recur across five immediate re-runs.
 Recorded so future sessions do not mistake the stderr noise for a real failure,
- and so the
+and so the
 one flake has a trail.
 
 ## Symptom
 
 At quit,
- on the hosted Electron app's stderr:
+on the hosted Electron app's stderr:
 
 ```txt
 [pid:...] ERROR:ui/events/platform/wayland/wayland_event_watcher.cc:78] Fatal Wayland communication error: Broken pipe.
@@ -24,46 +24,46 @@ At quit,
 The GTK-based apps hosted the same way print a milder
 `Gdk-Message: ... Lost connection to Wayland compositor.` and exit cleanly.
 Observed once (first-ever run of `file-manager-electron`'s boundary test via mise):
- the whole
+the whole
 task failed with a nonzero exit immediately after these lines;
- five subsequent runs (three
+five subsequent runs (three
 direct,
- two via mise) all passed,
- as has every run since.
+two via mise) all passed,
+as has every run since.
 
 ## Root cause
 
 Partially diagnosed;
- recorded honestly as such.
+recorded honestly as such.
 
 What is established:
- the compositor tears down on `quit`,
- closing the hosted client's Wayland
+the compositor tears down on `quit`,
+closing the hosted client's Wayland
 socket;
- Chromium's Wayland event watcher treats a dead display as fatal
+Chromium's Wayland event watcher treats a dead display as fatal
 (`wayland_event_watcher.cc:78` in the Chromium tree bundled by electron 43.1.0) and Electron's
 browser main parts then abort with `Failed to shutdown`
 (`electron_browser_main_parts.cc:527`).
 The boundary harness (`package/electron-infra/core/src/wayland-process.ts`,
 `waitForSuccessfulExit`) judges only the COMPOSITOR's exit code;
- in passing runs that code is
+in passing runs that code is
 0 despite the app's noisy death.
 
 What is not established:
- the mechanism of the single nonzero-exit flake.
+the mechanism of the single nonzero-exit flake.
 The plausible path is a shutdown race in which the compositor reaps the hosted client and
 propagates its abort status if the client's death lands before the compositor finishes its own
 quit path,
- but this was not traced in the compositor's `child.rs`,
- and the flake never
+but this was not traced in the compositor's `child.rs`,
+and the flake never
 recurred to test against (0 recurrences in 5 immediate retries plus every later run).
 
 ## Verification
 
 Environment:
- electron 43.1.0,
- nested-wayland-session 0.1.1,
- boundary test
+electron 43.1.0,
+nested-wayland-session 0.1.1,
+boundary test
 `package/file-manager/variant-electron/src/wayland-boundary-test.ts`.
 
 - The stderr pair appears on EVERY run,
@@ -96,9 +96,9 @@ Environment:
 ## Upstream filing decision
 
 `.out-of-scope/` was checked:
- no Electron exemption exists.
+no Electron exemption exists.
 The compositor half is repo-owned,
- so the actionable half is internal.
+so the actionable half is internal.
 
 1.  Really upstream's fault?
      Split:
@@ -124,11 +124,11 @@ The compositor half is repo-owned,
      Not applicable without a reproducible failure.
 
 Decision:
- nothing to file externally.
+nothing to file externally.
 Internal follow-up recorded for a future session:
- if the flake recurs,
- trace
+if the flake recurs,
+trace
 `nested-wayland-session`'s `quit` path in `src/child.rs` for how a child abort racing the
 quit affects the propagated exit code,
- and consider having `quit` always exit 0 once all
+and consider having `quit` always exit 0 once all
 control-socket work completed.

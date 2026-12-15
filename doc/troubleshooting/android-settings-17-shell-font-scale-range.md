@@ -13,7 +13,7 @@ adb -s emulator-5562 shell settings get system font_scale
 
 A native app capture at that value renders text far smaller than ordinary Android UI.
 The misleading conclusion is that 50% is a user-selectable Android text size.
- A 75%
+A 75%
 value has the same problem.
 
 The shell setting and the Settings UI answer different questions:
@@ -25,11 +25,11 @@ The shell setting and the Settings UI answer different questions:
 
 The target emulator's installed package is
 `/system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk`,
- package
+package
 `com.android.settings`,
- version 17,
- version code 37.
- Its packaged
+version 17,
+version code 37.
+Its packaged
 `array/entryvalues_font_size` resource contains:
 
 ```text
@@ -41,8 +41,8 @@ resource 0x7f0300a8 array/entryvalues_font_size
 
 The Android Settings source loads that array as the complete list of available values.
 Source:
- `aosp-mirror/platform_packages_apps_Settings`,
- commit
+`aosp-mirror/platform_packages_apps_Settings`,
+commit
 `7c598253ff60f06f8e6fe046f18fd88e9daa72d3`,
 `src/com/android/settings/accessibility/FontSizeData.java:43-50`:
 
@@ -60,7 +60,7 @@ setValues(strEntryValues.stream().map(Float::valueOf).collect(Collectors.toList(
 
 The Settings UI commits one value from that list rather than accepting free-form input.
 Same source,
- `FontSizeData.java:54-63`:
+`FontSizeData.java:54-63`:
 
 ```java
 @Override
@@ -78,13 +78,13 @@ void commit(int currentProgress) {
 ```
 
 The earlier interpretation was wrong:
- a successful provider write does not add that
+a successful provider write does not add that
 value to `entryvalues_font_size` and does not make it selectable in Settings.
 
 ## Verification
 
 The target evidence came from the running Pixel 9 Pro Fold emulator,
- not a generic
+not a generic
 Android assumption.
 
 Identify and pull the installed package:
@@ -130,11 +130,11 @@ Read the target's preset resource:
 - 0.75
 
 The accepted music-player screen was recaptured at every user-facing value.
- The mode
+The mode
 control uses one content-sized row at 85%,
- connected 2×2 from 100% through 130%,
+connected 2×2 from 100% through 130%,
 then four connected rows from 150% through 200%.
- Every segment retains at least
+Every segment retains at least
 12dp horizontal content padding.
 
 ## Verified workarounds
@@ -142,13 +142,13 @@ then four connected rows from 150% through 200%.
 ### Extract presets from the installed Settings package
 
 Use `cmd package path`,
- `adb pull`,
- and `aapt2 dump resources` before defining a
+`adb pull`,
+and `aapt2 dump resources` before defining a
 device-specific text-scale matrix.
 
 Tradeoff:
- the result describes that installed Settings build.
- Another device vendor or Android
+the result describes that installed Settings build.
+Another device vendor or Android
 release may package a different array and must be probed separately.
 
 ### Keep shell-only scales as explicit diagnostics
@@ -157,29 +157,29 @@ A shell-injected value can still test layout resilience outside the supported UI
 Label it `developer-injected` and separate it from user-facing preset evidence.
 
 Tradeoff:
- the diagnostic does not represent a state ordinary users can select through Settings.
+the diagnostic does not represent a state ordinary users can select through Settings.
 
 ## What does not work
 
 ### Treating `settings get` as a Settings UI capability probe
 
 Reading back 0.5 confirms storage only.
- It does not enumerate the UI's allowed values.
+It does not enumerate the UI's allowed values.
 
 ### Inferring the target range from another Android release
 
 Framework or AOSP defaults may resemble the installed Google Settings resource,
- but
+but
 they do not prove this emulator's package contents.
- Pulling the target APK removes that
+Pulling the target APK removes that
 assumption.
 
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers Android Settings font scaling.
- Nothing should be filed
+Nothing should be filed
 upstream:
- the observed behavior is not an Android defect.
+the observed behavior is not an Android defect.
 
 1.  **Upstream fault:**
     no.

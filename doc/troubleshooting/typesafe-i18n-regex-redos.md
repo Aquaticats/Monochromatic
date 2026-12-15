@@ -6,19 +6,19 @@ A page that uses [`typesafe-i18n`][typesafe-i18n] hangs
 indefinitely when rendering a translation whose value
 contains nested `{}` patterns (e.g. an embedded JSON schema
 literal).
- The hang is silent:
- no console error,
- no JS
+The hang is silent:
+no console error,
+no JS
 exception,
- and no network activity until the regex engine
+and no network activity until the regex engine
 times out.
- Bun (JavaScriptCore) handles the same input in
+Bun (JavaScriptCore) handles the same input in
 microseconds,
- so back-end smoke tests pass while browser e2e
+so back-end smoke tests pass while browser e2e
 tests time out.
 
 Concrete trigger in `paper2vn`:
- the chapter-generation prompt
+the chapter-generation prompt
 was stored as a translation:
 
 ```ts
@@ -49,62 +49,62 @@ Source path in node_modules:
 
 (Earlier readings cited `parser/src/parse-rule.mts` and bundle
 line 60;
- both wrong.
- The actual source-of-truth is
+both wrong.
+The actual source-of-truth is
 `package/parser/src/basic.mts:117`,
- bundled to `dist/i18n.object.js:58`,
+bundled to `dist/i18n.object.js:58`,
 verified against `codingcommons/typesafe-i18n` HEAD at tag
 `5.27.1` commit `462f7118`.
 )
 
 The pattern is a textbook
 [catastrophic-backtracking][redos] case.
- The outer group
+The outer group
 allows arbitrary alternation between `[^{}]+` (non-brace
 text) and a nested `\{(?:[^{}]+)*\}` (one level of nesting).
 Both branches share `[^{}]+` cost and the nested
 `(?:[^{}]+)*` introduces a second unbounded quantifier;
- on
+on
 input that exceeds the regex's one-nested-level capacity,
 the engine has exponentially many ways to split each
 non-brace run between the two layers,
- and explores all of
+and explores all of
 them before declaring no match.
- See Verification for the
+See Verification for the
 exact trigger (depth alone is not sufficient;
- depth ×
+depth ×
 non-brace-text-length per level is).
 
 V8 (Chrome) handles the regex via a backtracking interpreter
 and pins for minutes.
- JavaScriptCore (Bun,
- Safari) and
+JavaScriptCore (Bun,
+Safari) and
 SpiderMonkey (Firefox 140 on this box,
- observationally)
+observationally)
 either short-circuit early or use a different scheduling
 strategy that hides the worst case.
- The bug is
+The bug is
 engine-dependent,
- which is why a Bun smoke test for the same
+which is why a Bun smoke test for the same
 code path passes in 60 seconds while a Playwright run in
 headless Chromium hangs forever.
 
 This is a bug in the parser regex,
- not in the consumer's
+not in the consumer's
 translation file.
- The translation contains a literal `{` /
+The translation contains a literal `{` /
 `}` pattern that is meaningful to the consumer (a JSON
 schema) but indistinguishable from `typesafe-i18n`'s
 parameter-interpolation syntax (`{key}`).
- The regex tries to
+The regex tries to
 disambiguate by accepting any `{}`-bounded section,
- and that
+and that
 is where it fails.
 
 ## Verification
 
 Version under test:
- `typesafe-i18n` 5.27.1 (`codingcommons`
+`typesafe-i18n` 5.27.1 (`codingcommons`
 HEAD `462f7118`).
 
 Minimal repro (Node 26.1.0 / V8 14.6.202.34):
@@ -122,37 +122,37 @@ console.timeEnd('split',);
 ```
 
 Run under Node / V8:
- `split` does not return within a 30s
+`split` does not return within a 30s
 timeout (exit 124).
- Run under Bun 1.
+Run under Bun 1.
 x or SpiderMonkey:
 sub-millisecond.
 
 The trigger is **not** depth alone.
- A compact 3-level input
+A compact 3-level input
 like `{ "a": [{ "b": [{ "c": "x" }] }] }` (36 chars,
 mostly braces) completes in 0.28 ms even under V8 14.6:
 there are too few non-brace chars per level for the
 catastrophic combinatorial path to explode.
- The trigger is
+The trigger is
 the product of (depth that exceeds the regex's one-nested-
 level capacity) and (length of non-brace text between
 braces):
- more text-per-level means more ways the engine can
+more text-per-level means more ways the engine can
 split a failing attempt,
- so the explosion shows up.
+so the explosion shows up.
 `chapterInstruction` has 3+ levels and dozens of non-brace
 chars between most braces,
- which is enough.
+which is enough.
 
 ## Verified workaround: `rawString` for static, parameter-free translations
 
 `paper2vn`'s `persona`,
- `chapterInstruction`,
- and
+`chapterInstruction`,
+and
 `askInstruction` are locale-aware system prompts that need no
 parameter interpolation.
- Bypass the parser entirely for those
+Bypass the parser entirely for those
 keys via `rawString` in `i18n/runtime.ts`:
 
 ```ts
@@ -174,33 +174,33 @@ export function rawString(key: StringKey,): string {
 Call sites in `client/dialogue/generator.ts` and
 `client/dialogue/ask.ts` swap from `ll.chapterInstruction()`
 to `rawString('chapterInstruction')`.
- The lookup is a plain
+The lookup is a plain
 object index;
- no regex evaluation runs.
+no regex evaluation runs.
 
 Tradeoff:
- only works because the affected keys hold static
+only works because the affected keys hold static
 strings.
- Translation keys that need parameters (`{name}`,
+Translation keys that need parameters (`{name}`,
 plurals,
- formatters) must keep using `LL()`.
- A comment in
+formatters) must keep using `LL()`.
+A comment in
 the source points at this doc so the next reader knows why
 the bypass exists.
 
 Even with the upstream regex patch below applied,
- the
+the
 `rawString` workaround is still required for translations
 containing literal `{}`.
- The patch turns the V8 hang into a
+The patch turns the V8 hang into a
 terminating but semantically-wrong parse (the parser
 splits at the deepest `{...}` block it can match and feeds
 that substring through `parseArgumentPart`,
- producing
+producing
 garbage `BasicArgumentPart` objects).
- Both behaviours misread
+Both behaviours misread
 the translation;
- the patch only fixes the hang.
+the patch only fixes the hang.
 
 ## Alternatives we considered and rejected
 
@@ -260,9 +260,9 @@ the translation;
 ## Decision: keep `typesafe-i18n`
 
 We evaluated dropping `typesafe-i18n` entirely.
- Decision:
+Decision:
 **keep it**,
- retain the `rawString` workaround.
+retain the `rawString` workaround.
 
 ### Why keep it
 
@@ -390,9 +390,9 @@ We evaluated dropping `typesafe-i18n` entirely.
 ### Order if we ever switch
 
 `paraglide-js` for technical fit (no escaping at all),
- or
+or
 `i18next` for migration ease.
- `@lingui/core` is the
+`@lingui/core` is the
 security-first pick but inherits the same literal-brace
 problem in a different shape.
 
@@ -456,26 +456,26 @@ All 5 constraints hold:
 ```
 
 The new shape is `\{ text (block text)* \}`:
- a single outer
+a single outer
 brace pair containing alternating non-brace text and
 non-recursive nested `{...}` blocks.
- Each iteration of the
+Each iteration of the
 inner `*` consumes either a maximal run of non-brace chars
 or one literal `{[^{}]*}` block,
- so the engine has at most
+so the engine has at most
 one way to match each iteration.
- No shared left-factor,
- no
+No shared left-factor,
+no
 catastrophic explosion.
- Behaviour on legitimate parameter,
+Behaviour on legitimate parameter,
 plural,
- and switch-case syntax is identical (verified by the
+and switch-case syntax is identical (verified by the
 test suites above).
 
 Decision:
- worth filing;
- draft below is ready,
- with the patch
+worth filing;
+draft below is ready,
+with the patch
 attached.
 
 ## Draft upstream issue (kept as reference; revise before filing)

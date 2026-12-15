@@ -3,11 +3,11 @@
 ## Symptom
 
 `mise run prepare` runs for ~50 seconds on WSL.
- Most of the
+Most of the
 time is taken by external binary invocations and `pnpm exec`
 calls;
- actual filesystem work (existence checks,
- config
+actual filesystem work (existence checks,
+config
 validation) completes in milliseconds when isolated.
 
 ## Root cause
@@ -28,7 +28,7 @@ Three compounding factors:
     instead of checking for its presence).
 
 In WSL environments,
- the cost of process creation plus
+the cost of process creation plus
 filesystem translation turns millisecond operations into
 tens-of-seconds waits when repeated across a prepare script.
 
@@ -44,10 +44,10 @@ Versions under test:
 - Workspace at HEAD as of 2025-06-16
 
 Reproduce:
- run `time mise run prepare` on a cold WSL session.
+run `time mise run prepare` on a cold WSL session.
 Measure each subtask via `mise run prepare -v` to identify
 which commands dominate;
- the slow ones invoke `pnpm exec` or
+the slow ones invoke `pnpm exec` or
 `/mnt/c/` binaries.
 
 ## Verified workaround
@@ -80,11 +80,11 @@ Result (workspace prepare):
   the actual work (file checks) takes <10 ms.
 
 Tradeoff:
- more scripts to maintain in TypeScript instead of
+more scripts to maintain in TypeScript instead of
 one-liner shell invocations.
- The TS files are short and live
+The TS files are short and live
 in `package/module/es/src/`;
- the maintainability win comes
+the maintainability win comes
 with the speed win because the scripts are typed.
 
 ## What does not work
@@ -109,8 +109,8 @@ with the speed win because the scripts are typed.
 
 The slowness is a consequence of WSL's filesystem-interop
 costs and pnpm's resolution model,
- both intentional.
- Walking
+both intentional.
+Walking
 the 5 constraints:
 
 1.  **Is it really upstream's fault?
@@ -134,15 +134,15 @@ the 5 constraints:
     ** N/A.
 
 Decision:
- no upstream report.
- The TS-script refactor solves
+no upstream report.
+The TS-script refactor solves
 the workspace-side problem entirely.
 
 ## Key takeaway
 
 In WSL environments,
- avoid executing binaries when filesystem
+avoid executing binaries when filesystem
 checks suffice.
- The overhead of process creation plus
+The overhead of process creation plus
 filesystem translation turns millisecond operations into
 30-second waits.

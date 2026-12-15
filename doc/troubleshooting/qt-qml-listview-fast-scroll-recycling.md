@@ -1,22 +1,22 @@
 # Qt QML fast-scroll needs reuseItems + async incubation, or it collapses to 11 fps
 
 The Qt/cxx-qt file-manager is a column-strip UI (a horizontal strip of columns,
- each
+each
 column a vertical stack of panes,
- each directory pane a virtualized row list,
- mixed
+each directory pane a virtualized row list,
+mixed
 with 384x256 image-preview panes).
- Because that UI invites fast diagonal flinging
+Because that UI invites fast diagonal flinging
 through very large directories,
- 60 fps at high scroll velocity is a hard requirement,
+60 fps at high scroll velocity is a hard requirement,
 not a nicety.
- This doc records how a naive QML implementation fails that requirement
+This doc records how a naive QML implementation fails that requirement
 (11 fps),
- how delegate recycling fixes it (60 fps),
- and the exact pattern the app must
+how delegate recycling fixes it (60 fps),
+and the exact pattern the app must
 use.
- It also records the Qt logging gotchas hit while measuring,
- so future QML
+It also records the Qt logging gotchas hit while measuring,
+so future QML
 diagnostics here start from a working setup.
 
 ## The workload
@@ -47,31 +47,31 @@ repository carries it.
 repository carries it.
 
 The benchmark reproduces all of this:
- 1200 columns,
- about 14400 panes,
- roughly half
+1200 columns,
+about 14400 panes,
+roughly half
 of them preview panes decoding distinct 384x256 PNGs (`asynchronous`,
- `cache:false`
+`cache:false`
 so scroll-back re-decodes exactly like `preview.rs`),
- the rest directory panes with up
+the rest directory panes with up
 to 100000 rows.
- It then flings the whole strip diagonally:
- columns sweep horizontally
+It then flings the whole strip diagonally:
+columns sweep horizontally
 across all 1200 while panes and rows sweep vertically across their full range at the
 same time.
 
 ## Finding: recycling is the difference between 11 fps and 60 fps
 
 Two implementations of the same scene,
- measured on the same machine at the same fast
+measured on the same machine at the same fast
 diagonal scroll.
- FPS is counted from the window's `frameSwapped` signal and reported
+FPS is counted from the window's `frameSwapped` signal and reported
 once per second,
- so the measurement itself adds no per-frame cost.
+so the measurement itself adds no per-frame cost.
 
 Naive (`cacheBuffer: 0`,
- a `Loader` per pane,
- delegates destroyed and re-created at the
+a `Loader` per pane,
+delegates destroyed and re-created at the
 viewport edge every frame):
 
 - Fast-scroll FPS collapsed to 11,
@@ -84,9 +84,9 @@ viewport edge every frame):
 - Resident memory about 322 MB.
 
 Optimized (`reuseItems: true` on every `ListView`,
- `Loader.asynchronous: true` for
+`Loader.asynchronous: true` for
 pane content,
- `cacheBuffer` of one to two screens):
+`cacheBuffer` of one to two screens):
 
 - Fast-scroll FPS held a steady 60.
    The only samples below 60 were the first three
@@ -96,20 +96,20 @@ pane content,
 - Resident memory about 226 MB (recycling keeps fewer live delegates and textures).
 
 Virtualization stayed bounded in both cases:
- never more than about 54 panes,
- 28
+never more than about 54 panes,
+28
 previews,
- and 459 rows realized at once,
- against 14400 panes and roughly 118 million
+and 459 rows realized at once,
+against 14400 panes and roughly 118 million
 addressable directory rows.
- Virtualization was never the problem.
- Delegate churn on
+Virtualization was never the problem.
+Delegate churn on
 the GUI thread was.
 
 ## The pattern the app must use
 
 Build every list in the strip this way,
- and never the create-and-destroy default:
+and never the create-and-destroy default:
 
 ```qml
 ListView {
@@ -204,9 +204,9 @@ each worth knowing for any future QML debugging in this repo:
 
 The optimized harness is
 `package/file-manager/variant-qt/bench/strip-virtualization.qml`.
- It needs a pool
+It needs a pool
 of 256 distinct 384x256 thumbnails beside it,
- generated with ffmpeg (kept out of git):
+generated with ffmpeg (kept out of git):
 
 ```sh
 cd package/file-manager/variant-qt/bench
@@ -219,9 +219,9 @@ QT_QPA_PLATFORM=wayland QT_FORCE_STDERR_LOGGING=1 \
 ```
 
 Read the once-per-second `[bench] fps=...` lines;
- the HUD shows live vs addressable
+the HUD shows live vs addressable
 delegate counts.
- Toggle `reuseItems` and `cacheBuffer` to reproduce the 11 fps naive
+Toggle `reuseItems` and `cacheBuffer` to reproduce the 11 fps naive
 result.
 
 ## Related

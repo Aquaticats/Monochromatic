@@ -137,7 +137,7 @@ The method has no default body.
 which is the `E0046` error.
 The Cargo SemVer guide lists this as
 "Major:
- adding a non-defaulted trait item".
+adding a non-defaulted trait item".
 
 ### `biome_rowan` 0.5.8 removes variant fields from `FileSourceError`
 
@@ -221,7 +221,7 @@ abridged):
 which is the `E0004` error.
 The Cargo SemVer guide lists this as
 "Major:
- adding new enum variants (without `non_exhaustive`)".
+adding new enum variants (without `non_exhaustive`)".
 
 ### The 0.5.8 crates under-declare their own minimums
 
@@ -302,12 +302,12 @@ in the order it bears on the question:
   every result page).
 
 Conclusion:
- Biome intends crates.io publishing and keeps the tooling current,
- but it does not guarantee crates.io consumers,
- has not released since 2024-12-18,
- and has left this known breakage open since 2025-02-18.
+Biome intends crates.io publishing and keeps the tooling current,
+but it does not guarantee crates.io consumers,
+has not released since 2024-12-18,
+and has left this known breakage open since 2025-02-18.
 Treat the crates.io Biome crates as a frozen,
- unsupported snapshot.
+unsupported snapshot.
 
 ### Readings this investigation corrected
 
@@ -514,29 +514,29 @@ Tradeoffs:
 ## Upstream filing decision
 
 Decision:
- do not open an issue;
- [biomejs/biome#5151][biome-5151] is a duplicate.
+do not open an issue;
+[biomejs/biome#5151][biome-5151] is a duplicate.
 The additive comment in "Draft comment (do not post as-is)" is kept as a record,
- but constraint 4 fails for an agent-written comment,
- so any comment must be written by a human in their own words.
+but constraint 4 fails for an agent-written comment,
+so any comment must be written by a human in their own words.
 Nothing was filed or commented upstream from this session.
 
 `.out-of-scope/` was checked:
- it has no entry for Biome,
- its crates,
- or crates.io packaging.
+it has no entry for Biome,
+its crates,
+or crates.io packaging.
 
 ### Duplicate search
 
 Searched 2026-09-17 with `gh search issues --repo biomejs/biome --include-prs` and `gh search prs`,
- open and closed,
- for `crates.io`,
- `is_trivia`,
- `biome_rowan 0.5.8`,
- `publish crates`,
- `Dispatch DOL`,
- `crates.io version`,
- and `biome_json_parser`.
+open and closed,
+for `crates.io`,
+`is_trivia`,
+`biome_rowan 0.5.8`,
+`publish crates`,
+`Dispatch DOL`,
+`crates.io version`,
+and `biome_json_parser`.
 Threads read in full:
 
 - [#5151][biome-5151] (open,
@@ -556,7 +556,7 @@ Threads read in full:
    not the breakage.
 
 What the thread lacks,
- and a human comment could add:
+and a human comment could add:
 
 - `biome_json_parser` 0.5.7 hits a second break (`Dispatch::DOL`,
    from `biome_unicode_table` 0.5.9) after `biome_rowan` and `biome_parser` are pinned.
@@ -618,7 +618,7 @@ What the thread lacks,
 ### Draft comment (do not post as-is)
 
 A human who wants to comment must write it themselves;
- these are the facts to draw on.
+these are the facts to draw on.
 
 ~~~md
 Additional data for this issue (crates.io, fresh lockfile, rustc 1.97.1):

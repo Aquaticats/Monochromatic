@@ -5,8 +5,8 @@
 A typeguard declared as `function isSchema(value: unknown):
 value is Schema` compiles cleanly and runs correctly at
 runtime,
- but inside the narrowed branch,
- the original
+but inside the narrowed branch,
+the original
 caller's type information is gone:
 
 ```ts
@@ -28,11 +28,11 @@ if (isSchema(richObject as unknown,)) {
 
 The compiler narrows `richObject` to the predicate type
 (`Schema`) and discards everything else.
- Callers must either
+Callers must either
 re-cast back to the original type,
- write a more specific
+write a more specific
 typeguard,
- or restructure the predicate to preserve the
+or restructure the predicate to preserve the
 input.
 
 Additional surprises:
@@ -57,15 +57,15 @@ Additional surprises:
 
 TypeScript's narrowing rule for a typeguard `(x: P): x is
 T` is:
- inside the `if (guard(x))` block,
- the type of `x`
+inside the `if (guard(x))` block,
+the type of `x`
 becomes `T` (or `T & inputType` when the input type has
 useful structure).
- When the input type is `unknown`,
- the
+When the input type is `unknown`,
+the
 narrowed result is `T` alone,
- with no intersection.
- The
+with no intersection.
+The
 caller's richer type is discarded.
 
 Concretely:
@@ -85,20 +85,20 @@ Concretely:
   `T` was the rich type.
 
 The behaviour is correct by spec;
- the rule is "narrow to the
+the rule is "narrow to the
 predicate,
- intersected with the parameter type".
- `unknown`
+intersected with the parameter type".
+`unknown`
 contributes nothing to the intersection.
 
 ## Verification
 
 Version under test:
- TypeScript pinned in workspace
+TypeScript pinned in workspace
 `tsconfig.json`.
- Reproduce with the 84 test scenarios in
+Reproduce with the 84 test scenarios in
 `typeguard.behaviorTest.ts` (workspace path);
- the table below
+the table below
 summarises the dominant findings.
 
 Behaviour by guard signature and caller's input type:
@@ -165,10 +165,10 @@ function isSchema(value: Schema,): value is Schema {
 ```
 
 Tradeoff:
- preserves properties for typed inputs through
+preserves properties for typed inputs through
 intersection but still requires casting for `unknown` data.
 Simpler than the generic;
- less precise for callers with
+less precise for callers with
 narrower-than-Schema types.
 
 ## What does not work
@@ -215,7 +215,7 @@ if (isSchema(untrusted as unknown as Schema & typeof untrusted,))
 ```
 
 The cast is explicit at the boundary;
- downstream code sees
+downstream code sees
 the original type.
 
 ### Narrowing typed values (no boundary crossed)
@@ -248,7 +248,7 @@ if (isSchema(enriched)) {
 
 Refactor all typeguards in the workspace to the
 generic-extends pattern,
- in this order:
+in this order:
 
 1.  Basic guards:
      `string`,
@@ -270,7 +270,7 @@ generic-extends pattern,
     trust-boundary form.
 
 Evidence:
- 84 test scenarios in
+84 test scenarios in
 `typeguard.behaviorTest.ts` exercise the patterns above.
 
 ## Why we do not file this upstream
@@ -298,7 +298,7 @@ Walking the 5 constraints:
     ** N/A.
 
 Decision:
- no upstream report.
- The fix lives at our boundary
+no upstream report.
+The fix lives at our boundary
 (generic-extends typeguard pattern + explicit cast at the
 trust boundary).

@@ -3,20 +3,20 @@
 A plugin bundle that applies the shipped pi-ai adapter a second time
 (`applyPiAiAdapter`) beside the profile's `llm-pi-ai` entry fails its
 configurable-provider commit,
- and every route that apply would have
+and every route that apply would have
 registered is missing at first dispatch.
 
 ## Symptom
 
 Boot of a profile whose bundle calls `applyPiAiAdapter` while the `llm-pi-ai`
 entry is also active prints one activation warning,
- and the first request on
+and the first request on
 the route the plugin owns fails with `NO_ADAPTER`.
- Two error variants appear,
- one per phase.
+Two error variants appear,
+one per phase.
 
 Activation (`dsh <profile> --json "reply with exactly: pong"` stderr,
- frames below the two cited calls elided):
+frames below the two cited calls elided):
 
 ```text // ~/temp/agent/nw-run-err.txt (2026-10-21)
 dsh: warning: 1 entry did not activate
@@ -35,15 +35,15 @@ dsh: NO_ADAPTER: no adapter registered for provider "neuralwatt"
 
 The `amazon-bedrock` name in the first error is the first catalog collision
 found,
- not the provider the plugin adds;
- the commit walks the whole shared
+not the provider the plugin adds;
+the commit walks the whole shared
 catalog before it mutates anything.
 
 ## Root cause
 
 The shipped `llm-pi-ai` entry's apply builds the configurable-provider
 directory from the settings profiles and registers it exactly once,
- replacing
+replacing
 it in place on later settings changes:
 
 ```js // @deepseek-ai/dsh-llm-pi-ai/lib/index.js:2919-2926
@@ -58,7 +58,7 @@ ensureDirectory();
 ```
 
 `registerConfigurableProviders` documents a single-owner contract,
- and its
+and its
 commit throws on any overlap before it mutates the directory:
 
 ```js // @deepseek-ai/dsh-llm/lib/index.js:1911-1941
@@ -82,33 +82,33 @@ const commit = (candidates) => {
 ```
 
 So the call chain is:
- the second `applyPiAiAdapter` runs `ensureDirectory()`
+the second `applyPiAiAdapter` runs `ensureDirectory()`
 at its apply (`@deepseek-ai/dsh-llm-pi-ai/lib/index.js:2926`) with the full
 settings-derived catalog,
- which includes providers the first registration
+which includes providers the first registration
 already owns (`amazon-bedrock` among them).
- The commit throws at
+The commit throws at
 `@deepseek-ai/dsh-llm/lib/index.js:1935` before its mutation loops,
- so the
+so the
 second registration withdraws nothing and registers nothing.
- The throw then
+The throw then
 unwinds the plugin apply past its own route registration calls,
- which never
+which never
 run,
- and first dispatch reports `NO_ADAPTER`.
- Contract line `@param entries -
+and first dispatch reports `NO_ADAPTER`.
+Contract line `@param entries -
 every configurable provider this plugin owns` names the caller obligation
 the second apply broke:
- it re-declared providers it does not own.
+it re-declared providers it does not own.
 
 An earlier hypothesis was wrong and is worth recording:
- swallowing the
+swallowing the
 `LlmError` and continuing to register the route does not work.
- The `NO_ADAPTER`
+The `NO_ADAPTER`
 variant above is the evidence:
- the route registration calls sit after the
+the route registration calls sit after the
 throw site in apply,
- so swallowing only converts a boot failure into a
+so swallowing only converts a boot failure into a
 missing-route failure.
 
 ## Verification
@@ -122,9 +122,9 @@ Versions under test:
 - Harness `dsh` next build `v11/1483ad-18e0966c47886467-0`.
 
 Runnable harness:
- a throwaway `DSH_HOME` with a profile that activates the
+a throwaway `DSH_HOME` with a profile that activates the
 `llm-pi-ai` entry and one bundle applying `applyPiAiAdapter` a second time.
- The
+The
 historical failing plugin build is the parent of the fix commit
 `a9fd6a5851` in `Monochromatic`:
 
@@ -137,13 +137,13 @@ DSH_HOME="${HOME}/temp/agent/dsh-home-dupdir" dsh dupdir --json "reply with exac
 ```
 
 The `--from-default-profile headless` step matters:
- the one-shot `--json` flag
+the one-shot `--json` flag
 belongs to the headless app,
- so a profile initialized from any other
+so a profile initialized from any other
 template rejects it.
 
 The recorded run of that harness is `~/temp/agent/nw-run-err.txt`,
- quoted in
+quoted in
 Symptom.
 
 Patterns that work cleanly:
@@ -177,26 +177,26 @@ Patterns that fail:
 ## Verified workarounds
 
 Keep exactly one adapter instance and feed routes through the settings layer.
- The plugin maps its listing and merges it into the `llm-pi-ai` entry's
+The plugin maps its listing and merges it into the `llm-pi-ai` entry's
 volatile `providers` field
- (`SettingsForms.update('llm-pi-ai', { providers: { …
+(`SettingsForms.update('llm-pi-ai', { providers: { …
 } })`,
- implemented in `package/dsh-plugin/neuralwatt/src/providers.ts` and run
+implemented in `package/dsh-plugin/neuralwatt/src/providers.ts` and run
 by `mise run //package/dsh-plugin/neuralwatt:test:unit`).
- The shipped
+The shipped
 `ensureDirectory` then replaces the directory with the merged set.
- Tradeoffs:
- the write lands in the user's `cordis.patch.yml` as a machine-managed
+Tradeoffs:
+the write lands in the user's `cordis.patch.yml` as a machine-managed
 block that survives uninstall,
- and the bundle install itself still needs a
+and the bundle install itself still needs a
 host restart to mount.
 
 Declare the route by hand in the profile patch
 `llm-pi-ai` `config.providers`
 and ship no plugin.
- Tradeoffs:
- no live listing refresh,
- so context windows and
+Tradeoffs:
+no live listing refresh,
+so context windows and
 thinking levels rot against the API.
 
 ## What does not work
@@ -286,8 +286,8 @@ thinking levels rot against the API.
   settings-feed workaround is the fix and runs in production in this repo.
 
 Decision:
- do not file.
- The draft below stays as an auditable record and is marked
+do not file.
+The draft below stays as an auditable record and is marked
 "do not file as-is".
 
 ~~~md

@@ -15,18 +15,18 @@ The published artifact produced:
 
 The final input in that display has trailing whitespace.
 `CIDR.parse('192.0.2.1/24junk').toString()` becomes `192.0.2.1/24`,
- so normalization erases the junk.
+so normalization erases the junk.
 
 Malformed addresses,
- stacked slash suffixes,
- empty prefixes,
- and numeric prefixes above family bounds are rejected.
+stacked slash suffixes,
+empty prefixes,
+and numeric prefixes above family bounds are rejected.
 The failure is non-decimal text that `parseInt` partially consumes.
 
 ## Root cause
 
 The source is tag `v1.1.0`,
- commit
+commit
 [`cf077b0316ba484c5e357403e2aeb650b7b2695b`][release-commit].
 The inspection clone was `~/temp/agent/ip-kit-2026-07-28`.
 
@@ -41,23 +41,23 @@ if (isNaN(prefix)) {
 ```
 
 With radix ten,
- `parseInt` stops at the first unsupported character.
+`parseInt` stops at the first unsupported character.
 It maps `24junk` to 24,
- `2e1` to 2,
- and `0x18` to 0,
- while ignoring surrounding whitespace.
+`2e1` to 2,
+and `0x18` to 0,
+while ignoring surrounding whitespace.
 Every result is numeric,
- so the guard passes.
+so the guard passes.
 
 `src/domain/cidr.ts:32-43` then checks only whether that truncated number falls within 0 to 32 for IPv4 or 0 to
 128 for IPv6.
 The converted values do,
- so the parser constructs a CIDR and loses the suffix text.
+so the parser constructs a CIDR and loses the suffix text.
 
 An earlier possibility was that only alphabetic suffixes passed.
 The measured hexadecimal-looking,
- exponent-looking,
- and whitespace cases show that partial numeric parsing is
+exponent-looking,
+and whitespace cases show that partial numeric parsing is
 the general cause.
 
 ## Verification
@@ -101,18 +101,18 @@ node reproduce.mjs
 
 Published 1.1.0 correctly handles decimal prefixes through family bounds.
 It rejects an IPv4 prefix above 32,
- an IPv6 prefix above 128,
- an empty prefix,
- stacked slash suffixes,
- and malformed
+an IPv6 prefix above 128,
+an empty prefix,
+stacked slash suffixes,
+and malformed
 addresses.
 
 ### Patterns accepted incorrectly
 
 Published 1.1.0 accepts trailing alphabetic text,
- hexadecimal-looking text,
- exponent-looking text,
- and leading or
+hexadecimal-looking text,
+exponent-looking text,
+and leading or
 trailing whitespace.
 It converts them to the numeric fragments shown in the symptom catalog.
 
@@ -120,7 +120,7 @@ It converts them to the numeric fragments shown in the symptom catalog.
 
 The minimal prototype requires one or more ASCII decimal digits before converting with `Number`.
 It preserves leading-zero decimal text such as `/024`,
- which still means prefix 24.
+which still means prefix 24.
 The patch is [`ip-kit-trailing-prefix-text.patch`](ip-kit-trailing-prefix-text.patch).
 It was applied in a fresh disposable clone at the release commit.
 
@@ -130,11 +130,11 @@ That was a harness-only filesystem error.
 The corrected sandbox used a writable disposable dependency mount.
 
 The corrected network-disabled run passed lint,
- type checking,
- 161 tests in 13 files,
- the ESM and CommonJS build,
+type checking,
+161 tests in 13 files,
+the ESM and CommonJS build,
 declaration generation,
- and a built-artifact malformed-prefix catalog.
+and a built-artifact malformed-prefix catalog.
 It exited zero in six seconds with `prototype prefix consumer passed`.
 The transcript is `~/temp/agent/wg-cidr-validation/logs/proc_27-stdout.log`.
 
@@ -147,7 +147,7 @@ Its published parser rejected `/24junk`.
 The planned `node:net` address check and explicit family bounds close its separate validation gaps.
 
 Tradeoff:
- this keeps one runtime dependency and does not gain `ip-kit`'s broader unused address toolkit.
+this keeps one runtime dependency and does not gain `ip-kit`'s broader unused address toolkit.
 It preserves the smallest production set-operation boundary.
 
 ### Guard the full prefix before `CIDR.parse`
@@ -172,7 +172,7 @@ The published-package probe rejected every malformed catalog entry and accepted 
 Its transcript ends with `consumer guard passed` in `proc_26-stdout.log`.
 
 Tradeoff:
- this creates a second prefix parser at the consumer boundary.
+this creates a second prefix parser at the consumer boundary.
 It weakens the production-code and validation-clarity advantages being evaluated.
 
 ### Carry the minimal patch in a fork
@@ -181,10 +181,10 @@ Apply [`ip-kit-trailing-prefix-text.patch`](ip-kit-trailing-prefix-text.patch) a
 The prototype passed every upstream check and a built-artifact regression catalog.
 
 Tradeoff:
- the project owns publishing,
- provenance,
- updates,
- and rebasing until upstream releases the fix.
+the project owns publishing,
+provenance,
+updates,
+and rebasing until upstream releases the fix.
 Using `ip-kit` still requires family partitioning and host-to-CIDR conversion for `wg-allowedips`.
 
 ## What does not work
@@ -210,15 +210,15 @@ No matching issue or pull request was found in open and closed searches for:
 - `trailing junk`.
 
 `CONTRIBUTING.md` explicitly invites bug reports with a minimal reproduction,
- expected and actual behavior,
- and
+expected and actual behavior,
+and
 environment details.
 The repository has no issue template,
- pull request template,
- or AI-assistance policy.
+pull request template,
+or AI-assistance policy.
 No matching exemption exists under this repository's `.out-of-scope/` directory.
 Pull request [1][pr-1] shows recent maintainer work on stricter errors and CIDR correctness,
- but it is owner-authored,
+but it is owner-authored,
 so it does not prove external-contributor turnaround.
 
 ### Upstream filing decision

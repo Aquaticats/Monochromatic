@@ -48,9 +48,9 @@ is the usable source of truth.
 
 The bare-name failure is ours,
 not upstream's:
- a workspace bin name resolves only where some `node_modules/.bin` on `PATH`
+a workspace bin name resolves only where some `node_modules/.bin` on `PATH`
 links the package,
- and no package in this workspace depends on the MCP server package.
+and no package in this workspace depends on the MCP server package.
 
 [src-docs]: https://github.com/alibaba/open-code-review/blob/216dcf513593055a70165f793e96b52589d71b1b/pages/src/content/docs/en/mcp.md#L31-L42
 
@@ -64,8 +64,8 @@ render.
 
 Version under test:
 `open-code-review v1.13.3 (375f64c) linux/amd64`,
- built 2026-10-22,
- from `https://github.com/alibaba/open-code-review`.
+built 2026-10-22,
+from `https://github.com/alibaba/open-code-review`.
 
 Runnable harness:
 
@@ -82,16 +82,16 @@ ocr config set mcp_servers.search-fetch.args \
 ```
 
 Failing catalog:
- the docs route prints `404`,
- `command -v search-fetch-mcp` exits 1.
+the docs route prints `404`,
+`command -v search-fetch-mcp` exits 1.
 Working catalog:
- `ocr config set` accepts the `command` plus `args` form,
- echoes the parsed array back,
- and writes it into `~/.opencodereview/config.json` in the same shape the
- upstream field table documents.
+`ocr config set` accepts the `command` plus `args` form,
+echoes the parsed array back,
+and writes it into `~/.opencodereview/config.json` in the same shape the
+upstream field table documents.
 A live OpenCodeReview review run against the registered server was not
- executed;
- the verification covers registration only.
+executed;
+the verification covers registration only.
 
 ## Verified workarounds
 
@@ -123,19 +123,19 @@ A live OpenCodeReview review run against the registered server was not
 ## Upstream filing artifact
 
 `.out-of-scope/` checked 2026-10-31:
- none of the 11 exemption files covers OpenCodeReview or docs-site routing,
- so no exemption applies.
+none of the 11 exemption files covers OpenCodeReview or docs-site routing,
+so no exemption applies.
 
 Duplicate search 2026-10-31:
- `gh search issues --repo alibaba/open-code-review "mcp"` returned ten issues,
- a positive control proving the search runs.
- None reports the docs-route 404.
- The nearest near-miss is closed #1441
- (`docs(contributing): Project Structure omits major packages`),
- a docs-completeness report rather than a routing failure.
- Open #1825 covers dotted server names in `ocr config set`,
- which does not affect the hyphenated `search-fetch` name used here.
- No in-flight fix search was run because no filing is planned.
+`gh search issues --repo alibaba/open-code-review "mcp"` returned ten issues,
+a positive control proving the search runs.
+None reports the docs-route 404.
+The nearest near-miss is closed #1441
+(`docs(contributing): Project Structure omits major packages`),
+a docs-completeness report rather than a routing failure.
+Open #1825 covers dotted server names in `ocr config set`,
+which does not affect the hyphenated `search-fetch` name used here.
+No in-flight fix search was run because no filing is planned.
 
 ### Upstream filing decision
 
@@ -167,14 +167,14 @@ Duplicate search 2026-10-31:
 Outcome:
 **do not file as-is**,
 and no recommendation is made,
- because the policy checks were not run.
- Filing is the poster's decision,
- and any filing puts a real person's account in front of strangers;
- trust and blocklist systems exist,
- a maintainer can denounce a poster,
- and that can follow the person across projects.
- The workaround above fully unblocks this repo,
- so nothing here waits on upstream.
+because the policy checks were not run.
+Filing is the poster's decision,
+and any filing puts a real person's account in front of strangers;
+trust and blocklist systems exist,
+a maintainer can denounce a poster,
+and that can follow the person across projects.
+The workaround above fully unblocks this repo,
+so nothing here waits on upstream.
 
 Draft,
 kept for auditability and marked do-not-file:

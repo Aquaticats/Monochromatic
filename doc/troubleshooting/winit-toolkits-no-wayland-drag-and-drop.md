@@ -2,26 +2,26 @@
 
 Choosing a Rust GUI toolkit for an app that needs OS drag-and-drop on a pure
 Wayland session (the file-manager prototype,
- `package/file-manager/app/`)
+`package/file-manager/app/`)
 runs into a gap that is easy to misattribute to one toolkit.
- It is not
+It is not
 Slint-specific:
- it is inherited from winit,
- which every one of the popular Rust
+it is inherited from winit,
+which every one of the popular Rust
 toolkits (Slint,
- Bevy,
- Iced,
- egui) uses for windowing.
- This doc records the gap,
+Bevy,
+Iced,
+egui) uses for windowing.
+This doc records the gap,
 which toolkits share it,
- and what actually avoids it,
- so the toolkit choice is
+and what actually avoids it,
+so the toolkit choice is
 made once with the evidence in view.
 
 ## Status update (2026-09-23)
 
 The winit gap this doc describes is closing upstream,
- and the framing shifts from
+and the framing shifts from
 "winit has no Wayland DnD" to "toolkits pinned to winit 0.30.x have no Wayland DnD".
 
 - Winit pull request
@@ -50,32 +50,32 @@ The winit gap this doc describes is closing upstream,
 
 The hand-rolled `wl_data_device` workaround recorded here stays correct for winit
 0.30.x builds,
- and the KWin first-device rule still applies to any client that binds
+and the KWin first-device rule still applies to any client that binds
 two devices.
- Once a toolkit migrates to winit 0.31,
- winit owns the data device,
- and a
+Once a toolkit migrates to winit 0.31,
+winit owns the data device,
+and a
 second hand-rolled binding becomes the thing that breaks drops.
 
 One path in this doc is stale.
- The hand-rolled adapter it names,
+The hand-rolled adapter it names,
 `package/file-manager/app/src/dnd_wayland.rs`,
- belonged to the retired Slint
+belonged to the retired Slint
 implementation;
- it was added as `packages/desktop-app/file-manager/src/dnd_wayland.rs`
+it was added as `packages/desktop-app/file-manager/src/dnd_wayland.rs`
 in commit `0540a43a3`,
- before the `packages/` to `package/` directory rename.
- The file
+before the `packages/` to `package/` directory rename.
+The file
 manager is now GTK4,
- and its drag-and-drop wiring lives in
+and its drag-and-drop wiring lives in
 `package/file-manager/app/src/dnd.rs`.
 
 For the Xilem/Masonry side,
- including the event-routing trace,
- the removal history of
+including the event-routing trace,
+the removal history of
 Masonry's file-drop events,
- and what adoption would require,
- see
+and what adoption would require,
+see
 [xilem-dolphin-drag-and-drop.md](xilem-dolphin-drag-and-drop.md).
 
 ## Symptom
@@ -93,32 +93,32 @@ Masonry's file-drop events,
 ## Root cause
 
 winit is the windowing layer under Slint,
- Bevy,
- Iced,
- and egui,
- and winit 0.30
+Bevy,
+Iced,
+and egui,
+and winit 0.30
 has no Wayland drag-and-drop at all.
- Reading winit 0.30.13's Wayland backend
+Reading winit 0.30.13's Wayland backend
 (`src/platform_impl/linux/wayland/`) directly:
- there are no `DroppedFile` or
+there are no `DroppedFile` or
 `HoveredFile` window events and no data-source API;
- the only "drag" in that
+the only "drag" in that
 backend is interactive window move/resize.
- winit's X11 and macOS backends do
+winit's X11 and macOS backends do
 emit `DroppedFile`/`HoveredFile`,
- which is why the same app works on X11 and
+which is why the same app works on X11 and
 macOS but not Wayland.
- The upstream tracking issue is
+The upstream tracking issue is
 [winit#1881](https://github.com/rust-windowing/winit/issues/1881) (open when this was
 written;
- closed as completed 2026-08-03,
- per the "Status update (2026-09-23)" section),
- with
+closed as completed 2026-08-03,
+per the "Status update (2026-09-23)" section),
+with
 [winit#1499](https://github.com/rust-windowing/winit/issues/1499) as related
 history.
 
 Because the toolkits delegate windowing to winit,
- they inherit the gap:
+they inherit the gap:
 
 - **Slint** (via `i-slint-backend-winit`):
    no OS file drag-and-drop on Wayland.
@@ -141,14 +141,14 @@ Because the toolkits delegate windowing to winit,
 The workaround every winit-based app must use is to drive the Wayland
 `wl_data_device` protocol by hand on the app's own connection (the file manager
 does this in `package/file-manager/app/src/dnd_wayland.rs`,
- sharing
+sharing
 winit's connection via `Backend::from_foreign_display`).
- That hand-rolled
+That hand-rolled
 adapter is inherent to the winit family,
- not to Slint.
+not to Slint.
 
 Toolkits that are NOT winit-based do not have the gap,
- because they are
+because they are
 compositor-integrated widget toolkits with first-class drag-and-drop:
 
 - **GTK4** via [`gtk4-rs`](https://lib.rs/crates/gtk4):
@@ -195,30 +195,30 @@ compositor-integrated widget toolkits with first-class drag-and-drop:
 ## Full framework survey: native Wayland OS file drag-and-drop
 
 The determinant is the windowing/rendering engine,
- not the framework's language
+not the framework's language
 or branding.
- Every framework with working native-Wayland cross-application file
+Every framework with working native-Wayland cross-application file
 drag-and-drop (without hand-rolling `wl_data_device`) sits on one of exactly
 three engines:
- GTK/GDK,
- Qt/QtWayland,
- or FLTK's own Wayland backend.
- Everything
+GTK/GDK,
+Qt/QtWayland,
+or FLTK's own Wayland backend.
+Everything
 else sits on winit (no Wayland DnD at all),
- on Chromium (native Wayland runs,
+on Chromium (native Wayland runs,
 but file drops from KDE's Dolphin are broken),
- or is X11-only (reaches Wayland
+or is X11-only (reaches Wayland
 only through XWayland,
- which the pure-Wayland constraint forbids).
- This was
+which the pure-Wayland constraint forbids).
+This was
 surveyed across the Rust,
- webview,
- and JVM/.NET ecosystems;
- verdicts are from
+webview,
+and JVM/.NET ecosystems;
+verdicts are from
 engine source,
- official docs,
- and issue trackers,
- not a live per-framework drop
+official docs,
+and issue trackers,
+not a live per-framework drop
 test.
 
 ### Have it: GTK/GDK engine
@@ -401,27 +401,27 @@ test.
 ## Upstream filing decision
 
 The upstream gap is winit's,
- and it already has an open tracking issue,
+and it already has an open tracking issue,
 [winit#1881](https://github.com/rust-windowing/winit/issues/1881).
- Per the
+Per the
 duplicate-search rule,
- an existing issue means no new issue:
- this doc links it
+an existing issue means no new issue:
+this doc links it
 rather than filing a second one.
- Adding Wayland drag-and-drop to winit is a large
+Adding Wayland drag-and-drop to winit is a large
 backend feature,
- tracked upstream for years;
- the pragmatic client response is
+tracked upstream for years;
+the pragmatic client response is
 already recorded here (hand-roll `wl_data_device`,
- or choose a native toolkit),
+or choose a native toolkit),
 so there is nothing additive to post on the winit thread that it does not already
 have.
- No fileable draft is kept.
+No fileable draft is kept.
 
 `.out-of-scope/` was checked:
- no exemption covers winit,
- Wayland,
- or GUI-toolkit
+no exemption covers winit,
+Wayland,
+or GUI-toolkit
 drag-and-drop.
 
 ## Related docs

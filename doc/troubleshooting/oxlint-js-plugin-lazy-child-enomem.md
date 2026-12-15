@@ -56,9 +56,9 @@ OXLINT_THREADS = "1"
 ```
 
 That pin was based on the incorrect assumption that Oxlint runs JavaScript-plugin callbacks
- on separate JavaScript workers.
+on separate JavaScript workers.
 Oxlint `1.74.0` instead routes Rust worker requests through one N-API `ThreadsafeFunction` and executes callbacks
- on the main JavaScript thread.
+on the main JavaScript thread.
 `apps/oxlint/src/js_plugins/external_linter.rs:148-156` at Oxc commit
 `2d4e8d20644e0e7446f0a381894b45ea339a0625` says:
 
@@ -79,7 +79,7 @@ Direct package tasks do not need that pin.
 Without `--threads`,
 Oxlint chooses the available processor count.
 `apps/oxlint/src/command/lint.rs:122-136` selects `available_parallelism()` and builds Rayon's global pool with
- that count:
+that count:
 
 ```rust
 let thread_count = if let Some(thread_count) = threads

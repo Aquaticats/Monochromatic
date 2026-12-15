@@ -1,36 +1,36 @@
 # json-number 0.4.10: checked number creation lacks a documented unsized layout guarantee
 
 Status:
- **source-level portability gate**,
- not a reproduced runtime memory fault.
- The published crate was not executed as a number foundation after this finding.
- A separate safe repository-owned number prototype and its consumer passed their existing tests.
- No upstream issue was filed.
+**source-level portability gate**,
+not a reproduced runtime memory fault.
+The published crate was not executed as a number foundation after this finding.
+A separate safe repository-owned number prototype and its consumer passed their existing tests.
+No upstream issue was filed.
 
 ## Symptom
 
 A consumer calling the apparently checked `json_number::Number::new("1")` or
- `json_number::NumberBuf::new(b"1".to_vec())` passes through an unsafe conversion
- of `&[u8]` to `&Number`.
- `Number` is a single-field dynamically sized struct with the default Rust representation,
- not `#[repr(transparent)]`.
- The [Rust Reference][layout-rust] does not guarantee that its byte field starts at the slice's address.
- Consequently,
- the published source does not establish the portable layout proof
+`json_number::NumberBuf::new(b"1".to_vec())` passes through an unsafe conversion
+of `&[u8]` to `&Number`.
+`Number` is a single-field dynamically sized struct with the default Rust representation,
+not `#[repr(transparent)]`.
+The [Rust Reference][layout-rust] does not guarantee that its byte field starts at the slice's address.
+Consequently,
+the published source does not establish the portable layout proof
 required before accepting this crate as a memory-safe dependency.
- This is **not** a claim that a particular rustc build crashes or demonstrably produces undefined behavior;
- there is no runtime error message to quote.
+This is **not** a claim that a particular rustc build crashes or demonstrably produces undefined behavior;
+there is no runtime error message to quote.
 
 ## Root cause
 
 The reviewed upstream checkout is `timothee-haudebourg/json-number` at
- `283af83056759712e0f9888b8d8b27278cb00792`.
- The published 0.4.10 `src/lib.rs` has the same SHA-256 as the checkout:
- `467186254f8695eba06e5065759056c48b6b832c89dbe39d43d52b73981deff0`.
- The archived package checksum is
- `479dfd2ad8e4b4ae076b031f72ef2f3791f65e2a0f51e5f3408dbf716c4c2f82`.
- This finding applies to that exact release,
- not merely a branch sharing its version string.
+`283af83056759712e0f9888b8d8b27278cb00792`.
+The published 0.4.10 `src/lib.rs` has the same SHA-256 as the checkout:
+`467186254f8695eba06e5065759056c48b6b832c89dbe39d43d52b73981deff0`.
+The archived package checksum is
+`479dfd2ad8e4b4ae076b031f72ef2f3791f65e2a0f51e5f3408dbf716c4c2f82`.
+This finding applies to that exact release,
+not merely a branch sharing its version string.
 
 1.  `src/lib.rs:110-120` defines the unsized wrapper without any representation attribute:
 
@@ -127,7 +127,7 @@ The reviewed upstream checkout is `timothee-haudebourg/json-number` at
    a test that happens to pass on one compiler would not resolve it.
 
 For a repeatable source check,
- inspect the pinned published archive and the public Rust guarantees:
+inspect the pinned published archive and the public Rust guarantees:
 
 ```bash
 # doc/troubleshooting/json-number-unsized-layout.md
@@ -135,7 +135,7 @@ rg --line-number 'pub struct Number|pub fn new_unchecked|std::mem::transmute|fn 
 ```
 
 The registry cache path in this command is an example from the audited machine;
- use the local Cargo registry path on another machine.
+use the local Cargo registry path on another machine.
 
 ## Verified workarounds
 
@@ -161,10 +161,10 @@ The registry cache path in this command is an example from the audited machine;
 ## Upstream filing decision
 
 No matching entry exists in this repository's `.out-of-scope/` list.
- Upstream searches for `repr transparent` and `transmute` across issues and PRs found no matching thread.
- Upstream [issue 4][issue-four] addresses a separate historical `lexical` dependency concern;
- its maintainer states that issue was fixed in version 0.4.9.
- No report or patch was sent.
+Upstream searches for `repr transparent` and `transmute` across issues and PRs found no matching thread.
+Upstream [issue 4][issue-four] addresses a separate historical `lexical` dependency concern;
+its maintainer states that issue was fixed in version 0.4.9.
+No report or patch was sent.
 
 1.  **Upstream fault**:
     unresolved.
@@ -195,8 +195,8 @@ No matching entry exists in this repository's `.out-of-scope/` list.
     UTF-8 invariant and consumer tests before reconsideration.
 
 The draft is **do not file as-is**:
- it asks for clarification rather than asserting a proven incident,
- and no upstream communication is authorized by this port request.
+it asks for clarification rather than asserting a proven incident,
+and no upstream communication is authorized by this port request.
 
 ~~~md
 Title: Does `Number` need transparent layout for its checked slice conversion?

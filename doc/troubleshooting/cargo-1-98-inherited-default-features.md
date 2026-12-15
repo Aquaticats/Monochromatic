@@ -169,10 +169,10 @@ in the terminal,
 and music-player Linux Containerfiles,
 following `package/music-player/desktop-app/Containerfile.windows-gnu`.
 Tradeoff:
- the build context is the package directory,
- so each default is synced with `toolchain.lock.json` by hand
- (the windows-gnu default had stayed at `nightly-2026-10-21` while the lock moved to `nightly-2026-10-29`);
- `--build-arg RUST_TOOLCHAIN=` overrides it.
+the build context is the package directory,
+so each default is synced with `toolchain.lock.json` by hand
+(the windows-gnu default had stayed at `nightly-2026-10-21` while the lock moved to `nightly-2026-10-29`);
+`--build-arg RUST_TOOLCHAIN=` overrides it.
 
 ### Disable default features in the workspace entry (also adopted)
 

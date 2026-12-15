@@ -15,19 +15,19 @@ no longer reflects the execution sequence:
 
 Discovered while verifying that `mise run //pkg:build` completed before
 `bun test` started in the `buildAndTest` task.
- Build-completion lines
+Build-completion lines
 appeared **after** the test results in the captured output,
- suggesting
+suggesting
 concurrent execution;
- in reality the commands ran sequentially and the
+in reality the commands ran sequentially and the
 ordering misperception came from how bash applied the redirects.
 
 ## Root cause
 
 Bash processes redirections left-to-right.
- Each redirect mutates the
+Each redirect mutates the
 file-descriptor table at the point where it appears,
- and subsequent
+and subsequent
 redirects see the post-mutation table:
 
 ```bash
@@ -43,24 +43,24 @@ cmd 2>&1 > file
      Stdout now points to **file**.
 
 Final state:
- stderr goes to the terminal,
- stdout goes to the file.
- `cat
+stderr goes to the terminal,
+stdout goes to the file.
+`cat
 file` shows only stdout.
- The terminal separately showed stderr at the
+The terminal separately showed stderr at the
 time the command ran.
- The two recombine only if an outer process
+The two recombine only if an outer process
 captures both,
- and the interleaving order is then a function of OS-level
+and the interleaving order is then a function of OS-level
 scheduling,
- not source order.
+not source order.
 
 Bash's manual documents this behaviour explicitly (`man bash`,
- section
+section
 "REDIRECTION");
- the trap is that the colloquial reading of `2>&1 > file`
+the trap is that the colloquial reading of `2>&1 > file`
 ("redirect stderr to stdout,
- then send everything to file") inverts the
+then send everything to file") inverts the
 actual order of operations.
 
 ## Verification
@@ -110,12 +110,12 @@ With `> file 2>&1`:
     **file**.
 
 Tradeoff:
- none for the redirect ordering itself.
- When the goal is to
+none for the redirect ordering itself.
+When the goal is to
 **see** combined output rather than save it,
- drop the file and use
+drop the file and use
 `cmd 2>&1` alone,
- which pipes both streams to the same destination
+which pipes both streams to the same destination
 without any file-handle reordering subtlety:
 
 ```bash
@@ -147,7 +147,7 @@ order in the original incident.
 ## Why we do not file this upstream
 
 The behaviour is a documented feature of bash,
- not a defect.
+not a defect.
 
 1.  **Is it really upstream's fault?
     ** No. `man bash` documents the
@@ -166,5 +166,5 @@ The behaviour is a documented feature of bash,
     ** N/A.
 
 Decision:
- keep this doc as an internal reference;
- do not file upstream.
+keep this doc as an internal reference;
+do not file upstream.

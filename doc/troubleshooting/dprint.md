@@ -2,13 +2,13 @@
 
 This file documents four independent dprint operational issues that
 share the same package surface.
- Each is treated as its own bug section
+Each is treated as its own bug section
 with symptom,
- root cause,
- verification,
- workarounds with tradeoffs,
+root cause,
+verification,
+workarounds with tradeoffs,
 what does not work,
- and a 5-constraint upstream audit.
+and a 5-constraint upstream audit.
 
 ---
 
@@ -19,29 +19,29 @@ what does not work,
 `dprint check` or `dprint fmt` invoked via `pnpm exec dprint` or
 through a workspace task that depends on the npm-installed binary
 spends multiple seconds on startup before producing any output,
- even
+even
 for a single small file.
- The same `dprint` binary invoked directly
+The same `dprint` binary invoked directly
 (e.g. from a globally installed copy) returns in under 100ms.
 
 ### Root cause
 
 The npm distribution of dprint is a Node wrapper that re-execs the
 real native dprint binary located inside the package.
- Each invocation
+Each invocation
 pays the full Node startup cost (interpreter init,
- module resolution,
+module resolution,
 `package.json` discovery) before the native binary even starts.
- In a
+In a
 pnpm-isolated workspace the resolution walk traverses additional
 symlink layers,
- compounding the cost.
+compounding the cost.
 
 This is a packaging choice (Node wrapper around a native binary),
- not
+not
 a dprint-internal bug.
- The native binary itself is fast;
- the wrapper
+The native binary itself is fast;
+the wrapper
 is the slow part.
 
 ### Verification
@@ -57,9 +57,9 @@ time "$(mise which dprint)" --version
 ```
 
 On this workspace's hardware,
- the first form measures around 2.5s
+the first form measures around 2.5s
 cold-cache and 1.0s warm;
- the second measures sub-100ms regardless of
+the second measures sub-100ms regardless of
 cache state.
 
 ### Verified workaround
@@ -67,24 +67,24 @@ cache state.
 Remove dprint from the root `package.json` `devDependencies` and let
 mise (via `.prototools` / `mise.toml`) manage the version instead.
 Workspace tasks invoke the mise-managed binary directly.
- The npm
+The npm
 package is no longer installed;
- the Node wrapper is no longer in the
+the Node wrapper is no longer in the
 critical path.
 
 Tradeoff:
- every developer must have mise installed (already a
+every developer must have mise installed (already a
 workspace requirement).
- The pnpm dependency tree no longer pins
+The pnpm dependency tree no longer pins
 dprint's version explicitly;
- mise pins it via `.tool-versions` /
+mise pins it via `.tool-versions` /
 `mise.toml`.
- Drift between developers is bounded by mise's lockfile
+Drift between developers is bounded by mise's lockfile
 behaviour.
 
 The `config-dprint` workspace package therefore does **not** declare
 `dprint` as a peer dependency:
- doing so would re-introduce the npm
+doing so would re-introduce the npm
 install path consumers would have to depend on.
 
 ### What does not work
@@ -130,8 +130,8 @@ install path consumers would have to depend on.
      not a fix dprint can ship.
 
 Decision:
- no upstream report.
- The native binary path solves it locally.
+no upstream report.
+The native binary path solves it locally.
 
 ---
 
@@ -140,8 +140,8 @@ Decision:
 ### Symptom
 
 The dprint VS Code extension,
- connected to a WSL workspace,
- fails on
+connected to a WSL workspace,
+fails on
 startup with:
 
 ```text
@@ -150,17 +150,17 @@ Launching server using command dprint failed. Error: spawn dprint ENOENT
 ```
 
 Format-on-save through the extension stops working;
- CLI invocations
+CLI invocations
 still succeed.
 
 ### Root cause
 
 The dprint VS Code extension spawns `dprint` from the user's PATH at
 extension activation.
- In a pnpm-isolated workspace,
- dprint is installed
+In a pnpm-isolated workspace,
+dprint is installed
 under `node_modules/.bin/`,
- not in any directory that ends up on PATH
+not in any directory that ends up on PATH
 under WSL's typical shell rc files (the extension launches the server
 before any login shell runs `.profile`).
 
@@ -201,15 +201,15 @@ For `.vscode/settings.json`:
 ```
 
 Reload the VS Code window after editing.
- The setting is workspace-scoped;
+The setting is workspace-scoped;
 it does not leak into other projects.
 
 Tradeoff:
- the path is hard-coded as relative.
- If the workspace root
+the path is hard-coded as relative.
+If the workspace root
 moves (rare),
- the setting needs to follow.
- The setting is committed,
+the setting needs to follow.
+The setting is committed,
 so every team member benefits without further configuration.
 
 ### Alternative workaround
@@ -221,11 +221,11 @@ npm install -g dprint
 ```
 
 Tradeoff:
- maintains a separate global install per developer;
- version
+maintains a separate global install per developer;
+version
 drift between the global copy and the project-pinned copy can cause
 formatting discrepancies.
- Prefer the workspace-relative setting unless
+Prefer the workspace-relative setting unless
 multiple projects on the same machine need different setups.
 
 ### What does not work
@@ -267,9 +267,9 @@ multiple projects on the same machine need different setups.
     ** No.
 
 Decision:
- no upstream report.
- The setting works;
- documenting it here
+no upstream report.
+The setting works;
+documenting it here
 is sufficient.
 
 ---
@@ -285,24 +285,24 @@ warn: Non-relative path "package/config/oxlint/src/index.ts" is not allowed when
 ```
 
 Formatting still completes;
- the warnings are noise but pollute CI logs
+the warnings are noise but pollute CI logs
 and obscure real diagnostics.
 
 ### Root cause
 
 dprint's TypeScript plugin loads the workspace `tsconfig.json` to
 resolve module paths.
- When `baseUrl` is unset,
- non-relative module
+When `baseUrl` is unset,
+non-relative module
 specifiers (paths that do not start with `.` or `..`) cannot be
 resolved against a known root,
- and the plugin emits a warning per
+and the plugin emits a warning per
 file.
 
 The cross-reference doc
 ([`TROUBLESHOOTING.typescript.md`](typescript.md#typescript-path-warnings-with-dprint))
 covers the canonical fix:
- set `baseUrl: "./"` in the root
+set `baseUrl: "./"` in the root
 `tsconfig.json`.
 
 ### Verified workaround
@@ -311,10 +311,10 @@ See
 [`TROUBLESHOOTING.typescript.md`](typescript.md#typescript-path-warnings-with-dprint).
 
 Tradeoff:
- setting `baseUrl` changes how TypeScript resolves modules in
+setting `baseUrl` changes how TypeScript resolves modules in
 the rest of the workspace.
- The setting is opt-in for that reason;
- the
+The setting is opt-in for that reason;
+the
 workspace has accepted it because every package's `tsconfig.json`
 inherits the same base and behaves consistently.
 
@@ -334,7 +334,7 @@ inherits the same base and behaves consistently.
 
 The warning correctly identifies a TypeScript configuration ambiguity.
 Suppressing it would silently mask real misconfigurations;
- dprint's
+dprint's
 diagnostic is appropriate.
 
 1.  **Is it really upstream's fault?
@@ -351,8 +351,8 @@ diagnostic is appropriate.
     ** N/A.
 
 Decision:
- no upstream report.
- Fix is on our side via the tsconfig
+no upstream report.
+Fix is on our side via the tsconfig
 `baseUrl` setting.
 
 ---
@@ -891,8 +891,8 @@ An agent that reads `--diff` as a preview rewrites every file it names,
 which on this tree is the whole formatting wave above.
 
 Measured in a throwaway directory
- (`lineWidth` 40,
- the pinned `toml-0.7.0` plugin)
+(`lineWidth` 40,
+the pinned `toml-0.7.0` plugin)
 with two identical copies of one file whose array exceeds that width:
 
 ```sh

@@ -197,10 +197,10 @@ tsconfig: match tsconfig {
 ```
 
 The trust entry is inside the consumer repository,
- so discovery finds the
+so discovery finds the
 consumer's `tsconfig.json` and follows its `extends` relation.
 When that relation cannot resolve,
- Rolldown formats the observed diagnostic at
+Rolldown formats the observed diagnostic at
 `crates/rolldown_error/src/build_diagnostic/events/tsconfig_error.rs:37-39`:
 
 ```rust
@@ -734,7 +734,7 @@ the no-tsconfig case is not.
 Installing every package named by the consumer tsconfig lets Rolldown complete
 auto-discovery.
 The tradeoff is an inverted bootstrap contract:
- cli-git trust then depends on
+cli-git trust then depends on
 project type-check dependencies that the trusted config does not import.
 It also leaves trust behavior sensitive to unrelated tsconfig edits.
 
@@ -742,7 +742,7 @@ It also leaves trust behavior sensitive to unrelated tsconfig edits.
 
 A repository can bundle its config independently and trust
 `cli-git.config.mjs`,
- which takes precedence over the TypeScript form.
+which takes precedence over the TypeScript form.
 The tradeoff is that the repository must own and keep another generated artifact
 synchronized.
 
@@ -793,7 +793,7 @@ Pinning that version would preserve the defect while hiding the ownership error.
 ### Change Rolldown's `cwd` to cli-git's package directory
 
 That can avoid the consumer tsconfig by changing discovery location,
- but it also
+but it also
 changes the base for resolution and violates the trust build's consumer-root
 module graph.
 It fixes the symptom by moving the build out of its intended repository.
@@ -801,7 +801,7 @@ It fixes the symptom by moving the build out of its intended repository.
 ### Report the diagnostic as a missing cli-git runtime dependency
 
 The named package comes from the consumer's ambient tsconfig `extends`,
- not from
+not from
 the trusted config's import graph.
 Adding that package to cli-git would solve only one repository-specific spelling
 and contradict the no-repository-specific-configuration requirement.
@@ -815,7 +815,7 @@ Open and closed Rolldown issue searches for `tsconfig extends Tsconfig not found
 found no matching defect.
 The merged [Rolldown PR #7817](https://github.com/rolldown/rolldown/pull/7817),
 `feat(tsconfig)!: enable auto-discovery by default`,
- is the deciding existing
+is the deciding existing
 thread.
 Its migration guide explicitly says consumers that need the previous no-config
 behavior must set `tsconfig: false`.

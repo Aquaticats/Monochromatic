@@ -209,31 +209,31 @@ The existing duplicate and already-present fix make another upstream filing unne
 ## Historical 0.9.4 investigation
 
 Sätteri (<https://satteri.bruits.org/>,
- npm `satteri@0.9.4`,
- git `bruits/satteri`
+npm `satteri@0.9.4`,
+git `bruits/satteri`
 at commit `15b0f8574`) exposes standard mdast nodes whose `position.start.offset`
 / `position.end.offset` do not match the UTF-16 code-unit indices that
 remark/micromark (and JavaScript string indexing) use.
- Two distinct code paths
+Two distinct code paths
 get it wrong in two different ways.
- Any consumer that slices the source at those
+Any consumer that slices the source at those
 offsets,
- or writes edits at them,
- corrupts output on documents containing
+or writes edits at them,
+corrupts output on documents containing
 multibyte or astral (emoji) characters.
 
 This was found while evaluating a migration of the repo's Markdown linter
 (`package/cli/markdown-lint`) from `mdast-util-from-markdown` to Sätteri.
- The
+The
 linter recovers exact written forms and applies fixes at node offsets,
- so wrong
+so wrong
 offsets misplace slices and edits.
 
 ## Historical 0.9.4 symptom
 
 Two bugs,
- same theme (offset unit mismatch),
- different paths:
+same theme (offset unit mismatch),
+different paths:
 
 - Bug A,
    plugin/visitor path:
@@ -268,32 +268,32 @@ Two bugs,
   its stored offset is 3 short.
 
 There is no thrown error in either case;
- the failure is silent corruption.
- A
+the failure is silent corruption.
+A
 downstream symptom seen in the linter:
- an autofix that converts a Markdown pipe
+an autofix that converts a Markdown pipe
 table to an HTML `<table>` slices table cells at the byte-shifted offsets
 (Bug A),
- producing malformed HTML that Sätteri's MDX parser then rejects on
+producing malformed HTML that Sätteri's MDX parser then rejects on
 re-parse with `Expected the closing tag </table> ... (mdx-jsx:unexpected-character)`.
 The clean HTML that a correct slice would produce parses fine,
- so that crash is
+so that crash is
 a consequence of Bug A,
- not a separate MDX defect.
+not a separate MDX defect.
 
 ## Historical 0.9.4 root cause
 
 The arena stores raw UTF-8 byte offsets per node.
- remark's `position.*.offset`
+remark's `position.*.offset`
 is a UTF-16 code-unit index into the JS source string (confirmed below).
- Sätteri
+Sätteri
 never converts to UTF-16:
- the materialized path converts to code points (close,
+the materialized path converts to code points (close,
 but wrong on astral chars),
- and the walk path does not convert at all.
+and the walk path does not convert at all.
 
 The wrong premise is stated in the source.
- `crates/satteri-arena/src/line_index.rs:5`:
+`crates/satteri-arena/src/line_index.rs:5`:
 
 ```rust
 /// Columns and offsets are counted as Unicode code points (matching the
@@ -302,10 +302,10 @@ The wrong premise is stated in the source.
 ```
 
 remark does not use code points;
- it uses UTF-16 code units.
- The counter that
+it uses UTF-16 code units.
+The counter that
 implements this premise,
- `crates/satteri-arena/src/line_index.rs:152`:
+`crates/satteri-arena/src/line_index.rs:152`:
 
 ```rust
 fn code_point_count_bytes(bytes: &[u8]) -> u32 {
@@ -320,15 +320,15 @@ fn code_point_count_bytes(bytes: &[u8]) -> u32 {
 ```
 
 A 4-byte UTF-8 sequence (an astral scalar value) is counted as one,
- but it is
+but it is
 two UTF-16 code units.
- This drives both `byte_to_cp_offset`
+This drives both `byte_to_cp_offset`
 (`line_index.rs:113`) and the per-line `line_cp_offsets`,
- so Bug B is every
+so Bug B is every
 offset past an astral character.
 
 Bug B path (materialized).
- `crates/satteri-arena/src/raw_buffer.rs:74` and
+`crates/satteri-arena/src/raw_buffer.rs:74` and
 `:107`-`117` build a `LineIndex` and rewrite each node's stored byte offset to a
 code-point offset before serializing the wire buffer JS materializes:
 
@@ -343,7 +343,7 @@ let cp_end = cursor.byte_to_cp_offset(node.end_offset);
 ```
 
 Bug A path (plugin/visitor).
- `crates/satteri-ast/src/walk.rs:208`-`209`
+`crates/satteri-ast/src/walk.rs:208`-`209`
 `write_walk_prelude` emits the arena's raw byte offsets with no conversion at all:
 
 ```rust
@@ -353,16 +353,16 @@ out.extend_from_slice(&node.end_offset.to_le_bytes());
 ```
 
 So the walk path is even further off than the materialized path:
- raw bytes
+raw bytes
 rather than code points.
- The same `write_walk_prelude` feeds both the manual
+The same `write_walk_prelude` feeds both the manual
 `visitMdastHandle` pipeline and the mdast-plugin stage of `markdownToHtml`,
- so
+so
 the whole plugin API is affected,
- not just the low-level pipeline.
+not just the low-level pipeline.
 
 Earlier hypotheses that were wrong,
- recorded so the next investigator does not
+recorded so the next investigator does not
 repeat them:
 
 - "The divergence is a list-marker parse difference."
@@ -391,16 +391,16 @@ repeat them:
 ## Historical 0.9.4 verification
 
 Version under test:
- npm `satteri@0.9.4` (native `satteri-linux-x64-gnu`),
- git
+npm `satteri@0.9.4` (native `satteri-linux-x64-gnu`),
+git
 source `bruits/satteri@15b0f8574`.
- Reference parser:
- `mdast-util-from-markdown`
+Reference parser:
+`mdast-util-from-markdown`
 2.0.3 with `micromark-extension-gfm`.
 
 Reference behavior (remark uses UTF-16,
- for both offset and column).
- A link
+for both offset and column).
+A link
 after one astral emoji:
 
 ```js
@@ -414,9 +414,9 @@ console.log(link.position.start.offset, link.position.start.column);
 ```
 
 Bug B (materialized,
- code-point offsets).
- Value is right,
- slice is wrong:
+code-point offsets).
+Value is right,
+slice is wrong:
 
 ```js
 import { markdownToMdast } from 'satteri';
@@ -429,8 +429,8 @@ console.log(JSON.stringify(md.slice(n.position.start.offset, n.position.end.offs
 ```
 
 Bug A (visitor,
- byte offsets).
- The same tree via the manual pipeline is off by
+byte offsets).
+The same tree via the manual pipeline is off by
 the byte-minus-UTF-16 delta of all preceding non-ASCII:
 
 ```js
@@ -445,7 +445,7 @@ dropHandle(h);
 ```
 
 Patterns that work cleanly (no astral chars,
- no non-ASCII before the node):
+no non-ASCII before the node):
 
 - Pure ASCII documents:
    all offsets correct in both paths.
@@ -471,10 +471,10 @@ Patterns that fail:
 ## Historical 0.9.4 workarounds
 
 Consumer-side,
- at our boundary (Sätteri is third-party;
- its clone is not edited
+at our boundary (Sätteri is third-party;
+its clone is not edited
 for a local fix).
- Both correct offsets back to UTF-16 before any slice or edit.
+Both correct offsets back to UTF-16 before any slice or edit.
 
 - For the materialized path (Bug B),
    used by the linter's parser swap:
@@ -526,21 +526,21 @@ for a local fix).
 ## Historical upstream filing decision
 
 `.out-of-scope/` was checked:
- `claude-code-upstream-bugs.md` is specific to
+`claude-code-upstream-bugs.md` is specific to
 Claude Code and does not exempt Sätteri,
- so upstream tracking is in scope.
+so upstream tracking is in scope.
 
 Duplicate search:
- `gh issue list --repo bruits/satteri --state all` and
+`gh issue list --repo bruits/satteri --state all` and
 `gh search issues` for offset/position/utf terms.
- No existing issue covers the
+No existing issue covers the
 offset unit.
- The nearest threads are unrelated:
- #87 (diagnostics not surfaced),
+The nearest threads are unrelated:
+#87 (diagnostics not surfaced),
 #94 (range API),
- #124 (`ctx.source` duplication).
- No duplicate;
- a new issue is
+#124 (`ctx.source` duplication).
+No duplicate;
+a new issue is
 appropriate.
 
 Six-constraint check:
@@ -584,14 +584,14 @@ Six-constraint check:
      See below and `satteri-offsets.patch`.
 
 Prototype (Bug B core,
- verified).
- In a fresh disposable clone
+verified).
+In a fresh disposable clone
 (`bruits/satteri@15b0f8574`),
- change the counter to count UTF-16 code units
+change the counter to count UTF-16 code units
 (a 4-byte sequence adds two),
- which flows through `byte_to_cp_offset` and
+which flows through `byte_to_cp_offset` and
 `line_cp_offsets`.
- Full diff in `satteri-offsets.patch` (this directory).
+Full diff in `satteri-offsets.patch` (this directory).
 The essential hunk:
 
 ```rust
@@ -605,9 +605,9 @@ if (b & 0xC0) != 0x80 {
 ```
 
 Verification with the crate's own harness (light:
- `satteri-arena` depends only
+`satteri-arena` depends only
 on `memchr` and `rustc-hash`),
- asserting the `b` after `🪐` lands at UTF-16
+asserting the `b` after `🪐` lands at UTF-16
 offset 2 and column 3:
 
 ```text
@@ -617,17 +617,17 @@ $ cargo test -p satteri-arena --lib astral_offset_and_column_are_utf16
 ```
 
 Bug A (walk site) uses the same corrected conversion.
- `walk.rs:208-209` must
+`walk.rs:208-209` must
 mirror the materialized path (`raw_buffer.rs:107,116-117`):
- build a
+build a
 `LineIndex::from_source` cursor once at the walk entry and emit
 `cursor.byte_to_cp_offset(node.start_offset)` / `...end_offset` instead of the
 raw fields.
- This half is described,
- not compiled,
- because verifying it end to
+This half is described,
+not compiled,
+because verifying it end to
 end needs a full napi rebuild;
- the offset-unit core it depends on is proven by
+the offset-unit core it depends on is proven by
 the cargo test above.
 
 At that historical investigation,

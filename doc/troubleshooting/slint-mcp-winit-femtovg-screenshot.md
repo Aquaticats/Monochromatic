@@ -19,7 +19,7 @@ A music-player instance ran within the repository's isolated
 `monochromatic-nested-wayland-session` compositor at 1280 by 800.
 The embedded server at `http://127.0.0.1:9316/mcp` returned a PNG content item,
 not an MCP error,
- for `take_screenshot`.
+for `take_screenshot`.
 
 ImageMagick measured that decoded PNG as follows:
 

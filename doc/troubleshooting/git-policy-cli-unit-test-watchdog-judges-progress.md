@@ -666,7 +666,7 @@ The judge and flush controls after the fixes:
 `20 tests run: 20 passed`
 (`run_progress` 13,
 `subvolume_file_write_steps` 7;
- the later controls named in the next subsection make it 21).
+the later controls named in the next subsection make it 21).
 
 The moving-run control was then asked the question the review said it could not answer.
 With the child's 4 KiB write removed and its sleeps kept,

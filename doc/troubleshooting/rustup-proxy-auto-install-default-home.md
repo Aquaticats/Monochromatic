@@ -4,12 +4,12 @@
 
 A measurement run that is supposed to keep every byte off a machine's internal
 disk puts a full Rust toolchain there anyway,
- silently,
- with exit status 0 and no
+silently,
+with exit status 0 and no
 warning.
 
 The remote command that did it,
- as recorded in the run's build log:
+as recorded in the run's build log:
 
 ```bash
 RUSTUP_HOME=/Volumes/MacData/.../rustup CARGO_HOME=/Volumes/MacData/.../cargo-home \
@@ -18,17 +18,17 @@ RUSTUP_HOME=/Volumes/MacData/.../rustup CARGO_HOME=/Volumes/MacData/.../cargo-ho
 ```
 
 The environment prefix binds to the first command only.
- The `rustc` proxy after
+The `rustc` proxy after
 `&&` runs with the login shell's environment,
- resolves `+nightly-2026-09-12`
+resolves `+nightly-2026-09-12`
 against the machine's own `~/.rustup`,
- does not find it,
- installs it with the
+does not find it,
+installs it with the
 default profile,
- and prints the answer that was asked for.
- Nothing in the output
+and prints the answer that was asked for.
+Nothing in the output
 says an install happened unless the caller reads past the requested output,
- and a
+and a
 `| head -40` on the same command removes even that.
 
 What is left behind:
@@ -43,34 +43,34 @@ du -sh /Volumes/MacData/.../rustup
 ```
 
 The intended toolchain is 451 MiB with `--profile minimal`;
- the accidental one is
+the accidental one is
 1.4 GB because the auto-install uses the machine's configured `profile`,
- which
+which
 was `default`.
 
 ## Root cause
 
 Two behaviours combine,
- and neither is a bug.
+and neither is a bug.
 
 First,
- `RUSTUP_HOME` is an ordinary environment variable,
- and a shell environment
+`RUSTUP_HOME` is an ordinary environment variable,
+and a shell environment
 prefix applies to one simple command.
- `A=1 foo && bar` runs `bar` without `A`.
+`A=1 foo && bar` runs `bar` without `A`.
 This is POSIX shell,
- not a rustup behaviour,
- but it is what makes the second
+not a rustup behaviour,
+but it is what makes the second
 behaviour reachable by accident.
 
 Second,
- a rustup proxy (`~/.cargo/bin/rustc`,
+a rustup proxy (`~/.cargo/bin/rustc`,
 `~/.cargo/bin/cargo`,
 and the rest)
 invoked with a `+toolchain` argument installs that toolchain when it is missing,
 rather than failing.
- Verified directly,
- with a throwaway `RUSTUP_HOME` so the
+Verified directly,
+with a throwaway `RUSTUP_HOME` so the
 observation costs nothing permanent:
 
 ```bash
@@ -90,15 +90,15 @@ RUSTUP_HOME=/Volumes/MacData/.../rustup-throwaway \
 ```
 
 The three `info:` lines go to stderr,
- the answer to stdout,
- so a caller that
+the answer to stdout,
+so a caller that
 captures stdout,
- or pipes the combined stream through `head`,
- sees only
+or pipes the combined stream through `head`,
+sees only
 `rustc 1.100.0-nightly ...` and concludes nothing happened.
 
 The install honours the settings of the `RUSTUP_HOME` it lands in,
- including
+including
 `profile`:
 
 ```toml
@@ -111,15 +111,15 @@ profile = "default"
 ```
 
 which is why the accidental install is 1.4 GB and the deliberate one,
- made with
+made with
 `rustup toolchain install ... --profile minimal` into the scratch home,
- is
+is
 451 MiB.
 
 Note what the auto-install does not touch:
- `default_toolchain` stayed
+`default_toolchain` stayed
 `nightly-aarch64-apple-darwin` throughout.
- Only a toolchain directory appeared.
+Only a toolchain directory appeared.
 
 ## Verification
 
@@ -201,7 +201,7 @@ env RUSTUP_HOME=<scratch> sh -c 'cargo +tc --version && rustc +tc --print cfg'
   other two.
 
 Cleanup,
- if it has already happened:
+if it has already happened:
 
 ```bash
 rustup toolchain uninstall <toolchain>      # uses the default RUSTUP_HOME
@@ -211,7 +211,7 @@ cat ~/.rustup/settings.toml                 # confirm default_toolchain unchange
 
 On the affected machine this restored `~/.rustup` to 1.8 GB and one toolchain,
 with `default_toolchain = "nightly-aarch64-apple-darwin"` unchanged,
- which is the
+which is the
 state it was in before the run.
 
 ## What does not work
@@ -243,7 +243,7 @@ state it was in before the run.
 ## Upstream filing decision
 
 Nothing to file,
- and nothing was filed or commented.
+and nothing was filed or commented.
 Walking the 6-constraint check stops at the first constraint:
 
 1.  **Is it really upstream's fault?
@@ -260,7 +260,7 @@ Walking the 6-constraint check stops at the first constraint:
      Constraints 2 through 6 are not reached.
 
 The one thing that would have helped is a louder notice,
- and rustup already emits
+and rustup already emits
 one;
- it lands on stderr,
- which the caller discarded.
+it lands on stderr,
+which the caller discarded.

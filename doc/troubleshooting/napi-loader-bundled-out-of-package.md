@@ -5,9 +5,9 @@ because the loader resolves bindings from `import.meta.url`
 A napi loader finds its platform binding relative to its own file.
 Bundling copies that file somewhere else.
 Once copied,
- the loader looks for `@bruits/satteri-<platform>` beside the copy,
+the loader looks for `@bruits/satteri-<platform>` beside the copy,
 where pnpm has linked nothing,
- and throws a message naming npm and optional dependencies.
+and throws a message naming npm and optional dependencies.
 Both of those are red herrings.
 
 This is not specific to Sätteri.
@@ -71,9 +71,9 @@ The trigger is importing the package at all.
 It does not matter which export the consumer uses:
 `@monochromatic-dev/module-translation-repair` reaches only for
 `fixSource`,
- `Rule`,
- and `rulesById`,
- none of which parse anything,
+`Rule`,
+and `rulesById`,
+none of which parse anything,
 and still throws.
 
 ## Root cause
@@ -112,23 +112,23 @@ the `bin` and the library entry,
 so the linter is not the problem and never was.
 
 The consumer inlines the linter's source,
- not its manifest.
+not its manifest.
 The copied source still carries `import { markdownToMdast } from 'satteri'`,
 but the build now asks the consumer's manifest whether `satteri` is declared,
 gets no,
- and copies Sätteri in as well.
+and copies Sätteri in as well.
 The declaration and the code that needs it have been separated.
 
 Two consequences worth stating,
- because both were misread during this
+because both were misread during this
 investigation.
 
 The linter being a CLI does not matter.
 General guidance splits bundling by artifact kind,
- tools versus libraries
+tools versus libraries
 ("Prior art on bundling a native dependency"),
 and the linter is both,
- having a `bin` and an `exports` map.
+having a `bin` and an `exports` map.
 That split decides nothing here,
 because the linter's own build externalizes `satteri` either way.
 The artifact-kind question applies to the consumer,
@@ -150,10 +150,10 @@ const require = createRequire(import.meta.url)
 ```
 
 Every binding lookup goes through that `require`,
- so every lookup is anchored at
+so every lookup is anchored at
 whatever file the loader currently sits in.
 The Linux x64 gnu branch,
- `index.js:292`:
+`index.js:292`:
 
 ```js
 const binding = require('@bruits/satteri-linux-x64-gnu')
@@ -161,7 +161,7 @@ const binding = require('@bruits/satteri-linux-x64-gnu')
 
 Failures accumulate in `loadErrors` rather than throwing at the site,
 and the message is assembled once at the end,
- `index.js:583`:
+`index.js:583`:
 
 ```js
 if (!nativeBinding) {
@@ -190,7 +190,7 @@ export const NODE_ALWAYS_BUNDLE: readonly string[] = [
 
 `package/config/rolldown/src/package-externals.ts` then keeps external only what the
 consuming manifest declares,
- and states the consequence in its own TSDoc:
+and states the consequence in its own TSDoc:
 
 ```text
 every declared dependency and peer dependency stays external
@@ -214,10 +214,10 @@ const externalNames = Object.keys({
 
 `satteri` is a transitive of inlined workspace source and is not in the consumer's
 manifest,
- so it is not in `externalNames`,
- so it bundles by omission.
+so it is not in `externalNames`,
+so it bundles by omission.
 Bundling by omission is the deliberate design,
- not an oversight:
+not an oversight:
 it is what makes built artifacts self-contained outside the monorepo.
 
 ### The reach from the consumer to the loader
@@ -232,7 +232,7 @@ export { parse, } from './parse.ts';
 ```
 
 Tree-shaking does not remove it,
- because
+because
 `package/cli/markdown-lint/package.json` declares `"sideEffects": true`.
 
 So the loader's bytes are written into the consumer's `dist/final/node/`.
@@ -246,11 +246,11 @@ location and nowhere else.
 "npm and optional dependencies."
 The message says so and it is wrong twice over.
 The bindings are installed:
- `node_modules/.pnpm` carries
+`node_modules/.pnpm` carries
 `@bruits+satteri-linux-x64-gnu` and its siblings for every architecture in
 `supportedArchitectures`.
 The text is a fixed string in the generated loader,
- not a diagnosis of the actual failure.
+not a diagnosis of the actual failure.
 
 "`packageExtensions` will fix it."
 `packageExtensions` adds dependencies to another package's manifest so pnpm links them
@@ -258,31 +258,31 @@ under that package.
 It cures a package importing something it never declared,
 which under isolated linking is unresolvable from that package's own location.
 `pnpm-workspace.yaml` carries exactly one such entry,
- `mitata` reaching for
+`mitata` reaching for
 `@mitata/counters`.
 This failure has the opposite shape.
 Nothing is missing from Sätteri's location.
 The code was copied out of that location,
- and the copy never consults Sätteri's manifest.
+and the copy never consults Sätteri's manifest.
 
 ## Verification
 
 Version under test:
- `satteri@0.10.5`,
- at
+`satteri@0.10.5`,
+at
 `node_modules/.pnpm/satteri@0.10.5/node_modules/satteri/`.
 The failure was first seen on `0.9.5`.
 It was re-verified on `0.10.5` because the mechanism is version independent:
 it depends on `createRequire(import.meta.url)`,
- which every napi-rs loader emits.
+which every napi-rs loader emits.
 
 The harness is a matched pair.
 The same bytes run from two directories,
- with opposite outcomes,
+with opposite outcomes,
 which isolates location as the only variable and needs no build.
 
 Positive control,
- the loader in its own package:
+the loader in its own package:
 
 ```bash
 cd package/cli/markdown-lint
@@ -294,7 +294,7 @@ OK: function
 ```
 
 Failing case,
- the same file copied elsewhere,
+the same file copied elsewhere,
 which is what the bundler does:
 
 ```bash
@@ -335,10 +335,10 @@ What fails:
 ## Verified workarounds
 
 **Ship the binding beside the bundle,
- which keeps the artifact self-contained.**
+which keeps the artifact self-contained.**
 Each platform arm of the loader tries a sibling file before it tries the binding package.
 `index.js:287`,
- ahead of the `@bruits/*` require at `index.js:292`:
+ahead of the `@bruits/*` require at `index.js:292`:
 
 ```js
 return require('./satteri_napi.linux-x64-gnu.node')
@@ -367,14 +367,14 @@ and no knowledge of which parser the linter uses.
 Tradeoff is artifact size,
 and it is set by how many architectures the artifact must run on.
 Measured at `0.10.5`,
- the bindings run 3.4M to 4.2M each,
+the bindings run 3.4M to 4.2M each,
 and the six that `supportedArchitectures` installs
 (`x64`,
- `arm64`,
- `current` across `glibc`,
- `musl`,
- `current` on `darwin`,
- `linux`,
+`arm64`,
+`current` across `glibc`,
+`musl`,
+`current` on `darwin`,
+`linux`,
 `current`) total 23M.
 Shipping only the build host's binding costs 4.2M and makes the artifact host specific,
 which is fine for a private consumer and wrong for a published one.
@@ -384,10 +384,10 @@ The bytes can ride inside the JavaScript,
 but `process.dlopen` accepts only a filesystem path,
 so an inlined binding still has to be written to a real file before it loads.
 That adds an import-time write,
- a cache directory to manage,
- and a failure mode on
+a cache directory to manage,
+and a failure mode on
 `noexec` mounts,
- to arrive where the sibling file already is.
+to arrive where the sibling file already is.
 
 Declare the transitive in the consuming manifest.
 Adding `"satteri": "catalog:"` to the consumer moves it into `externalNames`,
@@ -395,15 +395,15 @@ so the bundle emits a runtime `import` instead of a copy,
 and node resolves it from the consumer's own `node_modules`,
 where Sätteri sits beside the `@bruits/*` links its loader needs.
 Verified by reading the built bundle:
- one match for `from"satteri"`,
+one match for `from"satteri"`,
 zero files containing `Cannot find native binding`,
 zero matches for `@bruits/satteri-[a-z0-9-]*`.
 
 Tradeoff:
- the consumer's manifest names a native package its own source never mentions,
+the consumer's manifest names a native package its own source never mentions,
 and the requirement is discoverable only by hitting the crash.
 For a package that is published,
- such as
+such as
 `@monochromatic-dev/module-translation-repair` (`"private": false`),
 the declaration is also simply accurate,
 because that package really does need Sätteri present at runtime.
@@ -412,9 +412,9 @@ For a private consumer it is pure noise.
 Spawn the CLI instead of importing the package.
 `package/git-policy/markdown-lint` runs `cli-markdown-lint --fix` as a subprocess.
 Tradeoff:
- process startup per invocation and no in-process API,
+process startup per invocation and no in-process API,
 in exchange for total immunity,
- since the binary never leaves its own package.
+since the binary never leaves its own package.
 
 `NAPI_RS_NATIVE_LIBRARY_PATH`.
 The loader honours it at `index.js:70`:
@@ -424,19 +424,19 @@ return require(process.env.NAPI_RS_NATIVE_LIBRARY_PATH);
 ```
 
 Tradeoff:
- an absolute path fixed per machine and per architecture.
+an absolute path fixed per machine and per architecture.
 Usable to confirm a diagnosis,
- not shippable.
+not shippable.
 
 ## What does not work
 
 `packageExtensions`.
 Wrong shape,
- for the reason walked in "Readings that were wrong".
+for the reason walked in "Readings that were wrong".
 
 Relying on tree-shaking.
 The consumer touches no parsing export,
- but
+but
 `package/cli/markdown-lint/package.json` sets `"sideEffects": true`,
 so rolldown keeps the `parse` re-export at
 `package/cli/markdown-lint/src/index.ts:15` and everything it reaches.
@@ -453,7 +453,7 @@ It is blocked only by publication status:
 so a package with `"private": false` cannot carry a runtime dependency on it,
 and the consumer must inline it or not use it.
 Once the linter publishes,
- this stops being blocked and becomes the correct fix.
+this stops being blocked and becomes the correct fix.
 
 Injecting the parser as a function parameter.
 Moving the `parse` call out of `runRules` (`package/cli/markdown-lint/src/lint.ts:2`)
@@ -469,12 +469,12 @@ Recorded here so it is not re-proposed as the obvious fix.
 
 Both the vendor of the native package and the general library guidance say the same
 thing,
- and they say the opposite of what this repository's Node config currently does
+and they say the opposite of what this repository's Node config currently does
 for library builds.
 
 napi-rs,
- the toolchain that generates this loader,
- states it directly in its
+the toolchain that generates this loader,
+states it directly in its
 troubleshooting guide (<https://napi.rs/docs/more/troubleshooting>):
 
 > Keep native packages external to server bundles.
@@ -518,27 +518,27 @@ so the costs the guidance names have had no consumers to land on yet.
 ## Upstream filing decision
 
 `.out-of-scope/` was checked for Sätteri,
- napi-rs,
- rolldown,
- and pnpm.
+napi-rs,
+rolldown,
+and pnpm.
 No exemption matched
 (`bun-install.md`,
- `cargo-workspace.md`,
- `claude-code-upstream-bugs.md`,
+`cargo-workspace.md`,
+`claude-code-upstream-bugs.md`,
 `codex-harness.md`,
- `jsr.md`,
- `lightningcss.md`,
+`jsr.md`,
+`lightningcss.md`,
 `low-impact-typescript-formatting.md`,
- `module-es-monolith.md`,
+`module-es-monolith.md`,
 `pi-gpt55-long-context.md`,
- `terminal-title-fork-parity-tests.md`,
+`terminal-title-fork-parity-tests.md`,
 `typescript-project-references.md`).
 
 Duplicate search:
- `gh search issues --repo napi-rs/napi-rs "Cannot find native binding"`
+`gh search issues --repo napi-rs/napi-rs "Cannot find native binding"`
 returns napi-rs#2934,
- closed,
- on the same message text.
+closed,
+on the same message text.
 
 1.  **Is it really upstream's fault?**
      No.
@@ -570,9 +570,9 @@ returns napi-rs#2934,
      not in Sätteri or napi-rs.
 
 Decision:
- file nothing.
+file nothing.
 Constraint 1 fails,
- so the draft below is kept as an auditable record only.
+so the draft below is kept as an auditable record only.
 Do not file as-is.
 
 ~~~md

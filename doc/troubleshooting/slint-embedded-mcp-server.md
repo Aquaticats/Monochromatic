@@ -1,31 +1,31 @@
 # Slint 1.17 embedded MCP server: it never starts for an app that installs its own platform with `set_platform`, and `SLINT_BACKEND=headless` is silently ignored
 
 Tool under test:
- Slint 1.17.0 (`slint`,
- `i-slint-backend-winit`,
- `slint-build`,
- all pinned to `1.17.0`),
- embedded MCP
+Slint 1.17.0 (`slint`,
+`i-slint-backend-winit`,
+`slint-build`,
+all pinned to `1.17.0`),
+embedded MCP
 server (the `slint/mcp` Cargo feature,
- activated at runtime by `SLINT_MCP_PORT`).
- Surface trigger:
- a binary that
+activated at runtime by `SLINT_MCP_PORT`).
+Surface trigger:
+a binary that
 constructs the winit backend explicitly and calls `slint::platform::set_platform(...)` before creating its first
 window (both desktop apps here do this,
- to stamp the Wayland `app_id`).
- Failure mode:
- with the `mcp` feature compiled
+to stamp the Wayland `app_id`).
+Failure mode:
+with the `mcp` feature compiled
 in and `SLINT_MCP_PORT` set,
- nothing ever listens on that port,
- and `SLINT_BACKEND=headless` opens a real window
+nothing ever listens on that port,
+and `SLINT_BACKEND=headless` opens a real window
 instead of rendering off-screen.
 
 ## Symptom
 
 Build the app with `--features slint/mcp`,
- run it with `SLINT_EMIT_DEBUG_INFO=1 SLINT_MCP_PORT=9315
+run it with `SLINT_EMIT_DEBUG_INFO=1 SLINT_MCP_PORT=9315
 SLINT_BACKEND=headless`,
- and:
+and:
 
 - No TCP listener appears on `127.0.0.1:9315` (`ss -ltn | grep 9315` is empty;
    `curl http://127.0.0.1:9315/mcp`
@@ -40,23 +40,23 @@ SLINT_BACKEND=headless`,
   instead of rendering off-screen.
 
 There is no error message:
- the MCP server simply never initializes.
- The Slint runtime prints
+the MCP server simply never initializes.
+The Slint runtime prints
 `Slint MCP server listening on http://127.0.0.1:<port>/mcp` when it does start,
- and that line is absent.
+and that line is absent.
 
 ## Root cause
 
 Slint starts the embedded MCP server only when Slint itself creates the platform backend through its selector.
- An
+An
 app that calls `set_platform` supplies the backend first,
- so the selector's post-creation hook never runs.
+so the selector's post-creation hook never runs.
 
 The hook lives in the backend selector's `with_global_context`,
- which creates the backend and then,
- only if it
+which creates the backend and then,
+only if it
 created one this call,
- initializes the testing/MCP backends:
+initializes the testing/MCP backends:
 
 ```rust
 // internal/backends/selector/lib.rs:189
@@ -81,13 +81,13 @@ pub fn with_global_context<R>(f: impl FnOnce(&SlintContext) -> R) -> Result<R, P
 ```
 
 `i_slint_core::with_global_context` runs its `create_backend` closure only when no platform has been set yet.
- If the
+If the
 app already called `set_platform`,
- the closure never runs,
- `platform_created` stays `false`,
- and the
+the closure never runs,
+`platform_created` stays `false`,
+and the
 `init_testing_backends()` call is skipped.
- That function is the only caller of the MCP server init:
+That function is the only caller of the MCP server init:
 
 ```rust
 // internal/backends/selector/lib.rs:166
@@ -106,7 +106,7 @@ pub(crate) fn init_testing_backends() {
 ```
 
 Both consuming apps install their own platform.
- The music player builds the winit backend with a window-attributes
+The music player builds the winit backend with a window-attributes
 hook and sets it as the process platform:
 
 ```rust
@@ -117,18 +117,18 @@ slint::platform::set_platform(Box::new(backend))
 ```
 
 The terminal does the same in its `install_backend()`.
- Because `set_platform` wins the race,
- `create_backend()` is
+Because `set_platform` wins the race,
+`create_backend()` is
 never reached,
- so neither the selector's `SLINT_BACKEND` parsing nor `init_testing_backends()` runs.
- That single fact
+so neither the selector's `SLINT_BACKEND` parsing nor `init_testing_backends()` runs.
+That single fact
 explains both symptoms:
- the MCP server never binds,
- and `SLINT_BACKEND=headless` (which is handled inside
+the MCP server never binds,
+and `SLINT_BACKEND=headless` (which is handled inside
 `create_backend`) has no effect.
 
 `SLINT_BACKEND=headless` is itself gated on the `mcp` feature plus a software or skia renderer,
- so it only exists as a
+so it only exists as a
 value when the app is built with the feature:
 
 ```rust
@@ -138,13 +138,13 @@ value when the app is built with the feature:
 ```
 
 `supports_headless` is `any(renderer-software, renderer-skia)` (selector `build.rs`),
- and both apps enable
+and both apps enable
 `renderer-software`,
- so the headless path is available once the app stops bypassing the selector.
+so the headless path is available once the app stops bypassing the selector.
 
 Separately,
- `ElementHandle` and the MCP introspection tools require debug info in the generated UI.
- Without it the
+`ElementHandle` and the MCP introspection tools require debug info in the generated UI.
+Without it the
 tools return an error rather than silently finding nothing:
 
 ```txt
@@ -156,9 +156,9 @@ and `with_debug_info` with `slint_build`'s `CompilerConfiguration`
 ## Verification
 
 Version under test:
- `slint`/`i-slint-backend-winit`/`slint-build` 1.17.0 (crates.io,
- released 2026-06-24);
- source read
+`slint`/`i-slint-backend-winit`/`slint-build` 1.17.0 (crates.io,
+released 2026-06-24);
+source read
 from a shallow clone of `slint-ui/slint` whose `CHANGELOG.md` top section is `## [1.17.0] - 2026-06-24`
 (`CHANGELOG.md:120` records `Added MCP server feature. (#11542)`).
 
@@ -181,17 +181,17 @@ curl -s http://127.0.0.1:9315/mcp -H 'Content-Type: application/json' \
 ```
 
 What works after the fix (verified end to end):
- `initialize`,
- `tools/list` (14 tools),
- `list_windows`,
+`initialize`,
+`tools/list` (14 tools),
+`list_windows`,
 `find_elements_by_id` with `elementsId: "AppWindow::seek-slider"` plus a `windowHandle`,
- `get_element_properties`
+`get_element_properties`
 (read `accessibleValue`),
- `set_element_value` (set the seek slider to `0.5`,
- read back `0.5`),
- and `take_screenshot`
+`set_element_value` (set the seek slider to `0.5`,
+read back `0.5`),
+and `take_screenshot`
 (a valid PNG showing the seek thumb at the midpoint).
- Both the music player (port 9315) and the terminal (port 9316)
+Both the music player (port 9315) and the terminal (port 9316)
 bind and drive headless.
 
 ### Settle a headless frame before reading timer-driven Flickable geometry
@@ -248,9 +248,9 @@ What fails (each is its own trap):
 All three are consumer-side and live in this repo.
 
 Gate the explicit `set_platform` on `SLINT_MCP_PORT` being unset,
- so Slint creates the backend itself (and starts the
+so Slint creates the backend itself (and starts the
 MCP server,
- honoring `SLINT_BACKEND`) whenever the port is set:
+honoring `SLINT_BACKEND`) whenever the port is set:
 
 ```rust
 // package/music-player/desktop-app/src/main.rs
@@ -261,42 +261,42 @@ if std::env::var_os("SLINT_MCP_PORT").is_none() {
 ```
 
 Tradeoff:
- in MCP mode the Wayland `app_id` hook is dropped,
- so KDE taskbar grouping and taskbar progress do not apply
+in MCP mode the Wayland `app_id` hook is dropped,
+so KDE taskbar grouping and taskbar progress do not apply
 to the test instance.
- This is invisible to a headless test run and is the whole point (let Slint own the backend).
+This is invisible to a headless test run and is the whole point (let Slint own the backend).
 Production runs (`SLINT_MCP_PORT` unset) are byte-identical to before.
 
 Pass the feature on the command line and set debug info only for the introspection build (the `mise run mcp` task
 does both),
- never in `Cargo.toml [features]`:
+never in `Cargo.toml [features]`:
 
 ```bash
 SLINT_EMIT_DEBUG_INFO=1 cargo build --features slint/mcp
 ```
 
 Tradeoff:
- `SLINT_EMIT_DEBUG_INFO` embeds element ids and source locations,
- which slightly enlarges the UI data and is
+`SLINT_EMIT_DEBUG_INFO` embeds element ids and source locations,
+which slightly enlarges the UI data and is
 why it is kept out of the size-optimized production build.
- `cargo` rebuilds the UI when the variable toggles between
+`cargo` rebuilds the UI when the variable toggles between
 the `mcp`/`test` tasks and the production `build`/`run` tasks.
 
 Isolate the test instance's state so it never collides with a running installed app.
- The music player opens a Turso
+The music player opens a Turso
 cache at `~/.config/musicplayer/peaks.db`;
- a second instance hits
+a second instance hits
 `Locking error: Failed locking file ... locked by another process` (logged,
- non-fatal,
- from
+non-fatal,
+from
 `package/music-player/desktop-app/src/peakcache_service.rs`).
- The `mise run mcp` task points
+The `mise run mcp` task points
 `XDG_CONFIG_HOME`/`XDG_CACHE_HOME`/`XDG_DATA_HOME` at a throwaway `target/mcp-xdg` so it never touches the user's real
 session or cache.
 
 Tradeoff:
- the test instance starts from an empty session every run (no restored queue/volume),
- which is the correct
+the test instance starts from an empty session every run (no restored queue/volume),
+which is the correct
 behavior for a reproducible test.
 
 ## What does not work
@@ -328,16 +328,16 @@ behavior for a reproducible test.
 ## Upstream filing decision
 
 `.out-of-scope/` holds no Slint or MCP exemption (checked `bun-install.md`,
- `cargo-workspace.md`,
+`cargo-workspace.md`,
 `claude-code-upstream-bugs.md`,
- `codex-harness.md`,
- `jsr.md`,
- `lightningcss.md`,
+`codex-harness.md`,
+`jsr.md`,
+`lightningcss.md`,
 `low-impact-typescript-formatting.md`,
- `module-es-monolith.md`,
- `pi-gpt55-long-context.md`,
+`module-es-monolith.md`,
+`pi-gpt55-long-context.md`,
 `terminal-title-fork-parity-tests.md`),
- so the 6-constraint check applies.
+so the 6-constraint check applies.
 
 1.  Really upstream's fault?
      Partly.
@@ -375,14 +375,14 @@ behavior for a reproducible test.
      which is the correct place for it (an app that opts into a custom platform opts into managing this).
 
 Constraints 3 to 5 are soft-to-weak and the clean fix is consumer-side,
- so this does not clear the bar to file,
- and
+so this does not clear the bar to file,
+and
 the auto-prototype trigger (1 to 5 all holding or sorta-holding) is not met.
- Decision:
- do not file.
- No duplicate
+Decision:
+do not file.
+No duplicate
 search escalation is warranted for a documentation-gap that is resolved at our boundary;
- if a future session wants
+if a future session wants
 to push a docs note upstream,
- re-run the duplicate search (`gh search issues --repo slint-ui/slint mcp set_platform`)
+re-run the duplicate search (`gh search issues --repo slint-ui/slint mcp set_platform`)
 and the constraint check first.

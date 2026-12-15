@@ -1,13 +1,13 @@
 # The commit service answers a commit late while one round is busy, and the wrapper calls it silent
 
 Date:
- 2026-11-10.
+2026-11-10.
 Subject:
- a commit service that lands commits on time but reads their requests up to 32 s late,
- and answers `The commit service stopped answering` to a command whose commit landed a second later.
+a commit service that lands commits on time but reads their requests up to 32 s late,
+and answers `The commit service stopped answering` to a command whose commit landed a second later.
 Owner's rules this bears on:
- "Commits should never fail" and
- "nothing should ever wait forever or indefinitely".
+"Commits should never fail" and
+"nothing should ever wait forever or indefinitely".
 
 ## Symptom
 

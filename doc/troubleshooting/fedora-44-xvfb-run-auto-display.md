@@ -4,7 +4,7 @@
 
 The `xorg-x11-server-Xvfb` package `21.1.24-1.fc44` prints
 `--auto-display` in `xvfb-run --help`,
- but running
+but running
 `xvfb-run --auto-display /usr/bin/true` emits:
 
 ```text
@@ -42,7 +42,7 @@ Its lines 66 to 69 advertise `--auto-display`:
 ```
 
 Lines 103 to 104 give `getopt` a short `d`,
- but omit `auto-display`
+but omit `auto-display`
 from its accepted long-option list:
 
 ```sh
@@ -63,8 +63,8 @@ A shallow source clone of `RussianFedora/xorg-x11-server` at
 Its `xvfb-run.sh` lacks the newer auto-display feature altogether,
 so it is **not** the source revision of the installed Fedora 44 script.
 The installed script,
- not that older clone,
- is the deciding evidence.
+not that older clone,
+is the deciding evidence.
 
 ## Verification
 
@@ -80,17 +80,17 @@ xvfb-run --auto-servernum --server-args='-screen 0 2076x2152x24' /usr/bin/true
 
 The first command exited 1 with the quoted diagnostic.
 The latter two exited 0,
- confirming that Xvfb itself can launch.
+confirming that Xvfb itself can launch.
 The test used no host package installation and no active Android AVD.
 
 ## Verified workaround
 
 Use `-d` to request the advertised auto-display behavior on this packaged script.
 It passed the direct `/usr/bin/true` control,
- but the short spelling is
+but the short spelling is
 required despite the normal long-flag convention.
 Alternatively,
- `--auto-servernum` passed with a screen-size argument;
+`--auto-servernum` passed with a screen-size argument;
 its own help marks that mode deprecated.
 Neither option increases Android emulator memory or proves Gboard behavior.
 

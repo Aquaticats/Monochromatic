@@ -137,9 +137,9 @@ then passed every workflow step:
 ## Symptom: every valid and encoder case fails with a mise warning on stderr
 
 Observed on 2026-09-06 (runs for `3d6c20c9f`,
- `6e3ffeb76`,
- `abe8b9434`,
- `36e48b299`):
+`6e3ffeb76`,
+`abe8b9434`,
+`36e48b299`):
 the Conformance step reports `valid tests: 0 passed, 205 failed`
 and `encoder tests: 0 passed, 205 failed` for both TOML versions,
 while every invalid case passes,
@@ -148,7 +148,7 @@ and each failure's `output from parser-cmd (stderr)` is one line:
 
 Cause:
 toml-test runs the adapters as `node <adapter>`,
- and on the runner `node` is a mise shim;
+and on the runner `node` is a mise shim;
 mise-action installs the latest mise (2026.9.1 that day),
 which deprecates the root config's `experimental_monorepo_root` key
 and prints the warning to stderr on every shim invocation.

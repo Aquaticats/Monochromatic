@@ -14,7 +14,7 @@ magick: unable to read font `DejaVu-Sans' @ warning/annotate.c/RenderType/1026.
 The files were written and the `magick` process still exited with status 0.
 Adding `-regard-warnings` before the input or before the output did not change
 that result.
- A capture pipeline that checks only the exit status can therefore
+A capture pipeline that checks only the exit status can therefore
 publish a substituted clock font without noticing.
 
 ## Root cause

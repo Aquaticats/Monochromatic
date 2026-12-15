@@ -18,33 +18,33 @@ and no current build follows it.
 
 The music-player peak-cache fingerprint hash migrated from hand-written FNV-1a to the
 `gxhash` crate (both flavors:
- `desktop-app/src/peakcache.rs` and the Android native
+`desktop-app/src/peakcache.rs` and the Android native
 `android-app/rust/src/fingerprint.rs`).
- gxhash is a hardware-AES hash with constraints that
+gxhash is a hardware-AES hash with constraints that
 FNV-1a did not have.
- This doc records them so a future session does not rediscover them by
+This doc records them so a future session does not rediscover them by
 hitting a build break,
- a runtime crash,
- or a debug-build panic.
+a runtime crash,
+or a debug-build panic.
 
 Why gxhash:
- per the user on 2026-09-16,
- it benchmarked best among the hashes tried;
- the benchmark inputs and results were not recorded.
+per the user on 2026-09-16,
+it benchmarked best among the hashes tried;
+the benchmark inputs and results were not recorded.
 
 Runtime guard gotcha:
- in a build with `-C target-feature=+aes`,
- `is_x86_feature_detected!("aes")` is `true` at compile time,
- because std's detection macro evaluates `cfg!(target_feature = ...)` before runtime detection
- (`library/std_detect/src/detect/macros.rs:9-10` in the nightly-2026-09-12 Rust sources).
+in a build with `-C target-feature=+aes`,
+`is_x86_feature_detected!("aes")` is `true` at compile time,
+because std's detection macro evaluates `cfg!(target_feature = ...)` before runtime detection
+(`library/std_detect/src/detect/macros.rs:9-10` in the nightly-2026-09-12 Rust sources).
 A guard that warns instead of crashing on a CPU without AES-NI must call `core::arch::x86_64::__cpuid(1)` directly
- and read ECX bit 25,
- the bit std itself uses (`std_detect/src/detect/os/x86.rs:108`).
+and read ECX bit 25,
+the bit std itself uses (`std_detect/src/detect/os/x86.rs:108`).
 
 ## Symptom
 
 Three distinct failure modes,
- plus one capability gap that shaped the design.
+plus one capability gap that shaped the design.
 
 - Build break (feature absent):
    a default `cargo build` for a target that does not enable
@@ -93,13 +93,13 @@ Three distinct failure modes,
 
 Verified against gxhash 3.5.0 (crates.
 io checksum recorded in each crate's `Cargo.lock`;
- git
+git
 tag `3.5.0`,
- cloned from `github.com/ogxd/gxhash`).
+cloned from `github.com/ogxd/gxhash`).
 
 The `aes` requirement is an unconditional `compile_error!`,
- not a graceful fallback.
- On x86
+not a graceful fallback.
+On x86
 (`src/gxhash/platform/x86.rs:1`):
 
 ```rust
@@ -108,26 +108,26 @@ compile_error!{"Gxhash requires aes and sse2 intrinsics. Make sure the processor
 ```
 
 On aarch64 (`src/gxhash/platform/arm.rs:1`) the same gate requires `aes` and `neon`.
- There is
+There is
 no `else` arm compiling a portable path,
- which is why the crate "will not build on these
+which is why the crate "will not build on these
 platforms" (README "Hardware Acceleration").
- Feature requests for a software fallback (issue
+Feature requests for a software fallback (issue
 #47) and runtime detection (PR #59) are unmerged,
- so the SIGILL-on-missing-AES behavior is
+so the SIGILL-on-missing-AES behavior is
 current.
 
 The `hybrid` (AVX2/VAES) feature is the ONLY part needing nightly Rust
 (`src/lib.rs:3`);
- we leave it off,
- so the default build is stable-Rust:
+we leave it off,
+so the default build is stable-Rust:
 
 ```rust
 #![cfg_attr(feature = "hybrid", feature(stdarch_x86_avx512))]
 ```
 
 Hash stability is per-major-version,
- identical across supported platforms (README:
+identical across supported platforms (README:
 43):
 
 > All generated hashes for a given major version of GxHash are stable,
@@ -140,16 +140,16 @@ Hash stability is per-major-version,
 
 So pinning `gxhash = "3"` keeps the on-disk cache key stable across minor/patch upgrades and
 across x86_64/aarch64;
- a future major bump silently re-keys the cache,
- which only re-measures
+a future major bump silently re-keys the cache,
+which only re-measures
 each track once (a cache miss is treated as "not measured yet",
- so it self-heals).
+so it self-heals).
 
 Issue #111's panic comes from the partial-block read.
- `get_partial`
+`get_partial`
 (`src/gxhash/platform/mod.rs:18`) takes a fast "same page" path that reads a full vector even
 when fewer bytes remain,
- guarded by a page-boundary check:
+guarded by a page-boundary check:
 
 ```rust
 pub unsafe fn get_partial(p: *const State, len: usize) -> State {
@@ -164,21 +164,21 @@ pub unsafe fn get_partial(p: *const State, len: usize) -> State {
 
 The read-beyond in `get_partial_unsafe` is what trips a bounds check under `debug-assertions`
 on aarch64 (reporter-confirmed on 3.5.0).
- The fingerprint material here (path bytes plus 24
+The fingerprint material here (path bytes plus 24
 bytes) is almost never a whole multiple of the vector width,
- so this path is exercised.
- PRs
+so this path is exercised.
+PRs
 #98 / #100 / #118 ("use inline assembly to read beyond bounds") address it on `main` but are
 not in any published release.
 
 ## Verification
 
 Version under test:
- gxhash 3.5.0 (`grep '^version' Cargo.toml` in the clone returned `3.5.0`;
+gxhash 3.5.0 (`grep '^version' Cargo.toml` in the clone returned `3.5.0`;
 both flavors' `Cargo.lock` pin 3.5.0).
- Public one-shot API used
+Public one-shot API used
 (`src/gxhash/mod.rs:32`):
- `pub fn gxhash64(input: &[u8], seed: i64) -> u64`.
+`pub fn gxhash64(input: &[u8], seed: i64) -> u64`.
 
 Builds and runs that pass with the `+aes` config in place:
 
@@ -197,42 +197,42 @@ adb shell am instrument -w \
 
 The on-device pass proves the `+aes`-built `.so` runs gxhash on a real arm64 CPU (Pixel 6,
 `/proc/cpuinfo` Features line includes `aes`) with no SIGILL,
- and that the JNI fingerprint is
+and that the JNI fingerprint is
 deterministic,
- opaque,
- 16 hex chars,
- and change-sensitive to path,
- size,
- and mtime.
+opaque,
+16 hex chars,
+and change-sensitive to path,
+size,
+and mtime.
 
 The on-device test is the coverage mechanism for the Android fingerprint,
- not a host
+not a host
 `cargo test`:
- the native crate is Android-only and will not build off-Android,
- because its
+the native crate is Android-only and will not build off-Android,
+because its
 `ndk` dependency pulls `ndk-sys`,
- which emits `compile_error!("ndk-sys only supports compiling
+which emits `compile_error!("ndk-sys only supports compiling
 for Android")` for any non-Android target (a host `cargo test --no-run` dies there).
- This is why
+This is why
 the crate carries no `#[cfg(test)]` for any of its logic (decode,
- true-peak,
- opus,
- fingerprint
+true-peak,
+opus,
+fingerprint
 are all device-tested).
- The fingerprint's hashing algorithm is nonetheless host-tested
+The fingerprint's hashing algorithm is nonetheless host-tested
 indirectly:
- the desktop twin's `peakcache_tests.rs` exercises the byte-identical material plus
+the desktop twin's `peakcache_tests.rs` exercises the byte-identical material plus
 `gxhash64` on x86_64.
 
 What fails (build) without the config:
- a plain `cargo build` for any of the four non-Apple
+a plain `cargo build` for any of the four non-Apple
 target triples hits the `compile_error!` above.
- What fails (runtime):
- a `+aes` binary on a CPU
+What fails (runtime):
+a `+aes` binary on a CPU
 without AES SIGILLs.
- What fails (debug,
- aarch64):
- `debug-assertions`-on hashing can panic per
+What fails (debug,
+aarch64):
+`debug-assertions`-on hashing can panic per
 #111.
 
 ## Verified workarounds
@@ -315,50 +315,50 @@ without AES SIGILLs.
 ## Upstream filing decision
 
 `.out-of-scope/` has no gxhash or ogxd exemption (checked:
- `bun-install`,
- `cargo-workspace`,
+`bun-install`,
+`cargo-workspace`,
 `claude-code-upstream-bugs`,
- `codex-harness`,
- `jsr`,
- `lightningcss`,
+`codex-harness`,
+`jsr`,
+`lightningcss`,
 `low-impact-typescript-formatting`,
- `module-es-monolith`,
- `pi-gpt55-long-context`,
+`module-es-monolith`,
+`pi-gpt55-long-context`,
 `terminal-title-fork-parity-tests`,
- `typescript-project-references`).
+`typescript-project-references`).
 
 The `aes` requirement,
- the no-software-fallback design,
- and the nightly-only `hybrid` feature
+the no-software-fallback design,
+and the nightly-only `hybrid` feature
 are all DOCUMENTED,
- intended behavior (README "Hardware Acceleration"),
- not bugs.
- Nothing to
+intended behavior (README "Hardware Acceleration"),
+not bugs.
+Nothing to
 file for those.
 
 The debug-assertions panic IS a bug,
- but it is already tracked upstream:
- issue #111 ("Panic
+but it is already tracked upstream:
+issue #111 ("Panic
 when debug-assertions=true in release profile",
- OPEN,
- filed 2025-01-10),
- reporter-confirmed on
+OPEN,
+filed 2025-01-10),
+reporter-confirmed on
 3.5.0,
- with PRs #98 / #100 / #118 addressing the underlying read-beyond.
- A duplicate report is
+with PRs #98 / #100 / #118 addressing the underlying read-beyond.
+A duplicate report is
 itself a publicity incident,
- so this is a comment-or-nothing decision,
- and the thread already
+so this is a comment-or-nothing decision,
+and the thread already
 contains the root cause,
- a reproduction,
- affected-version data,
- and an in-progress fix.
- We have
+a reproduction,
+affected-version data,
+and an in-progress fix.
+We have
 nothing additive (no sharper trace,
- no missing repro,
- no unmentioned workaround),
- so per the
+no missing repro,
+no unmentioned workaround),
+so per the
 6-constraint check this resolves at the duplicate-search step:
- post nothing.
- No new-issue draft
+post nothing.
+No new-issue draft
 is kept.

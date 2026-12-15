@@ -18,32 +18,32 @@ mise ERROR Version: 2026.7.0 linux-x64 (2026-07-02)
 ```
 
 Trigger:
- the build context includes `.env.local.json` (this repo's
+the build context includes `.env.local.json` (this repo's
 sops/age-encrypted secrets file,
- declared as an env source by root
+declared as an env source by root
 `mise.toml`),
- and the container has no age identity.
- Observed while
+and the container has no age identity.
+Observed while
 building the `cli-mutation-test` runtime image,
- whose Containerfile runs
+whose Containerfile runs
 `mise trust` and `mise install` against the baked repo copy.
 
 When `.env.local.json` is absent from the context,
- the same mise
+the same mise
 invocations succeed.
 
 ## Root cause
 
 mise loads declared sops env files at config-load time,
- so every
+so every
 subcommand hits the decryption path.
- With no age key available and
+With no age key available and
 strict mode on,
- the rops decrypt error propagates and mise exits
+the rops decrypt error propagates and mise exits
 nonzero.
 
 The skip-versus-fail fork,
- `src/sops.rs:130` (mise commit
+`src/sops.rs:130` (mise commit
 `d6ccee0b98933300be1ee79cfdf6d1c41f192e35`):
 
 ```rust
@@ -61,7 +61,7 @@ The failing decrypt whose message appears verbatim in the symptom,
 ```
 
 Strict mode is the default.
- `settings.toml` in the same commit:
+`settings.toml` in the same commit:
 
 ```toml
 [sops.strict]
@@ -71,35 +71,35 @@ env = "MISE_SOPS_STRICT"
 ```
 
 This repo does not override `sops.strict`,
- so containers inherit the
+so containers inherit the
 fail-hard default.
- The env directive reaches the decrypt through
+The env directive reaches the decrypt through
 `src/config/env_directive/file.rs:63` (`sops::decrypt::<_,
 JsonFileFormat>` when the parsed file carries sops metadata).
 
 Earlier wrong hypothesis,
- recorded so it is not re-derived:
- the first
+recorded so it is not re-derived:
+the first
 diagnosis blamed the file merely being present in the image.
- Presence
+Presence
 alone is not the trigger;
- presence combined with strict mode and a
+presence combined with strict mode and a
 missing key is.
- The old dev-script-mutation-test image never hit this
+The old dev-script-mutation-test image never hit this
 because its hand-assembled build context allowlisted specific files and
 never shipped `.env.local.json`.
 
 ## Verification
 
 Version under test:
- mise 2026.7.0 linux-x64 (2026-07-02),
- source at
+mise 2026.7.0 linux-x64 (2026-07-02),
+source at
 commit `d6ccee0b98933300be1ee79cfdf6d1c41f192e35`;
- reproduced on
+reproduced on
 2026-07-05 while building `localhost/mutation-test-runtime` images.
 
 Failing harness (repo copy including `.env.local.json`,
- no age key):
+no age key):
 
 ```bash
 podman build --file package/mutation-test/cli/runtime/Containerfile \
@@ -117,13 +117,13 @@ podman build --file package/mutation-test/cli/runtime/Containerfile \
 ```
 
 Patterns that fail:
- any mise subcommand (`trust`,
- `install`,
- `run`) in
+any mise subcommand (`trust`,
+`install`,
+`run`) in
 an environment where the declared sops env file exists undecryptable.
 Patterns that work:
- same subcommands with the file absent;
- host
+same subcommands with the file absent;
+host
 invocations where the age identity is available.
 
 ## Verified workarounds
@@ -211,10 +211,10 @@ invocations where the age identity is available.
    so no prototype is required.
 
 `.out-of-scope/` was checked (no mise or sops entry).
- No duplicate
+No duplicate
 search was run because the decision is that there is nothing to file:
 no issue draft and no comment draft are kept,
- and this section is the
+and this section is the
 explicit record of that outcome.
 
 ## Moved from the old handover

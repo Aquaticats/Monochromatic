@@ -1,9 +1,9 @@
 # Fastly CLI 16.1.0 `profile list` prints every stored API token unmasked, and its own deprecation notice names a replacement that does not
 
 Date:
- 2026-10-09.
+2026-10-09.
 Subject:
- `fastly profile list` writes the stored API token for every profile to
+`fastly profile list` writes the stored API token for every profile to
 standard output in cleartext,
 with no masking and no confirmation,
 and in
@@ -331,20 +331,20 @@ about a listing command emitting credentials the caller did not ask for,
 and
 none mentions `profile list`.
 Nothing additive belongs on those threads,
- so no
+so no
 comment draft is kept for them.
 
 An earlier version of this section ended at "do not file" and recorded
 constraint 6 as "No".
 That audit was incomplete:
- it was written before the
+it was written before the
 auto-prototype requirement in
 `.agents/skills/troubleshooting-doc/SKILL.md`
 had been read,
- and it treated `SECURITY.md`'s private reporting channel as a
+and it treated `SECURITY.md`'s private reporting channel as a
 constraint-4 failure when that channel is scoped to security vulnerabilities.
 Both are corrected below,
- and the decision changed.
+and the decision changed.
 
 1.  **Is it really upstream's fault?**
     Yes.
@@ -516,13 +516,13 @@ Both are corrected below,
      so nothing unrelated broke.
 
 Decision:
- all six constraints hold,
- so the draft below is fileable as-is.
+all six constraints hold,
+so the draft below is fileable as-is.
 It
 has **not** been filed.
 Opening an issue on a third-party tracker is an
 external action,
- and this repository's agent guidance requires authorization
+and this repository's agent guidance requires authorization
 for that rather than treating it as implied by writing the draft.
 
 ~~~md
@@ -577,7 +577,7 @@ A patch implementing exactly this, with pre-patch and post-patch `go test ./pkg/
 
 The token exposed during the investigation that produced this document was a
 legacy API token for a live account,
- 32 characters.
+32 characters.
 It reached an agent
 transcript rather than a public artifact.
 Rotation was recommended to the

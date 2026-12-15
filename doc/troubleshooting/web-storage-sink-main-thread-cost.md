@@ -11,7 +11,7 @@ Discovered under Node:
 a CPU profile of an oxlint semantic-plugin rebuild attributed 522 ms of
 13.7 s to the session-storage sink
 (383 ms self time in `write`,
- 137 ms in `evictOldest`),
+137 ms in `evictOldest`),
 because oxlint runs JS-plugin visitors synchronously on the main JS
 thread and the plugin logs extensively.
 Self time in a sampling profiler means the main thread was executing
@@ -48,12 +48,12 @@ interface Storage {
 The `setItem(key, value)` method steps are a synchronous algorithm,
 including the quota failure:
 "If value cannot be stored,
- then throw a `QuotaExceededError`.
+then throw a `QuotaExceededError`.
 Set this's map[key] to value.
 ...
 Broadcast this with key,
- oldValue,
- and value."
+oldValue,
+and value."
 There is no promise-returning variant,
 and `[Exposed=Window]` means workers never see `sessionStorage` or
 `localStorage`,
@@ -94,8 +94,8 @@ never offload
 
 By the time `trackedWrite` could be ignored,
 the serialization,
- the `setItem`,
- the footprint accounting,
+the `setItem`,
+the footprint accounting,
 and any `evictOldest` scans have already executed on the caller's
 stack.
 
@@ -220,8 +220,8 @@ http.server`) to measure the OPFS comparison.
 
 Measured per-record main-thread cost
 (medians of two runs,
- `file://` and `http://127.0.0.1`,
- which agreed
+`file://` and `http://127.0.0.1`,
+which agreed
 within run-to-run noise):
 
 - `sessionStorage`,
@@ -260,16 +260,16 @@ within run-to-run noise):
 
 Rerunning the harness's batched loop with batch sizes swept across
 1,
- 5,
- 10,
- 25,
- 50,
- 100,
- 250,
- 500,
- and 1000 records per key
+5,
+10,
+25,
+50,
+100,
+250,
+500,
+and 1000 records per key
 (same engine,
- `http://127.0.0.1` origin;
+`http://127.0.0.1` origin;
 the sweep is the embedded harness with `batchSize` iterated instead of
 fixed) shows the batch size is not magic;
 the curve is per-call overhead amortized as `overhead / batchSize`
@@ -344,10 +344,10 @@ and the region from 25 to a few hundred records is flat for small
 records.
 The U-turn for 1030-char records puts the minimum near 50 to 100
 records,
- about 50 KB to 100 KB per flush,
+about 50 KB to 100 KB per flush,
 so batch bytes,
- not batch count,
- is the variable to cap.
+not batch count,
+is the variable to cap.
 Flush-call latency scales the same way:
 50 large records flush in about 84 µs,
 while 500 flush in about 3.9 ms,
@@ -372,7 +372,7 @@ Two conclusions the numbers force:
 
 Commit `583f1c25b` made `verify` reject Node-branded runtimes despite a
 working backend,
- on the judgment that the process-local store served no
+on the judgment that the process-local store served no
 diagnostic purpose there.
 That judgment was reversed by decision:
 the sink stays elected wherever `sessionStorage` round-trips a probe,
@@ -387,9 +387,9 @@ the current `verify` is probe-only
 
 The sink buffers serialized records and persists them as
 newline-joined JSONL batches,
- one batch per counter-incremented key,
+one batch per counter-incremented key,
 identically on every runtime;
- no per-runtime mode exists
+no per-runtime mode exists
 (`package/logger/core/src/sink/session-storage.ts`,
 persistence engine split to
 `package/logger/core/src/sink/session-storage-store.ts`).
@@ -415,24 +415,24 @@ A batch flushes:
    which logger-level `flush()` drains.
 
 When appending a record would breach the cap,
- the existing entries
+the existing entries
 flush first,
- so an oversized record's quota give-up can only drop that
+so an oversized record's quota give-up can only drop that
 record,
- never its batch-mates.
+never its batch-mates.
 
 Measured outcome at the consumer boundary (built `dist`,
- Node 26.5):
+Node 26.5):
 a 10,000-record `debug` storm through a logger with only this sink
 costs 2.78 µs per record,
- of which about 2 µs is logger dispatch
+of which about 2 µs is logger dispatch
 overhead (a suppressed-console-only logger measures 2.05 µs),
 versus ~14.7 µs per unbatched `setItem` before;
 a `warn` record lands itself and the buffered records ahead of it as
 one JSONL batch;
 and a process holding buffered records and an armed deadline timer
 exits promptly (~0.5 s total script time,
- no timer hold-open).
+no timer hold-open).
 
 Tradeoffs:
 
@@ -456,26 +456,26 @@ Tradeoffs:
 
 The buffering stage is extracted to
 `package/logger/core/src/sink/record-buffer.ts` (same triggers,
- same
+same
 constants) and both sinks compose it;
 the OPFS sink issues one queued stream write per joined batch,
- tracks
+tracks
 in-flight batch writes,
- and its `flush` hook resolves only once every
+and its `flush` hook resolves only once every
 issued batch has settled.
 Measured at the consumer boundary (built `dist`,
- HeadlessChrome 149):
+HeadlessChrome 149):
 a 10,000-record `debug` storm costs 0.84 µs of main-thread enqueue per
 record versus 15.9 µs unbatched,
- 1.76 µs per record with all batch
+1.76 µs per record with all batch
 writes awaited,
 and an `info` plus `warn` pair through the browser session-storage
 sink lands as one two-line JSONL batch,
- confirming the shared buffer
+confirming the shared buffer
 end to end.
 
 Durability caveat,
- pre-existing and unchanged by batching:
+pre-existing and unchanged by batching:
 `FileSystemWritableFileStream` stages writes and the OPFS file's
 readable content updates only when the writable closes (the sink's own
 `verify` works around exactly this for its probe),
@@ -485,10 +485,10 @@ per-record or the batched design.
 
 A localStorage sink was absent from the package until 2026-07-22:
 the original sink set (commit `7fe3a2044`) shipped console,
- file,
+file,
 OPFS,
- sessionStorage,
- and noop with no recorded reason for the gap,
+sessionStorage,
+and noop with no recorded reason for the gap,
 an omission rather than a decision.
 `package/logger/core/src/sink/local-storage.ts` now composes
 `record-buffer.ts` exactly the way this document prescribed,
@@ -511,7 +511,7 @@ Headless Chromium 149 measurements that drove the shape
 (130-char-equivalent records):
 18.6 µs per record for one transaction per record
 (worse than unbatched `setItem`,
- a trap for naive ports);
+a trap for naive ports);
 8.0 µs for one transaction per batch with one `add` per record;
 0.76 µs for one `add` per batch storing an array of record objects;
 0.15 µs for one `add` per batch storing the exact newline-joined JSONL
@@ -530,7 +530,7 @@ including the relaxed-durability choice and retention cap:
 
 "Batching loses the records a crash was supposed to explain" holds
 only for one crash class,
- and the unbatched design is weaker against
+and the unbatched design is weaker against
 that class than it appears.
 
 Crash classes and what each loses:
@@ -599,7 +599,7 @@ so a renderer crash can drop records whose `Put` had not crossed the
 process boundary,
 regardless of how synchronously JS called `setItem`.
 One layer further down,
- the browser process batches `localStorage`
+the browser process batches `localStorage`
 disk commits itself
 (`components/services/storage/dom_storage/local_storage_impl.cc:56`):
 
@@ -623,13 +623,13 @@ and Chromium far more often than the OS;
 never design as though our recovery code is more robust than the
 layers below it.
 Under it,
- per-record wins the hang-and-leak class outright:
+per-record wins the hang-and-leak class outright:
 it is the only design that needs none of our code to run after the
 record is emitted,
 whereas every buffered design bets that our flush scheduling survives
 whatever bug is currently destroying the app.
 The uniformity-and-availability decision,
- made later and final:
+made later and final:
 the sink stays elected wherever the backend round-trips,
 and every runtime uses one identical write path;
 no per-runtime modes.
@@ -651,10 +651,10 @@ at most one batch,
 lost only when the process dies with no further JS and no lifecycle
 event.
 Chromium and OS crashes,
- where the window also bites,
+where the window also bites,
 are the rarest class and already lossy at layers below us
 (async mojo `Put`,
- 5 s disk-commit batching).
+5 s disk-commit batching).
 
 ## What does not work
 
@@ -702,15 +702,15 @@ are the rarest class and already lossy at layers below us
 
 `.out-of-scope/` was checked
 (`bun-install`,
- `cargo-workspace`,
- `claude-code-upstream-bugs`,
+`cargo-workspace`,
+`claude-code-upstream-bugs`,
 `codex-harness`,
- `jsr`,
- `lightningcss`,
+`jsr`,
+`lightningcss`,
 `low-impact-typescript-formatting`,
- `module-es-monolith`,
+`module-es-monolith`,
 `pi-gpt55-long-context`,
- `terminal-title-fork-parity-tests`,
+`terminal-title-fork-parity-tests`,
 `typescript-project-references`);
 no exemption covers web storage or the WHATWG HTML spec.
 
@@ -761,25 +761,25 @@ No draft issue is kept.
 ## Key takeaway
 
 Fire-and-forget hides latency,
- not CPU:
+not CPU:
 any sink work before the first genuine await runs on the caller's
 thread,
 and for web storage that is all of it,
- about 5 µs per record in
+about 5 µs per record in
 Chromium 149 and about 15 µs on Node 26.
 The shipped answer (`c040389f8`) is election by probe alone plus one
 uniform buffered write path on every runtime:
 one `setItem` per byte-capped batch
 (32 KiB lands in the flat bottom of the curve,
- 3x to 60x cheaper per
+3x to 60x cheaper per
 record;
- a fixed record count is the wrong knob,
- since ~100 KiB+
+a fixed record count is the wrong knob,
+since ~100 KiB+
 flushes cost more per record than not batching),
 flushed synchronously in-write at the cap and on `warn`-or-worse,
 by unref'd 250 ms deadline,
- on `pagehide`/hidden,
- and on `flush()`.
+on `pagehide`/hidden,
+and on `flush()`.
 The in-write cap flush is what keeps the humility principle satisfied:
 a wedged main thread can never hold more than one batch of tail.
 The measured surprise held and drove the follow-up:

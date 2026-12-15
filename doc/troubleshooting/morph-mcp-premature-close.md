@@ -7,11 +7,11 @@
 ## Symptom
 
 Morph MCP tools are registered and callable,
- but local file editing and codebase search fail before returning
+but local file editing and codebase search fail before returning
 Morph content.
 
 The Pi MCP server is named `morph` and lists three tools.
- The edit tool still failed after the Morph key was
+The edit tool still failed after the Morph key was
 rotated and the MCP server metadata was reconnected:
 
 ```text
@@ -29,15 +29,15 @@ https://api.morphllm.com/v1/chat/completions: Premature close
 ```
 
 This is not the local missing-key or bad-key-format symptom.
- The same key from `/home/user/.pi/agent/mcp.json`
+The same key from `/home/user/.pi/agent/mcp.json`
 works with native `fetch`,
- and both `morph-v3-fast` and `morph-v3-large` return `HTTP 200` when called outside
+and both `morph-v3-fast` and `morph-v3-large` return `HTTP 200` when called outside
 MCP.
 
 ## Root cause
 
 The failure is in the Node client transport used by Morph MCP,
- not in the rotated key and not in basic API
+not in the rotated key and not in basic API
 reachability.
 
 The running Pi Morph MCP installation is:
@@ -48,14 +48,14 @@ The running Pi Morph MCP installation is:
 
 `@morphllm/morphsdk` 0.2.183 constructs a single OpenAI-compatible chat-completions request for Fast Apply.
 It chooses `morph-v3-large` unless `large` is disabled,
- defaults the base API URL to
+defaults the base API URL to
 `https://api.morphllm.com`,
- creates an OpenAI client with `baseURL: ${apiUrl}/v1`,
- and calls
+creates an OpenAI client with `baseURL: ${apiUrl}/v1`,
+and calls
 `client.chat.completions.create(...)`.
 
 Installed Morph SDK file,
- package-relative path
+package-relative path
 `node_modules/@morphllm/morphsdk/dist/tools/index.cjs:401 to 430`:
 
 ```js
@@ -92,7 +92,7 @@ async function callMorphAPI(originalCode, codeEdit, instructions, filepath, conf
 The same call creates the OpenAI client without a `fetch` override:
 
 Installed Morph SDK file,
- package-relative path
+package-relative path
 `node_modules/@morphllm/morphsdk/dist/tools/index.cjs:426 to 431`:
 
 ```js
@@ -107,12 +107,12 @@ Installed Morph SDK file,
 ```
 
 OpenAI 4.104.0 documents that,
- on Node.
+on Node.
 js,
- it uses `node-fetch` when no custom `fetch` function is provided:
+it uses `node-fetch` when no custom `fetch` function is provided:
 
 Installed OpenAI package file,
- package-relative path
+package-relative path
 `node_modules/openai/index.d.ts:61 to 66`:
 
 ```ts
@@ -127,9 +127,9 @@ Installed OpenAI package file,
 ```
 
 The OpenAI client parses JSON responses by awaiting `response.json()`.
- When its default Node `node-fetch`
+When its default Node `node-fetch`
 transport reads Morph's 200 response body,
- `node-fetch` raises `ERR_STREAM_PREMATURE_CLOSE`.
+`node-fetch` raises `ERR_STREAM_PREMATURE_CLOSE`.
 
 `/tmp/agent/openai-4.104.0/src/core.ts:82 to 91`:
 
@@ -148,8 +148,8 @@ transport reads Morph's 200 response body,
 ```
 
 That matches the observed MCP error shape:
- no HTTP status-specific Morph message,
- just
+no HTTP status-specific Morph message,
+just
 `Invalid response body while trying to fetch ... Premature close`.
 
 ## Verification
@@ -173,16 +173,16 @@ Versions and package artifacts checked:
   `sha512-p99EFNsA/yX6UhVO93f5kJsDRLAg+CTA2RBqdHK4RtK8u5IJw32Hyb2dTGKbnnFmnuoBv5r7Z2CURI9sGZpSuA==`.
 
 The configured Pi MCP key lives in `/home/user/.pi/agent/mcp.json` under server `morph`.
- The raw test printed
+The raw test printed
 only a SHA-256 fingerprint prefix,
- not the key value.
+not the key value.
 
 ### Version bump check
 
 Bumping the Pi installation from `@morphllm/morphmcp` 0.8.193 to 0.8.194 is not expected to fix this failure.
 `npm view @morphllm/morphmcp@latest version dependencies --json` returned 0.8.194 with
 `@morphllm/morphsdk` pinned to 0.2.184.
- `npm view @morphllm/morphsdk@latest version dependencies --json`
+`npm view @morphllm/morphsdk@latest version dependencies --json`
 returned 0.2.184 with `openai` `^4.52.7`.
 
 The latest `@morphllm/morphsdk` 0.2.184 tarball was inspected under `/tmp/agent/morphsdk-0.2.184`.
@@ -197,16 +197,16 @@ Its Fast Apply code still constructs `new OpenAI(...)` without `fetch: globalThi
 ```
 
 So the latest published MCP package moves from SDK 0.2.183 to 0.2.184,
- but the relevant transport path remains
+but the relevant transport path remains
 OpenAI's default Node transport.
- Unless Morph publishes a newer package that passes a native fetch override or
+Unless Morph publishes a newer package that passes a native fetch override or
 moves off OpenAI's `node-fetch` default,
- the bump alone leaves the reproduced failure path intact.
+the bump alone leaves the reproduced failure path intact.
 
 ### API host and auth behavior
 
 The API host is reachable from this machine.
- An unauthenticated models request returned a structured Morph
+An unauthenticated models request returned a structured Morph
 401 JSON error through Cloudflare:
 
 ```bash
@@ -226,7 +226,7 @@ Dashboard: https://morphllm.com/dashboard
 ```
 
 A chat-completions request with an invalid test key also returns a structured 401,
- not `Premature close`:
+not `Premature close`:
 
 ```bash
 # /var/home/user/Monochromatic
@@ -312,9 +312,9 @@ Content: const a = 2;\n
 ### Status host
 
 The public status hostname was not usable as an outage oracle.
- TLS verification failed because the wildcard
+TLS verification failed because the wildcard
 certificate expired on 2025-11-05,
- and an insecure fetch returned Vercel `DEPLOYMENT_NOT_FOUND`:
+and an insecure fetch returned Vercel `DEPLOYMENT_NOT_FOUND`:
 
 ```bash
 # /var/home/user/Monochromatic
@@ -363,7 +363,7 @@ Morph documentation confirms the expected MCP configuration and endpoint:
 ### Consumer code using OpenAI directly can pass native `fetch`
 
 When constructing the OpenAI client directly,
- pass `fetch: globalThis.fetch`:
+pass `fetch: globalThis.fetch`:
 
 ```ts
 // consumer-side workaround
@@ -375,20 +375,20 @@ const client = new OpenAI({
 ```
 
 Tradeoff:
- this helps consumer code that owns OpenAI client construction.
- It does not fix the current Morph MCP
+this helps consumer code that owns OpenAI client construction.
+It does not fix the current Morph MCP
 server because `@morphllm/morphsdk` constructs the OpenAI client internally without exposing a `fetch` option.
 
 ### Use Pi's non-Morph file tools while this persists
 
 Use `morph_edit_file` only as the attempted fast path.
- If it returns `Premature close`,
- fall back to exact `edit`
+If it returns `Premature close`,
+fall back to exact `edit`
 or full `write` when creating new files.
 
 Tradeoff:
- this loses Morph's semantic merge behavior and can cost more context.
- It avoids blocking work on a
+this loses Morph's semantic merge behavior and can cost more context.
+It avoids blocking work on a
 remote body-read failure.
 
 ## What does not work
@@ -408,10 +408,10 @@ remote body-read failure.
 ### Out-of-scope check
 
 No `.out-of-scope/` file names Morph,
- Morph MCP,
- Morph SDK,
- OpenAI's Node client,
- or `node-fetch`.
+Morph MCP,
+Morph SDK,
+OpenAI's Node client,
+or `node-fetch`.
 
 ### Duplicate search
 
@@ -470,8 +470,8 @@ gh search prs --owner morphllm --state closed --limit 20 \
   It is not yet a patch against Morph SDK because the package source repository was not located.
 
 Decision:
- do not file as-is.
- Keep this as a local troubleshooting record until the correct Morph MCP or SDK issue
+do not file as-is.
+Keep this as a local troubleshooting record until the correct Morph MCP or SDK issue
 tracker is known.
 
 ~~~md

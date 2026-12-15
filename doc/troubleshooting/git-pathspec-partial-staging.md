@@ -15,20 +15,20 @@ git commit --message "scoped change" -- <file>
 
 This occurred in commit `d28eb9155`.
 Only the new `package/array-at/core` importer was staged in `pnpm-lock.yaml`,
- but the pathspec commit also recorded pre-existing catalog-upgrade changes from the working file.
+but the pathspec commit also recorded pre-existing catalog-upgrade changes from the working file.
 The commit therefore reported 940 insertions and 768 deletions rather than only the importer block.
 A corrective commit comment records that understated scope.
 
 No error is emitted.
 The commit succeeds because Git implements pathspec commits as working-tree partial commits,
- not as a filter over already staged hunks.
+not as a filter over already staged hunks.
 
 ## Root cause
 
 The behavior is documented rather than accidental.
 Git commit documentation at upstream commit `1a3e64c6c4a623626ff0687008732a8e007e2a1c`,
- `Documentation/git-commit.adoc:406-410`,
- says a command-line pathspec commits matching file contents without recording changes already added to the index:
+`Documentation/git-commit.adoc:406-410`,
+says a command-line pathspec commits matching file contents without recording changes already added to the index:
 
 ```text
 <pathspec>...::
@@ -134,8 +134,8 @@ printf 'first=staged\nsecond=unstaged\n' > "$scratch/settings.txt"
 ```
 
 Before the commit,
- cached diff contains only `first=staged`,
- while working-tree diff contains only `second=unstaged`.
+cached diff contains only `first=staged`,
+while working-tree diff contains only `second=unstaged`.
 Committed content is:
 
 ```text
@@ -181,7 +181,7 @@ The index is clean after commit.
 ### Use `--no-only` with no pathspec
 
 For this repository,
- prefer:
+prefer:
 
 ```sh
 git add --patch <file>
@@ -195,11 +195,11 @@ The workaround was verified by the working catalog.
 
 Tradeoff:
 this commits every staged path,
- not only one named file.
+not only one named file.
 Before committing,
- inspect `git diff --cached --name-only` and `git diff --cached` to prove the whole index is in scope.
+inspect `git diff --cached --name-only` and `git diff --cached` to prove the whole index is in scope.
 Use it only when a pathspec cannot express intended staged hunks,
- such as one file containing both task and concurrent-work changes.
+such as one file containing both task and concurrent-work changes.
 
 ### Use wrapper escape hatch when native opt-out cannot be expressed
 
@@ -215,7 +215,7 @@ Prefer native `--no-only` because it records an explicit Git selection-mode choi
 ### Isolate generation before staging
 
 Generate a shared artifact in a disposable worktree that contains no concurrent working changes,
- then apply only generated task hunks to the main worktree.
+then apply only generated task hunks to the main worktree.
 
 Tradeoff:
 generators whose output depends on concurrent configuration changes may produce a stale or incompatible artifact.
@@ -226,7 +226,7 @@ Compare source configuration and generated output before applying.
 ### Partial staging followed by a pathspec commit
 
 `git add --patch <file>` controls index state,
- but `git commit -- <file>` replaces selected path content from working tree while constructing the partial commit.
+but `git commit -- <file>` replaces selected path content from working tree while constructing the partial commit.
 The cached diff is not the content source for that named path.
 
 ### Adding `--only`
@@ -249,9 +249,9 @@ The safe remediation was to preserve them and add a corrective commit comment de
 
 No matching `.out-of-scope/` exemption exists for Git commit pathspec behavior.
 Searches of open and closed `git/git` issues and pull requests for commit,
- pathspec,
- index,
- and partial-staging combinations returned no matching thread.
+pathspec,
+index,
+and partial-staging combinations returned no matching thread.
 
 1.  **Is it really upstream's fault?**
      No.

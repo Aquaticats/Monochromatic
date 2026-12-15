@@ -3,22 +3,22 @@
 `FlexboxLayout` and the other experimental Slint builtins are fully implemented
 in the slint-lsp shipped at the git rev the desktop apps pin
 (`slint-ui/slint@85e3eb76819762cdcaa732fa87533ff896546bac`,
- crate version
+crate version
 `1.17.0`),
- but the compiler strips them from the default type register and only
+but the compiler strips them from the default type register and only
 restores them when `SLINT_ENABLE_EXPERIMENTAL_FEATURES` is present in the LSP
 process environment.
- The slint-lsp binary has no CLI flag for this.
- In IntelliJ
+The slint-lsp binary has no CLI flag for this.
+In IntelliJ
 IDEA via the third-party `kizeevov/slint-idea-plugin`,
- the element shows as
+the element shows as
 "Unknown Element" because the plugin (a) bundles an older slint-lsp by default
 and (b) never sets that env var and exposes no field to set it.
 
 ## Symptom
 
 Editing a `.slint` file that uses an experimental builtin,
- the editor underlines
+the editor underlines
 the element with a diagnostic from the Slint compiler:
 
 ```text
@@ -26,7 +26,7 @@ Unknown element 'FlexboxLayout'
 ```
 
 This is the bare variant (no trailing parenthetical).
- A sibling variant exists
+A sibling variant exists
 for a type that is in scope but internal:
 
 ```text
@@ -35,40 +35,40 @@ Unknown element 'FlexboxLayout'. (The type exists as an internal type, but canno
 
 Affected names are the experimental builtins removed from the default register:
 `FlexboxLayout`,
- `ComponentContainer`,
- and the `FlexboxLayout*` enums
+`ComponentContainer`,
+and the `FlexboxLayout*` enums
 (`FlexboxLayoutDirection`,
- `FlexboxLayoutAlignContent`,
- `FlexboxLayoutWrap`,
+`FlexboxLayoutAlignContent`,
+`FlexboxLayoutWrap`,
 `FlexboxLayoutAlignSelf`).
- The two desktop-app packages
+The two desktop-app packages
 (`package/terminal/app`,
- `package/music-player/desktop-app`) already
+`package/music-player/desktop-app`) already
 set `SLINT_ENABLE_EXPERIMENTAL_FEATURES = "1"` in their `mise.toml [env]` for the
 build,
- so `FlexboxLayout` compiles there;
- the editor is a separate process that
+so `FlexboxLayout` compiles there;
+the editor is a separate process that
 does not inherit that build env.
 
 The gate is compiler-level (`lib.rs:248` below),
- so it also affects the
+so it also affects the
 standalone `slint-viewer` previewer,
- not just the LSP.
- Verified at the pinned rev:
+not just the LSP.
+Verified at the pinned rev:
 `slint-viewer flex.slint` with the env unset prints `error: Unknown element
 'FlexboxLayout'`,
- while `mise exec -- slint-viewer flex.slint` (the repo root
+while `mise exec -- slint-viewer flex.slint` (the repo root
 `mise.toml [env]` injects the var) compiles past it and fails only at window
 backend init under headless.
- Run the previewer via `mise exec -- slint-viewer ...`
+Run the previewer via `mise exec -- slint-viewer ...`
 so it inherits the var.
 
 ## Root cause
 
 The element is defined and implemented;
- it is gated,
- not missing.
- Walking the
+it is gated,
+not missing.
+Walking the
 chain in `slint-ui/slint@85e3eb76`:
 
 1.  `FlexboxLayout` is a real exported builtin component.
@@ -152,7 +152,7 @@ chain in `slint-ui/slint@85e3eb76`:
     ```
 
 On the editor side,
- the IntelliJ plugin `kizeevov/slint-idea-plugin` launches the
+the IntelliJ plugin `kizeevov/slint-idea-plugin` launches the
 LSP without that env var and provides no way to add one:
 
 - It bundles its own slint-lsp,
@@ -197,12 +197,12 @@ LSP without that env var and provides no way to add one:
 ## Verification
 
 Version under test:
- `slint-ui/slint@85e3eb76819762cdcaa732fa87533ff896546bac`,
+`slint-ui/slint@85e3eb76819762cdcaa732fa87533ff896546bac`,
 `slint-lsp 1.17.0`,
- installed via mise (`cargo:https://github.com/slint-ui/slint`
+installed via mise (`cargo:https://github.com/slint-ui/slint`
 at `rev:85e3eb76...`).
- `slint-lsp --version` prints `slint-lsp 1.17.0`,
- which
+`slint-lsp --version` prints `slint-lsp 1.17.0`,
+which
 distinguishes the pinned master build from a crates.
 io 1.16 release.
 
@@ -217,14 +217,14 @@ export component Demo inherits Window {
 ```
 
 Harness (`lsp-flex.ts`,
- run with `bun lsp-flex.ts <rootDir> <docPath> <cmd...>`).
+run with `bun lsp-flex.ts <rootDir> <docPath> <cmd...>`).
 It drives one LSP session over stdio and prints the `publishDiagnostics`
 messages.
- `<cmd...>` is the command to launch,
- so the same harness tests the raw
+`<cmd...>` is the command to launch,
+so the same harness tests the raw
 binary,
- an `env`-prefixed launch,
- or a `mise exec` launch.
+an `env`-prefixed launch,
+or a `mise exec` launch.
 
 ```ts
 const rootDir = Bun.argv[2]; const docPath = Bun.argv[3]; const cmd = Bun.argv.slice(4);
@@ -259,7 +259,7 @@ env -u SLINT_ENABLE_EXPERIMENTAL_FEATURES bun lsp-flex.ts "$PWD" "$PWD/flex.slin
 ```
 
 Patterns that work cleanly (recognised,
- zero diagnostics):
+zero diagnostics):
 
 ```bash
 # Env var set in the LSP process environment
@@ -281,16 +281,16 @@ env -u SLINT_ENABLE_EXPERIMENTAL_FEATURES \
 ## Verified workarounds
 
 The editor must satisfy two conditions at once:
- run a slint-lsp new enough to know
+run a slint-lsp new enough to know
 the element (the pinned 1.17.0,
- not the plugin's bundled 1.16.0),
- and run it with
+not the plugin's bundled 1.16.0),
+and run it with
 `SLINT_ENABLE_EXPERIMENTAL_FEATURES` in its environment.
- Point the plugin at the
+Point the plugin at the
 external LSP (Settings,
- Languages and Frameworks,
- Slint,
- enable external LSP),
+Languages and Frameworks,
+Slint,
+enable external LSP),
 then choose one injection method.
 
 1.  `env` launcher through the plugin's existing path and args fields (confirmed
@@ -380,9 +380,9 @@ then choose one injection method.
 ## Why we do not file this upstream
 
 Default policy is do not file.
- Both involved tools are checked against the five
+Both involved tools are checked against the five
 constraints;
- neither qualifies.
+neither qualifies.
 
 slint-lsp (`slint-ui/slint`):
 
@@ -408,7 +408,7 @@ slint-lsp (`slint-ui/slint`):
      no defect to fix.
 
 Constraint 1 fails,
- so no prototype and no issue.
+so no prototype and no issue.
 
 `kizeevov/slint-idea-plugin`:
 
@@ -439,22 +439,22 @@ Constraint 1 fails,
     features and constraint 1 does not hold.
 
 Constraint 1 does not hold,
- so the auto-prototype trigger (constraints 1 to 4
+so the auto-prototype trigger (constraints 1 to 4
 holding or sorta-holding) is not met.
- No prototype,
- no issue.
+No prototype,
+no issue.
 
 Duplicate search (recorded per policy):
- `gh search issues --repo slint-ui/slint
+`gh search issues --repo slint-ui/slint
 'FlexboxLayout LSP experimental' --state all` and
 `gh search issues --repo kizeevov/slint-idea-plugin 'environment variable
 experimental'` (and a broader `env` query) both returned no matches on
 2026-06-04.
- No existing thread to comment on.
- No new issue is drafted,
- because
+No existing thread to comment on.
+No new issue is drafted,
+because
 neither tool has a fileable defect;
- the user-facing problem is solved at our
+the user-facing problem is solved at our
 boundary by the editor configuration above.
 
 ## Slint 1.19.0 rejects the numeric setting in Cargo builds 2026-11-17T17:06:38-05:00

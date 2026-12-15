@@ -5,7 +5,7 @@
 Pi sessions that call `linkup_web_search` for unrelated KDE or Qt error text can receive result lists dominated by
 Grokipedia pages and pages about Grokipedia.
 The session transcript from 2026-07-04 showed no query containing `grok` or `gork`,
- but four unrelated KDE searches
+but four unrelated KDE searches
 returned visible `Grokipedia - Wikipedia` results.
 
 The failing query shapes were exact or near-exact technical snippets:
@@ -20,19 +20,19 @@ site:bugs.kde.org "kcm_keyboard/main.qml:57:63" OR "configureLayoutsAction"
 The transcript details showed raw upstream Linkup results containing blocked Grokipedia-family hosts,
 then Pi's local filter removed those hosts.
 For example,
- one raw result list began with `https://grokipedia.com/`,
+one raw result list began with `https://grokipedia.com/`,
 `https://en.wikipedia.org/wiki/Grokipedia`,
- and `https://grokipedia.com/page/grokipedia`.
+and `https://grokipedia.com/page/grokipedia`.
 The model-visible list still contained `https://en.wikipedia.org/wiki/Grokipedia` because the Pi blocklist is a host
 blocklist,
- not a topic filter.
+not a topic filter.
 
 ## Root cause
 
 The local wrapper is not rewriting the query into Grokipedia.
 It forwards the model's query as Linkup `q`,
- fixes the search mode to `standard`,
- and sends the configured blocklist as
+fixes the search mode to `standard`,
+and sends the configured blocklist as
 `excludeDomains`.
 
 `package/pi-plugin/linkup/src/client.ts:122` to `package/pi-plugin/linkup/src/client.ts:129`:
@@ -115,7 +115,7 @@ return {
 ```
 
 The upstream reason is Linkup retrieval and ranking,
- not model intent.
+not model intent.
 Linkup's own documentation describes `standard` as agentic search that interprets the query,
 while `fast` is keyword-only and passes the query string to the index as-is.
 That explains why sparse technical error snippets can fan out into adjacent or high-SEO results instead of behaving like
@@ -204,7 +204,7 @@ Prefer `excludeDomains` or local filtering when the caller controls the API body
 ```
 
 Fast-depth comparison,
- checked with direct Linkup API calls on 2026-07-04:
+checked with direct Linkup API calls on 2026-07-04:
 
 ```text
 Query id: kcm-line
@@ -248,7 +248,7 @@ Result:
 - A fixed `standard` to `fast` swap would trade one ranking failure mode for another.
 
 Exa comparison,
- checked with the same query set on 2026-07-04:
+checked with the same query set on 2026-07-04:
 
 ```text
 Configuration: Exa `/search` with type `auto` and `fast`, `numResults: 10`,
@@ -304,8 +304,8 @@ gh repo list LinkupPlatform --limit 50 --json name,isPrivate,hasIssuesEnabled,ur
 
 The LinkupPlatform organization has public repositories with issues enabled.
 Searches for `Linkup irrelevant results`,
- `Linkup search relevance`,
- and `Grokipedia` across open and closed
+`Linkup search relevance`,
+and `Grokipedia` across open and closed
 LinkupPlatform issues returned no matching public issue.
 Linkup Discord and support channels were not checked.
 
@@ -324,9 +324,9 @@ Tradeoff:
 ### Use `includeDomains` for source-specific debugging
 
 For bug searches,
- constrain the search to sources like `bugs.kde.org`,
- `invent.kde.org`,
- `discuss.kde.org`,
+constrain the search to sources like `bugs.kde.org`,
+`invent.kde.org`,
+`discuss.kde.org`,
 or `bugreports.qt.io`.
 
 Tradeoff:
@@ -337,7 +337,7 @@ Tradeoff:
 ### Add a URL or content filter only if the requirement is topic blocking
 
 If future Pi behavior must hide every result about Grokipedia,
- not just Grokipedia-hosted pages,
+not just Grokipedia-hosted pages,
 the current host blocklist is the wrong abstraction.
 A consumer-side URL or title/content deny filter would be needed.
 
@@ -356,7 +356,7 @@ The Grokipedia entries came from Linkup result payloads.
 ### Treating the host blocklist as a topic blocklist
 
 Blocking `grokipedia.com` does not block `en.wikipedia.org/wiki/Grokipedia`,
- NBC News reporting about Grokipedia,
+NBC News reporting about Grokipedia,
 or other third-party pages whose hosts are not blocked.
 
 ### Relying on broad unscoped technical snippets
@@ -438,7 +438,7 @@ Decision:
   if we want to report the reproducible queries.
 
 Draft support report,
- do not file as-is:
+do not file as-is:
 
 ~~~md
 Title: `/v1/search` returns Grokipedia clusters for unrelated KDE technical error queries

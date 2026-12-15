@@ -71,7 +71,7 @@ Two independent emulator behaviors:
 ## Upstream filing decision
 
 None.
- Both behaviors are the emulator and uiautomator working as designed;
+Both behaviors are the emulator and uiautomator working as designed;
 the fixes
 belong in the capture harness,
 not upstream.

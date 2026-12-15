@@ -1,15 +1,15 @@
 # Readings a ZFS arm cannot take the way its btrfs sibling does
 
 What:
- Four readings the step 3 guest arm needed,
- and what OpenZFS 2.4.4 on the plan's `6.8.0-147-generic` guest answers instead.
+Four readings the step 3 guest arm needed,
+and what OpenZFS 2.4.4 on the plan's `6.8.0-147-generic` guest answers instead.
 Why:
- Each was found while writing
- `package/git-policy/cli/src/native/binary/binary_worktree_clone_zfs_tests.rs`
- and the guest recipe of
- `package/zfs/request-to-openzfs-kernel-device`,
- and each cost a probe to find;
- a later arm that takes a reading one of these describes should not learn it twice.
+Each was found while writing
+`package/git-policy/cli/src/native/binary/binary_worktree_clone_zfs_tests.rs`
+and the guest recipe of
+`package/zfs/request-to-openzfs-kernel-device`,
+and each cost a probe to find;
+a later arm that takes a reading one of these describes should not learn it twice.
 
 The run that measured all of them is the step 3 arm of 2026-11-20 in the throwaway guest of
 `package/zfs/request-to-openzfs-kernel-device/e2e/README.md`,
@@ -96,5 +96,5 @@ and a later arm that needs the sharing should find which.
 `invalid option '-'` with this release's usage text,
 so a script that prefers long flags must write `zfs destroy -r <dataset>` there.
 `zfs mount`,
- `zfs clone`,
- `zfs snapshot` and `zpool get` do take their long options.
+`zfs clone`,
+`zfs snapshot` and `zpool get` do take their long options.

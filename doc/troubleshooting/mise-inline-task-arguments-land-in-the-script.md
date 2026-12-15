@@ -27,21 +27,21 @@ The failure needs two of these at once:
 
 Any other argument to a task with a `usage` spec reaches it as a `usage_*` environment variable
 and works.
- A shebang or file task receives the same words as argv and works.
- Both catalogs are
+A shebang or file task receives the same words as argv and works.
+Both catalogs are
 under [Verification](#verification).
 
 Three error variants exist,
- and they decide whether the body's work happens first.
- `--help` is not valid TypeScript after an expression,
- so a body whose last line is
+and they decide whether the body's work happens first.
+`--help` is not valid TypeScript after an expression,
+so a body whose last line is
 an expression fails while node parses the script and nothing runs
 (18 of the 22 root tasks in this repository).
- `-h` is valid there:
- `show() -h` parses as the subtraction `show() - h`,
- so the same body runs and then dies.
- A body that ends with a block or a statement reaches the pasted word as a name instead,
- whichever word it is:
+`-h` is valid there:
+`show() -h` parses as the subtraction `show() - h`,
+so the same body runs and then dies.
+A body that ends with a block or a statement reaches the pasted word as a name instead,
+whichever word it is:
 
 ```text
 [eval]:131
@@ -51,21 +51,21 @@ ReferenceError: help is not defined
 ```
 
 The variants that reach a name run the body first,
- so a `buildAndTest`,
- `test` or `fetch:rust-dependencies`
+so a `buildAndTest`,
+`test` or `fetch:rust-dependencies`
 invocation with `-- --help`,
- or one ending in an expression with `-- -h`,
- builds,
- runs suites or fetches crates before failing.
- See [What does not work](#what-does-not-work) for why the obvious fixes do
+or one ending in an expression with `-- -h`,
+builds,
+runs suites or fetches crates before failing.
+See [What does not work](#what-does-not-work) for why the obvious fixes do
 not close this.
 
 ## Root cause
 
 mise documents two different argument paths for a TOML task,
- and a usage spec does not
+and a usage spec does not
 always select the first one.
- From `docs/tasks/running-tasks.md`:
+From `docs/tasks/running-tasks.md`:
 
 > - If `run` is an array,
  the arguments go only to its last entry.
@@ -78,9 +78,9 @@ always select the first one.
 ([jdx/mise permalink, `docs/tasks/running-tasks.md` lines 164 to 166](https://github.com/jdx/mise/blob/55853bbade5f1194731b4a47d17b4c85b8378066/docs/tasks/running-tasks.md#L164-L166).)
 
 The first path is taken whenever the usage parser is bypassed.
- `Task::should_bypass_usage_parser`
+`Task::should_bypass_usage_parser`
 decides that,
- and `-h`/`--help` after `--` bypasses it on purpose:
+and `-h`/`--help` after `--` bypasses it on purpose:
 
 ```text
 // src/task/mod.rs:1926-1939
@@ -104,15 +104,15 @@ decides that,
 
 The bypass was introduced for `mise run task -- --help` by
 [jdx/mise#9118](https://github.com/jdx/mise/pull/9118) (commit `c4b11b59`,
- 2026-04-16),
+2026-04-16),
 which also added `raw_args = true`.
- [jdx/mise#15573](https://github.com/jdx/mise/pull/15573)
+[jdx/mise#15573](https://github.com/jdx/mise/pull/15573)
 later taught the **pre-`--`** help check to consult the spec,
- and left the post-`--` bypass
+and left the post-`--` bypass
 as it was.
 
 With the parser bypassed,
- `TaskExecutor::get_cmd_program_and_args` appends the words to
+`TaskExecutor::get_cmd_program_and_args` appends the words to
 the script text itself rather than passing argv:
 
 ```text
@@ -132,32 +132,32 @@ the script text itself rather than passing argv:
 ([jdx/mise permalink, `src/task/task_executor.rs` lines 1953 to 1962](https://github.com/jdx/mise/blob/55853bbade5f1194731b4a47d17b4c85b8378066/src/task/task_executor.rs#L1953-L1962).)
 
 `append_inline_args` states the whole shape once:
- with no forwarded words the script comes back unchanged,
- and otherwise it is the script,
- one space and `shell_words::join(args)`
- ([jdx/mise permalink, `src/task/task_executor.rs` lines 357 to 372](https://github.com/jdx/mise/blob/55853bbade5f1194731b4a47d17b4c85b8378066/src/task/task_executor.rs#L357-L372)).
+with no forwarded words the script comes back unchanged,
+and otherwise it is the script,
+one space and `shell_words::join(args)`
+([jdx/mise permalink, `src/task/task_executor.rs` lines 357 to 372](https://github.com/jdx/mise/blob/55853bbade5f1194731b4a47d17b4c85b8378066/src/task/task_executor.rs#L357-L372)).
 `shell_words::join` writes one space between words and none before the first or after the last,
- so the text after the marker is empty or a space followed by the words,
- with no trailing whitespace of its own.
+so the text after the marker is empty or a space followed by the words,
+with no trailing whitespace of its own.
 A last word's own final character therefore reaches the recovery unchanged:
- a carriage return,
- U+2028,
- U+2029,
- U+00A0,
- U+FEFF,
- U+3000,
- U+2003,
- a vertical tab or a form feed
- (measured,
- see [Verification](#verification)).
+a carriage return,
+U+2028,
+U+2029,
+U+00A0,
+U+FEFF,
+U+3000,
+U+2003,
+a vertical tab or a form feed
+(measured,
+see [Verification](#verification)).
 
 `inline_args_style` decides that appending is a POSIX command text edit on Unix for every
 inline shell.
- On Windows the answer depends on the program:
- `cmd.exe` with `/c` or `/k` gets
+On Windows the answer depends on the program:
+`cmd.exe` with `/c` or `/k` gets
 `CmdCommandText`,
- another non-POSIX shell program gets `SeparateArgv`,
- and a POSIX shell
+another non-POSIX shell program gets `SeparateArgv`,
+and a POSIX shell
 still gets `PosixCommandText`.
 
 ```text
@@ -185,29 +185,29 @@ fn inline_args_style(program: &str, shell_args: &[String]) -> InlineArgsStyle {
 
 So on Unix the last shell argument is `node --input-type=module-typescript -e`'s payload,
 and the appended words land inside the evaluated TypeScript.
- `node` never sees them as
+`node` never sees them as
 argv:
- with `-e`,
- `process.argv` is `["/usr/bin/node"]` (measured,
- see
+with `-e`,
+`process.argv` is `["/usr/bin/node"]` (measured,
+see
 [Verification](#verification)),
- and the eval source is what carries the words.
+and the eval source is what carries the words.
 
 The repository's own `doc/decision/mise-task-node-invocations.md` recorded an earlier
 reading,
- "A task with a plain `run` and no `usage` spec
+"A task with a plain `run` and no `usage` spec
 receives post-`--` arguments from mise appended as a real argv vector,
- preserving spaces.
+preserving spaces.
 A `usage` spec instead consumes the args into `usage_*` env vars and they do not append."
 Its first sentence holds for the default shell and a plain `run = "node <entry>"`,
- not for an
+not for an
 inline `node -e` body,
- where `shell_words::join` appends the words to the script text either way.
- Its
+where `shell_words::join` appends the words to the script text either way.
+Its
 second holds only while the usage parser runs.
- The e2e test that pins the bypass says the
+The e2e test that pins the bypass says the
 opposite for help flags,
- and prints the mechanism our reproduction shows:
+and prints the mechanism our reproduction shows:
 
 ```sh
 # e2e/tasks/test_task_raw_args:36-38
@@ -219,24 +219,24 @@ assert "mise run normal -- --help" "got: --help"
 ([jdx/mise permalink, `e2e/tasks/test_task_raw_args` lines 37 to 38](https://github.com/jdx/mise/blob/55853bbade5f1194731b4a47d17b4c85b8378066/e2e/tasks/test_task_raw_args#L37-L38).)
 
 That is not a regression since 2026.11.9:
- the bypass dates from 2026-04-16,
- and the
+the bypass dates from 2026-04-16,
+and the
 append path is older still.
- What exposes it here is a task body written in TypeScript,
+What exposes it here is a task body written in TypeScript,
 which mise's inline-command append was never intended to feed.
 
 ## Verification
 
 Tested with mise 2026.11.9 (linux-x64,
- released 2026-11-17) and node v26.13.1.
- Source read
+released 2026-11-17) and node v26.13.1.
+Source read
 at jdx/mise 2026.11.11,
- commit `55853bbade5f1194731b4a47d17b4c85b8378066`;
- every citation
+commit `55853bbade5f1194731b4a47d17b4c85b8378066`;
+every citation
 above was loaded in `agent-browser` and shows the quoted text.
 
 Harness,
- in a scratch directory of its own:
+in a scratch directory of its own:
 
 ```toml
 # mise.toml
@@ -279,7 +279,7 @@ Commands that work cleanly:
   ([permalink](https://github.com/jdx/mise/blob/55853bbade5f1194731b4a47d17b4c85b8378066/docs/tasks/task-configuration.md#L230-L233)).
 
 Commands that fail,
- by variant:
+by variant:
 
 - `mise run probe -- --help` where the body's last line is an expression:
   `SyntaxError [ERR_INVALID_TYPESCRIPT_SYNTAX]: Expected ';', '}' or <eof>`,
@@ -299,75 +299,75 @@ Commands that fail,
   printed after the body's own work finished.
 
 Repository-wide catalog,
- run with `-- --help` on the branch of this fix,
- each task under a
+run with `-- --help` on the branch of this fix,
+each task under a
 preloaded `node:child_process` stub that records calls instead of making them so nothing
 had effects:
- all 22 root tasks that interpolate `vars.parse_usage_args` failed before the
+all 22 root tasks that interpolate `vars.parse_usage_args` failed before the
 workaround (18 with the syntax error,
- 4 with the reference error),
- and after it all 22
+4 with the reference error),
+and after it all 22
 recovered `--help` into the argument vector that reaches their program (21 through a
 recorded child-process call,
- `lint:skills` by naming `--help` as a skill root).
- The
+`lint:skills` by naming `--help` as a skill root).
+The
 durable checks live in
 `package/monorepo-task/core-exec/src/root-task-shared-shapes.unit.test.ts`,
- which runs every
+which runs every
 shell-word shape through real mise against the root's own marker and parser,
- including words that
+including words that
 end in a line terminator the recovery refuses and words that end in whitespace it returns
 unchanged.
 
 The follow-up round carried the marker to the package task files,
- which interpolate the same root
+which interpolate the same root
 `[vars]` entries their bodies already use (`vars.dispatch_workspace_node`,
 `vars.parse_usage_args`).
- Every one of the 31 `vars.parse_usage_args` bodies in 16
+Every one of the 31 `vars.parse_usage_args` bodies in 16
 `package/*/*/mise.toml` files,
- and the root `try` task (a spec with no parser),
- was run the same
+and the root `try` task (a spec with no parser),
+was run the same
 way before and after the marker.
- Before it,
- 30 of the 31 package bodies died while parsing the
+Before it,
+30 of the 31 package bodies died while parsing the
 pasted words and `lint:parse` died with `ReferenceError: help is not defined` after it had walked
 the tree;
- `try` also reached its own tolerant child call first.
- After it,
- 29 of the 31 hand
+`try` also reached its own tolerant child call first.
+After it,
+29 of the 31 hand
 `--help` to their program through a recorded child-process call,
- `check:bundle-imports` (which
+`check:bundle-imports` (which
 consumes no arguments) runs to its closing message and exits 0,
- and `lint:parse` reports
+and `lint:parse` reports
 `--help: no such file or directory`,
- its own handling of a path argument;
- `try` records
+its own handling of a path argument;
+`try` records
 `mise run --help`.
- All 31 package tasks and `try` exited 0 except `lint:parse`,
- whose exit 1 is
+All 31 package tasks and `try` exited 0 except `lint:parse`,
+whose exit 1 is
 that missing-path report.
 
 The same shape exists beyond those bodies and is still open on this branch,
- tracked as
+tracked as
 [issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328):
- 60 further package
+60 further package
 tasks declare a `usage` spec and run an inline `node -e` body without the shared parser or the
 marker,
- so the pasted words still land in their TypeScript.
- Five were probed with `-- --help`
+so the pasted words still land in their TypeScript.
+Five were probed with `-- --help`
 under the same stub:
- `upstream-fork/pify:test:mutation`,
- `ide/app:test` and
+`upstream-fork/pify:test:mutation`,
+`ide/app:test` and
 `upstream-fork/conf.fuzz:fuzz` fail on the pasted words (`SyntaxError` twice,
- `ReferenceError`
+`ReferenceError`
 once),
- while `config/tofu:test:hosts-resolver:network` and
+while `config/tofu:test:hosts-resolver:network` and
 `linter/monochromatic-lint-closure:run` fail inside their own bodies first,
- which is the worse
+which is the worse
 variant because that work happens before the paste fails.
- The count comes from
+The count comes from
 `mise tasks --all --hidden --json`,
- filtered to package tasks whose `usage` is non-empty and whose
+filtered to package tasks whose `usage` is non-empty and whose
 `shell` is the node eval shell.
 
 ## Verified workarounds
@@ -375,12 +375,12 @@ variant because that work happens before the paste fails.
 ### End the body with a marker comment and read the words from node's eval source
 
 This repository's fix.
- The last line of the body renders as a comment,
- so the appended
+The last line of the body renders as a comment,
+so the appended
 words are comment text instead of code,
- and the parser reads them back from
+and the parser reads them back from
 `process.execArgv.at(-1)`,
- which holds the whole eval source:
+which holds the whole eval source:
 
 ```ts
 // [vars].parse_usage_args, abridged; mise.toml in this repository
@@ -406,90 +406,90 @@ const usageArgWords = () => process.env.usage_args ?? forwardedArgumentWords()
 ```
 
 Tradeoffs:
- every body that reads the words must end with the marker line,
- in the root file and
+every body that reads the words must end with the marker line,
+in the root file and
 in every package task file,
- and the whole weight of the workaround sits in one shared variable
+and the whole weight of the workaround sits in one shared variable
 that package files interpolate as they already do the other root `[vars]`;
- it depends on the body's last line being the marker comment,
- because mise appends to the
+it depends on the body's last line being the marker comment,
+because mise appends to the
 script's end and the rendered script has no newline after that comment (measured above),
 and on `node` exposing its eval source through `process.execArgv`;
- it only recovers words,
- not
+it only recovers words,
+not
 the `usage_*` variables a real parse would have set,
- so a task whose spec has named
+so a task whose spec has named
 arguments reads its own `usage_<name>` first and the recovered words as the fallback;
- and
+and
 a body without the marker silently receives no words,
- which is only visible when mise
+which is only visible when mise
 appended some (it then fails as TypeScript,
- as before);
- and a word that carries a line feed,
+as before);
+and a word that carries a line feed,
 a carriage return,
- U+2028 or U+2029 anywhere cannot be delivered at all,
- because it would end the marker
+U+2028 or U+2029 anywhere cannot be delivered at all,
+because it would end the marker
 comment early,
- so the task refuses and names that word,
- the last word included,
+so the task refuses and names that word,
+the last word included,
 instead of running with fewer or other arguments;
- and every other character in a word arrives exactly:
- a trailing space,
- a tab,
- U+00A0,
- U+FEFF,
- U+3000,
- U+2003,
- a vertical tab and a form feed too.
+and every other character in a word arrives exactly:
+a trailing space,
+a tab,
+U+00A0,
+U+FEFF,
+U+3000,
+U+2003,
+a vertical tab and a form feed too.
 mise appends nothing after the words,
- so the recovery keeps the text as mise wrote it.
- Remove it when mise
+so the recovery keeps the text as mise wrote it.
+Remove it when mise
 forwards arguments as separate argv to a non-shell interpreter.
 
 Six parser bodies do their work before the refusal,
- because the refusal comes from the body's first read of its words:
- `mcp`,
- `run`,
- `run-quick` and `run-debug` in `package/music-player/desktop-app/mise.toml`
- (directory creation and a cargo build,
- and `run` also copies the desktop file and the binary into the home),
- `run` in `package/nested-wayland-session/cli/mise.toml`
- (a release cargo build),
- and `test:browser` in `package/test-harness/core/mise.toml`
- (`mise run prepare:playwright`).
+because the refusal comes from the body's first read of its words:
+`mcp`,
+`run`,
+`run-quick` and `run-debug` in `package/music-player/desktop-app/mise.toml`
+(directory creation and a cargo build,
+and `run` also copies the desktop file and the binary into the home),
+`run` in `package/nested-wayland-session/cli/mise.toml`
+(a release cargo build),
+and `test:browser` in `package/test-harness/core/mise.toml`
+(`mise run prepare:playwright`).
 No body calls the recovery before its own first step,
- so a task that acts first refuses after that work.
+so a task that acts first refuses after that work.
 These six were confirmed by reading their bodies,
- not by a data-flow proof over every parser body.
+not by a data-flow proof over every parser body.
 
 ### Make the task a file task
 
 `docs/tasks/running-tasks.md` gives file and shebang tasks real argv.
- A TOML task can name
+A TOML task can name
 a script with `file = "..."` ([`task-configuration.md` lines 116 to 129](https://github.com/jdx/mise/blob/55853bbade5f1194731b4a47d17b4c85b8378066/docs/tasks/task-configuration.md#L116-L129)),
- or
+or
 a `mise-tasks/` file task can carry `#USAGE` lines.
- Tradeoffs:
- the logic leaves the task
+Tradeoffs:
+the logic leaves the task
 file and becomes a script with an extension,
- so the repository's inline-script rule
+so the repository's inline-script rule
 (`SCR` in `AGENTS.md`) forbids it here;
- and an inline `run` that starts with `#!` does not
+and an inline `run` that starts with `#!` does not
 help,
- because mise writes it to an extensionless temporary file which node then runs as
+because mise writes it to an extensionless temporary file which node then runs as
 CommonJS without type stripping.
 
 ### Ask for help without the separator
 
 `mise run <task> --help` prints mise's own help,
- generated from the task's usage spec,
- and
+generated from the task's usage spec,
+and
 never appends anything.
- Tradeoffs:
- that is the task's interface,
- not the wrapped
+Tradeoffs:
+that is the task's interface,
+not the wrapped
 program's;
- a tool's own `--help` still needs one of the other two routes.
+a tool's own `--help` still needs one of the other two routes.
 
 ## What does not work
 
@@ -532,49 +532,49 @@ program's;
 ## Upstream filing decision
 
 Checked `.out-of-scope/` in this repository first:
- it holds entries for bun,
- cargo
+it holds entries for bun,
+cargo
 workspace,
- Claude Code,
- Codex,
- JSR,
- lightningcss,
- low-impact TypeScript formatting,
- the
+Claude Code,
+Codex,
+JSR,
+lightningcss,
+low-impact TypeScript formatting,
+the
 module ES monolith,
- pi,
- terminal-title fork parity tests and TypeScript project references,
+pi,
+terminal-title fork parity tests and TypeScript project references,
 and no mise entry,
- so mise tracking is not exempt.
+so mise tracking is not exempt.
 
 Duplicate search,
- 2026-11-20,
- on jdx/mise:
- `gh search issues` for `node --input-type`,
+2026-11-20,
+on jdx/mise:
+`gh search issues` for `node --input-type`,
 `shell = "node -e"`,
- `usage_args`,
- `appended to the command`,
- `raw_args` and `args after --`
+`usage_args`,
+`appended to the command`,
+`raw_args` and `args after --`
 returned one unrelated hit ([#4379](https://github.com/jdx/mise/issues/4379),
- a `run` array
+a `run` array
 and flag error) and nothing matching.
- A positive control (`gh search issues ... 'tasks'`)
+A positive control (`gh search issues ... 'tasks'`)
 returned hits,
- so the empty results are the search's answer,
- not a broken query.
- Work in
+so the empty results are the search's answer,
+not a broken query.
+Work in
 progress:
- `gh pr list --state all --search 'task_executor inline args'` and the recent
+`gh pr list --state all --search 'task_executor inline args'` and the recent
 commit list of `src/task/task_executor.rs` show no change to this path after 2026-11-20.
 Prior art read in full:
- [#9118](https://github.com/jdx/mise/pull/9118) (adds the bypass),
+[#9118](https://github.com/jdx/mise/pull/9118) (adds the bypass),
 [#15573](https://github.com/jdx/mise/pull/15573) (spec decides the pre-`--` help check),
 [#12277](https://github.com/jdx/mise/pull/12277) (forwards a file task's arguments through a
 `-c` shell,
- a neighbouring bug with a different shape).
+a neighbouring bug with a different shape).
 
 The six constraints,
- walked explicitly:
+walked explicitly:
 
 1. Is it really upstream's fault?
  Yes as a mechanism,
@@ -626,14 +626,14 @@ The six constraints,
    contributed as a pull request in any case.
 
 Decision:
- do not file as-is,
- and keep no draft.
- Filing would also put the poster's account
+do not file as-is,
+and keep no draft.
+Filing would also put the poster's account
 in front of the maintainers over a use case their documentation does not claim to support,
 which is the risk this decision avoids;
- a future session may revisit if mise ever documents
+a future session may revisit if mise ever documents
 argument forwarding for a non-shell interpreter,
- in which case the report would need the
+in which case the report would need the
 reproduction and a maintainer-side patch sketch.
 
 ## Related

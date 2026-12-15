@@ -4,19 +4,19 @@
 
 Resolved on 2026-08-19 by commit `000d58464dccc3088e8fd4476692e10bdcf64d2c` and a repository setting change.
 The repository now owns `.github/workflows/codeql.yml`,
- and GitHub's default-setup API reports `state: not-configured`.
+and GitHub's default-setup API reports `state: not-configured`.
 The advanced workflow batches direct-main coverage daily,
- scans pull requests targeting `main`,
- permits manual recovery,
- and has no `push` trigger.
+scans pull requests targeting `main`,
+permits manual recovery,
+and has no `push` trigger.
 
 ## Symptom
 
 GitHub Actions shows repeated CodeQL runs named `Push on translation-repair-rebased` after each commit to that branch.
 At the 2026-08-19 observation point,
- the Actions API had reached its 1,000-run response cap for the week beginning
+the Actions API had reached its 1,000-run response cap for the week beginning
 2026-08-12,
- and the latest 1,000 runs contained 483 CodeQL push runs across `main` and
+and the latest 1,000 runs contained 483 CodeQL push runs across `main` and
 `translation-repair-rebased`.
 
 The branch-specific symptom is not an error message.
@@ -47,7 +47,7 @@ It does not change when default setup creates them.
 
 The live GraphQL response on 2026-08-19 contains two classic branch-protection rules.
 Pattern `main` matches the default branch,
- while pattern `*` matches every listed non-default branch,
+while pattern `*` matches every listed non-default branch,
 including `translation-repair-rebased`:
 
 ```console
@@ -160,9 +160,9 @@ not changing GitHub event generation
 
 The earlier hypothesis that a faster runner provider could remove the run flood was wrong.
 A faster runner can shorten a generated job,
- but no cited Namespace feature suppresses the push event,
+but no cited Namespace feature suppresses the push event,
 changes CodeQL default-setup triggers,
- or cancels an older GitHub workflow run.
+or cancels an older GitHub workflow run.
 
 ## Verification
 
@@ -295,7 +295,7 @@ Manual run `32284761248` crossed the consumer boundary:
 - the Code Scanning analyses API returned distinct advanced-workflow categories for all three languages.
 
 The commit that introduced the advanced workflow was pushed while default setup was still active,
- so that commit intentionally has both dynamic default-setup analyses and advanced manual analyses.
+so that commit intentionally has both dynamic default-setup analyses and advanced manual analyses.
 Three later pushes made after default setup was disabled provide the negative trigger probe:
 
 - `7560d3ab9f6665d750cd1ca39ae6167f4267ae06` created Scorecard and forbidden-strings runs;
@@ -346,8 +346,8 @@ A final GraphQL query returned classic patterns `main` and `*` with required-sta
 but empty `requiredStatusCheckContexts` and `requiredStatusChecks` for both.
 Disabling default setup therefore did not leave a required dynamic-CodeQL check name that can block merging.
 The fix preserves force-push,
- deletion,
- and conversation-resolution governance while decoupling CodeQL scheduling from protected-branch status.
+deletion,
+and conversation-resolution governance while decoupling CodeQL scheduling from protected-branch status.
 
 ### Expected missing-push annotation
 
@@ -362,7 +362,7 @@ The emitting condition is `src/workflow.ts:190-199` in `github/codeql-action` ta
 It reports whenever a workflow has `pull_request` but neither `push` nor `workflow_call`;
 the check does not account for `schedule` or `workflow_dispatch` default-branch analysis.
 Run `32284761248` nevertheless uploaded three `refs/heads/main` analyses,
- and the Code Scanning API exposed alerts whose most recent instance uses that advanced-workflow commit.
+and the Code Scanning API exposed alerts whose most recent instance uses that advanced-workflow commit.
 
 The annotation is accepted because no `push` trigger is the requested batching policy.
 Adding a misleading no-op push trigger merely to silence the diagnostic would not improve analysis coverage.
@@ -387,7 +387,7 @@ Namespace also introduces a separate paid or sponsorship-gated compute allocatio
 
 More concurrent slots drain a burst faster but execute the same number of analyses.
 For this repository,
- GitHub's public standard runners are free,
+GitHub's public standard runners are free,
 while Namespace's standard pricing meters compute and gates Windows runners behind Team or higher
 (<https://namespace.so/pricing.md>).
 

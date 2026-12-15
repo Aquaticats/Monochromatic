@@ -3,8 +3,8 @@
 ## Symptom
 
 A Claude Code session dies without warning,
- mid-turn,
- taking the terminal window with it.
+mid-turn,
+taking the terminal window with it.
 No error appears in the session and no crash dump is written.
 The only record is in the journal:
 
@@ -14,22 +14,22 @@ systemd[2066]: app-ghostty-surface-transient-5181.scope: Failed with result 'oom
 ```
 
 The kernel out-of-memory killer is NOT involved,
- and looking for it is the first wrong turn:
+and looking for it is the first wrong turn:
 `free` reports plenty available at the time,
- and `dmesg` carries no `Out of memory: Killed process`.
+and `dmesg` carries no `Out of memory: Killed process`.
 Long-running agent sessions are the population that hits this,
- because the trigger is accumulated
+because the trigger is accumulated
 memory in one cgroup over days rather than a single large allocation.
 
 ## Root cause
 
 `systemd-oomd` kills by memory PRESSURE over a cgroup,
- not by an absolute limit,
- and the cgroup it
+not by an absolute limit,
+and the cgroup it
 picked contains the whole terminal surface.
 
 The kill record names the threshold,
- the measurement and the target:
+the measurement and the target:
 
 ```text
 systemd-oomd[1220]: Considered 1 cgroups for killing, top candidates were:
@@ -44,22 +44,22 @@ systemd-oomd[1220]: Killed /user.slice/.../app-ghostty-surface-transient-5181.sc
 Three facts in that record do the work.
 
 `Memory Pressure Limit: 0.00%` is the unit's OWN setting,
- and zero means unset,
- so the effective
+and zero means unset,
+so the effective
 threshold came from the daemon's defaults rather than from anything about this scope.
 `Pressure: Avg10: 71.20` is a PSI figure:
- the share of the last ten seconds in which something in
+the share of the last ten seconds in which something in
 the cgroup stalled waiting on memory.
- It is a stall measure,
- not a usage measure,
- which is why
+It is a stall measure,
+not a usage measure,
+which is why
 `free` showing headroom is consistent with the kill.
 `Current Memory Usage: 10.5G` is the whole scope,
- and this is the part that matters for an agent.
+and this is the part that matters for an agent.
 
 The scope is one terminal surface,
- and everything the session starts is inside it.
- The exit record
+and everything the session starts is inside it.
+The exit record
 shows what that came to over the session's life:
 
 ```text
@@ -68,21 +68,21 @@ app-ghostty-surface-transient-5181.scope: Consumed 20h 54.147s CPU time over 2d 
 ```
 
 An 18.4 GiB peak in one terminal tab is not the agent process.
- It is the agent plus every build,
+It is the agent plus every build,
 test run,
- language server and long-lived child it spawned,
- all accounted to one cgroup,
- because a
+language server and long-lived child it spawned,
+all accounted to one cgroup,
+because a
 shell's children inherit its cgroup and nothing moved them out.
- The agent then competes for reclaim
+The agent then competes for reclaim
 against work it started itself,
- and `systemd-oomd` kills the cgroup with the worst pressure,
- which is
+and `systemd-oomd` kills the cgroup with the worst pressure,
+which is
 that one.
- The session is collateral damage from its own build.
+The session is collateral damage from its own build.
 
 Swap makes it arrive sooner on this host,
- because zram is compressed RAM rather than disk:
+because zram is compressed RAM rather than disk:
 
 ```text
 $ zramctl --output NAME,ALGORITHM,DISKSIZE,DATA,COMPR
@@ -91,19 +91,19 @@ NAME       ALGORITHM DISKSIZE  DATA COMPR
 ```
 
 Paging out does not free the machine's memory here,
- it only compresses it,
- so a working set that
+it only compresses it,
+so a working set that
 exceeds RAM produces reclaim churn rather than relief,
- and reclaim churn is exactly what PSI counts.
+and reclaim churn is exactly what PSI counts.
 
 ### An earlier reading of the configuration was wrong
 
 Reading `/etc/systemd/oomd.conf.d/` after the fact reports `DefaultMemoryPressureLimit=80%` and
 `DefaultMemoryPressureDurationSec=20s`,
- which contradicts the 60 percent in the kill record and
+which contradicts the 60 percent in the kill record and
 invites the conclusion that the record is misleading.
 It is not.
- The override postdates the kill:
+The override postdates the kill:
 
 ```text
 $ stat --format='%y  %n' /etc/systemd/oomd.conf.d/20-freeze-hardening.conf
@@ -114,11 +114,11 @@ ActiveEnterTimestamp=Sun 2026-08-16 21:19:04 EDT
 ```
 
 The kill was at 21:06:16 and the hardening landed at 21:19:03,
- thirteen minutes later,
- with the
+thirteen minutes later,
+with the
 daemon restarting a second after that.
- What was in force at 21:06 were the built-in defaults,
- and
+What was in force at 21:06 were the built-in defaults,
+and
 every ancestor confirms it declined to set its own:
 
 ```text
@@ -129,16 +129,16 @@ ManagedOOMMemoryPressureLimit=0
 ```
 
 Check timestamps on configuration before letting it overrule a journal record.
- The journal describes
+The journal describes
 the moment;
- the configuration describes now.
+the configuration describes now.
 
 ## Verification
 
 Under systemd 259 (259.7-1.fc44),
- ghostty 1.3.1-1.fc44,
- Claude Code 2.1.233,
- on Fedora 44.
+ghostty 1.3.1-1.fc44,
+Claude Code 2.1.233,
+on Fedora 44.
 
 Find the kill and its attribution:
 
@@ -148,7 +148,7 @@ journalctl --since '3 hours ago' --no-pager --output=short \
 ```
 
 Read current usage and pressure per terminal scope,
- which shows whether one tab is carrying the
+which shows whether one tab is carrying the
 whole session's history:
 
 ```bash
@@ -161,14 +161,14 @@ done | sort --reverse --numeric-sort | head
 ```
 
 Confirm which cgroup a spawned command actually lands in,
- which is the whole question:
+which is the whole question:
 
 ```bash
 cat /proc/self/cgroup
 ```
 
 Two outcomes distinguish the states.
- `.../app.slice/app-ghostty-surface-transient-N.scope` means the
+`.../app.slice/app-ghostty-surface-transient-N.scope` means the
 command shares the session's cgroup and contributes to the pressure that can kill it.
 `.../app.slice/claude-code-bash` means it does not.
 
@@ -195,29 +195,29 @@ $ cat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/clau
 ```
 
 Tradeoff,
- and it is a real one:
- the limit is a HARD `memory.max`,
- so a build that legitimately needs
+and it is a real one:
+the limit is a HARD `memory.max`,
+so a build that legitimately needs
 more than the figure is killed by the kernel inside its own cgroup rather than throttled.
- That is the
+That is the
 intended direction (the build dies,
- the session survives),
- but the number has to be set above the
+the session survives),
+but the number has to be set above the
 genuine peak of the heaviest build in the repo or it converts a rare session loss into a frequent
 build failure.
- `memory.high` is left at `max`,
- so there is no throttling tier before the wall.
+`memory.high` is left at `max`,
+so there is no throttling tier before the wall.
 
 This does not make the session immortal.
- It removes the session's OWN children as the source of
+It removes the session's OWN children as the source of
 pressure;
- a different process on the machine can still drive the terminal scope's pressure up.
+a different process on the machine can still drive the terminal scope's pressure up.
 
 ### Put long runs somewhere the terminal cannot take with it
 
 A multi-hour run started from the session should write its output to a file outside the terminal and
 have its identity recorded before it starts,
- so a killed session loses only the view:
+so a killed session loses only the view:
 
 ```bash
 RUNS=$(mktemp --directory "${HOME}/temp/agent/<name>.XXXXXXXX")
@@ -225,10 +225,10 @@ RUNS=$(mktemp --directory "${HOME}/temp/agent/<name>.XXXXXXXX")
 ```
 
 Tradeoff:
- the harness's own captured output goes empty,
- so progress has to be read from the file.
+the harness's own captured output goes empty,
+so progress has to be read from the file.
 That is the point,
- since the file is what survives.
+since the file is what survives.
 
 ### Raise the pressure threshold, knowing what it costs
 
@@ -239,14 +239,14 @@ DefaultMemoryPressureDurationSec=20s
 ```
 
 Tradeoff:
- this is the setting that decides whether the desktop is killed or frozen.
- Raising the limit
+this is the setting that decides whether the desktop is killed or frozen.
+Raising the limit
 and lengthening the duration buys tolerance for bursty reclaim,
- and pays for it with longer periods
+and pays for it with longer periods
 of a machine that is stalling on memory before anything intervenes.
- It trades a killed session for a
+It trades a killed session for a
 possibly unresponsive desktop,
- which is a preference rather than a fix.
+which is a preference rather than a fix.
 
 ## Seen: a background run killed, its container left running
 
@@ -461,20 +461,20 @@ $ ps --no-headers -o lstart= -p 2919919
 Sun Aug 16 16:48:19 2026
 ```
 
-  Scope `2894351` is a DIFFERENT terminal surface from the reaped `5181`.
-   The process survived
-  because it was in another tab,
-   and it is in no `claude-code-bash` cgroup at all despite starting
-  six hours after that setting was configured.
-   Every surface is its own scope,
-   so surviving
-  processes prove only that the kill was scoped,
-   which was already known from its name.
+Scope `2894351` is a DIFFERENT terminal surface from the reaped `5181`.
+The process survived
+because it was in another tab,
+and it is in no `claude-code-bash` cgroup at all despite starting
+six hours after that setting was configured.
+Every surface is its own scope,
+so surviving
+processes prove only that the kill was scoped,
+which was already known from its name.
 
 ## Upstream filing decision
 
 Nothing to file,
- and the audit stops at the first constraint.
+and the audit stops at the first constraint.
 
 1.  **Is it really upstream's fault?**
      NO,
@@ -493,8 +493,8 @@ Nothing to file,
     any of the three.
 
 Constraints 2 through 6 are not reached,
- since there is no upstream defect for them to be about.
+since there is no upstream defect for them to be about.
 `.out-of-scope/claude-code-upstream-bugs.md` would in any case cover a report against Claude Code.
 
 No duplicate search was run against systemd or ghostty,
- because there is no behavior to report.
+because there is no behavior to report.

@@ -5,27 +5,27 @@
 > Use `~/temp/agent` for current work.
 
 A `ContextMenuArea` wrapping a list (`StandardTableView`,
- `ListView`,
- or a custom
+`ListView`,
+or a custom
 row delegate built from `TouchArea`s) does not open its `Menu` when the user
 right-clicks a row.
 The row's own `TouchArea` accepts the right-press first,
- so the press never
+so the press never
 reaches the `ContextMenu` item that would call `show()`.
 The menu still opens when right-clicking a region with no interactive child
 (empty space,
- a plain `Rectangle`,
- a pane background).
+a plain `Rectangle`,
+a pane background).
 This is upstream Slint issue `#12354`,
- reproduced here on a custom `ListView`
+reproduced here on a custom `ListView`
 delegate;
- the workaround is to forward the right-press from the row's
+the workaround is to forward the right-press from the row's
 `pointer-event` to `context-menu.show(...)`.
 
 ## Symptom
 
 In the prototype at `package/file-manager/app/`,
- each directory pane is a
+each directory pane is a
 custom `ListView` whose row delegate is a `Rectangle` containing a `TouchArea`
 (for hover and selection).
 The whole strip is wrapped in a `ContextMenuArea` with a `Menu` of
@@ -44,24 +44,24 @@ The whole strip is wrapped in a `ContextMenuArea` with a `Menu` of
 The upstream reporter describes the same on `StandardTableView` and
 `StandardListView`:
 "Right-click on rows does nothing.
- Menu only opens on non-interactive areas
+Menu only opens on non-interactive areas
 (empty space,
- plain Rectangle,
- etc.)."
+plain Rectangle,
+etc.)."
 
 ## Root cause
 
 Slint's `ContextMenuArea` opens its menu from the `ContextMenu` item's own input
 handling,
- and that item only sees a right-press that is NOT consumed by a child
+and that item only sees a right-press that is NOT consumed by a child
 first.
 A `TouchArea` covering a row consumes the press,
- so the event never reaches the
+so the event never reaches the
 `ContextMenu` item.
 
 The `ContextMenu` item opens the menu on a right-press it receives
 (`internal/core/items.rs:1621-1625`,
- clone commit `2447c69`):
+clone commit `2447c69`):
 
 ```rust
 match event {
@@ -72,13 +72,13 @@ match event {
 ```
 
 Input is delivered child-first:
- a row `TouchArea` returns `EventAccepted` /
+a row `TouchArea` returns `EventAccepted` /
 `GrabMouse` for the press,
- so the `MouseEvent::Pressed { button: Right }` above is
+so the `MouseEvent::Pressed { button: Right }` above is
 never delivered to the `ContextMenu` item,
- and `show()` is never called.
+and `show()` is never called.
 That is the whole bug:
- the built-in right-click path works only where no child
+the built-in right-click path works only where no child
 grabs the press.
 
 `ContextMenuArea` is a non-visual `Empty` wrapper whose `show(position)` takes a
@@ -93,14 +93,14 @@ export component ContextMenuArea inherits Empty {
 ```
 
 So the fix is to call `show()` ourselves from the row,
- with a position expressed
+with a position expressed
 in the area's coordinates.
 
 ### Keyboard paths are asymmetric across platforms
 
 The same item's `key_event` opens the menu on the dedicated Menu key everywhere,
 but on `Shift+F10` only on Windows,
- and always at position `(0,0)`
+and always at position `(0,0)`
 (`internal/core/items.rs:1664-1692`):
 
 ```rust
@@ -127,22 +127,22 @@ Two consequences for a cross-platform file manager:
 NOT open the menu on Linux or macOS through the built-in path;
 and the keyboard-invoked menu appears at the area's top-left corner
 (`Default::default()` is `(0,0)`),
- not at the focused row.
+not at the focused row.
 
 Long-press is Android-only (`internal/core/items.rs:1626-1650`,
- all arms gated by
+all arms gated by
 `#[cfg(target_os = "android")]`),
- so it is not a desktop path.
+so it is not a desktop path.
 
 ## Verification
 
 Version under test:
 the prototype depends on crates.io Slint `1.17.0` (`slint`,
 `i-slint-backend-winit`,
- `slint-build`).
+`slint-build`).
 Source traced in the Slint clone at
 `/tmp/agent/slint-file-manager-assessment-20260705`,
- commit `2447c69` (1.17 line;
+commit `2447c69` (1.17 line;
 the `ContextMenu` item handling cited here is the 1.17.0 architecture).
 
 Reproduction harness:
@@ -168,38 +168,38 @@ Fails (built-in path on a row):
 `find_elements_by_id` the row `TouchArea`s (`AppWindow::touch`),
 `click_element` one with `button: "Right"` WITHOUT the row forwarding the press.
 No `MenuFrame`/`MenuItemBase` appears in `get_element_tree`;
- the menu does not open.
+the menu does not open.
 The upstream issue's minimal `StandardTableView` reproduction is the canonical
 runnable form of this failing case.
 
 Works (row forwards the press;
- this prototype):
+this prototype):
 with the `pointer-event` workaround below,
- a right `click_element` on a row makes
+a right `click_element` on a row makes
 `get_element_tree` contain `ContextMenuInternal`/`MenuFrame`/`MenuItemBase`,
- and a
+and a
 screenshot shows the menu at the clicked row with that row highlighted.
 Activating an item (the menu's own keyboard nav:
- dispatch `DownArrow` then
+dispatch `DownArrow` then
 `Return`) logs the command with the clicked row's identity,
- e.g. right-clicking
+e.g. right-clicking
 `dir #20` row 0 logs `context menu command command="Open" pane_id=20 row=0`.
 The keyboard button and a real `Key.Menu` (`U+F735`) press both open the menu;
- a
+a
 left `click_element` on a row does not.
 
 Testing note:
 activating a rendered menu item by `click_element` on its `MenuItemBase`
 `touch-area` does NOT fire the item;
- Slint routes menu activation through the
+Slint routes menu activation through the
 `PopupMenuImpl` focus-scope,
- so drive it by keyboard (`DownArrow`,
- `Return`).
+so drive it by keyboard (`DownArrow`,
+`Return`).
 Also,
- the HUD `last-menu` read-back lags the command by up to one 150 ms mirror
+the HUD `last-menu` read-back lags the command by up to one 150 ms mirror
 tick,
- so poll for the expected string,
- not merely for "not empty" (the tracing
+so poll for the expected string,
+not merely for "not empty" (the tracing
 log is immediate and authoritative).
 
 ## Verified workarounds
@@ -237,10 +237,10 @@ pointer-event(pe) => {
 ```
 
 For the keyboard paths,
- handle `Key.Menu` and `Key.F10 + shift` in a `FocusScope`
+handle `Key.Menu` and `Key.F10 + shift` in a `FocusScope`
 inside the area,
- call `show(...)` at the focused element,
- and `accept` to preempt
+call `show(...)` at the focused element,
+and `accept` to preempt
 the built-in (which would otherwise also fire and show at `(0,0)`):
 
 ```slint
@@ -258,10 +258,10 @@ key-pressed(event) => {
 
 The implementation is `package/file-manager/app/ui/app.slint` (the
 `context-menu` area,
- the row `touch` `pointer-event`,
- and the pane `FocusScope`
+the row `touch` `pointer-event`,
+and the pane `FocusScope`
 `key-pressed`),
- with the Rust identity plumbing in
+with the Rust identity plumbing in
 `package/file-manager/app/src/menu.rs`.
 
 `package/file-manager/app/ui/app.slint` is not in the working tree and no commit in this repository
@@ -305,45 +305,45 @@ Tradeoffs:
 ## Upstream filing decision
 
 `.out-of-scope/` has no Slint exemption (checked;
- the only Slint mention is
+the only Slint mention is
 `cargo-workspace.md`,
- about not installing Slint on the host,
- unrelated).
+about not installing Slint on the host,
+unrelated).
 
 Duplicate search:
 this IS the reported issue.
 `slint-ui/slint#12354`,
 "ContextMenuArea:
- right-click on StandardTableView / ListView rows does not open
+right-click on StandardTableView / ListView rows does not open
 menu",
- open,
- labelled `need triaging`,
- filed 2026-07-03,
- no comments.
+open,
+labelled `need triaging`,
+filed 2026-07-03,
+no comments.
 The thread already contains the root cause (row `TouchArea`s consume the event)
 and the `row-pointer-event` + `show()` workaround,
- and explicitly names
+and explicitly names
 "ListView / custom row TouchAreas".
 
 Diff of our findings against the thread:
 our mouse root cause and workaround are already there,
- so they are not additive.
+so they are not additive.
 The genuinely new material here (the keyboard paths:
- `Shift+F10` Windows-only,
- the
+`Shift+F10` Windows-only,
+the
 `(0,0)` keyboard position,
- and the `absolute-position` translation for a custom
+and the `absolute-position` translation for a custom
 delegate) is about keyboard context-menu positioning,
- which is a different concern
+which is a different concern
 from what `#12354` reports (mouse right-click on rows).
 Adding it to that thread would be scope-creep,
- not an advance on its question.
+not an advance on its question.
 
 Decision:
 do not open a new issue (a duplicate exists),
- and post no comment (nothing we have
+and post no comment (nothing we have
 advances `#12354`'s specific topic beyond what it already states).
 There is no fileable draft;
- the fix is the consumer-side workaround recorded
+the fix is the consumer-side workaround recorded
 above,
- which solves the user-facing problem regardless of upstream movement.
+which solves the user-facing problem regardless of upstream movement.

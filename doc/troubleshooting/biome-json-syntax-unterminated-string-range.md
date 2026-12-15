@@ -1,18 +1,18 @@
 # Biome JSON 0.5.7: an unterminated `"` makes the public `inner_string_text` helper panic
 
 Status:
- **source-proven panic,
- reproduced through a consuming crate,
- and closed by a verified minimal patch prototype**.
- Upstream already fixed the cause in its lexer
- ([PR 2621](https://github.com/biomejs/biome/pull/2621)),
- but no published `biome_json_parser` release contains that fix.
- Nothing was filed or posted upstream.
+**source-proven panic,
+reproduced through a consuming crate,
+and closed by a verified minimal patch prototype**.
+Upstream already fixed the cause in its lexer
+([PR 2621](https://github.com/biomejs/biome/pull/2621)),
+but no published `biome_json_parser` release contains that fix.
+Nothing was filed or posted upstream.
 
 ## Symptom
 
 A Rust consumer that parses the one-byte source `"` with published `biome_json_parser` 0.5.7
- and then calls the public `JsonStringValue::inner_string_text` helper aborts the current thread with:
+and then calls the public `JsonStringValue::inner_string_text` helper aborts the current thread with:
 
 ```text
 thread 'tests::unterminated_quote_does_not_panic' panicked at biome_text_size-0.5.8/src/range.rs:66:9:
@@ -20,23 +20,23 @@ assertion failed: start.raw <= end.raw
 ```
 
 The parse itself succeeds and returns a tree;
- the panic happens later,
- inside the helper that strips a string literal's quotes.
- The same tree carries a `Missing closing quote` diagnostic,
- so callers that check diagnostics first never reach the helper.
- This is a Rust panic,
- **not** memory unsafety:
- the inverted range is rejected by an assertion rather than used to index memory.
+the panic happens later,
+inside the helper that strips a string literal's quotes.
+The same tree carries a `Missing closing quote` diagnostic,
+so callers that check diagnostics first never reach the helper.
+This is a Rust panic,
+**not** memory unsafety:
+the inverted range is rejected by an assertion rather than used to index memory.
 
 ## Root cause
 
 All line numbers refer to the published crates.io archives used by the bounded probes:
- `biome_json_parser` 0.5.7 (archive SHA-256
- `9c6d23fb9b683e6356c094b4a0cb38f8aa0acee60ce9c3ef24628d21a204de4d`),
- `biome_json_syntax` 0.5.7 (lockfile checksum
- `f2645ca57f75680d3d390b2482c35db5850b1d849e1f96151a12f15f4abdb097`),
- and `biome_text_size` 0.5.8 (lockfile checksum
- `672627531edd258f1a9ecdd9bd5ff3ea6c36768622ce2cedc12dc03cb51605c9`).
+`biome_json_parser` 0.5.7 (archive SHA-256
+`9c6d23fb9b683e6356c094b4a0cb38f8aa0acee60ce9c3ef24628d21a204de4d`),
+`biome_json_syntax` 0.5.7 (lockfile checksum
+`f2645ca57f75680d3d390b2482c35db5850b1d849e1f96151a12f15f4abdb097`),
+and `biome_text_size` 0.5.8 (lockfile checksum
+`672627531edd258f1a9ecdd9bd5ff3ea6c36768622ce2cedc12dc03cb51605c9`).
 
 1.  The lexer treats an unterminated string as an ordinary string literal token and only records a diagnostic
     (`biome_json_parser-0.5.7/src/lexer/mod.rs:619-629`):
@@ -103,10 +103,10 @@ All line numbers refer to the published crates.io archives used by the bounded p
     ```
 
 The step-3 comment states the invariant that step 1 breaks:
- the same crate family produces a one-byte `JSON_STRING_LITERAL` whose helper then requires at least two bytes.
+the same crate family produces a one-byte `JSON_STRING_LITERAL` whose helper then requires at least two bytes.
 
 Upstream status,
- verified from the tracker and a read-only upstream clone:
+verified from the tracker and a read-only upstream clone:
 
 - [Issue 2357][issue-2357] reports this exact panic,
    is labeled `S-Bug-confirmed`,
@@ -225,15 +225,15 @@ Patterns that do not panic:
 ## Upstream filing decision
 
 `.out-of-scope/` has no Biome or JSON-parser exemption.
- A duplicate search found [issue 2357][issue-2357],
- which reports this panic,
- is confirmed,
- and was closed by [PR 2621][pr-2621];
- searches for `inner_string_text`,
- `unterminated string panic json`,
- and `recursive drop` returned no other matching report.
- Because a matching thread exists and is already fixed in upstream source,
- **no new issue is drafted**.
+A duplicate search found [issue 2357][issue-2357],
+which reports this panic,
+is confirmed,
+and was closed by [PR 2621][pr-2621];
+searches for `inner_string_text`,
+`unterminated string panic json`,
+and `recursive drop` returned no other matching report.
+Because a matching thread exists and is already fixed in upstream source,
+**no new issue is drafted**.
 
 1.  **Upstream fault**:
     yes for published 0.5.7,
@@ -264,10 +264,10 @@ Patterns that do not panic:
     so it is kept only as a fallback for consumers pinned to published 0.5.7.
 
 Nothing was posted upstream.
- The only content this audit could add to the closed thread is the published-crate exposure,
- which is a release-cadence request rather than a new defect.
- Sending it would be an external communication and needs separate authorization,
- so the draft comment below is **do not post as-is**:
+The only content this audit could add to the closed thread is the published-crate exposure,
+which is a release-cadence request rather than a new defect.
+Sending it would be an external communication and needs separate authorization,
+so the draft comment below is **do not post as-is**:
 
 ~~~md
 The lexer fix from #2621 is not in any published `biome_json_parser` release yet:

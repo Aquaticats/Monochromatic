@@ -6,13 +6,13 @@
 
 This note records the 2026-06-18 repair of the local Kopia repository at
 `/mnt/pcloud/rclone`,
- exposed through the `pCloud.fs` FUSE mount.
+exposed through the `pCloud.fs` FUSE mount.
 Historical snapshots were explicitly disposable for this repair.
 
 ## Symptom
 
 `kopia snapshot create --all` created snapshots,
- then failed after snapshotting
+then failed after snapshotting
 when automatic maintenance ran:
 
 ```text
@@ -26,10 +26,10 @@ Finished full maintenance.
 ```
 
 That line is not a success marker.
- It is always printed when the maintenance
+It is always printed when the maintenance
 function exits,
- including error exits.
- The actual command result is the final
+including error exits.
+The actual command result is the final
 `running auto-maintenance` error.
 
 The content log for the failing session showed the direct read failures:
@@ -62,13 +62,13 @@ pefc57c24f9bae94c82c897b92c6c23b8-se22db7c102705cab141 1
 
 The immediate cause was repository indexes pointing to pack blobs that the
 storage backend no longer exposed.
- The investigation did not prove why those
+The investigation did not prove why those
 pack blobs disappeared.
- Current evidence is consistent with storage or FUSE
+Current evidence is consistent with storage or FUSE
 visibility corruption,
- because `kopia repository status` reported filesystem
+because `kopia repository status` reported filesystem
 storage at `/mnt/pcloud/rclone`,
- and `findmnt` reported the backing mount as
+and `findmnt` reported the backing mount as
 `pCloud.fs fuse`.
 
 The Kopia source trace below explains why a successful snapshot ended with a
@@ -76,7 +76,7 @@ maintenance error.
 
 `cli/app.go:523` to `cli/app.go:527` runs auto-maintenance only after the main
 command action succeeds,
- then wraps maintenance failure as `running auto-maintenance`:
+then wraps maintenance failure as `running auto-maintenance`:
 
 ```go
 err = act(ctx, rep)
@@ -90,7 +90,7 @@ if rep != nil && err == nil && mode.allowMaintenance {
 
 `repo/maintenance/maintenance_run.go:219` to `repo/maintenance/maintenance_run.go:220`
 prints `Finished full maintenance.` via a deferred log call,
- so the line prints
+so the line prints
 on both success and failure exits:
 
 ```go
@@ -290,9 +290,9 @@ done < /tmp/agent/kopia-sources-before-repair.txt
 ```
 
 Run one purge maintenance pass.
- The environment variable was included as a
+The environment variable was included as a
 belt-and-suspenders guard for already-deleted content rewrite failures,
- and
+and
 `--safety=none` was acceptable here because the local repair session was the
 only writer and previous snapshots were disposable:
 
@@ -308,7 +308,7 @@ kopia --no-auto-maintenance --no-progress content verify
 ```
 
 Recreate fresh snapshots from recorded sources,
- forcing file hashing so Kopia
+forcing file hashing so Kopia
 repopulates content instead of trusting stale cache state:
 
 ```bash
@@ -328,7 +328,7 @@ Tradeoffs:
 ### Run with auto-maintenance disabled during investigation
 
 When snapshots must continue before repair,
- this command avoids re-triggering
+this command avoids re-triggering
 the failing maintenance path:
 
 ```bash
@@ -336,8 +336,8 @@ kopia --no-auto-maintenance snapshot create --all
 ```
 
 Tradeoff:
- this does not repair corruption.
- It only keeps snapshot creation from
+this does not repair corruption.
+It only keeps snapshot creation from
 being converted into a failing auto-maintenance command.
 
 ## What does not work
@@ -365,7 +365,7 @@ being converted into a failing auto-maintenance command.
 ### Upstream filing decision
 
 `.out-of-scope/` was checked before considering upstream filing.
- No Kopia-specific
+No Kopia-specific
 exemption was present.
 
 Duplicate search found related upstream reports:
@@ -407,7 +407,7 @@ The six-constraint check:
    not a Kopia source change.
 
 Decision:
- do not file a new upstream issue.
- There is no additive comment for the
+do not file a new upstream issue.
+There is no additive comment for the
 existing issues because this incident matches the already documented missing-pack
 class and adds no source-level Kopia defect.

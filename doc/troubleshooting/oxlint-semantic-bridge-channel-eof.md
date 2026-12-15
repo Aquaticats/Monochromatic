@@ -247,7 +247,7 @@ and the runner at `CPUQuota=350%`,
 `TasksMax=4096`.
 
 Symptom,
- from `mise run //package/claude-code-plugin/claude-spawn:lint:oxlint`
+from `mise run //package/claude-code-plugin/claude-spawn:lint:oxlint`
 with the default worker count:
 
 ```text
@@ -273,7 +273,7 @@ which makes the run indistinguishable from a clean one in both the status and
 the summary line.
 
 Reproduction and its control,
- measured in one session:
+measured in one session:
 
 - the default worker count panicked in both of two runs (before and after
   merging current main).

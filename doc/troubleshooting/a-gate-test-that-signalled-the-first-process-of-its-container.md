@@ -1,7 +1,7 @@
 # A gate control that signalled the first process of its own container
 
 Unapproved and non-final:
- the owner declares completion.
+the owner declares completion.
 Written on 2026-12-04 by the round for the gate of `0.6.1-alpha.61`
 and its `worktree_clone_forced_removal` control,
 over one rented machine and the gate's own test image.
@@ -23,11 +23,11 @@ warning: 3720/13770 tests were not run due to signal
 ```
 
 Two facts in those lines disagree with the control's own words:
- the stage answered `1:survived` where the control expected `1:unproven`,
- and the test runner took a `SIGTERM` in the same second,
- which is the only thing that makes nextest print `Cancelling due to signal`.
+the stage answered `1:survived` where the control expected `1:unproven`,
+and the test runner took a `SIGTERM` in the same second,
+which is the only thing that makes nextest print `Cancelling due to signal`.
 The control named this machine's first process,
- and the process it named was the run's own container.
+and the process it named was the run's own container.
 
 ## The container the suite runs in
 
@@ -123,7 +123,7 @@ and the kernel answers `EPERM` to the stage's `pidfd_send_signal`,
 which the stage reports as `unproven` with nothing delivered
 (`a_refusal_means` in `package/git-policy/cli/src/native/process/member_signalled_through_its_pidfd.rs`).
 In the gate's container it is false twice over:
- the first process belongs to the suite's own account,
+the first process belongs to the suite's own account,
 and the container's first process is the program that started the whole suite.
 The stage then did exactly what it is built to do
 (`blocker_end.rs`,
@@ -160,7 +160,7 @@ What went wrong is that a control named a process **it did not start**.
 
 The control is red without the stated refusal,
 which was committed first:
- in the gate's own container it failed as
+in the gate's own container it failed as
 
 ```text
 the refusal says 878:unproven: ... and these did not end: 878:survived.

@@ -14,7 +14,7 @@ rustix::fs::fadvise(&file, 0, None, rustix::fs::Advice::DontNeed).expect("fadvis
 ```
 
 `cargo build --release` on macOS reports two errors against that one line,
- and
+and
 rustc points at the `cfg` that removed the item rather than at a missing feature:
 
 ```text
@@ -35,19 +35,19 @@ Some errors have detailed explanations: E0425, E0433.
 
 `E0433` is for the `Advice` path and `E0425` for the `fadvise` function.
 Neither message names Apple in its own text;
- only the trailing
+only the trailing
 `found an item that was configured out` note does,
- which is easy to lose when
+which is easy to lose when
 build output is piped through `tail`.
 
 ## Root cause
 
 `posix_fadvise` is a POSIX advisory-information interface that Darwin does not
 implement.
- Apple's equivalent controls are `fcntl` commands (`F_NOCACHE`,
+Apple's equivalent controls are `fcntl` commands (`F_NOCACHE`,
 `F_RDADVISE`,
 `F_GLOBAL_NOCACHE`),
- and the symbol is simply absent:
+and the symbol is simply absent:
 
 ```bash
 # On macOS 27.0, MacBookAir10,1.
@@ -64,7 +64,7 @@ So rustix cannot provide `fadvise` on Apple targets and gates both the module an
 its re-export out.
 
 The module gate,
- `rustix-1.1.4/src/fs/mod.rs:10-21`:
+`rustix-1.1.4/src/fs/mod.rs:10-21`:
 
 ```rust
 #[cfg(not(any(
@@ -82,7 +82,7 @@ mod fadvise;
 ```
 
 The re-export gate,
- `rustix-1.1.4/src/fs/mod.rs:75-86`:
+`rustix-1.1.4/src/fs/mod.rs:75-86`:
 
 ```rust
 #[cfg(not(any(
@@ -100,7 +100,7 @@ pub use fadvise::fadvise;
 ```
 
 The Apple replacements are present in the same module,
- under the opposite gate
+under the opposite gate
 (`rustix-1.1.4/src/fs/mod.rs:88-89`):
 
 ```rust
@@ -118,19 +118,19 @@ and are declared in `rustix-1.1.4/src/fs/fcntl_apple.rs`:
 ```
 
 So this is a deliberate platform gate,
- not a missing feature flag and not a
+not a missing feature flag and not a
 regression:
- no rustix feature turns `fadvise` on for Apple,
- because the syscall it
+no rustix feature turns `fadvise` on for Apple,
+because the syscall it
 wraps does not exist there.
 
 An earlier reading that was wrong:
- the first guess was that the `fs` feature or
+the first guess was that the `fs` feature or
 some `linux_kernel` feature had not been enabled,
- because the visible errors are
+because the visible errors are
 `cannot find function` and `failed to resolve`.
 Enabling more features changes nothing;
- the `cfg` above is keyed on the target OS
+the `cfg` above is keyed on the target OS
 alone.
 
 ## Verification
@@ -151,9 +151,9 @@ Versions under test:
    `x86_64-unknown-linux-gnu` with the same lockfile and the same nightly.
 
 Minimal harness,
- run on the Apple Silicon machine
- (`scripts/m1-quirks.ts` in that vet's scratch;
- logs in its `m1/quirks/`):
+run on the Apple Silicon machine
+(`scripts/m1-quirks.ts` in that vet's scratch;
+logs in its `m1/quirks/`):
 
 ```toml
 # Cargo.toml
@@ -176,7 +176,7 @@ cargo +nightly-2026-09-12 check --offline --quiet && echo COMPILES || echo FAILS
 ```
 
 Probe bodies that fail,
- with the exact diagnostic each produces:
+with the exact diagnostic each produces:
 
 ```text
 rustix::fs::fadvise(&file, 0, None, rustix::fs::Advice::DontNeed)
@@ -192,13 +192,13 @@ rustix::fs::copy_file_range(&a, None, &b, None, 1)
 ```
 
 The two error codes are not interchangeable:
- `E0433` is the path resolution of `Advice`,
- `E0425` is the value or type name itself.
+`E0433` is the path resolution of `Advice`,
+`E0425` is the value or type name itself.
 `copy_file_range` produces only `E0425`,
- because it takes no gated type;
- it is gated on `linux_kernel` at
- `rustix-1.1.4/src/fs/mod.rs:60-62` rather than on `apple`,
- so it is a different gate with the same consequence off Linux.
+because it takes no gated type;
+it is gated on `linux_kernel` at
+`rustix-1.1.4/src/fs/mod.rs:60-62` rather than on `apple`,
+so it is a different gate with the same consequence off Linux.
 
 Probe bodies that compile cleanly on the same target and feature set:
 
@@ -335,7 +335,7 @@ println!("{}", dir.count());
 ## Upstream filing decision
 
 Nothing to file,
- and nothing was filed or commented.
+and nothing was filed or commented.
 The 6-constraint check stops at the first constraint:
 
 1.  **Is it really upstream's fault?
@@ -351,11 +351,11 @@ The 6-constraint check stops at the first constraint:
      Constraints 2 through 6 are not reached.
 
 The one thing that could be improved upstream is the diagnostic,
- and rustc owns
+and rustc owns
 that,
- not rustix:
- the `found an item that was configured out` note already names
+not rustix:
+the `found an item that was configured out` note already names
 the gate,
- so there is no missing information,
- only output that is easy to truncate
+so there is no missing information,
+only output that is easy to truncate
 away.

@@ -11,9 +11,9 @@ Three ordinary automation surfaces were insufficient:
 - `adb logcat` showed Google TTS synthesis requests but not the synthesized text.
 
 Hardware Tab and arrow events could move keyboard focus,
- but TalkBack's `Display speech
+but TalkBack's `Display speech
 output` overlay remained on its preceding utterance.
- Those probes could not prove the
+Those probes could not prove the
 screen-reader announcement or traversal order.
 
 The working composition is:
@@ -26,19 +26,19 @@ The working composition is:
 ## Root cause
 
 The failed probes addressed different evidence layers.
- UI Automator serializes the
+UI Automator serializes the
 application accessibility tree;
- it is not TalkBack's output surface.
- TTS log lines prove synthesis
+it is not TalkBack's output surface.
+TTS log lines prove synthesis
 occurred but do not preserve utterance text.
- Guest-shell input did not reproduce a physical
+Guest-shell input did not reproduce a physical
 TalkBack navigation gesture in this emulator session.
- No stronger claim about the guest input
+No stronger claim about the guest input
 implementation is needed because the emulator exposes a dedicated host controller.
 
 The installed emulator ships its controller contract at
 `$ANDROID_SDK_ROOT/emulator/lib/emulator_controller.proto`.
- Lines 173 to 180 define
+Lines 173 to 180 define
 `sendTouch` as host-scheduled touch input and state that coordinates are scaled to display
 resolution:
 
@@ -49,20 +49,20 @@ rpc sendTouch(TouchEvent) returns (google.protobuf.Empty) {}
 ```
 
 The same shipped file's lines 974 to 1064 define physical x/y coordinates,
- a stable contact
+a stable contact
 identifier,
- nonzero pressure while touching,
- zero pressure on release,
- and the target display.
+nonzero pressure while touching,
+zero pressure on release,
+and the target display.
 That is enough to construct a real swipe without guest-shell input.
- The upstream contract is
+The upstream contract is
 also published as
 `platform/tools/base/emulator/proto/emulator_controller.proto`.
 
 TalkBack's public source at commit
 `229212fdf5842191d0a93fc95d9ca1423b346866` confirms the visible output is its actual
 speech pipeline,
- not a separate debug transcript.
+not a separate debug transcript.
 `talkback/src/main/java/com/google/android/accessibility/talkback/TalkBackService.java:2990-2996`
 reads the `pref_tts_overlay` setting into the pipeline:
 
@@ -87,7 +87,7 @@ if (ttsOverlay != null) {
 
 The preference is a normal two-state setting in
 `talkback/src/main/res/xml/preferences.xml:54-59`,
- titled `Display speech output` by
+titled `Display speech output` by
 `talkback/src/main/res/values/strings.xml:1061`.
 
 ## Verification
@@ -123,10 +123,10 @@ send_touch = channel.unary_unary(
 ```
 
 Each swipe sent several `TouchEvent` messages with one contact,
- increasing x coordinates,
+increasing x coordinates,
 and pressure 1024,
- followed by the same identifier at pressure zero.
- A full runnable copy
+followed by the same identifier at pressure zero.
+A full runnable copy
 was used from `/home/user/temp/agent/emulator-grpc-swipe.py`.
 
 ### Working catalog
@@ -161,7 +161,7 @@ The inner physical-swipe path advanced actual TalkBack focus and speech.
 On the folded 1080 × 2424px cover,
 UI Automator showed the Search controls and an overlay showed
 “Back to player.
- Button”,
+Button”,
 but the swipe path was not validated.
 
 The shipped controller schema at
@@ -198,39 +198,39 @@ No additional keyboard or original-AVD experiment was performed.
 ### Use emulator gRPC touch on loopback
 
 Start the emulator with `-grpc 8554` and send down,
- move,
- and release events through
+move,
+and release events through
 `sendTouch`.
- Tradeoffs:
- the emulator must be restarted to add the controller port;
- an
+Tradeoffs:
+the emulator must be restarted to add the controller port;
+an
 unauthenticated controller is acceptable only on loopback in a private local session.
- Use
+Use
 JWT authorization for any non-loopback exposure.
 
 ### Enable TalkBack display speech output
 
 Open TalkBack settings and enable `Display speech output` before capture.
- Disable usage
+Disable usage
 hints when the core announcement must remain visible instead of being replaced by the later
 usage hint.
- Tradeoff:
- the overlay covers lower screen content,
- so it is evidence of speech and
+Tradeoff:
+the overlay covers lower screen content,
+so it is evidence of speech and
 focus,
- not a clean visual-design raster.
- Keep separate clean captures for pixel review.
+not a clean visual-design raster.
+Keep separate clean captures for pixel review.
 
 ### Keep UI Automator as structural evidence
 
 Use XML for names,
- roles,
- bounds,
- and full text that may be visually ellipsized.
- Use the
+roles,
+bounds,
+and full text that may be visually ellipsized.
+Use the
 TalkBack overlay for actual spoken order.
- Tradeoff:
- both artifacts are required because
+Tradeoff:
+both artifacts are required because
 neither alone proves the other layer.
 
 ## What does not work
@@ -271,7 +271,7 @@ neither alone proves the other layer.
     entirely at the consumer boundary.
 
 No matching exemption exists under `.out-of-scope/`.
- Searches did not identify an issue
+Searches did not identify an issue
 whose resolution would add evidence beyond this working composition.
- There is no upstream
+There is no upstream
 issue or comment to file.

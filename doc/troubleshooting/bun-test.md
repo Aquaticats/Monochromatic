@@ -2,10 +2,10 @@
 
 This file groups two independent `bun:test` quirks that bite the
 workspace.
- Each gets its own canonical section.
+Each gets its own canonical section.
 
 (Distinct from `doc/troubleshooting/testing.md`,
- which covers the
+which covers the
 in-tree `@monochromatic-dev/test-harness-core` harness rather than
 `bun:test`.
 )
@@ -23,14 +23,14 @@ in-tree `@monochromatic-dev/test-harness-core` harness rather than
 - Running a single file shows fewer suites than expected.
 
 Local to a file where duplicates exist;
- does not propagate to
+does not propagate to
 sibling files.
 
 ### Root cause
 
 The `bun:test` reporter merges suites sharing the same title at
 the same lexical scope.
- Merged suites collapse logs and results
+Merged suites collapse logs and results
 from earlier suites into the last suite with the same title.
 Duplicate test titles under the same suite compound the
 ambiguity and hide earlier failures.
@@ -38,7 +38,7 @@ ambiguity and hide earlier failures.
 ### Verification
 
 Version under test:
- `bun:test` shipped with Bun 1.3.
+`bun:test` shipped with Bun 1.3.
 x.
 
 Reproduce:
@@ -70,17 +70,17 @@ describe('suite', () => {
 
 The reporter may omit the failure from the first `suite` and
 show only the second `suite`.
- Console output from the first
+Console output from the first
 `suite` can be missing or attributed to the second.
 
 ### Verified workaround
 
 Use a single top-level `describe` per subject (API,
- function,
+function,
 or feature) within a file.
- Use nested `describe` groups under
+Use nested `describe` groups under
 the top-level suite to partition contexts.
- Keep `describe`
+Keep `describe`
 titles unique at the same scope.
 
 Template:
@@ -121,11 +121,11 @@ describe('subject-under-test', () => {
 ```
 
 Tradeoff:
- every file must enforce single-top-level-describe by
+every file must enforce single-top-level-describe by
 convention;
- no linter rule yet warns about duplicate
+no linter rule yet warns about duplicate
 `describe` titles.
- Mirror structure between sync and async
+Mirror structure between sync and async
 suites for quick visual diffing.
 
 ### Detection script
@@ -136,7 +136,7 @@ rg -n "^[[:space:]]*describe\(" -t ts .
 
 Focus on files with multiple top-level `describe` entries
 sharing the same string title.
- Verify suspicious files by
+Verify suspicious files by
 running them directly:
 
 ```bash
@@ -184,11 +184,11 @@ to isolate.
     ** No.
 
 Decision:
- worth filing if the failure mode keeps biting,
- but
+worth filing if the failure mode keeps biting,
+but
 the workaround (single-top-level-describe convention) is
 cheap.
- Currently no upstream report from us.
+Currently no upstream report from us.
 
 ---
 
@@ -198,9 +198,9 @@ cheap.
 
 Tests using `expect.assertions(n)` fail with assertion-count
 mismatches in concurrent mode,
- even when each test's assertions
+even when each test's assertions
 fire correctly.
- Tests pass in isolation (sequential) but fail
+Tests pass in isolation (sequential) but fail
 when run together.
 
 ### Root cause
@@ -208,28 +208,28 @@ when run together.
 Recent Bun releases run tests concurrently by default.
 `expect.assertions(n)` maintains state shared across the test
 suite to track assertion counts.
- When tests run concurrently,
+When tests run concurrently,
 assertions from different tests can interfere with the counter,
 producing false negatives (or false positives in some
 orderings).
- The utility was designed for sequential execution.
+The utility was designed for sequential execution.
 
 ### Verification
 
 Version under test:
- `bun:test` shipped with Bun 1.3.
+`bun:test` shipped with Bun 1.3.
 x.
 
 Reproduce by adding `expect.assertions(n)` to any test in a
 file with two or more concurrent tests,
- then running:
+then running:
 
 ```bash
 mise run test -- path/to/file.test.ts
 ```
 
 Failure depends on scheduler order;
- reruns fluctuate.
+reruns fluctuate.
 
 ### Verified workaround
 
@@ -254,11 +254,11 @@ test('example', () => {
 ```
 
 Tradeoff:
- loses the "every code path made it to its
+loses the "every code path made it to its
 assertion" guarantee that `expect.assertions(n)` provides.
 Compensate by structuring tests so each branch is a separate
 `test` block with its own explicit assertions,
- or by adding a
+or by adding a
 sentinel assertion at the end of an early-return branch.
 
 Search for existing usage to migrate:
@@ -303,9 +303,9 @@ rg 'expect\.assertions' . --type ts
     ** No.
 
 Decision:
- worth filing.
- Until then,
- the "remove
+worth filing.
+Until then,
+the "remove
 `expect.assertions(n)`" workaround is the working approach.
 
 ---

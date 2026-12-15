@@ -2,7 +2,7 @@
 
 This file groups three independent pi-safeguard / pi-budget-model
 bugs that block the guardrail on this workspace.
- Each gets its
+Each gets its
 own canonical section.
 
 Upstream:
@@ -13,25 +13,25 @@ Upstream:
 ## Bug 1: `pathSignals` flags every file under `/var/home/` as a system path
 
 Pi-safeguard version:
- 2.0.1.
- Source:
+2.0.1.
+Source:
 `package/safeguard/src/signals.ts`.
- Date 2026-04-28.
+Date 2026-04-28.
 
 ### Symptom
 
 On systems where the home directory is under `/var/home/`
 (Fedora/SELinux,
- NixOS,
- others),
- pi-safeguard flags every
+NixOS,
+others),
+pi-safeguard flags every
 file read/write/edit as a security risk,
- even files inside
+even files inside
 the project working directory.
- The judge model denies or
+The judge model denies or
 prompts for every `read`,
- `write`,
- `edit` tool call,
+`write`,
+`edit` tool call,
 rendering the guardrail unusable:
 
 ```bash
@@ -64,22 +64,22 @@ function pathSignals(filePath, ctx,) {
 
 The `isSystemPath` check fires **after** the `isUnder` check
 confirms the path is inside cwd.
- On systems where `$HOME` is
+On systems where `$HOME` is
 `/var/home/user`,
- every resolved project path starts with
+every resolved project path starts with
 `/var/...`,
- and `isSystemPath` returns `true` for all of
+and `isSystemPath` returns `true` for all of
 them.
 
 The `isSystemPath` check is redundant once `isUnder` has
 returned:
- the `!isUnder` check on the line above already
+the `!isUnder` check on the line above already
 flags any path outside the project directory,
- including
+including
 actual system paths like `/etc/passwd`.
- The `isSystemPath`
+The `isSystemPath`
 check adds no value for paths confirmed under cwd,
- but it
+but it
 causes a false positive when the project itself lives under
 a `SYSTEM_PREFIXES` entry.
 
@@ -96,8 +96,8 @@ Source citations in the yapp monorepo:
 ### Verification
 
 Version under test:
- pi-safeguard 2.0.1.
- Reproduce on any
+pi-safeguard 2.0.1.
+Reproduce on any
 system with `$HOME` under `/var/home/`.
 
 ### Verified workaround: monkey-patch the installed dist
@@ -127,10 +127,10 @@ function pathSignals(filePath, ctx,) {
 ```
 
 Tradeoff:
- the patch is lost when `pi update` reinstalls
+the patch is lost when `pi update` reinstalls
 pi-safeguard.
- Re-apply after updating,
- or install from a
+Re-apply after updating,
+or install from a
 forked version.
 
 ### What does not work
@@ -182,7 +182,7 @@ All 5 constraints hold:
     dist runs cleanly on this workspace.
 
 Decision:
- worth filing.
+worth filing.
 
 ### Draft upstream issue (kept as reference; revise before filing)
 
@@ -215,9 +215,9 @@ Remove `if (isSystemPath(resolved)) return true;` from `pathSignals` in `package
 ## Bug 2: pi-budget-model 1.0.1 default `majorVersions: 1` excludes cheaper models from older major versions, surfacing as `NoBudgetModelError`
 
 Pi-safeguard version:
- 2.0.1.
- Pi-budget-model version:
- 1.0.1.
+2.0.1.
+Pi-budget-model version:
+1.0.1.
 Date 2026-04-28.
 
 ### Symptom
@@ -226,45 +226,45 @@ When the active model is the latest major version in its
 provider and is already relatively cheap,
 pi-budget-model's auto-selection fails with
 `NoBudgetModelError`.
- Every flagged action then falls back to
+Every flagged action then falls back to
 user confirmation,
- making the "auto" behaviour equivalent to a
+making the "auto" behaviour equivalent to a
 manual permission gate.
 
 ### Root cause
 
 `pi-budget-model` defaults to `majorVersions: 1`,
- meaning it
+meaning it
 only considers models in the latest major version group.
- If
+If
 the active model is in that group and no cheaper model exists
 within it,
- the cost-ratio check (`activeCost * costRatio`)
+the cost-ratio check (`activeCost * costRatio`)
 rejects all candidates.
 
 For the synthetic provider,
- the active model
+the active model
 `synthetic/hf:zai-org/GLM-5.1` costs $1/M input.
- With
+With
 `costRatio: 0.5`,
- the budget selector looks for models under
+the budget selector looks for models under
 $0.50/M input in major version 5.
- Both GLM-5 models cost
+Both GLM-5 models cost
 $1/M,
- so none qualify.
- Cheaper models (GLM-4.7-Flash at
+so none qualify.
+Cheaper models (GLM-4.7-Flash at
 $0.10/M,
- Nemotron at $0.30/M) are in major versions 4 and 3
+Nemotron at $0.30/M) are in major versions 4 and 3
 respectively,
- and are excluded by the default `majorVersions:
+and are excluded by the default `majorVersions:
 1`.
 
 ### Verification
 
 Version under test:
- pi-safeguard 2.0.1 + pi-budget-model
+pi-safeguard 2.0.1 + pi-budget-model
 1.0.1.
- Reproduce by configuring pi-safeguard with an
+Reproduce by configuring pi-safeguard with an
 expensive active model and observing `NoBudgetModelError` on
 the first flagged action.
 
@@ -283,16 +283,16 @@ major versions:
 ```
 
 With this setting,
- pi-budget-model finds GLM-4.7-Flash at
+pi-budget-model finds GLM-4.7-Flash at
 $0.10/M input and uses it as the judge.
 
 Tradeoff:
- cross-major-version candidates may use different
+cross-major-version candidates may use different
 prompt formats or token economies;
- the budget selector trusts
+the budget selector trusts
 the cost numbers but does not validate format compatibility.
 For the synthetic provider,
- the cross-major candidates remain
+the cross-major candidates remain
 suitable.
 
 ### What does not work
@@ -337,30 +337,30 @@ suitable.
     user-side override.
 
 Decision:
- worth raising as a defaults-discussion issue.
+worth raising as a defaults-discussion issue.
 
 ---
 
 ## Bug 3: pi-budget-model 1.0.1 calls `ModelRegistry.getApiKey(model)` which was removed in pi-coding-agent 0.70.6, crashing silently into "No judge model available"
 
 Pi-safeguard version:
- 2.0.1.
- Pi-budget-model version:
- 1.0.1.
+2.0.1.
+Pi-budget-model version:
+1.0.1.
 Pi-coding-agent version:
- 0.70.6.
- Source:
+0.70.6.
+Source:
 `package/budget-model/src/index.ts`.
- Date 2026-04-28.
+Date 2026-04-28.
 
 ### Symptom
 
 Every flagged action shows "No judge model available;
 manual approval required" regardless of judge-model
 configuration.
- Setting `majorVersions: 0` or
+Setting `majorVersions: 0` or
 `strategy: "any-provider"` has no effect.
- The judge is never
+The judge is never
 reached.
 
 ```bash
@@ -384,7 +384,7 @@ const apiKey = await ctx.modelRegistry.getApiKey(candidate,);
 The `ModelRegistry` class in
 `@earendil-works/pi-coding-agent` 0.70.6 does **not** have a
 `getApiKey(model)` method.
- It was replaced by
+It was replaced by
 `getApiKeyAndHeaders(model)`:
 
 ```ts
@@ -401,7 +401,7 @@ getApiKeyForProvider(provider: string): Promise<string | undefined>;
 ```
 
 When `findBudgetModel` reaches the first `getApiKey` call,
- it
+it
 throws:
 
 ```text
@@ -429,10 +429,10 @@ async function evaluate(pi, ctx, config, systemPrompt, action, batchContext,
 ```
 
 The TypeError is silently swallowed.
- The user sees the
+The user sees the
 generic "No judge model available" message with no
 indication that the real problem is a missing method,
- not a
+not a
 missing model.
 
 Source locations:
@@ -452,9 +452,9 @@ Source locations:
 ### Verification
 
 Version under test:
- pi-safeguard 2.0.1 + pi-budget-model
+pi-safeguard 2.0.1 + pi-budget-model
 1.0.1 + pi-coding-agent 0.70.6.
- Reproduce any flagged action;
+Reproduce any flagged action;
 the "No judge model available" message surfaces every time.
 
 ### Verified workarounds
@@ -477,10 +477,10 @@ if (!ModelRegistry.prototype.getApiKey) {
 ```
 
 Tradeoff:
- monkey-patching prototypes is fragile across
+monkey-patching prototypes is fragile across
 upgrades.
- The shim is small and limited;
- safer than nothing.
+The shim is small and limited;
+safer than nothing.
 
 #### Option B: edit the pi-budget-model dist to call `getApiKeyAndHeaders`
 
@@ -500,16 +500,16 @@ const apiKey = (await ctx.modelRegistry.getApiKeyAndHeaders(candidate,)).apiKey;
 of `candidate`).
 
 Tradeoff:
- patches the dist directly;
- lost on update.
- Cleaner
+patches the dist directly;
+lost on update.
+Cleaner
 than the prototype shim but loses portability.
 
 Caveat for both options:
- lost when `pi update` reinstalls
+lost when `pi update` reinstalls
 pi-safeguard.
- Re-apply after updating,
- or install from a
+Re-apply after updating,
+or install from a
 forked version.
 
 ### What does not work
@@ -538,12 +538,12 @@ forked version.
 The `majorVersions: 0` workaround targets a different
 (earlier) bug where the budget selector excluded older major
 versions.
- That fix is correct for its specific scenario,
- but
+That fix is correct for its specific scenario,
+but
 it cannot help here because the `getApiKey` TypeError
 crashes the function **before** the version filtering logic
 runs.
- The `majorVersions` setting is never evaluated.
+The `majorVersions` setting is never evaluated.
 
 ### Why we would file this upstream
 
@@ -576,7 +576,7 @@ All 5 constraints hold:
     and Option B run cleanly on this workspace.
 
 Decision:
- worth filing.
+worth filing.
 
 ### Draft upstream issue (kept as reference; revise before filing)
 

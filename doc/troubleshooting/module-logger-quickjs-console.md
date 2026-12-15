@@ -3,7 +3,7 @@
 ## Symptom
 
 A neutral `module-logger` 0.4.0 bundle imported into the QuickJS-ng `qjs` executable
- has no verified default sink after its first log call.
+has no verified default sink after its first log call.
 `await logger.flush()` fails while reporting its own failure:
 
 ```text
@@ -13,11 +13,11 @@ TypeError: not a function
 ```
 
 The issue reports a 2.3 ms VM startup difference when importing the logger into a helper,
- and the affected consumer temporarily uses `helpers/src/qjs-log.ts` in `Aquaticat/labwc-config`.
+and the affected consumer temporarily uses `helpers/src/qjs-log.ts` in `Aquaticat/labwc-config`.
 That consumer writes to stderr;
- QuickJS-ng's `console.log` writes to stdout.
+QuickJS-ng's `console.log` writes to stdout.
 These are different contracts,
- even if the exception is repaired.
+even if the exception is repaired.
 
 ## Root cause
 
@@ -38,9 +38,9 @@ fflush(stdout);
 ```
 
 At the pre-fix repository commit `193dd7eab`,
- `package/logger/core/src/sink/console.ts:381-385` required a severity method,
- not `console.log`,
- to verify:
+`package/logger/core/src/sink/console.ts:381-385` required a severity method,
+not `console.log`,
+to verify:
 
 ```ts
 const testFn = hasProcessStderr() ? console.info : console.debug;
@@ -49,8 +49,8 @@ if ((typeof testFn) !== 'function')
 ```
 
 The same pre-fix file at `package/logger/core/src/sink/console.ts:282-289`
- only called the severity method when present;
- a missing method silently lost the record:
+only called the severity method when present;
+a missing method silently lost the record:
 
 ```ts
 const consoleFn = console[method];
@@ -63,9 +63,9 @@ if ((typeof consoleFn) === 'function') {
 ```
 
 The `qjs` CLI does not install global timer functions:
- `quickjs-libc.c:4444-4445` registers `setTimeout` and `setInterval` on the
- `qjs:os` module,
- while `quickjs-libc.c:4603-4624` adds console and print globals.
+`quickjs-libc.c:4444-4445` registers `setTimeout` and `setInterval` on the
+`qjs:os` module,
+while `quickjs-libc.c:4603-4624` adds console and print globals.
 QuickJS-ng's `quickjs.c:57218` provides `queueMicrotask` as a global:
 
 ```c
@@ -73,10 +73,10 @@ JS_CFUNC_DEF("queueMicrotask", 1, js_global_queueMicrotask ),
 ```
 
 Before the fix,
- `package/logger/core/src/create-logger.ts:351-358,560-565`
- called `withTimeout` during verification and flush.
+`package/logger/core/src/create-logger.ts:351-358,560-565`
+called `withTimeout` during verification and flush.
 The dependency `package/async-time/core/src/with-timeout.ts:56-61`
- requires a global timer even if the operation's promise has already resolved:
+requires a global timer even if the operation's promise has already resolved:
 
 ```ts
 const timer = setTimeout(
@@ -88,9 +88,9 @@ const timer = setTimeout(
 ```
 
 Every verification therefore failed in `qjs`,
- including a hypothetical console sink that accepted `console.log`.
+including a hypothetical console sink that accepted `console.log`.
 The pre-fix `package/logger/core/src/error-format.ts:40-42`
- then assumed `console.warn` when reporting the caught error:
+then assumed `console.warn` when reporting the caught error:
 
 ```ts
 console.warn(
@@ -100,13 +100,13 @@ console.warn(
 
 This secondary exception obscured the first failure.
 The runtime's limited console and timers are documented capabilities,
- not a QuickJS-ng regression.
+not a QuickJS-ng regression.
 The repository's logger made unsupported assumptions about them.
 
 ## Verification
 
 The runtime probe used the official `qjs-linux-x86_64` release asset at tag `v0.16.2`,
- source commit `1ab8676f4b6d6d669baeb5f21790fb9734636a20`:
+source commit `1ab8676f4b6d6d669baeb5f21790fb9734636a20`:
 
 ```sh
 # In a private disposable directory, after downloading the release asset
@@ -121,10 +121,10 @@ Observed:
 ```
 
 The committed regression test `package/logger/core/src/quickjs-compat.unit.test.ts`
- simulates a console with only `log`,
- absent timers,
- and absent reporting methods
- against the built neutral artifact.
+simulates a console with only `log`,
+absent timers,
+and absent reporting methods
+against the built neutral artifact.
 Build and run it with:
 
 ```sh
@@ -134,9 +134,9 @@ mise run buildAndTest -- package/logger/core/src/quickjs-compat.unit.test.ts
 
 The test failed at `193dd7eab` in the three reported paths and passes after the fix.
 For a real end-user boundary check,
- place this source in a disposable `smoke.mjs` beside a `node_modules/@monochromatic-dev/logger-core`
- symlink to this package directory,
- then bundle it with Deno and run it with the release `qjs` executable:
+place this source in a disposable `smoke.mjs` beside a `node_modules/@monochromatic-dev/logger-core`
+symlink to this package directory,
+then bundle it with Deno and run it with the release `qjs` executable:
 
 ```js
 // smoke.mjs
@@ -167,15 +167,15 @@ deno bundle --platform=browser --external=qjs:* --node-modules-dir=manual --outp
 ```
 
 On 2026-09-24,
- stdout carried the tagged info,
- warn,
- and error lines and the internal `failure report`;
- stderr carried `imported` and `flushed-and-reported`.
+stdout carried the tagged info,
+warn,
+and error lines and the internal `failure report`;
+stderr carried `imported` and `flushed-and-reported`.
 Import and `tagged()` produced no logger output before the first log call.
 The final marker proves that `flush()` and the failing sink's verification completed.
 Running an otherwise identical fixture with `logger.error('before immediate exit')`
- followed by `std.exit(0)` without `await logger.flush()` produced no log line:
- the console sink batches into a microtask and explicit exit bypasses it.
+followed by `std.exit(0)` without `await logger.flush()` produced no log line:
+the console sink batches into a microtask and explicit exit bypasses it.
 
 Working cases:
 
@@ -192,19 +192,19 @@ Failing or deliberately unsupported cases:
 - An explicit `std.exit()` before the queued flush can discard buffered records.
 
 For an indicative startup check,
- a mount-free `node:26-slim` container with the `qjs` binary and bundles baked in
- ran a bounded Node `spawnSync` harness under `podman run --memory=2g --cpus=2 --rm`.
+a mount-free `node:26-slim` container with the `qjs` binary and bundles baked in
+ran a bounded Node `spawnSync` harness under `podman run --memory=2g --cpus=2 --rm`.
 Three unchanged-build rounds (five warmups and forty invocations each)
- gave medians of 3.403,
- 3.534,
- and 3.562 ms for the bundled logger fixture,
- versus 1.650,
- 1.643,
- and 1.697 ms for a bare three-line `console.log` control.
+gave medians of 3.403,
+3.534,
+and 3.562 ms for the bundled logger fixture,
+versus 1.650,
+1.643,
+and 1.697 ms for a bare three-line `console.log` control.
 The logger fixture additionally creates a failing custom sink,
- so the difference is not an isolated import cost.
+so the difference is not an isolated import cost.
 The unchanged-build median spread was 0.159 ms for the logger
- and 0.054 ms for the control.
+and 0.054 ms for the control.
 This container is not the physical desktop and does not establish the consumer's full interaction budget.
 
 ## Verified workarounds
@@ -250,9 +250,9 @@ This container is not the physical desktop and does not establish the consumer's
 ## Upstream filing decision
 
 The repository's `.out-of-scope/` entries were checked;
- none exempts QuickJS-ng console or timers.
+none exempts QuickJS-ng console or timers.
 Searches of open and closed QuickJS-ng issues and PRs for
- `console.warn console.error` found no matching thread.
+`console.warn console.error` found no matching thread.
 No QuickJS-ng report is warranted:
 
 - **Upstream fault:**
@@ -288,7 +288,7 @@ No QuickJS-ng report is warranted:
   the verified package patch and regression test are committed here.
 
 Upstream filing artifact:
- nothing to add to the QuickJS-ng tracker.
+nothing to add to the QuickJS-ng tracker.
 A new issue there would misattribute the failure.
 The relevant downstream follow-up belongs in `Aquaticat/labwc-config`
- to evaluate migration without changing its hot-path budget or stderr/journal behavior.
+to evaluate migration without changing its hot-path budget or stderr/journal behavior.

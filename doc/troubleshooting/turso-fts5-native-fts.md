@@ -1,7 +1,7 @@
 # `@tursodatabase/database` 0.6.1 ships no SQLite FTS5; `USING fts5` throws `no such module: fts5`
 
 Turso is a Rust rewrite of SQLite,
- not a build of SQLite with extensions.
+not a build of SQLite with extensions.
 Its `@tursodatabase/database` 0.6.1 npm prebuilt contains **no** FTS5 module,
 so any `CREATE VIRTUAL TABLE ... USING fts5(...)` fails at parse time.
 Full-text search is instead offered as an experimental **index method**
@@ -17,9 +17,9 @@ Error: failed to consume stmt: Parse error: no such module: fts5
 
 In `package/done/app` the migration runs as an import side effect
 (`src/server.ts` side-effect-imports `./lib/db.ts`,
- whose module body calls
+whose module body calls
 `runMigrations` via top-level `await`),
- so the failure crashes startup before any
+so the failure crashes startup before any
 route is served rather than surfacing on first search.
 
 The same statement family that fails:
@@ -32,7 +32,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS tasks_fts USING fts5(title, description, tags
 
 The loaded native binary implements Turso's own full-text engine and does not
 register an `fts5` virtual-table module,
- so SQLite's module lookup for `fts5` fails.
+so SQLite's module lookup for `fts5` fails.
 
 Binary evidence (linux-x64-gnu prebuilt,
 `node_modules/.pnpm/@tursodatabase+database-linux-x64-gnu@0.6.1/node_modules/@tursodatabase/database-linux-x64-gnu/turso.linux-x64-gnu.node`):
@@ -43,16 +43,16 @@ strings turso.linux-x64-gnu.node | grep -c index_method::fts -> 612
 ```
 
 Zero `fts5` tokens;
- hundreds of `turso_core::index_method::fts::*` symbols (a
+hundreds of `turso_core::index_method::fts::*` symbols (a
 Tantivy-backed index method),
- so FTS exists but only under Turso's own API.
+so FTS exists but only under Turso's own API.
 
 The Cargo-level analysis in `doc/audit/turso-cargo-toml-0.6.1.md` corroborates this:
 the default feature set enables an `fts` feature that forwards to `turso_core/fts`
 (Tantivy) and defines the `fts` index method plus `fts_highlight` and friends,
- and
+and
 the SQL translator rejects `MATCH` when FTS is not enabled.
- None of that is SQLite FTS5.
+None of that is SQLite FTS5.
 
 The intended API is shown by Turso's own bundled test,
 `node_modules/.pnpm/@tursodatabase+database@0.6.1/node_modules/@tursodatabase/database/dist/promise.test.js:187-212`:
@@ -98,11 +98,11 @@ Key differences from FTS5 that follow from this:
 ## Verification
 
 Version under test:
- `@tursodatabase/database@0.6.1`,
+`@tursodatabase/database@0.6.1`,
 `sha512-qg6LO1XHA9kc2s97crg0/nHiKFk3xTzylRuZPYggO0vA4hx2rp8fk0Je2vFGOkfVv+ZmzsXOIb+DBHmdrG+72A==`.
 
 Minimal harness (run from a directory that resolves the package,
- e.g. inside
+e.g. inside
 `package/done/app`):
 
 ```js
@@ -257,10 +257,10 @@ The remediation landed in `package/done/app` and `done-postcss`.
 ## Upstream filing decision
 
 Default policy is do not file.
- `.out-of-scope/` has no turso or FTS exemption
+`.out-of-scope/` has no turso or FTS exemption
 (checked;
- none matched).
- Duplicate search on `tursodatabase/turso` (open and closed):
+none matched).
+Duplicate search on `tursodatabase/turso` (open and closed):
 
 - FTS5 absence is tracked and by-design:
    **#346 "FTS5 support"** (open,
@@ -314,34 +314,34 @@ Default policy is do not file.
     are already tracked.
 
 Decision:
- **do not file,
- nothing to add.**
- Every finding here (FTS5 absence,
- native
+**do not file,
+nothing to add.**
+Every finding here (FTS5 absence,
+native
 `USING fts` API,
- `fts_score` = 0,
- score-ordering) is already represented by the issues
+`fts_score` = 0,
+score-ordering) is already represented by the issues
 above;
- a new issue or a "me too" comment would be a duplicate.
- The durable artifact is
+a new issue or a "me too" comment would be a duplicate.
+The durable artifact is
 this doc plus the consumer-side workaround already landed.
 
 ## 0.7.0: compat API transactional writes to a native-FTS table abort at process teardown
 
 Found 2026-07-20 while probing Drizzle ORM over `@tursodatabase/database@0.7.0`
 (vet report:
- `doc/audit/tech-drizzle-orm-for-turso-needs-vet-2026-07-20.md`).
+`doc/audit/tech-drizzle-orm-for-turso-needs-vet-2026-07-20.md`).
 This is an engine bug,
- not a Drizzle bug;
- any better-sqlite3-compat consumer hits it.
+not a Drizzle bug;
+any better-sqlite3-compat consumer hits it.
 
 ### Symptom
 
 A process that successfully commits an explicit transaction containing a write to a
 table covered by a native `USING fts` index,
- through the **compat** API
+through the **compat** API
 (`@tursodatabase/database/compat`),
- aborts at teardown with SIGABRT (exit 134):
+aborts at teardown with SIGABRT (exit 134):
 
 ```txt
 thread '<unnamed>' panicked at core/index_method/fts.rs:2628:9:
@@ -349,15 +349,15 @@ FTS Drop: transaction already committed, cannot flush | pending_docs_count=1
 ```
 
 All application work completes first;
- the abort fires when the engine drops during
+the abort fires when the engine drops during
 process exit,
- so tests pass their assertions and then the process dies.
+so tests pass their assertions and then the process dies.
 
 ### Repro matrix (0.7.0, Linux x64, `:memory:`, `experimental: ['index_method']`)
 
 Every case creates a table,
- a `USING fts` index over it,
- and then:
+a `USING fts` index over it,
+and then:
 
 - compat,
    `transaction()` wrapper insert:
@@ -383,46 +383,46 @@ Every case creates a table,
 
 So the pending-document flush is mishandled only when the committing context is the
 compat layer's explicit transaction;
- the promise API path flushes correctly.
+the promise API path flushes correctly.
 
 ### Exposure in this repo
 
 Not exposed today:
- `package/done/app` and `done-postcss` use the
+`package/done/app` and `done-postcss` use the
 promise API and issue no transactions (`rg --ignore-case 'transaction|BEGIN'` over
 `package/done/app/src` matches nothing).
- The hazard binds any future
+The hazard binds any future
 compat-API adoption,
- notably Drizzle's `better-sqlite3` driver route.
+notably Drizzle's `better-sqlite3` driver route.
 
 ### Workaround
 
 Use the promise API for anything transactional near a native-FTS index.
- For Drizzle,
+For Drizzle,
 that means the `sqlite-proxy` driver over a promise connection (verified clean,
 including `db.transaction()`),
- not the `better-sqlite3` driver over compat.
+not the `better-sqlite3` driver over compat.
 
 ### Upstream filing decision
 
 Open adjacent cluster on `tursodatabase/turso` as of 2026-07-20:
- #7259 (Tantivy FTS
+#7259 (Tantivy FTS
 panic on cursor Drop after trigger INSERT commits transaction),
- #7520 (FTS cursor Drop
+#7520 (FTS cursor Drop
 panics after failed multi-row insert leaves pending docs),
- #7530 (FK cascades bypass
+#7530 (FK cascades bypass
 FTS maintenance),
- #5027 (fts index rollback on failed insert).
- Same panic family and
+#5027 (fts index rollback on failed insert).
+Same panic family and
 the `pending docs` language matches #7520,
- but our variant differs on two axes that
+but our variant differs on two axes that
 none of the open issues state:
- the insert **succeeds** and the asymmetry is
+the insert **succeeds** and the asymmetry is
 **compat-only** (promise API is clean).
- That asymmetry is diagnostic signal,
- so filing
+That asymmetry is diagnostic signal,
+so filing
 plausibly adds value rather than duplicating.
- Filing is an external action and was not
+Filing is an external action and was not
 performed by the evaluation session;
- if authorized,
- attach the repro matrix above.
+if authorized,
+attach the repro matrix above.

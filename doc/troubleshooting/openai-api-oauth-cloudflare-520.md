@@ -40,7 +40,7 @@ but logs a catalog failure and MCP transport failures on the way:
 ```
 
 Surface trigger:
- any request to `api.openai.com` that carries a **valid** ChatGPT OAuth bearer token.
+any request to `api.openai.com` that carries a **valid** ChatGPT OAuth bearer token.
 Requests with no credential or an invalid credential are unaffected.
 
 ## Root cause
@@ -152,7 +152,7 @@ not of cause.
 ## Verification
 
 Versions under test:
- `codex-cli 0.162.1`,
+`codex-cli 0.162.1`,
 Node `v26.11.1`,
 pi `@earendil-works/pi-coding-agent` 1.2.0,
 repository `/var/home/user/Monochromatic`.
@@ -252,7 +252,7 @@ egress filtering) and this doc does not apply.
 ### Requests that failed during the window
 
 All failures were the same variant:
- Cloudflare HTML `520` from zone `api.openai.com`,
+Cloudflare HTML `520` from zone `api.openai.com`,
 `error_category: origin`,
 `retryable: true`,
 `retry_after: 60`.
@@ -306,7 +306,7 @@ Both answered `pong` over `POST /chat/completions` during the window,
 so selecting that provider restores the model ids without waiting on OpenAI.
 
 Tradeoffs:
- a different operator and billing path,
+a different operator and billing path,
 so ChatGPT-plan quota does not apply and provider-side logging differs;
 the served weights are whatever that gateway fronts,
 so behavior can drift from first-party;
@@ -325,7 +325,7 @@ so it stays a documented fallback rather than an applied configuration change.
 `chatgpt.com/backend-api/codex/responses` and worked during the window.
 
 Tradeoffs:
- it is a separate harness,
+it is a separate harness,
 and `.out-of-scope/codex-harness.md` keeps this repository from investing in Codex harness integration,
 so it is a manual probe rather than a pi routing fix;
 its model catalog refresh was timing out,
@@ -340,7 +340,7 @@ Ten credentialed requests spread over 15 minutes all returned `520`,
 so short backoff did not recover inside the observation window.
 
 Tradeoff:
- unbounded retrying burns wall time and hides the diagnosis;
+unbounded retrying burns wall time and hides the diagnosis;
 cap the attempts and re-run the differential harness before concluding anything changed.
 
 ## What does not work
@@ -449,7 +449,7 @@ No new issue should be opened.
     fails the gate.
 
 Decision:
- do not file a new issue.
+do not file a new issue.
 The comment draft below is additive to issue 45569:
 that thread has no deterministic reproducer and no isolation between the credential path and the
 transport path,

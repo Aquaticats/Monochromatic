@@ -3,8 +3,8 @@
 ## Symptom
 
 Run 37531066191 of `.github/workflows/cargo-publish.yml`,
- the push of `main` from `173e5fe2a` to `533574e1f` on 2026-10-06,
- was meant to publish only `monochromatic-jsonc-edit` 0.1.1.
+the push of `main` from `173e5fe2a` to `533574e1f` on 2026-10-06,
+was meant to publish only `monochromatic-jsonc-edit` 0.1.1.
 Every detect job instead decided to publish.
 The `detect` job for `forbidden-strings` logged:
 
@@ -43,13 +43,13 @@ What the run changed outside the repository:
    so no consumer download can match them.
 
 A cancel of the run was attempted and refused by the session's permission classifier,
- so the jobs ran to completion.
+so the jobs ran to completion.
 
 ## Root cause
 
 The detect step reads the crate version at `github.event.before` from the checkout.
 Before 2026-10-06 it did so only when that commit was already present
- (`.github/workflows/cargo-publish.yml`,
+(`.github/workflows/cargo-publish.yml`,
 `detect` job,
 as of `533574e1f`):
 
@@ -63,13 +63,13 @@ fi
 ```
 
 An absent commit left `before` empty,
- and an empty `before` differs from any `after`,
- so `publish=true`.
+and an empty `before` differs from any `after`,
+so `publish=true`.
 The checkout comment called this degrading gracefully on a first push or a force push.
 
 The checkout is shallow.
 `actions/checkout` at the pinned commit `de0fac2e4500dabe0009e67214ff5f5447ce83dd` (tag `v6.0.2`)
- defines the input in `action.yml:74`:
+defines the input in `action.yml:74`:
 
 ```yaml
   fetch-depth:
@@ -84,40 +84,40 @@ and the run's checkout issued:
 ```
 
 `--depth=2` fetches the pushed commit and its parents,
- one generation back.
+one generation back.
 The pushed commit `533574e1f` was a merge whose parents were the branch commit `184ee5baf`
- and the local `main` head `21f2c625d`,
- which carried 16 commits another session had not pushed yet.
+and the local `main` head `21f2c625d`,
+which carried 16 commits another session had not pushed yet.
 The pre-push head `173e5fe2a` was a parent of `184ee5baf`,
- two generations back,
- so it was not in the checkout,
- `git cat-file -e` failed,
- and every crate looked bumped.
+two generations back,
+so it was not in the checkout,
+`git cat-file -e` failed,
+and every crate looked bumped.
 A push that moves `main` by exactly one commit never shows this,
- because its `before` is that commit's parent.
+because its `before` is that commit's parent.
 
 The checkout action behaves as documented;
- the defect is the detect step's assumption that `before` is always within reach.
+the defect is the detect step's assumption that `before` is always within reach.
 
 ## Verification
 
 Harness:
- the script below,
- saved as `detect-sim.ts` outside the repository,
- builds the same topology in a disposable repository:
- a base commit,
- two commits on local `main`,
- a bump commit in its own worktree,
- and a merge of `main` into it.
+the script below,
+saved as `detect-sim.ts` outside the repository,
+builds the same topology in a disposable repository:
+a base commit,
+two commits on local `main`,
+a bump commit in its own worktree,
+and a merge of `main` into it.
 It pushes the merge to a local bare repository with `uploadpack.allowReachableSHA1InWant`,
- fetches it with `--depth=2` as the action does,
- and runs each workflow's detect step under `bash` with `BEFORE_SHA` set to the base.
+fetches it with `--depth=2` as the action does,
+and runs each workflow's detect step under `bash` with `BEFORE_SHA` set to the base.
 Run it from the repository root,
- after `git show <old commit>:.github/workflows/cargo-publish.yml > cargo-publish.old.yml`,
- as
- `node detect-sim.ts cargo-publish.old.yml .github/workflows/cargo-publish.yml node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/index.js`.
+after `git show <old commit>:.github/workflows/cargo-publish.yml > cargo-publish.old.yml`,
+as
+`node detect-sim.ts cargo-publish.old.yml .github/workflows/cargo-publish.yml node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/index.js`.
 It writes its sandbox under `${HOME}/temp/agent/linter-cutover-20261006/`,
- which must exist.
+which must exist.
 
 ```ts
 // detect-sim.ts
@@ -256,18 +256,18 @@ fi
 ```
 
 Tradeoffs:
- one extra fetch of a single commit when a push spans generations;
- a `before` that cannot be fetched,
- for example after a force push that GitHub has already collected,
- now fails the detect job instead of publishing,
- so such a push needs a manual dispatch.
+one extra fetch of a single commit when a push spans generations;
+a `before` that cannot be fetched,
+for example after a force push that GitHub has already collected,
+now fails the detect job instead of publishing,
+so such a push needs a manual dispatch.
 A crate whose manifest did not exist at `before` still counts as bumped,
- which is the first-publication case.
+which is the first-publication case.
 
 A landing procedure can also avoid the trigger:
- when local `main` holds unpushed commits,
- push it on its own before fast-forwarding it to a merge,
- so each push spans one generation.
+when local `main` holds unpushed commits,
+push it on its own before fast-forwarding it to a merge,
+so each push spans one generation.
 
 ## Where the fetch lives now
 

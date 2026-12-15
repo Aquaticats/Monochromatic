@@ -167,6 +167,6 @@ which completed in `0.74 s`.
 No upstream report is appropriate.
 The defect was in cli-git's post-commit candidate consumption,
 not Git,
- hk,
- mise,
- or the Pi process harness.
+hk,
+mise,
+or the Pi process harness.

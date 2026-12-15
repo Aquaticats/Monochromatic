@@ -47,7 +47,7 @@ node_modules/@oxlint/plugins -> ../.pnpm/@oxlint+plugins@1.71.0/node_modules/@ox
 ```
 
 On this Btrfs filesystem,
- identical file data was actually shared by copy-on-write extents:
+identical file data was actually shared by copy-on-write extents:
 
 ```txt
 # /var/home/user/Monochromatic
@@ -92,11 +92,11 @@ defines the default:
 `pnpm11/installing/deps-installer/src/install/index.ts:484-487` decides whether to prune the
 virtual store.
 With a positive `modulesCacheMaxAge`,
- pnpm compares the previous prune timestamp to the configured
+pnpm compares the previous prune timestamp to the configured
 age.
 With `modulesCacheMaxAge: 0`,
- the `opts.modulesCacheMaxAge > 0` guard is false,
- so
+the `opts.modulesCacheMaxAge > 0` guard is false,
+so
 `pruneVirtualStore` becomes `true` on every install:
 
 ```ts
@@ -120,7 +120,7 @@ function cacheExpired (prunedAt: string, maxAgeInMinutes: number): boolean {
 `pnpm11/installing/linking/modules-cleaner/src/prune.ts:132-194` computes virtual-store orphans by
 comparing current lockfile package paths to wanted lockfile package paths.
 If pruning is enabled,
- it removes each orphan path and then removes available virtual-store directories not in the wanted
+it removes each orphan path and then removes available virtual-store directories not in the wanted
 package set:
 
 ```ts
@@ -183,7 +183,7 @@ fs=btrfs
 ```
 
 Before this fix,
- no project-level `modulesCacheMaxAge` was configured:
+no project-level `modulesCacheMaxAge` was configured:
 
 ```txt
 # /var/home/user/Monochromatic
@@ -194,8 +194,8 @@ undefined
 ### Benchmark harness
 
 Benchmarks ran under `~/temp`,
- not `/tmp`,
- because `/tmp` is RAM-backed on this machine.
+not `/tmp`,
+because `/tmp` is RAM-backed on this machine.
 Every benchmark worktree had scripts disabled in config and at command invocation:
 
 ```yaml

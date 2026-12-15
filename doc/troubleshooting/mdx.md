@@ -4,11 +4,11 @@
 
 A custom component is registered in the components map under a
 kebab-case key like `'callout-alert'`.
- The MDX source uses
+The MDX source uses
 `<callout-alert>...</callout-alert>`.
- The component function
+The component function
 is never invoked;
- the tag passes through to the output HTML as
+the tag passes through to the output HTML as
 a plain element with its attributes copied verbatim.
 
 Example output when the bug manifests:
@@ -97,14 +97,14 @@ Source trace (paths relative to the installed
 
 The behaviour is documented by the comment above and mirrors
 the stated design goal:
- overriding the `h1` component should
+overriding the `h1` component should
 customise markdown-produced headings without also hijacking
 any literal `<h1>` the author wrote.
 
 ## Verification
 
 Version under test:
- `@mdx-js/mdx@3.1.1`.
+`@mdx-js/mdx@3.1.1`.
 
 Reproduce:
 
@@ -117,7 +117,7 @@ console.log(String(await compile(src,),),);
 ```
 
 Run with `bun repro.ts`.
- The relevant fragment:
+The relevant fragment:
 
 ```js
 const _components = {
@@ -137,13 +137,13 @@ return _jsxs(_Fragment, {
 ```
 
 Three tag shapes,
- three different emission rules.
- Only the
+three different emission rules.
+Only the
 markdown-derived and capitalised tags consult the components
 map.
- The author-written lowercase hyphenated tag becomes a
+The author-written lowercase hyphenated tag becomes a
 literal string;
- the JSX runtime renders it as a plain HTML
+the JSX runtime renders it as a plain HTML
 element.
 
 ## Verified workaround: author the MDX source with a capitalised identifier; emit the kebab tag from the component function
@@ -177,19 +177,19 @@ export function CalloutAlert(props: CalloutAlertProps,): SafeHtml {
 
 The MDX author-facing identifier stays capitalised so MDX
 dispatches through the components map;
- the rendered DOM
+the rendered DOM
 element is the hyphenated custom element because the function
 emits it.
 
 Tradeoff:
- introduces an indirection between the MDX source
+introduces an indirection between the MDX source
 ("CalloutAlert") and the rendered output
 ("`<callout-alert>`").
- Authors need to know both names.
- The
+Authors need to know both names.
+The
 project chose this approach because the alternative
 (`mdxJsx` runtime wrapper,
- below) hides the dispatch entirely.
+below) hides the dispatch entirely.
 
 ## What does not work
 
@@ -261,7 +261,7 @@ project chose this approach because the alternative
     proposes the exact text.
 
 Decision:
- worth filing as a docs improvement (not a code
+worth filing as a docs improvement (not a code
 change).
 
 ## Draft upstream issue (kept as reference; revise before filing)

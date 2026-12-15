@@ -13,15 +13,15 @@ It also explains why browser Subresource Integrity (SRI) is limited to these tok
 - `sha512`
 
 SHA-3,
- BLAKE2,
- and BLAKE3 are not in the current SRI set.
+BLAKE2,
+and BLAKE3 are not in the current SRI set.
 That is a web-platform interoperability decision,
- not a finding that those hashes are bad.
+not a finding that those hashes are bad.
 
 The behavior is not a bug.
 It is an intentional compatibility path across npm registry metadata,
- pnpm lockfile serialization,
- and
+pnpm lockfile serialization,
+and
 browser-facing SRI syntax.
 
 ## Symptom
@@ -37,12 +37,12 @@ A pnpm lockfile contains package-resolution entries like this:
 
 This can look surprising when the project otherwise sees `sha256` checksums,
 or when faster modern hash functions,
- for example BLAKE3,
- seem attractive.
+for example BLAKE3,
+seem attractive.
 
 This document is scoped to dependency tarball integrity entries under package `resolution` records.
 Other pnpm lockfile fields can use different checksums for different purposes,
- for example
+for example
 `packageExtensionsChecksum: sha256-...` and `pnpmfileChecksum: sha256-...` in this repository's lockfile.
 
 ## Root cause
@@ -166,7 +166,7 @@ supported by this specification.
 ```
 
 The security guidance excludes known-weak hashes,
- not every hash outside the set.
+not every hash outside the set.
 `index.bs:689-693` says:
 
 ```text
@@ -207,27 +207,27 @@ The upstream SRI tracker has separate feature requests for these algorithms:
   opened in 2021.
 
 The issue history shows standards-process and browser-implementation blockers,
- not a cryptographic rejection.
+not a cryptographic rejection.
 
 For SHA-3,
- an SRI editor wrote on `#11` that adding SHA-3 to SRI v1 would move SRI away from the
+an SRI editor wrote on `#11` that adding SHA-3 to SRI v1 would move SRI away from the
 two shipping compliant implementations.
 Later,
- Chromium participants said SHA-3 was unlikely without BoringSSL support.
+Chromium participants said SHA-3 was unlikely without BoringSSL support.
 Adam Langley summarized the browser-side cost in that thread:
- adding primitives costs implementation time,
+adding primitives costs implementation time,
 validation and compliance time,
- code size,
- and testing across protocols.
+code size,
+and testing across protocols.
 He also stated that SHA-256 and SHA-512 already provide secure hash functions for this use case.
 
 For BLAKE,
- an SRI collaborator wrote on `#104` that web standards depend on what browsers agree to implement.
+an SRI collaborator wrote on `#104` that web standards depend on what browsers agree to implement.
 That thread also says W3C Recommendation status needs more than two interoperable implementations,
 and that the BLAKE functions were relatively new when SRI was specified.
 The suggested path was an explainer,
- spec pull request,
- and browser implementation work.
+spec pull request,
+and browser implementation work.
 
 BLAKE3 was announced after SRI v1 reached W3C Recommendation status,
 so it could not have been part of the original interoperable set.
@@ -305,7 +305,7 @@ JS
 ```
 
 Observed output,
- with the full SHA-512 digest shortened for line length:
+with the full SHA-512 digest shortened for line length:
 
 ```json
 {
@@ -357,22 +357,22 @@ even if they are cryptographic hashes that can be appropriate in other systems.
 ### Use the generated SHA-512 lockfile entry
 
 For pnpm installs from the npm registry,
- keep the generated `sha512-...` `resolution.integrity` value.
+keep the generated `sha512-...` `resolution.integrity` value.
 This is the interoperable path across npm metadata,
- pnpm,
- and the npm package manager ecosystem.
+pnpm,
+and the npm package manager ecosystem.
 
 Tradeoff:
- this verifies bytes against a digest,
- but it does not authenticate the publisher.
+this verifies bytes against a digest,
+but it does not authenticate the publisher.
 Use registry signatures,
- provenance,
- or package review for publisher/authorship questions.
+provenance,
+or package review for publisher/authorship questions.
 
 ### Use browser-supported SRI tokens for browser SRI
 
 For HTML `integrity` attributes,
- use one of these forms:
+use one of these forms:
 
 - `sha384-...`
 - `sha512-...`
@@ -383,7 +383,7 @@ For HTML `integrity` attributes,
 `sha512` is the strongest currently ordered SRI token.
 
 Tradeoff:
- stronger tokens are longer in HTML.
+stronger tokens are longer in HTML.
 The compatibility gain is worth more than the byte savings from a non-standard token.
 
 ### Use a separate content-addressing format outside browser SRI
@@ -392,7 +392,7 @@ If a non-browser system wants BLAKE3 or a multihash-style identifier,
 store that digest in a separate field or format rather than calling it SRI.
 
 Tradeoff:
- that field will not be consumed by browsers or npm/pnpm as SRI metadata.
+that field will not be consumed by browsers or npm/pnpm as SRI metadata.
 The consuming tool must define and verify its own algorithm registry.
 
 ## What does not work
@@ -407,10 +407,10 @@ but it is not valid browser SRI under the current spec.
 
 The upstream issues show process and implementation-cost reasons for the current set.
 The absence of SHA-3,
- BLAKE2,
- or BLAKE3 does not mean SHA-256,
- SHA-384,
- or SHA-512 are currently
+BLAKE2,
+or BLAKE3 does not mean SHA-256,
+SHA-384,
+or SHA-512 are currently
 broken for SRI's use case.
 
 ### Editing `pnpm-lock.yaml` to prefer a different algorithm
@@ -424,10 +424,10 @@ It also does not make npm publish or browser SRI support the new token.
 ### Duplicate search
 
 Checked existing upstream SRI issues and pull requests with terms for SHA-3,
- SHA3,
- BLAKE,
- BLAKE2,
- BLAKE3,
+SHA3,
+BLAKE,
+BLAKE2,
+BLAKE3,
 and hash algorithm naming.
 
 Existing matching issues:
@@ -449,21 +449,21 @@ These issues already contain the relevant upstream status:
 - future algorithm names need careful syntax choices
 
 Nothing in this investigation adds a new reproduction,
- source trace,
- prototype,
- or browser implementation signal
+source trace,
+prototype,
+or browser implementation signal
 beyond those threads,
- so there is no additive comment to post.
+so there is no additive comment to post.
 
 ### Out-of-scope check
 
 Checked `.out-of-scope/` in this repository.
 No file mentions SRI,
- pnpm lockfile integrity,
- npm registry metadata integrity,
- SHA-3,
- BLAKE2,
- or BLAKE3.
+pnpm lockfile integrity,
+npm registry metadata integrity,
+SHA-3,
+BLAKE2,
+or BLAKE3.
 No local upstream-filing exemption applies.
 
 ### Six-constraint check
@@ -507,8 +507,8 @@ No local upstream-filing exemption applies.
 Do not file a new upstream issue.
 Do not comment on the existing issues unless a future investigation produces new browser implementer interest,
 a concrete spec pull request,
- web-platform tests,
- or a working browser patch.
+web-platform tests,
+or a working browser patch.
 
 No draft issue is kept because the existing upstream issues already cover the question,
 and this document has no additive content for them.

@@ -1,11 +1,11 @@
 # Podman inside Docker on Hetzner-style cloud volumes: six independent issues found while shipping inference-canary-viewer (2026-03-07)
 
 Each bug below stands alone with its own symptom,
- root cause,
+root cause,
 verification,
- workarounds with tradeoffs,
- what does not work,
- and a
+workarounds with tradeoffs,
+what does not work,
+and a
 5-constraint upstream audit.
 
 ---
@@ -21,7 +21,7 @@ mount /var/lib/containers/storage/overlay, flags: 0x1000: permission denied
 ```
 
 Even with `SYS_ADMIN` capability granted,
- the overlay mount cannot be
+the overlay mount cannot be
 established.
 
 ### Root cause
@@ -29,15 +29,15 @@ established.
 Docker's volume layer presents the storage directory through a
 mountpoint that does not support overlayfs's `set_attr` semantics on
 the lower or upper directory.
- Overlay needs to set extended attributes
+Overlay needs to set extended attributes
 on the underlying filesystem and to bind-mount over its own staging
 area;
- both fail when the parent is a bind-mounted Docker volume on an
+both fail when the parent is a bind-mounted Docker volume on an
 already-overlayed host filesystem.
 
 This is a kernel-level interaction,
- not a podman bug;
- podman attempts
+not a podman bug;
+podman attempts
 the canonical mount sequence and the kernel refuses.
 
 ### Verification
@@ -53,7 +53,7 @@ mount -t overlay overlay \
 ```
 
 If the bare overlay mount fails,
- podman's overlay-backed storage will
+podman's overlay-backed storage will
 fail the same way.
 
 ### Verified workaround
@@ -68,20 +68,20 @@ driver = "vfs"
 
 VFS does full file copies between layers instead of using overlay
 mounts;
- performance is bounded by disk throughput rather than mount
+performance is bounded by disk throughput rather than mount
 syscalls.
 
 Tradeoff:
- VFS multiplies disk usage by the layer count (full copy per
+VFS multiplies disk usage by the layer count (full copy per
 layer) and slows image pulls proportionally.
- For the inference-canary
+For the inference-canary
 deployment,
- pulls are infrequent and image sizes are small,
- so the
+pulls are infrequent and image sizes are small,
+so the
 slowdown is acceptable.
- For workloads that pull large images on every
+For workloads that pull large images on every
 deploy,
- evaluate `fuse-overlayfs` instead (requires `/dev/fuse` and
+evaluate `fuse-overlayfs` instead (requires `/dev/fuse` and
 adds another moving part).
 
 ### What does not work
@@ -117,8 +117,8 @@ adds another moving part).
     ** No.
 
 Decision:
- no upstream report.
- The VFS escape hatch is documented and
+no upstream report.
+The VFS escape hatch is documented and
 works.
 
 ---
@@ -129,9 +129,9 @@ works.
 
 Running podman with a carefully curated capability set
 (`SYS_ADMIN`,
- `MKNOD`,
- `/dev/fuse`,
- `seccomp=unconfined`,
+`MKNOD`,
+`/dev/fuse`,
+`seccomp=unconfined`,
 `label=disable`) fails during image layer extraction:
 
 ```text
@@ -142,9 +142,9 @@ remount /, flags: 0x44000: permission denied
 
 Image extraction performs a `remount` on the root mount point to apply
 new flags.
- The remount path requires capabilities beyond the curated
+The remount path requires capabilities beyond the curated
 set above;
- specifically it interacts with mount namespace setup that
+specifically it interacts with mount namespace setup that
 Docker's non-privileged-container sandbox blocks.
 
 Capability lists below `privileged: true` are insufficient for
@@ -164,12 +164,12 @@ docker run --rm \
 ```
 
 Repeat with `--privileged`;
- the pull completes.
+the pull completes.
 
 ### Verified workaround
 
 Set `privileged: true` on the outer container.
- Then lock down inner
+Then lock down inner
 podman containers explicitly:
 
 ```yaml
@@ -183,14 +183,14 @@ services:
 ```
 
 Tradeoff:
- the outer container runs with full capabilities,
- but the
+the outer container runs with full capabilities,
+but the
 inner containers (the ones actually executing untrusted workloads)
 drop everything.
- The blast-radius surface area is the outer host,
- not
+The blast-radius surface area is the outer host,
+not
 the application;
- the application sits inside two layers of
+the application sits inside two layers of
 containerisation with stricter inner limits.
 
 ### What does not work
@@ -228,8 +228,8 @@ containerisation with stricter inner limits.
     ** No.
 
 Decision:
- no upstream report.
- Privileged outer + restricted inner is
+no upstream report.
+Privileged outer + restricted inner is
 the canonical pattern.
 
 ---
@@ -245,16 +245,16 @@ controller 'pids' is not available under /sys/fs/cgroup/libpod_parent/...
 ```
 
 The error appears during inner-container creation,
- not at podman
+not at podman
 startup.
 
 ### Root cause
 
 Docker creates a per-container cgroup namespace that exposes only
 the slice for that container.
- Podman expects to see the host's cgroup
+Podman expects to see the host's cgroup
 tree to create its own sub-slices;
- the per-container namespace hides
+the per-container namespace hides
 the rest.
 
 ### Verification
@@ -283,12 +283,12 @@ services:
 ```
 
 Tradeoff:
- the outer container can read the host cgroup tree,
- which
+the outer container can read the host cgroup tree,
+which
 slightly weakens isolation.
- For a deployment where the outer container
+For a deployment where the outer container
 runs trusted application code (the case here),
- the trade is acceptable.
+the trade is acceptable.
 For multi-tenant scenarios it would not be.
 
 ### What does not work
@@ -318,8 +318,8 @@ For multi-tenant scenarios it would not be.
     ** N/A.
 
 Decision:
- no upstream report.
- Documented setting works.
+no upstream report.
+Documented setting works.
 
 ---
 
@@ -339,12 +339,12 @@ Even though the host can pull the same image without issue.
 
 The host's Docker daemon performs TLS validation against its own CA
 store;
- the daemon then writes the image bits into the container's
+the daemon then writes the image bits into the container's
 filesystem.
- Podman inside the container runs the TLS handshake
+Podman inside the container runs the TLS handshake
 itself,
- using the container's CA store,
- which on minimal base images
+using the container's CA store,
+which on minimal base images
 (plain `debian:slim`) ships with zero root CAs.
 
 ### Verification
@@ -373,14 +373,14 @@ RUN apt-get update \
 
 For the chicken-and-egg case where apt itself cannot reach repos over
 HTTPS (because no CAs are present),
- see
+see
 [`TROUBLESHOOTING.hetzner-firewall.md`](hetzner-firewall.md)
 which documents the two-step install for Ubuntu base images on a
 Hetzner firewall.
 
 Tradeoff:
- image size grows by ~150KB (the CA bundle).
- Negligible.
+image size grows by ~150KB (the CA bundle).
+Negligible.
 
 ### What does not work
 
@@ -415,7 +415,7 @@ Tradeoff:
     ** N/A.
 
 Decision:
- no upstream report.
+no upstream report.
 
 ---
 
@@ -424,10 +424,10 @@ Decision:
 ### Symptom
 
 Inside the container,
- any `bun -e "..."` command crashes with exit
+any `bun -e "..."` command crashes with exit
 code 137 (OOM kill) and reports massive memory allocation (13GB+ RSS)
 before the kernel reaps it.
- `bun --version` works because the version
+`bun --version` works because the version
 print path does not invoke JavaScriptCore's JIT.
 
 On Alpine images the crash is clearer:
@@ -442,13 +442,13 @@ On Debian images the failure is silent until OOMKilled.
 
 Bun's JavaScriptCore expects AVX SIMD instructions for its JIT
 optimisation path.
- QEMU's default CPU model (the default for
+QEMU's default CPU model (the default for
 virtualised hosts including some Hetzner-style VMs) does not expose
 AVX even when the underlying physical CPU supports it.
- JSC takes a
+JSC takes a
 path that allocates aggressively before hitting the unsupported
 instruction;
- on Linux that path manifests as runaway memory growth
+on Linux that path manifests as runaway memory growth
 until OOMKilled.
 
 ### Verification
@@ -481,16 +481,16 @@ Tell QEMU/libvirt to pass through the host CPU model so AVX is exposed:
 ```
 
 Tradeoff:
- passthrough ties the VM to the specific CPU family;
- live
+passthrough ties the VM to the specific CPU family;
+live
 migration to a host with a different CPU model can fail.
- For static
+For static
 deployments (the case here),
- the tie is acceptable.
- For migratable
+the tie is acceptable.
+For migratable
 fleets,
- use `host-model` instead,
- which selects the closest matching
+use `host-model` instead,
+which selects the closest matching
 canonical CPU model and still exposes AVX when the physical CPU has it.
 
 ### What does not work
@@ -526,7 +526,7 @@ canonical CPU model and still exposes AVX when the physical CPU has it.
     ** No.
 
 Decision:
- no upstream report unless this recurs in a context where
+no upstream report unless this recurs in a context where
 host-passthrough is unavailable.
 
 ---
@@ -537,22 +537,22 @@ host-passthrough is unavailable.
 
 `bun --port 3000 /var/www/index.html` exits the parent shell with the
 server seemingly running,
- but Docker's `-p 3000:3000` port forwarding
+but Docker's `-p 3000:3000` port forwarding
 returns connection refused to external clients.
- `curl localhost:3000`
+`curl localhost:3000`
 from inside the container works.
 
 ### Root cause
 
 Bun's static-file-server mode (the no-script-just-html form) binds to
 `::1` (IPv6 loopback) only.
- Docker's port-publish flag maps the host
+Docker's port-publish flag maps the host
 IPv4 address `0.0.0.0:3000` to the container's `0.0.0.0:3000`,
- but no
+but no
 process is listening there.
 
 The `--hostname` flag is not recognised by the static-server mode;
- bun
+bun
 treats it as a positional file path:
 
 ```text
@@ -578,11 +578,11 @@ bun -e "Bun.serve({port:3000,hostname:'0.0.0.0',fetch(r){ return new Response(Bu
 ```
 
 Tradeoff:
- longer command,
- manual file routing.
- The static-server
+longer command,
+manual file routing.
+The static-server
 shortcut is unusable for containerised serving;
- the inline `Bun.serve`
+the inline `Bun.serve`
 shape is required.
 
 ### What does not work
@@ -619,8 +619,8 @@ shape is required.
     ** No.
 
 Decision:
- no upstream report.
- The `Bun.serve()` workaround is enough
+no upstream report.
+The `Bun.serve()` workaround is enough
 for this deployment.
 
 ---

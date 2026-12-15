@@ -1,77 +1,77 @@
 # Resharp: upstream bugs and forbidden-strings workarounds
 
 Status note (forbidden-strings 0.2.0):
- the `resharp` dependency is gone.
- The engine swap replaced resharp and the `regex` crate with the in-house
+the `resharp` dependency is gone.
+The engine swap replaced resharp and the `regex` crate with the in-house
 `forbidden-regex` engine (`package/forbidden-strings/core`),
- so the consumer-side guards and pre-validators this document describes no longer
+so the consumer-side guards and pre-validators this document describes no longer
 exist in the scanner (`src/rule/compile.rs`,
- `src/rule/engine.rs`,
- and `src/rule/nesting.rs` were deleted).
- This document stays as a durable record of the upstream bugs found and filed.
+`src/rule/engine.rs`,
+and `src/rule/nesting.rs` were deleted).
+This document stays as a durable record of the upstream bugs found and filed.
 
 This document tracks the upstream resharp bugs that `forbidden-strings`
 defends against,
- the consumer-side guards that block each,
- and the
+the consumer-side guards that block each,
+and the
 verification path for each finding.
 
 Current status (2026-06-08,
- resharp v0.6.11):
- one upstream restriction is
+resharp v0.6.11):
+one upstream restriction is
 still live,
- Bug A (complement-of-lookaround),
- held behind a load-bearing
+Bug A (complement-of-lookaround),
+held behind a load-bearing
 consumer-side guard.
- The 0.6.9 floor fixes are spent (see "Fixed upstream,
+The 0.6.9 floor fixes are spent (see "Fixed upstream,
 now spent"),
- and the 0.6.11 bump adds three more that this project filed
+and the 0.6.11 bump adds three more that this project filed
 against the 2026-06-04 fuzz campaign:
- bug-07 (ASCII `\D`/`\S`/`\W`
+bug-07 (ASCII `\D`/`\S`/`\W`
 negated-class nullability,
- PR #15),
- regression-01 (duplicate zero-width
+PR #15),
+regression-01 (duplicate zero-width
 `find_all` spans on negative lookahead,
- PR #14),
- and bug-04 (NO_MATCH sentinel
+PR #14),
+and bug-04 (NO_MATCH sentinel
 abort/leak in `find_all`,
- PR #16).
- The 0.6.10/0.6.11 delta does not touch the
+PR #16).
+The 0.6.10/0.6.11 delta does not touch the
 reverse-pass `Kind::Compl` arm,
- so Bug A is presumed unchanged;
- it was last
+so Bug A is presumed unchanged;
+it was last
 behaviourally verified at v0.6.9 (`264e85b`,
- 2026-06-04).
+2026-06-04).
 
 Update (2026-06-19,
- resharp v0.6.13,
- the version now pinned in
+resharp v0.6.13,
+the version now pinned in
 `package/forbidden-strings/cli/Cargo.lock`):
- every known crash and soundness
+every known crash and soundness
 reproducer from the 2026-06-04 and 2026-06-11 campaigns was re-run against
 published v0.6.13 in both debug and release.
- All crashes and checkable soundness
+All crashes and checkable soundness
 findings are resolved;
- one compile-cost finding (full-unicode `\w{N}` bounded
+one compile-cost finding (full-unicode `\w{N}` bounded
 repeat,
- bug-06) is still live.
- Bug A remains a by-design restriction held by the
+bug-06) is still live.
+Bug A remains a by-design restriction held by the
 consumer guard.
- Full per-finding results and the robustness verdict:
+Full per-finding results and the robustness verdict:
 `doc/audit/resharp-fuzz-2026-06-11/verification-0.6.13.md` and
 `doc/audit/resharp-robustness-2026-06-19.md`.
 
 A separate,
- broader fuzz campaign against v0.6.9 lives in
+broader fuzz campaign against v0.6.9 lives in
 `doc/audit/resharp-fuzz-2026-06-04/` (twenty-three distinct root causes plus
 one regression);
- bug-04,
- bug-07,
- and regression-01 from that campaign are
+bug-04,
+bug-07,
+and regression-01 from that campaign are
 fixed in v0.6.11 (PRs #16,
- #15,
- #14).
- This file stays scoped to the
+#15,
+#14).
+This file stays scoped to the
 forbidden-strings consumer guards.
 
 ## Fixed upstream, now spent
@@ -160,10 +160,10 @@ A rule passed to [`resharp`][resharp] 0.5.
 x through 0.6.
 x (via the
 consumer crate `forbidden-strings` 0.1.0 in this workspace,
- but the bug
+but the bug
 is upstream) fails at compile time when its complement body contains a
 word-boundary or text-anchor assertion.
- The compile-time error surfaces
+The compile-time error surfaces
 with one of two variants depending on which rewrite path the offending
 atom takes:
 
@@ -174,10 +174,10 @@ forbidden-strings: rule on line N (resharp): Parse(ParseError { kind: Unsupporte
 
 Resharp renders `Algebra(UnsupportedPattern)` as "unsupported lookaround
 pattern" (`resharp-algebra/src/lib.rs:35`);
- `UnsupportedResharpRegex` is
+`UnsupportedResharpRegex` is
 emitted by the parser when an unrewritable assertion survives the boundary-
 rewriting helper.
- The "Verification" section below lists which surface
+The "Verification" section below lists which surface
 patterns hit which variant.
 
 User-facing patterns that trigger the failure:
@@ -197,9 +197,9 @@ That reading is wrong:
 both compile cleanly,
 provided the bodies use literal characters or character classes.
 The trigger is the presence of `\b`,
- `\B`,
- `^`,
- or `$` inside `~(...)`,
+`\B`,
+`^`,
+or `$` inside `~(...)`,
 regardless of size.
 
 ## Root cause
@@ -218,7 +218,7 @@ multiline: true,
 ```
 
 In multiline mode,
- `^` and `$` map to `StartLine` / `EndLine`,
+`^` and `$` map to `StartLine` / `EndLine`,
 and the AST-to-NodeId translator rewrites them to lookarounds
 (`resharp-parser/src/lib.rs:1425-1441`):
 
@@ -262,8 +262,8 @@ ast::AssertionKind::EndText => Ok(NodeId::END),
 in concatenation contexts.
 It inspects the atoms to the left and right of the boundary,
 classifies each as `Word`,
- `NonWord`,
- or `Unknown`,
+`NonWord`,
+or `Unknown`,
 then rewrites the boundary as a lookaround whose body asserts the opposite class
 (`resharp-parser/src/lib.rs:1329-1345`):
 
@@ -286,7 +286,7 @@ match (left, right) {
 
 A bare `\b` that survives this helper
 (for example,
- `\b` between two unknowns)
+`\b` between two unknowns)
 falls through to the generic assertion handler at
 `resharp-parser/src/lib.rs:1419-1424`,
 which surfaces a different error at parse time:
@@ -374,55 +374,55 @@ io checksum
 `80f2ed5c008a621ce1ab18946bdca99584ed8a6c943f64dd73f7570a23ca1eb8`,
 published 2026-05-09) via a synthetic Rust crate calling
 `resharp::Regex::new` directly on each pattern,
- and against `resharp 0.5.1`
+and against `resharp 0.5.1`
 via the forbidden-strings 0.1.0 release binary
 (`package/forbidden-strings/cli/target/release/forbidden-strings`).
 The `0.5.1`-to-`0.5.2` upstream delta is streaming/seeking,
- aarch64+wasm
+aarch64+wasm
 build targets,
- and a prefix-engine bugfix;
- none touch the `Kind::Compl`
+and a prefix-engine bugfix;
+none touch the `Kind::Compl`
 arm of `reverse`,
- which lives at `resharp-algebra/src/lib.rs:2234-2235`
+which lives at `resharp-algebra/src/lib.rs:2234-2235`
 in 0.5.2 (previously quoted as `:2233-2239` against an earlier checkout;
 slight line drift only).
 
 Re-verified 2026-05-16 against `resharp 0.6.0` (published 2026-05-15)
 via the same probe path.
- The `Kind::Compl` arm of `reverse` and the
+The `Kind::Compl` arm of `reverse` and the
 parser rewrites at `resharp-parser/src/lib.rs:1305-1346`,
 `:1419-1424`,
- and `:1425-1441` are all unchanged in 0.6.0.
+and `:1425-1441` are all unchanged in 0.6.0.
 
 Re-verified 2026-05-23 against published `resharp 0.6.3` and against git
 HEAD `e0b8aba`.
- The complement-of-lookaround reject still fires for every
+The complement-of-lookaround reject still fires for every
 complement-body shape below;
- the behaviour is unchanged,
- only the source
+the behaviour is unchanged,
+only the source
 lines drifted.
- At HEAD the reverse-pass `Kind::Compl` arm that returns
+At HEAD the reverse-pass `Kind::Compl` arm that returns
 `UnsupportedPattern` is at `resharp-algebra/src/lib.rs:2242-2243`
 (was `:2234-2235` in 0.6.0),
- `contains_look` is at `:979`,
- and the
+`contains_look` is at `:979`,
+and the
 `UnsupportedPattern` variant and its render are at `:25` and `:35`.
- The
+The
 parser rewrites drifted substantially:
- the boundary rewrite is around
+the boundary rewrite is around
 `resharp-parser/src/lib.rs:1456-1491`,
- the generic word-boundary reject
+the generic word-boundary reject
 at `:1562-1569`,
- and the multiline `^`/`$` rewrite at `:1577-1586`
+and the multiline `^`/`$` rewrite at `:1577-1586`
 (the `913c9fe accept more patterns`,
- `d1d560e javascript word boundary`,
+`d1d560e javascript word boundary`,
 and `ec54529 auto-rewrite more unsupported patterns` commits added new
 `WordBoundary*` assertion kinds at `:1595-1610`).
 
 Two patterns the earlier write-up listed wrongly were corrected during
 this pass after testing them against both 0.6.0 and 0.6.3 (identical in
 both,
- so neither is a 0.6.
+so neither is a 0.6.
 x change):
 
 - `/(?=^foo)bar/` compiles cleanly (it was listed under parser-layer
@@ -447,7 +447,7 @@ echo "EXIT=$?"   # 0: compile + scan OK; 2: rule error
 ```
 
 Test harness (synthetic crate,
- exact error variant):
+exact error variant):
 
 ```toml
 # /tmp/resharp052-repro/Cargo.toml
@@ -533,9 +533,9 @@ rewrite chain is wired against the surrounding flag state:
 
 `/(?=^foo)bar/` was previously listed here but compiles cleanly in 0.6.0,
 0.6.3,
- and HEAD;
- it is not a parser-layer reject.
- See the correction note
+and HEAD;
+it is not a parser-layer reject.
+See the correction note
 in the Verification section above.
 
 The earlier "alternation count" / "seven chained complements" framing was a misdiagnosis:
@@ -555,11 +555,11 @@ and the count axis had no measured ceiling within practical bounds.
 ```
 
 Tradeoff:
- tokens at line start or line end are not bracketed by literal spaces
+tokens at line start or line end are not bracketed by literal spaces
 and slip through the exclusion.
 For prose scans where the excluded tokens are toolchain names appearing
 mid-line,
- this is acceptable.
+this is acceptable.
 
 ### Replace `\b` with `\W` character class inside complement bodies
 
@@ -572,7 +572,7 @@ mid-line,
 ```
 
 Tradeoff:
- `\W` consumes a character on each side,
+`\W` consumes a character on each side,
 so the complement matches strings whose `npm` is bracketed by non-word characters
 rather than just bordered by a word boundary.
 Tokens at the absolute start or end of the scanned content
@@ -581,8 +581,8 @@ Tokens at the absolute start or end of the scanned content
 ### Use `\A`/`\z` instead of `^`/`$` inside complement bodies
 
 This workaround compiled at 0.6.3,
- was rejected at 0.6.8,
- and compiles again at
+was rejected at 0.6.8,
+and compiles again at
 v0.6.9 (the v0.6.9 cleanup restored it):
 
 ```text
@@ -595,21 +595,21 @@ v0.6.9 (the v0.6.9 cleanup restored it):
 
 The semantics shift from "any line whose entirety is `foo`" to "the entire
 scanned content is exactly `foo`",
- useful only when the rule already scans
+useful only when the rule already scans
 whole-file content rather than per-line.
- Because this round-tripped across
+Because this round-tripped across
 versions (the 0.6.8 unsupported-pattern tightening rejected it,
- v0.6.9 readmits
+v0.6.9 readmits
 it),
- prefer the literal-whitespace or `\W` substitutions above when you need a
+prefer the literal-whitespace or `\W` substitutions above when you need a
 version-stable rule;
- those compile on every version.
+those compile on every version.
 
 ### Move the boundary check outside the complement (does not reliably work)
 
 Lifting `\bword\b` out of `~(...)` into the main concatenation was once
 recorded as a workaround,
- but it does not compile:
+but it does not compile:
 
 ```text
 # fails: Algebra(UnsupportedPattern)
@@ -621,13 +621,13 @@ recorded as a workaround,
 
 A `\b` adjacent to a word-class atom still rewrites to a negative
 lookbehind / lookahead,
- and `em.*` ahead of it forces the reverse pass
+and `em.*` ahead of it forces the reverse pass
 over a lookaround-bearing subtree,
- which hits the same
+which hits the same
 `UnsupportedPattern` reject.
- Prefer the literal-whitespace or `\W`
+Prefer the literal-whitespace or `\W`
 substitutions inside the complement body (above),
- which keep the rewrite
+which keep the rewrite
 out of a reverse-over-lookaround position.
 
 ## What does not work
@@ -661,16 +661,16 @@ out of a reverse-over-lookaround position.
 
 This repo's policy is to report an issue upstream only when all of the
 following hold:
- we are absolutely sure it is the upstream's fault,
- they
+we are absolutely sure it is the upstream's fault,
+they
 can fix it,
- they are supporting the use case,
- the repo would welcome the
+they are supporting the use case,
+the repo would welcome the
 contribution,
- they are likely to fix it,
- and we have already prototyped a
+they are likely to fix it,
+and we have already prototyped a
 minimal fix compatible with their architecture.
- Every reported issue that
+Every reported issue that
 does not satisfy all six is treated as a publicity incident.
 
 Walking the six constraints against the resharp complement-of-lookaround
@@ -775,65 +775,65 @@ restriction:
     against any nontrivial rule set.
 
 We fail constraints 1,
- 5,
- and 6 clearly;
- 2 and 3 are equivocal at best,
+5,
+and 6 clearly;
+2 and 3 are equivocal at best,
 while 4 is a clear yes.
- The decision is to not file the behavioural fix
+The decision is to not file the behavioural fix
 upstream.
 
 One part was separable and shipped:
- suggested fix 2 below (improve the
+suggested fix 2 below (improve the
 error message to name the surface trigger) is a wording change,
- not an
+not an
 algebra change,
- so it cleared constraint 5 trivially and was folded into
+so it cleared constraint 5 trivially and was folded into
 the merged upstream issue
 [ieviev/resharp#5](https://github.com/ieviev/resharp/issues/5);
- the
+the
 maintainer shipped the improved render string in 0.6.4.
- Only the
+Only the
 behavioural fix (actually supporting complement-of-lookaround),
- which
+which
 would touch the algebraic core,
- stays unaddressed;
- the behaviour is
+stays unaddressed;
+the behaviour is
 unchanged through v0.6.9 (the shape still rejects,
- re-verified against
+re-verified against
 `264e85b`),
- and it is the single Bug A item still held back.
+and it is the single Bug A item still held back.
 
 The consumer-side workaround is implemented in `forbidden-strings` as a
 parse-time guard (`engine::lookaround_in_complement`) that rejects every
 failing shape with a named-trigger error pointing to this doc.
- That
+That
 solves the user-facing problem at our boundary,
- where it actually
+where it actually
 matters for us.
- The draft below is kept as a reference in case the
+The draft below is kept as a reference in case the
 underlying situation changes (e.g.,
- upstream announces complement-of-
+upstream announces complement-of-
 lookaround as supported,
- or someone in the project lands a prototype
+or someone in the project lands a prototype
 fix and asks for community testing).
- Re-evaluating the six constraints
+Re-evaluating the six constraints
 must precede any filing.
 
 ### Draft (do not file as-is)
 
 Title:
- `Algebra(UnsupportedPattern)` for `\b`,
- `\B`,
- `^`,
- `$` inside
+`Algebra(UnsupportedPattern)` for `\b`,
+`\B`,
+`^`,
+`$` inside
 complement bodies;
- error string ("unsupported lookaround pattern") does
+error string ("unsupported lookaround pattern") does
 not mention the surface trigger
 
 Labels:
- `bug`,
- `parser`,
- `documentation`
+`bug`,
+`parser`,
+`documentation`
 
 ````md
 ## Description
@@ -899,13 +899,13 @@ let _ = Regex::new(r"em\b&_*&~(.*foo.*)").unwrap();
 
 Resharp's set algebra is the feature that makes complement-style
 exclusion rules tractable;
- the rule shape `A&~(B)` is the primary use
+the rule shape `A&~(B)` is the primary use
 case for choosing resharp over the standard `regex` crate.
- The natural
+The natural
 way to write "match A but not when bordered by token X" is
 `A&~(.*\bX\b.*)`,
- and that fails opaquely.
- Users without algebra-layer
+and that fails opaquely.
+Users without algebra-layer
 familiarity reach for alternation count or chain count as the suspected
 trigger and report the wrong limit upstream.
 
@@ -935,7 +935,7 @@ Either of:
 Replace `\b` with literal whitespace or `\W` inside complement bodies;
 use `\A`/`\z` in place of `^`/`$` when whole-content semantics are
 acceptable.
- Move boundary assertions to the match site outside the
+Move boundary assertions to the match site outside the
 complement when the rule's intent permits.
 
 ---
@@ -944,20 +944,20 @@ complement when the rule's intent permits.
 
 These three were noted during the 0.6.4 source read and have not been
 re-verified against v0.6.9;
- the line numbers below refer to 0.6.4 source.
- They
+the line numbers below refer to 0.6.4 source.
+They
 are latent or low-confidence,
- not confirmed live bugs:
- a non-saturating
+not confirmed live bugs:
+a non-saturating
 min-length add not reachable under default limits,
- a `strip_lb`
+a `strip_lb`
 acceptance-tightening,
- and a prefix-loop monotonicity question.
+and a prefix-loop monotonicity question.
 
 ### Flag H: `get_bounded_length` min-length add is not saturating
 
 `resharp-algebra/src/lib.rs:1061`,
- the `Kind::Concat` arm of
+the `Kind::Concat` arm of
 `get_bounded_length`:
 
 ```rust
@@ -965,61 +965,61 @@ acceptance-tightening,
 ```
 
 The max-length add is saturating;
- the min-length add is a plain `+`.
- The
+the min-length add is a plain `+`.
+The
 asymmetry suggests the max was hardened (consistent with the overflow
 awareness behind the former Bug C / Bug F `saturating_add` fix) while the
 min was missed.
- It is not reachable under
+It is not reachable under
 default limits:
- min-length accumulates through concatenation and is bounded
+min-length accumulates through concatenation and is bounded
 by the expanded node count,
- which `expanded_ast_limit` (50,000) caps far
+which `expanded_ast_limit` (50,000) caps far
 below `u32::MAX`,
- so `lmin + rmin` cannot overflow for any pattern the
+so `lmin + rmin` cannot overflow for any pattern the
 parser accepts.
- Latent defensive-consistency issue;
- the one-line fix is
+Latent defensive-consistency issue;
+the one-line fix is
 `lmin.saturating_add(rmin)`.
- Flagged,
- not a live bug.
+Flagged,
+not a live bug.
 
 ### Flag I: 0.6.4 `strip_lb` fail-closed rejects lookbehind shapes beyond the intersection case
 
 `resharp-algebra/src/lib.rs:2005-2014`.
- The former Bug B fix (the
+The former Bug B fix (the
 `strip_lb` fail-closed change shipped in 0.6.4) made `strip_lb`
 return `Err(UnsupportedPattern)` (at `:2010-2011`,
- and `strip_lb_inner` at
+and `strip_lb_inner` at
 `:2021`) when it cannot remove a lookbehind.
- `strip_lb` runs during
+`strip_lb` runs during
 `find_all` for any lookbehind-bearing pattern,
- not only intersection
+not only intersection
 shapes,
- so 0.6.4 can now reject lookbehind patterns that 0.6.3 accepted,
+so 0.6.4 can now reject lookbehind patterns that 0.6.3 accepted,
 including shapes with no intersection.
- forbidden-strings'
+forbidden-strings'
 `intersection_with_lookbehind` pre-validator only guards `&` co-occurring
 with `(?<=` / `(?<!`;
- a non-intersection lookbehind rule that `strip_lb`
+a non-intersection lookbehind rule that `strip_lb`
 cannot fully strip would surface `UnsupportedPattern` at scan time rather
 than being caught by a pre-validator.
- This is a 0.6.3 to 0.6.4 acceptance
+This is a 0.6.3 to 0.6.4 acceptance
 regression,
- not a soundness defect (the maintainer commented out their own
+not a soundness defect (the maintainer commented out their own
 HTML-attribute,
- word-boundary,
- and user-agent tests with "TODO:
- reallow
+word-boundary,
+and user-agent tests with "TODO:
+reallow
 once guaranteed 2 be correct").
- Whether it matters depends on whether any
+Whether it matters depends on whether any
 production rule uses a lookbehind outside an intersection;
- the example
+the example
 betterleaks config does not,
- so the practical risk is currently low.
+so the practical risk is currently low.
 Flagged as a scope item:
- a known-restriction class,
- not a new crash.
+a known-restriction class,
+not a new crash.
 
 ### Flag J: `prefix.rs` lookbehind fixpoint loop assumes monotonicity
 
@@ -1039,15 +1039,15 @@ loop {
 
 It terminates only if `strip_prefix_safe` then `nonbegins` is
 monotone-shrinking toward a fixpoint.
- If that composition could oscillate
+If that composition could oscillate
 between two node ids for some input,
- the loop would not terminate.
- Low
+the loop would not terminate.
+Low
 confidence:
- these strip operations are normally monotone and no probe
+these strip operations are normally monotone and no probe
 triggered it.
- Flagged as a place to check if a future hang bisects into
+Flagged as a place to check if a future hang bisects into
 `prefix.rs`,
- not a confirmed defect.
+not a confirmed defect.
 
 [resharp]: https://github.com/ieviev/resharp

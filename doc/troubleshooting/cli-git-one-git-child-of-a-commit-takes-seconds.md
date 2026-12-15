@@ -1,15 +1,15 @@
 # One Git child of a commit takes seconds while its neighbours take milliseconds, and the record's stretch figure hides it
 
 Date:
- 2026-11-12.
+2026-11-12.
 Subject:
- a wrapped `git commit` whose build phase took 13 999 ms and whose every named stretch stated 0 to 2 ms,
- because the time sat inside one Git child that the stretch subtracts,
- so a reader of `buildParts` alone saw a 14 s build explained by nothing.
+a wrapped `git commit` whose build phase took 13 999 ms and whose every named stretch stated 0 to 2 ms,
+because the time sat inside one Git child that the stretch subtracts,
+so a reader of `buildParts` alone saw a 14 s build explained by nothing.
 Owner's rule this bears on:
- a commit through the wrapper is no more than five seconds slower than the same commit made by real Git
- (`package/git-policy/cli/SPEC.md`,
- the two places that say "five seconds").
+a commit through the wrapper is no more than five seconds slower than the same commit made by real Git
+(`package/git-policy/cli/SPEC.md`,
+the two places that say "five seconds").
 
 ## Symptom
 
@@ -140,9 +140,9 @@ the wrapper's own work is not where the seconds are.
 ## Verification
 
 Version under test:
- the installed `monochromatic-git-policy-cli 0.6.1-alpha.13`,
- shadowing `/usr/bin/git` (Git 2.56.0),
- and the same source built with `native:build:release` for the `childrenMs` check.
+the installed `monochromatic-git-policy-cli 0.6.1-alpha.13`,
+shadowing `/usr/bin/git` (Git 2.56.0),
+and the same source built with `native:build:release` for the `childrenMs` check.
 
 Harness,
 in a disposable clone of this repository with its own `HOME` and `XDG_RUNTIME_DIR`:

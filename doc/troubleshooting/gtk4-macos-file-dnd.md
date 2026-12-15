@@ -2,41 +2,41 @@
 
 Native file drag-and-drop between a gtk4-rs app and Finder on macOS does not work out of the box:
 inbound drops deliver the file but `g_file_get_path` returns `None`,
- and outbound drags to Finder
+and outbound drags to Finder
 are rejected.
- Measured on `m1` (macOS 26.5.2),
- gtk4-rs against Homebrew GTK 4.x,
- over RustDesk.
- The
+Measured on `m1` (macOS 26.5.2),
+gtk4-rs against Homebrew GTK 4.x,
+over RustDesk.
+The
 drags do reach the app (the source and target callbacks fire),
- so this is GTK/macOS handling,
- not a
+so this is GTK/macOS handling,
+not a
 remote-input artifact.
 
 ## Inbound (Finder -> GTK): delivered, but the path needs recovering
 
 A file dropped from Finder is received by a stock `GtkDropTarget` (`GdkFileList`) and the drop is
 accepted,
- but each file's `path()` is `None`.
- Logging the URI shows why:
+but each file's `path()` is `None`.
+Logging the URI shows why:
 
 ```txt
 inbound file drop  path=None  uri=file%3A///Volumes/Data/Backup/user/focus.out.txt
 ```
 
 `%3A` is a percent-encoded colon:
- GDK's macOS backend encoded the scheme separator,
- producing
+GDK's macOS backend encoded the scheme separator,
+producing
 `file%3A///...` instead of `file:///...`.
- That is not a valid `file:` URI,
- so `g_file_get_path`
+That is not a valid `file:` URI,
+so `g_file_get_path`
 returns `None`.
- It is not a permission/TCC issue:
- the full correct path is present in the URI.
+It is not a permission/TCC issue:
+the full correct path is present in the URI.
 
 Workaround (in the app):
- do not rely on `g_file_get_path` for dropped files on macOS.
- Unescape the
+do not rely on `g_file_get_path` for dropped files on macOS.
+Unescape the
 URI (or fix the scheme) and rebuild the `GFile`:
 
 ```rust
@@ -49,8 +49,8 @@ let path = fixed.and_then(|u| gio::File::for_uri(&u).path());
 
 A `GtkDragSource` that hands out a file starts (its `prepare` callback fires) but Finder rejects the
 drop and the cursor bounces back.
- Tested two ways,
- both rejected:
+Tested two ways,
+both rejected:
 
 - `GdkFileList` content (`ContentProvider::for_value`).
 - `text/uri-list` content with a correctly-encoded `file:///Volumes/.../dragme.txt` URI
@@ -62,30 +62,30 @@ drop and the cursor bounces back.
   ```
 
 Since a correctly-encoded URI is also rejected,
- the problem is not the inbound colon-encoding bug:
+the problem is not the inbound colon-encoding bug:
 GDK's macOS drag source does not present the file to Finder in a form it accepts for a drag-copy
 (Finder wants `NSFilenamesPboardType` or an `NSFilePromiseProvider`,
- not just `public.file-url`).
+not just `public.file-url`).
 
 Resolution (built and verified):
- a native AppKit drag source in Rust (`objc2`),
- analogous to the
+a native AppKit drag source in Rust (`objc2`),
+analogous to the
 Windows OLE shim in `gtk4-windows-outbound-file-drag.md`.
- Dragging the handle to a Finder folder
+Dragging the handle to a Finder folder
 copies the file,
- and the source logs `started native macOS file drag session`.
- Wire it,
- like the
+and the source logs `started native macOS file drag session`.
+Wire it,
+like the
 Windows shim,
- from a `GtkGestureDrag` `drag-begin` (guarded to macOS);
- keep `GtkDragSource` on
+from a `GtkGestureDrag` `drag-begin` (guarded to macOS);
+keep `GtkDragSource` on
 Linux/Wayland.
 
 ### Reference implementation (verified)
 
 macOS-only dependencies (resolved to objc2 0.6.4,
- objc2-app-kit 0.3.2,
- objc2-foundation 0.3.2):
+objc2-app-kit 0.3.2,
+objc2-foundation 0.3.2):
 
 ```toml
 # Cargo.toml
@@ -219,11 +219,11 @@ objc2 0.6 / objc2-app-kit 0.3.2 gotchas (each cost a compile iteration):
    reference implementation above).
 
 The pattern:
- GTK's non-Wayland backends need per-platform native drag sources for outbound file DnD
+GTK's non-Wayland backends need per-platform native drag sources for outbound file DnD
 to the OS file manager.
- This does not change the GTK4 toolkit decision (it is the only option
+This does not change the GTK4 toolkit decision (it is the only option
 satisfying the Wayland DnD hard constraint;
- the winit-based alternatives have no Wayland DnD at
+the winit-based alternatives have no Wayland DnD at
 all),
- but these shims are a known,
- bounded cost for the Windows and macOS targets.
+but these shims are a known,
+bounded cost for the Windows and macOS targets.

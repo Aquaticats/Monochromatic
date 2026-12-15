@@ -3,38 +3,38 @@
 The [`morph-compact`][morph-compact] plugin's `SessionStart` hook
 unconditionally runs `npm install` on a 73-MB `package-lock.json`
 before invoking its actual handler.
- Even with a warm cache,
- this
+Even with a warm cache,
+this
 takes ~3 m 55 s on this machine.
- The hook also fires on every
+The hook also fires on every
 `SessionStart` event in Claude Code,
- so the cost is paid on every
+so the cost is paid on every
 startup or resume.
 
 A second,
- independent bug compounds the cost:
- on Fedora Silverblue and
+independent bug compounds the cost:
+on Fedora Silverblue and
 similar OSTree-based distros,
- `/home` is a relative symlink to
+`/home` is a relative symlink to
 `var/home`,
- and `npm install --prefix /home/user/...` writes
+and `npm install --prefix /home/user/...` writes
 `node_modules/<pkg>` paths into `package-lock.json` with one extra
 `../var/` segment per run.
- The lockfile grows linearly across startups
+The lockfile grows linearly across startups
 (observed:
- 1237 -> 2642 -> 4039 lines after three runs).
- The user's
+1237 -> 2642 -> 4039 lines after three runs).
+The user's
 copy reached 663 907 lines,
- 71 MB,
- 48 737 package entries,
- which is
+71 MB,
+48 737 package entries,
+which is
 what makes `npm install` walk so much.
- The marketplace clone ships a
+The marketplace clone ships a
 clean 43-KB lockfile.
 
 We do not file the npm half upstream (see "Why we do not file the npm
 half upstream").
- The morph-compact half is filed and the consumer-side
+The morph-compact half is filed and the consumer-side
 workaround is to disable the plugin until upstream lands the fix.
 
 ---
@@ -44,13 +44,13 @@ workaround is to disable the plugin until upstream lands the fix.
 A Claude Code session running with `morph-compact@morph` enabled on a
 distro where `/home` is a symlink to `var/home` (Fedora Silverblue,
 Bluefin,
- Bazzite,
- Aurora,
- uBlue family,
- openSUSE MicroOS,
- NixOS with
+Bazzite,
+Aurora,
+uBlue family,
+openSUSE MicroOS,
+NixOS with
 `home-manager.users.<u>.home.symlink`,
- anything OSTree-based) spends
+anything OSTree-based) spends
 ~3-5 minutes between `cli_after_main_complete` and
 `before_processUserInput` on every startup.
 
@@ -67,29 +67,29 @@ Total startup time: 245721.005ms
 
 The 240-second gap has no named checkpoint because Claude Code does
 not instrument hook execution time in the startup-perf report.
- The
+The
 gap is the morph-compact `SessionStart` hook awaiting `npm install`.
 
 ## Root cause
 
 Two interacting bugs.
- The first is the trigger;
- the second is the
+The first is the trigger;
+the second is the
 amplifier.
- Either alone would be slow but tolerable.
- Together they
+Either alone would be slow but tolerable.
+Together they
 multiply.
 
 ### Bug 1: morph-compact runs `npm install` on every `SessionStart`, even though `session-start.js` needs no dependencies
 
 `morph-compact` ships `hooks/hooks.json` wiring four events.
- Two of
+Two of
 them (`PreCompact`,
- `SessionStart`) prefix their handler invocation
+`SessionStart`) prefix their handler invocation
 with `npm install`:
 
 `hooks/hooks.json:3-9` (PreCompact entry,
- upstream HEAD `06f96f0`):
+upstream HEAD `06f96f0`):
 
 ```json
 "PreCompact": [{ "hooks": [{
@@ -135,13 +135,13 @@ import { join, } from 'node:path';
 ```
 
 Neither file imports from `node_modules`.
- `@morphllm/morphsdk` (the
+`@morphllm/morphsdk` (the
 only declared dependency in `package.json`) is imported solely by
 `hooks/lib/morph.js`,
- which is imported solely by `hooks/pre-compact.js`.
+which is imported solely by `hooks/pre-compact.js`.
 So the `npm install` step in front of `session-start.js` does no
 useful work;
- the handler runs identically without `node_modules`.
+the handler runs identically without `node_modules`.
 
 Verification:
 
@@ -156,18 +156,18 @@ Exit: 0
 ```
 
 `pre-compact.js` does need `@morphllm/morphsdk`,
- so the
+so the
 `PreCompact` install step is not pure cruft,
- only mis-placed.
- A
+only mis-placed.
+A
 one-time install during plugin install would suffice;
- an unconditional
+an unconditional
 `npm install` on every fire of two distinct hook events is the bug.
 
 ### Bug 2: `npm install --prefix /home/user/...` corrupts `package-lock.json` when `/home` is a relative symlink to `var/home`
 
 On OSTree-based distros,
- `/home` is a relative symlink:
+`/home` is a relative symlink:
 
 ```text
 $ ls -la /home
@@ -176,19 +176,19 @@ lrwxrwxrwx. 1 root root 8 Dec 31  1969 /home -> var/home
 
 When `npm install --prefix /home/user/.claude/plugins/cache/morph/morph-compact/0.2.8`
 runs,
- npm writes `node_modules/<pkg>` paths into `package-lock.json`
+npm writes `node_modules/<pkg>` paths into `package-lock.json`
 relative to its own resolved working directory.
- The relative-symlink
+The relative-symlink
 target (`var/home`) is interpreted relative to the parent of the
 symlink (`/`),
- which yields `/var/home`.
- npm produces a path of the
+which yields `/var/home`.
+npm produces a path of the
 form `../../../var/home/user/...` on the first run,
- and then on each
+and then on each
 subsequent run prepends one more `var/` segment because the previous
 run's already-written paths get re-resolved against the new run's
 resolved-prefix interpretation.
- The cumulative effect is observable as
+The cumulative effect is observable as
 a linear lockfile growth across runs.
 
 Reproduction (independent of morph-compact):
@@ -227,30 +227,30 @@ returns in under 200 ms warm.
 
 The user's cache reached 71 MB / 663 907 lines / 48 737 packages over
 many sessions.
- Walking that many lockfile entries is what makes
+Walking that many lockfile entries is what makes
 `npm install` take ~4 minutes on warm cache;
- the install of the
+the install of the
 ~95 actual packages is fast.
 
 ### Why the two bugs compound
 
 Bug 1 ensures `npm install --prefix /home/user/...` runs on every
 `SessionStart`.
- Bug 2 ensures each such run grows the lockfile by
+Bug 2 ensures each such run grows the lockfile by
 ~1400 lines and adds ~5-7 seconds to the next run's lockfile-walking
 time.
- The cumulative effect is the user's observed 5-minute startup.
+The cumulative effect is the user's observed 5-minute startup.
 
 If only Bug 1 existed (clean lockfile,
- no symlink),
- each `SessionStart`
+no symlink),
+each `SessionStart`
 would cost ~0.6-2 s (still wrong,
- but tolerable).
- If only Bug 2 existed
+but tolerable).
+If only Bug 2 existed
 (plugin only installed once at install time),
- the lockfile would never
+the lockfile would never
 bloat because no subsequent `npm install` would fire.
- The cluster is
+The cluster is
 worth treating as one document because the trigger for the npm bug is
 the morph hook design.
 
@@ -363,19 +363,19 @@ In `~/.claude/settings.json`:
 ```
 
 Effect:
- hook never fires;
- `npm install` never runs.
- Startup returns to
+hook never fires;
+`npm install` never runs.
+Startup returns to
 sub-second.
 
 Tradeoff:
- lose Morph-backed `/compact`.
- If `autoCompactEnabled` is
+lose Morph-backed `/compact`.
+If `autoCompactEnabled` is
 already `false`,
- the loss is the `/compact` slash command only (manual
+the loss is the `/compact` slash command only (manual
 compaction).
- No data loss;
- the plugin can be re-enabled later.
+No data loss;
+the plugin can be re-enabled later.
 
 ### Delete the corrupted cache before re-enabling
 
@@ -388,8 +388,8 @@ rm -rf ~/.claude/plugins/cache/morph/morph-compact/0.2.8
 ```
 
 Tradeoff:
- re-enables the bug;
- only useful in combination with the
+re-enables the bug;
+only useful in combination with the
 upstream-fix workaround below.
 
 ### Local hook override (transitional, brittle)
@@ -403,12 +403,12 @@ $EDITOR ~/.claude/plugins/cache/morph/morph-compact/0.2.8/hooks/hooks.json
 ```
 
 Tradeoff:
- the next Claude Code marketplace auto-update will overwrite
+the next Claude Code marketplace auto-update will overwrite
 your edit (the marketplace is git-cloned,
- plugin cache is re-derived
+plugin cache is re-derived
 from it).
- You'd need to re-apply on every update.
- Not recommended;
+You'd need to re-apply on every update.
+Not recommended;
 disable the plugin instead.
 
 ## What does not work
@@ -450,12 +450,12 @@ disable the plugin instead.
 
 This repo's policy is to report an issue upstream only when ALL of the
 following hold:
- we are absolutely sure it is the upstream's fault,
+we are absolutely sure it is the upstream's fault,
 they can fix it,
- they are supporting the use case,
- they are likely to
+they are supporting the use case,
+they are likely to
 fix it,
- and we have already prototyped a minimal fix compatible with
+and we have already prototyped a minimal fix compatible with
 their architecture.
 
 Walking the five constraints against the morph-compact hook design:
@@ -525,8 +525,8 @@ Walking the five constraints against the morph-compact hook design:
      The full diff is reproduced below.
 
 All five constraints hold.
- The draft below is fileable;
- revalidate
+The draft below is fileable;
+revalidate
 constraints 3-4 if the project has changed when you actually file
 (check that the repo is still maintained and that no equivalent fix
 has already merged).
@@ -534,14 +534,14 @@ has already merged).
 ### Draft (revalidate before filing)
 
 Title:
- `npm install` re-runs on every `SessionStart` and `PreCompact`
+`npm install` re-runs on every `SessionStart` and `PreCompact`
 event,
- blocking startup for minutes on OSTree-based distros
+blocking startup for minutes on OSTree-based distros
 
 Labels:
- `bug`,
- `performance`,
- `hooks`
+`bug`,
+`performance`,
+`hooks`
 
 ````md
 ## Description
@@ -737,15 +737,15 @@ index d2fcc24..352e61b 100644
     for a Claude Code troubleshooting doc.
 
 We fail constraints 3,
- 4,
- and 5.
- Decision:
- do not file.
- The
+4,
+and 5.
+Decision:
+do not file.
+The
 consumer-side fix (disable morph-compact,
- or land the morph upstream
+or land the morph upstream
 patch) eliminates the trigger;
- the npm bug becomes latent until
+the npm bug becomes latent until
 something else passes a `--prefix` through `/home`.
 
 [morph-compact]: https://github.com/morphllm/morph-claude-code-plugin

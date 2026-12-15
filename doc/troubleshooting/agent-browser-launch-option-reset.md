@@ -129,7 +129,7 @@ the launch fingerprint and target identifier changed together.
 ## Verification
 
 Tested binary:
- `agent-browser 0.36.0`.
+`agent-browser 0.36.0`.
 The release source identity is `v0.36.0` at
 `eb05921bad874cd2a1b4fa5d1149f1ed26576cae`.
 Commands require access to the host daemon socket;

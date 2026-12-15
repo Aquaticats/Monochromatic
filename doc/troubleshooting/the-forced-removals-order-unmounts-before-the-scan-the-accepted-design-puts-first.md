@@ -698,14 +698,14 @@ the parent exits.
 The plan is written after the verified unmount (the accepted destruction plan record),
 so that answer places the act after the unmount,
 which is the side of the order the build is on.
-  What it does not do is amend the read whose place this record is about:
-  it names the plan and the act and says nothing about the preflight,
-  nothing withdraws the design's rule,
-  which runs the preflight before the first structural act,
-  the first signal and the first unmount,
-  and the build follows the answer only up to the act's own position,
-  because the read the design calls the preflight is made by nothing at all,
-  before the unmount or after it.
+What it does not do is amend the read whose place this record is about:
+it names the plan and the act and says nothing about the preflight,
+nothing withdraws the design's rule,
+which runs the preflight before the first structural act,
+the first signal and the first unmount,
+and the build follows the answer only up to the act's own position,
+because the read the design calls the preflight is made by nothing at all,
+before the unmount or after it.
 So the honest statement is narrower than "no decision bears on the order" and stronger than
 "the build follows an amendment":
 the act's position after the plan was answered by the project,

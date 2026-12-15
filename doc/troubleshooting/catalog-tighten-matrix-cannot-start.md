@@ -1,9 +1,9 @@
 # catalog-tighten.matrix at HEAD cannot start a scenario on a store-linked checkout: node cannot resolve the entrypoint's imports, and corepack rejects the pnpm-shadow banner as a version spec
 
 Two separate causes stop
- `mise run //package/dependency-catalog/cli-tighten.matrix:test:matrix`
+`mise run //package/dependency-catalog/cli-tighten.matrix:test:matrix`
 on this repository as of 2026-11-10
- (`1ee1d03af7` plus the branch that fixed the entrypoint path).
+(`1ee1d03af7` plus the branch that fixed the entrypoint path).
 Each is measured below;
 either one alone fails the run.
 
@@ -120,7 +120,7 @@ which corepack
 rejects as shown in the symptom.
 
 Earlier reading:
- the first diagnosis of the red matrix was the stale
+the first diagnosis of the red matrix was the stale
 `/repo/packages/...` entrypoint alone.
 Fixing that path moved the failure to `ERR_MODULE_NOT_FOUND`,
 which disproved
@@ -191,7 +191,7 @@ mount:
 
 Measured as the passing arm above.
 Tradeoffs:
- the container gains read access to every package in the shared store,
+the container gains read access to every package in the shared store,
 not only
 this workspace's,
 and the argument has to follow `storeDir` wherever it moves
@@ -206,7 +206,7 @@ example `stdout.split('\n',)[0]`,
 or take the pnpm version from
 `toolchain.lock.json`.
 Tradeoff:
- it relies on the wrapper printing its notice after pnpm's version,
+it relies on the wrapper printing its notice after pnpm's version,
 which
 `pnpm-shadow` does;
 a wrapper that printed before would need a stricter match

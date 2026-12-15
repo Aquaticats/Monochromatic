@@ -3,7 +3,7 @@
 ## Symptom
 
 Pi displayed this text as part of an assistant response,
- immediately after a background-process completion
+immediately after a background-process completion
 or log-watch notification:
 
 ```text
@@ -26,27 +26,27 @@ The observed triggering notification shapes were:
    for example `Watch matched for 'name'`.
 
 At investigation time,
- a JSONL scan found 14 diagnostic assistant messages and 14 process lifecycle updates
+a JSONL scan found 14 diagnostic assistant messages and 14 process lifecycle updates
 whose direct parent was one of those diagnostic messages.
- The same active branch contained 655 other
+The same active branch contained 655 other
 process-update messages without the diagnostic.
- Process alerts are therefore necessary in the observed
+Process alerts are therefore necessary in the observed
 incidents,
- but are not by themselves sufficient to reproduce it.
+but are not by themselves sufficient to reproduce it.
 
 ## Root cause
 
 This is a Pi and Codex-provider continuation interaction,
- exposed by the installed
+exposed by the installed
 `@aliou/pi-processes` extension.
- It is not application code and is not ordinary model prose.
+It is not application code and is not ordinary model prose.
 The Codex backend may be the component that emits the text,
- but the available evidence does not establish
+but the available evidence does not establish
 whether Pi sends an invalid continuation or the backend rejects a valid one.
 
 `@aliou/pi-processes` decides whether an ended process should trigger an agent turn in
 `src/hooks/process-end.ts:24-30`,
- then sends a custom update with that decision at `:58-66`:
+then sends a custom update with that decision at `:58-66`:
 
 ```ts
 // @aliou/pi-processes@0.9.4, src/hooks/process-end.ts:24-30,58-66
@@ -66,7 +66,7 @@ safeSendMessage(pi, {
 Pi receives that custom extension message in
 `package/coding-agent/src/core/agent-session.ts:1388-1410`.
 During streaming it queues the message as steering;
- otherwise a `triggerTurn` update starts another agent
+otherwise a `triggerTurn` update starts another agent
 prompt:
 
 ```ts
@@ -98,10 +98,10 @@ case "custom": {
 ```
 
 The active global Pi settings select `transport: "auto"`.
- The Codex provider attempts WebSocket transport
+The Codex provider attempts WebSocket transport
 when the setting is not `"sse"` (`package/ai/src/api/openai-codex-responses.ts:272-278`) and treats
 `"auto"` as cached WebSocket context (`:1394-1398`).
- For a matching continuation it sends only the delta
+For a matching continuation it sends only the delta
 plus `previous_response_id` (`:1343-1352`):
 
 ```ts
@@ -122,13 +122,13 @@ return {
 ```
 
 This explains the report's `Received: user`:
- Pi converts the process update to that role before it reaches
+Pi converts the process update to that role before it reaches
 the provider.
- The literal diagnostic is absent from the installed Pi sources,
- the installed process extension,
+The literal diagnostic is absent from the installed Pi sources,
+the installed process extension,
 and this workspace's Pi plugins.
- It is persisted as assistant content with provider metadata,
- which makes a
+It is persisted as assistant content with provider metadata,
+which makes a
 provider or backend protocol diagnostic the strongest explanation for its origin.
 
 ## Verification
@@ -182,12 +182,12 @@ Known-failing cases:
 
 Two live isolated probes injected one custom process-like update while a Codex response was streaming.
 Neither produced provider output:
- the first was stopped after 30 seconds and the second after 47 seconds.
+the first was stopped after 30 seconds and the second after 47 seconds.
 They therefore neither confirm nor reject the hypothesized continuation failure.
- The Pi source test could not
+The Pi source test could not
 be executed in a clean Node container:
- `npm ci` reported that it could not find a usable lockfile,
- then
+`npm ci` reported that it could not find a usable lockfile,
+then
 `npm install --ignore-scripts` failed with `ERR_INVALID_ARG_TYPE` after the repository bootstrap hook.
 Those environment failures do not test the provider behavior.
 
@@ -214,9 +214,9 @@ before being called fixes:
   first-event reliability problem.
 
 Setting `steeringMode` or `followUpMode` to `"one-at-a-time"` can reduce queued-message batching,
- but is
+but is
 not a verified remedy.
- The saved failures include individual lifecycle alerts.
+The saved failures include individual lifecycle alerts.
 
 ## What does not work
 
@@ -239,16 +239,16 @@ not a verified remedy.
 ### Upstream filing decision
 
 `.out-of-scope/codex-harness.md` does not apply:
- it excludes Codex harness plugins,
- while this incident
+it excludes Codex harness plugins,
+while this incident
 uses the Pi harness and an OpenAI Codex provider.
- `.out-of-scope/pi-gpt55-long-context.md` also does not
+`.out-of-scope/pi-gpt55-long-context.md` also does not
 apply because this is not a request to change model context metadata.
 
 The Pi tracker was searched for the exact diagnostic and for custom-message continuations.
- No matching issue
+No matching issue
 was found.
- Existing Pi PR [#5162](https://github.com/earendil-works/pi/pull/5162) addressed a different
+Existing Pi PR [#5162](https://github.com/earendil-works/pi/pull/5162) addressed a different
 cached-WebSocket continuation miss that produced duplicate item identifiers.
 
 The filing gate is not met:
@@ -282,5 +282,5 @@ The filing gate is not met:
     source-only change would not establish the Codex protocol contract.
 
 No issue or comment should be filed from this investigation.
- A future human filing needs a sanitized raw
+A future human filing needs a sanitized raw
 `response.create` payload and raw server event stream that reproduces the role mismatch.

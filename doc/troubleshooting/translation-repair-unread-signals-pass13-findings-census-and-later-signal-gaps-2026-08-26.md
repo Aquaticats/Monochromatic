@@ -15,20 +15,20 @@ which lists every file of this record.
 Every settled artifact carries a `findings` array.
 `score-probe` reads it,
 but
- only to summarize the editor and refine rosters,
+only to summarize the editor and refine rosters,
 so every other kind recorded
- there has never been looked at.
+there has never been looked at.
 Taken over pass13's first 13 settled entries:
- 748 findings.
+748 findings.
 
 NONE OF THEM CONTAIN CORPUS TEXT.
 Checked rather than assumed:
 zero of 748
- contain any CJK character,
+contain any CJK character,
 and the rare kinds were read with quoted spans
- redacted before anything was pasted anywhere.
+redacted before anything was pasted anywhere.
 That makes a findings census safe
- to share in a way the artifacts themselves are not.
+to share in a way the artifacts themselves are not.
 
 The bulk are ordinary stage bookkeeping:
 
@@ -61,23 +61,23 @@ The tail is where the unread signal lives:
 `group-index-out-of-range`,
 `duplicate-verdict`,
 `missing-verdict` and
- `unknown-regrade-severity` all come from `adjudicate-wire.ts`,
+`unknown-regrade-severity` all come from `adjudicate-wire.ts`,
 and all four are
- the parser correctly refusing a malformed judge answer rather than a defect of
- its own.
+the parser correctly refusing a malformed judge answer rather than a defect of
+its own.
 The important one is `unknown-regrade-severity`
- (`adjudicate-wire.ts:279`):
+(`adjudicate-wire.ts:279`):
 it keeps the VOTE and drops only the unusable
- severity,
+severity,
 so a judge that mis-typed a severity still counts toward the verdict.
- A first reading of the name suggests a lost voice,
+A first reading of the name suggests a lost voice,
 and it is not one.
 
 At 8 occurrences in 748 findings across 13 entries,
 the panel is receiving
- well-formed answers nearly always.
+well-formed answers nearly always.
 This is a healthy signal that had never been
- read either.
+read either.
 
 ### The one alignment finding contradicts its own message
 
@@ -87,9 +87,9 @@ alignment structure-mismatch (pair 0: section structures differ
 ```
 
 The structures are declared different while both sides have exactly ONE chunk.
- That is not a contradiction in the data,
+That is not a contradiction in the data,
 it is the mismatch test being about
- something other than counts,
+something other than counts,
 and the code says exactly which:
 
 ```ts
@@ -104,29 +104,29 @@ const mirrored = (sourceChunks.length === targetChunks.length)
 With one chunk on each side,
 the count test passes by construction,
 so
- the shape test can be false for exactly one reason:
+the shape test can be false for exactly one reason:
 the leading node kinds differ.
- One document opens with a heading and the other with a paragraph.
+One document opens with a heading and the other with a paragraph.
 That is the
- asymmetric preamble the aligner-scoring finding named,
+asymmetric preamble the aligner-scoring finding named,
 confirmed from the source rather than
- inferred from a sample.
+inferred from a sample.
 
 The fallback did no harm HERE,
 because pairing one chunk to one chunk
- proportionally gave the same answer as pairing them directly.
+proportionally gave the same answer as pairing them directly.
 But it was the
- same code path that shifted every section of `XingZ60` by two,
+same code path that shifted every section of `XingZ60` by two,
 and it fired on
- an entry where nothing was wrong with the document at all.
+an entry where nothing was wrong with the document at all.
 A test that reports
- a mismatch on a forced pairing is reporting on the preamble,
+a mismatch on a forced pairing is reporting on the preamble,
 not the structure.
- The proportional path has since been deleted (`chunk-document.ts` says so at
- its head);
+The proportional path has since been deleted (`chunk-document.ts` says so at
+its head);
 an unequal shape now goes to `alignHeadingsForced`,
 and the finding
- names the sections it could not pair rather than a fraction it aligned by.
+names the sections it could not pair rather than a fraction it aligned by.
 
 ## A signal that was read and said the wrong thing, and one that did not exist (2026-08-26)
 

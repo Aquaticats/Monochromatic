@@ -394,20 +394,20 @@ plus the `insert` doc comments.
 ## Verification
 
 Version under test:
- `toml_edit` `0.25.15+spec-1.1.0`,
- crates.io checksum `1340ea94a5856333492c9064b02c778b191dd2c853778d9609debdcdfea3a614`
- (crates.io API and the harness `Cargo.lock` agree),
- published 2026-09-11,
- git tag `v0.25.15` (`8e1d5a85c361ac012957441bb4788ae82f5dc9c8`,
- from the crate's `.cargo_vcs_info.json`).
+`toml_edit` `0.25.15+spec-1.1.0`,
+crates.io checksum `1340ea94a5856333492c9064b02c778b191dd2c853778d9609debdcdfea3a614`
+(crates.io API and the harness `Cargo.lock` agree),
+published 2026-09-11,
+git tag `v0.25.15` (`8e1d5a85c361ac012957441bb4788ae82f5dc9c8`,
+from the crate's `.cargo_vcs_info.json`).
 Built and run on 2026-09-17 inside `docker.io/library/rust:slim`
 (`rustc 1.98.1 (48a229cea 2026-09-01)`)
 with no repository mount and no credentials.
 
 Harness layout:
- `Cargo.toml`,
- `src/bin/reproduce.rs` (this section),
- and `src/bin/wrapper.rs` ("Verified workarounds").
+`Cargo.toml`,
+`src/bin/reproduce.rs` (this section),
+and `src/bin/wrapper.rs` ("Verified workarounds").
 
 ```toml
 # ~/temp/agent/toml-edit-quirks/Cargo.toml
@@ -762,9 +762,9 @@ fn main() {
 ```
 
 Result on 2026-09-17:
- every `wrapper-*` case prints `PASS`;
- every `gap-*` case prints `FAIL` by construction,
- documenting the tradeoffs.
+every `wrapper-*` case prints `PASS`;
+every `gap-*` case prints `FAIL` by construction,
+documenting the tradeoffs.
 
 ### Replace values in place instead of assigning or inserting
 
@@ -789,9 +789,9 @@ fn overwrite_value(
 ```
 
 Verified:
- `wrapper-replace-trailing-comment`,
- `wrapper-replace-cargo-clap` (output `clap = { version = "4", features = ["derive"] }  # clap trailing`),
- `wrapper-replace-spaced-key` (output `clap   = "4"  # clap trailing`).
+`wrapper-replace-trailing-comment`,
+`wrapper-replace-cargo-clap` (output `clap = { version = "4", features = ["derive"] }  # clap trailing`),
+`wrapper-replace-spaced-key` (output `clap   = "4"  # clap trailing`).
 
 Tradeoffs:
 
@@ -811,9 +811,9 @@ Tradeoffs:
    (`crates/toml_edit/src/index.rs:45-58`).
 
 For array elements,
- `Array::replace` is the crate API with the same behavior
- (`crates/toml_edit/src/array.rs:257-266`);
- verified by `array-replace`.
+`Array::replace` is the crate API with the same behavior
+(`crates/toml_edit/src/array.rs:257-266`);
+verified by `array-replace`.
 
 ### Use `insert_formatted` with the old key when an entry must be replaced through the table
 
@@ -824,9 +824,9 @@ and call `insert_formatted`.
 Verified by `insert-formatted-old-key-copied-value-decor`.
 
 Tradeoff:
- the caller must remember both copies;
- forgetting the key copy silently reintroduces the `Key::fmt` reset,
- so wrapping it in one helper is safer than calling it inline.
+the caller must remember both copies;
+forgetting the key copy silently reintroduces the `Key::fmt` reset,
+so wrapping it in one helper is safer than calling it inline.
 
 ### Hand a removed element's prefix to the next element
 
@@ -904,10 +904,10 @@ Tradeoffs:
 ### Upstream filing decision
 
 `.out-of-scope/` was checked first:
- `rg --ignore-case 'toml|taplo' .out-of-scope/` matched only `bun-install.md` and `cargo-workspace.md`,
- which mention `mise.toml` and `Cargo.toml` files,
- not `toml_edit`,
- so no exemption applies.
+`rg --ignore-case 'toml|taplo' .out-of-scope/` matched only `bun-install.md` and `cargo-workspace.md`,
+which mention `mise.toml` and `Cargo.toml` files,
+not `toml_edit`,
+so no exemption applies.
 
 Walking the six constraints:
 
@@ -993,8 +993,8 @@ Walking the six constraints:
     A documentation patch would also fall under the policy's human-authorship rule.
 
 Decision:
- file nothing,
- comment nothing.
+file nothing,
+comment nothing.
 The consumer-side helpers solve the problem at our boundary.
 A future filing requires a human who personally reproduces the behavior and writes the report in their own words;
 the "Draft (do not file as-is)" subsection is an auditable record,
@@ -1007,33 +1007,33 @@ and `gh search prs --repo toml-rs/toml -- <term>`
 (no state filter,
 so open and closed both returned).
 Issue terms:
- `comment`,
- `decor`,
- `remove comment`,
- `trailing comment`,
- `preserve formatting`,
- `array remove`,
- `insert formatting`,
- `lost comment`,
- `comments removed`,
- `remove key`,
- `IndexMut`,
- `value decor`,
- `header comment`,
- `insert key`,
- `insert_formatted`,
- `Table::insert`,
- `array element comment`,
- `remove element`,
- `comments attached`,
- `comment association`,
- `Array::remove`.
+`comment`,
+`decor`,
+`remove comment`,
+`trailing comment`,
+`preserve formatting`,
+`array remove`,
+`insert formatting`,
+`lost comment`,
+`comments removed`,
+`remove key`,
+`IndexMut`,
+`value decor`,
+`header comment`,
+`insert key`,
+`insert_formatted`,
+`Table::insert`,
+`array element comment`,
+`remove element`,
+`comments attached`,
+`comment association`,
+`Array::remove`.
 Pull request terms:
- `decor`,
- `insert_formatted`,
- `preserve decor`,
- `comment`,
- `Array::remove`.
+`decor`,
+`insert_formatted`,
+`preserve decor`,
+`comment`,
+`Array::remove`.
 Threads read in full:
 
 - [toml-rs/toml#231][issue-231] (open,
@@ -1082,14 +1082,14 @@ Post nothing.
 
 Kept only as the record of the one upstream-owned gap (constraint 1).
 Blocked by constraint 4:
- a human must reproduce it personally and rewrite it in their own words before any use.
+a human must reproduce it personally and rewrite it in their own words before any use.
 
 Title:
- Document that `Table::insert` and `InlineTable::insert` reset the existing key's formatting
+Document that `Table::insert` and `InlineTable::insert` reset the existing key's formatting
 
 Labels:
- `A-edit`,
- `A-docs`
+`A-edit`,
+`A-docs`
 
 ~~~md
 ## Description

@@ -2,14 +2,14 @@
 
 A provider route whose models declare `reasoningEfforts` gets its leading
 system prompt sent as `role: "developer"`,
- and NeuralWatt's `mimo-v2.6-pro`
+and NeuralWatt's `mimo-v2.6-pro`
 answers `400 unsupported_message_role`,
- failing every turn on the route.
+failing every turn on the route.
 
 ## Symptom
 
 A turn on the `neuralwatt` route fails at the API boundary,
- while the same
+while the same
 model id served through other providers works:
 
 ```text // web GUI turn failure, 2026-10-22
@@ -18,34 +18,34 @@ This turn failed400: {"message":"Model 'mimo-v2.6-pro' does not support messages
 ```
 
 Surface pattern:
- any custom `openai-completions` route that
- (a) declares `reasoningEfforts` on its models,
- so pi-ai treats them as
+any custom `openai-completions` route that
+(a) declares `reasoningEfforts` on its models,
+so pi-ai treats them as
 reasoning-capable,
- and
- (b) leaves `compat.supportsDeveloperRole` unset,
- so
+and
+(b) leaves `compat.supportsDeveloperRole` unset,
+so
 URL auto-detection decides.
- The failing variant names the model in the message
+The failing variant names the model in the message
 (`mimo-v2.6-pro` here);
- the passing variant is the same route with the
+the passing variant is the same route with the
 `system` role on the wire.
 
 This appeared only after an accurate `reasoningEfforts` mapping landed.
- The
+The
 same model id served fine before,
- because a route declaring no `reasoningEfforts`
+because a route declaring no `reasoningEfforts`
 keeps `model.reasoning` false and pi-ai then always sends `system`.
 
 ## Root cause
 
 The call chain,
- walked end to end.
+walked end to end.
 
 Our listing mapping declares thinking levels per model
- (`package/dsh-plugin/neuralwatt/src/listing.ts`,
- `mappedServiceableModels`),
- which the shipped adapter turns into
+(`package/dsh-plugin/neuralwatt/src/listing.ts`,
+`mappedServiceableModels`),
+which the shipped adapter turns into
 `reasoning: true`:
 
 ```js // @deepseek-ai/dsh-llm-pi-ai/lib/index.js:587-605
@@ -70,28 +70,28 @@ supportsDeveloperRole: optionalCompatBoolean({
 
 So on the custom host `https://api.neuralwatt.com/v1/` the auto-detection
 resolved `supportsDeveloperRole` truthily,
- the model was reasoning-capable,
+the model was reasoning-capable,
 and the leading instruction message went out as `role: "developer"`.
- NeuralWatt
+NeuralWatt
 validates message roles per model and rejects it.
- pi-ai's own README names
+pi-ai's own README names
 this exact case and the switch that fixes it
- (`@earendil-works/pi-ai/README.md:1303`:
- set `compat.supportsDeveloperRole` to `false` for servers that do not
+(`@earendil-works/pi-ai/README.md:1303`:
+set `compat.supportsDeveloperRole` to `false` for servers that do not
 understand the `developer` role).
 
 An earlier reading was wrong and is worth recording:
- the `developer` string
+the `developer` string
 is not carried through from dsh's internal `developer` message role.
- The
+The
 adapter bridge maps both `developer` and `system` history to pi-ai `system`
 messages
- (`@deepseek-ai/dsh-llm-pi-ai/lib/index.js:1332-1341`),
- and pi-ai
+(`@deepseek-ai/dsh-llm-pi-ai/lib/index.js:1332-1341`),
+and pi-ai
 re-upgrades only the leading instruction role.
- The Responses variant applies
+The Responses variant applies
 the same rule
- (`@earendil-works/pi-ai/dist/api/openai-responses-shared.js:131`).
+(`@earendil-works/pi-ai/dist/api/openai-responses-shared.js:131`).
 
 ## Verification
 
@@ -103,14 +103,14 @@ Versions under test:
   and the plugin build at commit `589ded0b87` in `Monochromatic`.
 
 Runnable harness:
- a fixture profile under the real `$DSH_HOME`
- (so the stored
+a fixture profile under the real `$DSH_HOME`
+(so the stored
 `NEURALWATT_API_KEY` record in `~/.dsh/.credentials.yaml` resolves),
- created
+created
 from the `headless` template,
- with the bundle linked from the workspace and the
+with the bundle linked from the workspace and the
 `credentials` entry enabled
- (the headless template ships it `disabled: true`,
+(the headless template ships it `disabled: true`,
 which silently drops stored-credential resolution):
 
 ```sh // fixture harness, run in Monochromatic
@@ -123,7 +123,7 @@ dsh --profile nwfix --patch ~/temp/agent/nw-fix.patch.yml --json "reply with exa
 `agent-default-model` at `neuralwatt/<model>`.
 
 Measured results with the compat pin in place
- (the recorded runs are
+(the recorded runs are
 `~/temp/agent/nw-fix*-out.txt`):
 
 - `neuralwatt/mimo-v2.6-pro` (reasoning with an off level):
@@ -134,12 +134,12 @@ Measured results with the compat pin in place
  `"text":"pong"`.
 
 The failing case before the pin is the verbatim GUI error in Symptom
- (same
+(same
 host,
 profile,
 model,
- and stored credential;
- only the mapped `compat` changed).
+and stored credential;
+only the mapped `compat` changed).
 
 Patterns that work cleanly:
 
@@ -169,25 +169,25 @@ auto-detection on a custom host
 ## Verified workarounds
 
 Pin `compat: { supportsDeveloperRole: false }` in the provider profile
- (the
+(the
 fix that landed in `package/dsh-plugin/neuralwatt/src/listing.ts`,
- commit
+commit
 `589ded0b87`).
- Tradeoffs:
- the pin is provider-level,
- so every model on the route
+Tradeoffs:
+the pin is provider-level,
+so every model on the route
 gets the `system` role;
- three capability classes verified fine,
- but a future
+three capability classes verified fine,
+but a future
 NeuralWatt model that required `developer` would need the pin revisited.
 
 Drop `reasoningEfforts` from the mapping.
- Tradeoffs:
- the wire role returns to
+Tradeoffs:
+the wire role returns to
 `system` for free,
- but the Models page loses context windows and thinking
+but the Models page loses context windows and thinking
 levels and dispatch stops sending `reasoning_effort`,
- which is the regression
+which is the regression
 this provider exists to avoid.
 
 ## What does not work
@@ -257,8 +257,8 @@ this provider exists to avoid.
   the fix and is verified end to end in this repository.
 
 Decision:
- do not file.
- No draft is kept,
- because there is no defect to
+do not file.
+No draft is kept,
+because there is no defect to
 describe;
- the pin and its verification are the durable record.
+the pin and its verification are the durable record.

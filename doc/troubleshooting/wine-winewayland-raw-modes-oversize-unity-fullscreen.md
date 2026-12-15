@@ -247,14 +247,14 @@ Exec=env -u DISPLAY WINEPREFIX=/var/home/user/.local/share/wineprefixes/pvzfusio
     at exit, so the launcher arguments are what actually pin the size across runs.
 
 2.
- Aspect matching for fixed-aspect games:
+Aspect matching for fixed-aspect games:
 compute the client size in the game's aspect ratio rather
-    than filling the output.
+than filling the output.
 1072x603 is exactly 16:9 and as wide as the portrait output allows once the
-    frame is counted.
+frame is counted.
 Tradeoff:
 the window covers a horizontal strip of the portrait output and leaves
-    the rest unused,
+the rest unused,
 which is inherent to playing a 16:9 game on a 9:16 monitor.
 
 ## What does not work

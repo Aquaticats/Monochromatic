@@ -35,17 +35,17 @@ Manual context classification removed three documentation examples,
 leaving 33 executable statements.
 Oxlint's ignore patterns in `package/config/oxlint/src/config-base.ts:58-86`
 exclude paused,
- deprecated,
- test-fixture,
- and generated trees,
+deprecated,
+test-fixture,
+and generated trees,
 leaving 25 lint-scoped statements.
 Two are deliberate nontermination or exhaustion fixtures in `package/runtime-error/bun/src/`.
 The other 23 are parser scans,
- ancestor walks,
- storage retries,
- pagination,
- polling,
- and stream reads.
+ancestor walks,
+storage retries,
+pagination,
+polling,
+and stream reads.
 
 One lint-scoped `for (;;)` already exists at
 `package/ssg/aquati.cat/src/lib/content.ts:110`.
@@ -88,8 +88,8 @@ The repository's category configuration therefore activates the rule with the de
 ### While true returns before constant-expression analysis
 
 `NoConstantCondition::run` dispatches `while`,
- `do...while`,
- and `for` statements to `check_loop` at
+`do...while`,
+and `for` statements to `check_loop` at
 `crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:142-181`.
 
 `check_loop` then returns early for a literal `true` in a `while` statement when the default is active.
@@ -390,9 +390,9 @@ It can represent the two runtime-error fixtures whose purpose is intentional non
 Tradeoff:
 this is a policy convention rather than enforcement by `no-constant-condition`.
 Using it for parser,
- retry,
- polling,
- or ancestor-walk migrations would preserve the hidden-continuation problem.
+retry,
+polling,
+or ancestor-walk migrations would preserve the hidden-continuation problem.
 An airtight ban on every unconditional loop header needs an additional project rule for conditionless `for` statements.
 
 ## What does not work
@@ -432,8 +432,8 @@ A custom rule is justified only if the policy also covers the built-in rule's `f
 No `.out-of-scope/` entry covers Oxlint loop-condition behavior.
 Searches across open and closed Oxc issues and merged pull requests used
 `no-constant-condition`,
- `while true`,
- and `checkLoops` terms.
+`while true`,
+and `checkLoops` terms.
 They found the implementation PR
 [oxc-project/oxc#10949][oxc-pr-10949],
 but no unresolved bug matching this behavior.
@@ -456,16 +456,16 @@ not a correction to observed behavior.
 
 Yes.
 The rule documentation exposes `all`,
- `allExceptWhileTrue`,
- and `none`,
+`allExceptWhileTrue`,
+and `none`,
 and PR #10949 specifically implemented loop configuration.
 
 ### Constraint 4: Would the repository welcome our contribution?
 
 Oxc's `CONTRIBUTING.md` welcomes contributions and permits AI assistance when disclosed,
 reviewed,
- tested,
- and understood.
+tested,
+and understood.
 Oxc's [PR Rules and Policies][oxc-contribution-rules]
 request an issue or discussion before architectural changes.
 No policy forbids a well-tested report,
@@ -477,8 +477,8 @@ No evidence supports changing the current contract.
 The default and the conditionless-for behavior are locked by tests imported from ESLint.
 Recent rule history through the 1.74.0 release contains configuration-schema,
 generator-yield,
- diagnostic-text,
- and visitor changes,
+diagnostic-text,
+and visitor changes,
 but no move away from those loop semantics.
 
 ### Constraint 6: Have we prototyped a minimal upstream fix?
@@ -493,8 +493,8 @@ The consumer-side `checkLoops: all` configuration already implements the desired
 Nothing to add upstream.
 There is no new-issue or additive-comment draft because the behavior is documented,
 configurable,
- source-verified,
- and covered by upstream tests.
+source-verified,
+and covered by upstream tests.
 Filing would request a policy change rather than report a defect.
 
 [oxc-contribution-rules]: https://oxc.rs/docs/contribute/rules.html#pr-rules

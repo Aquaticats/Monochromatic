@@ -2,7 +2,7 @@
 
 A gtk4-rs app built against gvsbuild's GTK on Windows renders correctly but extremely slowly,
 because GTK silently falls back to the Cairo software renderer.
- The fix is one environment
+The fix is one environment
 variable.
 
 ## Symptom
@@ -58,21 +58,21 @@ Three gvsbuild build choices combine to leave only the software renderer usable.
     be a fallback.
 
 Net:
- DirectComposition off by default,
- plus GL requiring it,
- plus no Vulkan,
- means GSK falls all
+DirectComposition off by default,
+plus GL requiring it,
+plus no Vulkan,
+means GSK falls all
 the way back to `GskCairoRenderer` and software-rasterizes the whole scene.
 
 This is not a remote-session artifact.
- It reproduces on the physical console with the display on;
+It reproduces on the physical console with the display on;
 the DirectComposition device is simply never created because of choice 1.
 
 ## Fix
 
 Set `GDK_DEBUG=dcomp`,
- the flag the patch added,
- to enable the DirectComposition device so the
+the flag the patch added,
+to enable the DirectComposition device so the
 GL renderer realizes and runs on the GPU:
 
 ```txt
@@ -80,40 +80,40 @@ set GDK_DEBUG=dcomp
 ```
 
 With it set,
- stderr shows `Using renderer 'GskGLRenderer'` and fps jumps into the GPU range.
+stderr shows `Using renderer 'GskGLRenderer'` and fps jumps into the GPU range.
 
 For a shipped app,
- set it in-process before GTK initializes rather than relying on the caller's
+set it in-process before GTK initializes rather than relying on the caller's
 environment:
- `std::env::set_var("GDK_DEBUG", "dcomp")` at the top of `main` (merge with any
+`std::env::set_var("GDK_DEBUG", "dcomp")` at the top of `main` (merge with any
 existing value the user set).
- Scope it to Windows.
+Scope it to Windows.
 
 ## Alternative: build GTK with the Vulkan renderer
 
 If you would rather use Vulkan (native win32 swapchain,
- no DirectComposition dependency),
- rebuild
+no DirectComposition dependency),
+rebuild
 GTK with Vulkan enabled:
- install the Vulkan SDK (headers) and change gvsbuild's `gtk.py` to pass
+install the Vulkan SDK (headers) and change gvsbuild's `gtk.py` to pass
 `-Dvulkan=enabled`.
- The runtime loader `vulkan-1.dll` ships with the GPU driver already
+The runtime loader `vulkan-1.dll` ships with the GPU driver already
 (confirmed present,
- and `vulkaninfo` enumerated the Radeon 780M at Vulkan 1.4.349),
- so only
+and `vulkaninfo` enumerated the Radeon 780M at Vulkan 1.4.349),
+so only
 build-time headers are missing.
- Not needed once `GDK_DEBUG=dcomp` restores GL;
- recorded as the
+Not needed once `GDK_DEBUG=dcomp` restores GL;
+recorded as the
 option if a future GTK version drops the GL path or DirectComposition proves unreliable.
 
 ## Verification
 
 Measured on `x13-win` (Ryzen 7 PRO 7840U,
- Radeon 780M,
- Windows 10 21H2),
- gvsbuild 2026.6.0,
+Radeon 780M,
+Windows 10 21H2),
+gvsbuild 2026.6.0,
 GTK 4.22.4,
- over RustDesk:
+over RustDesk:
 
 - Without `GDK_DEBUG=dcomp`:
    `GskCairoRenderer`,

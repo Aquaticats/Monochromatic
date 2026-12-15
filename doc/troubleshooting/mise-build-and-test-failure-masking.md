@@ -92,12 +92,12 @@ and mise's `[//:build] ERROR task failed`.
 A passing test subsequently prints `TEST_OK`,
 and the outer `mise run buildAndTest` exits `0`.
 The failure status is suppressed,
- not the inherited build diagnostics.
+not the inherited build diagnostics.
 
 No stale artifact was needed to reproduce this.
 Stale,
- missing,
- or partially written build output is a possible consequence,
+missing,
+or partially written build output is a possible consequence,
 not evidence of a mise caching defect.
 A source test may pass without consuming any build output.
 
@@ -219,7 +219,7 @@ The inner mise process reports build failure correctly.
 Our wrapper consumes that failure and returns success to the outer mise process.
 The task name `buildAndTest` does not impose a build-success contract on its script.
 This is a repository orchestration defect,
- not mise ignoring a failed task process.
+not mise ignoring a failed task process.
 
 ## Verification
 
@@ -232,15 +232,15 @@ Installed binaries:
 - Node `v26.8.1`.
 
 The exact-task fixture copied `try`,
- `buildAndTest`,
- `parse_usage_args`,
+`buildAndTest`,
+`parse_usage_args`,
 and `run_test_files` from the frozen repository revision.
 It replaced builds and tests with controlled failing or passing tasks.
 All invocations ran outside the repository,
 with disposable configuration,
- home,
- cache,
- and state directories,
+home,
+cache,
+and state directories,
 a restricted executable path,
 and no inherited credentials or repository task environment.
 
@@ -344,7 +344,7 @@ For fail-fast sequencing,
 use the reproduction's `strict` task body.
 It retains build failure through ordinary mise command sequencing.
 Tradeoff:
- tests do not run after a failed build.
+tests do not run after a failed build.
 This is a verified mechanism,
 not a complete replacement for the repository's argument-sensitive package selection.
 
@@ -375,7 +375,7 @@ if (failures.length > 0) { throw new AggregateError(failures, 'Build/test failed
 ```
 
 Tradeoff:
- tests may inspect stale or incomplete output after build failure,
+tests may inspect stale or incomplete output after build failure,
 so their results do not establish that a fresh build works.
 
 The initial explanation-only investigation made no implementation changes.

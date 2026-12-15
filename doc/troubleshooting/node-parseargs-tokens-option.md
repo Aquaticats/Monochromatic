@@ -40,10 +40,10 @@ and validates only their values
 ```
 
 The token return flag is named `tokens`.
- `includeTokens` is never read anywhere in that block,
+`includeTokens` is never read anywhere in that block,
 and nothing there rejects unknown keys,
 so the wrong spelling is accepted and ignored.
- Where the `includeTokens` spelling came from was not established;
+Where the `includeTokens` spelling came from was not established;
 this doc claims only that v26.13.0 does not read it.
 
 The `--` separator is dropped before results are assembled
@@ -62,7 +62,7 @@ while positional tokens carry no marker of which side of `--` they came from
 ```
 
 Related trap in the same block:
- `allowPositionals` defaults to `!strict`,
+`allowPositionals` defaults to `!strict`,
 so strict parsing also needs `allowPositionals: true` to accept positionals.
 
 [src-config]: https://github.com/nodejs/node/blob/18b32a3b1552e199a01f1a8d9fd64aa756d3b75b/lib/internal/util/parse_args/parse_args.js#L305-L317
@@ -79,8 +79,8 @@ browser render.
 
 Version under test:
 node v26.13.0
- (pinned in `toolchain.lock.json`),
- upstream tag `v26.13.0` at commit `18b32a3b1552e199a01f1a8d9fd64aa756d3b75b`.
+(pinned in `toolchain.lock.json`),
+upstream tag `v26.13.0` at commit `18b32a3b1552e199a01f1a8d9fd64aa756d3b75b`.
 
 Runnable harness:
 
@@ -93,11 +93,11 @@ node -e "const {parseArgs}=require('node:util'); console.log(JSON.stringify(pars
 ```
 
 Failing catalog:
- `includeTokens: true` produces no `tokens` key,
- and `positionals` is identical with and without `--`.
+`includeTokens: true` produces no `tokens` key,
+and `positionals` is identical with and without `--`.
 Working catalog:
- `tokens: true` returns the `option-terminator` token between the two sides,
- and normal option parsing is unchanged.
+`tokens: true` returns the `option-terminator` token between the two sides,
+and normal option parsing is unchanged.
 
 ## Verified workarounds
 
@@ -128,19 +128,19 @@ Working catalog:
 ## Upstream filing artifact
 
 `.out-of-scope/` checked 2026-10-31:
- 11 exemption files present,
- none covers node core or argument-parsing bug classes,
- so no exemption applies.
+11 exemption files present,
+none covers node core or argument-parsing bug classes,
+so no exemption applies.
 
 Duplicate search 2026-10-31:
- `gh search issues --repo nodejs/node "parseArgs includeTokens"` returned
- nothing,
- with the positive control `gh search issues --repo nodejs/node "parseArgs"`
- returning five issues
- (including #67085 on strict validation and the closed #56184 feature
- request for parseArgs help output).
- No duplicate and no in-flight fix for this behavior was found;
- the work-in-progress search was not run because no filing is planned.
+`gh search issues --repo nodejs/node "parseArgs includeTokens"` returned
+nothing,
+with the positive control `gh search issues --repo nodejs/node "parseArgs"`
+returning five issues
+(including #67085 on strict validation and the closed #56184 feature
+request for parseArgs help output).
+No duplicate and no in-flight fix for this behavior was found;
+the work-in-progress search was not run because no filing is planned.
 
 ### Upstream filing decision
 
@@ -169,14 +169,14 @@ Duplicate search 2026-10-31:
 Outcome:
 **do not file as-is**,
 and no recommendation is made,
- because the policy checks were not run.
- Filing is the poster's decision either way,
- and any filing puts a real person's account in front of strangers;
- trust and blocklist systems exist,
- a maintainer can denounce a poster,
- and that can follow the person across projects.
- The consumer-side workaround above fully solves this repo's problem,
- so nothing here is blocked on upstream.
+because the policy checks were not run.
+Filing is the poster's decision either way,
+and any filing puts a real person's account in front of strangers;
+trust and blocklist systems exist,
+a maintainer can denounce a poster,
+and that can follow the person across projects.
+The consumer-side workaround above fully solves this repo's problem,
+so nothing here is blocked on upstream.
 
 Draft,
 kept for auditability and marked do-not-file:

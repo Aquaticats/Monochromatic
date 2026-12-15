@@ -2,15 +2,15 @@
 
 This file aggregates nine distinct TypeScript-related failure modes
 encountered across the workspace.
- Each section follows the
+Each section follows the
 troubleshooting-doc canonical structure (Symptom / Root cause /
 Verification / Workaround / What does not work / 5-constraint
 upstream-filing audit / Draft issue if warranted).
- Sections written
+Sections written
 before the canonicalization push use "Problem" / "Solution" / "Root
 Cause" headings,
- kept as-is to preserve git history;
- the content
+kept as-is to preserve git history;
+the content
 matches the canonical shape.
 
 ## TypeScript Path Warnings with dprint
@@ -36,12 +36,12 @@ Set `baseUrl` to `"./"` in your root `tsconfig.json`:
 ```
 
 This tells TypeScript to resolve non-relative paths from the project root,
- which is necessary when using path mappings in a monorepo structure.
+which is necessary when using path mappings in a monorepo structure.
 
 ### Note
 
 Setting `baseUrl` may or may not completely resolve the warnings,
- but it helps TypeScript understand that non-relative paths
+but it helps TypeScript understand that non-relative paths
 in the `paths` mapping should be resolved from the project root.
 
 ### Verification
@@ -49,8 +49,8 @@ in the `paths` mapping should be resolved from the project root.
 Reproduced under tsc 6.0.
 x and dprint 0.
 x.
- Trigger:
- any `paths` map
+Trigger:
+any `paths` map
 entry without a leading `./` when `baseUrl` is unset.
 
 ### Why we do not file this upstream
@@ -76,7 +76,7 @@ entry without a leading `./` when `baseUrl` is unset.
     ** Not applicable.
 
 **Decision:
- no upstream report.
+no upstream report.
 ** Workspace config fix is the
 correct response.
 
@@ -85,7 +85,7 @@ correct response.
 ### Problem
 
 You encounter TypeScript error TS2677:
- "A type predicate's type must be assignable to its parameter's type"
+"A type predicate's type must be assignable to its parameter's type"
 when using complex conditional types in type predicates:
 
 ```ts
@@ -105,7 +105,7 @@ export function maybeAsyncSchemaIsSchemaAsync<
 
 TypeScript cannot verify that complex conditional types in type predicates are assignable to the parameter type.
 The compiler struggles with conditional types that depend on generic parameters,
- especially when trying to preserve the original type information.
+especially when trying to preserve the original type information.
 
 ### Solution
 
@@ -145,15 +145,15 @@ function maybeAsyncSchemaIsSchemaAsync<Input, Output,>(
 ```
 
 This throws away the specific schema type information,
- making the type guard less useful for preserving types in calling code.
+making the type guard less useful for preserving types in calling code.
 
 ### Verification
 
 Reproduced under tsc 6.0.
 x (tsgo 7.0.0-dev exhibits identical
 behavior).
- Trigger:
- type predicate with conditional type body
+Trigger:
+type predicate with conditional type body
 referencing the function's generic parameter.
 
 ### Why we do not file this upstream
@@ -188,10 +188,10 @@ referencing the function's generic parameter.
     relation core.
 
 **Decision:
- no upstream report.
+no upstream report.
 ** The intersection-type workaround
 satisfies the use case;
- the limitation is accepted as a tradeoff of
+the limitation is accepted as a tradeoff of
 the type system's design.
 
 ## JSX.IntrinsicElements Missing in Astro MDX Files
@@ -199,25 +199,25 @@ the type system's design.
 ### Problem
 
 In VS Code,
- MDX files in Astro projects show TypeScript error ts-plugin(7026):
+MDX files in Astro projects show TypeScript error ts-plugin(7026):
 
 ```txt
 JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
 ```
 
 This affects HTML elements like `<abbr>`,
- `<sub>`,
- `<sup>`,
- `<kbd>`,
- `<mark>`,
- etc. in MDX content.
+`<sub>`,
+`<sup>`,
+`<kbd>`,
+`<mark>`,
+etc. in MDX content.
 
 ### Root Cause
 
 The `@types/mdx` package expects a global `JSX.IntrinsicElements` interface,
- which is normally provided by `@types/react`.
+which is normally provided by `@types/react`.
 Astro defines its JSX types under `astroHTML.JSX` namespace,
- not the global `JSX` namespace.
+not the global `JSX` namespace.
 
 From the MDX documentation:
 
@@ -263,11 +263,11 @@ Reproduced under Astro 4.
 x with `@types/mdx@2.x` and VS Code's
 TypeScript language service (any tsc 5.
 x or later).
- Trigger:
- any MDX
+Trigger:
+any MDX
 file containing native HTML elements like `<abbr>`,
- `<sub>`,
- `<kbd>`
+`<sub>`,
+`<kbd>`
 inside an Astro project that does not also depend on `@types/react`.
 
 ### Why we do not file this upstream
@@ -304,10 +304,10 @@ inside an Astro project that does not also depend on `@types/react`.
     strictly required.
 
 **Decision:
- no upstream report.
+no upstream report.
 ** Existing Astro issue #5061 already
 tracks the namespace question;
- the workspace-side bridge satisfies
+the workspace-side bridge satisfies
 the use case.
 
 ## All packages must extend `config-typescript/dom`
@@ -326,8 +326,8 @@ the use case.
 
 `module-es` exports raw `.ts` source files via its `exports` map (e.g. `"./logger": "./src/..."`).
 When another package imports from `module-es`,
- tsgo checks those source files under the **consumer's** tsconfig,
- not module-es's.
+tsgo checks those source files under the **consumer's** tsconfig,
+not module-es's.
 If the consumer extends the base config (`config-typescript`) which only has `"lib": ["ESNext"]`,
 DOM types like `FileSystemWritableFileStream` and `navigator.storage` are missing.
 
@@ -350,16 +350,16 @@ regardless of the package's target runtime.
 ### Verification
 
 Reproduced under tsgo 7.0.0-dev `--build`,
- tsc 6.0.
+tsc 6.0.
 x exhibits the
 same.
- Trigger:
- package extends the base `@monochromatic-dev/config-typescript`
+Trigger:
+package extends the base `@monochromatic-dev/config-typescript`
 (lib:
- ESNext only) and imports a workspace package that re-exports
+ESNext only) and imports a workspace package that re-exports
 raw `.ts` from a module touching `FileSystemWritableFileStream`,
 `navigator.storage`,
- or other DOM/WebWorker types.
+or other DOM/WebWorker types.
 
 ### Why we do not file this upstream
 
@@ -391,7 +391,7 @@ raw `.ts` from a module touching `FileSystemWritableFileStream`,
      no upstream change needed.
 
 **Decision:
- no upstream report.
+no upstream report.
 ** The workspace convention (extend
 `config-typescript/dom` everywhere) satisfies the constraint at the
 workspace boundary.
@@ -402,40 +402,40 @@ workspace boundary.
 
 A shared preset's `exclude` list claims to filter a consuming package's
 generated or backup trees,
- yet `tsc --showConfig` in the consumer still lists files from them.
+yet `tsc --showConfig` in the consumer still lists files from them.
 The preset looks right to whoever edits it,
- because each bare path names a directory beside the preset,
- not beside the consumer.
+because each bare path names a directory beside the preset,
+not beside the consumer.
 
 ### Root cause
 
 TypeScript resolves every relative `include` and `exclude` path against the config
 file that declares it,
- not against the config file that extends it.
+not against the config file that extends it.
 Only `${configDir}` (TypeScript 5.5 and later) expands to the directory of the
 project being compiled.
 `package/config/typescript/tsconfig.options.json` therefore filtered
 `package/config/typescript/dist`,
- `package/config/typescript/bak`,
- and `package/config/typescript/node_modules`
+`package/config/typescript/bak`,
+and `package/config/typescript/node_modules`
 in every one of the packages extending it,
- and a consumer whose `include` reached its own `dist` or `bak` tree type-checked
+and a consumer whose `include` reached its own `dist` or `bak` tree type-checked
 generated sources the preset claimed to exclude (issue #1275).
 
 ### Solution
 
 Spell out `${configDir}` in every `include` and `exclude` path of a shared preset.
 Keep consumer-specific filtering in the consumer's own tsconfig,
- where a bare relative path already resolves against that consumer.
+where a bare relative path already resolves against that consumer.
 
 ### Verification
 
 `package/config/typescript/src/tsconfig-options.unit.test.ts` runs the workspace
 compiler's `--showConfig` on a disposable consumer holding
 `src/retained.ts`,
- `dist/generated.ts`,
- `bak/copied.ts`,
- and `deprecated/retired.ts`.
+`dist/generated.ts`,
+`bak/copied.ts`,
+and `deprecated/retired.ts`.
 It asserts that every resolved `exclude` path lands inside that consumer and that
 only `src/retained.ts` survives in the resolved file list.
 Restoring the bare prefixes fails two of its three cases.
@@ -598,10 +598,10 @@ function setup(): void {
     of the new flow-analysis branch.
 
 **Decision:
- no upstream report.
+no upstream report.
 ** Workarounds are well-understood
 and idiomatic.
- The behavior is correctly defensive given hoisting
+The behavior is correctly defensive given hoisting
 semantics.
 
 ## JSR packages ship `.ts` source files that `skipLibCheck` cannot skip
@@ -627,7 +627,7 @@ the library's code is correct but was not written for `noUncheckedIndexedAccess:
 Four things combine to create this problem:
 
 **JSR ships `.ts` source files,
- not `.d.ts` declarations.
+not `.d.ts` declarations.
 **
 The `@jsr/zod__zod` package contains both `.ts` and `.js` for every module.
 The `package.json` exports point to `.js` files,
@@ -667,13 +667,13 @@ case tspath.ExtensionTs, tspath.ExtensionDts, tspath.ExtensionJs, "":
 
 The `.ts` sibling is found at step 1 and the `.js` export is never used.
 This priority order is hardcoded:
- no tsconfig option changes it.
+no tsconfig option changes it.
 The `extensionsTypeScript` bit is always set for regular imports
 (line 117:
- `state.extensions = extensionsTypeScript | extensionsJavaScript | extensionsDeclaration`).
+`state.extensions = extensionsTypeScript | extensionsJavaScript | extensionsDeclaration`).
 
 **`skipLibCheck` only covers `.d.ts` files,
- not `.ts` files.
+not `.ts` files.
 **
 From `typescript-go/internal/compiler/program.go` line 562:
 
@@ -688,7 +688,7 @@ func (p *Program) SkipTypeChecking(sourceFile *ast.SourceFile, ignoreNoCheck boo
 `IsDeclarationFile` is only true for `.d.ts` files.
 The `.ts` source files from JSR packages are type-checked
 under the **consumer's** tsconfig settings,
- not the library's.
+not the library's.
 
 **Zod was not written for `noUncheckedIndexedAccess: true`.
 **
@@ -736,7 +736,7 @@ The TypeScript team has closed multiple issues about this as **"Working as Inten
    no action.
 
 tsgo inherits the same semantics.
- No planned fix.
+No planned fix.
 
 ### Solution: wrapper script that strips `node_modules` errors
 
@@ -768,7 +768,7 @@ This is the least invasive option because:
 **Switch to npm zod.
 **
 The npm `zod` package ships `.d.ts` + `.js`,
- so `skipLibCheck` works.
+so `skipLibCheck` works.
 This is the simplest fix but ties us to npm
 and loses JSR's advantage of direct `.ts` source for editor go-to-definition.
 
@@ -776,14 +776,14 @@ and loses JSR's advantage of direct `.ts` source for editor go-to-definition.
 **
 Patch the JSR package to generate `.d.ts` files and delete `.ts` sources.
 Works in principle,
- but zod's complex types may fail declaration generation,
+but zod's complex types may fail declaration generation,
 and the patch must be re-applied on every zod update.
 
 **`paths` redirect with explicit `.d.ts` extension.
 **
 `resolver.go` line 1225 shows that `paths` substitutions with an explicit file extension
 call `tryFile` directly,
- bypassing the `.ts`-sibling preference:
+bypassing the `.ts`-sibling preference:
 
 ```go
 if extension := tspath.TryGetExtensionFromPath(subst); extension != "" {
@@ -795,7 +795,7 @@ if extension := tspath.TryGetExtensionFromPath(subst); extension != "" {
 
 So `"paths": { "zod": ["./typings/zod.d.ts"] }` would resolve directly to the `.d.ts`
 and `skipLibCheck` would cover it.
- But you need a source for the `.d.ts` types:
+But you need a source for the `.d.ts` types:
 either generating them (same fragility as the patch approach)
 or installing npm zod in parallel (version drift).
 
@@ -803,7 +803,7 @@ or installing npm zod in parallel (version drift).
 **
 Ambient module declarations only take effect when normal resolution fails.
 Since `zod` resolves fine through `node_modules`,
- the ambient declaration is ignored.
+the ambient declaration is ignored.
 
 ### References
 
@@ -862,10 +862,10 @@ Since `zod` resolves fine through `node_modules`,
     missing-implementation.
 
 **Decision:
- no upstream report.
+no upstream report.
 ** Filing would duplicate already-
 declined issues.
- The workspace wrapper script that strips
+The workspace wrapper script that strips
 `node_modules` diagnostics is the correct boundary fix.
 
 ## tsgo LSP panics on non-source files (SVG, PNG, etc.)
@@ -889,7 +889,7 @@ the parser panics because `ScriptKind` is `Unknown`.
 All source references below are from commit `c0703e66` of `microsoft/typescript-go`.
 
 **Step 1:
- `diskFile.Kind()` returns `ScriptKindUnknown` for `.svg`.
+`diskFile.Kind()` returns `ScriptKindUnknown` for `.svg`.
 **
 
 `internal/project/overlayfs.go:100-102`:
@@ -924,7 +924,7 @@ func GetScriptKindFromFileName(fileName string) ScriptKind {
 ```
 
 **Step 2:
- `compilerHost.GetSourceFile` passes `Unknown` to the parse cache without checking.
+`compilerHost.GetSourceFile` passes `Unknown` to the parse cache without checking.
 **
 
 `internal/project/compilerhost.go:95-102`:
@@ -941,7 +941,7 @@ func (c *compilerHost) GetSourceFile(opts ast.SourceFileParseOptions) *ast.Sourc
 ```
 
 **Step 3:
- the parse cache calls `parser.ParseSourceFile` with `ScriptKindUnknown`.
+the parse cache calls `parser.ParseSourceFile` with `ScriptKindUnknown`.
 **
 
 `internal/project/parsecache.go:30-38`:
@@ -962,7 +962,7 @@ func NewParseCache(options RefCountCacheOptions) *ParseCache {
 ```
 
 **Step 4:
- the parser panics.
+the parser panics.
 **
 
 `internal/parser/parser.go:288-291`:
@@ -1015,13 +1015,13 @@ func NewInferredProject(
 ```
 
 When `AllowNonTsExtensions` is true,
- the guard at `filesparser.go:71` is skipped entirely,
+the guard at `filesparser.go:71` is skipped entirely,
 and the file proceeds to `loader.parseSourceFile(t)` at line 108,
 which calls `compilerHost.GetSourceFile` (step 2 above),
 which passes the `ScriptKindUnknown` to the parser (step 4).
 
 **The file scanning correctly filters by extension,
- but the SVG enters through a different path.
+but the SVG enters through a different path.
 **
 
 The `matchFiles` function (`internal/vfs/vfsmatch/vfsmatch.go:604-606`) checks extensions
@@ -1035,7 +1035,7 @@ for _, file := range entries.Files {
 ```
 
 Confirmed:
- `tsgo --showConfig` resolves the `include` patterns correctly,
+`tsgo --showConfig` resolves the `include` patterns correctly,
 and the SVG does not match any include pattern.
 The SVG enters the project through a path that bypasses this extension filter:
 either through the inferred project's `AllowNonTsExtensions` override,
@@ -1076,27 +1076,27 @@ from a `.ts` trigger.
 **Include filter in `resolve()` gating ALL tsgo access** (`lsp-pool.ts`):
 the `#resolveTsgoWithIncludeCheck` method runs the tsconfig include check
 before returning ANY tsgo client:
- both reuse of existing clients and new spawns.
+both reuse of existing clients and new spawns.
 Files outside the project's declared include scope get `null`,
 so tsgo never receives a non-source file URI through any code path:
 `resolveAll` (didOpen lifecycle),
- `withClient` (feature requests),
- or direct calls.
+`withClient` (feature requests),
+or direct calls.
 The resolved include patterns are cached with a 2-minute TTL
 via `resolveTsconfigIncludes` (`tsconfig-includes.ts`).
 
 **Crash recovery with ScriptKind-aware retry** (`lsp-pool.ts`,
- `lsp-client.ts`):
+`lsp-client.ts`):
 on unexpected exit,
- editord parses stderr for the ScriptKind panic pattern.
+editord parses stderr for the ScriptKind panic pattern.
 For this specific crash,
- retry uses a flat 1 s interval (no backoff escalation)
+retry uses a flat 1 s interval (no backoff escalation)
 since the crash resolves as soon as the user navigates away from the
 non-source file.
- For other crashes,
- exponential backoff applies
+For other crashes,
+exponential backoff applies
 (2 s base,
- doubling to 60 s cap).
+doubling to 60 s cap).
 
 **Base tsconfig `exclude` for non-source extensions** (`tsconfig.options.json`):
 added as belt-and-suspenders for the CLI path.
@@ -1136,7 +1136,7 @@ Two earlier approaches failed because they only gated part of the problem:
 
 **Fixed** by checking tsconfig includes as the very first step in `resolve()`
 for tsgo,
- before both pool cache lookup and spawn.
+before both pool cache lookup and spawn.
 `#resolveTsgoWithIncludeCheck` returns `null` for non-matching files
 regardless of whether a tsgo client exists for the project root.
 
@@ -1216,11 +1216,11 @@ regardless of whether a tsgo client exists for the project root.
     accepted upstream.
 
 **Decision:
- file upstream.
+file upstream.
 ** All five constraints hold.
- The draft
+The draft
 below is ready;
- re-validate against current microsoft/typescript-go
+re-validate against current microsoft/typescript-go
 HEAD before filing in case the path got fixed in the meantime.
 
 ### Draft upstream issue (do not file as-is; re-validate against current microsoft/typescript-go HEAD before filing)
@@ -1321,21 +1321,21 @@ panicking).
 `mise run //package/<path>:lint:types` reports zero errors while test files in
 that package carry real type errors.
 The same command,
- run again after `mise run //package/<path>:build` and with no source change in
+run again after `mise run //package/<path>:build` and with no source change in
 between,
- reports them.
+reports them.
 
 Observed 2026-08-20 in `package/translation-repair`,
- adding two required fields to `ChunkRepairOutcome`:
- the type check named the source construction sites,
- stayed silent about five test files whose fixtures were missing the same
+adding two required fields to `ChunkRepairOutcome`:
+the type check named the source construction sites,
+stayed silent about five test files whose fixtures were missing the same
 fields,
- and named all seven test-file errors on the next run after a build.
+and named all seven test-file errors on the next run after a build.
 
 ### Root cause
 
 Test files in this package import the BUILT bundle,
- not the source:
+not the source:
 
 ```ts
 // package/translation-repair/assembly/src/repair-round-record.unit.test.ts
@@ -1345,19 +1345,19 @@ import { describeJudgedRound, } from '../dist/final/node/index.mjs';
 251 of the package's test files import `../dist/final/node/index.mjs` or
 `../../dist/final/node/index.mjs`.
 TypeScript resolves those imports to `dist/final/node/index.d.mts`,
- which rolldown emits during `build` and which `lint:types` never regenerates.
+which rolldown emits during `build` and which `lint:types` never regenerates.
 
 So a test file is always checked against the declarations of the last
 successful build.
 Change a type in `src/`,
- run `lint:types`,
- and every source file is checked against the change while every test file is
+run `lint:types`,
+and every source file is checked against the change while every test file is
 checked against the shape it had before.
 
 ### Verification
 
 A positive control,
- with the same source state throughout and only the build between the two runs:
+with the same source state throughout and only the build between the two runs:
 
 ```bash
 # One required field added to a widely constructed type, filled in at every
@@ -1371,12 +1371,12 @@ mise run //package/translation-repair/<package>:lint:types   # 7 errors, 5 test 
 
 Staleness cuts both ways.
 An export added to `src/` leaves the previous `index.d.mts` declaring nothing,
- so the test files importing it fail a check whose source is correct.
+so the test files importing it fail a check whose source is correct.
 
 Observed 2026-11-10 in `package/backup-path/cli` at `6c039edb19`,
- whose `src/index.ts` exports `backupFolderName`,
- `backupPath` and `copyIntoBackup` since `b2d9898ae9`,
- while the `dist/` in that checkout declared nothing:
+whose `src/index.ts` exports `backupFolderName`,
+`backupPath` and `copyIntoBackup` since `b2d9898ae9`,
+while the `dist/` in that checkout declared nothing:
 
 ```text
 src/backup-path.unit.test.ts(30,3): error TS2305: Module '"../dist/final/node/index.mjs"' has no exported member 'backupFolderName'.
@@ -1385,16 +1385,16 @@ src/backup-path.unit.test.ts(32,3): error TS2305: Module '"../dist/final/node/in
 ```
 
 `mise run //package/backup-path/cli:build` followed by
- `mise run //package/backup-path/cli:lint:types` exited 0,
- and the rebuilt `index.d.mts` declared all three.
+`mise run //package/backup-path/cli:lint:types` exited 0,
+and the rebuilt `index.d.mts` declared all three.
 So `TS2305` on a name the source exports is a stale bundle,
- never a missing export:
- read `dist/final/node/index.d.mts` before the source.
+never a missing export:
+read `dist/final/node/index.d.mts` before the source.
 
 A checkout holding no `dist/` at all reports the other diagnostic,
- `TS2307: Cannot find module`,
- so the check needs the package's build either way,
- and reads as a regression on `main` only because the error names no artifact.
+`TS2307: Cannot find module`,
+so the check needs the package's build either way,
+and reads as a regression on `main` only because the error names no artifact.
 
 ### Workaround
 
@@ -1406,9 +1406,9 @@ mise run //package/<path>:build && mise run //package/<path>:lint:types
 
 `mise run //package/translation-repair/<package>:buildAndTest` already does this
 for the test half,
- and its description says so:
- "Build the node bundle,
- then run unit tests against the built dist".
+and its description says so:
+"Build the node bundle,
+then run unit tests against the built dist".
 The same ordering is what the type check needs and nothing states it.
 
 ### The ordering is declared where a package needs it
@@ -1476,7 +1476,7 @@ None of the 23 is left to the caller now:
 and the rounds this section records declared it for the other 21.
 
 Eight of those 23 now declare the build their readers need,
- each of them the copy that package itself writes:
+each of them the copy that package itself writes:
 `package/mutation-test/cli`,
 `package/pi-shared/model-review`,
 `package/repository-move/cli`,
@@ -1563,9 +1563,9 @@ and after the change both states exit 0.
 
 Deleting `dist/final/types/tsconfig.tsbuildinfo` does not surface the errors.
 The incremental build info is not involved,
- and clearing it was the first cause guessed here.
+and clearing it was the first cause guessed here.
 Verified by clearing it against a stale `index.d.mts`:
- the test-file errors stayed hidden.
+the test-file errors stayed hidden.
 Only the rebuild changes the answer.
 
 ### Why we do not file this upstream
@@ -1573,11 +1573,11 @@ Only the rebuild changes the answer.
 Not a TypeScript defect.
 TypeScript resolves a declaration file that exists on disk and reports what it
 says;
- the declarations being stale is a property of when this repo runs its own
+the declarations being stale is a property of when this repo runs its own
 build.
 The fix,
- if the ordering is judged worth enforcing rather than documenting,
- belongs in the `lint:types` task definition.
+if the ordering is judged worth enforcing rather than documenting,
+belongs in the `lint:types` task definition.
 It has been made in the packages that enforce it;
 see "The ordering is declared where a package needs it".
 
@@ -1660,7 +1660,7 @@ Symptom 1 is size and duplication.
 Every `.js` file `tsc` emits from a source containing `using` or `await using` starts with both helper
 definitions verbatim.
 On a three-function fixture the helper block is 2381 bytes of a 3264 byte emit,
- and the same bytes repeat
+and the same bytes repeat
 in every other emitted file of the program that uses `using`:
 
 ```text
@@ -1671,7 +1671,7 @@ out/b.js   bytes=2678   __disposeResources occurrences=2
 ```
 
 In this workspace 7 of the 135 ignored stray `.js` files carry the helper,
- for example
+for example
 `package/logger/core/src/create-logger.unit.test.js:1`.
 
 `package/logger/core/src/create-logger.unit.test.js` is not in the working tree and no commit in
@@ -1683,21 +1683,21 @@ callable throws in the downlevel output and completes natively.
 The downlevel path reports `TypeError: Object not disposable.`
 
 A third surprise frames both:
- `target: esnext` emits no helper at all and keeps native `using`,
- while
+`target: esnext` emits no helper at all and keeps native `using`,
+while
 every named target downlevels,
- including `es2025` and (on upstream main) `es2026`,
- even though explicit
+including `es2025` and (on upstream main) `es2026`,
+even though explicit
 resource management is in the ES2026 edition (tc39/ecma262#3000,
- merged 2026-06-24).
+merged 2026-06-24).
 
 ### Root cause
 
 Three separate mechanisms,
- cited against `microsoft/TypeScript` main at `fed0bf24149f`.
+cited against `microsoft/TypeScript` main at `fed0bf24149f`.
 
 **1.
- Only the floating `esnext` target skips the transform.**
+Only the floating `esnext` target skips the transform.**
 `tsc/internal/transformers/estransforms/definitions.go:10` builds the chain that owns `using`:
 
 ```go
@@ -1716,19 +1716,19 @@ case core.ScriptTargetES2026, core.ScriptTargetES2025, core.ScriptTargetES2024, 
 ```
 
 The `esnext` arm omits `newUsingDeclarationTransformer`,
- so `using` survives into the output.
+so `using` survives into the output.
 Every named edition arm includes it,
- so `tsc/internal/transformers/estransforms/using.go:21` rewrites each
+so `tsc/internal/transformers/estransforms/using.go:21` rewrites each
 `using` into an `env` record plus `try`/`catch`/`finally` calling the two helpers.
 The file's own comment at `tsc/internal/transformers/estransforms/definitions.go:11` records
 `// 2026: no new downlevel syntax`,
- which is why `es2026` still routes through the `using` transform:
+which is why `es2026` still routes through the `using` transform:
 the gate is the floating target,
- not edition membership.
+not edition membership.
 
 **2.
- Without `importHelpers`,
- the printer has nowhere to point but the file itself.**
+Without `importHelpers`,
+the printer has nowhere to point but the file itself.**
 The helper carries both an inline text body and an import name:
 
 ```go
@@ -1754,13 +1754,13 @@ if !optionsForFile.ImportHelpers.IsTrue() {
 ```
 
 `tsc` ships no runtime module of its own,
- so with neither option set the only choices are per-file text or
+so with neither option set the only choices are per-file text or
 an unresolvable reference.
 That is the mechanism behind "into every .js file".
 
 **3.
- The inlined helper treats `null` as present,
- the spec treats it as absent.**
+The inlined helper treats `null` as present,
+the spec treats it as absent.**
 
 ```js
 // tsc/internal/printer/helpers.go:78-87 (emitted text)
@@ -1777,13 +1777,13 @@ if (typeof dispose !== "function") throw new TypeError("Object not disposable.")
 ```
 
 The guard is `dispose === void 0`,
- so a `null` `Symbol.asyncDispose` skips the `Symbol.dispose` fallback
+so a `null` `Symbol.asyncDispose` skips the `Symbol.dispose` fallback
 and reaches the `typeof` check,
- which throws.
+which throws.
 The merged spec's `GetDisposeMethod` uses `GetMethod`,
- and `GetMethod` returns `undefined` for a property
+and `GetMethod` returns `undefined` for a property
 value that is `undefined` **or** `null`,
- then falls back to `%Symbol.dispose%`:
+then falls back to `%Symbol.dispose%`:
 
 ```text
 # tc39/ecma262 PR 3000, sec-getdisposemethod
@@ -1794,36 +1794,36 @@ value that is `undefined` **or** `null`,
 ```
 
 Engines implement the fallback,
- which is why native output succeeds on the same input.
+which is why native output succeeds on the same input.
 `tslib@2.8.1` carries the identical guard at
 `node_modules/.pnpm/tslib@2.8.1/node_modules/tslib/tslib.es6.js:305`,
- so `importHelpers` does not avoid
+so `importHelpers` does not avoid
 symptom 2.
 
 An earlier hypothesis in this workspace was that the stray `.js` files came from a bare `tsc <file>`
 invocation.
 That specific attribution is not established:
- TS 7 rejects file arguments in a directory containing a
+TS 7 rejects file arguments in a directory containing a
 `tsconfig.json` with `TS5112` unless `--ignoreConfig` is passed (measured),
- and
+and
 `package/logger/core` has one.
 What the evidence does support is emit produced outside
 `package/config/typescript/tsconfig.options.json`,
- whose `target: esnext` would have emitted no helper.
+whose `target: esnext` would have emitted no helper.
 Finding the emitting task is tracked separately in `doc/handover/slopo-cluster-issue-triage.md`.
 
 ### Verification
 
 Versions under test:
- `typescript@7.0.2` from `node_modules/.pnpm/typescript@7.0.2`,
- upstream
+`typescript@7.0.2` from `node_modules/.pnpm/typescript@7.0.2`,
+upstream
 `microsoft/TypeScript` main `fed0bf24149fb1ed36039212648bafdafc1ea10e`,
- `node v26.10.0`,
- `tslib@2.8.1`,
+`node v26.10.0`,
+`tslib@2.8.1`,
 `rolldown@1.2.12`.
 
 Minimal reproduction of symptom 2,
- zero diagnostics under both targets:
+zero diagnostics under both targets:
 
 ```ts
 // repro.ts
@@ -1853,7 +1853,7 @@ node out-native/repro.js
 ```
 
 Catalog of emit shapes that carry no helper,
- measured on the three-function fixture:
+measured on the three-function fixture:
 
 - `--target esnext`:
    native `using` and `await using`,
@@ -1890,10 +1890,10 @@ Catalog of emit shapes that carry disposal machinery:
   per-file text.
 
 Catalog of disposal semantics that match between native emit and the inlined helper,
- measured by running a
+measured by running a
 twelve-case fixture compiled three ways (native `esnext`,
- inline `es2025`,
- `es2025` with `tslib`) and
+inline `es2025`,
+`es2025` with `tslib`) and
 diffing the event logs:
 
 - Nested scopes dispose in reverse acquisition order.
@@ -2016,8 +2016,8 @@ Catalog of semantics that differ:
 ### Upstream filing decision (6 constraints)
 
 Symptom 2 is the only candidate;
- symptom 1 is documented,
- intended behavior of `importHelpers`.
+symptom 1 is documented,
+intended behavior of `importHelpers`.
 
 1.  **Upstream's fault?**
     Yes.
@@ -2097,13 +2097,13 @@ node ${HOME}/temp/agent/ts-dispose-probe/sem/runner.mjs
 `tslib` needs the same one-token change at `tslib.es6.js:305` for the `importHelpers` path to match.
 
 Outcome:
- constraints 1,
- 2,
- 3,
- 5,
- and 6 hold.
+constraints 1,
+2,
+3,
+5,
+and 6 hold.
 Constraint 4 fails for an agent filing,
- so the draft is kept below and is not fileable from a session.
+so the draft is kept below and is not fileable from a session.
 
 ### Draft upstream issue (do not file as-is; a human operator must choose and shepherd it per `CONTRIBUTING.md`)
 
@@ -2328,8 +2328,8 @@ The independent Go thread failure remains bounded by its existing incident evide
 ### Problem
 
 A CommonJS declaration that ends in `export = Stream;` (a module namespace type) rejects a `new` through a
- namespace import,
- although the runtime value is a constructor and every other import form constructs it:
+namespace import,
+although the runtime value is a constructor and every other import form constructs it:
 
 ```ts
 // form-c.ts
@@ -2340,7 +2340,7 @@ const v = new shim({});
 ```
 
 Measured with tsc 7.1.0-beta against
- `package/pnpm-override/shim-readable-stream/index.d.cts`:
+`package/pnpm-override/shim-readable-stream/index.d.cts`:
 
 - `import shim = require('./shimA.cjs'); new shim({});` compiles,
    and the result is typed as the namespace.
@@ -2355,29 +2355,29 @@ Measured with tsc 7.1.0-beta against
 ### Root cause
 
 The checker accepts `new` for an `export =` alias,
- a namespace-typed value,
- a default import of the same module,
- and `any`,
- and rejects it for a namespace import of the same declaration,
- so the discriminator is the callee's symbol rather than only its type.
+a namespace-typed value,
+a default import of the same module,
+and `any`,
+and rejects it for a namespace import of the same declaration,
+so the discriminator is the callee's symbol rather than only its type.
 This note records the observed split;
- the internal reason was not traced,
- because TypeScript 7.1.0-beta ships as a native binary and the checker source is not in the package.
+the internal reason was not traced,
+because TypeScript 7.1.0-beta ships as a native binary and the checker source is not in the package.
 The rule is still actionable:
- read the symbol kind a diagnostic names before calling the declaration wrong.
+read the symbol kind a diagnostic names before calling the declaration wrong.
 
 Consequence for a bug report that reads a declaration statically:
- the TS2351 symptom appears only for the namespace-import form of a constructor-valued `module.exports`,
- while `require` callers never see it.
+the TS2351 symptom appears only for the namespace-import form of a constructor-valued `module.exports`,
+while `require` callers never see it.
 Say which import form reproduced the diagnostic before treating the declaration as the defect.
 
 ### Verification
 
 One scratch file per form,
- compiled with `typeRoots` pinned at this workspace's `@types/node`,
- plus a positive control (`const bad: string = 1;`) in the same `include` list proving the file set was checked.
+compiled with `typeRoots` pinned at this workspace's `@types/node`,
+plus a positive control (`const bad: string = 1;`) in the same `include` list proving the file set was checked.
 The same declaration is what `package/pnpm-override/shim-readable-stream/index.d.cts` ships;
- `doc/decision/readable-stream-shim.md` records why that declaration stays the module namespace.
+`doc/decision/readable-stream-shim.md` records why that declaration stays the module namespace.
 
 ## A passing `tsc --build` says nothing about the files it checked
 
@@ -2409,12 +2409,12 @@ mise exec -- tsc --build --force --extendedDiagnostics
 
 The first printed its `TSFILE:` line alone.
 The second printed that line and then `Files: 755`,
- `Projects built: 1` and `Aggregate Files: 755`,
- so `Aggregate Files` is the number of files the build covered and the flag is the one that reports it.
+`Projects built: 1` and `Aggregate Files: 755`,
+so `Aggregate Files` is the number of files the build covered and the flag is the one that reports it.
 
 The repository's `lint:types` task passes `--build` and no diagnostic flag
 (`mise.toml`,
- `[task_templates."lint:types"]` section),
+`[task_templates."lint:types"]` section),
 so the count is not in a check's own output.
 `bin/native-check-ran-what-it-says.ts` of the wrapper prints that statement beside a passing `lint:types` line
 rather than a count it cannot read (issue 6613).

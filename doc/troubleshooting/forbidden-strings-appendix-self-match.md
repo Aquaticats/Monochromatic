@@ -11,18 +11,18 @@ moved 2026-11-03 in `b3be9b1641`.
 ## A note on how this document spells things
 
 Every banned identifier below is written with one character bracketed,
- `Oxc[C]omment` for the identifier
+`Oxc[C]omment` for the identifier
 `Oxc` followed by `Comment`.
- That is not a typo and not the identifier's real spelling:
- it is the same
+That is not a typo and not the identifier's real spelling:
+it is the same
 workaround the document describes,
- applied to the document.
- Spelling the identifiers plainly made this file fail
+applied to the document.
+Spelling the identifiers plainly made this file fail
 the very rules it is about,
- on three lines at once,
- which is the most direct demonstration of the problem
+on three lines at once,
+which is the most direct demonstration of the problem
 available.
- Remove the brackets when copying anything from here into a real file or command.
+Remove the brackets when copying anything from here into a real file or command.
 
 ## Symptom
 
@@ -37,27 +37,27 @@ Editing `forbidden-strings.append.txt` fails the commit on a line the edit never
 ```
 
 Line 138 was the body of the `crn-renamed-oxc-comment` rule itself,
- a bare literal.
- The commit being attempted
+a bare literal.
+The commit being attempted
 appended an unrelated rule further down the file.
 
 `git commit --no-enforce-security` does not help;
- no such escape exists for this policy.
- The `--no-enforce-*`
+no such escape exists for this policy.
+The `--no-enforce-*`
 flags `cli-git` accepts are `--no-enforce-only`,
- `--no-enforce-bulk-add`,
- `--no-enforce-require-root`,
+`--no-enforce-bulk-add`,
+`--no-enforce-require-root`,
 `--no-enforce-worktree` and `--no-enforce-worktree-branch`,
- none of which reaches
+none of which reaches
 `security/forbidden-strings`.
 
 ## Root cause
 
 The scanner has no notion of a file that is exempt from scanning,
- so it reads its own rule file as ordinary
+so it reads its own rule file as ordinary
 content.
- Stated in the tool's own README,
- `package/forbidden-strings/cli/README.md:95`:
+Stated in the tool's own README,
+`package/forbidden-strings/cli/README.md:95`:
 
 ```md
 - **Per-rule path scoping**.
@@ -69,7 +69,7 @@ content.
 ```
 
 The policy is registered without any path exclusion,
- `cli-git.config.ts:27`:
+`cli-git.config.ts:27`:
 
 ```ts
     'security/forbidden-strings': [
@@ -82,33 +82,33 @@ The policy is registered without any path exclusion,
 ```
 
 So a rule whose body is the bare text `Oxc[C]omment` is satisfied by its own definition.
- Nothing detects this at
+Nothing detects this at
 authoring time,
- because the policy runs against staged paths:
- the file passes until something stages it,
- and
+because the policy runs against staged paths:
+the file passes until something stages it,
+and
 then it fails for reasons unrelated to the change.
 
 An earlier reading of this was wrong and is worth naming:
- the first assumption was that the newly added rule was
+the first assumption was that the newly added rule was
 malformed and had broken section parsing for the rules above it.
- It had not.
- The failing rule was years older
+It had not.
+The failing rule was years older
 than the edit,
- and the added section was last in the file,
- so it could not affect anything above it.
- The tell was
+and the added section was last in the file,
+so it could not affect anything above it.
+The tell was
 that the reported line number pointed at existing content.
 
 ## Verification
 
 Version under test:
- `forbidden-strings 0.3.0`,
- built at
+`forbidden-strings 0.3.0`,
+built at
 `package/forbidden-strings/cli/target/release/forbidden-strings`.
 
 Harness,
- run against a disposable directory rather than the repository:
+run against a disposable directory rather than the repository:
 
 ```bash
 D=$(mktemp --directory "${HOME}/temp/agent/fsprobe.XXXXXXXX")
@@ -129,8 +129,8 @@ rm --recursive --force "$D"
 ```
 
 Patterns that self-match,
- so the appendix fails on its own content,
- shown here unbracketed in description only:
+so the appendix fails on its own content,
+shown here unbracketed in description only:
 
 -   a bare literal body,
      the identifier `Oxc[C]omment` written with no brackets at all;
@@ -139,8 +139,8 @@ Patterns that self-match,
     written with no brackets.
 
 Patterns that do not self-match,
- while matching the same target text,
- and these are literal:
+while matching the same target text,
+and these are literal:
 
 -   `/Oxc[C]omment/`;
 -   `/(?:INERT_MEMBERS_BY_INTERFAC[E])|(?:isInertCollectionMembe[r])/`;
@@ -149,10 +149,10 @@ Patterns that do not self-match,
     whose per-code rationale comments are written as `# INF: ...` and so never match at line start.
 
 After rewriting both self-matching rules,
- the harness prints `exit 1` for each banned identifier,
- `exit 0` for
+the harness prints `exit 1` for each banned identifier,
+`exit 0` for
 each replacement identifier,
- and `exit 0` for the appendix itself.
+and `exit 0` for the appendix itself.
 
 ## Verified workarounds
 
@@ -167,16 +167,16 @@ Bracket one character of the pattern so the pattern text no longer matches the p
 ```
 
 Tradeoff:
- the rule body no longer reads as the plain string it bans,
- so a reader has to know the convention to
+the rule body no longer reads as the plain string it bans,
+so a reader has to know the convention to
 see what is banned.
- That cost is paid once per rule and is why the appendix header now states the convention
+That cost is paid once per rule and is why the appendix header now states the convention
 above the first affected section.
- It also means a rule can no longer be copied verbatim out of the file as a
+It also means a rule can no longer be copied verbatim out of the file as a
 search term.
 
 Applies to the checked-in appendix and equally to `forbidden-strings.append.local.txt`,
- whose bare-literal
+whose bare-literal
 sections have the same exposure the moment that file is scanned.
 
 ## What does not work
@@ -202,24 +202,24 @@ sections have the same exposure the moment that file is scanned.
 ## Upstream filing decision
 
 `forbidden-strings` is a repository-owned package under `package/forbidden-strings/cli`,
- not third-party,
- so the
+not third-party,
+so the
 six-constraint upstream check does not apply and there is nothing to file on an external tracker.
- The
+The
 convention-level fix is landed;
- the tool-level fix is recorded below as a change this repository could make to
+the tool-level fix is recorded below as a change this repository could make to
 its own code.
 
 The durable improvement would be for the scanner,
- or the `cli-git` policy wrapping it,
- to skip the resolved rules
+or the `cli-git` policy wrapping it,
+to skip the resolved rules
 file and its appendixes when walking.
- That removes the need for the bracketing convention entirely.
- It is not
+That removes the need for the bracketing convention entirely.
+It is not
 attempted here because it changes a security scanner's skip logic,
- which deserves its own decision about whether
+which deserves its own decision about whether
 a file being a rule source should ever exempt its content:
- a rule file that legitimately contains a real secret
+a rule file that legitimately contains a real secret
 as a pattern is exactly the case the current behaviour catches.
 
 ## Update 2026-10-29: a rename or merge of unchanged content is no longer rescanned

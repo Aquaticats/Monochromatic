@@ -3,8 +3,8 @@
 ## Symptom
 
 Passing an environment variable to `flatpak run` has no effect when the
- app's metadata sets the same name.
- Verbatim:
+app's metadata sets the same name.
+Verbatim:
 
 ```bash
 $ env WINEPREFIX=/var/home/user/.local/share/wineprefixes/pvzfusion \
@@ -13,35 +13,35 @@ $ env WINEPREFIX=/var/home/user/.local/share/wineprefixes/pvzfusion \
 ```
 
 The caller's value is discarded without a warning,
- a debug line,
- or a non-zero exit.
+a debug line,
+or a non-zero exit.
 
 In the incident this silently routed four consecutive Wine launches
- into the wrong prefix
- (`/var/data/wine`,
- the Flathub Wine app's default),
- including a registry write intended for another prefix.
- The wrong prefix looks healthy
- (a fresh Wine prefix gets created there),
- so the misdirection is invisible until a missing file or setting is
- traced back.
+into the wrong prefix
+(`/var/data/wine`,
+the Flathub Wine app's default),
+including a registry write intended for another prefix.
+The wrong prefix looks healthy
+(a fresh Wine prefix gets created there),
+so the misdirection is invisible until a missing file or setting is
+traced back.
 
 Surface trigger:
- any `flatpak run` invocation that configures an app per run via the
- caller environment
- for a variable the app's metadata `[Environment]` group also defines
- (`WINEPREFIX` for `org.winehq.Wine`,
- display or GPU hints for other apps).
- Affected versions:
- Flatpak 1.18.4 on Bazzite 44.
+any `flatpak run` invocation that configures an app per run via the
+caller environment
+for a variable the app's metadata `[Environment]` group also defines
+(`WINEPREFIX` for `org.winehq.Wine`,
+display or GPU hints for other apps).
+Affected versions:
+Flatpak 1.18.4 on Bazzite 44.
 
 ## Root cause
 
 The sandbox environment is assembled in layers that each overwrite the
- previous one,
- and the caller's environment is only the first layer.
- Source trace against flatpak tag `1.18.4`
- (commit `a02d0ba48abe9aacc377de15699e5d8c024b5669`):
+previous one,
+and the caller's environment is only the first layer.
+Source trace against flatpak tag `1.18.4`
+(commit `a02d0ba48abe9aacc377de15699e5d8c024b5669`):
 
 1.  The caller environment is copied first
     (`common/flatpak-run.c:3319` calls `flatpak_bwrap_new`,
@@ -70,8 +70,8 @@ The sandbox environment is assembled in layers that each overwrite the
     (`/var/lib/flatpak/app/org.winehq.Wine/x86_64/stable/active/metadata`)
     contains `[Environment] WINEPREFIX=/var/data/wine`.
 3.
- Override layers merge after metadata
-    (`common/flatpak-run.c:3411`):
+Override layers merge after metadata
+(`common/flatpak-run.c:3411`):
 
 ```c
   if (app_deploy != NULL)
@@ -90,9 +90,9 @@ The sandbox environment is assembled in layers that each overwrite the
     (`common/flatpak-context.c:1976`,
     `g_hash_table_insert` on `env_vars`).
 4.
- `flatpak run --env` merges last,
-    labelled `"Command-line overrides"` in its own debug dump
-    (`common/flatpak-run.c:3423`):
+`flatpak run --env` merges last,
+labelled `"Command-line overrides"` in its own debug dump
+(`common/flatpak-run.c:3423`):
 
 ```c
   if (extra_context)
@@ -110,53 +110,53 @@ The sandbox environment is assembled in layers that each overwrite the
     `g_environ_setenv (..., overwrite)`).
 
 Resulting precedence,
- lowest to highest:
- caller environment,
- runtime metadata `[Environment]`,
- app metadata `[Environment]`,
- overrides
- (system global,
- system per-app,
- user global,
- user per-app),
- `flatpak run --env`.
- Flatpak's forced variables
- (`PATH`,
- `LD_*`,
- `XDG_*_HOME`,
- `VK_ICD_FILENAMES`,
- and similar,
- applied by `flatpak_run_apply_env_default`)
- take precedence over even `run --env` for those names.
+lowest to highest:
+caller environment,
+runtime metadata `[Environment]`,
+app metadata `[Environment]`,
+overrides
+(system global,
+system per-app,
+user global,
+user per-app),
+`flatpak run --env`.
+Flatpak's forced variables
+(`PATH`,
+`LD_*`,
+`XDG_*_HOME`,
+`VK_ICD_FILENAMES`,
+and similar,
+applied by `flatpak_run_apply_env_default`)
+take precedence over even `run --env` for those names.
 
 Documentation state:
- `flatpak-run(1)` states the intent
- ("The application metadata can override environment variables,
+`flatpak-run(1)` states the intent
+("The application metadata can override environment variables,
 as well
- as the `--env` option",
- `doc/flatpak-run.xml:81`),
- but `flatpak-metadata(5)`'s `[Environment]` section
- (`doc/flatpak-metadata.xml:981`) carries no precedence statement,
- and no document warns that a caller-set variable is replaced silently.
+as the `--env` option",
+`doc/flatpak-run.xml:81`),
+but `flatpak-metadata(5)`'s `[Environment]` section
+(`doc/flatpak-metadata.xml:981`) carries no precedence statement,
+and no document warns that a caller-set variable is replaced silently.
 
 One misreading worth recording:
- `flatpak info --show-permissions` prints the merged context
- (metadata plus every override layer),
- not the app's shipped metadata
- (`app/flatpak-builtins-info.c:408` loads the merged context via
- `flatpak_context_load_for_deploy`).
- For the shipped value,
- read the deployed `metadata` file or `flatpak info --show-metadata`.
+`flatpak info --show-permissions` prints the merged context
+(metadata plus every override layer),
+not the app's shipped metadata
+(`app/flatpak-builtins-info.c:408` loads the merged context via
+`flatpak_context_load_for_deploy`).
+For the shipped value,
+read the deployed `metadata` file or `flatpak info --show-metadata`.
 
 ## Verification
 
 Versions under test:
- Flatpak 1.18.4,
- `org.winehq.Wine` 11.0 from Flathub
- (build commit `2b7feee9cd37329c1fecd0c45960b0634cd0e684a3f1fd895df8771612ed2865`).
+Flatpak 1.18.4,
+`org.winehq.Wine` 11.0 from Flathub
+(build commit `2b7feee9cd37329c1fecd0c45960b0634cd0e684a3f1fd895df8771612ed2865`).
 
 Clean-room harness
- (fresh `XDG_DATA_HOME` so no override layers interfere):
+(fresh `XDG_DATA_HOME` so no override layers interfere):
 
 ```bash
 env XDG_DATA_HOME=~/temp/agent/xdgdata WINEPREFIX=/some/other/path \
@@ -192,11 +192,11 @@ flatpak override --user --env=WINEPREFIX=/var/home/user/.local/share/wineprefixe
 ```
 
 Verified live.
- Tradeoffs:
- persistent and per app,
- so every future run of that app sees the value,
- including desktop entries;
- per-run variation needs `run --env` anyway.
+Tradeoffs:
+persistent and per app,
+so every future run of that app sees the value,
+including desktop entries;
+per-run variation needs `run --env` anyway.
 
 ### Pass the value per run
 
@@ -205,10 +205,10 @@ flatpak run --env=WINEPREFIX=/path/to/prefix org.winehq.Wine ...
 ```
 
 Verified in the clean-room harness
- (beats metadata and beats the user override).
- Tradeoffs:
- must be repeated in every launcher,
- including `Exec=` lines of desktop entries.
+(beats metadata and beats the user override).
+Tradeoffs:
+must be repeated in every launcher,
+including `Exec=` lines of desktop entries.
 
 ## What does not work
 
@@ -228,33 +228,33 @@ Verified in the clean-room harness
 ### Duplicate search
 
 Searched `flatpak/flatpak` issues and PRs on 2026-10-26
- (open and closed,
- about fifteen lexical queries plus one semantic,
- also `flatpak/flatpak-docs`):
- `metadata environment override`,
- `environment variables command line ignored`,
- `WINEPREFIX`,
- `environment variable precedence`,
- `override environment variable`,
- `Environment section metadata`,
- `take precedence environment`,
- `docs document environment variables precedence`,
- and related phrasings.
+(open and closed,
+about fifteen lexical queries plus one semantic,
+also `flatpak/flatpak-docs`):
+`metadata environment override`,
+`environment variables command line ignored`,
+`WINEPREFIX`,
+`environment variable precedence`,
+`override environment variable`,
+`Environment section metadata`,
+`take precedence environment`,
+`docs document environment variables precedence`,
+and related phrasings.
 
 No issue or PR reports app metadata `[Environment]` overriding a
- caller-set variable,
- and none requests documenting this precedence.
- Nearest neighbors:
- issue 4280
- (whether passing all caller environment variables is a good idea),
- issue 4529
- (forced `XDG_*_HOME` beating `--env`,
- closed as intended),
- issue 5543
- (caller environment leaking in,
- the inverse complaint),
- and PR 6867
- (preventing host environment inheritance with `--clear-env`).
+caller-set variable,
+and none requests documenting this precedence.
+Nearest neighbors:
+issue 4280
+(whether passing all caller environment variables is a good idea),
+issue 4529
+(forced `XDG_*_HOME` beating `--env`,
+closed as intended),
+issue 5543
+(caller environment leaking in,
+the inverse complaint),
+and PR 6867
+(preventing host environment inheritance with `--clear-env`).
 
 ### Upstream filing decision
 
@@ -293,17 +293,17 @@ No issue or PR reports app metadata `[Environment]` overriding a
     user-facing problem.
 
 Outcome:
- do not file as-is.
- A bug report would fail constraint 1.
- The only upstream-shaped artifact is a docs clarification,
- and since the duplicate search shows none exists,
- it may be worth filing someday as a documentation issue;
- the draft is kept at the end of this file,
- marked do-not-file-as-is,
- so a future session can re-evaluate.
- No `.out-of-scope/` exemption applies
- (checked 2026-10-26:
- no flatpak entry).
+do not file as-is.
+A bug report would fail constraint 1.
+The only upstream-shaped artifact is a docs clarification,
+and since the duplicate search shows none exists,
+it may be worth filing someday as a documentation issue;
+the draft is kept at the end of this file,
+marked do-not-file-as-is,
+so a future session can re-evaluate.
+No `.out-of-scope/` exemption applies
+(checked 2026-10-26:
+no flatpak entry).
 
 ~~~md
 Docs clarification draft for flatpak/flatpak (do not file as-is)

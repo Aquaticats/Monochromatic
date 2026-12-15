@@ -122,6 +122,6 @@ which is where the fix landed.
 The systemd details this repository relies on are recorded in
 `package/wg/cli-quicker-exempt/README.md`
 (`bus_unit_method_attach_processes`,
- delegation,
- and the empty-cgroup handling);
+delegation,
+and the empty-cgroup handling);
 this doc cites only the code and the measurements made here.

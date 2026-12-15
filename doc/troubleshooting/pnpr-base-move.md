@@ -1,8 +1,8 @@
 # pnpr 0.1.0-alpha.16 refuses an unmarked store at startup and answers npm only under /npm
 
 Moving our pnpr fork base from `0.1.0-alpha.11` to `0.1.0-alpha.16`
- (patched image `ghcr.io/aquaticat/pnpr:0.1.0-alpha.16-oidc-workload-discovery.01dc1384276b`,
- upstream `cbe5accc7ace6812e1770f6301d2742c91381c85`) brings two independent breaking changes:
+(patched image `ghcr.io/aquaticat/pnpr:0.1.0-alpha.16-oidc-workload-discovery.01dc1384276b`,
+upstream `cbe5accc7ace6812e1770f6301d2742c91381c85`) brings two independent breaking changes:
 
 1.  The storage layout gate aborts startup on an unmarked store that holds data,
     which crash-loops the container and serves Caddy 502s.
@@ -10,7 +10,7 @@ Moving our pnpr fork base from `0.1.0-alpha.11` to `0.1.0-alpha.16`
     so every root URL (`/~monochromatic-dev/...`) 404s once the new base is deployed.
 
 Both fired in the 2026-10-21 deploy of that base;
- the outage and its rollback are recorded in
+the outage and its rollback are recorded in
 [the OIDC discovery topic's fork update](pnpr-oidc-github-actions-discovery.md#fork-update-2026-10-21).
 
 ## Symptom
@@ -18,9 +18,9 @@ Both fired in the 2026-10-21 deploy of that base;
 ### Storage gate: startup abort and 502
 
 Deploying the new base over the existing store,
- the container exits before `pnpr listening` and restarts;
- Caddy answers every registry URL with `502`.
- The container log holds:
+the container exits before `pnpr listening` and restarts;
+Caddy answers every registry URL with `502`.
+The container log holds:
 
 ```text
 Error:   × Storage is temporarily unavailable: the hosted store has no layout.json
@@ -29,25 +29,25 @@ Error:   × Storage is temporarily unavailable: the hosted store has no layout.j
 ```
 
 The same gate runs at every startup of this base,
- so the container cannot stay up until the store is converted.
+so the container cannot stay up until the store is converted.
 
 ### npm URL move: root npm URLs answer 404
 
 With the new base running against a converted store,
- the URLs this repo documents and publishes to,
- for example `GET /~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw`,
- answer `404` with an empty body.
- The same packument answers `200` at `/npm/~monochromatic-dev/@monochromatic-dev/or-throw-core`.
- An unauthenticated publish probe at the root URL answers `404` (empty body)
- instead of the `401 Authentication required for package "..."` the old base returns.
+the URLs this repo documents and publishes to,
+for example `GET /~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw`,
+answer `404` with an empty body.
+The same packument answers `200` at `/npm/~monochromatic-dev/@monochromatic-dev/or-throw-core`.
+An unauthenticated publish probe at the root URL answers `404` (empty body)
+instead of the `401 Authentication required for package "..."` the old base returns.
 
 ## Root cause
 
 ### Startup refuses an unmarked store that holds data
 
 `serve` and `serve_listener` call `recover_publish_journal` before binding
- (`pnpr/crates/pnpr/src/server/lifecycle.rs:23`),
- which runs the layout gate as its first storage operation:
+(`pnpr/crates/pnpr/src/server/lifecycle.rs:23`),
+which runs the layout gate as its first storage operation:
 
 ```rust
 // pnpr/crates/pnpr/src/server/lifecycle.rs:23
@@ -61,7 +61,7 @@ pub async fn recover_publish_journal(config: &Config) -> pnpr_error::Result<()> 
 ```
 
 `ensure_hosted_layout` refuses a store in the earlier layout
- (`pnpr/crates/storage/src/layout_state.rs:86`):
+(`pnpr/crates/storage/src/layout_state.rs:86`):
 
 ```rust
 // pnpr/crates/storage/src/layout_state.rs:86
@@ -76,11 +76,11 @@ pub async fn check_hosted_layout(&self) -> Result<HostedLayout> {
 ```
 
 `has_data` is true when any top-level directory name does not start with `.`
- (`pnpr/crates/storage/src/layout_state.rs:47`),
- which every store written by `0.1.0-alpha.11` is:
- packages sit as `<store root>/<name>/package.json` with sibling blobs.
- That path shape is the earlier layout's reader
- (old `pnpr/crates/storage/src/local_store.rs:257` at base `8f20a3f`):
+(`pnpr/crates/storage/src/layout_state.rs:47`),
+which every store written by `0.1.0-alpha.11` is:
+packages sit as `<store root>/<name>/package.json` with sibling blobs.
+That path shape is the earlier layout's reader
+(old `pnpr/crates/storage/src/local_store.rs:257` at base `8f20a3f`):
 
 ```rust
 // pnpr/crates/storage/src/local_store.rs:257 (base 8f20a3f, the 0.1.0-alpha.11 reader)
@@ -88,7 +88,7 @@ pub async fn check_hosted_layout(&self) -> Result<HostedLayout> {
 ```
 
 The current layout instead writes `layout.json` markers and encoded package trees
- (`pnpr/crates/storage/src/layout.rs:22`):
+(`pnpr/crates/storage/src/layout.rs:22`):
 
 ```rust
 // pnpr/crates/storage/src/layout.rs:22
@@ -101,20 +101,20 @@ const DEFAULT_NAMESPACE: &str = "default";
 ```
 
 `pnpr upgrade-storage` converts the earlier layout into that tree and writes the marker last,
- so an interrupted conversion resumes
- (documents move after their blobs,
+so an interrupted conversion resumes
+(documents move after their blobs,
 `pnpr/crates/pnpr/src/upgrade_storage.rs`).
- It drops the earlier `.package-index` and `.pnpr-uploads` records
- (`const DROPPED: [&str; 2] = [".package-index", ".pnpr-uploads"];`,
- `pnpr/crates/pnpr/src/upgrade_storage/plan.rs:19`),
- and refuses stores it cannot convert unambiguously
- (`check_unambiguous`,
+It drops the earlier `.package-index` and `.pnpr-uploads` records
+(`const DROPPED: [&str; 2] = [".package-index", ".pnpr-uploads"];`,
+`pnpr/crates/pnpr/src/upgrade_storage/plan.rs:19`),
+and refuses stores it cannot convert unambiguously
+(`check_unambiguous`,
 `pnpr/crates/pnpr/src/upgrade_storage/plan.rs:49`).
 
 ### npm routes always mount under the ecosystem base
 
 The earlier base mounted the npm surface at the site root whenever npm was the only ecosystem
- (`pnpr/crates/pnpr/src/server/routing.rs` at base `8f20a3f`,
+(`pnpr/crates/pnpr/src/server/routing.rs` at base `8f20a3f`,
 lines 232-236):
 
 ```rust
@@ -127,13 +127,13 @@ if registries.is_only_ecosystem(Ecosystem::Npm) {
 ```
 
 Production declares only npm,
- so its URLs sit at the root:
- a forged workload publish probe against `https://pnpr.c.aquati.cat/~monochromatic-dev/@monochromatic-dev%2fprobe-nonexistent`
- answered `401 Authentication required for OIDC credentials` on 2026-10-21,
- after the rollback restored `0.1.0-alpha.11`.
+so its URLs sit at the root:
+a forged workload publish probe against `https://pnpr.c.aquati.cat/~monochromatic-dev/@monochromatic-dev%2fprobe-nonexistent`
+answered `401 Authentication required for OIDC credentials` on 2026-10-21,
+after the rollback restored `0.1.0-alpha.11`.
 
 The current base always nests under the ecosystem prefix
- (`pnpr/crates/pnpr/src/server/routing.rs:222` and `:231`):
+(`pnpr/crates/pnpr/src/server/routing.rs:222` and `:231`):
 
 ```rust
 // pnpr/crates/pnpr/src/server/routing.rs:222
@@ -147,7 +147,7 @@ fn registry_routes(state: &AppState, router: Router<AppState>) -> Router<AppStat
 ```
 
 `base_path` is the ecosystem name under a slash
- (`pnpr/crates/package-name/src/lib.rs:39`):
+(`pnpr/crates/package-name/src/lib.rs:39`):
 
 ```rust
 // pnpr/crates/package-name/src/lib.rs:39
@@ -157,7 +157,7 @@ pub fn base_path(self) -> String {
 ```
 
 The registry directory endpoint confirms the mount
- (`GET /-/pnpr/v0/registries` on the new base):
+(`GET /-/pnpr/v0/registries` on the new base):
 
 ```json
 {"registries":[{"name":"monochromatic-dev","kind":"hosted","ecosystem":"npm"}],
@@ -166,7 +166,7 @@ The registry directory endpoint confirms the mount
 ```
 
 `"prefixed": true` is the npm surface living at `/npm`,
- including the path-less form (`/npm/@scope/name`) and the named form (`/npm/~<registry>/...`).
+including the path-less form (`/npm/@scope/name`) and the named form (`/npm/~<registry>/...`).
 
 ### Readings ruled out
 
@@ -208,7 +208,7 @@ The registry directory endpoint confirms the mount
   on 2026-10-21 after rollback restored the `0.1.0-alpha.11` image.
 
 Config under test is the generated `package/config/pnpr/config.yaml`
- (`pnpr config-check`):
+(`pnpr config-check`):
 
 ```text
 Registries (1):
@@ -223,9 +223,9 @@ Surfaces: registry=true, resolver=true, artifacts=false
 ### Harness
 
 Runs on the host with podman;
- `IMAGE` is the patched image pinned above.
- The container runs as uid 999,
- so fixture directories are opened with `chmod 0777` for the bind mount.
+`IMAGE` is the patched image pinned above.
+The container runs as uid 999,
+so fixture directories are opened with `chmod 0777` for the bind mount.
 
 ```bash
 # fixture: one package in the earlier layout
@@ -259,12 +259,12 @@ podman stop pnpr-t-srv
 ```
 
 `PNPR_SECRET` above is a local throwaway value for the harness only;
- the deployed instance reads its 64-character secret from the Coolify host.
+the deployed instance reads its 64-character secret from the Coolify host.
 
 ### Store contents that survive the conversion
 
 Works cleanly,
- measured on the fixture above:
+measured on the fixture above:
 
 - `upgrade-storage --dry-run` prints `Would move 1 documents` and `Would move 1 other files`
   and changes nothing.
@@ -302,7 +302,7 @@ Works cleanly:
 ### Requests and boots that fail
 
 Failing catalog,
- split by variant:
+split by variant:
 
 - Startup on an unmarked store holding data
   → the `Storage is temporarily unavailable` error quoted in Symptom,
@@ -329,9 +329,9 @@ Failing catalog,
 ### Run `pnpr upgrade-storage` before the base move
 
 Measured end to end with the harness above:
- dry run previews,
- the run converts and writes the marker last,
- and a second run prints `The hosted store already has a current layout.json; nothing to do.`
+dry run previews,
+the run converts and writes the marker last,
+and a second run prints `The hosted store already has a current layout.json; nothing to do.`
 
 Tradeoffs:
 
@@ -355,8 +355,8 @@ Tradeoffs:
 ### Move client registry URLs under /npm in the same deploy
 
 The repo's own URLs move together with the repin,
- in one lockstep commit
- so no intermediate state publishes against the wrong surface:
+in one lockstep commit
+so no intermediate state publishes against the wrong surface:
 
 - Publish tooling sets its registry target to `${origin}/~${registryName}/`
   (`package/config/pnpr/src/publish-steps.ts:299`) and reads packuments at `${origin}/<name>`
@@ -384,8 +384,8 @@ Tradeoffs:
 
 The host's Caddy block (`doc/runbook/deploy-pnpr-registry.md`,
 Stage C) is a plain `reverse_proxy`.
- A path rewrite or redirect there can map `/~<registry>/` onto `/npm/~<registry>/`,
- keeping old URLs and old lockfiles working.
+A path rewrite or redirect there can map `/~<registry>/` onto `/npm/~<registry>/`,
+keeping old URLs and old lockfiles working.
 
 Tradeoffs:
 
@@ -418,20 +418,20 @@ Tradeoffs:
 ## Upstream filing decision
 
 `.out-of-scope/` holds no pnpr entry
- (checked 2026-10-21),
- and `gh search issues --repo pnpm/pnpm 'upgrade-storage'`
- plus searches for `authorization_endpoint` and the URL surface
- returned no matching issue or pull request
- (checked 2026-10-21;
- hits were unrelated:
+(checked 2026-10-21),
+and `gh search issues --repo pnpm/pnpm 'upgrade-storage'`
+plus searches for `authorization_endpoint` and the URL surface
+returned no matching issue or pull request
+(checked 2026-10-21;
+hits were unrelated:
 pnpm/pnpm#8002,
 #14758,
 #5797,
 #2694,
 #11131).
- The standing 2026-09-15 decision that agents do not file upstream themselves also applies.
- Both behaviors are deliberate upstream designs,
- so the walk ends at constraint 1 and nothing is filed.
+The standing 2026-09-15 decision that agents do not file upstream themselves also applies.
+Both behaviors are deliberate upstream designs,
+so the walk ends at constraint 1 and nothing is filed.
 
 ### Storage gate
 
@@ -481,6 +481,6 @@ pnpm/pnpm#8002,
     the auto-prototype trigger does not fire.
 
 Nothing to add upstream:
- no new-issue draft and no comment draft are kept for these two behaviors.
- The OIDC discovery defect that the patched image carries is tracked separately in
+no new-issue draft and no comment draft are kept for these two behaviors.
+The OIDC discovery defect that the patched image carries is tracked separately in
 [its own topic](pnpr-oidc-github-actions-discovery.md#upstream-filing-decision).

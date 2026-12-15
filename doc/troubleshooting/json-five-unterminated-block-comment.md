@@ -13,7 +13,7 @@ The output is no longer valid JSON5 or JSONC.
 The structured-edit research for `meow`
 (`doc/planning/monorepo-manager-route-research/rust-structured-edits.md`,
 section "Probe results by candidate",
- subsection "JSONC")
+subsection "JSONC")
 found it through case `j08`,
 which sets `compilerOptions.strict` inside a `tsconfig`-like object:
 
@@ -74,7 +74,7 @@ so they never slice comment text.
 
 Line numbers refer to the published `json-five` 0.3.1 crate.
 `src/tokenize.rs` and everything under `src/rt/` are byte-identical at upstream `main` (`650be6a`,
- 2026-05-13);
+2026-05-13);
 `diff --recursive --brief` between the crate and that checkout reports only `src/ser.rs`.
 
 ### Step 1: token spans are documented as end-exclusive
@@ -469,26 +469,26 @@ internal error: entered unreachable code: Unexpected end of document
 ### Independent token-consumer control, 2026-09-24
 
 A separate scratch Rust consumer at `~/temp/agent/json-five-token-probe/`
- imported published `json-five = "=0.3.1"` and ran `mise run test` inside
- `podman run --memory=2g --cpus=2 --rm` with only that fixture mounted.
- Its initially optimistic check of the string following a block comment **failed**.
- The printed token stream contained a block-comment lexeme `"/*value\ncomment*"`
- and the following `DoubleQuotedString` lexeme `"/\"\\uD800"`.
- The comment span's reported end omitted the `/`,
- and the owned-token constructor then treated that slash as the next string's first byte.
- The subsequent number token began with `:` rather than its own first digit.
- This is the same off-by-one `process_comment` incident traced in the Root cause section,
- not a separate string-decoding defect.
+imported published `json-five = "=0.3.1"` and ran `mise run test` inside
+`podman run --memory=2g --cpus=2 --rm` with only that fixture mounted.
+Its initially optimistic check of the string following a block comment **failed**.
+The printed token stream contained a block-comment lexeme `"/*value\ncomment*"`
+and the following `DoubleQuotedString` lexeme `"/\"\\uD800"`.
+The comment span's reported end omitted the `/`,
+and the owned-token constructor then treated that slash as the next string's first byte.
+The subsequent number token began with `:` rather than its own first digit.
+This is the same off-by-one `process_comment` incident traced in the Root cause section,
+not a separate string-decoding defect.
 
 The final bounded consumer suite passed two explicit controls:
- without a block comment,
- `source_to_tokens` retained the raw `"\\uD800"` escape and `1.000e+99` spelling and round-tripped byte-identically;
- with an inserted multi-line block comment,
- it asserted the truncated comment lexeme and non-identical round trip.
- A CR-ending line comment was tokenized without absorbing the following array,
- and JSON5-only single quotes were still admitted lexically.
- Passing these negative and positive controls does **not** make unpatched 0.3.1 an editor foundation:
- every supported multi-line block comment still corrupts the public round-trip token stream.
+without a block comment,
+`source_to_tokens` retained the raw `"\\uD800"` escape and `1.000e+99` spelling and round-tripped byte-identically;
+with an inserted multi-line block comment,
+it asserted the truncated comment lexeme and non-identical round trip.
+A CR-ending line comment was tokenized without absorbing the following array,
+and JSON5-only single quotes were still admitted lexically.
+Passing these negative and positive controls does **not** make unpatched 0.3.1 an editor foundation:
+every supported multi-line block comment still corrupts the public round-trip token stream.
 
 ## Verified workarounds
 
@@ -597,28 +597,28 @@ Tradeoffs:
 ## Upstream filing decision
 
 Decision:
- all six constraints hold,
- so the draft in "Draft issue" is fileable once a human completes "Before filing".
+all six constraints hold,
+so the draft in "Draft issue" is fileable once a human completes "Before filing".
 Nothing was filed or commented upstream from this session.
 
 `.out-of-scope/` was checked:
- it has no entry for `json-five`,
- JSON5,
- or JSONC tooling.
+it has no entry for `json-five`,
+JSON5,
+or JSONC tooling.
 
 ### Duplicate search
 
 Searched 2026-09-17 with `gh search issues --repo spyoungtech/json-five-rs --include-prs` and `gh search prs`,
- open and closed,
- for an empty query (all 26 issues and pull requests listed and read by title),
- `comment`,
- `round trip`,
- `unterminated`,
- `slash`,
- and `tokenize`.
+open and closed,
+for an empty query (all 26 issues and pull requests listed and read by title),
+`comment`,
+`round trip`,
+`unterminated`,
+`slash`,
+and `tokenize`.
 No issue or pull request reports block comments losing their closing slash or multibyte comment panics.
 Closest threads,
- read in full:
+read in full:
 
 - [spyoungtech/json-five-rs#24][json-five-24] (closed):
    the round-trip parser wrote double-quoted strings without their quotes.
@@ -674,9 +674,9 @@ Closest threads,
 ### Prototype fix
 
 Patch:
- [`json-five-unterminated-block-comment.patch`](json-five-unterminated-block-comment.patch),
- against `spyoungtech/json-five-rs` `main` at `650be6a39503371b2ea5bbc69d635f79ba977241`
- (`git apply --check` passes on a clean clone of that commit).
+[`json-five-unterminated-block-comment.patch`](json-five-unterminated-block-comment.patch),
+against `spyoungtech/json-five-rs` `main` at `650be6a39503371b2ea5bbc69d635f79ba977241`
+(`git apply --check` passes on a clean clone of that commit).
 It:
 
 - makes `process_comment` return `last_idx + 1` for block comments
@@ -729,16 +729,16 @@ The tokenizer change:
 ```
 
 Build bounds:
- a fresh `mktemp --directory "${HOME}/temp/agent/upstream-prototype.XXXXXXXX"` clone
- (origin `https://github.com/spyoungtech/json-five-rs.git`,
- push URL disabled,
- HEAD verified as `650be6a`),
- built and tested only in `podman run --rm --memory=2g --cpus=2` with `docker.io/library/rust:1.97-bookworm`,
- only the prototype directory mounted,
- and no credentials in the environment.
+a fresh `mktemp --directory "${HOME}/temp/agent/upstream-prototype.XXXXXXXX"` clone
+(origin `https://github.com/spyoungtech/json-five-rs.git`,
+push URL disabled,
+HEAD verified as `650be6a`),
+built and tested only in `podman run --rm --memory=2g --cpus=2` with `docker.io/library/rust:1.97-bookworm`,
+only the prototype directory mounted,
+and no credentials in the environment.
 
 Test command,
- run once with only the three tests added and again with the fix applied:
+run once with only the three tests added and again with the fix applied:
 
 ```sh
 podman run --rm --memory=2g --cpus=2 \
@@ -772,16 +772,16 @@ test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 ```
 
 That is upstream's full `cargo test`,
- the command its `.github/workflows/build.yaml` runs.
+the command its `.github/workflows/build.yaml` runs.
 The compiler warnings (`with_max_depth` never used,
- unused `err` and `context` variables) are the same set before and after the patch.
+unused `err` and `context` variables) are the same set before and after the patch.
 
 User-boundary check:
- the "Harness" crate with `[patch.crates-io] json-five = { path = "/proto" }`,
- the patched clone mounted read-only,
- printed `MODEL OK` and `TOKENS same=true` for all 14 cases,
- `comments=[(BlockComment, "/* strictness */"), (LineComment, "// todo\n")]` for the `j08` source,
- and for the edit:
+the "Harness" crate with `[patch.crates-io] json-five = { path = "/proto" }`,
+the patched clone mounted read-only,
+printed `MODEL OK` and `TOKENS same=true` for all 14 cases,
+`comments=[(BlockComment, "/* strictness */"), (LineComment, "// todo\n")]` for the `j08` source,
+and for the edit:
 
 ```text
 EDIT output "{\n  \"compilerOptions\": {\n    /* strictness */\n    \"strict\": true, // todo\n  },\n}\n"
@@ -789,7 +789,7 @@ EDIT reparse ok
 ```
 
 The reproduction in "Draft issue" also ran as written against unpatched 0.3.1
- (as a third binary of the "Harness" crate):
+(as a third binary of the "Harness" crate):
 
 ```text
 { /* block * "a": 1 }

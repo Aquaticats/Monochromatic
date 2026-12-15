@@ -2,7 +2,7 @@
 
 This file groups three independent dprint-plugin-exec quirks
 that bit this workspace's format pipeline.
- Each gets its own
+Each gets its own
 canonical section.
 
 ---
@@ -13,13 +13,13 @@ canonical section.
 
 The `exec` section in a dprint config defines commands to run
 after formatting.
- The commands never execute;
- no errors
+The commands never execute;
+no errors
 appear in normal output.
- Debug logging
+Debug logging
 (`dprint fmt --log-level debug`) shows the exec plugin
 instance is created but never formats any file;
- the
+the
 `"Formatted file"` log entry lacks the `(Plugin N/M)`
 annotation that multi-plugin chaining produces.
 
@@ -50,21 +50,21 @@ dprint's plugin name resolution has two paths (source:
 
 When multiple plugins claim the same extension (e.g. `malva`
 and `exec` both claim `.css`),
- the extension fallback picks
+the extension fallback picks
 whichever plugin was registered first (determined by the
 order in the `plugins` array).
- The exec plugin always loses
+The exec plugin always loses
 because it is listed last.
 
 ### Verification
 
 Version under test:
- dprint with the exec plugin pinned in
+dprint with the exec plugin pinned in
 `mise.toml`.
- Reproduce by removing `associations` from both
+Reproduce by removing `associations` from both
 plugins,
- running `dprint fmt --log-level debug some.css`,
- and
+running `dprint fmt --log-level debug some.css`,
+and
 observing only the malva plugin runs (no `(Plugin N/M)`
 annotation).
 
@@ -83,31 +83,31 @@ annotation).
 ```
 
 With this config,
- a `.css` file matches both `malva` and
+a `.css` file matches both `malva` and
 `exec` via associations.
- `malva` runs first (listed earlier
+`malva` runs first (listed earlier
 in `plugins`),
- then `exec` chains its output.
+then `exec` chains its output.
 
 Tradeoff:
- every plugin's full extension surface must be
+every plugin's full extension surface must be
 duplicated into its `associations`.
- Missing an extension
+Missing an extension
 breaks formatting silently (see Gotcha below).
 
 ### Gotcha: include-only `associations` exclude extension matches
 
 When a plugin has `associations` that are **include-only**
 (no negation patterns),
- the `is_not_associations_excluded`
+the `is_not_associations_excluded`
 guard (`name_resolution.rs:90-96`) rejects any file that
 matches the plugin by extension but **not** by association.
 Adding `"associations": ["**/*.css"]` to `malva` would
 silently break formatting for `.scss`,
- `.less`,
- and `.sass`
+`.less`,
+and `.sass`
 files;
- `malva` would refuse to handle them because they
+`malva` would refuse to handle them because they
 match its extensions but not its associations.
 
 The fix is to list **all** extensions the plugin handles in
@@ -121,7 +121,7 @@ its associations:
 
 Run `dprint fmt --log-level debug <file>` and look for the
 plugin count annotation.
- Single-plugin formatting prints:
+Single-plugin formatting prints:
 
 ```text
 Formatted file: path/to/file.css in 0ms
@@ -176,17 +176,17 @@ The annotation is emitted at
     ** No.
 
 Decision:
- no upstream report.
+no upstream report.
 
 ### Why this project moved away from exec
 
 Even with associations configured correctly,
- the exec plugin
+the exec plugin
 has fundamental incompatibilities with in-place file fixers
 (see Bug 2).
- The `format` task in `mise.toml` runs dprint
+The `format` task in `mise.toml` runs dprint
 first,
- then stylelint and oxlint in parallel as separate
+then stylelint and oxlint in parallel as separate
 processes.
 
 ---
@@ -204,7 +204,7 @@ Error formatting path/to/file.ts. Message: Child process exited with code 1:
 
 Even when oxlint successfully auto-fixes some issues
 (visible by running `oxlint --fix` directly),
- dprint reports
+dprint reports
 the formatting as failed.
 
 ### Root cause
@@ -274,20 +274,20 @@ This creates three incompatibilities with `oxlint --fix`:
 ### Verification
 
 Version under test:
- dprint-plugin-exec 0.6.0;
- oxlint 1.55.0.
+dprint-plugin-exec 0.6.0;
+oxlint 1.55.0.
 
 Reproduce:
- configure exec with `oxlint --fix {{file_path}}`
+configure exec with `oxlint --fix {{file_path}}`
 and `"stdin": false`,
- run `dprint fmt some.ts`,
- observe the
+run `dprint fmt some.ts`,
+observe the
 "exited with code 1" error even when oxlint fixed the file.
 
 ### Verified workaround: run oxlint outside dprint
 
 Skip exec for in-place fixers.
- Run them as separate steps:
+Run them as separate steps:
 
 ```toml
 # mise.toml
@@ -296,25 +296,25 @@ run = ["dprint fmt", { tasks = ["format:stylelint", "format:oxlint"] }]
 ```
 
 dprint runs first,
- then stylelint and oxlint run in
+then stylelint and oxlint run in
 parallel.
- Avoids stdout/exit-code/in-memory chaining
+Avoids stdout/exit-code/in-memory chaining
 problems entirely.
 
 Tradeoff:
- the `format:oxlint` task runs from the monorepo
+the `format:oxlint` task runs from the monorepo
 root without `--type-aware`.
- oxlint's type-aware mode
+oxlint's type-aware mode
 resolves the nearest `tsconfig.json` from the working
 directory,
- and the root `tsconfig.json` does not include each
+and the root `tsconfig.json` does not include each
 package's `src` directory (see
 [oxlint troubleshooting](oxlint.md#bug-1-type-aware-resolves-the-wrong-tsconfigjson-from-monorepo-root)).
 Running type-aware from the root would silently miss type
 information.
- A proper fix would require per-package fan-out
+A proper fix would require per-package fan-out
 (like the `lint:oxlint` task template);
- not worth the
+not worth the
 complexity in the format pipeline because type-aware
 auto-fixable rules are rare and the lint task already
 catches them.
@@ -344,8 +344,8 @@ stdout are compatible:
    reads stdin by default)
 
 Requirements:
- exit code 0 on success,
- formatted content
+exit code 0 on success,
+formatted content
 written to stdout.
 
 ### Why we do not file this upstream
@@ -371,8 +371,8 @@ written to stdout.
     ** No.
 
 Decision:
- no upstream report;
- run in-place fixers outside
+no upstream report;
+run in-place fixers outside
 dprint.
 
 ---
@@ -383,7 +383,7 @@ dprint.
 
 Running `dprint output-resolved-config` shows
 `"cacheKeyFilesHash": null` for each exec command,
- even
+even
 though the referenced files exist:
 
 ```json
@@ -405,9 +405,9 @@ though the referenced files exist:
 ### Root cause
 
 Expected behaviour.
- During config resolution
+During config resolution
 (`configuration.rs:153-156`),
- each command's hash is
+each command's hash is
 extracted via `.take()` and collected into a separate
 vector:
 
@@ -418,9 +418,9 @@ if let Some(cache_key_files_hash) = command_config.cache_key_files_hash.take() {
 ```
 
 `.take()` replaces the value with `None`,
- so the serialised
+so the serialised
 per-command config always shows `null`.
- The individual
+The individual
 hashes are combined into the **global** `cacheKey` at the
 top of the exec config section:
 
@@ -434,34 +434,34 @@ top of the exec config section:
 ### Verification
 
 Version under test:
- dprint-plugin-exec 0.6.0.
- Run `dprint
+dprint-plugin-exec 0.6.0.
+Run `dprint
 output-resolved-config` and inspect the JSON;
- the global
+the global
 `cacheKey` is non-null while every per-command
 `cacheKeyFilesHash` is `null`.
- If a file cannot be read,
- a
+If a file cannot be read,
+a
 diagnostic is emitted and config resolution returns early
 (`configuration.rs:249-253`);
- the global cacheKey would be
+the global cacheKey would be
 absent in that case.
 
 ### Verified workaround
 
 No action needed.
- To verify cache key files are being read,
+To verify cache key files are being read,
 check the global `cacheKey` field.
- If `cacheKey` is non-null,
+If `cacheKey` is non-null,
 the files were hashed successfully.
 
 Tradeoff:
- the per-command `cacheKeyFilesHash: null` looks like
+the per-command `cacheKeyFilesHash: null` looks like
 a bug;
- the misleading appearance is the only cost.
- Document
+the misleading appearance is the only cost.
+Document
 that this is expected;
- no behaviour change required.
+no behaviour change required.
 
 ### What does not work
 
@@ -497,6 +497,6 @@ that this is expected;
     ** No.
 
 Decision:
- no upstream report.
- The misleading-but-correct
+no upstream report.
+The misleading-but-correct
 output is documented here.

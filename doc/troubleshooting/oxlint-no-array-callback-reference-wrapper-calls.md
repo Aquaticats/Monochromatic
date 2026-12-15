@@ -40,7 +40,7 @@ oxlint@1.72.0:
 ```
 
 The installed config schema exposes the rule as `RuleNoConfig`,
- so there is no local option
+so there is no local option
 that can say "allow wrapper call expressions".
 `node_modules/oxlint/configuration_schema.json:8692` to
 `node_modules/oxlint/configuration_schema.json:8694` says:
@@ -122,7 +122,7 @@ fn should_wrap_callback(expr: &Expression) -> bool {
 
 So `items.findIndex(unary(isBig,),)` is not configurable in oxlint 1.72.0:
 the first argument is an `Expression::CallExpression`,
- and `should_wrap_callback` returns `true`.
+and `should_wrap_callback` returns `true`.
 
 ## Verification
 
@@ -178,15 +178,15 @@ The landed workaround disables the built-in rule and enables a project-owned JS 
 ```
 
 Tradeoff:
- this preserves the repo's direct-reference guard but means future upstream changes to
+this preserves the repo's direct-reference guard but means future upstream changes to
 `unicorn/no-array-callback-reference` will not automatically apply.
- The project rule copies only
+The project rule copies only
 the shapes this workspace needs:
- direct identifiers and local object-literal member references with statically-known unary arity,
- conditional and sequence expressions containing direct references,
- `unary(...)` and `binary(...)` callback-position calls as explicit arity wrappers,
- and the common non-array receiver allowlist.
- It does not inspect imported function declarations or arbitrary wrapper call return values.
+direct identifiers and local object-literal member references with statically-known unary arity,
+conditional and sequence expressions containing direct references,
+`unary(...)` and `binary(...)` callback-position calls as explicit arity wrappers,
+and the common non-array receiver allowlist.
+It does not inspect imported function declarations or arbitrary wrapper call return values.
 
 ### Use an inline named function expression
 
@@ -200,7 +200,7 @@ items.findIndex(function probeC(item,): boolean {
 ```
 
 Tradeoff:
- this is verbose when an existing named function already expresses the domain concept.
+this is verbose when an existing named function already expresses the domain concept.
 
 ### Use `unary` or `binary` after the local replacement
 
@@ -213,9 +213,9 @@ items.map(binary(render,),);
 ```
 
 Tradeoff:
- this relies on `@monochromatic-dev/function-arity-core` being available to the
+this relies on `@monochromatic-dev/function-arity-core` being available to the
 consumer package,
- and it intentionally hides later extra iterator arguments from the wrapped
+and it intentionally hides later extra iterator arguments from the wrapped
 function.
 
 ## What does not work
@@ -224,8 +224,8 @@ function.
 
 `RuleNoConfig` in the installed schema and upstream generated config type means there is no
 `allowCallExpression`,
- `allowWrapper`,
- or equivalent setting for
+`allowWrapper`,
+or equivalent setting for
 `unicorn/no-array-callback-reference` in oxlint 1.72.0.
 
 ### Keeping `unary(isBig,)` while the built-in rule stays enabled
@@ -236,15 +236,15 @@ so an arity wrapper remains reportable when the built-in rule runs.
 ### Following the built-in arrow-function help text
 
 The help text asks for an arrow callback,
- but `no-restricted-syntax/no-arrow-function` bans arrows
+but `no-restricted-syntax/no-arrow-function` bans arrows
 in this workspace.
- The local fix is an inline named function expression or the project-owned rule
+The local fix is an inline named function expression or the project-owned rule
 plus `unary`/`binary`.
 
 ## Upstream filing decision
 
 `.out-of-scope/` was checked.
- No exemption mentions oxlint or this rule.
+No exemption mentions oxlint or this rule.
 The upstream tracker was searched with these commands:
 
 ```sh
@@ -256,9 +256,9 @@ gh search prs --repo oxc-project/oxc 'no-array-callback-reference' --limit 20
 ```
 
 The narrow search returned no matches.
- The broad search found related false-positive work for
+The broad search found related false-positive work for
 Effect array-like methods,
- especially `oxc-project/oxc#18876` and `oxc-project/oxc#19633`,
+especially `oxc-project/oxc#18876` and `oxc-project/oxc#19633`,
 but not the arity-wrapper policy question.
 
 ### Six-constraint check
@@ -298,10 +298,10 @@ but not the arity-wrapper policy question.
 ### Filing artifact
 
 Do not file as-is.
- This is a project policy replacement,
- not an upstream bug report.
+This is a project policy replacement,
+not an upstream bug report.
 If future evidence shows upstream wants configurable callback-wrapper policy,
- file a feature request
+file a feature request
 rather than a bug.
 
 ~~~md

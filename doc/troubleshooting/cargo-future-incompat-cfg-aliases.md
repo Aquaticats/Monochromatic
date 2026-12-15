@@ -1,14 +1,14 @@
 # Cargo 1.99 nightly: cfg_aliases 0.1.1 and 0.2.1 cause dependency future-incompatibility warnings
 
 Tool:
- Cargo 1.99.0-nightly (`3efb1f477 2026-07-17`) and rustc 1.99.0-nightly
+Cargo 1.99.0-nightly (`3efb1f477 2026-07-17`) and rustc 1.99.0-nightly
 (`0e29c21d9 2026-07-21`).
 Surface trigger:
- building `package/music-player/desktop-app` or `package/terminal/app`
+building `package/music-player/desktop-app` or `package/terminal/app`
 with a lockfile resolving `cfg_aliases` 0.1.1 or 0.2.1,
 then running `cargo report future-incompatibilities`.
 Failure mode:
- Cargo reports `trailing semicolon in macro used in expression position`
+Cargo reports `trailing semicolon in macro used in expression position`
 from dependency build scripts that invoke the macro.
 
 Note 2026-11-09T16:56:27-05:00:
@@ -367,7 +367,7 @@ but upgrades `nix` to 0.29,
 which accepts the corrected 0.2 macro family.
 
 Tradeoffs:
- the terminal now fetches a pinned Git revision of the WezTerm monorepo and its `filedescriptor` path dependency
+the terminal now fetches a pinned Git revision of the WezTerm monorepo and its `filedescriptor` path dependency
 instead of the crates.io archives.
 The generated lockfile also re-resolves flexible Windows dependency edges within their declared version ranges.
 The pin is immutable and the terminal's PTY spawn integration test exercises the consumed Linux boundary,
@@ -436,7 +436,7 @@ There is nothing additive to post.
      and the detached-worktree application build verifies the released crate against the observed dependency graph.
 
 Decision:
- do not open an issue and do not comment on the closed duplicate.
+do not open an issue and do not comment on the closed duplicate.
 Issue #16 already records the symptom,
 PR #15 records the minimal fix,
 and the 0.2.2 release is available from crates.io.
@@ -472,7 +472,7 @@ Issue [wezterm#3108][wezterm-3108] concerned an older 0.8.0 release and does not
      Clippy emits no future-incompatibility notice and the PTY spawn integration test passes.
 
 Decision:
- keep the following release-request draft for human review rather than posting it automatically.
+keep the following release-request draft for human review rather than posting it automatically.
 
 ~~~md
 Title: Publish portable-pty with the nix 0.29 dependency update

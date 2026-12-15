@@ -350,13 +350,13 @@ Run each from the fixture directory and read the two counts.
 }
 ```
 
-  the same command gives 6 lines in `files.log`,
-  which are the six `index.ts` at the top of each folder,
-  and none of the 40 reached through a `uses/` path,
-  and still 262 opens under `uses/`.
-  Three consecutive runs printed 262 each,
-  while the total number of `openat` calls moved between 458 and 602 across runs,
-  so the walker's cost is paid even though the diagnostics are gone.
+the same command gives 6 lines in `files.log`,
+which are the six `index.ts` at the top of each folder,
+and none of the 40 reached through a `uses/` path,
+and still 262 opens under `uses/`.
+Three consecutive runs printed 262 each,
+while the total number of `openat` calls moved between 458 and 602 across runs,
+so the walker's cost is paid even though the diagnostics are gone.
 
 ### Working catalog: the pattern prunes
 

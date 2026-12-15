@@ -62,7 +62,7 @@ It neither disables commit signing nor explains GitHub's `no_user` result.
 
 Pi session `019f4890-fbdd-7998-bf0d-e090acb9ad30` recorded the triggering Bash call at
 2026-07-09 21:48:15.338Z,
- or 17:48:15 EDT.
+or 17:48:15 EDT.
 The call intended to use a disposable fixture directory:
 
 ```json
@@ -75,7 +75,7 @@ The call intended to use a disposable fixture directory:
 
 The command did not contain `cd` or a command-native `-C` option.
 The `cwd` field was unsupported and had no effect,
- so the shell stayed in `/var/home/user/Monochromatic`.
+so the shell stayed in `/var/home/user/Monochromatic`.
 The command's first output line disclosed the wrong target immediately:
 
 ```text
@@ -85,26 +85,26 @@ Reinitialized existing Git repository in /var/home/user/Monochromatic/.git/
 The unscoped `git config` commands therefore wrote repository-local values.
 Git's current `git-config` documentation states that writes target the repository-local configuration by default.
 The `.git/config` modification timestamp is `2026-07-09 17:48:20.651256678 -0400`,
- one second before the first
+one second before the first
 fixture-identity commit.
 
 The same accidental command created commit `c16e5245` in the main repository.
 The next commit,
- `8fd72562`,
- reverted the fixture files,
- but Git configuration is not part of a commit tree.
+`8fd72562`,
+reverted the fixture files,
+but Git configuration is not part of a commit tree.
 Reverting tracked files could not revert `.git/config`,
- so the fixture identity remained active for later commits.
+so the fixture identity remained active for later commits.
 
 ### Pi validates and then drops the unknown field
 
 The source trace uses `earendil-works/pi` tag `v0.80.6`,
- commit
+commit
 `2b3fda9921b5590f285165287bd442a25817f17b`.
 The clone was created under a private `/tmp/agent/` directory,
- and its origin,
- tag,
- and commit were verified before
+and its origin,
+tag,
+and commit were verified before
 inspection.
 
 The built-in Bash schema has only `command` and `timeout`.
@@ -119,7 +119,7 @@ const bashSchema = Type.Object({
 
 This object schema does not set `additionalProperties: false`.
 Pi's general validator clones and converts arguments,
- then returns them whenever the schema validator accepts them.
+then returns them whenever the schema validator accepts them.
 `package/ai/src/utils/validation.ts:278-299` contains:
 
 ```ts
@@ -289,7 +289,7 @@ GitHub's `no_user` outcome is therefore an identity-association failure rather t
 
 A disposable repository inherited the current global Git configuration.
 Its first commit used the global identity,
- and its second commit used the contaminated local identity.
+and its second commit used the contaminated local identity.
 Both contained SSH signatures:
 
 ```text
@@ -302,7 +302,7 @@ raw_signature=present
 
 This falsifies both an automatic-signing disablement and an SSH-agent signing failure.
 With `commit.gpgSign=true`,
- the installed Git and SSH backend still sign successfully.
+the installed Git and SSH backend still sign successfully.
 
 ### Local-verification harness
 
@@ -344,7 +344,7 @@ Good "git" signature for an@aquati.cat with ED25519 key
 ### Restore the global identity for future commits
 
 Record all local values first,
- then remove only the accidental repository-local overrides:
+then remove only the accidental repository-local overrides:
 
 ```bash
 git config get --local --all user.name
@@ -356,15 +356,15 @@ git config get --show-origin --show-scope --all --regexp '^user\.(name|email)$'
 
 A disposable repository with duplicate local values verified that `unset --local --all` removes every local identity
 entry,
- restores `Aquaticat <an@aquati.cat>` from global configuration,
- and leaves automatic signing active.
+restores `Aquaticat <an@aquati.cat>` from global configuration,
+and leaves automatic signing active.
 
 Tradeoff:
 this repairs future commits only.
 Existing commit objects retain their recorded names,
- emails,
- hashes,
- and GitHub verification records.
+emails,
+hashes,
+and GitHub verification records.
 
 ### Pin every mutating Bash command inside its command text
 
@@ -381,7 +381,7 @@ fi
 ```
 
 For Git-only operations,
- prefer the command-native form:
+prefer the command-native form:
 
 ```bash
 git -C /absolute/fixture/path status --short
@@ -390,7 +390,7 @@ git -C /absolute/fixture/path status --short
 Tradeoff:
 callers must include the guard in every mutating shell body.
 Pi's built-in Bash call still has one session-level directory,
- so this is command composition rather than a per-call
+so this is command composition rather than a per-call
 API field.
 
 This repository added the same rule to `AGENTS.md` immediately after the incident in commit `b3ffcfb26`.
@@ -398,7 +398,7 @@ This repository added the same rule to `AGENTS.md` immediately after the inciden
 ### Configure local SSH verification separately
 
 Create an allowed-signers file containing a trusted principal and public key,
- then point
+then point
 `gpg.ssh.allowedSignersFile` at it.
 A disposable file verified the current key with:
 
@@ -415,21 +415,21 @@ The trust file must be updated when principals or signing keys rotate.
 
 Changing the identity in an existing commit changes the commit object and every descendant hash.
 Repairing the 36 affected commits therefore requires rewriting,
- re-signing,
- and force-updating already-pushed history.
+re-signing,
+and force-updating already-pushed history.
 
 Tradeoff:
 this disrupts branches,
- tags,
- open pull requests,
- open worktrees,
- forks,
- links,
- and downstream clones based on the existing hashes.
+tags,
+open pull requests,
+open worktrees,
+forks,
+links,
+and downstream clones based on the existing hashes.
 A safe rewrite needs backup refs,
- branch-protection and force-push authorization,
- collaborator coordination,
- and verification that every rewritten commit was re-signed.
+branch-protection and force-push authorization,
+collaborator coordination,
+and verification that every rewritten commit was re-signed.
 Do not perform it as an incidental signing-config fix.
 It requires explicit authorization and coordination.
 
@@ -464,8 +464,8 @@ It requires explicit authorization and coordination.
 
 No matching exemption exists under this repository's `.out-of-scope/` directory.
 Searches covered open and closed issues and pull requests for `bash cwd`,
- `additionalProperties`,
- and unknown tool
+`additionalProperties`,
+and unknown tool
 arguments.
 The exact duplicate is
 [earendil-works/pi#5904](https://github.com/earendil-works/pi/issues/5904),
@@ -513,7 +513,7 @@ The six filing constraints resolve as follows:
 Nothing should be posted upstream.
 The duplicate already documents the same schema and execution mismatch.
 This incident adds a downstream consequence,
- Git identity contamination,
- but it does not change the maintainers'
+Git identity contamination,
+but it does not change the maintainers'
 intentional API decision,
- and an AI-generated additive comment would violate their contribution policy.
+and an AI-generated additive comment would violate their contribution policy.

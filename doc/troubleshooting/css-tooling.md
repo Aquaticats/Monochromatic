@@ -5,15 +5,15 @@ implement `@mixin` + `@apply` CSS syntax across the workspace.
 The Vite/Astro-era sections are historical context kept because
 they explain why the workspace settled on the in-house
 `build-tool-css` package;
- Vite is no longer used as a candidate.
+Vite is no longer used as a candidate.
 
 ## Symptom
 
 The "simple" feature:
- support author-written `@mixin --foo
+support author-written `@mixin --foo
 { ... }` definitions and `@apply --foo` consumption sites,
 inside a pnpm-isolated monorepo,
- with imports across workspace
+with imports across workspace
 packages.
 
 ```css
@@ -29,12 +29,12 @@ packages.
 ```
 
 SCSS has had this for over a decade;
- PostCSS plugins exist;
+PostCSS plugins exist;
 Tailwind popularised `@apply`.
- In this workspace,
- every
+In this workspace,
+every
 candidate pipeline failed for a different reason.
- Each failure
+Each failure
 gets its own canonical section below.
 
 ## Bug 1: LightningCSS `customAtRules` chokes when CSS contains any `var()` (GitHub issue #1081)
@@ -43,9 +43,9 @@ gets its own canonical section below.
 
 Configure LightningCSS's `customAtRules` to recognise
 `@mixin`/`@apply` per the documented example.
- The moment any
+The moment any
 file in the bundle uses `var(--something)`,
- the parser fails
+the parser fails
 on the unrelated declaration.
 
 ### Root cause
@@ -54,36 +54,36 @@ on the unrelated declaration.
 substitution.
 [parcel-bundler/lightningcss#1081](https://github.com/parcel-bundler/lightningcss/issues/1081)
 tracks the upstream defect.
- Without a fix,
- the
+Without a fix,
+the
 `customAtRules` path cannot coexist with CSS variables,
- which
+which
 are foundational in any modern design system.
 
 ### Verified workaround
 
 None within LightningCSS itself;
- the only escape is to
+the only escape is to
 process custom at-rules outside LightningCSS (PostCSS plugin
 on the source,
- before LightningCSS bundles).
+before LightningCSS bundles).
 
 Tradeoff:
- introduces a second tool in the pipeline.
- This
+introduces a second tool in the pipeline.
+This
 two-tool stage (LightningCSS bundle + PostCSS mixins) was the
 design for a while,
- then dropped entirely:
- LightningCSS and
+then dropped entirely:
+LightningCSS and
 oxc-resolver were removed in favour of a pure-JS PostCSS
 pipeline.
- See "Current state" below and
+See "Current state" below and
 [.out-of-scope/lightningcss.md](../../.out-of-scope/lightningcss.md).
 
 ### Why we do not file this upstream (again)
 
 Already filed (#1081).
- 5 constraints:
+5 constraints:
 
 1.  Upstream's fault?
      Yes.
@@ -102,8 +102,8 @@ Already filed (#1081).
      No.
 
 Decision:
- no new report;
- track existing.
+no new report;
+track existing.
 
 ---
 
@@ -124,45 +124,45 @@ Resolved: @monochromatic-dev/style-monochromatic/index.css
 
 LightningCSS literally concatenates the package name as a
 path component.
- It does not look in `node_modules`,
- does not
+It does not look in `node_modules`,
+does not
 understand `package.json` `exports`,
- does not understand
+does not understand
 workspace links.
 
 ### Root cause
 
 LightningCSS's `bundle()` does relative-path resolution
 only.
- The Node module-resolution algorithm
+The Node module-resolution algorithm
 (`node_modules` walk,
- `exports` fields,
- conditions) is not
+`exports` fields,
+conditions) is not
 implemented.
 
 ### Verified workaround
 
 Plug a custom resolver into the bundling pipeline.
- The
+The
 workspace uses `oxc-resolver` (the same resolver Rolldown
 uses) to compute the on-disk path before LightningCSS sees
 the import.
 
 Tradeoff:
- introduces another component (`oxc-resolver`) and
+introduces another component (`oxc-resolver`) and
 its own resolution-strategy decisions.
- See Bug 3 for the
+See Bug 3 for the
 secondary failure that bit when pnpm dropped the
 `oxc-resolver` symlink under isolated mode.
 
 ### Why we do not file this upstream
 
 LightningCSS's stated scope is CSS transformation,
- not
+not
 module resolution.
- The custom-resolver hook is the
+The custom-resolver hook is the
 documented escape.
- No upstream report.
+No upstream report.
 
 ---
 
@@ -185,12 +185,12 @@ Error: Cannot find package 'oxc-resolver'
 ```
 
 The package is in the lockfile,
- listed by `pnpm list`,
- and
+listed by `pnpm list`,
+and
 present in the global store.
- The symlink into the local
+The symlink into the local
 `node_modules` is not created.
- Re-running
+Re-running
 `pnpm install --force` does not always recover it.
 
 ### Root cause
@@ -205,8 +205,8 @@ The interaction between:
 produces a configuration matrix where some packages resolve
 correctly via `pnpm list` but never get symlinks created in
 the consumer's `node_modules`.
- No error is emitted;
- the next
+No error is emitted;
+the next
 runtime invocation fails with "Cannot find package".
 
 ### Verified workaround
@@ -218,10 +218,10 @@ After migration the `oxc-resolver` symlink resolves
 correctly.
 
 Tradeoff:
- two package managers active for different
+two package managers active for different
 packages;
- mental-model overhead.
- Acceptable because the
+mental-model overhead.
+Acceptable because the
 build-css package is small and the symlink failure is
 specific to it.
 
@@ -236,10 +236,10 @@ None of these recovered the symlink in the original failure.
 ### Why we do not file this upstream
 
 The failure mode is hard to reproduce minimally;
- without a
+without a
 minimal repro pnpm cannot act.
- No upstream report yet;
- the
+No upstream report yet;
+the
 Bun-pm migration solved the consumer's problem.
 
 ---
@@ -251,12 +251,12 @@ Bun-pm migration solved the consumer's problem.
 PostCSS plugin handling `@mixin`/`@apply` worked standalone;
 worked for most files when configured in Vite's
 `css.postcss.plugins`;
- failed for some Astro-generated CSS
+failed for some Astro-generated CSS
 (SSR/client pipelines bypassed the configured PostCSS).
 
 Result:
- 90% of CSS was transformed,
- 10% still had raw
+90% of CSS was transformed,
+10% still had raw
 `@apply` rules in production.
 
 ### Root cause (historical)
@@ -270,32 +270,32 @@ Vite's CSS pipeline has multiple entry points:
   entirely.
 
 `css.transformer` is exclusive:
- either `postcss` or
+either `postcss` or
 `lightningcss`,
- not both.
- The `transform` hook exists but
+not both.
+The `transform` hook exists but
 runs after Astro has already extracted and processed `<style>`
 blocks.
 
 ### Verified workaround (historical)
 
 The workspace abandoned Vite as a build candidate;
- the
+the
 in-house `build-tool-css` package ran the LightningCSS +
 oxc-resolver + PostCSS pipeline directly without Vite's
 mediation,
- and later dropped LightningCSS and oxc-resolver
+and later dropped LightningCSS and oxc-resolver
 for a pure-JS PostCSS pipeline (see "Current state").
 
 Tradeoff:
- cannot use Vite-specific features.
- Acceptable
+cannot use Vite-specific features.
+Acceptable
 because the project does not need them.
 
 ### Why we do not file this upstream
 
 Vite is not used here;
- no upstream report.
+no upstream report.
 
 ---
 
@@ -311,7 +311,7 @@ joining the `jsonc-edit`/`toml-edit` format-editing family.
 ### Why: the 2026-07 pure-JS parser survey
 
 Motivation:
- dissatisfaction with postcss
+dissatisfaction with postcss
 (unguarded `process.env` reach-in forcing a browser shim,
 stringly-typed at-rule params,
 mutable OO AST,
@@ -319,10 +319,10 @@ dated dependency posture).
 Every candidate was probed empirically on the same corpus
 (`@mixin` bodies mixing declarations with relaxed and `&` nesting,
 `@apply`,
- comments,
- braces and semicolons inside strings and `url()`,
+comments,
+braces and semicolons inside strings and `url()`,
 escaped selectors,
- custom-property block values):
+custom-property block values):
 
 - `css-tree` 3.2.1 (the original migration target):
    rejected.
@@ -367,9 +367,9 @@ escaped selectors,
 Conclusion recorded for posterity:
 as of mid-2026 no established pure-JS CSS parser is simultaneously
 lossless,
- nesting-correct,
- maintained,
- and able to emit CSS;
+nesting-correct,
+maintained,
+and able to emit CSS;
 the spec-exact tokenizer exists but full-stylesheet parsing was ceded to
 postcss by the ecosystem.
 
@@ -433,9 +433,9 @@ postcss by the ecosystem.
 ## Current state (as of 2026-06-04, superseded above for the parser layer)
 
 LightningCSS has been removed entirely.
- The build no longer
+The build no longer
 depends on LightningCSS or oxc-resolver;
- neither appears in
+neither appears in
 any `package.json` or in the lockfile.
 
 - CSS build package lives at `package/css/cli/`
@@ -474,9 +474,9 @@ any `package.json` or in the lockfile.
   CSS build no longer depends on oxc-resolver.
 
 Why LightningCSS is out of scope going forward,
- and the
+and the
 closed tracking issue (#147),
- are recorded in
+are recorded in
 [.out-of-scope/lightningcss.md](../../.out-of-scope/lightningcss.md).
 
 ### Import resolution coverage in integration tests
@@ -508,15 +508,15 @@ Two distinct CSS import resolution strategies are exercised:
     oxc-resolver).
 
 Key discovery:
- when a package has an `exports` field,
+when a package has an `exports` field,
 oxc-resolver correctly refuses to resolve paths not listed in
 the exports map.
- A package specifier like
+A package specifier like
 `pkg/src/index.css` fails with `"./src/index.css" is not
 exported` when the package only exports `./index.css`.
 Testing both strategies requires two separate imported
 fixture packages:
- one with `exports` and one without.
+one with `exports` and one without.
 
 ## What does not work (across all bugs above)
 
@@ -552,8 +552,8 @@ fixture packages:
   candidate).
 
 Decision:
- no new upstream reports from us.
- The in-house
+no new upstream reports from us.
+The in-house
 build pipeline is the working answer.
 
 ## Lessons (kept for posterity)

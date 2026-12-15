@@ -18,36 +18,36 @@ fails:
   workspace files at all.
 
 Use case that hit this:
- needing a second VS Code window on the same
+needing a second VS Code window on the same
 workspace to keep a long-running terminal and a debugger separate
 from the editing window.
 
 ## Root cause
 
 VS Code identifies a workspace by its absolute path.
- The
+The
 "focus existing window" behaviour is intentional:
- opening a folder
+opening a folder
 that matches an already-open window's path is treated as a
 "return to that workspace" gesture,
- not as a request for a second
+not as a request for a second
 instance.
- The Remote-WSL extension does not expose a setting to
+The Remote-WSL extension does not expose a setting to
 override this identity check.
 
 Without Remote-WSL,
- the same trick (open in a new local window) works
+the same trick (open in a new local window) works
 because the new local window connects to a different host context.
 With Remote-WSL,
- the new window has to either reuse the existing WSL
+the new window has to either reuse the existing WSL
 connection (which deduplicates by path) or connect natively to
 Windows (which loses access to the WSL filesystem).
 
 There is no public VS Code API that lets the user say "treat this
 path as a different workspace".
- The identifier is the canonicalised
+The identifier is the canonicalised
 absolute path,
- full stop.
+full stop.
 
 ## Verification
 
@@ -70,13 +70,13 @@ code --new-window /home/user/projects/Monochromatic
 
 Verify the workaround below makes both windows appear independently
 (both showing the same files;
- edits in one appear in the other
+edits in one appear in the other
 immediately).
 
 ## Verified workaround: Linux bind mounts present the same directory under multiple paths
 
 The identity check is path-based,
- so giving the directory two paths
+so giving the directory two paths
 makes VS Code treat them as two workspaces while the underlying
 filesystem stays single-sourced.
 
@@ -200,11 +200,11 @@ Add `/etc/fstab` entries:
     ** No.
 
 Decision:
- no upstream report.
- The bind-mount workaround is simple,
+no upstream report.
+The bind-mount workaround is simple,
 reversible,
- and survives reboots once `/etc/fstab` is updated.
- Revisit
+and survives reboots once `/etc/fstab` is updated.
+Revisit
 if the workaround stops working after a VS Code or Remote-WSL update.
 
 ## Related

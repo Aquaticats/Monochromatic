@@ -1,25 +1,25 @@
 # Ghostty 1.3.1 on Fedora/KDE: `--gtk-single-instance=true` in packaging makes every window share one process, and the fix is a valid `DBusActivatable=false` user desktop entry
 
 Ghostty 1.3.1 (`ghostty-1.3.1-1.fc44.x86_64`,
- GTK app runtime) on KDE Plasma 6.7.1 / KF6 KIO 6.27.0,
+GTK app runtime) on KDE Plasma 6.7.1 / KF6 KIO 6.27.0,
 Wayland,
- Fedora 44 (Bazzite).
+Fedora 44 (Bazzite).
 Setting `gtk-single-instance = false` in `~/.config/ghostty/config` has no effect on how ghostty is
 launched:
- the Fedora package hardcodes `--gtk-single-instance=true` in its systemd user unit,
- D-Bus
+the Fedora package hardcodes `--gtk-single-instance=true` in its systemd user unit,
+D-Bus
 service,
- and desktop file,
- a CLI flag overrides the config value,
- and KDE launches the app by D-Bus
+and desktop file,
+a CLI flag overrides the config value,
+and KDE launches the app by D-Bus
 activation of `com.mitchellh.ghostty`,
- which is single-instance by design.
+which is single-instance by design.
 The result is that all windows opened through the normal launcher live in one long-lived server
 process,
- so one crash takes down every window at once.
+so one crash takes down every window at once.
 The working fix is to give KDE a valid user-level desktop entry with `DBusActivatable=false` and
 `Exec=/usr/bin/ghostty --gtk-single-instance=false`,
- so KDE's KIO launcher runs `Exec` (a fresh
+so KDE's KIO launcher runs `Exec` (a fresh
 process) instead of activating the shared server.
 
 ## Symptom
@@ -46,8 +46,8 @@ process) instead of activating the shared server.
 Three facts combine.
 
 First,
- a ghostty CLI flag overrides the config file,
- so `--gtk-single-instance=true` on the command line
+a ghostty CLI flag overrides the config file,
+so `--gtk-single-instance=true` on the command line
 wins over `gtk-single-instance = false` in `~/.config/ghostty/config:83`:
 
 ```ini
@@ -56,18 +56,18 @@ gtk-single-instance = false
 ```
 
 Verified in both directions (see Verification):
- the running server carries the flag and is
+the running server carries the flag and is
 single-instance despite the config,
- and a direct `ghostty --gtk-single-instance=false` is an
+and a direct `ghostty --gtk-single-instance=false` is an
 independent process despite the config default.
 
 Second,
- the flag is injected by the Fedora ghostty package,
- not by the user.
- The `/usr` desktop entry
+the flag is injected by the Fedora ghostty package,
+not by the user.
+The `/usr` desktop entry
 is `DBusActivatable=true`,
- and activation is delegated to systemd,
- whose unit hardcodes the flag:
+and activation is delegated to systemd,
+whose unit hardcodes the flag:
 
 ```ini
 # /usr/share/dbus-1/services/com.mitchellh.ghostty.service   (ghostty-1.3.1-1.fc44)
@@ -94,7 +94,7 @@ Exec=/usr/bin/ghostty --gtk-single-instance=true
 ```
 
 KDE also has a terminal setting that carried the flag (used when other apps open a terminal,
- for
+for
 example the "System Update" entry):
 
 ```ini
@@ -104,13 +104,13 @@ TerminalService=com.mitchellh.ghostty.desktop
 ```
 
 Third,
- whether a launch uses D-Bus activation (shared server) or runs `Exec` (new process) is decided
+whether a launch uses D-Bus activation (shared server) or runs `Exec` (new process) is decided
 by the launcher framework from the desktop entry's `DBusActivatable` key.
- KDE's KIO
+KDE's KIO
 `ApplicationLauncherJob` (the code path behind the Plasma Task Manager icon,
- `Ctrl+Alt+T` via
+`Ctrl+Alt+T` via
 `X-KDE-Shortcuts`,
- and `TerminalService`) only activates when `DBusActivatable` is true:
+and `TerminalService`) only activates when `DBusActivatable` is true:
 
 ```cpp
 // KDE/kio v6.27.0  src/gui/dbusactivationrunner.cpp:19
@@ -138,32 +138,32 @@ if (!notYetSupportedOpenActivationNeeded && DBusActivationRunner::activationPoss
 ```
 
 So `DBusActivatable=false` in a user desktop entry (`~/.local/share/applications/...`,
- which shadows
+which shadows
 `/usr`) makes KIO run `Exec`.
- `service->property<bool>("DBusActivatable")` reads from ksycoca,
- so the
+`service->property<bool>("DBusActivatable")` reads from ksycoca,
+so the
 entry must be indexed and valid for the value to take effect.
 
 ### The `TryExec` trap (the actual failure encountered here)
 
 A desktop entry whose `TryExec` does not resolve to an existing executable is treated as not installed,
 and every launcher silently falls back to the `/usr` entry (`DBusActivatable=true`).
- `TryExec` is a
+`TryExec` is a
 bare path,
- not a command line:
- `TryExec=/usr/bin/ghostty --gtk-single-instance=false` is the path
+not a command line:
+`TryExec=/usr/bin/ghostty --gtk-single-instance=false` is the path
 `/usr/bin/ghostty --gtk-single-instance=false`,
- which does not exist,
- so the whole user entry is
+which does not exist,
+so the whole user entry is
 discarded.
- This was the real cause of the "unit is masked" error:
- the user entry was invalidated by an
+This was the real cause of the "unit is masked" error:
+the user entry was invalidated by an
 errant `TryExec`,
- KDE used `/usr` (`DBusActivatable=true`),
- activation fired,
- and the masked unit made
+KDE used `/usr` (`DBusActivatable=true`),
+activation fired,
+and the masked unit made
 it fail.
- Confirmed with GIO resolution before and after the fix:
+Confirmed with GIO resolution before and after the fix:
 
 ```bash
 python3 -c "import gi; from gi.repository import Gio; a=Gio.DesktopAppInfo.new('com.mitchellh.ghostty.desktop'); print(a.get_filename(), a.get_boolean('DBusActivatable'))"
@@ -174,17 +174,17 @@ python3 -c "import gi; from gi.repository import Gio; a=Gio.DesktopAppInfo.new('
 ### Why masking the unit was the wrong approach
 
 D-Bus activation maps one bus name to one server process;
- it is single-instance by construction,
- so it
+it is single-instance by construction,
+so it
 can never yield a new process per launch.
- Masking `app-com.mitchellh.ghostty.service` does not convert
+Masking `app-com.mitchellh.ghostty.service` does not convert
 activation into new-process launching;
- it only makes activation fail ("unit is masked").
- The correct
+it only makes activation fail ("unit is masked").
+The correct
 lever is to avoid activation entirely (`DBusActivatable=false` so launchers run `Exec`),
- not to break
+not to break
 it.
- The unit is left unmasked (stock).
+The unit is left unmasked (stock).
 
 ## Verification
 
@@ -204,12 +204,12 @@ Versions under test:
 - KIO source read at tag `v6.27.0`.
 
 Launch-path catalog,
- run in a no-server state after the fix,
- counting new processes and their flags
+run in a no-server state after the fix,
+counting new processes and their flags
 (harness:
- capture `pgrep -x ghostty` before and after,
- diff,
- read `/proc/<pid>/cmdline`):
+capture `pgrep -x ghostty` before and after,
+diff,
+read `/proc/<pid>/cmdline`):
 
 - `kioclient exec ~/.local/share/applications/com.mitchellh.ghostty.desktop` (KIO
   `ApplicationLauncherJob`,
@@ -240,10 +240,10 @@ Launch-path catalog,
   never attaches to it.
 
 Bus-name ownership:
- `--gtk-single-instance=false` never claims `com.mitchellh.ghostty`,
- so no server
+`--gtk-single-instance=false` never claims `com.mitchellh.ghostty`,
+so no server
 forms from it.
- Proven in a throwaway session bus:
+Proven in a throwaway session bus:
 
 ```bash
 dbus-run-session -- bash -c '
@@ -259,8 +259,8 @@ dbus-run-session -- bash -c '
 ### The fix: a valid `DBusActivatable=false` user desktop entry
 
 All edits are user-level;
- the `/usr` files are read-only on rpm-ostree and are shadowed,
- not modified.
+the `/usr` files are read-only on rpm-ostree and are shadowed,
+not modified.
 
 1.  `~/.local/share/applications/com.mitchellh.ghostty.desktop` (shadows `/usr`):
     - Both `Exec=` lines (main entry and the `new-window` action):
@@ -274,11 +274,11 @@ All edits are user-level;
      `update-desktop-database ~/.local/share/applications && kbuildsycoca6 --noincremental`.
 
 No systemd mask and no user D-Bus service shadow are needed;
- both are counterproductive (see What does
+both are counterproductive (see What does
 not work).
- Verify:
- GIO/KService resolve the `~/.local` entry with `DBusActivatable False`,
- and KIO/
+Verify:
+GIO/KService resolve the `~/.local` entry with `DBusActivatable False`,
+and KIO/
 `kstart`/`Meta+N` each spawn one `--gtk-single-instance=false` process with no server.
 
 Tradeoffs:
@@ -304,19 +304,19 @@ Tradeoffs:
   breaking activation.
 
 Reverting:
- restore the two `Exec` lines and `DBusActivatable=true` in the user desktop entry (or delete
+restore the two `Exec` lines and `DBusActivatable=true` in the user desktop entry (or delete
 the user entry to fall back to `/usr`),
- restore `kdeglobals`,
- and rebuild ksycoca.
+restore `kdeglobals`,
+and rebuild ksycoca.
 
 ### Per-invocation: `Meta+N` new-instance
 
 `key-helper-kwin` (KWin script) plus `key-helper-service` (`~/.local/lib/key-helper/index.ts`,
 `NEW_WINDOW_OVERRIDES["com.mitchellh.ghostty"]`) launch `ghostty --gtk-single-instance=false` directly,
 bypassing D-Bus activation,
- so `Meta+N` always yields a new process.
- Verified:
- `Meta+N` adds a new PID.
+so `Meta+N` always yields a new process.
+Verified:
+`Meta+N` adds a new PID.
 
 ## What does not work
 
@@ -353,13 +353,13 @@ bypassing D-Bus activation,
 ## Upstream filing decision
 
 `.out-of-scope/` holds no ghostty or KDE exemption.
- Duplicate search
+Duplicate search
 (`gh search issues --repo ghostty-org/ghostty ...`) returned rate-limited on this run (see
 `doc/troubleshooting/gh-search-rate-limit.md`);
- the decision does not rest on filing,
- so the
+the decision does not rest on filing,
+so the
 incomplete search does not block it.
- Default policy is do not file.
+Default policy is do not file.
 
 1.  Is it really upstream's fault?
      No. CLI flags overriding the config file is standard and deliberate,
@@ -402,8 +402,8 @@ incomplete search does not block it.
      The user-side fix (a valid `DBusActivatable=false` entry) is recorded above.
 
 Decision:
- do not file.
- This is a local configuration and packaging-precedence issue,
- resolved with
+do not file.
+This is a local configuration and packaging-precedence issue,
+resolved with
 user-level configuration.
- No new-issue draft is kept.
+No new-issue draft is kept.

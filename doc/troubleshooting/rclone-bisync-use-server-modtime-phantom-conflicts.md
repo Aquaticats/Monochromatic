@@ -2,31 +2,31 @@
 
 A file edited locally during two consecutive hourly bisync runs ends up with its original name
 deleted on **both** sides,
- replaced by `<name>.conflict1` (the remote's copy) and `<name>.conflict2` (the local copy).
+replaced by `<name>.conflict1` (the remote's copy) and `<name>.conflict2` (the local copy).
 No data is lost,
- but the file the user was working on no longer exists under the name they use,
- and an application that reopens it by path sees nothing.
+but the file the user was working on no longer exists under the name they use,
+and an application that reopens it by path sees nothing.
 
 This is not a deletion,
- not Seafile,
- and not a Garage fault.
+not Seafile,
+and not a Garage fault.
 It is rclone bisync's documented conflict resolution firing on a conflict that is half phantom.
 
 Observed against the hourly `rclone-bisync-garage.service` user unit described in
 [rclone-double-encode-phantom-keys.md](rclone-double-encode-phantom-keys.md),
- which is where `--use-server-modtime` was introduced,
- for the reason recorded there:
- dropping the per-object HEAD.
+which is where `--use-server-modtime` was introduced,
+for the reason recorded there:
+dropping the per-object HEAD.
 Six occurrences,
- always on whichever files were being actively edited that session,
- never on the roughly 9900 untouched files in the same tree.
+always on whichever files were being actively edited that session,
+never on the roughly 9900 untouched files in the same tree.
 Paths in this document are synthetic;
- the mechanism does not depend on them.
+the mechanism does not depend on them.
 
 ## Symptom
 
 From one run,
- with `-v`:
+with `-v`:
 
 ```text
 INFO  : Path1 checking for diffs
@@ -46,11 +46,11 @@ INFO  : DIR/file-a.html: Moved (server-side) to: DIR/file-a.html.conflict2
 
 The asymmetry in those two diff lines is the whole finding.
 Path2 changed `size (larger), time (newer)`:
- a real edit.
+a real edit.
 Path1 changed `time (newer)` with **no size change**:
- the remote bytes are identical to what bisync already had.
+the remote bytes are identical to what bisync already had.
 Only one side really changed,
- but bisync counted two and took the conflict branch.
+but bisync counted two and took the conflict branch.
 
 ## Root cause
 
@@ -68,49 +68,49 @@ rclone lsl garage:.../DIR/ --use-server-modtime   # S3 LastModified
 ```
 
 Same size,
- same bytes,
- two timestamps eight minutes apart.
+same bytes,
+two timestamps eight minutes apart.
 The nanosecond precision of the first identifies it as the stored source mtime;
- `LastModified` is second-granularity and equals the moment rclone uploaded the object.
+`LastModified` is second-granularity and equals the moment rclone uploaded the object.
 
 ### bisync's baseline records the mtime it did not compare with
 
 The listing under `~/.cache/rclone/bisync/*.path1.lst`,
- written at 21:02 by the very run that uploaded that object at 21:01:58:
+written at 21:02 by the very run that uploaded that object at 21:01:58:
 
 ```text
 -     8362 - - 2026-08-12T00:53:46.620927602+0000 "DIR/file-b.md"
 ```
 
 That is the source mtime (20:53:46 local),
- not the `LastModified` (21:01:58) the next run will read.
+not the `LastModified` (21:01:58) the next run will read.
 
 The precise claim,
- and no broader:
- **for a file bisync has just uploaded,
- it records the source's mtime in the baseline rather than re-reading the destination's
+and no broader:
+**for a file bisync has just uploaded,
+it records the source's mtime in the baseline rather than re-reading the destination's
 `LastModified`.**
 Objects bisync did not upload,
- such as ones it created by server-side copy,
- record `LastModified` in the baseline and match on the next run;
- those show no phantom.
+such as ones it created by server-side copy,
+record `LastModified` in the baseline and match on the next run;
+those show no phantom.
 So the defect is specific to the upload path,
- which is why it tracks edited files exactly.
+which is why it tracks edited files exactly.
 
 Consequence:
- every file bisync uploads is guaranteed to read back as
+every file bisync uploads is guaranteed to read back as
 `Path1 File changed: time (newer)` on the following run,
- with no content change.
+with no content change.
 
 ### Why that usually costs nothing, and occasionally costs the filename
 
 A phantom alone is one-sided.
 Path1 appears changed,
- Path2 does not,
- so bisync queues a copy from remote to local.
+Path2 does not,
+so bisync queues a copy from remote to local.
 No bytes move.
 The sizes match and only the times differ,
- so rclone satisfies the queued copy by stamping the local file's mtime with the
+so rclone satisfies the queued copy by stamping the local file's mtime with the
 `LastModified` it compared against:
 
 ```text
@@ -121,8 +121,8 @@ INFO  : DIR/file-a.html: Updated modification time in destination
 The two sides then agree and the phantom clears itself.
 That silent self-heal is why this does not fire on every file every hour.
 It is also why an unhealed phantom costs almost nothing on its own:
- a run that heals one transfers no data,
- which is what makes the destructive case easy to miss until it lands.
+a run that heals one transfers no data,
+which is what makes the destructive case easy to miss until it lands.
 
 An earlier draft of this document said bisync downloads the file and stamps the downloaded
 copy.
@@ -149,14 +149,14 @@ An editing session spanning two consecutive hourly runs meets that condition eve
 
 Deleting a file locally while its remote counterpart carries a phantom does not delete it.
 bisync sees a change on Path1 and a deletion on Path2,
- resolves in favour of the change,
- and copies the remote object back down.
+resolves in favour of the change,
+and copies the remote object back down.
 The local deletion is undone and never reaches the remote.
 
 One run supplies both halves of the comparison at once.
 Eight files had been deleted locally in the same directory:
- four whose remote objects bisync had uploaded,
- and four whose remote objects bisync had created by server-side copy while resolving an
+four whose remote objects bisync had uploaded,
+and four whose remote objects bisync had created by server-side copy while resolving an
 earlier conflict.
 Only the uploaded four carried a phantom:
 
@@ -169,29 +169,29 @@ INFO  : - Path1    Queue copy to Path2       - /local/.../DIR/file-c.md.conflict
 ```
 
 Same directory,
- same run,
- same local deletion,
- opposite outcomes.
+same run,
+same local deletion,
+opposite outcomes.
 The server-side-copied object took the delete;
- the uploaded object was restored to the local disk.
+the uploaded object was restored to the local disk.
 The two differ in nothing but provenance,
- which makes this a natural experiment on the upload-path claim rather than another
+which makes this a natural experiment on the upload-path claim rather than another
 observation consistent with it.
 
 Operational consequence:
- conflict artifacts cannot be cleaned up locally.
+conflict artifacts cannot be cleaned up locally.
 Deleting `<name>.conflict1` or `<name>.conflict2` on one side only leaves whichever copy the
 phantom protects,
- and the next run puts it back.
+and the next run puts it back.
 Delete on both sides in the same window,
- then confirm both listings are empty.
+then confirm both listings are empty.
 
 Confirmed rather than assumed:
- four artifacts deleted from both sides between two runs were reported by the next run as
+four artifacts deleted from both sides between two runs were reported by the next run as
 `File was deleted` on Path1 and Path2 together,
- with no copy queued in either direction and no resurrection.
+with no copy queued in either direction and no resurrection.
 The same run logged the phantom on two unrelated files and healed both without a transfer,
- so the deletions held while the phantom was demonstrably still active.
+so the deletions held while the phantom was demonstrably still active.
 
 Measured again at 2026-11-25T23:19:24-05:00 to 2026-11-25T23:53:24-05:00 on 34 copies:
 `rclone deletefile` on the bucket,
@@ -208,22 +208,22 @@ and the settle pass heals the upload's phantom `time (newer)` with `Updated modi
 ## Verification
 
 Versions:
- rclone `v1.75.0` via the mise shim
- (`rclone version`;
- the mise shim resolves to `rclone-v1.75.0-linux-amd64`,
- so this is a later rclone than the `v1.74.3` recorded in the sibling document),
- Garage `dxflrs/garage:v2.3.0`,
- single node,
- bucket `files`.
+rclone `v1.75.0` via the mise shim
+(`rclone version`;
+the mise shim resolves to `rclone-v1.75.0-linux-amd64`,
+so this is a later rclone than the `v1.74.3` recorded in the sibling document),
+Garage `dxflrs/garage:v2.3.0`,
+single node,
+bucket `files`.
 Tree under sync:
- 9948 files,
- 77.9 GiB.
+9948 files,
+77.9 GiB.
 
 ### The two clocks disagree on an unchanged object
 
 The two `rclone lsl` invocations above,
- differing only in `--use-server-modtime`,
- against the same object.
+differing only in `--use-server-modtime`,
+against the same object.
 Read-only.
 
 ### The baseline disagrees with what the next run will read
@@ -234,28 +234,28 @@ rclone lsl garage:.../DIR/ --use-server-modtime | grep file-b.md
 ```
 
 The first prints the source mtime,
- the second the upload time.
+the second the upload time.
 Any difference predicts a phantom on the next run.
 
 ### Standing prediction, confirmed
 
 A byte-identical,
- locally untouched file whose baseline and `LastModified` disagree
+locally untouched file whose baseline and `LastModified` disagree
 **must** be logged as `Path1 File changed: time (newer)` by the next run,
- with no size change,
- and must not conflict.
+with no size change,
+and must not conflict.
 If a run logs no such line for such a file,
- this analysis is wrong and should be reopened.
+this analysis is wrong and should be reopened.
 This doubles as the positive control:
- the phantom has to be observable on a file nobody edited,
- otherwise the mechanism above is not what is happening.
+the phantom has to be observable on a file nobody edited,
+otherwise the mechanism above is not what is happening.
 
 The next scheduled run logged six such lines,
- none of them a conflict.
+none of them a conflict.
 Two were files nobody had opened or edited in that session,
- which is the positive control the prediction demanded:
- the phantom appears on untouched files,
- so it is a property of how the baseline is written and not a side effect of editing.
+which is the positive control the prediction demanded:
+the phantom appears on untouched files,
+so it is a property of how the baseline is written and not a side effect of editing.
 The remaining four are the deletion case described above.
 
 The prediction stays in this document as written.
@@ -265,12 +265,12 @@ about the upload path has changed.
 ### The fix reproduced and proved on a throwaway fixture
 
 Run against two local directories under `~/temp/agent`,
- never against the real bucket.
+never against the real bucket.
 Twenty files,
- so that changing one stays under bisync's "all files were changed" safety abort;
- an earlier single-file fixture tripped that guard and proved nothing.
+so that changing one stays under bisync's "all files were changed" safety abort;
+an earlier single-file fixture tripped that guard and proved nothing.
 A genuine conflict is created by changing `f3.txt` on **both** sides,
- with the Path2 copy given the later mtime by `touch -d`:
+with the Path2 copy given the later mtime by `touch -d`:
 
 ```text
 DEFAULT (current behaviour, no flag)
@@ -284,14 +284,14 @@ WITH --conflict-resolve newer
 
 The first block reproduces the reported symptom exactly.
 The second shows the flag doing the two things that matter:
- the original filename survives and holds the newer bytes,
- and the losing copy is retained rather than deleted.
+the original filename survives and holds the newer bytes,
+and the losing copy is retained rather than deleted.
 
 ### The cost that motivated the flag
 
 Listing all 9948 objects,
- warm,
- `--fast-list --checkers 32`:
+warm,
+`--fast-list --checkers 32`:
 
 - with `--use-server-modtime`:
    3.08 s
@@ -299,19 +299,19 @@ Listing all 9948 objects,
    19 min 27 s
 
 Both returned the same object count,
- so the difference is the per-object HEAD and nothing else.
+so the difference is the per-object HEAD and nothing else.
 That is a factor of roughly 380.
 The flag is not a micro-optimisation,
- and the sibling document's "took minutes" understates it.
+and the sibling document's "took minutes" understates it.
 
 This settles the ranking below rather than merely informing it.
 The timer fires hourly,
- so a 19-minute listing would spend a third of every hour in a run that currently takes
+so a 19-minute listing would spend a third of every hour in a run that currently takes
 seconds,
- and `TimeoutStartSec=3000` leaves under 31 minutes of margin before a stalled run is reaped.
+and `TimeoutStartSec=3000` leaves under 31 minutes of margin before a stalled run is reaped.
 Any fix that reintroduces the per-object HEAD pays that on every run,
- forever,
- to correct a comparison that a single flag already resolves correctly.
+forever,
+to correct a comparison that a single flag already resolves correctly.
 
 ## Candidate fixes
 
@@ -319,11 +319,11 @@ Ranked for an operator whose priority is never silently losing the newest versio
 they are actively editing.
 
 Option 1 is now deployed,
- chosen by the operator after the measurement above.
+chosen by the operator after the measurement above.
 Adding `--conflict-resolve` does **not** require a `--resync`,
- unlike a filter change;
- verified on a throwaway fixture by adding the flag mid-stream between two runs,
- which completed normally with exit 0.
+unlike a filter change;
+verified on a throwaway fixture by adding the flag mid-stream between two runs,
+which completed normally with exit 0.
 
 1.  **`--conflict-resolve newer`,
      on its own.**
@@ -390,8 +390,8 @@ Adding `--conflict-resolve` does **not** require a `--resync`,
      which is a property of one directory and not of the sync.
 
 Rejected outright:
- `--conflict-suffix` changes,
- which only rename the wreckage.
+`--conflict-suffix` changes,
+which only rename the wreckage.
 
 ## Recurrence at 2026-12-04T08:25:21-05:00, with the settle pass and `--conflict-resolve newer` live
 
@@ -690,20 +690,20 @@ so a Mac run that sits in the listing step with no network connection open is wo
 `--conflict-resolve newer` was first rejected on the grounds that the phantom would make the
 stale remote copy win.
 That was wrong,
- and the log disproves it.
+and the log disproves it.
 The reasoning had used the `LastModified` of the `.conflict1` object,
- 21:01:55,
- but that object was created by the server-side copy **during** the run being diagnosed.
+21:01:55,
+but that object was created by the server-side copy **during** the run being diagnosed.
 What Path1 actually presented at diff time was the original object's upload time from the
 previous run,
- 20:01:57,
- against a local mtime of 20:52:28.
+20:01:57,
+against a local mtime of 20:52:28.
 Local was genuinely newer,
- and `newer` would have chosen correctly.
+and `newer` would have chosen correctly.
 
 The general lesson is narrow and worth keeping:
- when reconstructing a conflict,
- the timestamps on the conflict artifacts are stamped by the resolution itself and are not
+when reconstructing a conflict,
+the timestamps on the conflict artifacts are stamped by the resolution itself and are not
 evidence about the state that triggered it.
 Read the previous run's upload line instead.
 
@@ -727,43 +727,43 @@ Output of both attempts:
 `~/temp/agent/garage-bisync-on-change-grilling-2026-11-25/throwaway-garage-test/keep/upstream-draft-reproduction-as-written-and-corrected.txt`.
 
 Status:
- agent-drafted 2026-11-25T17:48:32-05:00,
- never filed,
- never posted,
- never reviewed,
- not approved by the owner.
+agent-drafted 2026-11-25T17:48:32-05:00,
+never filed,
+never posted,
+never reviewed,
+not approved by the owner.
 Nothing was created on GitHub,
- the rclone forum or anywhere else while researching this:
- only searches and reads ran.
+the rclone forum or anywhere else while researching this:
+only searches and reads ran.
 The issue body under [Draft issue body](#draft-issue-body) is a proposal for the owner to
 approve,
- rewrite or discard,
- not a record of anything sent.
+rewrite or discard,
+not a record of anything sent.
 
 ### What the upstream search found
 
 No existing report and no existing fix.
 No rclone issue,
- pull request,
- commit,
- changelog entry or forum thread describes this upload-path behaviour,
- and the code that writes the baseline is unchanged between v1.76.0,
- the latest release,
- and the default branch.
+pull request,
+commit,
+changelog entry or forum thread describes this upload-path behaviour,
+and the code that writes the baseline is unchanged between v1.76.0,
+the latest release,
+and the default branch.
 
 The behaviour above was recorded on v1.75.0 (see Verification).
 The queries,
- line numbers and code below are against v1.76.0,
- which `rclone version` on this machine also reports now.
+line numbers and code below are against v1.76.0,
+which `rclone version` on this machine also reports now.
 `WriteResults` (`cmd/bisync/queue.go`) and the listing updates (`cmd/bisync/listing.go`) are
- the same in both releases apart from the sub-second `put` rule PR #10012 removed and
- unrelated refactors,
- so the line numbers below describe the behaviour that was recorded.
+the same in both releases apart from the sub-second `put` rule PR #10012 removed and
+unrelated refactors,
+so the line numbers below describe the behaviour that was recorded.
 
 Every query below was run once on 2026-11-25 against rclone's tracker,
- its forum and its changelog.
+its forum and its changelog.
 Counts are what each tool reported,
- and every hit named as relevant was opened and read.
+and every hit named as relevant was opened and read.
 
 #### How to read the counts
 
@@ -1127,36 +1127,36 @@ The read side:
     and no time reaches the listing.
 
 One piece of code already does what a fix would need:
- `cmd/bisync/listing.go:731-762`
- (`recheck`) lists both sides again after an uncertain result and records each side's own
- `obj.ModTime(ctxRecheck)` (line 759).
+`cmd/bisync/listing.go:731-762`
+(`recheck`) lists both sides again after an uncertain result and records each side's own
+`obj.ModTime(ctxRecheck)` (line 759).
 It runs only for files bisync could not predict,
- via `filterRecheck.AddFile` at line 572 and the rename branches,
- never for a successful upload.
+via `filterRecheck.AddFile` at line 572 and the rename branches,
+never for a successful upload.
 
 A reading of the code,
- offered as a hypothesis and not as a measurement:
- the `.lst` line for a conflict artifact carries a correct time because the artifact is made by
- a server-side move of an object this run already listed
- (`operations.MoveFile` in `cmd/bisync/resolve.go:320`),
- and `cmd/bisync/listing.go:596-625` copies that entry to the new name after
- line 568 has refreshed the old name from the march listing.
+offered as a hypothesis and not as a measurement:
+the `.lst` line for a conflict artifact carries a correct time because the artifact is made by
+a server-side move of an object this run already listed
+(`operations.MoveFile` in `cmd/bisync/resolve.go:320`),
+and `cmd/bisync/listing.go:596-625` copies that entry to the new name after
+line 568 has refreshed the old name from the march listing.
 The upload path has no equivalent refresh.
 The document's own measurement,
- the four server-side-copied objects that took their delete while four uploaded ones were
- restored,
- is the evidence;
- this paragraph only says where the difference sits.
+the four server-side-copied objects that took their delete while four uploaded ones were
+restored,
+is the evidence;
+this paragraph only says where the difference sits.
 
 ### Draft issue body
 
 The text in the block is a draft for rclone's tracker.
 It is not filed,
- and it is not approved.
+and it is not approved.
 Paths,
- remote names,
- bucket names and timestamps in it are synthetic;
- the indented lines become code blocks when pasted into an issue.
+remote names,
+bucket names and timestamps in it are synthetic;
+the indented lines become code blocks when pasted into an issue.
 
 ```text
 Title: bisync: with --use-server-modtime, a file bisync uploads is recorded at the source

@@ -7,12 +7,12 @@ oxlint 1.55.0 + oxlint-tsgolint 0.16.0 (typescript-go commit
 
 The workspace catalog floor is `oxlint-tsgolint >= 0.16.0` (`pnpm-workspace.yaml`),
 but pnpm currently resolves it to `oxlint-tsgolint@0.19.0`,
- which already includes
+which already includes
 both upstream commits.
- Existing installs do not exhibit the bug;
- the catalog
+Existing installs do not exhibit the bug;
+the catalog
 floor should be raised to `>= 0.17.3` opportunistically (separate change;
- not
+not
 part of this troubleshooting entry).
 
 The remainder of this document preserves the root-cause analysis of the v0.16.0
@@ -76,22 +76,22 @@ type guards or a safer assertion.
 The `no-unsafe-type-assertion` rule uses `GetTypeAtLocation` on the inner
 expression (`internal/rules/no_unsafe_type_assertion/no_unsafe_type_assertion.go:60`),
 not the new context-free path.
- The rule existed in v0.16.0 and did **not** fire
+The rule existed in v0.16.0 and did **not** fire
 on this reproducer there.
- The behaviour change between the two builds is not in
+The behaviour change between the two builds is not in
 `no-unsafe-type-assertion` itself;
- the typescript-go submodule pinned by each
+the typescript-go submodule pinned by each
 tsgolint version differs,
- and the inferred type of
+and the inferred type of
 `notNullishOrThrow(document.querySelector('.myForm'))` (without the contextual
 hint that the AsExpression supplied) is reported as `any` at HEAD.
- The original
+The original
 `no-unnecessary-type-assertion` bug is gone,
- but the wrapper-around-generic-call
+but the wrapper-around-generic-call
 shape is not in PR #824's regression test set.
- This side effect is out of scope
+This side effect is out of scope
 for this troubleshooting entry;
- documenting here so the next investigator does
+documenting here so the next investigator does
 not retread the same path.
 
 ## Symptom
@@ -104,7 +104,7 @@ parameter type includes a union with `null` or `undefined`
 
 The diagnostic claims "This expression already has the type
 'X'" where X is the asserted type,
- even though removing the
+even though removing the
 assertion changes the inferred type.
 
 Minimal observation:
@@ -130,10 +130,10 @@ const form = notNullishOrThrow(
 
 Removing `as HTMLFormElement` changes the inferred type to
 `Element`,
- causing TS2339 errors on `HTMLFormElement`-specific
+causing TS2339 errors on `HTMLFormElement`-specific
 properties (`.action`,
- `.method`,
- `.elements`).
+`.method`,
+`.elements`).
 
 ## Root cause
 
@@ -187,9 +187,9 @@ interacting with typescript-go's contextual typing for
 The assertion provides the contextual type that changes the
 expression's inferred type to match the asserted type.
 Removing the assertion removes the contextual type,
- causing
+causing
 the expression's type to revert.
- The assertion makes itself
+The assertion makes itself
 appear unnecessary.
 
 ### Why it only triggers with union parameter types
@@ -237,7 +237,7 @@ Version under test:
 
 Reproduce with the snippet above against the workspace's
 oxlint configuration.
- The diagnostic surfaces only when the
+The diagnostic surfaces only when the
 generic parameter is unioned with `null`/`undefined` and the
 argument types resolve such that the contextual type
 overrides the inferred type parameter.
@@ -265,18 +265,18 @@ const form = notNullishOrThrow(
 
 `querySelector<HTMLFormElement>` returns `HTMLFormElement |
 null`,
- which makes `notNullishOrThrow` infer `T =
+which makes `notNullishOrThrow` infer `T =
 HTMLFormElement` and return `HTMLFormElement`.
- No assertion
+No assertion
 is needed,
- so both tsgo and oxlint are satisfied.
+so both tsgo and oxlint are satisfied.
 
 Tradeoff:
- requires the wrapped helper to accept the generic
+requires the wrapped helper to accept the generic
 hint.
- For helpers like `notNullishOrThrow` this is already the
+For helpers like `notNullishOrThrow` this is already the
 shape;
- for less-generic helpers this approach does not apply
+for less-generic helpers this approach does not apply
 and the assertion must remain (with an
 `oxlint-disable-next-line` annotation explaining why).
 
@@ -302,9 +302,9 @@ and the assertion must remain (with an
 ## Why we would have filed this upstream (audit trail; already fixed)
 
 The 5-constraint check below is preserved for audit purposes.
- The fix is
+The fix is
 already shipped upstream;
- do not file.
+do not file.
 
 1.  **Is it really upstream's fault?
     ** Yes;
@@ -336,8 +336,8 @@ already shipped upstream;
     and released by the time the prototype step ran.
 
 Decision:
- do **not** file.
- The fix is already in the version the workspace is
+do **not** file.
+The fix is already in the version the workspace is
 actually consuming (v0.19.0 via the `>=0.16.0` catalog floor).
 
 ### Suggested fix for tsgolint: approach 3 verified upstream
@@ -345,7 +345,7 @@ actually consuming (v0.19.0 via the `>=0.16.0` catalog floor).
 The `getUncastType` function should compute the expression's
 type **without** contextual typing from the parent
 `AsExpression`.
- Three approaches were considered when the doc was first
+Three approaches were considered when the doc was first
 written:
 
 1.  **Extend the IIFE pattern to all generic calls**:

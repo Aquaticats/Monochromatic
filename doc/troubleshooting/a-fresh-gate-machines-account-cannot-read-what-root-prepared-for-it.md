@@ -1,16 +1,16 @@
 # A fresh gate machine's account cannot read or write what root prepared for it
 
 Unapproved and non-final:
- the owner declares completion.
+the owner declares completion.
 Written on 2026-12-02 by the round for the gate's four PID-namespace controls,
- over machines that round's own gate and action calls made and destroyed,
- with `package/git-policy/cli` 0.6.1-alpha.59 and the toolchain `toolchain.lock.json` pins.
+over machines that round's own gate and action calls made and destroyed,
+with `package/git-policy/cli` 0.6.1-alpha.59 and the toolchain `toolchain.lock.json` pins.
 
 ## Symptom
 
 On a machine the gate's own call had just made from the catalogue's `Ubuntu 26.04`,
- the gate's first step failed all four of its controls in 48.88 s,
- and every one of the four was a compile:
+the gate's first step failed all four of its controls in 48.88 s,
+and every one of the four was a compile:
 
 ```text
 PID NAMESPACE CONTROL FAILED: ... (the call exited 101: error: permission denied when opening file
@@ -19,8 +19,8 @@ PID NAMESPACE CONTROL FAILED: ... (the call exited 101: error: permission denied
 ```
 
 On a second call against the same machine the compiles went through,
- and the four answered 3 of 4:
- `service_commit::a_commit_from_a_pid_namespace_lands` failed with its own words,
+and the four answered 3 of 4:
+`service_commit::a_commit_from_a_pid_namespace_lands` failed with its own words,
 
 ```text
 thread 'service_commit::a_commit_from_a_pid_namespace_lands' (32797) panicked at
@@ -33,12 +33,12 @@ and the line just above it said the fixture's wrapper could not be hard-linked a
 ## Root cause
 
 One cause with three faces:
- the gate's script runs as root (it starts a rootful container engine),
- and it prepared and ran the **account's** own work as root,
- so the account met files and folders of its own home that it cannot read or write.
+the gate's script runs as root (it starts a rootful container engine),
+and it prepared and ran the **account's** own work as root,
+so the account met files and folders of its own home that it cannot read or write.
 
 Measured on this round's own fresh machine,
- after the gate call had failed at the step:
+after the gate call had failed at the step:
 
 ```text
 $ id; umask
@@ -101,14 +101,14 @@ drwxr-xr-x 10 root root 4096 Dec  2 12:11 /home/ubuntu/git-policy-cli-rented/rep
 Only the gate's own program stays root,
 because the container engine it starts is rootful.
 No mode of the home folder and no mode inside the registry changes;
- what changes is who creates them.
+what changes is who creates them.
 
 ## Verified workarounds
 
 The controls are `bin/native-rented-gate-script.unit.test.ts`'s
- `hands the account its own tree, its dependencies and its registry, and keeps only the engine for root`,
- which holds every one of those lines to `runuser --user ubuntu --` and the program's own line to no `runuser`,
- and `chown ubuntu:ubuntu` on the tree's folder.
+`hands the account its own tree, its dependencies and its registry, and keeps only the engine for root`,
+which holds every one of those lines to `runuser --user ubuntu --` and the program's own line to no `runuser`,
+and `chown ubuntu:ubuntu` on the tree's folder.
 It was red before the mend:
 
 ```text
@@ -117,15 +117,15 @@ It was red before the mend:
 ```
 
 The four controls' own run after the mend is in the round's report,
- on a machine that round's gate call made from the same image.
+on a machine that round's gate call made from the same image.
 
 ## What this costs and who else meets it
 
 Every gate call on a machine prepared by this script,
- which is every rented gate,
- and the two actions' own scripts do not meet it,
- because they already run as the account.
+which is every rented gate,
+and the two actions' own scripts do not meet it,
+because they already run as the account.
 A workaround that chowns the registry by hand fixes one machine and hides the cause until the next fresh one:
- the account's own `cargo fetch`,
- run once by hand on this round's machine,
- showed the same folder standing as `ubuntu:ubuntu` afterwards.
+the account's own `cargo fetch`,
+run once by hand on this round's machine,
+showed the same folder standing as `ubuntu:ubuntu` afterwards.

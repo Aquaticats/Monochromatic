@@ -415,8 +415,8 @@ each learned from a defect:
 ### Measuring a family instead of a pair
 
 Three instruments,
- all reading data slopo already writes,
- with no re-index and no embedding cost.
+all reading data slopo already writes,
+with no re-index and no embedding cost.
 They exist because a cluster is a pair and duplication is a family.
 
 1.  Count a family with one query over the index.
@@ -469,13 +469,13 @@ They exist because a cluster is a pair and duplication is a family.
     and 690 at 13.
 
 One trap in instrument 2.
- Do not size families by normalising identifiers and literals into a
+Do not size families by normalising identifiers and literals into a
 skeleton and grouping on it.
 That collapses every one-expression template return in the repository into a single group,
- which on
+which on
 2026-10-09 produced a spurious 127-unit family across 40 packages out of four unrelated clusters.
 Group on a targeted pattern per idiom instead,
- which is how every family count quoted in
+which is how every family count quoted in
 `doc/planning/slopo-dismissed-cluster-actionability.md` was produced.
 
 ### Raise thresholds only after labeled calibration

@@ -34,38 +34,38 @@ Cluster of footguns hit while writing keyboard-driven boundary tests against
 ## Root cause
 
 Keystroke drop:
- Wayland keyboard events are delivered to a focused surface.
+Wayland keyboard events are delivered to a focused surface.
 Until the hosted client creates and maps its toplevel,
- the compositor has no surface to focus,
+the compositor has no surface to focus,
 and a `key` control command synthesizes input that reaches nothing.
 The `ok` response only acknowledges the injection,
- not delivery.
+not delivery.
 The window for this race is real in GTK apps:
- `file-manager-gtk-sticky` writes its first
+`file-manager-gtk-sticky` writes its first
 observed state during controller construction,
- BEFORE `window.present()` completes and the
+BEFORE `window.present()` completes and the
 surface maps,
- so a test that gates on "state file exists" fires keys too early.
+so a test that gates on "state file exists" fires keys too early.
 The Electron counterpart never hit it because its renderer reports state only after the page
 loads inside an already-shown window.
 
 AF_UNIX:
- kernel limit;
- `sockaddr_un.sun_path` is ~108 bytes on Linux.
+kernel limit;
+`sockaddr_un.sun_path` is ~108 bytes on Linux.
 The scratchpad prefix alone
 (`/tmp/claude-1000/-var-home-user-Monochromatic/<uuid>/scratchpad/...`) exceeds it.
 
 pkill:
- documented `pkill -f` semantics;
- the invoking shell's `-c` command string contains the
+documented `pkill -f` semantics;
+the invoking shell's `-c` command string contains the
 pattern text.
 
 ## Verification
 
 Environment:
- nested-wayland-session 0.1.1 (release build),
- GTK app above,
- Wayland host
+nested-wayland-session 0.1.1 (release build),
+GTK app above,
+Wayland host
 session.
 
 - Drop reproduction:
@@ -228,18 +228,18 @@ The line was in the file up to 2.75 s late (20 of 3,350 later than 1.5 s).
 ## Upstream filing decision
 
 `.out-of-scope/` was checked:
- no matching exemption.
+no matching exemption.
 The compositor is this repository's own package,
- so "upstream" is this repo:
- no external
+so "upstream" is this repo:
+no external
 filing is applicable (constraint 1 resolves internally).
 Improvement idea recorded for a future session instead of an issue filed elsewhere:
- the
+the
 control protocol could optionally report whether a hosted surface currently holds keyboard
 focus (e.g. a `focused` query,
- or `key` answering `err no-surface`),
- which would let harnesses
+or `key` answering `err no-surface`),
+which would let harnesses
 gate on the compositor side instead of requiring every app to expose a mapped fact.
 The kernel AF_UNIX limit and `pkill` semantics are documented platform behavior;
- nothing to
+nothing to
 file.

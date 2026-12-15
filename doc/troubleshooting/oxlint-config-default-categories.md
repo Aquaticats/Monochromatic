@@ -1,7 +1,7 @@
 # Oxlint 1.89 rules-only configs still apply default correctness fixes, so focused sweeps need `categories` off
 
 A config that sets only `rules` does not limit a run to those rules.
- `oxlint --fix` under such a
+`oxlint --fix` under such a
 config also applies every fixable default-category rule,
 mixing unrelated rewrites into what should be a single-rule normalization.
 
@@ -25,7 +25,7 @@ Run `oxlint --fix` with a config whose only rule is one JS plugin rule
 ```
 
 The sweep rewrites lines the configured rule does not govern.
- During the
+During the
 2026-10-22 indentation sweep of this repository,
 ten lines in eight files changed content rather than leading whitespace,
 for example `unicorn(no-useless-spread)` rewriting
@@ -37,7 +37,7 @@ renamed 2026-10-22),
 and `unicorn(prefer-string-starts-ends-with)` rewriting a regex `.test`
 call to `String.prototype.startsWith` in
 `package/music-player/design/template-editor-scenes-test.mjs:70`.
- `--print-config` for the same config prints `categories: {}`
+`--print-config` for the same config prints `categories: {}`
 while listing 111 active built-in rules.
 
 ## Root cause
@@ -86,7 +86,7 @@ while listing 111 active built-in rules.
 An earlier reading of this behavior was wrong:
 "the empty `categories: {}` in `--print-config` means no category rules are
 enabled."
- The mirror sweep disproved it
+The mirror sweep disproved it
 (10 content edits appear next to 21,441 whitespace edits),
 and `--print-config` itself lists the 111 default rules beside that map.
 
@@ -97,7 +97,7 @@ Version under test:
 npm package `oxlint@1.89.0` under
 `node_modules/.pnpm/oxlint@1.89.0_oxlint-tsgolint@7.0.2004`;
 `oxlint --version` prints `Version: 1.89.0`.
- Config semantics were read from the installed
+Config semantics were read from the installed
 `configuration_schema.json` cited in "Root cause"
 and the configuration guide fetched 2026-10-22.
 
@@ -171,7 +171,7 @@ and the eight-file run reports 15 diagnostics:
 `unicorn(no-useless-fallback-in-spread)` 3,
 `unicorn(no-useless-spread)` 5,
 `unicorn(prefer-string-starts-ends-with)` 1.
- Ten of them are fixable and produced the 10 content edits
+Ten of them are fixable and produced the 10 content edits
 (5 spread removals,
 2 useless-escape quote fixes,
 2 useless-fallback-in-spread collapses,
@@ -209,7 +209,7 @@ the two `eslint(no-control-regex)` diagnostics and three more are report-only.
 
 No upstream issue or comment is kept,
 because the observed behavior is the documented default.
- The decision walk records why.
+The decision walk records why.
 
 ### Upstream filing decision
 
@@ -217,7 +217,7 @@ because the observed behavior is the documented default.
 covers config loading,
 and `.out-of-scope/` was checked before this decision:
 no exemption covers config-default semantics.
- The nearest entry,
+The nearest entry,
 `.out-of-scope/low-impact-typescript-formatting.md`,
 covers investment in formatter rules
 ("This project does not invest in low-impact TypeScript formatter rules"),
@@ -227,47 +227,47 @@ so it does not match.
 Duplicate search on 2026-10-22:
 `gh search issues --repo oxc-project/oxc 'default correctness category rules config'`
 returned nothing open or closed.
- The probe works:
+The probe works:
 `gh search issues --repo oxc-project/oxc 'oxlint'` returns current issues.
 
 #### Is it really upstream's fault?
 
 No.
- The behavior matches the documented design
+The behavior matches the documented design
 ("By default,
 Oxlint enables rules in the `correctness` category"),
 so this is a usage pitfall,
 not a defect.
- This constraint fails and the default policy applies:
+This constraint fails and the default policy applies:
 do not file.
 
 #### Can upstream fix it?
 
 Not applicable.
- There is no defect to fix,
+There is no defect to fix,
 and changing the default would break documented semantics.
 
 #### Are they supporting this use case?
 
 Yes.
- The `categories` field exists exactly to enable or disable rule groups,
+The `categories` field exists exactly to enable or disable rule groups,
 and the guide shows per-rule overrides beside it.
 
 #### Would the repo welcome our contribution?
 
 Not applicable.
- Nothing is being filed,
+Nothing is being filed,
 so contribution policy was not consulted.
 
 #### Will they likely fix it?
 
 Not applicable.
- No change is requested.
+No change is requested.
 
 #### Have we prototyped a minimal fix compatible with their architecture?
 
 Not applicable upstream.
- The consumer-side minimal change is the `categories` entry in
+The consumer-side minimal change is the `categories` entry in
 `probe-categories-off.json`,
 verified in "Verification".
 

@@ -3,16 +3,16 @@
 Building the `opus` crate (0.3.1 -> `audiopus_sys 0.2.2`) on a machine with CMake
 4.
 x aborts in the `audiopus_sys` build script:
- it compiles the bundled libopus
+it compiles the bundled libopus
 source through the `cmake` crate,
- and that libopus `CMakeLists.txt` declares
+and that libopus `CMakeLists.txt` declares
 `cmake_minimum_required(VERSION 3.1)`.
- CMake 4.0 removed compatibility with
+CMake 4.0 removed compatibility with
 `cmake_minimum_required` values below 3.5,
- so configure fails before any C code is
+so configure fails before any C code is
 compiled.
- This surfaced porting `music-player` to Windows (CMake 4.3.3);
- it would
+This surfaced porting `music-player` to Windows (CMake 4.3.3);
+it would
 hit any platform with CMake >= 4 that builds bundled libopus (no system libopus).
 
 ## Symptom
@@ -37,28 +37,28 @@ error: failed to run custom build command for `audiopus_sys v0.2.2`
 
 It happens only when `audiopus_sys` builds the BUNDLED libopus (the default when no
 system libopus is found via pkg-config,
- e.g. on Windows).
- On Linux/macOS where
+e.g. on Windows).
+On Linux/macOS where
 pkg-config finds a system libopus,
- `audiopus_sys` links it and never invokes CMake,
+`audiopus_sys` links it and never invokes CMake,
 so the error does not appear there.
 
 ## Root cause
 
 Three facts combine;
- none is a bug on its own.
+none is a bug on its own.
 
 ### 1. `audiopus_sys 0.2.2` bundles a 2021 libopus and builds it with CMake
 
 `audiopus_sys` vendors xiph/opus as a git submodule.
- Version 0.2.2 (the newest
+Version 0.2.2 (the newest
 ever published;
- the series is 0.1.0 to 0.2.2 with no 0.2.3 or 0.3.
+the series is 0.1.0 to 0.2.2 with no 0.2.3 or 0.3.
 x) pins commit
 `7b05f44f4baadf34d8d1073f4ff69f1806d5cdb4` (2021-03-03,
- between libopus v1.3.1 and
+between libopus v1.3.1 and
 v1.4).
- Its build script builds that source with the `cmake` crate ("Building Opus
+Its build script builds that source with the `cmake` crate ("Building Opus
 via CMake" in the stdout above).
 
 ### 2. That bundled libopus declares `cmake_minimum_required(VERSION 3.1)`
@@ -80,18 +80,18 @@ xiph/opus CMakeLists.txt:1 cmake_minimum_required by tag:
 ```
 
 `audiopus_sys 0.2.2` pins the 3.1-era commit,
- so it is stuck on `VERSION 3.1`.
+so it is stuck on `VERSION 3.1`.
 
 ### 3. CMake 4.0 removed compatibility with `VERSION < 3.5`
 
 CMake 4.0 deletes the old-policy compatibility path;
- a project that asks for a
+a project that asks for a
 minimum below 3.5 is rejected with the error above (the message names the escape
 hatch,
- `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`,
- which CMake also reads from the
+`-DCMAKE_POLICY_VERSION_MINIMUM=3.5`,
+which CMake also reads from the
 `CMAKE_POLICY_VERSION_MINIMUM` environment variable).
- So CMake 4.3.3 + the 3.1-era
+So CMake 4.3.3 + the 3.1-era
 bundled libopus = hard configure failure.
 
 ## Verification
@@ -110,7 +110,7 @@ Versions under test:
   libopus = xiph/opus.
 
 Fails:
- a bare `cargo build` of the `music-player` package on the Windows box aborts
+a bare `cargo build` of the `music-player` package on the Windows box aborts
 at `audiopus_sys` configure with the CMake `cmake_minimum_required` error above.
 
 Works (both confirmed by a full `cargo build` to `Finished` on the Windows box):
@@ -128,41 +128,41 @@ Works (both confirmed by a full `cargo build` to `Finished` on the Windows box):
 
 opus-rs HEAD (post-0.3.1) replaced `audiopus_sys` with the maintained
 `opusic-sys 0.7.3`,
- which bundles libopus **1.6.1** whose `CMakeLists.txt:1` is
+which bundles libopus **1.6.1** whose `CMakeLists.txt:1` is
 `cmake_minimum_required(VERSION 3.16)` and so configures cleanly under CMake 4 with
 no override.
- In the consuming `Cargo.toml`:
+In the consuming `Cargo.toml`:
 
 ```toml
 opus = { git = "https://github.com/SpaceManiac/opus-rs", rev = "559876660603dc8079a053e03e6438766f669e69" }
 ```
 
 The public `opus` API (`Decoder`,
- `Channels`,
- `decode_float`,
- `reset_state`,
+`Channels`,
+`decode_float`,
+`reset_state`,
 `Error`) is unchanged at this rev,
- so no consumer code changes.
+so no consumer code changes.
 
 Tradeoffs:
- it pins an UNPUBLISHED git revision (no crates.
+it pins an UNPUBLISHED git revision (no crates.
 io release carries the
 opusic-sys backend yet),
- so `cargo update` cannot move it and it must be reverted
+so `cargo update` cannot move it and it must be reverted
 to a `version` once a release ships.
- More importantly,
- `opusic-sys`'s `bundled`
+More importantly,
+`opusic-sys`'s `bundled`
 feature is `default = ["bundled"]` and the `opus` crate pulls it with default
 features,
- so feature unification forces libopus to be **compiled from source via
+so feature unification forces libopus to be **compiled from source via
 CMake on every platform**,
- not just Windows.
- Linux and macOS therefore also need
+not just Windows.
+Linux and macOS therefore also need
 `cmake` (plus a C compiler and a generator:
- `make` or `ninja`) at build time,
- where
+`make` or `ninja`) at build time,
+where
 `audiopus_sys` previously linked a system libopus via pkg-config.
- The non-bundled
+The non-bundled
 (system-libopus) path is unreachable without forking the `opus` crate to set
 `default-features = false` on `opusic-sys`.
 
@@ -170,23 +170,23 @@ CMake on every platform**,
 
 Keep `opus = "0.3"` and export `CMAKE_POLICY_VERSION_MINIMUM=3.5` in the build
 environment.
- CMake then treats the bundled libopus's `VERSION 3.1` as 3.5 and
+CMake then treats the bundled libopus's `VERSION 3.1` as 3.5 and
 configures it.
- Verified working (build 1 above).
+Verified working (build 1 above).
 
 Tradeoffs:
- it papers over the old bundled libopus rather than upgrading it (the
+it papers over the old bundled libopus rather than upgrading it (the
 2021 libopus,
- with whatever CVEs/bugs fixed since,
- keeps shipping).
- It is,
- however,
+with whatever CVEs/bugs fixed since,
+keeps shipping).
+It is,
+however,
 surgical:
- it changes nothing on Linux/macOS (no CMake runs there for opus,
- which
+it changes nothing on Linux/macOS (no CMake runs there for opus,
+which
 links system libopus),
- so it only affects the Windows build.
- It relies on a CMake
+so it only affects the Windows build.
+It relies on a CMake
 migration shim that a future CMake may also remove.
 
 ## What does not work
@@ -222,12 +222,12 @@ migration shim that a future CMake may also remove.
 ## Upstream filing decision
 
 No `.out-of-scope/` exemption matches CMake,
- libopus/xiph,
- audiopus_sys,
- opusic-sys,
+libopus/xiph,
+audiopus_sys,
+opusic-sys,
 or opus-rs;
- checked and found none.
- The 6-constraint check:
+checked and found none.
+The 6-constraint check:
 
 1.  **Upstream's fault?
     ** Not really,
@@ -274,14 +274,14 @@ or opus-rs;
     is needed.
 
 Decision:
- do not file.
- The fix exists upstream (opus-rs HEAD via opusic-sys) and is
+do not file.
+The fix exists upstream (opus-rs HEAD via opusic-sys) and is
 applied at our boundary by the pin;
- the only remaining upstream action would be to
+the only remaining upstream action would be to
 nudge a crates.
 io release of opus-rs,
- which is a release-timing matter,
- not a bug
+which is a release-timing matter,
+not a bug
 report.
- Recorded here so the pin can be reverted to a published `version` once that
+Recorded here so the pin can be reverted to a published `version` once that
 release lands.

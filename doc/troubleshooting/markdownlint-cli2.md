@@ -9,11 +9,11 @@ most of them on 2026-10-13 in `5db89c1b61`.
 
 `markdownlint-cli2` has been retired from this repo in favour of
 `@monochromatic-dev/cli-markdown-lint` (`package/cli/markdown-lint`),
- a
+a
 purpose-built Markdown and MDX linter.
- The root `lint`/`format` tasks now call
+The root `lint`/`format` tasks now call
 `lint:markdown`/`format:markdown`,
- which run the new tool from TypeScript source
+which run the new tool from TypeScript source
 under Bun.
 
 The replacement removes the failure modes documented below by construction:
@@ -30,9 +30,9 @@ The replacement removes the failure modes documented below by construction:
    which `markdownlint-cli2` never covered.
 
 Measured runtime:
- the new tool lints the whole tree (457 `.md`/`.mdx` files) in
+the new tool lints the whole tree (457 `.md`/`.mdx` files) in
 one process in about 3.2 seconds,
- versus `markdownlint-cli2`'s chunked
+versus `markdownlint-cli2`'s chunked
 0.4 to 0.7 seconds per 25-file batch (and the hangs and OOMs below for the
 no-arg and dot-plus-arg shapes).
 
@@ -46,7 +46,7 @@ Two slow paths have appeared in this repo.
 
 A mise task whose `run` field hard-codes `markdownlint-cli2 .` works when invoked
 with no extra arguments,
- but OOMs after 30 to 50 seconds when invoked with
+but OOMs after 30 to 50 seconds when invoked with
 positional arguments via `mise run lint:markdownlint -- <path>`:
 
 ```text
@@ -60,7 +60,7 @@ FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaS
 ```
 
 Reproducible with the binary directly,
- no mise involvement needed:
+no mise involvement needed:
 
 ```sh
 markdownlint-cli2 . package/oxlint-plugin/stylistic/README.md  # OOMs
@@ -76,7 +76,7 @@ The failure shape is any time `.` appears alongside another positional argument.
 
 After this repo moved whole-tree coverage into `.markdownlint-cli2.jsonc` via
 `globs: ["**/*.md"]`,
- no-arg linting reached a different slow path:
+no-arg linting reached a different slow path:
 `markdownlint-cli2` spends more than 60 seconds in globby discovery before it
 prints `Linting:`.
 
@@ -111,7 +111,7 @@ The two symptoms come from two related globbing traps.
 ### 1. The dot-only remap is gated on `globPatterns.length === 1`
 
 `markdownlint-cli2.mjs:28` defines the substitute pattern,
- and
+and
 `markdownlint-cli2.mjs:219` gates the remap on the patterns array having exactly
 one element:
 
@@ -138,21 +138,21 @@ Dot-only glob:
 
 When mise's `run = "markdownlint-cli2 ."` is invoked with `--`-forwarded args,
 mise appends them,
- producing `markdownlint-cli2 . <path>`.
- Now `length === 2`,
+producing `markdownlint-cli2 . <path>`.
+Now `length === 2`,
 the guard fails,
- and `.` is passed verbatim to globby.
- globby then walks every
+and `.` is passed verbatim to globby.
+globby then walks every
 file in the working tree,
- not just markdown files.
- The substitute pattern was
+not just markdown files.
+The substitute pattern was
 the only thing limiting the match to `*.{md,markdown}`.
 
 ### 2. Matched files are read into memory and parsed as markdown
 
 `markdownlint-cli2.mjs:478-481` collects all matches into a single in-memory
 array,
- and each file is later read fully into a string for parsing:
+and each file is later read fully into a string for parsing:
 
 ```js
 const files = [
@@ -162,12 +162,12 @@ const files = [
 ```
 
 In this repo,
- the dot-plus-arg walk pulled in a 3.97 GB qcow2 VM disk image at
+the dot-plus-arg walk pulled in a 3.97 GB qcow2 VM disk image at
 `package/vm-builder/cli/output/qcow2/disk.qcow2` plus other
 multi-megabyte binaries.
- Reading the qcow2 into a string allocates about 4 GB on
+Reading the qcow2 into a string allocates about 4 GB on
 V8's heap,
- which hits Node's default heap limit before the file is fully loaded.
+which hits Node's default heap limit before the file is fully loaded.
 The mark-compact loops in the OOM trace are V8 trying to reclaim space inside
 that single string allocation.
 
@@ -206,8 +206,8 @@ const globbyOptions = {
 ```
 
 `fast-glob/out/settings.js:31`,
- used by globby,
- defaults symlink following to
+used by globby,
+defaults symlink following to
 true:
 
 ```js
@@ -243,7 +243,7 @@ const gitignore = (baseMarkdownlintOptions.gitignore === true);
 ```
 
 This repo does set `gitignore: true`,
- but `.gitignore:34` contains a negation:
+but `.gitignore:34` contains a negation:
 
 ```gitignore
 !*.config.js
@@ -284,15 +284,15 @@ export const convertPatternsForFastGlob = (patterns, usingGitRoot, normalizeDire
 ```
 
 The gitignore matcher still filters results,
- but it cannot stop fast-glob from
+but it cannot stop fast-glob from
 walking symlinked directories first.
- The markdownlint config needs its own
+The markdownlint config needs its own
 positive ignore pattern that fast-glob can use while traversing.
 
 ### 6. `--version` is parsed as a glob
 
 `markdownlint-cli2.mjs:905-910` recognizes `--help` and `--no-globs`,
- then
+then
 returns unknown args as glob patterns:
 
 ```js
@@ -306,7 +306,7 @@ returns unknown args as glob patterns:
 ```
 
 There is no `--version` branch in that argument parser,
- so `--version` becomes a
+so `--version` becomes a
 literal glob pattern and the configured `**/*.md` glob is appended.
 
 ## Verification
@@ -364,14 +364,14 @@ globby default followSymbolicLinks plus !**/node_modules/**: 0.148 seconds, 328 
 ```
 
 The OOM is environment-dependent:
- a tree without multi-gigabyte files would
+a tree without multi-gigabyte files would
 still get the wrong file set,
- including binaries and lockfiles linted as
+including binaries and lockfiles linted as
 markdown,
- but would not necessarily crash the process.
- The symlink traversal
+but would not necessarily crash the process.
+The symlink traversal
 slowdown is workspace-layout-dependent:
- a tree without symlinked package
+a tree without symlinked package
 `node_modules` directories would not hit that recursive discovery cost.
 
 ## Verified workarounds
@@ -379,7 +379,7 @@ slowdown is workspace-layout-dependent:
 ### A. Make the mise task argument-aware and use config globs for no-arg linting
 
 `mise.no-env.toml` is the source file;
- `mise.toml` is generated from it by
+`mise.toml` is generated from it by
 file-enforcer.
 
 ```toml
@@ -539,17 +539,17 @@ Walking the five constraints:
      both broader than this repo's immediate failure.
 
 All five do not hold.
- The workaround belongs at this repo's boundary and is
+The workaround belongs at this repo's boundary and is
 applied in `.markdownlint-cli2.jsonc`,
- `mise.no-env.toml`,
- and generated
+`mise.no-env.toml`,
+and generated
 `mise.toml`.
 
 ## Draft upstream issue (do not file as-is)
 
 Kept for audit.
- If upstream signals change on constraints 3 or 4,
- re-evaluate
+If upstream signals change on constraints 3 or 4,
+re-evaluate
 before filing.
 
 ````md

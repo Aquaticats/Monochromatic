@@ -75,7 +75,7 @@ and the resulting `import` failed at lint time with `ERR_MODULE_NOT_FOUND`.
 
 `crates/rolldown/src/module_loader/resolve_utils.rs:98-147`
 (tag `v1.2.9`,
- unchanged on `main` at `b3b93d950575f7fea39880e4892355a113ebc640`)
+unchanged on `main` at `b3b93d950575f7fea39880e4892355a113ebc640`)
 handles `ResolveError::NotFound`:
 
 ```rust
@@ -177,10 +177,10 @@ The Bug 1 harness has no `external` option at all and still externalizes.
 
 The sentence was added with the page in commit `8a28ad6b5`
 ("docs:
- explain how external modules work in rolldown (#8457)",
- 2026-03-01)
+explain how external modules work in rolldown (#8457)",
+2026-03-01)
 and not changed by the only later commit to the file (`cc5825f42`,
- #10215).
+#10215).
 The source it describes is Bug 1's `resolve_utils.rs:98-147`,
 which never consults `external` in this branch.
 The same page's step 1 already says a matching `external` pattern skips resolution entirely,
@@ -244,7 +244,7 @@ Rolldown collects warnings in Rust and hands them to `onLog` only after the whol
 
 `Bundle::write` scans and then calls `bundle_write`
 (`crates/rolldown/src/bundle/bundle.rs:45-58`,
- v1.2.9).
+v1.2.9).
 `bundle_write` generates chunks and writes every file before returning the warnings:
 
 ```rust
@@ -282,7 +282,7 @@ which is how `defaultHandler('error', log)` becomes a failed build,
 after the files exist.
 The watcher has a mirror copy with the same ordering
 (`crates/rolldown_watcher/src/watch_task.rs:130` writes,
- `:160` emits warnings).
+`:160` emits warnings).
 
 Rollup instead calls `onLog` synchronously inside `ModuleLoader.handleInvalidResolvedId`
 (`src/ModuleLoader.ts:690`),
@@ -370,7 +370,7 @@ but a plugin that deliberately returns `{ external: true }` for a specifier
 trips the `resolved.external` check;
 narrow the check to a pattern
 (in this repository,
- the `alwaysBundle` globs such as `@monochromatic-dev/**`)
+the `alwaysBundle` globs such as `@monochromatic-dev/**`)
 when such plugins are present.
 
 ### `onLog` escalation plus removing the stale output
@@ -512,7 +512,7 @@ or folded into the Bug 3 issue as a note.
 
 Disposable clone of `rolldown/rolldown` at `v1.2.9`
 (`5b4746e442989d770c606ce08d2737e6aafbd25d`,
- push URL disabled).
+push URL disabled).
 Diff:
 [`rolldown-unresolved-import-external.patch`](rolldown-unresolved-import-external.patch).
 It and the Bug 2 docs diff also apply cleanly (`git apply --check`)
@@ -522,7 +522,7 @@ The change adds `crates/rolldown/src/utils/deliver_warnings.rs`
 (a copy of the binding's `handle_warnings` logic placed where `Bundle` can call it;
 the binding and watcher copies stay,
 and deduplicating the three is a follow-up cleanup,
- not part of the minimal fix)
+not part of the minimal fix)
 and,
 in `Bundle::bundle_write`,
 delivers scan and generate warnings to `onLog` after `bundle_up` and before the first file write,
@@ -533,8 +533,8 @@ so the binding's and watcher's later delivery sees only `writeBundle` warnings a
 Build,
 secret-free and bounded
 (only the disposable clone mounted,
- 2 CPUs,
- 2 GiB;
+2 CPUs,
+2 GiB;
 the first attempt failed because the image lacks `cmake` for `libmimalloc-sys2`):
 
 ```sh
@@ -587,7 +587,7 @@ All six constraints hold,
 so the draft is fileable after human review of the reproduction and prototype,
 as rolldown's AI policy requires.
 File it before posting the #9362 comment,
- which links to it.
+which links to it.
 
 #### Draft upstream issue (do not file as-is)
 

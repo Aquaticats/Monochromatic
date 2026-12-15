@@ -2,7 +2,7 @@
 
 This file groups five independent quirks of the in-tree test harness
 (`@monochromatic-dev/test-harness-core`).
- Each gets its own canonical
+Each gets its own canonical
 section.
 
 ---
@@ -12,9 +12,9 @@ section.
 ### Symptom
 
 Test output reports a failing test under the wrong suite name,
- or
+or
 two suites print the same name,
- making it hard to locate the
+making it hard to locate the
 actual failure:
 
 ```text
@@ -26,27 +26,27 @@ FAIL  suite-name > test-b   ← (there are two)
 
 `describe` propagates child failures as
 `new Error(name, { cause: childError })`.
- When two sibling
+When two sibling
 describes share the same `name`,
- both errors wrap their causes with
+both errors wrap their causes with
 the same message string.
- The runner's output cannot distinguish
+The runner's output cannot distinguish
 them;
- the cause chain is technically correct (the `cause` field
+the cause chain is technically correct (the `cause` field
 preserves the inner error),
- but the human-readable summary loses
+but the human-readable summary loses
 the disambiguation.
 
 The harness does not merge or deduplicate suites with the same name
 (unlike bun:
 test's reporter),
- so the output prints both with their
+so the output prints both with their
 shared name verbatim.
 
 ### Verification
 
 Version under test:
- `@monochromatic-dev/test-harness-core` at workspace
+`@monochromatic-dev/test-harness-core` at workspace
 HEAD.
 
 Reproduce:
@@ -76,9 +76,9 @@ Keep `describe` names unique within a scope:
   separate groups and catch accidental duplication during review.
 
 Tradeoff:
- enforced by convention,
- not by the runner.
- A future
+enforced by convention,
+not by the runner.
+A future
 linter rule could detect duplicates but is not in place.
 
 ### What does not work
@@ -93,7 +93,7 @@ linter rule could detect duplicates but is not in place.
 ### Why we do not file this upstream
 
 The runner is in-tree.
- Walking the 5 constraints as if `module-test`
+Walking the 5 constraints as if `module-test`
 were the upstream:
 
 1.  **Is it really upstream's fault?
@@ -115,7 +115,7 @@ were the upstream:
     ** No.
 
 Decision:
- keep the convention rule.
+keep the convention rule.
 
 ---
 
@@ -125,7 +125,7 @@ Decision:
 
 A test file has multiple top-level `await describe({ ... })` calls.
 The first one fails;
- the second never runs:
+the second never runs:
 
 ```text
 FAIL  suite A > test-1
@@ -135,10 +135,10 @@ FAIL  suite A > test-1
 ### Root cause
 
 `describe` throws on child failure.
- Multiple `await describe(...)`
+Multiple `await describe(...)`
 at the top level means a throw in the first kills the surrounding
 module evaluation,
- so subsequent describes never reach the
+so subsequent describes never reach the
 scheduling step.
 
 ### Verification
@@ -155,9 +155,9 @@ await describe({ name: 'B',
 ### Verified workaround
 
 Wrap all suites in a single empty-named parent describe.
- The empty
+The empty
 parent runs children through `Promise.allSettled`,
- so every suite
+so every suite
 executes regardless of earlier failures:
 
 ```ts
@@ -171,10 +171,10 @@ await describe({
 ```
 
 Tradeoff:
- every test file has a wrapper at the top.
- Trivial
+every test file has a wrapper at the top.
+Trivial
 boilerplate but easy to forget;
- reviewing for two top-level
+reviewing for two top-level
 `await describe(...)` calls is the simplest catch.
 
 ### What does not work
@@ -209,7 +209,7 @@ boilerplate but easy to forget;
     ** N/A.
 
 Decision:
- keep the wrapper convention.
+keep the wrapper convention.
 
 ---
 
@@ -218,19 +218,19 @@ Decision:
 ### Symptom
 
 Tests pass individually but fail when run together.
- Assertions see
+Assertions see
 values written by another test.
- Failures depend on execution order
+Failures depend on execution order
 and are flaky on reruns.
 
 ### Root cause
 
 Children of a describe run concurrently by default (via
 `Promise.allSettled`).
- Tests that mutate module-level state
+Tests that mutate module-level state
 (counters,
- caches,
- singletons) race with their siblings.
+caches,
+singletons) race with their siblings.
 
 ### Verification
 
@@ -258,12 +258,12 @@ describe({
 ### Verified workaround
 
 Isolate state per test (preferred):
- create fresh state inside each
+create fresh state inside each
 `fn`,
- so siblings cannot interfere.
+so siblings cannot interfere.
 
 When shared state is unavoidable,
- set `concurrency: 1` on the
+set `concurrency: 1` on the
 describe:
 
 ```ts
@@ -278,16 +278,16 @@ describe({
 ```
 
 Children are lazy descriptors and dispatched by the parent,
- so no
+so no
 thunk wrapping is needed;
- the parent's effective concurrency is
+the parent's effective concurrency is
 inherited by nested describes.
 
 Tradeoff:
- `concurrency: 1` serialises the whole describe,
- which
+`concurrency: 1` serialises the whole describe,
+which
 slows the suite.
- Use it only when isolation is genuinely
+Use it only when isolation is genuinely
 impractical.
 
 ### What does not work
@@ -307,10 +307,10 @@ impractical.
 ### Why we do not file this upstream
 
 The default-concurrent behaviour is intentional.
- Walking the
+Walking the
 constraints concludes:
- no upstream report;
- document the convention.
+no upstream report;
+document the convention.
 
 ---
 
@@ -326,17 +326,17 @@ import { expect, } from '@monochromatic-dev/test-harness-core';
 ```
 
 Worse,
- async tests where one branch never reaches its assertion
+async tests where one branch never reaches its assertion
 silently pass,
- because no count is being enforced.
+because no count is being enforced.
 
 ### Root cause
 
 The global `expect` (imported directly from the package) does not
 support assertion counting.
- Only the scoped `expect` from the test
+Only the scoped `expect` from the test
 context (passed via `fn`'s parameter) tracks counts;
- that is the
+that is the
 instance that has the `assertions` method.
 
 ### Verification
@@ -385,11 +385,11 @@ it({
 ```
 
 Tradeoff:
- every test that needs assertion counting must use the
+every test that needs assertion counting must use the
 scoped form.
- The global `expect` is still useful for ad-hoc
+The global `expect` is still useful for ad-hoc
 assertions,
- but should not be used inside `fn`.
+but should not be used inside `fn`.
 
 ### What does not work
 
@@ -407,9 +407,9 @@ assertions,
 ### Why we do not file this upstream
 
 In-tree harness.
- The scoped-only design is intentional (state lives
+The scoped-only design is intentional (state lives
 in the context).
- Walking the constraints concludes no upstream
+Walking the constraints concludes no upstream
 report.
 
 ---
@@ -420,15 +420,15 @@ report.
 
 A stub installed in test A is still installed when test B runs.
 Test B fails with "TypeError:
- Attempted to wrap …" because the
+Attempted to wrap …" because the
 already-wrapped method cannot be wrapped a second time.
 
 ### Root cause
 
 The directly-imported `sinon` is the singleton;
- stubs installed on
+stubs installed on
 it persist until explicitly restored.
- The per-test `sinon` exposed
+The per-test `sinon` exposed
 via context is wrapped in a sandbox that auto-restores at the end
 of the test (via `await using`).
 
@@ -461,9 +461,9 @@ it({
 ```
 
 Tradeoff:
- every test that needs stubs must destructure `sinon` from
+every test that needs stubs must destructure `sinon` from
 the context.
- Refactoring legacy tests that import `sinon` directly
+Refactoring legacy tests that import `sinon` directly
 is mechanical but tedious.
 
 ### What does not work
@@ -481,8 +481,8 @@ is mechanical but tedious.
 ### Why we do not file this upstream
 
 In-tree convention;
- sinon itself is upstream-correct.
- No
+sinon itself is upstream-correct.
+No
 upstream report.
 
 ---

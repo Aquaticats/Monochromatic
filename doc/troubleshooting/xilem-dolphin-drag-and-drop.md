@@ -2,9 +2,9 @@
 
 This note assesses bidirectional native file drag-and-drop between a Xilem/Masonry
 application and KDE Dolphin.
- It separates the outgoing direction (app to Dolphin),
+It separates the outgoing direction (app to Dolphin),
 the incoming direction (Dolphin to app),
- the Linux backend each direction needs,
+the Linux backend each direction needs,
 and Dolphin's own interoperability record.
 
 This is not the first drag-and-drop investigation in this repository.
@@ -12,13 +12,13 @@ This is not the first drag-and-drop investigation in this repository.
 surveys the whole winit family and the native-toolkit alternatives,
 [kwin-drag-only-first-data-device.md](kwin-drag-only-first-data-device.md) traces
 KWin's single-data-device rule,
- and
+and
 [slint-drag-and-drop-file-lists.md](slint-drag-and-drop-file-lists.md) covers
 in-process drag areas.
- What this note adds is the Xilem-specific trace,
- the state
+What this note adds is the Xilem-specific trace,
+the state
 of Winit's new data-transfer API,
- and the consequences of both for Dolphin.
+and the consequences of both for Dolphin.
 
 Evidence is pinned to revisions checked on 2026-09-23:
 
@@ -36,9 +36,9 @@ Evidence is pinned to revisions checked on 2026-09-23:
 
 Dragging an item inside a Xilem window with pointer events is not the same as
 starting an operating-system drag that Dolphin can receive.
- In the checked Xilem
+In the checked Xilem
 revision there is no API to start a native file drag,
- so nothing can be offered to
+so nothing can be offered to
 Dolphin on any backend.
 
 The incoming direction depends on the session type:
@@ -55,7 +55,7 @@ The incoming direction depends on the session type:
   sees the drop.
 
 This finding is about native file exchange with another desktop application.
- It
+It
 does not say in-app pointer dragging is impossible.
 
 ## Root cause
@@ -64,7 +64,7 @@ does not say in-app pointer dragging is impossible.
 
 Winit `v0.30.13` declares the events in its shared enum at `src/event.rs:180`,
 `src/event.rs:186`,
- and `src/event.rs:192`:
+and `src/event.rs:192`:
 
 ```rust
 DroppedFile(PathBuf),
@@ -81,17 +81,17 @@ v0.30.13:src/platform_impl/macos/window_delegate.rs:3
 ```
 
 `src/platform_impl/linux/wayland/` has no match,
- so the Wayland backend never
+so the Wayland backend never
 emits them.
- A search of the whole `src/` tree of that tag for `start_drag` or
+A search of the whole `src/` tree of that tag for `start_drag` or
 `DataTransfer` returns no matches,
- so the release has no outgoing drag request and
+so the release has no outgoing drag request and
 no transfer-type negotiation on any platform.
 
 ### Xilem depends on that release and discards its file events
 
 At the checked Xilem revision,
- the workspace dependency is:
+the workspace dependency is:
 
 ```toml
 # Cargo.toml:70
@@ -100,18 +100,18 @@ winit = "0.30.13"
 
 `masonry_winit/src/event_loop_runner.rs:310` receives each Winit window event and
 delegates at `:316` to `MasonryState::handle_window_event`,
- declared at `:808`.
+declared at `:808`.
 That handler feeds `ui-events-winit`'s reducer,
- forwards the resulting keyboard and
+forwards the resulting keyboard and
 pointer translations (pointer case at `:878`),
- then matches a fixed set of window
+then matches a fixed set of window
 events at `:902` for rescale,
- redraw,
- close,
- resize,
- IME,
- and focus.
- The match ends
+redraw,
+close,
+resize,
+IME,
+and focus.
+The match ends
 in a catch-all at `:936`:
 
 ```rust
@@ -121,48 +121,48 @@ _ => (),
 
 `WinitWindowEvent::DroppedFile` and `WinitWindowEvent::HoveredFile` fall into that
 catch-all.
- The reducer cannot pick them up either:
- `ui-events-winit` 0.3.0 handles
+The reducer cannot pick them up either:
+`ui-events-winit` 0.3.0 handles
 modifiers,
- keyboard,
- cursor enter/leave/move,
- mouse input,
- wheel,
- pinch,
- rotation,
+keyboard,
+cursor enter/leave/move,
+mouse input,
+wheel,
+pinch,
+rotation,
 and touch in `ui-events-winit/src/lib.rs:105` through `:252`,
- and returns `None`
+and returns `None`
 for everything else at `:253`.
- Its `reduce` method is declared at `:85`.
- A search of
+Its `reduce` method is declared at `:85`.
+A search of
 that file for `DroppedFile`,
- `HoveredFile`,
- or `FileDrop` returns no matches.
+`HoveredFile`,
+or `FileDrop` returns no matches.
 
 A tree-wide search of the checked Xilem revision for `DroppedFile`,
- `HoveredFile`,
+`HoveredFile`,
 `DragEntered`,
- `DragDropped`,
- `DataTransfer`,
- `start_drag`,
- and
+`DragDropped`,
+`DataTransfer`,
+`start_drag`,
+and
 `fetch_data_transfer` across `masonry/src`,
- `masonry_core/src`,
+`masonry_core/src`,
 `masonry_winit/src`,
- `xilem/src`,
- and `xilem_masonry/src` returns no matches.
+`xilem/src`,
+and `xilem_masonry/src` returns no matches.
 
 ### Masonry removed its file-drop event variants deliberately
 
 Xilem pull request [#950][xilem-pr-950],
- merged 2025-05-08,
- removed the
+merged 2025-05-08,
+removed the
 file-transfer variants from Masonry's own `PointerEvent`.
- At its base commit
+At its base commit
 `4ebfeed68a14b968260dca19fee45ed0822b9fdf`,
 `masonry_core/src/core/events.rs` declared them at `:211`,
- `:213`,
- and `:215`:
+`:213`,
+and `:215`:
 
 ```rust
 HoverFile(PathBuf, PointerState),
@@ -177,38 +177,38 @@ The pull request body states the rationale:
 > available in file hover on winit).
 
 The "never mapped" half is independently verifiable:
- at that same base commit,
- a
+at that same base commit,
+a
 search of every `*.rs` file for `DroppedFile`,
- `HoveredFile`,
- or
+`HoveredFile`,
+or
 `HoveredFileCancelled` returns no matches,
- so no code ever converted Winit's file
+so no code ever converted Winit's file
 events into those variants.
 
 The consequence is design-level,
- not just a missing case statement.
- Modeling a file
+not just a missing case statement.
+Modeling a file
 drop as a pointer event was tried and rejected,
- so incoming drops need their own
+so incoming drops need their own
 event type carrying a transfer identifier and a position,
- which is the shape Winit
+which is the shape Winit
 `v0.31.0-beta.3` now provides.
 
 ### Winit merged a bidirectional API, with an X11 gap
 
 Winit pull request [#4571][winit-pr-4571] merged on 2026-07-16 as commit
 `156433eb912a62a1a07da0f9bbaa2d775270c788`,
- and shipped in the pre-release
+and shipped in the pre-release
 `v0.31.0-beta.3` published 2026-09-04.
- The latest stable release is still
+The latest stable release is still
 `v0.30.13` (published 2026-03-02),
- because `v0.31.0-beta.3` is marked as a
+because `v0.31.0-beta.3` is marked as a
 pre-release.
- Winit issue [#1881][winit-1881],
- "Support drag and drop on wayland",
+Winit issue [#1881][winit-1881],
+"Support drag and drop on wayland",
 closed as completed on 2026-08-03.
- Issues [#720][winit-720] and
+Issues [#720][winit-720] and
 [#1499][winit-1499] remain open as the general drag-and-drop tracking stubs.
 
 In `v0.31.0-beta.3`:
@@ -264,7 +264,7 @@ In `v0.31.0-beta.3`:
 
 The development branch at `2fd05d48b521846c5ae22c6f0a66e10bc0c91ca6` has the same
 shape:
- `fn start_drag` appears in the core default and in the Wayland backend only.
+`fn start_drag` appears in the core default and in the Wayland backend only.
 Upstream stated the X11 scope explicitly in the pull request description:
 
 > Both receiving and initiating a drag operation are implemented on Windows,
@@ -274,10 +274,10 @@ Upstream stated the X11 scope explicitly in the pull request description:
 > X11 is not planned as part of this PR.
 
 So the API route exists and is published as a pre-release,
- but two things stand
+but two things stand
 between it and Dolphin:
- Xilem has not adopted it,
- and X11 has no outgoing
+Xilem has not adopted it,
+and X11 has no outgoing
 implementation in either the pre-release or the development branch.
 
 ### Dolphin and KWin add two hazards of their own
@@ -308,40 +308,40 @@ Wayland clients:
   Also".
 
 Neither report was reproduced with a Xilem application,
- and neither mentions Xilem,
+and neither mentions Xilem,
 Masonry,
- or Winit.
- They are compatibility risk evidence for the incoming direction,
+or Winit.
+They are compatibility risk evidence for the incoming direction,
 not proof that a Xilem drop target would fail.
- They also fix the failure mode:
- the
+They also fix the failure mode:
+the
 offer arrives and the type list is empty.
- A Xilem drop target that requests only
+A Xilem drop target that requests only
 `text/uri-list` would see exactly that symptom,
- so a test must record the offered
+so a test must record the offered
 type list rather than only pass or fail.
 
 The second hazard is compositor-side and specific to KWin,
- which is what Dolphin
+which is what Dolphin
 sessions run.
 [kwin-drag-only-first-data-device.md](kwin-drag-only-first-data-device.md)
 traces KWin's `dropHandlerForSurface` taking `list.first()`
 (`src/wayland/seat.cpp:181` in KWin,
- re-verified there at `v6.7.1` and at several
+re-verified there at `v6.7.1` and at several
 earlier tags):
- when one client binds more than one `wl_data_device`,
- KWin delivers
+when one client binds more than one `wl_data_device`,
+KWin delivers
 the drag to the first and never reconsiders.
- That is what broke the Slint file
+That is what broke the Slint file
 manager's hand-rolled adapter,
- because Slint's clipboard had already bound a device.
+because Slint's clipboard had already bound a device.
 
 Whether that hazard applies to a future Xilem on Winit 0.31 is an inference,
- not a
+not a
 measurement.
- The relevant fact is that Masonry's clipboard context is allowed to
+The relevant fact is that Masonry's clipboard context is allowed to
 fail on Linux and then does nothing,
- at
+at
 `masonry_winit/src/event_loop_runner.rs:404` through `:412`:
 
 ```rust
@@ -352,19 +352,19 @@ let clipboard_cx = if cfg!(target_os = "linux") {
 ```
 
 If that fallback is what happens on a Wayland session,
- a Xilem app binds no
+a Xilem app binds no
 competing data device,
- and Winit's own device would be the first one KWin sees.
- Upstream hit the same interaction from the other side:
- a comment on pull request
+and Winit's own device would be the first one KWin sees.
+Upstream hit the same interaction from the other side:
+a comment on pull request
 #4571 dated 2026-08-03 reports that Winit's data device stops `smithay-clipboard`
 based crates from receiving events,
- and a maintainer replied that Wayland permits
+and a maintainer replied that Wayland permits
 multiple data devices and called it a compositor bug.
- Both readings point at the
+Both readings point at the
 same test:
- on KWin,
- count the client's data devices and confirm which one receives
+on KWin,
+count the client's data devices and confirm which one receives
 `wl_data_device.enter`.
 
 ## Verification
@@ -446,15 +446,15 @@ grep -n -E 'DroppedFile|HoveredFile|FileDrop' "$HOME/temp/agent/ui-events-winit-
 ```
 
 Each command returned the matches quoted in the Root cause section,
- or the stated
+or the stated
 no-match result with exit status 1.
- The no-match results were sanity-checked against
+The no-match results were sanity-checked against
 a broader pattern in the same tree,
- so a wrong path or a bad pattern could not
+so a wrong path or a bad pattern could not
 masquerade as an absent feature.
- The backend count is a positive control of that
+The backend count is a positive control of that
 kind:
- the same pattern matches in the X11 and macOS backends while returning
+the same pattern matches in the X11 and macOS backends while returning
 nothing for Wayland.
 
 What was not verified:
@@ -497,34 +497,34 @@ No workaround provides bidirectional native file exchange between Xilem 0.4.0 an
 Dolphin.
 
 The repository already contains a route that works,
- and it is not Xilem.
+and it is not Xilem.
 `package/file-manager/app/` is a GTK4 application whose dependency comment
 at `Cargo.toml:20` through `:26` records the reason for the choice:
 `GtkDropTarget` and `GtkDragSource` give native Wayland drag-and-drop,
- "the
+"the
 capability the winit/Slint stack lacked".
- Its `src/dnd.rs` module comment states
+Its `src/dnd.rs` module comment states
 that inbound uses a native `GtkDropTarget` over `GdkFileList` and outbound is
 native on Wayland via `GtkDragSource`,
- with Windows and macOS needing separate
+with Windows and macOS needing separate
 shims.
- Tradeoff:
- that is a different toolkit,
- so it is an alternative to Xilem
+Tradeoff:
+that is a different toolkit,
+so it is an alternative to Xilem
 rather than a fix inside it.
 
 Implementing an in-app drag from pointer events works for app-owned content and
 needs no upstream change,
- but it never registers an operating-system drag source.
+but it never registers an operating-system drag source.
 Dolphin cannot receive it,
- and it cannot accept a Dolphin offer either.
+and it cannot accept a Dolphin offer either.
 
 Depending on Winit `v0.31.0-beta.3` directly is not a consumer-side workaround.
 Xilem's window and event plumbing is written against `0.30.13`,
- its reducer crate
+its reducer crate
 `ui-events-winit` 0.3.0 matches Winit 0.30 event names such as `CursorMoved` and
 `MouseInput`,
- and the new requests live on `ActiveEventLoop` rather than on a window
+and the new requests live on `ActiveEventLoop` rather than on a window
 event that an application could intercept from outside Masonry.
 
 ## What does not work
@@ -566,7 +566,7 @@ event that an application could intercept from outside Masonry.
 ## What would make it possible
 
 The route with the most existing plumbing is native Wayland.
- It needs four pieces:
+It needs four pieces:
 
 1.  A Winit release Xilem can depend on that carries the data-transfer API,
     plus the
@@ -609,11 +609,11 @@ The route with the most existing plumbing is native Wayland.
 
 X11 bidirectional support additionally needs an outgoing XDND implementation in
 Winit itself,
- which neither `v0.31.0-beta.3` nor the development branch contains,
+which neither `v0.31.0-beta.3` nor the development branch contains,
 and which upstream described as out of scope for the merged pull request.
- Full
+Full
 copy/move/link negotiation on X11 needs more than that,
- since the backend reports
+since the backend reports
 `Copy` only.
 
 Two ways to reduce the risk before committing to the integration:
@@ -635,22 +635,22 @@ Two ways to reduce the risk before committing to the integration:
   [Bug 519492][dolphin-519492].
 
 This is engineering work,
- not a funding question.
- Developer time is required for the
+not a funding question.
+Developer time is required for the
 migration,
- routing,
- widget API,
- and Dolphin testing;
- money can pay for that time and
+routing,
+widget API,
+and Dolphin testing;
+money can pay for that time and
 can pay for an X11 outgoing backend in Winit if X11 matters.
- Money cannot shorten
+Money cannot shorten
 Winit's release schedule,
- cannot make Xilem adopt the API,
- and cannot fix a Dolphin
+cannot make Xilem adopt the API,
+and cannot fix a Dolphin
 drag offer that advertises no MIME types.
- No duration or cost estimate is supportable
+No duration or cost estimate is supportable
 from this source audit,
- because nothing here has been built or measured.
+because nothing here has been built or measured.
 
 Two decisions have to be made before anyone can scope the work:
 
@@ -667,11 +667,11 @@ Two decisions have to be made before anyone can scope the work:
 ### Upstream filing decision
 
 Nothing was filed and no draft is kept.
- The request was an assessment of what would
+The request was an assessment of what would
 make the feature possible,
- and the evidence describes an unimplemented feature plus an
+and the evidence describes an unimplemented feature plus an
 API adoption boundary,
- not a demonstrated Xilem defect.
+not a demonstrated Xilem defect.
 
 The six checks are recorded so later work does not mistake the capability gap for a
 confirmed upstream bug:
@@ -751,35 +751,35 @@ confirmed upstream bug:
      the auto-prototype step was not started.
 
 `.out-of-scope/` was checked for an Xilem,
- Winit,
- Dolphin,
- or drag-and-drop
+Winit,
+Dolphin,
+or drag-and-drop
 exemption;
- the only matches for those words are unrelated `lightningcss.md` and
+the only matches for those words are unrelated `lightningcss.md` and
 `jsr.md` text,
- so no exemption applies.
+so no exemption applies.
 
 The duplicate search also covers Winit:
- [#1881][winit-1881] is closed,
- so the Wayland
+[#1881][winit-1881] is closed,
+so the Wayland
 gap it tracked is not fileable,
- and the X11 outgoing gap is stated as out of scope in
+and the X11 outgoing gap is stated as out of scope in
 the merged pull request rather than tracked as an issue.
- If X11 support later becomes
+If X11 support later becomes
 a requirement,
- the additive content for [#720][winit-720] would be the
+the additive content for [#720][winit-720] would be the
 `winit-x11/src/event_loop.rs` finding that the backend overrides the three incoming
 methods and none of the outgoing ones.
 
 If a Xilem feature request is wanted later,
- the additive content is the pull request
+the additive content is the pull request
 #950 finding:
- Masonry's file-drop variants were removed as unmappable pointer events,
+Masonry's file-drop variants were removed as unmappable pointer events,
 and Winit `v0.31.0-beta.3` now supplies the non-pointer shape that makes them
 implementable.
- That belongs in a feature request,
- not a bug report,
- and it needs the
+That belongs in a feature request,
+not a bug report,
+and it needs the
 Wayland prototype result attached to be worth a maintainer's time.
 
 ## Related docs

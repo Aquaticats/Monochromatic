@@ -7,8 +7,8 @@ during native verification of the Slint IDE's in-file find,
 every `screenshot PATH` control command answered `ok` and wrote a valid PNG,
 but each PNG showed the hosted application's first frame.
 Seat input sent through the same control socket (`key`,
- `type`,
- `click`) reached the application:
+`type`,
+`click`) reached the application:
 its accessible tree and Slint's own `take_screenshot` showed an open find bar,
 a different file,
 and highlighted matches.
@@ -123,7 +123,7 @@ every later change waits.
 The recorder was the one path that sent frame callbacks on its own timer,
 independent of the parent's presentation
 (`package/nested-wayland-session/cli/src/recorder.rs`,
- `render::send_frame_callbacks(state)` in `capture_and_reschedule`),
+`render::send_frame_callbacks(state)` in `capture_and_reschedule`),
 which is why short recordings showed current frames.
 
 ### Status of the two links first recorded as inferred
@@ -161,7 +161,7 @@ Versions under test:
 `package/nested-wayland-session/cli` 0.1.1.
 "Before" is a debug binary built from commit `82876cfe7`
 (the runtime `color-scheme` command present,
- the pacing module present but not wired in).
+the pacing module present but not wired in).
 "After" is the release binary built from the working tree that became commit `33d0dce2b`.
 Hosted client:
 `slint-viewer` 1.18.1 showing a scene that displays `Palette.color-scheme`

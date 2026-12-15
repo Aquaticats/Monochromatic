@@ -1,16 +1,16 @@
 # Slint 1.17 std-widgets size body text in `rem`, which bare `Text` does not inherit, so hand-drawn `Text` renders a notch smaller than `Button`/`Slider` labels
 
 Tool:
- Slint 1.17.0 (crates.io checksum `a54a407d1a0cbaa71d830ae7c236064b171368ea18db3b51ea3f2ce3f19519ee`),
+Slint 1.17.0 (crates.io checksum `a54a407d1a0cbaa71d830ae7c236064b171368ea18db3b51ea3f2ce3f19519ee`),
 default (unconfigured) widget style,
- which resolves to Fluent.
+which resolves to Fluent.
 Surface trigger:
- a window that mixes std-widgets (`Button`,
- `Slider`) with plain `Text` elements and sets no
+a window that mixes std-widgets (`Button`,
+`Slider`) with plain `Text` elements and sets no
 `font-size` on the `Text`.
 Failure mode:
- the plain `Text` renders about 7.7% smaller than the widget labels,
- and the obvious fix (a shared
+the plain `Text` renders about 7.7% smaller than the widget labels,
+and the obvious fix (a shared
 `rem`-typed constant in a `global`) does not compile.
 
 ## Symptom
@@ -45,15 +45,15 @@ The `music-player` desktop app drew several text sizes for the same visual role:
 ## Root cause
 
 The two text sources are sized by two different,
- fixed multiples of the same `rem` base,
- and there is no
+fixed multiples of the same `rem` base,
+and there is no
 per-widget lever to reconcile them.
 
 First,
- no style is configured (`build.rs` calls `slint_build::compile("ui/app.slint")` with default config,
- and
+no style is configured (`build.rs` calls `slint_build::compile("ui/app.slint")` with default config,
+and
 no `SLINT_STYLE` is set),
- so the compiler defaults the style to Fluent:
+so the compiler defaults the style to Fluent:
 
 ```rust
 // i-slint-compiler-1.17.0/typeloader.rs:937
@@ -75,14 +75,14 @@ font-size: FluentFontSettings.body.font-size;
 ```
 
 `Button` exposes no `font-size` in its public surface (only `text`,
- `icon`,
- `icon-size`,
- `primary`,
- `enabled`,
+`icon`,
+`icon-size`,
+`primary`,
+`enabled`,
 `checkable`,
- `colorize-icon`,
- `checked`),
- so the binding above cannot be overridden from consumer markup:
+`colorize-icon`,
+`checked`),
+so the binding above cannot be overridden from consumer markup:
 
 ```slint
 // i-slint-compiler-1.17.0/widgets/fluent/button.slint:7
@@ -96,8 +96,8 @@ export component Button {
 ```
 
 A plain `Text` with no `font-size` falls back to the window's `default-font-size` instead,
- that is,
- to `1rem`:
+that is,
+to `1rem`:
 
 ```slint
 // i-slint-compiler-1.17.0/builtins.slint:739
@@ -107,8 +107,8 @@ in property <length> default-font-size;
 ```
 
 The window value resolves through this chain (`.slint`-set value,
- else platform,
- else a hard 12px):
+else platform,
+else a hard 12px):
 
 ```rust
 // i-slint-core-1.17.0/items.rs:1408
@@ -118,13 +118,13 @@ Self::resolve_font_property(&window_item, Self::font_size)
 ```
 
 So both sizes are multiples of the same window base:
- bare `Text` is `1.0rem`,
- the widget label is
+bare `Text` is `1.0rem`,
+the widget label is
 `14 * 0.0769rem = 1.0766rem`.
- The gap is a fixed 7.7% and cannot be closed by changing the base,
- because scaling
+The gap is a fixed 7.7% and cannot be closed by changing the base,
+because scaling
 the base moves both together.
- On Linux the base comes from the desktop font (winit reads it from the XDG portal):
+On Linux the base comes from the desktop font (winit reads it from the XDG portal):
 
 ```rust
 // i-slint-backend-winit-1.17.0/xdg_desktop_settings.rs:148
@@ -132,14 +132,14 @@ ctx.set_platform_default_font_size(Some(LogicalLength::new(points * 96.0 / 72.0)
 ```
 
 With a 10pt desktop font that base is `10 * 96 / 72 = 13.33px`,
- so bare `Text` is about 13.3px and the widget
+so bare `Text` is about 13.3px and the widget
 labels about 14.3px.
 
 The reason the shared-constant fix fails is separate.
- A `global` has no window,
- so `rem` (which is defined
+A `global` has no window,
+so `rem` (which is defined
 relative to the window's `default-font-size`) has nothing to resolve against,
- and the compiler rejects the
+and the compiler rejects the
 conversion outright:
 
 ```rust
@@ -148,23 +148,23 @@ diag.push_error("Cannot convert between rem and logical length in a global compo
 ```
 
 (The sibling at line 23 rejects `phx`/logical conversions in a global for the same reason:
- the scale factor is
+the scale factor is
 unknown there.)
 
 ## Verification
 
 Version under test:
- Slint 1.17.0 (checksum above);
- `slint-viewer` 1.17.0 (`--check` compiles the markup,
- opens no
+Slint 1.17.0 (checksum above);
+`slint-viewer` 1.17.0 (`--check` compiles the markup,
+opens no
 window,
- exits non-zero on error).
+exits non-zero on error).
 
 Harness:
- three minimal `.slint` files run through `slint-viewer --check`.
+three minimal `.slint` files run through `slint-viewer --check`.
 
 Fails,
- `rem` in a `global`:
+`rem` in a `global`:
 
 ```slint
 export global G { out property <length> body: 1rem; }
@@ -177,7 +177,7 @@ error: Cannot convert between rem and logical length in a global component, beca
 ```
 
 Fails,
- setting `font-size` on a widget:
+setting `font-size` on a widget:
 
 ```slint
 import { Button } from "std-widgets.slint";
@@ -190,8 +190,8 @@ error: Unknown property font-size in Button
 ```
 
 Works,
- unitless multiple in the `global`,
- `rem` applied at the element:
+unitless multiple in the `global`,
+`rem` applied at the element:
 
 ```slint
 export global G { out property <float> f: 14 * 0.0769; }
@@ -203,20 +203,20 @@ export component T inherits Window { Text { text: "x"; font-size: G.f * 1rem; } 
 ```
 
 The same shape applied across `ui/app.slint` compiles clean (`slint-viewer --check`,
- exit 0),
- and a headless
+exit 0),
+and a headless
 render (`slint-viewer --screenshot`) shows the control row's plain `Text` ("Volume",
- "Shuffle",
- the radio and
+"Shuffle",
+the radio and
 checkbox labels,
- the time readouts) at the same size as the `Button` labels,
- the two sources that previously
+the time readouts) at the same size as the `Button` labels,
+the two sources that previously
 diverged.
 
 ## Verified workarounds
 
 The shipped fix:
- store the multiple unitless in a `global` and apply `* 1rem` at each element.
+store the multiple unitless in a `global` and apply `* 1rem` at each element.
 
 ```slint
 global Typography {
@@ -242,7 +242,7 @@ Tradeoffs:
   source of truth you must keep applying to new `Text`.
 
 Alternative lever,
- pin the base with `Window.default-font-size`:
+pin the base with `Window.default-font-size`:
 
 ```slint
 export component AppWindow inherits Window {
@@ -262,8 +262,8 @@ Tradeoffs:
    Leave it unset to keep accessibility scaling.
 
 The two combine:
- set `default-font-size` for the absolute scale,
- and set `Text` to `body-rem * 1rem` to sit on the
+set `default-font-size` for the absolute scale,
+and set `Text` to `body-rem * 1rem` to sit on the
 widget size within that scale.
 
 ## What does not work
@@ -304,10 +304,10 @@ widget size within that scale.
 ## Upstream filing decision
 
 `.out-of-scope/` was checked for a Slint or widget-styling exemption;
- none matches (the Slint entries there do not
+none matches (the Slint entries there do not
 cover this),
- so the filing check runs normally.
- It stops at constraint 1.
+so the filing check runs normally.
+It stops at constraint 1.
 
 1.  Is it really upstream's fault?
      No. This is intended design,
@@ -346,13 +346,13 @@ cover this),
      not an upstream change.
 
 Decision:
- do not file.
- No new issue,
- no comment.
- The durable artifact is this doc.
- No duplicate search was run,
+do not file.
+No new issue,
+no comment.
+The durable artifact is this doc.
+No duplicate search was run,
 because there is no defect to search for;
- if a future session wants Slint to expose a widget `font-size` or a
+if a future session wants Slint to expose a widget `font-size` or a
 style-level `default-font-size` override,
- that would be a feature request to scope separately,
- not a bug report.
+that would be a feature request to scope separately,
+not a bug report.

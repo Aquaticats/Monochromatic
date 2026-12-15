@@ -31,18 +31,18 @@ zram: Cannot change disksize for initialized device
 ```
 
 `zramctl -s` fails too,
- but for a different reason:
- it resets the device first,
- and reset is refused while the device has openers
- (`zramctl: /dev/zram0: failed to reset: Device or resource busy`).
+but for a different reason:
+it resets the device first,
+and reset is refused while the device has openers
+(`zramctl: /dev/zram0: failed to reset: Device or resource busy`).
 The `zramctl` message names the reset step,
- not the size step,
- which sends the reader toward "the device is busy"
- rather than "the size is immutable."
+not the size step,
+which sends the reader toward "the device is busy"
+rather than "the size is immutable."
 Both messages are separate failure modes and need separate enumeration.
 
 Two surface patterns exist,
- and each produces its own error:
+and each produces its own error:
 
 - Direct `disksize` write to an active or initialized device:
   `write error: Device or resource busy`,
@@ -81,7 +81,7 @@ and lists `-EBUSY` with a remedy that reads as though it were a transient condit
 
 "Please reset device first" is misleading here.
 `init_done()` is not a flag that a reset clears temporarily;
- it **is** the disksize:
+it **is** the disksize:
 
 ```c
 /* drivers/block/zram/zram_drv.c:103-106 */
@@ -92,8 +92,8 @@ static inline bool init_done(struct zram *zram)
 ```
 
 So the gate in `disksize_store()` rejects any size,
- larger or smaller,
- on any device that has ever been sized:
+larger or smaller,
+on any device that has ever been sized:
 
 ```c
 /* drivers/block/zram/zram_drv.c:2876-2894 */
@@ -120,7 +120,7 @@ static ssize_t disksize_store(struct device *dev, struct device_attribute *attr,
 
 This is why the `zramctl` path fails one step earlier.
 `reset_store()` refuses while the device is open,
- and an active swap device is held open by the swap subsystem:
+and an active swap device is held open by the swap subsystem:
 
 ```c
 /* drivers/block/zram/zram_drv.c:2945-2952 */
@@ -136,9 +136,9 @@ This is why the `zramctl` path fails one step earlier.
 ```
 
 The same guard covers the compression algorithm and the backing device,
- so a config-only change to either is refused on a live device for the same reason.
+so a config-only change to either is refused on a live device for the same reason.
 
- The two gates compose into a closed loop:
+The two gates compose into a closed loop:
 growing the size needs the device uninitialized,
 uninitializing needs a reset,
 and reset needs the device closed,
@@ -149,7 +149,7 @@ the probe below disproves it directly.
 
 The size is also not free memory in one respect that matters for planning:
 the per-page metadata table is allocated up front and scales with `disksize`,
- not with usage:
+not with usage:
 
 ```c
 /* drivers/block/zram/zram_drv.c:1997-2004 */
@@ -164,7 +164,7 @@ static bool zram_meta_alloc(struct zram *zram, u64 disksize)
 ```
 
 Each entry is two `unsigned long`s,
- so 16 bytes on x86_64:
+so 16 bytes on x86_64:
 
 ```c
 /* drivers/block/zram/zram_drv.h:80-91 */
@@ -204,13 +204,13 @@ kernel zram built:        CONFIG_ZRAM=m, CONFIG_ZRAM_MULTI_COMP=y
 
 Source revision cited throughout is `torvalds/linux` master at commit `9b87fdc9af2fbfcdb5c24a64139685ef80f6573f`
 (kernel `7.3.0-rc3`);
- the installed 7.2.0 kernel was probed directly at runtime and its behavior matched.
+the installed 7.2.0 kernel was probed directly at runtime and its behavior matched.
 `systemd` source is `systemd/systemd` main.
 
 The harness below uses a **throwaway** zram device created through the control interface,
 so the running system's swap is never touched.
 Every probe in this document was run this way,
- except the ones explicitly marked as reading the live device.
+except the ones explicitly marked as reading the live device.
 
 ### Probe 1: uninitialized device accepts a size (positive control)
 
@@ -231,7 +231,7 @@ created zram1
 ```
 
 The write succeeds on the fresh device,
- confirming the interface works and the failure is state-dependent.
+confirming the interface works and the failure is state-dependent.
 
 ### Probe 2: the same write on the active device fails
 
@@ -275,8 +275,8 @@ sudo cat /sys/block/zram$NEW/disksize                # 536870912
 ```
 
 The resize fails while merely initialized,
- and the reset succeeds once inactive,
- which proves `swapoff` is the real prerequisite and "busy" is not the mechanism.
+and the reset succeeds once inactive,
+which proves `swapoff` is the real prerequisite and "busy" is not the mechanism.
 
 ### Probe 4: `zramctl -s` reports the reset step, not the size step
 
@@ -308,13 +308,13 @@ after:  MemFree: 8104240 kB   VmallocUsed: 520232 kB
 ```
 
 The observed delta is about 217 MiB of `MemFree` and about 256 MiB of `VmallocUsed`,
- against a predicted 256 MiB table for 64 GiB.
+against a predicted 256 MiB table for 64 GiB.
 This is the measured cost of setting a size without storing a single page.
 
 ### Probe 6: the compression algorithm is gated the same way
 
 The same `init_done()` guard protects other attributes,
- including the compression algorithm:
+including the compression algorithm:
 
 ```c
 /* drivers/block/zram/zram_drv.c:1686-1693 */
@@ -341,8 +341,8 @@ zram: Can't change algorithm for initialized device
 
 This matters for the configuration route:
 changing `compression-algorithm` in the generator config and restarting the unit fails the same way,
- which is the failure reported as `systemd/zram-generator#119`
- (`Failed to configure compression algorithm into /sys/block/zram0/comp_algorithm ... Device or resource busy`).
+which is the failure reported as `systemd/zram-generator#119`
+(`Failed to configure compression algorithm into /sys/block/zram0/comp_algorithm ... Device or resource busy`).
 The four attributes gated by `init_done()` are
 `disksize`,
 `comp_algorithm`,
@@ -384,7 +384,7 @@ Each workaround names what it costs.
 
 This changes the size in a running system.
 The cost is that the old swap contents are discarded,
- so the work needs enough free RAM for whatever it is currently holding.
+so the work needs enough free RAM for whatever it is currently holding.
 
 ```sh
 # doc/troubleshooting/zram-live-swap-resize.md
@@ -405,20 +405,20 @@ sudo swapon -p 100 /dev/zram0
 
 Tradeoffs:
 step 1 needs free RAM roughly equal to the old device's **uncompressed** content,
- which on a compressed-and-full device can be far larger than the compressed bytes it occupies;
+which on a compressed-and-full device can be far larger than the compressed bytes it occupies;
 step 2 discards contents even if step 1 fails partway;
 step 3 reserves the metadata table immediately (about 256 MiB for 64 GiB),
- and on a compressed device the pool can grow to roughly `disksize / compression ratio`,
- so a 64 GiB device can consume several GiB of RAM under pressure.
+and on a compressed device the pool can grow to roughly `disksize / compression ratio`,
+so a 64 GiB device can consume several GiB of RAM under pressure.
 Setting the size does not allocate the pool.
 
 Persist it so it survives reboot.
 The generator reads the first file present from
 `/run/systemd/zram-generator.conf`,
- `/etc/systemd/zram-generator.conf`,
- `/usr/local/lib/systemd/zram-generator.conf`,
- `/usr/lib/systemd/zram-generator.conf`,
- so the local config in `/etc` is the one to change:
+`/etc/systemd/zram-generator.conf`,
+`/usr/local/lib/systemd/zram-generator.conf`,
+`/usr/lib/systemd/zram-generator.conf`,
+so the local config in `/etc` is the one to change:
 
 ```ini
 # /etc/systemd/zram-generator.conf
@@ -429,13 +429,13 @@ zram-size = min(ram / 2, 65536)
 
 The generator's own documented apply procedure is `systemctl daemon-reload` then
 `systemctl start /dev/zram0`,
- which is the boot-time path and therefore also a full replace,
- not a live resize.
+which is the boot-time path and therefore also a full replace,
+not a live resize.
 
 ### Workaround 2: add a second swap device instead of growing the first
 
 A second zram device is created without touching the first,
- so no swap data is discarded and no RAM is needed to hold the old contents during the change.
+so no swap data is discarded and no RAM is needed to hold the old contents during the change.
 
 ```sh
 # doc/troubleshooting/zram-live-swap-resize.md
@@ -447,10 +447,10 @@ sudo swapon -p 50 "/dev/zram$NEW"
 
 Tradeoffs:
 the kernel's swap preference is by priority,
- and the existing device keeps priority 100,
- so new pages go to the old device first until it fills;
+and the existing device keeps priority 100,
+so new pages go to the old device first until it fills;
 the extra device adds its own metadata table,
- so two devices reserve two tables;
+so two devices reserve two tables;
 and this is not persistent unless a second `[zramN]` section is added to the generator config.
 This option is the one that avoids the `swapoff` requirement entirely.
 
@@ -459,7 +459,7 @@ This option is the one that avoids the `swapoff` requirement entirely.
 This is the route to a genuinely large swap area that does not compete for RAM.
 On this machine it was verified working end to end.
 The target filesystem matters,
- and the constraints are enforced by the kernel at `swapon` time.
+and the constraints are enforced by the kernel at `swapon` time.
 
 ```sh
 # doc/troubleshooting/zram-live-swap-resize.md
@@ -514,7 +514,7 @@ all measured on this machine:
 #### Applied configuration on this machine
 
 The 64 GiB target was met by keeping the 16 GiB zram device and adding a 48 GiB swapfile,
- so the split is 16 GiB of compressed RAM swap first and 48 GiB of disk swap after it.
+so the split is 16 GiB of compressed RAM swap first and 48 GiB of disk swap after it.
 
 ```text
 # /etc/fstab (appended; pri=10 keeps it below zram0's priority 100)
@@ -522,16 +522,16 @@ The 64 GiB target was met by keeping the 16 GiB zram device and adding a 48 GiB 
 ```
 
 The file lives on the `var` subvolume and not on `home`,
- because `snapper` snapshots `home`
- (`snapper list-configs` reports `root` -> `/var/home`)
- and an active swapfile there would make every timeline snapshot fail.
+because `snapper` snapshots `home`
+(`snapper list-configs` reports `root` -> `/var/home`)
+and an active swapfile there would make every timeline snapshot fail.
 `/var/lib/swap` is also not in any `tmpfiles.d` rule,
- so nothing ages the file out;
- `/var/tmp` would have been the wrong choice,
- since `tmp.conf` carries `q /var/tmp 1777 root root 30d`.
+so nothing ages the file out;
+`/var/tmp` would have been the wrong choice,
+since `tmp.conf` carries `q /var/tmp 1777 root root 30d`.
 
 Persistence comes from the fstab entry rather than a hand-written unit,
- and the generated unit is wired correctly:
+and the generated unit is wired correctly:
 
 ```text
 $ systemctl show var-lib-swap-swapfile.swap -p RequiredBy -p After -p SourcePath
@@ -546,27 +546,27 @@ dev-zram0.swap  var-lib-swap-swapfile.swap
 
 Two details are worth knowing before copying this.
 `systemd-fstab-generator` places fstab swap entries in `swap.target.requires`,
- not `swap.target.wants`,
- so looking only at `swap.target.wants` makes the entry appear to be missing.
+not `swap.target.wants`,
+so looking only at `swap.target.wants` makes the entry appear to be missing.
 And `After=var.mount` is the ordering that matters:
- without it the unit would race the mount and fail on a cold boot.
+without it the unit would race the mount and fail on a cold boot.
 
 SELinux does not need a custom label for this.
 The file inherits `var_lib_t` from its directory,
- Fedora's policy defines no `swapfile_t` for regular swapfiles,
- and activation produced no `avc` denials.
+Fedora's policy defines no `swapfile_t` for regular swapfiles,
+and activation produced no `avc` denials.
 
 ##### End-to-end verification
 
 Swap devices are cheap to list and expensive to trust,
- so the file was exercised rather than merely activated.
+so the file was exercised rather than merely activated.
 A bounded container (512 MiB RAM cap,
- 4 GiB memory-plus-swap cap)
- wrote a 2 GiB byte pattern,
- held it resident,
- and read it back.
+4 GiB memory-plus-swap cap)
+wrote a 2 GiB byte pattern,
+held it resident,
+and read it back.
 The caps force roughly 1.5 GiB of that pattern out of RAM,
- and with the zram device already full the kernel had to place it in the swapfile.
+and with the zram device already full the kernel had to place it in the swapfile.
 
 ```text
 [1] wrote 2048 MiB under a 512m RAM cap, holding 40s
@@ -579,17 +579,17 @@ Filename                                Type      Size      Used      Priority
 ```
 
 `Used` of 1790728 KiB on the swapfile is about 1.71 GiB arriving there under real pressure,
- and zero mismatched chunks is the read path returning identical bytes.
+and zero mismatched chunks is the read path returning identical bytes.
 Together they show write and read both work,
- which listing the device cannot show.
+which listing the device cannot show.
 The container was bounded on purpose:
- the caps keep a deliberate swap-forcing test from becoming a host-wide memory event.
+the caps keep a deliberate swap-forcing test from becoming a host-wide memory event.
 
 ### What a swapfile must satisfy on btrfs
 
 The kernel checks these at activation and warns with specific strings.
 This is the catalog of the checks,
- from `btrfs_swap_activate()`:
+from `btrfs_swap_activate()`:
 
 ```c
 /* fs/btrfs/inode.c:10344-10358 */
@@ -637,9 +637,9 @@ and the placement checks:
 
 The "one device" rule is the one that depends on luck.
 It does not require a single-device filesystem;
- it requires every extent of the file to live on the same device,
- and for a multi-device filesystem with unallocated space on both,
- the first extent may land on either.
+it requires every extent of the file to live on the same device,
+and for a multi-device filesystem with unallocated space on both,
+the first extent may land on either.
 This was reproduced both ways on throwaway filesystems:
 
 ```text
@@ -652,12 +652,12 @@ Adding 2097148k swap on /var/mnt/swapprobe2/sw.  Priority:-1 extents:1 across:20
 ```
 
 So on a multi-device pool,
- making the file work is a matter of which device its extents happen to land on,
- and the failure mode is a warning in `dmesg` plus a bare `Invalid argument` from `swapon`.
+making the file work is a matter of which device its extents happen to land on,
+and the failure mode is a warning in `dmesg` plus a bare `Invalid argument` from `swapon`.
 A file that activates today can be pinned differently after a balance,
- and a balance cannot run while the swapfile is active
- (`fs_info->swapfile_pins` blocks it),
- so an active swapfile freezes the block groups holding its extents.
+and a balance cannot run while the swapfile is active
+(`fs_info->swapfile_pins` blocks it),
+so an active swapfile freezes the block groups holding its extents.
 
 ## What does not work
 
@@ -701,7 +701,7 @@ A file that activates today can be pinned differently after a balance,
 This is a distinct incident from the resize limitation and must not be folded into it.
 
 On this machine the journal showed 15 kernel OOM kills and 6 `systemd-oomd` kills over three days,
- and **every one named a memory cgroup**:
+and **every one named a memory cgroup**:
 
 ```text
 oom-kill:constraint=CONSTRAINT_MEMCG,oom_memcg=/user.slice/.../libpod-....scope,task=tsgolint
@@ -753,9 +753,9 @@ bool oomd_swap_free_below(const OomdSystemContext *ctx, int threshold_permyriad)
 
 The threshold is a **percentage of total swap**.
 `/etc/systemd/oomd.conf.d/20-freeze-hardening.conf` on this machine sets `SwapUsedLimit=90%`,
- and the kills fired at `swap used (16207028224) / total (17179865088)`,
- which is 94.3 percent,
- above the 90 percent line.
+and the kills fired at `swap used (16207028224) / total (17179865088)`,
+which is 94.3 percent,
+above the 90 percent line.
 
 That means the two possible responses are not equivalent:
 
@@ -773,15 +773,15 @@ That means the two possible responses are not equivalent:
   which are the larger group.
 
 None of this makes enlarging swap wrong;
- it makes "swap is too small" the wrong diagnosis for the cgroup kills,
- and enlarging swap an indirect lever on the oomd kills rather than a fix.
+it makes "swap is too small" the wrong diagnosis for the cgroup kills,
+and enlarging swap an indirect lever on the oomd kills rather than a fix.
 
 ## Upstream filing artifact
 
 Nothing to file.
 The resize restriction is deliberate kernel architecture,
- not a defect,
- and the documentation gap is a wording issue that upstream has addressed in context.
+not a defect,
+and the documentation gap is a wording issue that upstream has addressed in context.
 
 ### Upstream filing decision
 
@@ -855,19 +855,19 @@ The resize restriction is deliberate kernel architecture,
     which workaround 1 and workaround 2 both solve at the configuration layer.
 
 The `.out-of-scope/` catalog was checked;
- no exemption matches zram,
- swap,
- btrfs swapfiles,
- or `systemd-oomd`.
+no exemption matches zram,
+swap,
+btrfs swapfiles,
+or `systemd-oomd`.
 
 Nothing is filed,
- and no comment is drafted.
+and no comment is drafted.
 The candidate additive content was the observation that
 `comp_algorithm` is gated by the same check as `disksize`,
- so a config-only algorithm change also needs a reset;
+so a config-only algorithm change also needs a reset;
 that does advance `systemd/zram-generator#119`'s 2026 report slightly,
- but the mechanism is visible in the kernel source the maintainers already reason from,
- and the report's own first comment thread shows the packaging error was fixed.
+but the mechanism is visible in the kernel source the maintainers already reason from,
+and the report's own first comment thread shows the packaging error was fixed.
 The documented `-EBUSY` wording already tells the reader to reset the device,
- and `oomd.conf(5)` already states the swap threshold as a percentage of total swap.
+and `oomd.conf(5)` already states the swap threshold as a percentage of total swap.
 The `systemd/zram-generator#7` and `#78` threads already carry their own resolutions.

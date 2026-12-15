@@ -11,13 +11,13 @@ but it is surprising because the resulting `node_modules` is not a drop-in,
 symlink-free replacement for the default isolated layout.
 
 Current status (2026-06-22,
- pnpm 11.8.0):
- `symlink: false` suppresses the symlink layer that
+pnpm 11.8.0):
+`symlink: false` suppresses the symlink layer that
 makes the isolated virtual store resolvable by Node.
 It still imports package files into `node_modules/.pnpm`,
- writes metadata,
+writes metadata,
 and may write command shims in `node_modules/.bin`,
- but it does not expose direct dependencies at
+but it does not expose direct dependencies at
 `node_modules/<name>`.
 Use `nodeLinker: hoisted` when the requirement is a runnable `node_modules` tree without symlinks.
 
@@ -32,7 +32,7 @@ symlink: false
 ```
 
 After `pnpm install`,
- the project has package contents under `node_modules/.pnpm`,
+the project has package contents under `node_modules/.pnpm`,
 but no direct dependency entry such as `node_modules/is-odd`.
 Normal Node resolution from the project root fails:
 
@@ -94,14 +94,14 @@ if (!config.symlink) {
 This is why explicit `hoistPattern` or `publicHoistPattern` does not rescue the isolated layout
 when `symlink: false` is set.
 The hoist linker creates symlinks,
- so pnpm removes that path too.
+so pnpm removes that path too.
 
 ### Step 3: fresh installs skip both child dependency symlinks and direct dependency symlinks
 
 Fresh isolated installs route through `linkPackages`.
 `pnpm11/installing/deps-installer/src/install/link.ts:441-447` skips the child dependency
 symlink pass when `opts.symlink` is false,
- but still runs package import into the virtual store:
+but still runs package import into the virtual store:
 
 ```ts
 // /tmp/agent/pnpm-symlink-20260622/pnpm11/installing/deps-installer/src/install/link.ts
@@ -137,7 +137,7 @@ if (opts.symlink && !opts.virtualStoreOnly) {
 ```
 
 So with `nodeLinker: isolated` and `symlink: false`,
- package files exist inside the virtual store,
+package files exist inside the virtual store,
 but neither the transitive graph symlinks nor the root direct dependency symlinks are created.
 
 ### Step 4: headless installs make the same choice
@@ -145,7 +145,7 @@ but neither the transitive graph symlinks nor the root direct dependency symlink
 Frozen and headless installs use the same meaning.
 `pnpm11/installing/deps-restorer/src/index.ts:456-461` skips `linkAllModules` when
 `opts.symlink === false`,
- while still running `linkAllPkgs`:
+while still running `linkAllPkgs`:
 
 ```ts
 // /tmp/agent/pnpm-symlink-20260622/pnpm11/installing/deps-restorer/src/index.ts
@@ -189,7 +189,7 @@ if (opts.enablePnp) {
 ```
 
 With `nodeLinker: isolated`,
- no PnP resolver replaces the missing symlink graph.
+no PnP resolver replaces the missing symlink graph.
 That is why normal project-root imports fail.
 
 ## Verification
@@ -239,7 +239,7 @@ ERR_MODULE_NOT_FOUND
 ```
 
 The virtual store is populated and contains no symlinks,
- but the direct dependency is not reachable
+but the direct dependency is not reachable
 from project-root Node resolution.
 
 ### Working catalog: isolated with default symlinks
@@ -260,7 +260,7 @@ This verifies that the missing symlink graph is what breaks project-root imports
 ### Working catalog: hoisted linker for a symlink-free runnable tree
 
 For a runnable `node_modules` tree without symlinks,
- use the hoisted linker:
+use the hoisted linker:
 
 ```yaml
 # pnpm-workspace.yaml
@@ -279,9 +279,9 @@ true
 
 A package with binaries still gets non-symlink shim files in `node_modules/.bin`.
 With `cowsay@1.6.0`,
- `nodeLinker: isolated`,
- and `symlink: false`,
- the harness found zero symlinks
+`nodeLinker: isolated`,
+and `symlink: false`,
+the harness found zero symlinks
 and these file entries:
 
 ```text
@@ -305,7 +305,7 @@ symlink: true
 ```
 
 Tradeoff:
- this preserves pnpm's strict isolated layout,
+this preserves pnpm's strict isolated layout,
 but it requires tools and deployment targets to tolerate symlinks.
 
 ### Use the hoisted linker when symlinks are forbidden
@@ -318,7 +318,7 @@ nodeLinker: hoisted
 ```
 
 Tradeoff:
- this creates a flat `node_modules` that is compatible with tools and platforms that reject
+this creates a flat `node_modules` that is compatible with tools and platforms that reject
 symlinks,
 but it gives up the stricter isolated graph shape.
 The pnpm settings page names serverless deployments,
@@ -337,7 +337,7 @@ symlink: false
 ```
 
 Tradeoff:
- PnP is the documented companion for `symlink: false`,
+PnP is the documented companion for `symlink: false`,
 but it changes runtime resolution and tool compatibility.
 Do not treat it as a `node_modules` layout.
 
@@ -351,7 +351,7 @@ virtualStoreOnly: true
 ```
 
 Tradeoff:
- pnpm 11 documents this as a way to populate the virtual store without importer symlinks,
+pnpm 11 documents this as a way to populate the virtual store without importer symlinks,
 hoisting,
 bin links,
 or lifecycle scripts.
@@ -364,7 +364,7 @@ not for a runnable project dependency tree.
 
 It removes the symlink graph that makes isolated mode work with Node's normal resolver.
 The package files stay in `node_modules/.pnpm`,
- but the import path from the project root is absent.
+but the import path from the project root is absent.
 
 ### Explicit hoist patterns do not restore links
 
@@ -381,7 +381,7 @@ publicHoistPattern:
 ```
 
 The source explains why:
- pnpm deletes hoist patterns when `symlink` is false.
+pnpm deletes hoist patterns when `symlink` is false.
 
 ### `packageImportMethod` is the wrong knob
 

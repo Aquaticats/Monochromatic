@@ -3,8 +3,8 @@
 ## Symptom
 
 Opening a session in the DSH Web GUI shows a banner instead of history
- (locale key `chat.loadError`
- in `@deepseek-ai/dsh-client-ui-chat@0.2.1-rc.4/lib/client.js:5991`):
+(locale key `chat.loadError`
+in `@deepseek-ai/dsh-client-ui-chat@0.2.1-rc.4/lib/client.js:5991`):
 
 ```text
 Failed to load history: failed to observe session "session-61a73d26-2266-44fa-bf73-a7a6edd855ac":
@@ -47,9 +47,9 @@ session
 
 A type-level augmentation of `SessionEventMap` in the same file made that call compile.
 That augmentation is compile-time only;
- the runtime vocabulary is generated inside the
+the runtime vocabulary is generated inside the
 harness repository and cannot be extended from outside it
- (`@deepseek-ai/dsh-session@0.2.1-rc.4/lib/types/known-event-types.js:6`):
+(`@deepseek-ai/dsh-session@0.2.1-rc.4/lib/types/known-event-types.js:6`):
 
 ```js
 // node_modules/@deepseek-ai/dsh-session/lib/types/known-event-types.js:6
@@ -64,7 +64,7 @@ harness repository and cannot be extended from outside it
 ### `Session.append` cannot mark an event ignorable
 
 The append path builds the envelope with only surface metadata
- (`@deepseek-ai/dsh-session@0.2.1-rc.4/lib/index.js:1517`):
+(`@deepseek-ai/dsh-session@0.2.1-rc.4/lib/index.js:1517`):
 
 ```js
 // node_modules/@deepseek-ai/dsh-session/lib/index.js:1527
@@ -78,14 +78,14 @@ const event = deepFreeze({
 ```
 
 There is no `ignorable` option,
- so every `Session.append` event is a REQUIRED event.
+so every `Session.append` event is a REQUIRED event.
 
 ### The persistence read path refuses unknown required events
 
 `validateStoredEvents` runs before any backend interprets a stored log
- (`@deepseek-ai/dsh-session-persistence@0.2.1-rc.4/lib/index.js:184`,
- with an identical bundled copy in
- `@deepseek-ai/dsh-session-persistence-jsonl@0.2.1-rc.4/lib/worker.cjs:7337`):
+(`@deepseek-ai/dsh-session-persistence@0.2.1-rc.4/lib/index.js:184`,
+with an identical bundled copy in
+`@deepseek-ai/dsh-session-persistence-jsonl@0.2.1-rc.4/lib/worker.cjs:7337`):
 
 ```js
 // node_modules/@deepseek-ai/dsh-session-persistence/lib/index.js:184
@@ -95,17 +95,17 @@ if (!KNOWN_SESSION_EVENT_TYPES.has(event.type) && event.ignorable !== true) thro
 ```
 
 `@deepseek-ai/dsh-session-query@0.2.1-rc.4/lib/index.js:523` wraps that message as
- `failed to observe session "..."`,
- and the gateway reports it to the GUI as `chat.loadError`.
- The same write also broke every session tool that observes the log
- (`session_event_search`,
- `session_event_read`,
- `session_trace`).
+`failed to observe session "..."`,
+and the gateway reports it to the GUI as `chat.loadError`.
+The same write also broke every session tool that observes the log
+(`session_event_search`,
+`session_event_read`,
+`session_trace`).
 
 ### The sanctioned seam marks plugin records ignorable
 
 `appendPluginRecord` is the only writer of `ignorable` events
- (`@deepseek-ai/dsh-session@0.2.1-rc.4/lib/index.js:1543`):
+(`@deepseek-ai/dsh-session@0.2.1-rc.4/lib/index.js:1543`):
 
 ```js
 // node_modules/@deepseek-ai/dsh-session/lib/index.js:1550
@@ -122,35 +122,35 @@ if (!KNOWN_SESSION_EVENT_TYPES.has(event.type) && event.ignorable !== true) thro
 ```
 
 It requires the `plugin:` type grammar
- (`plugin:[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*`),
+(`plugin:[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*`),
 declares payloads through the `PluginRecordMap` interface,
- and readers recover them with `pluginRecordOf`.
+and readers recover them with `pluginRecordOf`.
 
 ### Earlier reading that was wrong
 
 The refusal text says the log was "likely written by a newer harness".
- It was not.
- The same 0.2.1-rc.4 harness wrote the event through this repo's plugin,
- which used the compile-time `SessionEventMap` augmentation instead of the runtime
- `PluginRecordMap` seam.
- Writer identity is not observable at read time,
- so the message cannot
+It was not.
+The same 0.2.1-rc.4 harness wrote the event through this repo's plugin,
+which used the compile-time `SessionEventMap` augmentation instead of the runtime
+`PluginRecordMap` seam.
+Writer identity is not observable at read time,
+so the message cannot
 distinguish "newer harness" from "plugin wrote outside its contract";
- treat the wording as a hint,
- not a diagnosis.
+treat the wording as a hint,
+not a diagnosis.
 
 ## Verification
 
 Versions under test:
- `@deepseek-ai/dsh@0.2.1-rc.4` web profile (the running gateway),
- `@deepseek-ai/dsh-session@0.2.1-rc.4`,
- `@deepseek-ai/dsh-session-persistence@0.2.1-rc.4`,
- and this repo's `@monochromatic-dev/dsh-plugin-advisor` at commit `b45b149b5b`.
- Harness packages install under
- `~/.local/share/pnpm/global/v11/<hash>/node_modules/.pnpm/`.
+`@deepseek-ai/dsh@0.2.1-rc.4` web profile (the running gateway),
+`@deepseek-ai/dsh-session@0.2.1-rc.4`,
+`@deepseek-ai/dsh-session-persistence@0.2.1-rc.4`,
+and this repo's `@monochromatic-dev/dsh-plugin-advisor` at commit `b45b149b5b`.
+Harness packages install under
+`~/.local/share/pnpm/global/v11/<hash>/node_modules/.pnpm/`.
 
 Runnable harness (the durable one,
- in this repo):
+in this repo):
 
 ```sh
 # drives Session.create + appendAdvisorOperationRecord + validateStoredEvents
@@ -158,16 +158,16 @@ mise run //package/dsh-plugin/advisor:buildAndTest
 ```
 
 The regression test `package/dsh-plugin/advisor/src/session-event.unit.test.ts`
- commits one operation record to a real `Session`,
- then runs `validateStoredEvents` over the committed log.
- At commit `8134d32186` (before the fix) it goes red with the exact user-visible message
- `session "session-advisor-operation-record-test" contains event type "advisor/operation" (seq 0)
+commits one operation record to a real `Session`,
+then runs `validateStoredEvents` over the committed log.
+At commit `8134d32186` (before the fix) it goes red with the exact user-visible message
+`session "session-advisor-operation-record-test" contains event type "advisor/operation" (seq 0)
  unknown to this harness and not marked ignorable`;
- after `b45b149b5b` it is green.
+after `b45b149b5b` it is green.
 
 Raw-log catalog,
- measured on 2026-10-29 with
- `zstd -dc <log> | node <validator harness>` against `validateStoredEvents`:
+measured on 2026-10-29 with
+`zstd -dc <log> | node <validator harness>` against `validateStoredEvents`:
 
 1.  Failing pattern (before repair):
     `~/.dsh/sessions/--var-home-user-Monochromatic--/session-61a73d26-2266-44fa-bf73-a7a6edd855ac/
@@ -292,66 +292,66 @@ Raw-log catalog,
 ## Adjacent false alarm (corrected on 2026-10-29)
 
 A first full-store scan reported five further refusals
- (`stored session "..." failed validation: Error: session event "user/message"
+(`stored session "..." failed validation: Error: session event "user/message"
  sourceEventSeqs must densely contain non-negative safe integers`).
- That reading was wrong;
- it is recorded so the next investigator does not re-derive it.
+That reading was wrong;
+it is recorded so the next investigator does not re-derive it.
 
- `validateStoredEvents` takes DECODED events
- (`@deepseek-ai/dsh-session-persistence@0.2.1-rc.4/lib/index.js:176`,
- "exclusively owned decoded events").
- JSONL storage range-encodes `sourceEventSeqs` on write
- (`encodeSourceEventRanges`,
- `dsh-session-persistence-jsonl@0.2.1-rc.4/lib/worker.cjs:10179`)
- and expands it on read
- (`decodeSeqRanges(record["sourceEventSeqs"], seq)`,
- `worker.cjs:10159`;
- the in-memory decoder is `decodeSeqRanges` at
- `@deepseek-ai/dsh-session@0.2.1-rc.4/lib/index.js:1003`).
- Feeding raw storage records to the validator misreads the pair
- `[[10,14]]` as a nested value and reports the density message.
+`validateStoredEvents` takes DECODED events
+(`@deepseek-ai/dsh-session-persistence@0.2.1-rc.4/lib/index.js:176`,
+"exclusively owned decoded events").
+JSONL storage range-encodes `sourceEventSeqs` on write
+(`encodeSourceEventRanges`,
+`dsh-session-persistence-jsonl@0.2.1-rc.4/lib/worker.cjs:10179`)
+and expands it on read
+(`decodeSeqRanges(record["sourceEventSeqs"], seq)`,
+`worker.cjs:10159`;
+the in-memory decoder is `decodeSeqRanges` at
+`@deepseek-ai/dsh-session@0.2.1-rc.4/lib/index.js:1003`).
+Feeding raw storage records to the validator misreads the pair
+`[[10,14]]` as a nested value and reports the density message.
 
- Those five logs cite their sources through the third-party `dsh-rewind` plugin
- (`~/.dsh/profiles/web/node_modules/dsh-rewind-plugin/lib/index.js:2615`,
- `sourceEventSeqs: [...plan.shadowedSeqs]`),
- whose consecutive runs the codec compresses into inclusive pairs.
- The write path verifies after decoding
- (`verifyCurrentGeneration`),
- which is why those writes succeeded.
- With the decode step restored the whole store validates:
- 264 of 264 logs clean on 2026-10-29,
- while the pre-repair backup of the advisor log still refuses,
- so the probe can still show the real defect.
+Those five logs cite their sources through the third-party `dsh-rewind` plugin
+(`~/.dsh/profiles/web/node_modules/dsh-rewind-plugin/lib/index.js:2615`,
+`sourceEventSeqs: [...plan.shadowedSeqs]`),
+whose consecutive runs the codec compresses into inclusive pairs.
+The write path verifies after decoding
+(`verifyCurrentGeneration`),
+which is why those writes succeeded.
+With the decode step restored the whole store validates:
+264 of 264 logs clean on 2026-10-29,
+while the pre-repair backup of the advisor log still refuses,
+so the probe can still show the real defect.
 
 ## Upstream filing decision
 
 Upstream is `deepseek-ai/deepseek-harness`,
- the source of the `@deepseek-ai/dsh-*` packages.
+the source of the `@deepseek-ai/dsh-*` packages.
 
 Out-of-scope check:
- `.out-of-scope/` holds no entry for this tool or bug class
- (candidates read:
- `bun-install.md`,
- `cargo-workspace.md`,
- `claude-code-upstream-bugs.md`,
- `codex-harness.md`,
- `jsr.md`,
- `lightningcss.md`,
- `low-impact-typescript-formatting.md`,
- `module-es-monolith.md`,
- `pi-gpt55-long-context.md`,
- `terminal-title-fork-parity-tests.md`,
- `typescript-project-references.md`).
+`.out-of-scope/` holds no entry for this tool or bug class
+(candidates read:
+`bun-install.md`,
+`cargo-workspace.md`,
+`claude-code-upstream-bugs.md`,
+`codex-harness.md`,
+`jsr.md`,
+`lightningcss.md`,
+`low-impact-typescript-formatting.md`,
+`module-es-monolith.md`,
+`pi-gpt55-long-context.md`,
+`terminal-title-fork-parity-tests.md`,
+`typescript-project-references.md`).
 
 Duplicate search on 2026-10-29:
- `gh search issues --repo deepseek-ai/deepseek-harness "ignorable"` and
- `"refusing to interpret"` returned nothing,
- and the repository has `has_issues: false`,
- so no tracker thread can exist.
+`gh search issues --repo deepseek-ai/deepseek-harness "ignorable"` and
+`"refusing to interpret"` returned nothing,
+and the repository has `has_issues: false`,
+so no tracker thread can exist.
 
 Candidate kept for the record:
- the refusal wording attributes the cause only to newer harnesses
- and does not point plugin authors at the `ignorable`/`PluginRecordMap` contract.
+the refusal wording attributes the cause only to newer harnesses
+and does not point plugin authors at the `ignorable`/`PluginRecordMap` contract.
 
 1.  **Is it really upstream's fault?**
     Partial.
@@ -382,13 +382,13 @@ Candidate kept for the record:
     so no prototype was made in their repository.
 
 Decision:
- **do not file**.
- The incident is ours and is fixed here;
- the wording observation is not worth a public report on its own,
- constraints 1 and 4 are partial or failing,
- and constraint 6 is unmet.
- Draft kept as an auditable record,
- do not file as-is:
+**do not file**.
+The incident is ours and is fixed here;
+the wording observation is not worth a public report on its own,
+constraints 1 and 4 are partial or failing,
+and constraint 6 is unmet.
+Draft kept as an auditable record,
+do not file as-is:
 
 ~~~md
 ### Title

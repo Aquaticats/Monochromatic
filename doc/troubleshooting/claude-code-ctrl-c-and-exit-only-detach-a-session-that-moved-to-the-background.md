@@ -1,19 +1,19 @@
 # Claude Code 2.1.339 turns double `Ctrl+C` and `/exit` into a detach once a session has moved to the background
 
 A terminal session that has moved into Claude Code's background service
- (agent view's supervisor) no longer ends on a double `Ctrl+C`,
- a double `Ctrl+D`
- or `/exit`:
- each of them only detaches the terminal,
- and the conversation keeps running.
+(agent view's supervisor) no longer ends on a double `Ctrl+C`,
+a double `Ctrl+D`
+or `/exit`:
+each of them only detaches the terminal,
+and the conversation keeps running.
 Anthropic documents this as intended.
 The surprise is that a session can move to the background without anyone typing `/bg`,
- and from then on it still fills the terminal like a foreground session.
+and from then on it still fills the terminal like a foreground session.
 
 ## Symptom
 
 On 2026-12-07 the owner found that `Ctrl+C` in session `c9a9678c` offered to detach it instead of quitting,
- though they had started it as an ordinary `claude` session in that terminal.
+though they had started it as an ordinary `claude` session in that terminal.
 On 2.1.339 the first press prints `ctrl+c again to detach (session keeps running)`.
 The session was a background one by then:
 
@@ -23,29 +23,29 @@ The session was a background one by then:
    and the commands the session runs are its children.
 
 The keys that leave a session running once it is in the background,
- by Anthropic's agent view page
- ([Detaching never stops a background session][av-detach]):
- `←` on an empty prompt,
- `Ctrl+Z`,
- `/exit`,
- a double `Ctrl+C`,
- and a double `Ctrl+D`.
+by Anthropic's agent view page
+([Detaching never stops a background session][av-detach]):
+`←` on an empty prompt,
+`Ctrl+Z`,
+`/exit`,
+a double `Ctrl+C`,
+and a double `Ctrl+D`.
 The interactive mode page still describes `Ctrl+C` for a foreground session
- ([a second press exits Claude Code][im-ctrl-c]) and names no exception for a background one.
+([a second press exits Claude Code][im-ctrl-c]) and names no exception for a background one.
 
 ## Root cause
 
 Claude Code ships as a closed binary,
- and the `anthropics/claude-code` repository holds no CLI source,
- so nothing here is traced in source;
- each claim rests on Anthropic's documentation,
- the local logs,
- or a run.
+and the `anthropics/claude-code` repository holds no CLI source,
+so nothing here is traced in source;
+each claim rests on Anthropic's documentation,
+the local logs,
+or a run.
 
 ### The documented behaviour
 
 The agent view page says,
- for a session you are attached to:
+for a session you are attached to:
 
 ```text
 `Ctrl+C` keeps its standard interrupt behavior while attached: it cancels a running response
@@ -56,13 +56,13 @@ double `Ctrl+D` all leave it running. [...] To end a session from inside it, run
 ```
 
 ([Pressing Ctrl+C twice on an empty prompt detaches][av-ctrl-c],
- [To end a session from inside it][av-stop].)
+[To end a session from inside it][av-stop].)
 
 ### How this session became a background one
 
 The session's transcript
- (`~/.claude/projects/-home-user-Monochromatic/c9a9678c-078c-4f91-aae8-81ad6b4835a4.jsonl`) records,
- while the agent was inside a `Poll` tool call:
+(`~/.claude/projects/-home-user-Monochromatic/c9a9678c-078c-4f91-aae8-81ad6b4835a4.jsonl`) records,
+while the agent was inside a `Poll` tool call:
 
 ```json
 {"type":"system","subtype":"informational","content":"Backgrounding after the current tool finishes…","timestamp":"2026-12-07T22:35:26.866Z"}
@@ -76,20 +76,20 @@ The supervisor's log (`~/.claude/daemon.log`) starts four seconds later and take
 ```
 
 The transcript records no `/bg`,
- `/background`
- or `/exit`:
- its only slash commands are `/compact`.
+`/background`
+or `/exit`:
+its only slash commands are `/compact`.
 Issue [#102637][gh-102637] measured which inputs move a session on 2.1.292
- and found that only `←` on an empty prompt did,
- with the same `(slash)` entry in `daemon.log`
- ([Only ← moves the session][gh-102637-only-left]).
+and found that only `←` on an empty prompt did,
+with the same `(slash)` entry in `daemon.log`
+([Only ← moves the session][gh-102637-only-left]).
 The agent view page documents that gesture
- ([press ← on an empty prompt in a session you started][av-left]) and says that while a tool runs,
- Claude Code waits for it before moving the session,
- which matches the message the transcript holds.
+([press ← on an empty prompt in a session you started][av-left]) and says that while a tool runs,
+Claude Code waits for it before moving the session,
+which matches the message the transcript holds.
 So the likeliest trigger is one `←` press on the empty prompt;
- no keystroke log exists,
- so this is an inference and not a measurement.
+no keystroke log exists,
+so this is an inference and not a measurement.
 
 The same log shows the session's process ending and a new one taking the same id twelve seconds later:
 
@@ -100,18 +100,18 @@ The same log shows the session's process ending and a new one taking the same id
 
 A `/stop` and a later `claude attach` of the same session produce this pair.
 On the throwaway session `30cd0883`,
- `/stop` logged `bg settled 30cd0883 (done)` at 2026-12-08T01:33:13.979Z,
- and the next `claude attach 30cd0883` logged `bg claimed-spare 30cd0883 (fleet)` at 01:33:22.120Z.
+`/stop` logged `bg settled 30cd0883 (done)` at 2026-12-08T01:33:13.979Z,
+and the next `claude attach 30cd0883` logged `bg claimed-spare 30cd0883 (fleet)` at 01:33:22.120Z.
 Nothing on record says what ended the owner's session at 01:27:05Z
- or what opened it again.
+or what opened it again.
 
 ### Since when
 
 Not new in 2.1.339.
 Agent view arrived in 2.1.139 (published 2026-05-11T18:09:28Z),
- and the changelog entry of 2.1.295 (published 2026-10-08T18:22:58Z) already says
- "pressing it twice detaches and the loop keeps running"
- of `Ctrl+C` at the idle prompt of an attached background session.
+and the changelog entry of 2.1.295 (published 2026-10-08T18:22:58Z) already says
+"pressing it twice detaches and the loop keeps running"
+of `Ctrl+C` at the idle prompt of an attached background session.
 Two entries of 2.1.337 (published 2026-12-04T17:10:04Z) bear on why it can look new:
 
 ```text
@@ -121,23 +121,23 @@ Two entries of 2.1.337 (published 2026-12-04T17:10:04Z) bear on why it can look 
 
 The second entry makes a stray `←` move a session to the background sooner than before.
 The publication times come from `npm view @anthropic-ai/claude-code time --json`,
- and the entries from `CHANGELOG.md` of `anthropics/claude-code`.
+and the entries from `CHANGELOG.md` of `anthropics/claude-code`.
 
 ## Verification
 
 Claude Code 2.1.339 (`claude --version`),
- on CachyOS Linux,
- 2026-12-07.
+on CachyOS Linux,
+2026-12-07.
 The harness starts a throwaway background session,
- attaches to it in a pseudo-terminal,
- sends keys,
- and reads `claude agents --json --all` after each step;
- it runs as its own `systemd-run --user` unit.
+attaches to it in a pseudo-terminal,
+sends keys,
+and reads `claude agents --json --all` after each step;
+it runs as its own `systemd-run --user` unit.
 
 The run of 2026-12-08T01:34:23Z to 01:35:30Z,
- on throwaway session `436ee3df` after it had answered its one prompt
- (`pid` 338603,
- `status` `idle`):
+on throwaway session `436ee3df` after it had answered its one prompt
+(`pid` 338603,
+`status` `idle`):
 
 - A double `Ctrl+C` on the empty prompt detaches.
    The first press printed `ctrl+c again to detach (session keeps running)`,
@@ -153,16 +153,16 @@ The run of 2026-12-08T01:34:23Z to 01:35:30Z,
    because the session had finished its prompt before it was stopped.
 
 A separate run on throwaway session `2b8b454c` checked `claude stop` from a shell,
- and whether a stopped session stays stopped:
- `claude stop 2b8b454c` printed `stopped 2b8b454c` at 2026-12-08T01:39:23Z,
- `daemon.log` recorded `bg settled 2b8b454c (killed)`,
- and `claude agents --json --all` showed no `pid` for it at each look over the next 240 seconds,
- with no new `claimed-spare` line.
+and whether a stopped session stays stopped:
+`claude stop 2b8b454c` printed `stopped 2b8b454c` at 2026-12-08T01:39:23Z,
+`daemon.log` recorded `bg settled 2b8b454c (killed)`,
+and `claude agents --json --all` showed no `pid` for it at each look over the next 240 seconds,
+with no new `claimed-spare` line.
 `/stop` settles a session as `done`;
- `claude stop` settles it as `killed`.
+`claude stop` settles it as `killed`.
 
 A first attempt ran two copies of the driver against one session at once,
- so its results were discarded and the session removed.
+so its results were discarded and the session removed.
 
 ```python
 # drive-attach-in-a-pty.py: argument 1 is the path the JSON result is written to
@@ -253,17 +253,17 @@ To end a background session:
    Not run here.
 
 To keep sessions from moving to the background at all,
- set `"disableAgentView": true` in `~/.claude/settings.json`
- or `CLAUDE_CODE_DISABLE_AGENT_VIEW=1` in the environment
- ([To turn off background agents and agent view entirely][av-off]).
+set `"disableAgentView": true` in `~/.claude/settings.json`
+or `CLAUDE_CODE_DISABLE_AGENT_VIEW=1` in the environment
+([To turn off background agents and agent view entirely][av-off]).
 That turns off `claude --bg`,
- agent view,
- `/background`
- and `/fork` as a session copy,
- for every session of this user.
+agent view,
+`/background`
+and `/fork` as a session copy,
+for every session of this user.
 Issue [#102165][gh-102165] reports that with it set,
- a session still running in the background cannot be reopened by either command `claude --resume` suggests,
- so stop background sessions before setting it.
+a session still running in the background cannot be reopened by either command `claude --resume` suggests,
+so stop background sessions before setting it.
 Not applied here.
 
 ## What does not work
@@ -281,7 +281,7 @@ Not applied here.
 ## Upstream filing decision
 
 `.out-of-scope/claude-code-upstream-bugs.md` exempts Claude Code bugs from upstream filing,
- so no issue or comment is drafted.
+so no issue or comment is drafted.
 The duplicate search on 2026-12-08 found the behaviour reported and declined:
 
 - [#102637][gh-102637] (open):

@@ -9,7 +9,7 @@ classpath state on a different filesystem spelling from the editor file when thi
 `/home/user/Monochromatic` while Gradle and VCS state canonicalize to
 `/var/home/user/Monochromatic`.
 In that split state,
- `package/linter/kotlin/build.gradle.kts` can show red imports even though Gradle
+`package/linter/kotlin/build.gradle.kts` can show red imports even though Gradle
 CLI compilation succeeds.
 
 ## Symptom
@@ -46,7 +46,7 @@ BUILD SUCCESSFUL in 3s
 This is not a custom user-created path alias.
 The host reports itself as Bazzite.
 Bazzite's manual partitioning documentation lists `/var/home` as the home subvolume mount point,
- and this
+and this
 Bazzite host presents `/home` as a symlink into `/var/home`:
 
 ```shell
@@ -79,7 +79,7 @@ That means these platform-normal path strings name the same files on this host b
 
 IDEA exposed that split in its own log.
 Before the final fix,
- the editor was opened on the symlink spelling while Gradle and VCS state used the
+the editor was opened on the symlink spelling while Gradle and VCS state used the
 canonical spelling:
 
 ```text
@@ -92,7 +92,7 @@ Symlink mapping for VCS is used,
 ```
 
 After reopening the root project with the canonical spelling,
- the editor and Gradle sync used the same path:
+the editor and Gradle sync used the same path:
 
 ```text
 Opening existing project with .idea at /var/home/user/Monochromatic
@@ -107,9 +107,9 @@ InlinePromptListener is installed to editor=EditorImpl[
 The IntelliJ VCS symlink resolver explicitly canonicalizes symlinked virtual files and logs when it does so.
 The public source trace used `JetBrains/intellij-community@f10b97f07f9add4ab0bfe55e16dce1aa37581d3c`.
 That is a current upstream snapshot,
- not a proven exact source match for installed build `IU-262.8117.19`.
+not a proven exact source match for installed build `IU-262.8117.19`.
 In that snapshot,
- `platform/vcs-impl/src/com/intellij/vcs/DefaultVcsSymlinkResolver.java:41-45` returns a
+`platform/vcs-impl/src/com/intellij/vcs/DefaultVcsSymlinkResolver.java:41-45` returns a
 canonical file when one exists:
 
 ```java
@@ -144,7 +144,7 @@ suspend fun openOrImportAsync(file: Path, options: OpenProjectTask = OpenProject
 ```
 
 When the path is a valid project directory,
- `ProjectUtil.kt:224-230` opens that path as an existing `.idea`
+`ProjectUtil.kt:224-230` opens that path as an existing `.idea`
 project:
 
 ```kotlin
@@ -185,8 +185,8 @@ DefinitionFromDependenciesProvider.kt:47-52
 ```
 
 That source combines explicit,
- discovered,
- and guessed classpath values:
+discovered,
+and guessed classpath values:
 
 ```kotlin
 // plugins/kotlin/base/scripting/scripting.k2/src/org/jetbrains/kotlin/idea/core/script/k2/definitions/
@@ -201,7 +201,7 @@ override fun getDefinitionsClassPath(): Iterable<File> {
 
 The same file reads class roots from order entries at `DefinitionFromDependenciesProvider.kt:113-130`.
 That matches the observed behavior:
- when the editor file and imported Gradle model used different path strings,
+when the editor file and imported Gradle model used different path strings,
 script classpath resolution could stay stale for the editor even while Gradle itself compiled the script.
 
 ## What fixed it
@@ -227,7 +227,7 @@ The committed project metadata now keeps the nested Gradle build linked from the
 ```
 
 The final VCS mapping also records the canonical root,
- which is the path spelling IDEA used after recovery:
+which is the path spelling IDEA used after recovery:
 
 ```xml
 <!-- .idea/vcs.xml -->
@@ -255,10 +255,10 @@ it.
 
 Do not use `idea invalidateCaches --help` to inspect the command.
 In this environment it executed cache invalidation rather than printing help,
- then IDEA restored default settings.
+then IDEA restored default settings.
 If that happens again,
- treat it as configuration recovery,
- not as a Kotlin or Gradle problem.
+treat it as configuration recovery,
+not as a Kotlin or Gradle problem.
 
 ## Plugin recovery after accidental cache invalidation
 
@@ -275,12 +275,12 @@ The configuration backup lived at:
 ```
 
 Copying configuration files alone did not restore plugins,
- because IDEA loads plugins from the active plugin
+because IDEA loads plugins from the active plugin
 path above.
 The successful recovery copied plugin directories from the backup into the active plugin path while IDEA was
 closed.
 After recovery,
- this check found 56 plugin directories and confirmed the expected plugins existed:
+this check found 56 plugin directories and confirmed the expected plugins existed:
 
 ```shell
 # /var/home/user/Monochromatic
@@ -296,7 +296,7 @@ Snapshot first if recovery is approved.
 ## Verification checklist
 
 After recovering IDEA,
- verify the repo and the nested Gradle build from the command line:
+verify the repo and the nested Gradle build from the command line:
 
 ```shell
 # /var/home/user/Monochromatic
@@ -323,19 +323,19 @@ Also verify the user boundary in IDEA:
 ## Upstream filing decision
 
 The corrected decision is:
- this is upstream-worthy behavior,
- not merely local path hygiene.
+this is upstream-worthy behavior,
+not merely local path hygiene.
 The user-facing workaround is still to open the project through `/var/home/user/Monochromatic`,
- but Bazzite
+but Bazzite
 provides `/home -> /var/home`,
- so opening the repo through `/home/user/Monochromatic` is a normal platform path.
+so opening the repo through `/home/user/Monochromatic` is a normal platform path.
 It is surprising for that normal path spelling to make Gradle Kotlin DSL imports red while the Gradle CLI build
 succeeds.
 
 Do not post the draft below as-is from an automated session.
 It is a YouTrack draft,
- not a GitHub issue draft,
- because JetBrains has GitHub issues disabled for
+not a GitHub issue draft,
+because JetBrains has GitHub issues disabled for
 `JetBrains/intellij-community` and `CONTRIBUTING.md` asks contributors to use YouTrack tickets.
 It is marked not-ready only because this troubleshooting policy requires a prototyped upstream fix before a fully
 fileable artifact.
@@ -344,10 +344,10 @@ A human may still decide that a bug-only YouTrack report is appropriate.
 ### Out-of-scope check
 
 The local `.out-of-scope/` exemption directory had no IntelliJ,
- JetBrains,
- Kotlin,
- Gradle,
- or Bazzite entry for
+JetBrains,
+Kotlin,
+Gradle,
+or Bazzite entry for
 this case.
 Files checked included:
 
@@ -457,10 +457,10 @@ Closest hits were read through their descriptions and public comments via the Yo
 
 No searched ticket matched this exact combination:
 Bazzite or Fedora Atomic `/home -> /var/home`,
- IDEA opened through `/home`,
- VCS or Gradle state canonicalized to
+IDEA opened through `/home`,
+VCS or Gradle state canonicalized to
 `/var/home`,
- and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
+and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
 
 ### Constraint check
 

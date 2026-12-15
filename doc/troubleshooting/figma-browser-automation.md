@@ -3,13 +3,13 @@
 ## Symptom
 
 An AI agent driving a browser via Playwright,
- Puppeteer,
- BrowserOS,
+Puppeteer,
+BrowserOS,
 or any DOM-based automation tool can interact with Figma's UI
 **chrome** (toolbars,
- side panels,
- menus,
- layer-list entries) but
+side panels,
+menus,
+layer-list entries) but
 cannot read or manipulate anything **inside** the design canvas:
 
 - Screenshots show pixels,
@@ -41,32 +41,32 @@ cannot read or manipulate anything **inside** the design canvas:
 
 Figma renders the entire design canvas to a single `<canvas>`
 element via WebGL.
- The DOM has no representation of frames,
+The DOM has no representation of frames,
 layers,
- text,
- or interactive elements that live on the canvas;
+text,
+or interactive elements that live on the canvas;
 they are GPU-side draw calls,
- not nodes.
- Browser automation
+not nodes.
+Browser automation
 operates on the DOM (and on the layout it produces),
- so it has
+so it has
 no handles to address canvas content.
 
 This is the correct engineering decision for Figma:
- rendering
+rendering
 thousands of vector objects via DOM would be unusable.
- The trap is
+The trap is
 that every accessibility and automation API depending on DOM
 structure becomes blind to the design content.
 
 Figma's accessibility features (screen-reader mode) provide
 limited text alternatives,
- but those alternatives are not
+but those alternatives are not
 sufficient for design-review automation:
- they expose names but
+they expose names but
 not geometry,
- transitions,
- or interaction targets.
+transitions,
+or interaction targets.
 
 ## Verification
 
@@ -81,18 +81,18 @@ Versions under test:
   querying for design-content selectors inside the canvas.
 
 Reproduce:
- open any Figma file via Playwright;
- the page's DOM
+open any Figma file via Playwright;
+the page's DOM
 includes the toolbar,
- the left sidebar (layer list,
- with the layer
+the left sidebar (layer list,
+with the layer
 names that Figma maintains separately),
- the right panel,
- and the
+the right panel,
+and the
 canvas `<canvas>` element.
- Inside that single canvas there is no
+Inside that single canvas there is no
 descendant structure.
- No `querySelectorAll('[data-figma-frame]')`
+No `querySelectorAll('[data-figma-frame]')`
 or similar selector will return canvas content because Figma does
 not expose one.
 
@@ -101,61 +101,61 @@ not expose one.
 ### Figma MCP (REST API based)
 
 Can do:
- read the node tree and metadata;
- render specific nodes as
+read the node tree and metadata;
+render specific nodes as
 static PNG;
- read component properties,
- styles,
- variables;
- access
+read component properties,
+styles,
+variables;
+access
 file and page metadata.
 
 Cannot do:
- read Figma comments;
- run or interact with prototypes;
+read Figma comments;
+run or interact with prototypes;
 see prototype transitions and interaction hotspots;
- observe
+observe
 variable-mode switching in real time;
- access annotation or dev-mode
+access annotation or dev-mode
 markup.
 
 ### Browser automation (BrowserOS, Playwright, Puppeteer)
 
 Can do:
- see and click Figma's toolbar,
- panels,
- menus;
- navigate
+see and click Figma's toolbar,
+panels,
+menus;
+navigate
 between pages in the sidebar;
- open the prototype preview panel;
+open the prototype preview panel;
 click "Next frame" / "Previous frame" in the preview;
- take
+take
 screenshots of whatever is visible at whatever zoom Figma chose.
 
 Cannot do:
- read any text rendered on the canvas;
- click on
+read any text rendered on the canvas;
+click on
 specific design frames or elements;
- reliably zoom to a specific
+reliably zoom to a specific
 frame;
- read prototype interaction flows;
- extract design specs
+read prototype interaction flows;
+extract design specs
 (spacing,
- colours,
- fonts) from the canvas;
- read comments or
+colours,
+fonts) from the canvas;
+read comments or
 annotations.
 
 ### Claude-in-Chrome / human-in-the-loop
 
 Best current option for full context.
- The human navigates to the
+The human navigates to the
 relevant frame;
- the agent analyses the screenshot visually.
+the agent analyses the screenshot visually.
 Clunky,
- slow,
- requires manual effort,
- but actually works.
+slow,
+requires manual effort,
+but actually works.
 
 ## Verified workarounds
 
@@ -172,26 +172,26 @@ Clunky,
 4.  Combine both data sources in the agent's analysis.
 
 Tradeoff:
- depends on human availability.
- No automated path closes
+depends on human availability.
+No automated path closes
 this gap.
 
 ### For prototype review
 
 No automated path.
- The human must run the prototype manually and
+The human must run the prototype manually and
 either screen-record or screenshot each state.
- Tradeoff:
- agent
+Tradeoff:
+agent
 cannot iterate prototype review autonomously.
 
 ### For comment review
 
 No automated path.
- The human must copy comment text into the
+The human must copy comment text into the
 conversation or screenshot threads.
- Tradeoff:
- comments cannot be
+Tradeoff:
+comments cannot be
 correlated to canvas geometry programmatically.
 
 ## What does not work
@@ -219,7 +219,7 @@ correlated to canvas geometry programmatically.
 
 The behaviour is by design and serves Figma's primary use case
 (fast vector rendering).
- The 5 constraints:
+The 5 constraints:
 
 1.  **Is it really upstream's fault?
     ** Borderline.
@@ -252,12 +252,12 @@ The behaviour is by design and serves Figma's primary use case
      closed source.
 
 Decision:
- no upstream report from us.
- Track Figma roadmap for
+no upstream report from us.
+Track Figma roadmap for
 API expansion to comments,
- prototypes,
- and annotations.
- None of
+prototypes,
+and annotations.
+None of
 these features exist in the public API as of 2026-05.
 
 ## What would actually fix this

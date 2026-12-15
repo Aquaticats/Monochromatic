@@ -4,9 +4,9 @@
 
 A Pixel 9 Pro Fold Android 17 emulator was used to capture Compose dark-theme candidates
 under several deterministic dynamic-color inputs.
- After writing a coral seed to
+After writing a coral seed to
 `theme_customization_overlay_packages`,
- reading the setting returned coral immediately,
+reading the setting returned coral immediately,
 but `cmd overlay dump com.android.systemui:dynamic` still returned the preceding blue
 roles:
 
@@ -27,50 +27,50 @@ palette while retaining a plausible file name.
 ## Root cause
 
 `Settings.Secure` stores the requested customization JSON.
- SystemUI observes that setting,
+SystemUI observes that setting,
 generates a color scheme,
- creates fabricated overlays,
- and then applies them to Android
+creates fabricated overlays,
+and then applies them to Android
 resources.
- Those are separate operations.
- Successful setting readback proves only the first
+Those are separate operations.
+Successful setting readback proves only the first
 operation completed.
 
 Android 17 source
 `packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java`
 registers a content observer for
 `THEME_CUSTOMIZATION_OVERLAY_PACKAGES`,
- calls
+calls
 `reevaluateSystemTheme(true)`,
- constructs generated accent,
- neutral,
- and dynamic
+constructs generated accent,
+neutral,
+and dynamic
 fabricated overlays,
- then applies them through `ThemeOverlayApplier`.
- Its diagnostic log prints
+then applies them through `ThemeOverlayApplier`.
+Its diagnostic log prints
 `Writing boot animation colors 1:` after resolving the current scheme.
 
 Compose Material 3 does not read the customization JSON.
- Resolved artifact
+Resolved artifact
 `androidx.compose.material3:material3-android:1.5.0-alpha27` implements
 `dynamicDarkColorScheme(context)` in
 `androidx/compose/material3/DynamicTonalPalette.android.kt:217-225`.
- On API 34 and
+On API 34 and
 newer it calls `dynamicDarkColorScheme34(context)`,
- which reads Android's
+which reads Android's
 `mc3_dark_scheme` styled resources.
- Compose therefore sees the fabricated resource overlay
+Compose therefore sees the fabricated resource overlay
 only after SystemUI finishes applying it.
 
 The target also exposes user contrast independently of seed and style.
- Android SDK 37
+Android SDK 37
 source `android/app/UiModeManager.java:730-781` defines Default,
- Medium,
- and High as
+Medium,
+and High as
 0.0,
- 0.5,
- and 1.0.
- Both the contrast value and palette style must settle before
+0.5,
+and 1.0.
+Both the contrast value and palette style must settle before
 the screenshot represents the requested environment.
 
 ## Verification
@@ -91,7 +91,7 @@ Measured environment:
 The verified harness is preserved on prototype branch
 `prototype/music-player-theme-compose` in
 `package/music-player/android-app/capture-dark-dynamic.mjs`.
- The owning command is:
+The owning command is:
 
 ```text
 ANDROID_SERIAL=emulator-5564 \
@@ -104,9 +104,9 @@ on 2026-09-09 (commit `6c9f10f91f`),
 and `main`'s `package/music-player/android-app/mise.toml` has no `prototype:*` task.
 
 It records requested seed,
- style,
- contrast,
- and every settled dark resource role under
+style,
+contrast,
+and every settled dark resource role under
 `package/music-player/design/questions/evidence/dark-dynamic-*-roles.json`.
 
 ### Working catalog
@@ -123,11 +123,11 @@ It records requested seed,
 - Capture explicit unfolded HWC display 0 at 2076 × 2152px.
 
 The task produced distinct blue,
- coral,
- green,
- gold,
- magenta,
- and monochrome role
+coral,
+green,
+gold,
+magenta,
+and monochrome role
 records plus thirty-six corresponding opaque panel captures for the separated 2 × 3
 candidate cross-product.
 
@@ -148,30 +148,30 @@ candidate cross-product.
 ### Wait for SystemUI evidence rather than elapsed time
 
 Use the requested SystemUI style,
- contrast,
- fresh controller log,
- and resolved overlay
+contrast,
+fresh controller log,
+and resolved overlay
 roles as readiness conditions.
- Tradeoff:
- each palette capture takes longer than setting
+Tradeoff:
+each palette capture takes longer than setting
 readback,
- but it proves the consumed resources rather than assuming observer latency.
+but it proves the consumed resources rather than assuming observer latency.
 
 ### Capture one explicit emulator display
 
 Resolve the line containing `(HWC display 0)` from
 `dumpsys SurfaceFlinger --display-id`,
- then pass that identifier to `screencap -d`.
+then pass that identifier to `screencap -d`.
 Tradeoff:
- the identifier is runtime-specific and must not be hardcoded across boots.
+the identifier is runtime-specific and must not be hardcoded across boots.
 
 ### Preserve generated role evidence beside rasters
 
 Save the full `com.android.systemui:dynamic` mapping and requested environment beside
 each screenshot group.
- Tradeoff:
- evidence volume grows,
- but later review can distinguish
+Tradeoff:
+evidence volume grows,
+but later review can distinguish
 an app mapping change from an Android palette change.
 
 ## What does not work
@@ -212,4 +212,4 @@ an app mapping change from an Android palette change.
     and an explicit display.
 
 No matching exemption exists under `.out-of-scope/`.
- There is no upstream issue to file.
+There is no upstream issue to file.

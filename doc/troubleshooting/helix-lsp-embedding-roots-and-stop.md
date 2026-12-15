@@ -71,7 +71,7 @@ if let Some(clients) = self.inner_by_name.get(name) {
 Only `Registry::restart_server` removes the tombstone (`helix-lsp/src/lib.rs:661`).
 `Registry::remove_by_id` (`helix-lsp/src/lib.rs:604`) removes one client
 and deletes the name's list when it becomes empty,
- leaving no tombstone.
+leaving no tombstone.
 
 ### The `PWD` spelling of the workspace
 
@@ -259,7 +259,7 @@ Each control passed its unmodified baseline,
 failed with the mutation,
 and passed again after restoring
 (`~/temp/agent/ide-language-guard-uWmw4T/results.json`,
- scratch that can vanish):
+scratch that can vanish):
 
 - `root-spelling` removed:
   `rootUri` was `Null` where `"file:///tmp/.tmp9SuHqi/link/project"` was expected.

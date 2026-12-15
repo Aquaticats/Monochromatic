@@ -28,9 +28,9 @@ Why tsdown builds take 360+ms despite benchmarks showing 36ms
 The proposed function-entry `trace` to `debug` migration was rejected after
 source inspection and bounded measurements.
 The console suppresses both levels by default;
- verbose `console.trace`
+verbose `console.trace`
 emits a diagnostic stack.
- The linked report records the benchmark and limits.
+The linked report records the benchmark and limits.
 
 ---
 

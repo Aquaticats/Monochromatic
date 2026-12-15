@@ -7,8 +7,8 @@ This troubleshooting guide has been organized into focused categories for easier
 ### [TypeScript & Configuration](typescript.md)
 
 Issues related to TypeScript configuration,
- dprint,
- and other development tools:
+dprint,
+and other development tools:
 
 - TypeScript path warnings with dprint
 - [Learning Rust canonical HTML conflicts with dprint and Stylelint](dprint.md#bug-4-learning-rusts-canonical-compact-html-conflicts-with-repository-formatting-policy)
@@ -74,7 +74,7 @@ Problems with configuration file formats and why TOML can be problematic:
 ### [Figma and browser automation](figma-browser-automation.md)
 
 The WebGL wall:
- why AI agents cannot meaningfully automate Figma through browser tools:
+why AI agents cannot meaningfully automate Figma through browser tools:
 
 - Canvas content is invisible to DOM inspection and browser automation
 - Figma MCP covers node structure but not comments,
@@ -257,7 +257,7 @@ path is not trusted:
 ### [mise inline task arguments](mise-inline-task-arguments-land-in-the-script.md)
 
 mise appends the words after `--` to an inline `node -e` task's script when it bypasses its own usage parser,
- so they land in the TypeScript instead of reaching the task:
+so they land in the TypeScript instead of reaching the task:
 
 - the marker comment that ends every parser body,
    and the recovery of the words from node's own eval source exactly as mise wrote them;

@@ -2,9 +2,9 @@
 
 `package/music-player/desktop-app` uses `cpal` for its non-Linux audio backend
 (`src/output_cpal.rs`:
- CoreAudio on macOS,
- WASAPI on Windows).
- Two related
+CoreAudio on macOS,
+WASAPI on Windows).
+Two related
 problems showed up while making the player properly cross-platform.
 
 ## Symptom
@@ -48,9 +48,9 @@ problems showed up while making the player properly cross-platform.
 ### Why two `windows` crates
 
 `windows` is pulled by both cpal and the Slint/skia GUI stack,
- and the version
+and the version
 ranges did not overlap until a recent cpal release.
- Verified from each cpal tag's
+Verified from each cpal tag's
 `Cargo.toml` (`https://raw.githubusercontent.com/RustAudio/cpal/<tag>/Cargo.toml`,
 `[target.'cfg(target_os = "windows")'.dependencies]`):
 
@@ -63,23 +63,23 @@ cpal 0.18.x   windows-core = ">=0.61, <=0.62" ; windows = ">=0.61, <=0.62"
 
 The Slint/skia consumers in this graph all pin `windows` 0.62.2 (verified by
 scanning the lockfile's dependency lists:
- `accesskit_windows` 0.32.1,
+`accesskit_windows` 0.32.1,
 `fontique` 0.9.0,
- `i-slint-core`/`i-slint-renderer-skia`/`i-slint-backend-winit`
+`i-slint-core`/`i-slint-renderer-skia`/`i-slint-backend-winit`
 1.17.0,
- `skia-safe` 0.97.2).
- So `windows` 0.62.2 is the only version that
+`skia-safe` 0.97.2).
+So `windows` 0.62.2 is the only version that
 satisfies both the GUI stack and cpal once cpal is at >= 0.17.
- cpal 0.15.3 (and
+cpal 0.15.3 (and
 0.16.0) sit at exactly `0.54.0`,
- which cannot unify,
- so cargo compiles a second
+which cannot unify,
+so cargo compiles a second
 copy.
 
 ### Why the API break only shows on native builds
 
 cpal 0.18 changed two pieces of the small surface `output_cpal.rs` touches,
- both
+both
 documented in cpal's `UPGRADING.md` for 0.18:
 
 - "1.
@@ -95,37 +95,37 @@ documented in cpal's `UPGRADING.md` for 0.18:
   so `build_output_stream(&config, ...)` must drop the `&`.
 
 cpal's error types were also unified into one `cpal::Error`,
- but the player only
+but the player only
 `Debug`-prints them (`format!("{e:?}")`),
- so that change needed no code edit.
+so that change needed no code edit.
 
 Because cpal is `cfg(not(target_os = "linux"))`,
- none of this is compiled by a
+none of this is compiled by a
 Linux `cargo check`/`clippy`/`test`.
- The host Linux gates all pass while the macOS
+The host Linux gates all pass while the macOS
 and Windows builds fail;
- only building on the native toolchains catches it.
+only building on the native toolchains catches it.
 
 ## Verification
 
 Versions under test:
- cpal 0.15.3 -> 0.18.1;
- `windows` 0.62.2;
- Slint pinned at
+cpal 0.15.3 -> 0.18.1;
+`windows` 0.62.2;
+Slint pinned at
 `slint-ui/slint@85e3eb76819762cdcaa732fa87533ff896546bac` (1.17.0).
- Built on
+Built on
 `nightly-aarch64-apple-darwin` (m1,
- macOS 26.5.1) and `x86_64-pc-windows-msvc`
+macOS 26.5.1) and `x86_64-pc-windows-msvc`
 (x13-win,
- Windows 10 19044).
- Each native build needs
+Windows 10 19044).
+Each native build needs
 `SLINT_ENABLE_EXPERIMENTAL_FEATURES=1` (see
 [slint-lsp-experimental-features](slint-lsp-experimental-features.md));
- the mise
+the mise
 tasks set it.
 
 Inspect the windows-crate count from the lockfile (no build needed,
- the lock is
+the lock is
 target-agnostic):
 
 ```bash
@@ -196,7 +196,7 @@ What works:
 ## Upstream filing decision
 
 Nothing to file.
- Walking the 6-constraint check stops at constraint 1:
+Walking the 6-constraint check stops at constraint 1:
 
 1.  Is it upstream's fault?
      No. cpal's per-release `windows` version ranges and its
@@ -210,8 +210,8 @@ Nothing to file.
     announced major-version migration we completed.
 
 Because constraint 1 fails,
- the remaining constraints do not apply and there is no
+the remaining constraints do not apply and there is no
 tracker to file against.
- No `.out-of-scope/` exemption is needed;
- cpal behaves as
+No `.out-of-scope/` exemption is needed;
+cpal behaves as
 documented.

@@ -45,7 +45,7 @@ Every manual push with an update that has no prior remote value triggered it:
 Pushes that advance an existing ref only scanned the new range and were not affected.
 Post-commit auto-push uses a different lifecycle
 (`post-commit-facts.ts`,
- one `git diff-tree` for the single landed commit)
+one `git diff-tree` for the single landed commit)
 and was never affected.
 
 ## Root cause
@@ -303,7 +303,7 @@ on a 300-commit linear history over 32 files:
 
 `package/git-policy/cli/src/policy-engine/manual-push-scope.unit.test.ts` pins the scope and the bound.
 At `b2adca59d` (tests only,
- unfixed source) seven of its eight tests failed;
+unfixed source) seven of its eight tests failed;
 the mixed-history parity test passed,
 proving it characterizes the old per-commit semantics the refactor had to keep.
 

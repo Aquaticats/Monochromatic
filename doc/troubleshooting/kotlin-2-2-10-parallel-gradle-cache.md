@@ -20,7 +20,7 @@ Every `prototype:build` address in this file must be read against that branch;
 `lint` still resolves on `main`.
 
 Both underlying commands use Gradle 9.5.1 with `--no-daemon`.
- The Kotlin compile emitted:
+The Kotlin compile emitted:
 
 ```text
 [KOTLIN] [IC] Incremental compilation was attempted but failed:
@@ -36,9 +36,9 @@ Falling back to non-incremental compilation (reason = IC_FAILED_TO_COMPUTE_FILES
 ```
 
 The fallback completed and both Gradle invocations ultimately succeeded.
- The incident is
+The incident is
 still a verification defect:
- parallel commands contended for one mutable project output and produced a
+parallel commands contended for one mutable project output and produced a
 non-incremental rebuild plus a daemon-loss stack trace.
 
 ## Root cause
@@ -46,7 +46,7 @@ non-incremental rebuild plus a daemon-loss stack trace.
 The project pins Kotlin Compose plugin 2.2.10 in
 `package/music-player/android-app/app/build.gradle.kts:5` and Gradle 9.5.1 in
 `package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties:3`.
- Both mise
+Both mise
 tasks run in the same Gradle project and therefore address the same `app/build/kotlin/`
 cache directory.
 
@@ -75,7 +75,7 @@ private fun createMap() =
 ```
 
 The synchronization in this class is instance-local.
- For example,
+For example,
 `LazyStorage.kt:70-80` synchronizes methods on one `LazyStorage` object:
 
 ```kotlin
@@ -89,9 +89,9 @@ override fun get(key: KEY): VALUE? =
 ```
 
 Separate Gradle invocations construct separate owners and storage instances.
- Their
+Their
 monitors do not serialize access to the shared file.
- `BasicMapsOwner` also registers maps
+`BasicMapsOwner` also registers maps
 inside one owner in
 `build-common/src/org/jetbrains/kotlin/incremental/storage/BasicMapsOwner.kt:34-38`:
 
@@ -105,7 +105,7 @@ protected fun <K, V, M : BasicMap<K, V>> registerMap(map: M): M {
 
 That source explains why two processes can reach the same persistent map concurrently even
 though methods are marked synchronized.
- The harness created the race by parallelizing two
+The harness created the race by parallelizing two
 Gradle task invocations with one output directory.
 
 ## Verification
@@ -168,11 +168,11 @@ The `prototype:build` address resolves only on the
 `prototype/music-player-theme-compose` branch (commit `d99257112e` on 2026-09-04).
 
 Both commands passed sequentially after the incident.
- Tradeoff:
- independent checks no longer
+Tradeoff:
+independent checks no longer
 consume CPU concurrently,
- but their caches remain incremental and deterministic.
- Tasks for
+but their caches remain incremental and deterministic.
+Tasks for
 different Gradle projects may still run concurrently when they do not share an output tree.
 
 ## What does not work
@@ -210,7 +210,7 @@ different Gradle projects may still run concurrently when they do not share an o
     no upstream patch is warranted.
 
 No matching exemption exists under `.out-of-scope/`.
- Searches of open and closed
+Searches of open and closed
 `JetBrains/kotlin` issues for `source-to-classes.tab` plus `already registered` found no
 matching report.
- There is nothing to file upstream and no issue draft to retain.
+There is nothing to file upstream and no issue draft to retain.

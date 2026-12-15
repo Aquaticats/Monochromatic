@@ -20,22 +20,22 @@ During `mise run lint:oxlint` at the repository root:
 
 The message is followed by a Go stack and then `Error running tsgolint: "exit status: exit status: 2"`.
 The report is attached to `package/rss/app/src/index.ts`,
- at `1:1`,
- which is the file whose analysis is lost.
+at `1:1`,
+which is the file whose analysis is lost.
 
 The historical `package/test-harness/core/src/expect-matchers.ts` moved on 2026-10-04
- to `package/test-harness/core-expect/src/expect-matchers.ts`.
+to `package/test-harness/core-expect/src/expect-matchers.ts`.
 
 An earlier reading of mine named `package/test-harness/core/src/expect-matchers.ts` instead,
- inferred from diagnostics printed near the panic in an interleaved log.
+inferred from diagnostics printed near the panic in an interleaved log.
 That was wrong,
- and it is why the reproduction below looked unavailable for so long:
- every narrowing attempt probed the wrong package.
+and it is why the reproduction below looked unavailable for so long:
+every narrowing attempt probed the wrong package.
 
 The panic is not caused by anything in this repository's rule changes.
 It appears in all five workspace sweeps taken while investigating an unrelated soundness
 question,
- the earliest of which predates every change in that series.
+the earliest of which predates every change in that series.
 
 ### Warm-cache variant
 
@@ -58,7 +58,7 @@ The exact warning and finding counts change with worker count.
 
 The panic now also strikes inside code this repository does not own.
 Measured at `94af5da15`,
- reading the cause `effect-demand-index.ts` logs beside each omission:
+reading the cause `effect-demand-index.ts` logs beside each omission:
 
 ```text
 omitting package/rss/app/src/index.ts:2646:3443:219 ... Error: panic: interface conversion
@@ -67,21 +67,21 @@ omitting node_modules/.../@optique/core@1.2.0/.../dist/facade.js:12673:15456:263
 ```
 
 Five panics,
- three omitted callables,
- so the counts do not correspond one to one.
+three omitted callables,
+so the counts do not correspond one to one.
 
 The third is new,
- and it appeared only once the external channel began loading shipped implementations,
- which needed the worker-count defect fixed first.
+and it appeared only once the external channel began loading shipped implementations,
+which needed the worker-count defect fixed first.
 It stays sound:
- an omitted external callable answers `NO_EFFECT_SUMMARY`,
- the effect resolver reports unavailable,
- and the consumer's call falls to the unresolved boundary,
- which withholds.
+an omitted external callable answers `NO_EFFECT_SUMMARY`,
+the effect resolver reports unavailable,
+and the consumer's call falls to the unresolved boundary,
+which withholds.
 
 The practical consequence is for reading captures.
 A sweep must be searched for omissions under `node_modules` as well as under `package`,
- which no capture before this one needed.
+which no capture before this one needed.
 
 ## Root cause
 
@@ -96,15 +96,15 @@ github.com/microsoft/typescript-go/internal/api.checkerSetup.newTypeResponse(...
 ```
 
 Line numbers in the stack come from the installed build,
- TypeScript 7.0.2.
+TypeScript 7.0.2.
 The excerpts below come from a shallow clone of `microsoft/typescript-go` at commit
 `f209df30`,
- so the same code sits at different line numbers.
+so the same code sits at different line numbers.
 
 The serializer decides a type is a tuple from that type's own object flags,
- then asserts
+then asserts
 tuple data immediately,
- at `internal/api/proto.go:735-747`:
+at `internal/api/proto.go:735-747`:
 
 ```go
 case flags&checker.TypeFlagsObject != 0:
@@ -119,7 +119,7 @@ case flags&checker.TypeFlagsObject != 0:
 ```
 
 `AsTupleType` is an unchecked type assertion,
- at `internal/checker/types.go:695`:
+at `internal/checker/types.go:695`:
 
 ```go
 func (t *Type) AsTupleType() *TupleType { return t.data.(*TupleType) }
@@ -127,7 +127,7 @@ func (t *Type) AsTupleType() *TupleType { return t.data.(*TupleType) }
 
 The checker's own predicate for "is this a tuple" never does that.
 It reads `Reference` from the type and `Tuple` from the type's target,
- at
+at
 `internal/checker/checker.go:23473-23475`:
 
 ```go
@@ -148,7 +148,7 @@ The reason for that indirection is documented at `internal/checker/types.go:956-
 
 So by the stated invariant the two flags together mark the synthesized originating tuple,
 which does hold `*TupleType` data,
- and it is built in exactly one place,
+and it is built in exactly one place,
 `internal/checker/checker.go:24794`:
 
 ```go
@@ -156,11 +156,11 @@ t := c.newObjectType(ObjectFlagsTuple|ObjectFlagsReference, nil)
 ```
 
 An instantiated tuple is a `*TypeReference` carrying `ObjectFlagsReference` alone,
- and
+and
 `internal/checker/checker.go:25091-25101` builds it without adding the tuple flag,
 since `ObjectFlagsPropagatingFlags` at `internal/checker/types.go:618` covers only
 `ContainsWideningType`,
- `ContainsObjectOrArrayLiteral` and `NonInferrableType`:
+`ContainsObjectOrArrayLiteral` and `NonInferrableType`:
 
 ```go
 t := c.newObjectType(ObjectFlagsReference|objectFlags|c.getPropagatingFlagsOfTypes(typeArguments, TypeFlagsNone), target.symbol)
@@ -169,38 +169,38 @@ d := t.AsTypeReference()
 
 The panic is proof that some type reaching `newTypeResponse` carries `ObjectFlagsTuple`
 while holding `*TypeReference` data,
- which the documented invariant says cannot happen.
+which the documented invariant says cannot happen.
 Whether that type is produced by a path this trace did not find,
- or the invariant is
+or the invariant is
 simply not enforced,
- is not established here.
+is not established here.
 What is established is that the serializer is the only reader that trusts the type's own
 tuple flag to imply tuple data,
- and that the checker's own predicate does not,
- so the
+and that the checker's own predicate does not,
+so the
 serializer is where a mismatch becomes a crash rather than a wrong answer.
 
 An earlier reading of mine was wrong and is recorded so it is not re-derived:
 I first suspected this repository's own accessor-body scan in
 `package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/effect-packaged-callable-origins.ts`,
 because that scan asked the checker about every name it walked,
- including names in type
+including names in type
 positions.
 Counting `semantic rule failed` across the sweeps disproved it:
- the panic is present in
+the panic is present in
 the baseline sweep taken before that scan existed.
 Keeping the scan out of type positions is still correct on its own terms and landed
 separately,
- but it is not a fix for this.
+but it is not a fix for this.
 
 ## Verification
 
 Version under test:
- TypeScript 7.0.2,
- resolved at
+TypeScript 7.0.2,
+resolved at
 `node_modules/.pnpm/typescript@7.0.2/node_modules/typescript`.
 Source excerpts:
- `microsoft/typescript-go` at commit `f209df30`.
+`microsoft/typescript-go` at commit `f209df30`.
 
 Reproduces:
 
@@ -209,7 +209,7 @@ mise run lint:oxlint
 ```
 
 Does not reproduce,
- each run completing with findings and no panic:
+each run completing with findings and no panic:
 
 ```bash
 # Historical command; the file moved to package/test-harness/core-expect/src/expect-matchers.ts on 2026-10-04.
@@ -228,55 +228,55 @@ mise run //package/test-harness/core:lint:oxlint
 
 The file the run is working through when it panics therefore does not trigger it on its
 own,
- nor does its package,
- nor its whole package family.
+nor does its package,
+nor its whole package family.
 The trigger depends on the wider program the repository-scoped run assembles,
- which is
+which is
 consistent with an instantiated tuple type that only exists once the larger set of source
 files is in one program.
 
 Counting the failure across sweeps,
- each on a clean tree:
+each on a clean tree:
 
 ```bash
 rg --count-matches 'semantic rule failed' -- <sweep-output>
 ```
 
 returns exactly 1 for every sweep taken,
- including the earliest baseline.
+including the earliest baseline.
 
 ## Upgrading does not fix it
 
 `typescript@7.1.0-dev.20260726.1` was installed across the whole workspace and swept.
 The panic persists,
- with the same message and the same site.
+with the same message and the same site.
 
 The sweep produced 1859 findings and 23 offers,
- identical to the run on 7.0.2,
- and one `semantic rule failed` with the same
+identical to the run on 7.0.2,
+and one `semantic rule failed` with the same
 `interface conversion: checker.TypeData is *checker.TypeReference, not *checker.TupleType`.
 
 The stack is what makes the correspondence exact.
 On 7.0.2 it reads `internal/api/proto.go:675`;
- on the nightly it reads `internal/api/proto.go:741`,
- which is the line the clone at commit `f209df30` holds the unguarded `t.AsTupleType()` on.
+on the nightly it reads `internal/api/proto.go:741`,
+which is the line the clone at commit `f209df30` holds the unguarded `t.AsTupleType()` on.
 So the nightly ships that code with no guard added.
 
 The source agrees.
 The newest upstream commit before that nightly's cutoff is `8d29e62f`,
- dated 2026-07-24,
- and `git show 8d29e62f:internal/api/proto.go` still has the unguarded branch.
+dated 2026-07-24,
+and `git show 8d29e62f:internal/api/proto.go` still has the unguarded branch.
 `8d29e62f` is titled "Fix panic in variadic tuple relationship checking",
- which is a panic in the relater rather than in this serializer,
- so it is a different bug that happens to share the word tuple.
+which is a panic in the relater rather than in this serializer,
+so it is a different bug that happens to share the word tuple.
 
 The catalog was returned to `'typescript': '>=7.0.2'` and reinstalled,
- because carrying a prerelease that fixes nothing is cost without benefit.
+because carrying a prerelease that fixes nothing is cost without benefit.
 A future version is worth retesting the same way:
- pin the catalog entry,
- install,
- sweep,
- and grep the output for `semantic rule failed`.
+pin the catalog entry,
+install,
+sweep,
+and grep the output for `semantic rule failed`.
 
 ## Fresh omission handling works, warm omission handling does not
 
@@ -341,7 +341,7 @@ if (hit !== LAYERED_SUMMARY_CACHE_MISS) {
 ```
 
 The warm completeness assertion consequently sees the caller edge
- but neither the callee summary nor its omission identity.
+but neither the callee summary nor its omission identity.
 It throws the secondary `Owned effect edge lacks callee summary` error.
 
 The fix needs either:
@@ -364,40 +364,40 @@ The cold and warm states are therefore different soundness states,
 not only different log volume.
 
 The trigger is narrower than "a tuple".
- `findGerundInText` in
+`findGerundInText` in
 `package/claude-code-plugin/statusline/src/activity.ts` writes
 `lowercaseValue.match(GERUND_PATTERN,) ?? []`,
- whose type is `RegExpMatchArray | []`,
- and `[]` is an empty
+whose type is `RegExpMatchArray | []`,
+and `[]` is an empty
 tuple.
- The serializer reads `Reference | Tuple` off that type's own object flags and immediately asserts
+The serializer reads `Reference | Tuple` off that type's own object flags and immediately asserts
 tuple data,
- which an instantiated type does not carry.
- So the shape to look for when this fires elsewhere is a `?? []` or `: []` fallback beside a non-tuple array type,
+which an instantiated type does not carry.
+So the shape to look for when this fires elsewhere is a `?? []` or `: []` fallback beside a non-tuple array type,
 not a declared tuple.
 
 This site no longer exists.
- On 2026-10-12 the statusline package replaced both of its regex sites with linear scanners,
- so `findGerundInText` moved to
+On 2026-10-12 the statusline package replaced both of its regex sites with linear scanners,
+so `findGerundInText` moved to
 `package/claude-code-plugin/statusline/src/gerund.ts`
- and takes its matches from a scanner that returns a plain array,
- with no `?? []` fallback beside a `RegExpMatchArray`.
+and takes its matches from a scanner that returns a plain array,
+with no `?? []` fallback beside a `RegExpMatchArray`.
 `mise run //package/claude-code-plugin/statusline:lint` now reports no omitted callable summaries for that package,
- which is the same warning quoted from the run that found this trigger.
- The trigger shape is unchanged and is what to look for in other packages.
+which is the same warning quoted from the run that found this trigger.
+The trigger shape is unchanged and is what to look for in other packages.
 
 A narrower catch would recover the 16.
- The panic surfaces when a type crosses the sync bridge,
+The panic surfaces when a type crosses the sync bridge,
 so catching it at the type query rather than at the callable would lose one fact instead of one summary,
 and the rule already treats an unresolved type as fail-closed nearly everywhere.
- The cost is that
+The cost is that
 `getTypeAtLocation` is called from about a dozen modules,
- so it means a helper plus a mechanical
+so it means a helper plus a mechanical
 replacement at every site,
- and every site then has to be checked for whether `undefined` really is its
+and every site then has to be checked for whether `undefined` really is its
 fail-closed direction.
- Not attempted here:
- a wide mechanical change to recover precision is worth doing
+Not attempted here:
+a wide mechanical change to recover precision is worth doing
 deliberately rather than at the end of a long session.
 
 ## Warm-cache verification
@@ -463,15 +463,15 @@ and the Oxlint summary does not disclose the missing analysis.
 Until omission metadata round-trips,
 extracted-rule acceptance cannot use warm output or compare worker counts.
 The acceptance harness needs fresh-process versus warm-process diagnostic equality
- and one-worker versus default-worker equality.
+and one-worker versus default-worker equality.
 
 ## Minimal reproduction
 
 Delta-debugging the affected file from 186 lines to 30 in 149 runs,
- then hand-reducing,
- gives a dependency-free case.
+then hand-reducing,
+gives a dependency-free case.
 Every run took about a second,
- so the whole minimization cost a few minutes:
+so the whole minimization cost a few minutes:
 
 ```ts
 export function take<Fn extends (...args: never[]) => unknown,>(
@@ -495,11 +495,11 @@ export function use(): void {
 The essential ingredients are a generic parameter typed `Parameters<Fn>` and a call site
 that instantiates it.
 That matches the reading under "Root cause":
- an instantiated tuple is a `*TypeReference`,
- and the serializer branches on the type's own tuple flag.
+an instantiated tuple is a `*TypeReference`,
+and the serializer branches on the type's own tuple flag.
 
 None of these panic,
- which is what pins the generic instantiation as necessary:
+which is what pins the generic instantiation as necessary:
 
 ```ts
 export function take(args: [],): void {}
@@ -509,23 +509,23 @@ export function take(args: [string, number,],): void {}
 
 A variant returning the tuple-taking callable rather than accepting the tuple directly
 panics as well,
- so the shape of the wrapper does not matter.
+so the shape of the wrapper does not matter.
 
 The original file reaches this through `memoizeAsync`,
- whose returned caller takes `{ args: Parameters<Fn> }`,
- called as `memoizedGetHtmlBody({ args: [], },)`.
+whose returned caller takes `{ args: Parameters<Fn> }`,
+called as `memoizedGetHtmlBody({ args: [], },)`.
 
 ## Why no workaround analyzes the construct
 
 The panic happens while building the effect summary index,
- not while verifying,
- which a probe calling `buildEffectSummaryIndex` directly confirms.
+not while verifying,
+which a probe calling `buildEffectSummaryIndex` directly confirms.
 
 More to the point,
- it happens inside the API's serialization of a type response.
+it happens inside the API's serialization of a type response.
 Receiving the type object at all requires that response,
- so the rule cannot inspect the type's flags first and then decline:
- the first request that returns this type panics.
+so the rule cannot inspect the type's flags first and then decline:
+the first request that returns this type panics.
 There is no sequence of API calls that reads the construct safely.
 
 What is available is a smaller blast radius on a fresh cache.
@@ -541,7 +541,7 @@ the analyzer can abort category evidence,
 continue with partially loaded state,
 and lose findings.
 The verified cold/warm differential under "Warm-cache verification" supersedes earlier workspace counts
- in this document.
+in this document.
 
 ## Verified workarounds
 
@@ -564,7 +564,7 @@ and clearing user cache is not an acceptable operational fix.
 
 The earlier claim that every per-package task avoids the panic is superseded.
 `mise run //package/translation-repair/<package>:lint:oxlint` reproduces both the fresh omission and warm-cache failure
- when the extracted rules are enabled.
+when the extracted rules are enabled.
 
 ## What does not work
 
@@ -595,15 +595,15 @@ The upstream decision in this section applies only to the tuple serialization pa
 
 Filing upstream is out of scope by the repository owner's standing instruction for this
 work,
- which grants unlimited budget "except actually filing it upstream".
+which grants unlimited budget "except actually filing it upstream".
 No `.out-of-scope/` entry covers typescript-go or this bug class;
- the closest,
+the closest,
 `.out-of-scope/typescript-project-references.md`,
- is about not adopting project
+is about not adopting project
 references and does not apply.
 The six constraints are still walked so a future session can act if that instruction
 changes,
- and no fileable draft is kept.
+and no fileable draft is kept.
 
 1.  **Is it really upstream's fault?
     **
@@ -655,6 +655,6 @@ changes,
     the prototype exists to make a filing credible.
 
 A future session that is authorized to file must complete constraints 4,
- 5 and 6 before
+5 and 6 before
 drafting anything,
- starting from the duplicate search.
+starting from the duplicate search.

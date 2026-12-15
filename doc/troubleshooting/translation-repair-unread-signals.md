@@ -1,14 +1,14 @@
 # Signals the pipeline emits and nobody reads
 
 Measured 2026-08-13 across all 92 entries at pin
- `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`,
+`a41fc607ea5a70d8a7625cc67d5ed8c444f53379`,
 both sides of each.
 
 The section-alignment finding was made because the artifact had been recording
- `alignment structure-mismatch` for weeks and nothing read it.
+`alignment structure-mismatch` for weeks and nothing read it.
 That is a pattern rather than an incident,
 so every signal the deterministic
- core emits was censused at once,
+core emits was censused at once,
 and the census found a second defect.
 
 ## Contents
@@ -79,13 +79,13 @@ named for that subject and listed here.
 
 `alignment.findings` is turned into scorecard text and recorded,
 and reaches no
- stage that could act on it.
+stage that could act on it.
 `footnoteGraph` was in that position until 2026-08-13 and no longer is:
- `footnoteBreakCount` reads it,
+`footnoteBreakCount` reads it,
 and the chunk-integrity gate refuses a patch
- raising the break count.
+raising the break count.
 The quote-anchoring findings are recorded,
 and now carry a diagnosis,
 but
- nothing acts on them either.
+nothing acts on them either.
 Whether any of these should is a design question this document does not settle.

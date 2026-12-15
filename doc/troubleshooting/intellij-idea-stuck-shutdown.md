@@ -370,8 +370,8 @@ JetBrains directs reproducible bug reports to YouTrack in
 `CONTRIBUTING.md` and welcomes bug-fix contributions with tests.
 No policy barring AI-assisted reports was found in `CONTRIBUTING.md`,
 `README.md`,
- `.github/`,
- or `.ai/`.
+`.github/`,
+or `.ai/`.
 The `.ai/` material describes contributor-agent guidance generation rather than a filing restriction.
 
 The duplicate search covered open and closed GitHub issues and pull requests,

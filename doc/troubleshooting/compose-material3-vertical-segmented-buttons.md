@@ -4,13 +4,13 @@
 
 The music-player mode selector must remain a segmented button at 200% Android text
 scale.
- Four full labels no longer fit in the 414dp pane's horizontal segmented row.
+Four full labels no longer fit in the 414dp pane's horizontal segmented row.
 The installed Compose Material 3 API exposes `SingleChoiceSegmentedButtonRow`,
- but no
+but no
 vertical segmented wrapper or content-sized segment option.
 
 There is no compiler diagnostic for the missing orientation.
- The failed designs are
+The failed designs are
 visible instead:
 
 - Keeping the row at 200% clips or crowds labels.
@@ -25,7 +25,7 @@ The project pins `androidx.compose.material3:material3:1.5.0-alpha27` in
 
 AndroidX source commit `4e931c638cc2fca0f2326b9806a09e9f9d511175` defines the
 single-choice segmented element only as an extension on a row scope.
- In
+In
 `compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SegmentedButton.kt:210-219`:
 
 ```kotlin
@@ -37,7 +37,7 @@ public fun SingleChoiceSegmentedButtonRowScope.SegmentedButton(
 ```
 
 The supplied group is explicitly a `Row`.
- The same source at lines 328 to 340 says:
+The same source at lines 328 to 340 says:
 
 ```kotlin
 public fun SingleChoiceSegmentedButtonRow(
@@ -61,7 +61,7 @@ public interface SingleChoiceSegmentedButtonRowScope : RowScope
 ```
 
 The element also appends equal weight internally at lines 231 to 234,
- after the caller's
+after the caller's
 modifier:
 
 ```kotlin
@@ -71,20 +71,20 @@ modifier =
 ```
 
 The library therefore supplies horizontal equal-width sizing,
- overlap,
- and group
+overlap,
+and group
 semantics,
- but no intrinsic-width option or parallel column layout.
- This is an API-shape
+but no intrinsic-width option or parallel column layout.
+This is an API-shape
 limitation,
- not evidence that content-sized or vertical segments are invalid as a
+not evidence that content-sized or vertical segments are invalid as a
 product design.
 
 ## Verification
 
 The AndroidX source was read from the immutable Gitiles commit named in the root-cause
 section.
- The installed binary API was also inspected directly:
+The installed binary API was also inspected directly:
 
 ```console
 jar tf ~/.gradle/caches/9.5.1/transforms/5482783770c2ea5cd3ac7fbc2b7c0ebd/transformed/material3-api.jar \
@@ -114,24 +114,24 @@ javap -classpath ~/.gradle/caches/9.5.1/transforms/5482783770c2ea5cd3ac7fbc2b7c0
 ### Consumer-side prototype
 
 Prototype commit `13913118a` builds and Android lint passes.
- Native captures use one
+Native captures use one
 connected content-sized row at 85%,
- connected 2×2 from 100% through 130%,
- and four
+connected 2×2 from 100% through 130%,
+and four
 rows from 150% through 200%.
- Every segment retains at least 12dp horizontal content
+Every segment retains at least 12dp horizontal content
 padding;
- overflow adds rows rather than reducing that floor.
- At 200%,
- the complete group clears the navigation
+overflow adds rows rather than reducing that floor.
+At 200%,
+the complete group clears the navigation
 inset after vertical deck scrolling.
- UI Automator exposes all labels and a checked
+UI Automator exposes all labels and a checked
 mode.
 
 A throwaway long-name build renders `Shuffle Extr…ory` for
 `ExtraordinarilyLongDirectory` inside the same maximum content width as `Shuffle
 Camellia`.
- UI Automator retains the full name in `contentDescription`.
+UI Automator retains the full name in `contentDescription`.
 
 ## Verified workarounds
 
@@ -139,11 +139,11 @@ Camellia`.
 
 The debug-only visual prototype stacks real `SingleChoiceSegmentedButtonRow` instances
 inside one outer selectable column.
- It uses custom outside shapes,
- rectangular internal
+It uses custom outside shapes,
+rectangular internal
 corners,
- and a negative 1dp gap to overlap shared outlines.
- The implementation is in
+and a negative 1dp gap to overlap shared outlines.
+The implementation is in
 `package/music-player/android-app/app/src/debug/kotlin/dev/monochromatic/musicplayer/DesignCandidateActivity.kt:1115-1227`
 on the prototype branch.
 
@@ -163,41 +163,41 @@ Column(
 ```
 
 This preserves the required visual component,
- full labels,
- selected fill,
- checkmark,
+full labels,
+selected fill,
+checkmark,
 and per-segment radio role without horizontal scrolling.
- Tradeoff:
- each segment is
+Tradeoff:
+each segment is
 hosted by a one-item row because the library's segmented element is row-scoped.
- The
+The
 production implementation must verify that assistive technology announces the outer
 mutually exclusive group rather than separate row groups.
 
 ### Content-sized one-row group
 
 Because the library element forces equal weight,
- the one-row branch uses connected
+the one-row branch uses connected
 `OutlinedButton` elements at intrinsic content width.
- It explicitly retains the
+It explicitly retains the
 segmented outline,
- outside shapes,
- selected secondary container,
- checkmark,
- 48dp
+outside shapes,
+selected secondary container,
+checkmark,
+48dp
 minimum target,
- radio role,
- and full accessibility description.
- The implementation is in
+radio role,
+and full accessibility description.
+The implementation is in
 `DesignCandidateActivity.kt:925-1110` on the prototype branch.
 
 The `Shuffle` prefix and subdirectory are separate text nodes.
- The name node is capped at
+The name node is capped at
 the rendered width of `Camellia` and uses `TextOverflow.MiddleEllipsis`.
- Tradeoff:
+Tradeoff:
 the one-row branch reproduces the Material segmented treatment rather than using
 `SegmentedButton` itself;
- production assistive technology must verify its group and radio
+production assistive technology must verify its group and radio
 announcements.
 
 ## What does not work
@@ -213,10 +213,10 @@ announcements.
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers AndroidX segmented buttons.
- Web searches of AndroidX
+Web searches of AndroidX
 GitHub results and Google's issue tracker found no trustworthy matching vertical-group
 request.
- No issue should be filed.
+No issue should be filed.
 
 1.  **Upstream fault:**
      No. AndroidX names and documents a row component;
