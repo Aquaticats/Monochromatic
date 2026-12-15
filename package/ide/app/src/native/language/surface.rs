@@ -199,7 +199,7 @@ fn anchor(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function popup(window, state, position: number, text: string, note: boolean, pointer: boolean): Shown
+/// function popup(window, source, position: number, text: string, flags: [boolean, boolean]): Shown
 /// ```
 pub(super) fn popup(
     window: &AppWindow,
@@ -280,7 +280,7 @@ fn close_list(window: &AppWindow) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function dismiss(window: AppWindow, shown: Shown): Shown
+/// function dismiss(window: AppWindow, shown: Shown, reason: string): Shown
 /// ```
 pub(super) fn dismiss(
     window: &AppWindow,

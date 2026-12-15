@@ -100,10 +100,9 @@ pub fn executable_name() -> String {
 impl EmbeddedRuntime {
     /// What:
     ///  Find a file by path.
-    ///  `binary_search_by` halves the sorted list each step and returns
-    ///       `Ok(index)` when found or `Err(insertion point)` when not;
-    ///  `.ok()` keeps only the index
-    ///       as `Option<usize>`.
+    ///  A halving loop compares `files[middle].path.cmp(path)` each step,
+    ///       narrowing the range to the half that can hold the path,
+    ///  and returns the matching entry or `None`.
     ///  `Option<&'static EmbeddedFile>` is the file or nothing.
     /// Why:
     ///  Query lookups happen for every language prepared;

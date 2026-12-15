@@ -39,10 +39,11 @@ pub const MESSAGE_LIMIT: usize = 1000;
 ///  and an entry that is not a directory cannot hold a program.
 ///  The pinned shape (`exposureDir`,
 ///  `pathDirs`,
-///  `bins`) is checked in full:
-///  the exposure directory leads `pathDirs` and every linked binary of `bins` sits in it,
-///  so the directories alone answer where the tools are,
-///  and a change of the published interface must fail here instead of half-reading an answer of a new shape.
+///  `bins`) is checked for its member types:
+///  a non-empty relative `exposureDir`,
+///  a `pathDirs` array of existing absolute directories,
+///  and a `bins` object whose values are strings,
+///  so an answer of a new shape fails here instead of being half-read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -201,7 +201,9 @@ pub fn classify(
 
 /// Real directories,
 ///  links,
-///  and encoded addresses exercise every verdict.
+///  encoded addresses,
+///  and missing paths exercise every verdict except `TargetRefusal::NotALocalPath`,
+///  which no fixture produces.
 #[cfg(test)]
 #[path = "target_tests.rs"]
 mod tests;

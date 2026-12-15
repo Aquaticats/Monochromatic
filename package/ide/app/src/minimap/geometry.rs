@@ -78,9 +78,10 @@ pub const PIXELS_PER_ROW: f32 = 4.0;
 ///  Shortest the viewport box is drawn,
 /// in logical pixels.
 /// Why:
-///  CodeGlance Pro's `MIN_VIEWPORT_HEIGHT` is 20 (below it the box has square corners);
-/// it sets no floor,
-///  so a box over a 50,000 line text would be a fraction of a pixel and disappear.
+///  CodeGlance Pro's `MIN_VIEWPORT_HEIGHT` is 20 (below it the box has square corners),
+///  and it sets no height floor;
+///  this module floors the box at 20,
+///  so a box over a 50,000 line text does not shrink to a fraction of a pixel and disappear.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

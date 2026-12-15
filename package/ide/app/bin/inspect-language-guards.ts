@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 // Observe committed Language regressions failing after guard removal in a disposable package copy.
 // Guards: stale-result fencing (file, revision, server process), the readiness gate in front of
-// every helix-lsp call, the refusal of server-initiated workspace edits, asking again for
-// hints and pull diagnostics a server left unanswered, hint windows, the diagnostics hold, and
-// the start allowance with its request bound, the TypeScript lookup, and the entry that says why features are missing.
+// every helix-lsp call, the refusal of server-initiated workspace edits, the helix-lsp embedder
+// workarounds (root spelling and the stop tombstone), asking again for hints and pull diagnostics a
+// server left unanswered and catching up after superseded retries, hint windows, the diagnostics
+// hold, the failure entry kept and cleared, the start allowance with its request bound, the
+// TypeScript lookup, the entry that says why features are missing and its failure cause, the
+// scratch directory's lifecycle (kept in place, one per process, locked, and removed after its
+// process ends), and the naming of a sandbox stop.
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
