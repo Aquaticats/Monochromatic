@@ -84,7 +84,10 @@ Each listing entry maps to one pi-ai model profile:
   A model
   whose efforts include no level beyond `off` also declares `false`,
   since nothing is selectable.
-- `metadata.reasoning.accepted_efforts` serves as the effort source only when `supported_efforts` is missing,
+- `metadata.reasoning.accepted_efforts` serves as the effort source when `supported_efforts` is missing,
+  empty,
+  or unusable (not a list,
+  or holding a member that is not a non-empty string),
   minus the spellings `metadata.reasoning.effort_aliases` marks as aliases of another effort.
 - An effort spelling this mapping cannot express is skipped instead of guessed,
   so a listing it does not know yet degrades to fewer offered levels.
@@ -111,7 +114,7 @@ The route also pins `compat.supportsDeveloperRole: false` so the system prompt t
 `mimo-v2.6-pro` rejects the `developer` role pi-ai otherwise picks for reasoning-capable models,
 answering `400 unsupported_message_role`;
 the diagnosis lives in
-[`neuralwatt-rejects-developer-role.md`](../../doc/troubleshooting/neuralwatt-rejects-developer-role.md).
+[`neuralwatt-rejects-developer-role.md`](../../../doc/troubleshooting/neuralwatt-rejects-developer-role.md).
 
 The level dict carries the `off` level only when the listing says the model
 thinks off by default (`default_enabled: false`).
@@ -122,7 +125,7 @@ so an offered `off` level on a thinking-by-default model silently turned every u
 A thinking-by-default model therefore keeps the `off` level out of its dict,
 which makes naming no effort reach NeuralWatt as the parameter's absence and the model run its own default effort;
 the diagnosis lives in
-[`pi-ai-unset-reasoning-effort-dispatches-off.md`](../../doc/troubleshooting/pi-ai-unset-reasoning-effort-dispatches-off.md).
+[`pi-ai-unset-reasoning-effort-dispatches-off.md`](../../../doc/troubleshooting/pi-ai-unset-reasoning-effort-dispatches-off.md).
 
 ## Deliberately omitted scope
 
