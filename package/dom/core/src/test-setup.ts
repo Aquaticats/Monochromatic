@@ -20,7 +20,7 @@ import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-forei
 
 declare global {
   /**
-   Bundled module-dom helpers exposed on `globalThis` by the test harness.
+   Bundled `@monochromatic-dev/dom-core` helpers exposed on `globalThis` by the test harness.
    */
   // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- typeof import() cannot use import type syntax
   var moduleDom: typeof import('./index.ts');
