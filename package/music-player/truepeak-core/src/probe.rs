@@ -50,7 +50,8 @@ pub(crate) struct ZoomPlan<'hot> {
 /// Measure one window from the source's current position with a window-local meter.
 ///
 /// What:
-///  reads up to `window_frames` frames and returns their true peak.
+///  reads whole chunks until the window has at least `window_frames` frames (or EOF), which can overshoot by up to one
+///  chunk, and returns their true peak.
 ///  Why:
 ///  each window gets its own meter so a seek seam cannot fabricate an inter-sample spike.
 pub(crate) fn measure_window(

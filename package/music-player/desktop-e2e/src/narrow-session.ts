@@ -1,6 +1,7 @@
 /**
  The narrow session: the app in the narrow window, light scheme, pink accent, where the layout folds and the folder
- list becomes a picker overlay. Its checks cover the picker, Escape, and the Settings editor page.
+ list becomes a picker overlay. Its checks cover the picker, Escape, the Settings editor page, and the click-through of
+ the Search page.
  
  @example
  ```ts

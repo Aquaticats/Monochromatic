@@ -155,9 +155,10 @@ fn silence_probes_to_zero() {
     assert!(source.seeks.len() <= 20);
 }
 
-// measure_window reads exactly one window from the current position.
+// measure_window reads whole chunks from the current position until the window is full, overshooting by up to one
+// chunk; this test checks only the peak.
 #[test]
-fn measure_window_reads_one_window() {
+fn measure_window_measures_the_peak_at_the_current_position() {
     let mut source = FakeSource::new(track(0.1, &[(1, 0.7)]), 100, CHUNK_FRAMES);
     source.seek_to_frame(10).expect("seek");
     let peak = measure_window(&mut source, 1, 10).expect("window measures");

@@ -1,5 +1,5 @@
 /**
- Checks of the wide session about the Search button tooltip, the Search page keys, and double Shift.
+ Checks of the wide session about the Search button tooltip and the Search page keys.
  
  @example
  ```ts
@@ -123,7 +123,7 @@ function queryIs(text: string,): Condition {
 }
 
 /**
- Records the tooltip, Search and double Shift checks of the wide session.
+ Records the tooltip and Search checks of the wide session.
  
  @param context - the run's context
  

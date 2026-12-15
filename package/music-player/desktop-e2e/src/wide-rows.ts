@@ -1,5 +1,6 @@
 /**
- Checks of the wide session about the row chords that copy and show in the file manager, and the menu keys (Alt+Enter and the access letters).
+ Checks of the wide session about the row chords that copy and show in the file manager, and the menu keys (Alt+Enter,
+ the Menu key, Shift+F10, and the access letters).
  
  @example
  ```ts
