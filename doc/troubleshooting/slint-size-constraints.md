@@ -99,10 +99,16 @@ It does not edit real project markup to exercise a failing case.
 
 ## Verified consumer changes
 
-`package/ide/app/ui/app.slint` now constrains the sidebar with equal minimum and maximum widths,
-without an additional fixed-width binding.
-This preserves its current fixed 256px allocation;
-it does not implement user resizing.
+`package/ide/app/ui/app.slint` constrains the sidebar row with
+`min-width` bound to `root.sidebar-minimum-width` (160px) and both
+`preferred-width` and `max-width` bound to `root.sidebar-requested-width` (256px),
+without an additional fixed-width binding
+(`package/ide/app/ui/app.slint:72`,
+`:78`,
+`:366-368`).
+`resize-sidebar` clamps the requested width between that minimum and the
+available maximum (`package/ide/app/ui/app.slint:86-88`),
+so the sidebar supports user resizing instead of keeping a fixed 256px allocation.
 
 `package/ide/app/ui/tree.slint` makes the containing row responsible for minimum input dimensions.
 Its `TouchArea` fills the row instead of independently declaring competing minima.

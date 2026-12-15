@@ -247,6 +247,13 @@ with no binding-loop warning and no `Recursion detected` panic in stderr.
 
 ## Verified workarounds
 
+Note 2026-12-15T17:57:55-05:00:
+the `package/music-player/desktop-app/ui/app.slint` line ranges in this section
+name that file at commit `26c52e7a32` (2026-06-01).
+Commit `f36cef6b43` (2026-10-11) replaced that window design;
+`package/music-player/desktop-app/ui/app.slint` now only re-exports components,
+and the current track-list `flick := Flickable` is in `package/music-player/desktop-app/ui/tracks.slint`.
+
 ### Explicitly position the Flickable
 
 Patch shape in `package/music-player/desktop-app/ui/app.slint:412-418`:

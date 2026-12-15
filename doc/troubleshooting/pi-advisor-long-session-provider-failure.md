@@ -64,6 +64,11 @@ const selectionContext = selectAdvisorRunContext({
     .getBranch(),
 ```
 
+Note 2026-12-15T17:57:55-05:00:
+this excerpt records the pre-fix revision cited above.
+The current selection uses `buildContextEntries()` in `package/agent-harness-shared/advisor/src/run-preparation.ts:73-80`,
+and `package/pi-plugin/advisor/src/tool.ts` is now the Pi host adapter.
+
 Pi documents `getBranch()` as the full path and directs LLM consumers to the resolved context.
 Upstream `packages/coding-agent/src/core/session-manager.ts:1255-1277` says:
 
@@ -232,6 +237,12 @@ return {
 };
 ```
 
+Note 2026-12-15T17:57:55-05:00:
+this excerpt records the pre-fix revision cited above.
+`extractAdvisorText` is now `package/agent-harness-shared/advisor/src/advisor-client.ts:592-605`,
+an empty answer throws after two attempts at `package/agent-harness-shared/advisor/src/advisor-completion.ts:157-159`,
+and request settlement stores `stopReason` and `usage` at `package/agent-harness-shared/advisor/src/advisor-client.ts:483-487`.
+
 `package/pi-plugin/advisor/src/tool.ts:147-158` throws only for `aborted`:
 
 ```typescript
@@ -243,6 +254,13 @@ return {
   details: result.details,
 };
 ```
+
+Note 2026-12-15T17:57:55-05:00:
+this excerpt records the pre-fix revision cited above.
+The current host adapter calls `runAdvisor` and rethrows `AdvisorOperationError` at `package/pi-plugin/advisor/src/tool.ts:161-201`;
+`package/agent-harness-shared/advisor/src/advisor-completion.ts:278-297` throws for `error`,
+`aborted`,
+and `toolUse`.
 
 The first Kimi-K3 response had `stopReason: "error"`,
 so the tool result was incorrectly marked successful.
@@ -305,6 +323,9 @@ but `package/pi-plugin/advisor/src/tool.ts:152-158` does not return the tool res
 Every inspected Advisor tool result in the session therefore had persisted `usage: null`,
 even when `details.usage` reported provider input and output tokens.
 Retries also discard the first attempt's usage.
+
+Note 2026-12-15T17:57:55-05:00:
+`package/pi-plugin/advisor/src/tool.ts:182-192` now returns `result.details.usage` as the tool result's top-level `usage` field.
 
 ### Default selection rewards larger requests
 
@@ -590,6 +611,10 @@ The current compaction path was active.
 ```typescript
 .buildContextEntries(),
 ```
+
+Note 2026-12-15T17:57:55-05:00:
+the host adapter exposes `buildContextEntries()` at `package/pi-plugin/advisor/src/run-context.ts:141-143`,
+called from `package/agent-harness-shared/advisor/src/run-preparation.ts:73-80`.
 
 At the Qwen call,
 the full branch contained `2597` entries while the compaction-aware branch contained `847`.

@@ -171,6 +171,11 @@ const selectionContext = selectAdvisorRunContext({
   advisorSystemPrompt,
 ```
 
+Note 2026-12-15T17:57:55-05:00:
+this excerpt records the pre-`27f50070f` revision cited above.
+The current selection call is in `package/agent-harness-shared/advisor/src/run-preparation.ts:66-80`,
+which builds the prompt with `buildAdvisorSystemPromptForProject` and calls `buildContextEntries()`.
+
 The final provider boundary repeated the fixed prompt.
 Before commit `27f50070f`,
 `package/pi-plugin/advisor/src/advisor-client.ts:299-304` read:

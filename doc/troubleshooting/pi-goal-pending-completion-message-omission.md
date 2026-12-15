@@ -121,6 +121,10 @@ constructs a pending assistant message with a tool call but no answer text
 (`package/pi-plugin/goal/src/completion.unit.test.ts:380-479`).
 It did not cover text and the completion call sharing one message.
 
+Note 2026-12-15T17:57:55-05:00:
+the cited fixture was removed on 2026-08-26 in `a72ca62c16` with the tool-free settlement migration.
+The current `package/pi-plugin/goal/src/review-evidence.unit.test.ts` covers finalized answer evidence in its case `includes finalized incident answer and excludes pre-goal and private state`.
+
 ### The reviewer correctly rejects the evidence it receives
 
 The reviewer rubric says:

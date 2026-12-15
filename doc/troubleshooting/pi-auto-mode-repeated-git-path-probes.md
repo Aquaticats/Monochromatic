@@ -428,7 +428,7 @@ No functional failure variant reproduced.
 The diagnostic wording looks like a failed Git operation,
 but the emitting operation is an executable-candidate `access()` check.
 
-## Historical workaround
+## Verified workarounds
 
 Leaving `MONOCHROMATIC_VERBOSE` unset suppresses these debug records from the console sink.
 The non-verbose harness passed and omitted the candidate records from console output.

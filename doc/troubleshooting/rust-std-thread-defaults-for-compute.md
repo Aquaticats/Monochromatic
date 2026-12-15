@@ -27,7 +27,7 @@ a single-pattern `RegexSet::compile_lenient` got slower even though one pattern 
   45.6 microseconds per call
 
 `forbidden-strings` validates each user rule with a one-element `RegexSet::new` call
-(`package/forbidden-strings/cli/src/rule/frx.rs:111`),
+(`package/forbidden-strings/cli/src/rule/frx.rs:153`),
 so the uncached lookup would have added its cost once per rule.
 
 ### Stack overflow on deeply nested patterns in spawned threads
