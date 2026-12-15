@@ -22,6 +22,9 @@ Note 2026-11-09T16:55:17-05:00:
 `package/git-policy/cli/src/native/markdown/markdown_linter_config.rs`,
 moved 2026-11-03 in `e9b9276e83`.
 
+This file is a log of three related mise tool-version incidents;
+the single `Upstream filing decision` sits at the end.
+
 ## Symptom
 
 The same tool name resolves to two versions depending on where the command runs:
@@ -249,42 +252,6 @@ which is more maintenance than most home-directory setups want.
    That symlink tracks the newest installed version (12.3.4),
    not the version any given directory resolves to.
 
-## Upstream filing decision
-
-`.out-of-scope/` holds no exemption covering mise or tool-version pinning.
-
-No duplicate search was run and nothing is drafted,
-because there is nothing to file:
-constraint 1 fails at the first step.
-Walking the six constraints:
-
-1.  Really upstream's fault?
-    No.
-    Honoring a committed lockfile pin over a symbolic `latest` is the documented purpose of the setting,
-    stated in mise's own `[lockfile]` documentation.
-    The behavior is correct.
-2.  Can upstream fix it?
-    Not applicable;
-    there is no defect to fix.
-    A version-skew warning when a tool resolves differently across active configs would be a feature request,
-    and a noisy one.
-3.  Are they supporting this use case?
-    Yes,
-    explicitly:
-    per-project pinning with loose version strings is the stated motivation for lockfiles.
-4.  Would the repo welcome our contribution?
-    Not assessed,
-    since no contribution is warranted.
-5.  Will they likely fix it?
-    Not applicable.
-6.  Prototyped a minimal fix?
-    Not applicable.
-
-Decision:
-file nothing.
-The durable value is this document plus the `mise current` check it names,
-not a tracker entry.
-
 ## Explicit requests can miss a configured lock binding
 
 On 2026-10-18,
@@ -459,3 +426,40 @@ No upstream defect is established or filed.
    the pnpm 11 behavior that surfaced this version split.
 - `doc/troubleshooting/mise-npm-lock-stale-latest.md`,
    the neighboring failure mode where a lockfile pin is stale rather than merely older than the global tool.
+
+## Upstream filing decision
+
+`.out-of-scope/` holds no exemption covering mise or tool-version pinning.
+
+No duplicate search was run and nothing is drafted,
+because there is nothing to file:
+constraint 1 fails at the first step.
+Walking the six constraints:
+
+1.  Really upstream's fault?
+    No.
+    Honoring a committed lockfile pin over a symbolic `latest` is the documented purpose of the setting,
+    stated in mise's own `[lockfile]` documentation.
+    The behavior is correct.
+2.  Can upstream fix it?
+    Not applicable;
+    there is no defect to fix.
+    A version-skew warning when a tool resolves differently across active configs would be a feature request,
+    and a noisy one.
+3.  Are they supporting this use case?
+    Yes,
+    explicitly:
+    per-project pinning with loose version strings is the stated motivation for lockfiles.
+4.  Would the repo welcome our contribution?
+    Not assessed,
+    since no contribution is warranted.
+5.  Will they likely fix it?
+    Not applicable.
+6.  Prototyped a minimal fix?
+    Not applicable.
+
+The two later entries in this log have the same outcome:
+the explicit locked request is a request-binding boundary in documented lockfile behavior,
+and the stale `monochromatic-lint` 0.2.0 on `PATH` is an old installed binary in a stale command context;
+neither establishes an upstream defect,
+so nothing is filed for any entry in this file.

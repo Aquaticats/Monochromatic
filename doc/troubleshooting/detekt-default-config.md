@@ -75,12 +75,12 @@ Version under test:
 - upstream tag `v2.0.0-alpha.5`,
   commit `9c6ced63392cb451b7091dda25a9653875d275b6`
 - repo task `package/linter/kotlin/build.gradle.kts`,
-  runner arguments at lines 76 to 80
+  runner arguments at lines 237 to 243
 
 The current check task passes `--build-upon-default-config`:
 
 ```kotlin
-// package/linter/kotlin/build.gradle.kts:76-80
+// package/linter/kotlin/build.gradle.kts:237-243
 "--input", inputPath.get(),
 "--config", configFile,
 "--build-upon-default-config",

@@ -195,6 +195,19 @@ exit 0,
 Without the two variables,
 the same command waited on the lock until the 25 s bound.
 
+### Repository status
+
+- `mise.no-env.toml` declares `"cargo:monochromatic-lint"` pinned to 0.1.1,
+  the first version whose published manifest carries the metadata
+  (release `monochromatic-lint-v0.1.1`,
+  eight archives).
+- Confirmed on 2026-10-10 with `MISE_CARGO_BINSTALL_ONLY=1 mise install cargo:monochromatic-lint`,
+  which fails instead of compiling when no archive is found:
+  `cargo-binstall` printed
+  `The package monochromatic-lint v0.1.1 (x86_64-unknown-linux-gnu) has been downloaded from github.com`
+  and `mise` finished in 11.5 s.
+  `monochromatic-lint --version` printed `monochromatic-lint 0.1.1`.
+
 ## Verified workarounds
 
 Add the table to the crate's `Cargo.toml` and publish a new version
@@ -245,40 +258,9 @@ and inspect that pid with `ps -o pid,stat,etime,cmd -p <pid>`.
 - Using `pkill -f` with a pattern that also appears in the shell command that runs it.
   It matched the invoking shell and ended the command with exit 144.
 
-## Upstream filing decision
+## Second incident: Forbidden-strings 0.5.0 has the same unresolved metadata gap
 
-Nothing is filed.
-
-1.  Is it upstream's fault?
-    No.
-    `cargo-binstall` documents its defaults and the override,
-    and `mise` documents `cargo.binstall_only`.
-    The one softness is cosmetic:
-    `mise` shows an `ERROR` line for a case it handles by compiling,
-    and the compile prints no progress beyond a timer.
-    That is a wording preference,
-    not a defect.
-2.  to 6.
-    Not reached,
-    because constraint 1 fails.
-    No prototype was made.
-
-`.out-of-scope/` has no entry for `mise` or `cargo-binstall`.
-
-## Repository status
-
-- `mise.no-env.toml` declares `"cargo:monochromatic-lint"` pinned to 0.1.1,
-  the first version whose published manifest carries the metadata
-  (release `monochromatic-lint-v0.1.1`,
-  eight archives).
-- Confirmed on 2026-10-10 with `MISE_CARGO_BINSTALL_ONLY=1 mise install cargo:monochromatic-lint`,
-  which fails instead of compiling when no archive is found:
-  `cargo-binstall` printed
-  `The package monochromatic-lint v0.1.1 (x86_64-unknown-linux-gnu) has been downloaded from github.com`
-  and `mise` finished in 11.5 s.
-  `monochromatic-lint --version` printed `monochromatic-lint 0.1.1`.
-
-## Forbidden-strings 0.5.0 has the same unresolved metadata gap
+### Symptom
 
 On October 15,
 2026 local time,
@@ -288,10 +270,12 @@ The registry manifest checksum is `6ddb894f80c0b4c0d40b6582c92ae69852fda3c6a3a88
 Its normalized `Cargo.toml` has no package metadata table.
 The current repository manifest also lacks `[package.metadata.binstall]`.
 
-The release workflow creates the namespaced tag in `.github/workflows/cargo-publish.yml:321`:
+### Root cause
+
+The release workflow creates the namespaced tag in `.github/workflows/cargo-publish.yml:449`:
 
 ```sh
-# .github/workflows/cargo-publish.yml:321
+# .github/workflows/cargo-publish.yml:449
 tag="forbidden-strings-v${VERSION}"
 ```
 
@@ -313,6 +297,8 @@ These paths do not include the repository's `forbidden-strings-v0.5.0` tag.
 The actual registry probe's debug log used only `0.5.0` and `v0.5.0` tag directories.
 It already resolved the repository redirect to `Aquaticats/Monochromatic`,
 so the observed remaining failure is distinct from stale owner metadata.
+
+### Verification
 
 The disposable probe disabled token discovery,
 removed `GH_TOKEN` and `GITHUB_TOKEN` from its child environment,
@@ -346,13 +332,7 @@ The package forbidden-strings v0.5.0 (x86_64-unknown-linux-gnu) has been downloa
 Dry-run: Not proceeding to install fetched binaries
 ```
 
-The [retained evidence](../audit/forbidden-strings-binstall-2026-10-15.evidence.json) contains both statuses,
-the manifest checksum,
-the observed default tag directories,
-and selected output.
-No binary was installed,
-no crate was published,
-and this dry-run did not validate runtime behavior or provenance verification.
+### Verified workarounds
 
 The explicit layout is a verified discovery workaround for the tested Linux target.
 Other targets and archive formats need their own verification.
@@ -364,10 +344,17 @@ not a demonstrated upstream installer defect.
 The unresolved scanner repair is tracked in
 [repository issue 1031](https://github.com/Aquaticats/Monochromatic/issues/1031).
 
-The user-supplied forbidden-strings CI failure invoked `gh release`,
-not `cargo-binstall`.
-Its authenticated quota and transferred-provenance failures are documented separately in
-[the release-transfer record](github-release-transfer-quota.md).
+### What does not work
+
+- Changing source cannot rewrite the published 0.5.0 manifest;
+  a durable manifest repair must use the existing file-enforcer owner
+  and ship through an authorized new package publication.
+- Reusing the monochromatic-lint metadata table was the open repair path,
+  not an already shipped fix for the published 0.5.0 registry copy.
+- The user-supplied CI failure invoked `gh release`,
+  not `cargo-binstall`;
+  its authenticated quota and transferred-provenance failures are documented separately in
+  [the release-transfer record](github-release-transfer-quota.md).
 
 The new evidence was committed as `a361d83d11` before document verification.
 Pandoc rendering of the new section and issue body was inspected.
@@ -375,3 +362,36 @@ Scoped `monochromatic-lint` initially found existing semantic line-break errors 
 its supported `--fix` normalized those prose breaks.
 The subsequent check returned success with Rust-documentation and anonymous-function warnings on quoted upstream code.
 The source excerpts remain verbatim.
+
+## Upstream filing decision
+
+Nothing is filed for either incident.
+
+### monochromatic-lint 0.1.0
+
+Nothing is filed.
+
+1.  Is it upstream's fault?
+    No.
+    `cargo-binstall` documents its defaults and the override,
+    and `mise` documents `cargo.binstall_only`.
+    The one softness is cosmetic:
+    `mise` shows an `ERROR` line for a case it handles by compiling,
+    and the compile prints no progress beyond a timer.
+    That is a wording preference,
+    not a defect.
+2.  to 6.
+    Not reached,
+    because constraint 1 fails.
+    No prototype was made.
+
+`.out-of-scope/` has no entry for `mise` or `cargo-binstall`.
+
+### Forbidden-strings 0.5.0
+
+This remains a repository metadata issue under the same upstream filing decision,
+not a demonstrated upstream installer defect:
+the public manifest has no binstall metadata
+and the workflow uses a namespaced tag the default paths do not include.
+The unresolved scanner repair is tracked in
+[repository issue 1031](https://github.com/Aquaticats/Monochromatic/issues/1031).

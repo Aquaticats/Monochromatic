@@ -244,7 +244,7 @@ Tradeoff:
 the `format:oxlint` task runs from the monorepo root without `--type-aware`.
 oxlint's type-aware mode resolves the nearest `tsconfig.json` from the working directory,
 and the root `tsconfig.json` does not include each package's `src` directory (see
-[oxlint troubleshooting](oxlint.md#bug-1-type-aware-resolves-the-wrong-tsconfigjson-from-monorepo-root)).
+[oxlint troubleshooting](oxlint.md#bug-1---type-aware-resolves-the-wrong-tsconfigjson-from-monorepo-root)).
 Running type-aware from the root would silently miss type information.
 A proper fix would require per-package fan-out
 (like the `lint:oxlint` task template);

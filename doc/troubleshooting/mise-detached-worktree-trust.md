@@ -4,6 +4,17 @@ Note 2026-11-09T16:54:06-05:00:
 `package/module/translation-repair/` was split into packages under
 `package/translation-repair/` on 2026-10-18 in `4bd1aea8d5`.
 
+Note 2026-12-15T17:44:21-05:00:
+Two sibling records diagnose the same mise 2026.7.0 path-keyed trust boundary and are read with this one:
+`doc/troubleshooting/mise-disposable-worktree-trust.md` uses an isolated state directory (`MISE_STATE_DIR`) for trust and execution,
+with the tradeoff that every command in that worktree must receive the same override or ordinary state returns the error;
+`doc/troubleshooting/mise-untrusted-temporary-worktree-shell.md` starts in a trusted directory and passes the target explicitly,
+or exposes an exact config path with `MISE_TRUSTED_CONFIG_PATHS`,
+with the tradeoff that the directory option must exist on the tool or the config is authorized for that process,
+and persistent `mise trust` leaves trust state for a disposable path.
+This record's own remedy is the process-scoped `MISE_TRUSTED_CONFIG_PATHS` root with empty NUL inventories and explicit dependency links,
+with the tradeoff that every config below the fresh root is trusted for that child process and descendants can inherit the variable.
+
 ## Symptom
 
 A guard-failure proof creates a detached Git worktree from a repository whose root `mise.toml` is already trusted.
@@ -194,85 +205,6 @@ so only verified build and test commands that do not install or mutate dependenc
 It tests source mutations and built behavior,
 not dependency reproducibility.
 
-## Enforcing the shared-dependency write boundary on 2026-09-11
-
-The reviewed-fidelity guard proof used the same installed mise version and source revision.
-It created a tracked-only worktree from the main worktree,
-verified both empty NUL-delimited inventories,
-and added explicit dependency links.
-The fixture's `node_modules` parents were real directories,
-so newly created caches did not automatically redirect into the source worktree.
-No dependency installation was requested.
-
-Current `mise exec --help` and `mise run --help` expose `--allow-write`,
-`--allow-env`,
-`--deny-net` and `--no-deps`.
-The deciding source is `src/sandbox/landlock.rs`:
-
-```rust
-// mise v2026.7.0, src/sandbox/landlock.rs
-} else if deny_write {
-    ruleset = add_read_rule(ruleset, "/", read_access)?;
-    ruleset = add_read_rule(ruleset, "/tmp", full_access)?;
-    ruleset = add_read_rule(ruleset, "/dev", full_access)?;
-    for path in &config.allow_write {
-        ruleset = add_path_rule(ruleset, path, full_access)?;
-    }
-}
-```
-
-`src/sandbox/mod.rs` makes `allow_write` imply denied writes elsewhere,
-canonicalizes configured paths,
-and applies Linux restrictions before child execution.
-`src/sandbox/seccomp.rs` blocks creation of `AF_INET` and `AF_INET6` sockets,
-while allowing Unix sockets.
-Only `--deny-net` was used;
-no per-host allow-list behavior is inferred from this proof.
-
-The source-backed launch also set process-local `MISE_AUTO_INSTALL=false`
-and `MISE_TASK_RUN_AUTO_INSTALL=false`.
-`settings.toml` binds those settings to the installation gates.
-`src/cli/run.rs:400` and `src/cli/exec.rs:172` show that `--no-deps` skips automatic dependency preparation.
-The allow-env list retained task plumbing,
-`usage_*` arguments and the owned `TMPDIR`,
-not provider credentials or the encrypted-environment cache key.
-
-The actual probe verified:
-
-- An unsandboxed owned control file was writable,
-  and an unsandboxed loopback listener could bind.
-- A file inside the allowed fixture remained writable under sandboxing.
-- A write to the owned control outside the fixture was refused.
-- The same outward write through a symlink inside the fixture was refused.
-- The control file's contents remained unchanged.
-- An INET listener failed with `EPERM` under sandboxing.
-- Credential variables were absent from the filtered child environment.
-- The real package build and targeted compiled-artifact tests completed under those same restrictions.
-
-Evidence is in `~/temp/agent/fidelity-guard-sandbox-20260911.out`,
-`fidelity-guard-sandbox-control-20260911.json`
-and `fidelity-guard-baseline-20260911.out`.
-Guard-removal builds and tests subsequently ran through this boundary too.
-These were finite source-guard experiments,
-not resource stress tests.
-
-Tradeoffs:
-`/tmp` and `/dev` remain writable,
-reads are not restricted by this write-only policy,
-Unix sockets remain available,
-and there are no CPU or memory limits.
-This is a verified shared-dependency write boundary and INET-creation restriction,
-not a general confidential or resource-limited sandbox.
-Use the repository's bounded container machinery for hazardous or resource-heavy mutations.
-
-A separate caller error used package task `format`,
-which did not exist in the `mise.toml` of `package/module/translation-repair`
-(split on 2026-10-18 into the packages under `package/translation-repair`).
-Mise emitted `no task //package/module/translation-repair:format found` before any formatter ran;
-the same mistake now names `//package/translation-repair/<package>:format`.
-The declared task `format:oxlint` was then invoked successfully.
-That task-name error was not a trust or sandbox failure.
-
 ## What does not work
 
 - Assuming trust follows equal `mise.toml` content to another canonical path.
@@ -319,3 +251,32 @@ No upstream issue or comment should be filed because the observed behavior match
 
 Nothing to file or comment upstream.
 The local workaround uses mise's documented configuration surface and preserves the intended trust boundary.
+
+## Separate mise sandbox experiment on 2026-09-11
+
+The shared-dependency write-boundary experiment of 2026-09-11 used mise 2026.7.0 and the same source revision,
+with a tracked-only worktree,
+empty NUL-delimited inventories and explicit dependency links.
+Under mise's sandbox options `--allow-write` on the fixture root,
+`--deny-net` and `--no-deps`,
+with `MISE_AUTO_INSTALL=false` and `MISE_TASK_RUN_AUTO_INSTALL=false`,
+`/tmp` and `/dev` stayed writable and Unix sockets stayed available,
+an outward write through a symlink inside the fixture was refused while the control file stayed unchanged,
+an INET listener failed with `EPERM`,
+credential variables were absent from the filtered child environment,
+and the real package build and targeted compiled-artifact tests completed.
+Evidence is in `~/temp/agent/fidelity-guard-sandbox-20260911.out`,
+`fidelity-guard-sandbox-control-20260911.json`
+and `fidelity-guard-baseline-20260911.out`.
+Tradeoffs:
+`/tmp` and `/dev` remain writable,
+reads are not restricted by this write-only policy,
+Unix sockets remain available,
+and there are no CPU or memory limits;
+this is not a workaround for the trust failure and not a general confidential or resource-limited sandbox,
+so use the repository's bounded container machinery for hazardous or resource-heavy mutations.
+A separate caller error used package task `format`,
+which did not exist in the package's `mise.toml`;
+mise emitted `no task //package/module/translation-repair:format found` before any formatter ran,
+and the declared `format:oxlint` task then ran successfully;
+that task-name error was not a trust or sandbox failure.

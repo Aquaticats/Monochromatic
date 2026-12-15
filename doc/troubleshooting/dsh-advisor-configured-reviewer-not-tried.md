@@ -109,13 +109,16 @@ so pi-ai attaches `x-opencode-session`.
 
 ### The response budget is shared with reasoning at a pinned effort
 
-The request sets `maxTokens: options.config.maxAdvisorOutputTokens`
-(`package/agent-harness-shared/advisor/src/advisor-client.ts:341`),
+At incident time,
+the request set `maxTokens: options.config.maxAdvisorOutputTokens`,
 32,000 in the live config.
+The 2026-10-29 resolution now clamps it as `requestMaxTokens` in
+`package/agent-harness-shared/advisor/src/advisor-client.ts:285-292`,
+and the request carries that value as `maxTokens` at line 386.
 pi-ai folds reasoning tokens into output usage,
 and the endpoint counts thinking and answer in one pool.
 The advisor always dispatches the greatest reasoning effort below `max`
-(`package/agent-harness-shared/advisor/src/advisor-client.ts:270-291`),
+(`package/agent-harness-shared/advisor/src/advisor-client.ts:310-330`),
 so both attempts ran `reasoning=high` with no tool-level knob to lower it
 (`model` and `question` are the only tool arguments).
 A provider `stopReason: "length"` marks the review truncated

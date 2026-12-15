@@ -39,20 +39,22 @@ The provider's `diagnosis` and `possible_fix` strings are suggestions;
 they do not establish a source or common-manifest mismatch.
 
 At the frozen harness,
-`package/monorepo-task/core-exec/mise.toml:916` requires the committed complete case manifest:
+`package/dev-script/task-util/mise.toml:916` requires the committed complete case manifest
+(the file now lives at `package/monorepo-task/core-exec/mise.toml`,
+moved on 2026-10-29 in `592d78b143`):
 
 ```javascript
-// package/monorepo-task/core-exec/mise.toml:916, frozen TOML harness
+// package/dev-script/task-util/mise.toml:916 at 9cc7f28fb8db201d9774ff7cf5404ebec3ffc260, frozen TOML harness
 assert.equal(localCase.completeGraph, true, 'Final route requires a frozen complete case manifest');
 ```
 
 The final record is written only after the authenticated Contents API request,
 common-manifest checks,
 and before/after identity comparisons.
-`package/monorepo-task/core-exec/mise.toml:941` performs that write:
+`package/dev-script/task-util/mise.toml:941` performs that write:
 
 ```javascript
-// package/monorepo-task/core-exec/mise.toml:941, frozen TOML harness
+// package/dev-script/task-util/mise.toml:941 at 9cc7f28fb8db201d9774ff7cf5404ebec3ffc260, frozen TOML harness
 writeFileSync(join(directory, 'toml-provenance-' + phase + '.json'), JSON.stringify(record, null, 2) + '\n');
 ```
 
