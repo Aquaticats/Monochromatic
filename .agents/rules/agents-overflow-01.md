@@ -592,8 +592,7 @@ Class members default to `#private`.
 
 RG2:
 Code consuming unbounded input
-(regex replacement included)
-makes one linear pass (O(n) time,
+(regex replacement included) makes one linear pass (O(n) time,
 O(1) stack),
 proven O(n) for unbounded input.
 
