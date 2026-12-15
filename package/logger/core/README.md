@@ -53,7 +53,7 @@ logger.error('unexpected shutdown',);
 
 ## Runtime support
 
-The [write completion and file ownership explanation](doc/write-completion.md) documents completion tracking,
+The repository file `doc/write-completion.md` documents completion tracking,
 file batching,
 ownership,
 and the regressions motivating those internal parts.
@@ -118,6 +118,10 @@ l.info(`status ${code} for ${url}`,);
 
 The console sink silences `debug` and `trace` by default in non-browser environments.
 Set `MONOCHROMATIC_VERBOSE=true` or pass `--verbose` to enable them.
+Set `MONOCHROMATIC_WARN=false` to drop `warn`-level records,
+for machine-protocol consumers whose output streams must stay clean on success;
+only the exact string `false` suppresses,
+and any other value leaves them enabled.
 In browsers,
 verbose mode is enabled automatically because DevTools already provides its own log-level filtering.
 
@@ -257,8 +261,11 @@ and the next drain releases both hooks:
 a lifecycle event can only save records that are still buffered,
 so building a sink registers no listener and a drained buffer holds no reference to itself.
 
-Async sinks are fire-and-forget;
-the log call never blocks the caller.
+Async sinks are fire-and-forget:
+the log call awaits no asynchronous backend work.
+The buffered sinks still flush synchronously on the caller's stack
+when a record is `warn` or worse or a batch reaches its byte cap,
+so those records reach the backend before the log call returns.
 Call `logger.flush()` before assertions or process shutdown to wait for startup verification,
 pending sink writes,
 and sink-owned flush hooks.
@@ -442,7 +449,7 @@ and `flush` are all async (returning `Promise`) so the logger awaits them unifor
 
 ## Design decisions
 
-See [DECISIONS.md](DECISIONS.md) for rationale on:
+See the repository file `DECISIONS.md` for rationale on:
 
 - No sub-logger hierarchy;
    per-component filtering is a log viewer problem
@@ -452,7 +459,7 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
 - Sinks are self-describing factories;
    the logger owns availability
 - Write failures do not disable a sink;
-   only verify failure does
+   verify failure or a rejected flush hook does
 - localStorage and IndexedDB sink designs and measurements
 - Console output neutralizes control characters
 - `flush()` has a deadline
@@ -464,6 +471,8 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
 
 ## Source files
 
+- `src/index.ts`:
+   the package root entry exports
 - `src/types.ts`:
    `Logger`,
    `LogRecord`,
@@ -475,6 +484,18 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
    `createLogger({ sinks })` orchestration (verify,
    startup replay,
    flush)
+- `src/pending-writes.ts`:
+   pending sink-write completion tracking,
+   snapshot drainage,
+   and rejection observation
+- `src/error-format.ts`:
+   logger internal breadcrumb formatting to the host console
+- `src/with-host-timeout.ts`:
+   host-timer deadline waits for sink operations
+- `src/sink-probe-watch.ts`:
+   concurrent sink verification and late-verdict handling
+- `src/sink-verification-reports.ts`:
+   plain-words verification diagnostics naming the sink and its records
 - `src/logger.ts`:
    default singleton built by applying `createLogger` to the default sinks
 - `src/node.ts`:
@@ -497,6 +518,8 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
    built-artifact forwarding,
    lazy lookup,
    foreign throw and flush rejection controls
+- `src/sink/index.ts`:
+   cross-platform sink factory namespace
 - `src/sink/console.ts`:
    `createConsoleSink()`,
    verbose-mode gating and microtask batching
@@ -506,6 +529,27 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
    `createFileSink()`,
    Node.
   js file sink (JSONL via `appendFile`)
+- `src/sink/file-append.ts`:
+   serial batch append queue for one file sink
+- `src/sink/file-destination.ts`:
+   project-first destination resolution and explicit destination fallback
+- `src/sink/file-open.ts`:
+   destination probe and on-demand log file creation
+- `src/sink/file-project.ts`:
+   nearest ancestor `node_modules` lookup
+- `src/sink/file-state.ts`:
+   per-user fallback log path resolution
+- `src/sink/file-retention-clean.ts`:
+   retention candidate collection,
+   measurement,
+   selection,
+   and deletion
+- `src/sink/file-retention-name.ts`:
+   logger-owned day and log file name classification
+- `src/sink/file-retention-policy.ts`:
+   retention bounds and environment overrides
+- `src/sink/file-retention-sweep.ts`:
+   throttled age-window sweep over one destination
 - `src/sink/indexed-db.ts`:
    `createIndexedDbSink()`,
    default persistent-browser sink (one transaction per batch,
@@ -516,7 +560,10 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
    `createOpfsSink()`,
    opt-in browser OPFS sink with persistent writable stream (batched writes)
 - `src/sink/record-buffer.ts`:
-   buffering stage shared by the OPFS and sessionStorage sinks
+   buffering stage shared by the OPFS,
+   IndexedDB,
+   sessionStorage,
+   and localStorage sinks
    (byte cap,
    severity flush,
    quiet-period deadline,
@@ -543,6 +590,8 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
    and eviction ordering
 - `src/sink/local-storage-quota.ts` and `src/sink/session-storage-quota.ts`:
    fill-probed per-runtime quota tables
+- `src/sink/web-storage-probe-key.ts`:
+   unique per-probe web storage key building
 - `src/sink/web-storage-runtime.ts` and `src/sink/web-storage-quota-error.ts`:
    host-runtime detection and quota-overflow recognition shared by both web storage engines
 - `src/sink/noop.ts`:
