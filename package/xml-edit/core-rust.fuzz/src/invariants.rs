@@ -156,8 +156,7 @@ pub fn has_unrepresentable(value: &str) -> bool {
 /// Why:
 /// Bytes outside the element are unchanged,
 /// the value reads back,
-/// and a refused value is only ever
-/// one XML 1.0 cannot represent.
+/// and a refused value is only ever one XML 1.0 cannot represent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,8 +202,7 @@ pub fn assert_set_attribute(
 /// Why:
 /// Prior children keep their handles' attribute values,
 /// the new child is last,
-/// and a refusal is only a
-/// text-bearing parent.
+/// and a refusal is only a text-bearing parent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

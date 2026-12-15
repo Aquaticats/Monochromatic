@@ -25,8 +25,7 @@ use libfuzzer_sys::fuzz_target;
 /// Import the generated document,
 /// the mutation helper and the outcome check.
 /// Why:
-/// Near-valid input reaches
-/// rejection paths that unrelated bytes almost never do.
+/// Near-valid input reaches rejection paths that unrelated bytes almost never do.
 use xml_edit_fuzz::{
     GeneratedDocument,
     generators::mutated,
