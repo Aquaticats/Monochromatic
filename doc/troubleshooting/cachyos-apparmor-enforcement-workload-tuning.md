@@ -300,6 +300,10 @@ sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/<
 sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/systemd-coredump.apparmor.d
 ```
 
+The owner kept the whole-home reads of `nft`,
+`systemd-coredump` and `systemd-analyze` on 2026-12-14,
+answering "Keep wide" when offered rules narrowed to the denied paths.
+
 Restore:
 delete each block under its `# 2026-12-14` comment
 (`local/man`,

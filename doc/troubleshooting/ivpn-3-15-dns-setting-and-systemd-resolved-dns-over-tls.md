@@ -269,7 +269,9 @@ so the interface is the one the packet leaves on.
 
 ### Fails
 
-- Names under the Wi-Fi link's `lan` search domain:
+- Names under the Wi-Fi link's `lan` search domain
+  (the owner accepted this loss on 2026-12-14,
+  answering "Accept the loss"):
   `resolvectl query --interface=<Wi-Fi link> no-such-host-check-20261214.lan` ended with
   `All attempts to contact name servers or networks failed`,
   because the router speaks no DoT
@@ -289,16 +291,39 @@ so the interface is the one the packet leaves on.
   so the drop-in lists IPv4 servers only.
   That IPv6 failure is a separate incident and was not investigated.
 
+### IVPN disconnect and reconnect
+
+Run at 2026-12-14T20:28:37-05:00 on the owner's answer "Reconnect now",
+with `ivpn disconnect` and then `ivpn connect -last`
+(the saved parameters,
+plain `1.1.1.1` and `1.0.0.1` included).
+Firefox,
+qBittorrent and KeePassXC's browser proxy,
+which ride the tunnel,
+lost it for under a second;
+the split-tunnel group held the same number of processes afterwards.
+
+- While disconnected,
+  `resolvectl status` listed only `Global` and the Wi-Fi link,
+  both `+DNSOverTLS`;
+  lookups answered,
+  and a fresh counting table read 9 packets on port 853 of the Wi-Fi link and 0 on port 53 anywhere.
+- After the reconnect,
+  IVPN made a new tunnel link holding `DNS Servers: 1.1.1.1 1.0.0.1` and `DNS Domain: ~.`;
+  `resolvectl dnsovertls` printed `yes` for `Global` and both links;
+  the state dump listed `DNSOverTLS=yes` on all three DNS scopes;
+  two connections to `1.1.1.1:853` belonged to `systemd-resolve`;
+  a fresh counting table read 34 packets on port 853 of the Wi-Fi link and 0 on port 53 anywhere;
+  no `dnscrypt-proxy` process ran.
+- The first two lookups after the reconnect took 5.15 s and 3.10 s by the resolver's own report,
+  and the tunnel link's current server had moved from `1.1.1.1` to `1.0.0.1`.
+  About 30 seconds later six uncached lookups took 12 to 35 ms,
+  the range seen before the change,
+  and the current server was `1.1.1.1` again.
+  Why the first lookups waited was not traced.
+
 ### Not tested
 
-- An IVPN disconnect and reconnect:
-  Firefox,
-  qBittorrent and KeePassXC's browser proxy ride the tunnel,
-  and a reconnect would cut them.
-  On connect IVPN applies the stored `ManualDNS` through the code in
-  [`dns_linux_resolvectl.go:128-145`](https://github.com/ivpn/desktop-app/blob/f8b82c6ae8b8a2adc7e6f674b0212bc824d15f54/daemon/service/dns/dns_linux_resolvectl.go#L128-L145),
-  which sets no DoT mode,
-  so the reconnected link inherits strict DoT again.
 - A reboot:
   the drop-in lives in `/etc/systemd/resolved.conf.d/`,
   which the resolver reads at start.
