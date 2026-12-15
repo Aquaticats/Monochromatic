@@ -13,8 +13,10 @@
 //! ```
 
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone;
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{
-    Creation, clone_digest, creation_for_removal,
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::read_creation;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_creation_proof::{
+    clone_digest,
+    proved_clone,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
@@ -70,9 +72,8 @@ impl MountedClone {
         let root = common.parent()?;
         let target = root.join(".claude/worktrees").join(entry.slot);
         let admin = common.join("worktrees").join(entry.slot);
-        let Creation::Clone(binding) = creation_for_removal(common, &admin, &target)? else {
-            return None;
-        };
+        let bytes = read_creation(&admin)?;
+        let binding = proved_clone(common, &admin, &target, &bytes)?;
         let checkout = mount_number(root)?;
         let clone = mount_number(&target)?;
         if checkout == clone || mount_number(target.parent()?) != Some(checkout) {

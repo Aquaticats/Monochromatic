@@ -446,7 +446,7 @@ pub(crate) fn hand_over_created_worktree(
         Creation::Ordinary => {}
         #[cfg(target_os = "linux")]
         Creation::Clone(binding) => {
-            item.oid = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::clone_digest(binding);
+            item.oid = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_creation_proof::clone_digest(binding);
         }
     }
     enqueue(work_directory(git_dir).as_path(), &item)?;
