@@ -89,7 +89,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 ///  A rename cannot stand in for a worktree Git must judge:
 ///  Git's own refuse-or-remove of the tracked files it finds is the whole proof of the removal,
 ///  and a path renamed away first would leave a registration naming nothing.
-pub const WORKTREE_REMOVAL_REFERENCE: &str = "refs/worktree/cli-git-service/worktree-remove";
+pub const WORKTREE_REMOVAL_REFERENCE: &str = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::WORKTREE_REMOVAL_REFERENCE;
 
 /// What:
 ///  The item that names one landed worktree for the commit service to remove with Git,
