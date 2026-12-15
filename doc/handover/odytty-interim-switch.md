@@ -67,8 +67,7 @@ or replacement of an existing libvirt VM was performed.
 The active host OdyTTY service initially had no `IOWeight` setting;
 its kernel `io.weight` and `io.bfq.weight` were both `default 100`.
 The existing Ghostty policy used `IOWeight=10`.
-The new host drop-ins are
-`~/.config/systemd/user/app-odytty@.service.d/10-io-weight.conf`
+The new host drop-ins are `~/.config/systemd/user/app-odytty@.service.d/10-io-weight.conf`
 and `~/.config/systemd/user/app-odytty-.scope.d/10-io-weight.conf`.
 Disposable service and scope fixtures inherited `IOWeight=10` and were stopped.
 The running OdyTTY service was updated without restarting it;

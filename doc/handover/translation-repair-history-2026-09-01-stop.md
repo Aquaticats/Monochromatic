@@ -6,8 +6,7 @@ Part of the [translation repair history index](translation-repair-history.md).
 
 Superseded later on 2026-09-01:
 the owner answered the remediation's decision points
-(recorded in
-[`translation-repair-roster-blocklist.md`](../decision/translation-repair-roster-blocklist.md)),
+(recorded in [`translation-repair-roster-blocklist.md`](../decision/translation-repair-roster-blocklist.md)),
 choosing R3,
 which authorizes calibration runs,
 seating,
@@ -38,8 +37,7 @@ The canonical reconstruction is
 It records the A through M history,
 failure hypotheses,
 and implementation stop.
-Current repository state and private evidence locations are in
-[`translation-repair.md`](translation-repair.md).
+Current repository state and private evidence locations are in [`translation-repair.md`](translation-repair.md).
 
 No Candidate M code entered production.
 Do not resume old readiness measurements,

@@ -62,8 +62,7 @@
   The human said catalog-tighten work is finished and asked to fix all lint issues.
   Issue #259 is historical context only now.
 - Do not stage unrelated human changes.
-  Earlier known human-owned files were
-  `package/dev-script/catalog-tighten.matrix/README.md` and
+  Earlier known human-owned files were `package/dev-script/catalog-tighten.matrix/README.md` and
   `package/dev-script/catalog-tighten.matrix/src/combos.ts`.
   `git status --short` was clean immediately before this handover edit,
   but check again on resume.
@@ -71,8 +70,7 @@
   Log the caught value or rethrow it.
 - `package/module/test` remains a special stdout/stderr case:
   for expected fallback catches,
-  use `catch (error: unknown) { if (!Error.isError(error,)) throw error; ... }`
-  instead of logging expected failures.
+  use `catch (error: unknown) { if (!Error.isError(error,)) throw error; ... }` instead of logging expected failures.
 - Keep this handover updated from time to time.
 - Current pause request:
   update this handover and pause.
@@ -132,8 +130,7 @@ They changed no-restricted-syntax behavior and explain why root lint now surface
 - `mise run //package/dev-script/vm-builder:lint` passed after vm-builder fixes.
 - `mise run //package/dev-script/deps-cube:lint` passed after deps-cube fixes.
 - `mise run //package/dev-script/page-weight:lint` passed after page-weight fixes.
-- `mise run //package/figma/kiwi:lint` and
-  `node package/figma/kiwi/src/index.unit.test.ts` passed after `f36c3efd3`.
+- `mise run //package/figma/kiwi:lint` and `node package/figma/kiwi/src/index.unit.test.ts` passed after `f36c3efd3`.
   Current root lint lists kiwi failing again under newer rules.
 - `mise run //package/figma/to-penpot:lint //package/mcp/stdio:lint` passed after `ff6490a2a`.
 - Targeted module lints passed for dom,
@@ -151,16 +148,14 @@ They changed no-restricted-syntax behavior and explain why root lint now surface
 
 ## Latest root lint results
 
-A full root lint was started after the toml-edit split as process
-`root-lint-after-next-module-fixes` (`proc_14`).
+A full root lint was started after the toml-edit split as process `root-lint-after-next-module-fixes` (`proc_14`).
 It failed.
 Visible failures in that run included:
 
 - `//package/oxlint-plugin/tsdoc:lint`:
   `method-signature-style` and `unicorn/prefer-export-from` warnings.
 - `//package/oxlint-plugin/stylistic:lint`:
-  one `method-signature-style` warning and seven `catch-binding` errors in
-  `src/oxlint-stylistic.unit.test.ts`.
+  one `method-signature-style` warning and seven `catch-binding` errors in `src/oxlint-stylistic.unit.test.ts`.
 - `//package/pi-plugin/linkup:lint`:
   many `unicorn/prefer-export-from` warnings,
   `readFileSync` in `src/config.ts`,

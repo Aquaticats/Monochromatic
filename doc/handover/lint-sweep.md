@@ -152,8 +152,7 @@ see "Lessons for future sweeps"):
 2.  **`focusOutline({ offset?: CssValue })` exposed a native-rule nested-brand limitation.**
     The semantic replacement classifies the primitive and readonly brand constituents directly.
     A 2026-07-13 package run produced no `focusOutline` or `CssValue` diagnostic while preserving unrelated findings.
-    See
-    [oxlint-prefer-readonly-branded-nesting.md](../troubleshooting/oxlint-prefer-readonly-branded-nesting.md).
+    See [oxlint-prefer-readonly-branded-nesting.md](../troubleshooting/oxlint-prefer-readonly-branded-nesting.md).
 
 3.  **Readonly diagnostics must remain authoritative.**
     Do not add output filtering for the replacement rule.
@@ -387,8 +386,7 @@ then run the full `mise run lint` and confirm exit 0 across active packages (exc
    repeated poll output pollutes the parent context.
    Watch a condition (new `fix(`/`test(` commits,
    or the child's PID exiting,
-  via `timeout 3600 tail --pid=<pid> --follow /dev/null`)
-   and only surface the result.
+  via `timeout 3600 tail --pid=<pid> --follow /dev/null`) and only surface the result.
    Never loop on `pgrep` by name:
   the match includes the waiting shell itself.
 - Concurrency is NOT capped at a small number by resources.

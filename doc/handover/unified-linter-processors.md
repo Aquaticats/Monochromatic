@@ -176,22 +176,17 @@ Commands exercised:
 - `mise run //package/linter/monochromatic-lint:evidence:processors`.
 - `mise run //package/linter/monochromatic-lint:mutation:processors`.
 
-The expanded snapshot
-`317e12c53bbb9af8c9b14248d65f263f52fc7166938b78cc1c0f542604f6b602`
-passed 200 native tests,
+The expanded snapshot `317e12c53bbb9af8c9b14248d65f263f52fc7166938b78cc1c0f542604f6b602` passed 200 native tests,
 the standalone built-library consumer,
 and Clippy with warnings denied.
-Snapshot
-`420856ec9b11550b1e04404cccb12cbb8e11222aaefcf4ed88b9eef87020dc40`
-subsequently passed 202 native tests,
+Snapshot `420856ec9b11550b1e04404cccb12cbb8e11222aaefcf4ed88b9eef87020dc40` subsequently passed 202 native tests,
 the same consumer,
 and Clippy.
 The final source gate passed 203 native tests,
 including 33 processor tests,
 the standalone built-library consumer,
 and Clippy with warnings denied.
-Its exact image is
-`62a207e21b353bf4b0b047e67d9424a2720eda1c1d7286b006150ddd9f96188a`.
+Its exact image is `62a207e21b353bf4b0b047e67d9424a2720eda1c1d7286b006150ddd9f96188a`.
 This gate includes rebased candidate-failure anchors,
 empty authored anchors,
 Markdown prose at the final Rust depth,
@@ -202,15 +197,11 @@ It compared the processor source,
 fixture,
 module registration,
 Cargo manifest,
-and Cargo lockfile with image
-`de01eb1499a4f233dc45d032fc1419e1df70af2760e297f065abacbc3d991eba`
+and Cargo lockfile with image `de01eb1499a4f233dc45d032fc1419e1df70af2760e297f065abacbc3d991eba`
 and found matching hashes.
-Its combined source digest is
-`c77a98b90ac4318ea653aec9c0e55ec2f2513e5ef52550e7f66612574db5e25a`.
-Per-file historical hashes are in
-`package/linter/monochromatic-lint/target/verification/processors-manifest.json`.
-The historical rendered handoff is in
-`package/linter/monochromatic-lint/target/verification/processors-handover.html`.
+Its combined source digest is `c77a98b90ac4318ea653aec9c0e55ec2f2513e5ef52550e7f66612574db5e25a`.
+Per-file historical hashes are in `package/linter/monochromatic-lint/target/verification/processors-manifest.json`.
+The historical rendered handoff is in `package/linter/monochromatic-lint/target/verification/processors-handover.html`.
 These artifacts must not be represented as the final source or final document.
 
 The first runnable scoped campaign caught four mutants but failed its reach assertion:
@@ -218,8 +209,7 @@ the regex incorrectly matched `Ok()` instead of the guard replacement `Ok(())`.
 Its report is
 `package/linter/monochromatic-lint/target/verification/processors-mutation-bklcVi/mutants.out/outcomes.json`.
 The regex was corrected and five-control campaigns passed against both the historical and final source images.
-The final campaign ran against
-`62a207e21b353bf4b0b047e67d9424a2720eda1c1d7286b006150ddd9f96188a`
+The final campaign ran against `62a207e21b353bf4b0b047e67d9424a2720eda1c1d7286b006150ddd9f96188a`
 and caught all five controls,
 with zero missed,
 unviable,
@@ -239,8 +229,7 @@ unviable,
 or timed-out controls.
 Its report is
 `package/linter/monochromatic-lint/target/verification/processors-mutation-fJtiKm/mutants.out/outcomes.json`.
-The cargo-mutants executable SHA-256 is
-`f985f265ee3ea3e453aa98b04c52134953911f692f8ce8abf137f3873202a2d0`.
+The cargo-mutants executable SHA-256 is `f985f265ee3ea3e453aa98b04c52134953911f692f8ce8abf137f3873202a2d0`.
 An additional artifact-consumer control then exposed a projection-failure metadata defect:
 a rejected proposed MDX rewrite reported byte 85 in an original host of 45 bytes.
 The original immutable library image reproduced the failure through
@@ -324,8 +313,7 @@ The runner now parses JSON image inspection output.
 The failed invocation used `--in-place --jobs 1`.
 The corrected campaign omits `--jobs` and keeps `--jobserver-tasks 2` plus container resource limits.
 
-Read the upstream `v27.1.0` source at commit
-`8ab1dc786a1f61a4e370416cc6c68b81a704e917`.
+Read the upstream `v27.1.0` source at commit `8ab1dc786a1f61a4e370416cc6c68b81a704e917`.
 `src/main.rs:496` calls `Cargo::try_parse()` before dispatch.
 The declaration at `src/main.rs:183` makes the conflict unconditional on the supplied job count:
 
@@ -382,8 +370,7 @@ or committed by this delegation.
 
 ## Evidence/render blocker
 
-The guardrail also blocked the final
-`mise run //package/linter/monochromatic-lint:evidence:processors` invocation.
+The guardrail also blocked the final `mise run //package/linter/monochromatic-lint:evidence:processors` invocation.
 It cited snapshot freshness while the final source gate was completing.
 That source gate subsequently passed,
 but the blocked command cannot be retried from this session.

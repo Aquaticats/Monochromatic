@@ -53,8 +53,7 @@ with the class each answers.
 -   `d98e656cb` and `cd5288fa9` render the corpus's neutral pronoun `TA`,
     `Ta` or `ta` as singular they,
     and refuse a translation that leaves it standing.
--   `1c9663666` and `8d7b151ef` let the publisher accept the archive's rendering of a source
-    destination,
+-   `1c9663666` and `8d7b151ef` let the publisher accept the archive's rendering of a source destination,
     which is the document-level half of the either-rendering rule.
 -   `82888d43b` owes one rendering where the archive rendered a reference another way,
     which is the per-slice half.
@@ -145,8 +144,7 @@ since holding is what did not happen.
 ## How a pass is launched and read
 
 The launch recipe is not repeated here.
-[`translation-repair-corpus-pass.md`](../runbook/translation-repair-corpus-pass.md)
-carries the exact invocation,
+[`translation-repair-corpus-pass.md`](../runbook/translation-repair-corpus-pass.md) carries the exact invocation,
 including `TRANSLATION_REPAIR_RUNS_DIR`,
 the overlap and writer-grace overrides,
 and the `env -u` form that leaves a provider out of a run.

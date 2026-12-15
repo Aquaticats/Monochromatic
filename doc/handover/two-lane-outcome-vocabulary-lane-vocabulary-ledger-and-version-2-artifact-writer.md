@@ -24,8 +24,7 @@ which lists every file of this record.
     and the blocked run's shipped index (tests).
 
 All three were shown to fail without their guards before being trusted (GFP),
-by stripping the
-guard,
+by stripping the guard,
 rebuilding,
 running,
 and restoring with `git checkout --`.
@@ -51,8 +50,7 @@ New files it added:
     the five checks every named index list has to pass,
     shared by all three lists.
 -   `src/lane-slice-coverage-error.ts`,
-    the error class moved out so the builder and the set checks can share it
-    without importing each other.
+    the error class moved out so the builder and the set checks can share it without importing each other.
 -   `src/repair-lane-wordings.ts`,
     the repair lane's adapter,
     mirroring `translate-lane-wordings.ts`.
@@ -89,8 +87,7 @@ Both reviewers ranked the options A > B > C independently and for the same reaso
     Rejected:
     `unfilled` means the lane tried and produced nothing,
     which is a rate worth measuring,
-    and folding these in would make the repair lane's decline rate
-    equal the count of gaps in the archive,
+    and folding these in would make the repair lane's decline rate equal the count of gaps in the archive,
     a constant of the document that measures nothing about the lane.
     `#105` wants exactly that rate.
 -   **C,
@@ -138,15 +135,13 @@ agreed by both reviewers and implemented:
 `preparation-identity.ts`,
 with eight tests and a GFP run.
 It names a slicing and nothing about the run,
-so a resumed pass over the same slicing gets the same name
-however the commit,
+so a resumed pass over the same slicing gets the same name however the commit,
 cache state or roster differed.
 Fields are length prefixed rather than delimited,
 because slice text is arbitrary document content
 and can hold any separator anyone might pick.
 The brand is built through `assertPreparationIdentity`,
-which is also what a version 2 reader
-will use on a value read back from disk.
+which is also what a version 2 reader will use on a value read back from disk.
 
 Stripping the target placement kind fails the blank-content-versus-anchor case;
 stripping the whole-document texts fails the difference-outside-every-slice case.
@@ -207,8 +202,7 @@ eight tests).
 A record reaching the comparison is a structural type,
 not proof the ledger builder made it.
 
-The version 2 parser contract is written up in the planning doc under
-"What the version 2 parser must require,
+The version 2 parser contract is written up in the planning doc under "What the version 2 parser must require,
 and what it may tolerate".
 Read that before writing the parser rather than re-deriving it.
 
@@ -230,8 +224,7 @@ The frozen unions are worth knowing about:
 they are copies of the live ones,
 and the copying is deliberate.
 The builder assigns live values into them,
-so a live union that gains a member the snapshot does not list
-STOPS COMPILING there,
+so a live union that gains a member the snapshot does not list STOPS COMPILING there,
 and the next person meets the version question as a build error
 rather than as an artifact that quietly means something new.
 
@@ -242,62 +235,43 @@ which is what this whole generation exists to stop recording.
 ## Two holes in the version 2 builder, found by review and closed
 
 Both were the session's own defect class at the newest boundary,
-and both are
-now committed (`b2478473d`,
+and both are now committed (`b2478473d`,
 tests strengthened in `da426b2a2`).
 
 **The identity binding was forgeable.**
-The builder computed one identity from
-`prepared` and stamped it onto BOTH ledgers before comparing them,
-so the
-comparison's unequal-identity refusal could never fire there:
+The builder computed one identity from `prepared` and stamped it onto BOTH ledgers before comparing them,
+so the comparison's unequal-identity refusal could never fire there:
 what it proved was
 that the two ledgers agree with each other,
-and two ledgers built over some
-other slicing agree with each other perfectly.
+and two ledgers built over some other slicing agree with each other perfectly.
 
 The identity is now stamped by `runDocumentLanes`,
-which is the only place
-holding the preparation and the rows at once,
-so `DocumentLanesResult` carries
-two `IdentifiedDeliveryLedger`s rather than two bare row arrays.
-The builder
-recomputes what the name should be,
+which is the only place holding the preparation and the rows at once,
+so `DocumentLanesResult` carries two `IdentifiedDeliveryLedger`s rather than two bare row arrays.
+The builder recomputes what the name should be,
 refuses a ledger whose own name disagrees,
 then checks the four per-slice facts a row carries over from preparation,
 because an equal name is a hash claim and the rows are what every join uses.
-It
-also checks each raw result's slice count,
+It also checks each raw result's slice count,
 which no ledger check can see:
-a
-structurally valid driver result could pair one lane's result with the other's
-rows.
+a structurally valid driver result could pair one lane's result with the other's rows.
 
 **The freeze was half a freeze,
 and the comment claimed the whole thing.**
 Assignment into the frozen types fails when a live union gains a MEMBER.
-It does
-not fail when a live record gains a FIELD:
-excess property checking applies to
-object literals,
-so the wider object assigns cleanly and `JSON.stringify` writes
-the new field into every artifact,
-which the version 2 parser then refuses for
-carrying keys the schema does not name.
-Every row is now rebuilt through object
-literals in `artifact-v2-project.ts`.
+It does not fail when a live record gains a FIELD:
+excess property checking applies to object literals,
+so the wider object assigns cleanly and `JSON.stringify` writes the new field into every artifact,
+which the version 2 parser then refuses for carrying keys the schema does not name.
+Every row is now rebuilt through object literals in `artifact-v2-project.ts`.
 
 Worth keeping straight,
 because the correction has its own limit:
-the projection
-does not make a new live FIELD fail compilation either,
-it simply leaves the
-field out.
+the projection does not make a new live FIELD fail compilation either,
+it simply leaves the field out.
 What it buys is that the bytes stay what the schema says.
-An exact
--shape type test would turn field growth into a build error too;
-that is the gap
-to close if an omitted field ever turns out to have mattered.
+An exact -shape type test would turn field growth into a build error too;
+that is the gap to close if an omitted field ever turns out to have mattered.
 
 ## The corpus pass now settles from both lanes
 
@@ -384,8 +358,7 @@ here no critic was ever heard,
 so the archive stands by default,
 which is what `incumbent-fallback` exists to say.
 As recorded,
-"critics examined this and found nothing" and "no critic answered"
-were the same row.
+"critics examined this and found nothing" and "no critic answered" were the same row.
 
 Fixed in `repair-unheard.ts`,
 modelled on `translate-unheard.ts`:

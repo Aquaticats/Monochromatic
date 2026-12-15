@@ -25,12 +25,10 @@ the energy recalibration
 ledger P19),
 w247's account-wide day with its alias rows,
 and the retry of an unknown day anchor
-(ledger P17)
-were merged in w252,
+(ledger P17) were merged in w252,
 gated by g136
 (2680 pass,
-0 fail)
-and landed as `31ce5369e1` on 2026-10-21 (UTC).
+0 fail) and landed as `31ce5369e1` on 2026-10-21 (UTC).
 The branch worktree and w252 digest that build alike
 (`sha256-tree-v1:e9eda9fe032032f4896f29b0c82099ae5b04084f209ce37144bb83d78eadcfcd`).
 No cache version moved:
@@ -52,8 +50,7 @@ NeuralWatt wet
 and DeepSeek and GLM calls settling on it.
 It settled in 1,977,563 ms of pass
 (`TALLY zheermao101 status=SETTLED slices=15 ... repairAccepted=13 ... pageChanged=8 ... selection=contested`),
-and its end report read
-`NeuralWatt plan energy: no plan energy was spent between the start and the end of the run`.
+and its end report read `NeuralWatt plan energy: no plan energy was spent between the start and the end of the run`.
 Its 215 settled NeuralWatt calls measured 31.33 Wh in all.
 In the 4,096 to 16,384 token bucket the measured means
 are DeepSeek 0.0819 Wh over 156 calls against 0.0758 Wh estimated
@@ -186,8 +183,7 @@ Since w254 added scripted cases that name seats,
 the rotation sweep runs on w254 before the rotation restarts at `zheermao101`.
 
 A read-only investigation of the zheermao20 letter
-(recorded in the pass log of 2026-10-21)
-found the archive block review as documented,
+(recorded in the pass log of 2026-10-21) found the archive block review as documented,
 with three gaps,
 and a fourth question.
 This session decided to fix all four,
@@ -199,8 +195,7 @@ with ledger ids assigned in advance so the merge does not collide again:
   a composite candidate built from revisions that keep the block's line count and change disjoint lines,
   checked by the same shape and footnote gates,
   as the editor lane already builds
-  (`package/translation-repair/repair/src/editor-candidates.ts`)
-  (veto-open).
+  (`package/translation-repair/repair/src/editor-candidates.ts`) (veto-open).
 - B713:
   the review round gets the writer window
   (180000ms),
@@ -248,8 +243,7 @@ After landing,
 post corrective commit comments on `49194af623`
 (16 cases,
 15 of them red,
-not fifteen)
-and `96d9d0be32`
+not fifteen) and `96d9d0be32`
 (five files pin the launch line,
 not four).
 w255 and w256 merged in w257 at `0818ca282a`
@@ -261,8 +255,7 @@ before gate g139:
 the composite reaches the judges with its contributors' assessments
 (it reached them with none,
 because evidence is matched by a voice's proposed text);
-`archive-block-repair.ts` refuses a missed `archiveBlockSourceContexts` lookup
-instead of anchoring against `''`;
+`archive-block-repair.ts` refuses a missed `archiveBlockSourceContexts` lookup instead of anchoring against `''`;
 and the launch line drops B713's dated veto note,
 which belongs in the decision doc,
 not in every run log.

@@ -17,8 +17,7 @@ and the stop condition in the index applies.
 by the coincidence that every production caller passes a running counter.
 That is wrong.
 `slice-indexing.ts` already exists,
-exports `assertSliceIndexing` and
-`reindexSlicePair`,
+exports `assertSliceIndexing` and `reindexSlicePair`,
 and is called at `document-preparation.ts:373` and `splice-slices.ts:358`.
 It has its own unit test file,
 and `slice-pictures.ts` documents relying on it in three places.
@@ -26,8 +25,7 @@ So the invariant is enforced at preparation,
 which is exactly where the task proposes putting it.
 
 A consequence worth stating:
-a corpus census of stamp against position over all 92 pairs reads
-zero mismatches,
+a corpus census of stamp against position over all 92 pairs reads zero mismatches,
 but that null is GUARANTEED by the assertion rather than independent of it,
 since `prepareDocumentPair` would have thrown.
 It is not extra evidence.
@@ -61,11 +59,9 @@ That answers the task's open question about whether it reports against shifted s
 It does not.
 
 FIXED by stamping from the finished order through `reindexSlicePair`,
-which exists for precisely this and whose own TSDoc says the preparation
-must never trust the arithmetic it handed out,
+which exists for precisely this and whose own TSDoc says the preparation must never trust the arithmetic it handed out,
 and by calling `assertSliceIndexing` on the result.
-This probe deliberately bypasses `prepareDocumentPair` in order to re-carve exactly what the run
-carved,
+This probe deliberately bypasses `prepareDocumentPair` in order to re-carve exactly what the run carved,
 so the bypass was also skipping the invariant every other slicing is held to.
 
 GFP:
@@ -73,8 +69,7 @@ GFP:
 and refuses it with `SliceIndexingError`,
 so the guard catches the defect it now prevents.
 
-A first attempt used a `reduce` with a spread accumulator and was rejected by
-`oxc(no-accumulating-spread)`.
+A first attempt used a `reduce` with a spread accumulator and was rejected by `oxc(no-accumulating-spread)`.
 The rule was right:
 carve,
 then stamp by final position,

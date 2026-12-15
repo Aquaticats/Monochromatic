@@ -21,8 +21,7 @@
 
 Issue:
 [#55](https://github.com/Aquaticat/Monochromatic/issues/55).
-Tracks `docs:` sweep of em-dash and en-dash prose violations against the
-`AGENTS.md` punctuation rule.
+Tracks `docs:` sweep of em-dash and en-dash prose violations against the `AGENTS.md` punctuation rule.
 
 What's done:
 
@@ -35,24 +34,19 @@ What's done:
   (commit `f2b15a56`,
    28 files).
 - Unicode en-dash (`–`) in `.md` and `.ts` files:
-   0 outside intentional
-  content (same two commits).
+   0 outside intentional content (same two commits).
 - ASCII `--` em-dash substitute in `.md` files (commit `7c13761b`,
-   104
-  files).
+   104 files).
    Remaining `--` is CLI args inside code blocks,
    inline backticks,
   or CLI invocations,
    preserved by heuristic.
 - ASCII `--` em-dash substitute in `.ts` files (commit `369b73e7`,
-   248
-  files).
+   248 files).
    Conservative scope:
-   only lines starting with `//` or `*`
-  comment markers,
+   only lines starting with `//` or `*` comment markers,
    skipping disable directives.
-- ASCII single-dash (`-`) em-dash substitute in `.md` files (commit
-  `78e055b9`,
+- ASCII single-dash (`-`) em-dash substitute in `.md` files (commit `78e055b9`,
    20 files,
    1242 instances replaced).
    Conservative scope:
@@ -62,19 +56,14 @@ What's done:
    `}`,
    `**`,
   `~~`);
-   plus a focused regex for `**Status**: <value> - <description>`
-  Status patterns;
-   plus date-range pass converting `Month DD - Month DD`
-  to `Month DD to Month DD`.
-- ASCII single-dash (`-`) em-dash substitute in `.ts` files (commit
-  `4978ae4f`,
+   plus a focused regex for `**Status**: <value> - <description>` Status patterns;
+   plus date-range pass converting `Month DD - Month DD` to `Month DD to Month DD`.
+- ASCII single-dash (`-`) em-dash substitute in `.ts` files (commit `4978ae4f`,
    2 files,
    16 instances replaced).
    Conservative scope:
-   only
-  comment lines (`//` or `*`) preceded by a close marker,
-   skipping
-  TSDoc tag lines (`@param`,
+   only comment lines (`//` or `*`) preceded by a close marker,
+   skipping TSDoc tag lines (`@param`,
    `@returns`,
    `@throws`,
    `@example`,
@@ -87,24 +76,20 @@ What's done:
 What's left:
 
 - A `forbidden-strings` rule to prevent regressions.
-   Per user instruction
-  during this session,
+   Per user instruction during this session,
    this is filed as a separate GitHub issue rather
   than completed here.
 
-Issue #55 closed with a comment noting the completed work and pointing
-to the follow-up forbidden-strings issue.
+Issue #55 closed with a comment noting the completed work and pointing to the follow-up forbidden-strings issue.
 
 ## Sweep scripts (not retained)
 
 The five one-shot sweep scripts written for this work are not kept around
 after the sweep completes.
-The strategy and heuristics are documented in
-the "Replacement heuristics" section below;
+The strategy and heuristics are documented in the "Replacement heuristics" section below;
 that's the durable artifact.
 If future content additions need a re-sweep,
-reconstruct the script from
-the heuristics or write a more general `forbidden-strings` rule (tracked
+reconstruct the script from the heuristics or write a more general `forbidden-strings` rule (tracked
 as a separate follow-up issue) that prevents regressions at write time.
 
 ## Excluded files (intentional content)
@@ -119,8 +104,7 @@ The sweep scripts skip these files entirely:
 - `GLM_LIMITATIONS.md` -- documents model violations as examples.
 - `TODO.claude-code-words.md` -- intentional dictionary-style definitions.
 - `TODO.forbidden-strings.md` -- forbidden-strings infrastructure.
-- `package/module/hyperscript/src/css/index.unit.test.ts` -- en-dash as
-  CSS counter-style test data.
+- `package/module/hyperscript/src/css/index.unit.test.ts` -- en-dash as CSS counter-style test data.
 
 ## Replacement heuristics (for reference)
 
@@ -129,8 +113,7 @@ Em-dash (`—`) was replaced by:
 - `:` when preceded by code/bold/strikethrough/paren/bracket/brace close
   (definition / elaboration pattern).
 - `;` otherwise (linked-clause / fallback pattern).
-- `($middle)` when paired em-dashes bracket a short aside on the same
-  line.
+- `($middle)` when paired em-dashes bracket a short aside on the same line.
 - Coordinate-vertex listings `(a,b) — (c,d)` became `(a,b), (c,d)`.
 
 En-dash (`–`) was replaced by:
@@ -140,8 +123,7 @@ En-dash (`–`) was replaced by:
 - `,` for any remaining en-dash (paired-aside fallback).
 
 ASCII `--` was replaced by the same code-marker-aware heuristic.
-CLI
-invocations and disable directives were preserved.
+CLI invocations and disable directives were preserved.
 
 ASCII single-dash `-` (markdown) was replaced by:
 
@@ -150,27 +132,21 @@ ASCII single-dash `-` (markdown) was replaced by:
    `]`,
    `}`,
    `**`,
-  `~~`) at line content position (skipping list-bullet position so
-  `- item` bullets stay as bullets).
+  `~~`) at line content position (skipping list-bullet position so `- item` bullets stay as bullets).
 - `;` for the focused `**Label**: <value> - <Uppercase>` Status pattern
-  (e.g. `**Status**: High Priority - Developer experience` becomes
-  `**Status**: High Priority; Developer experience`).
-- `to` for month-name date ranges (`August 16 - August 30, 2025` and
-  `2024 - 2025`).
+  (e.g. `**Status**: High Priority - Developer experience` becomes `**Status**: High Priority; Developer experience`).
+- `to` for month-name date ranges (`August 16 - August 30, 2025` and `2024 - 2025`).
 - Skipped for math expressions (`mean - 2*stddev`),
    list bullets,
-   fenced
-  code blocks,
+   fenced code blocks,
    and inline backtick spans.
 
-ASCII single-dash `-` (TypeScript) was replaced by the same close-marker
-heuristic with three additional exclusions:
+ASCII single-dash `-` (TypeScript) was replaced by the same close-marker heuristic with three additional exclusions:
 TSDoc tag lines (`@param`,
 `@returns`,
 `@throws`,
 `@example`,
-etc.) because TSDoc convention uses
-`-` as the name/description separator,
+etc.) because TSDoc convention uses `-` as the name/description separator,
  ``` fences within TSDoc
 comments (`@example` continuation lines that hold code),
  and arrow

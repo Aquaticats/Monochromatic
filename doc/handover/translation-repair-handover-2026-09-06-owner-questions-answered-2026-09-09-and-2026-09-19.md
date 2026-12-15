@@ -117,8 +117,7 @@ a corpus glossary of community terms fed to the identity context
 a term,
 its rendering and one line of why,
 read into every sheet that sees the term;
-buys the archive's knowledge for every entry and costs curating it and keeping it out of terms the archive got
-wrong),
+buys the archive's knowledge for every entry and costs curating it and keeping it out of terms the archive got wrong),
 the archive's rendering as a candidate the judges must weigh where a term of the glossary's shape appears
 (no curation,
 but the judges already saw the archive and chose against it twice),

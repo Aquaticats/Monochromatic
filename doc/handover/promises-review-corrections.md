@@ -18,8 +18,7 @@ Leave the optional observations alone.
 
 ## Preservation and authoring
 
-The pre-change artifact is preserved as
-`doc/planning/promises-teaching-fable-reviewed.local.html`.
+The pre-change artifact is preserved as `doc/planning/promises-teaching-fable-reviewed.local.html`.
 Its SHA-256 is `aef8e02094efce04096989c4e102c7416edf342e2ff0affd81b8f72c2f478e3b`.
 It and the delivered artifact remain ignored local files;
 do not force-add them.
@@ -184,8 +183,7 @@ These attempts are not counted as review evidence.
 `proc_0776` passed the combined suite and exports in 256 seconds.
 Visual inspection then exposed a separate layout problem:
 the new workshop controls still occupied the inherited fixed-height iframe.
-The pre-layout-correction artifact is preserved as
-`doc/planning/promises-teaching-review-clipped.local.html`,
+The pre-layout-correction artifact is preserved as `doc/planning/promises-teaching-review-clipped.local.html`,
 SHA-256 `a11ced0a8c0bb136928c84163b82cc85388f3378ac506751141de292a785082c`.
 
 `workshop-layout.mjs` now reports content height from the opaque child.

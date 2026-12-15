@@ -57,8 +57,7 @@ It:
 - keeps privileged BPF implementation in Rust;
 - does not move Ghostty into another systemd slice.
 
-The human brought real `mx-que-mx1` up during follow-up diagnosis and then brought it down after connectivity
-stopped.
+The human brought real `mx-que-mx1` up during follow-up diagnosis and then brought it down after connectivity stopped.
 It is currently down.
 No exemption watcher was running when ChatGPT and Interpreter coverage landed on 2026-10-06:
 no WireGuard interface existed,
@@ -205,8 +204,7 @@ Other commits interleaved at `HEAD` belong to concurrent work and are unrelated.
 - IPinfo ASN cache validation and atomic replacement;
 - explicit cache-directory selection.
 
-Both CLIs use static workspace imports from
-`@monochromatic-dev/module-wg-allowedips/ts`.
+Both CLIs use static workspace imports from `@monochromatic-dev/module-wg-allowedips/ts`.
 There is no CLI-to-CLI dependency and no runtime `import.meta.resolve()` source lookup.
 Built bundles work outside workspace package resolution.
 
@@ -338,8 +336,7 @@ then calls `rmdir` so unrelated entries block removal.
 ### Linux SELinux pin regression
 
 Kernel `7.1.3-ogc5.1.fc44.x86_64` returns `EINVAL` from `BPF_OBJ_PIN`
-because SELinux initializes inode security state before
-checking `SBLABEL_MNT` on bpffs.
+because SELinux initializes inode security state before checking `SBLABEL_MNT` on bpffs.
 The package detects typed `BPF_OBJ_PIN EINVAL` without diagnostic-string matching.
 
 On affected kernels it uses detached descriptor keeper:
@@ -491,8 +488,7 @@ ChatGPT and Interpreter follow-up verification found:
   rebuilt `wg-quicker-exempt list-targets` output,
   while a sibling service running `/usr/bin/sleep` did not;
 - normal KDE desktop launch created `app-chatgpt@<hex>.service` from `chatgpt.desktop`;
-- ChatGPT's Electron main process then moved itself into a Chromium-created
-  `app-org.chromium.Chromium-<pid>.scope`,
+- ChatGPT's Electron main process then moved itself into a Chromium-created `app-org.chromium.Chromium-<pid>.scope`,
   which also held the spawned `resources/codex` app-server,
   so one running application occupied two cgroups;
 - `19` live ChatGPT executables resolved to `/usr/lib/chatgpt/ChatGPT`,
@@ -610,8 +606,7 @@ Loading both live configs through `loadConfig` as root with the caller's home
 expanded the directive to `/var/home/user/allowed.txt` and `/var/home/user/disallowed.txt`,
 reported `exemptMark` `100`,
 and generated `6602` networks for `mx-que-mx1`.
-Membership probes against that generated value placed every added ChatGPT and Interpreter hostname
-outside it,
+Membership probes against that generated value placed every added ChatGPT and Interpreter hostname outside it,
 kept `example.com` inside as a positive control,
 and covered `4` of `12` then-current `huggingface.co` addresses,
 which is the CloudFront rotation the human accepted when choosing to keep that entry.
@@ -674,8 +669,7 @@ and the two United States PostHog hosts despite never being observed,
 so this region carries each measured and bundle-referenced Qure endpoint.
 `example.com` stayed inside as a positive control.
 `o447951.ingest.sentry.io` was already clearnet before this change,
-because the pre-existing `o33249.ingest.sentry.io` entry resolves to the same two
-Google anycast addresses;
+because the pre-existing `o33249.ingest.sentry.io` entry resolves to the same two Google anycast addresses;
 the explicit entry keeps Qure covered if the OpenAI region ever loses it.
 An earlier draft of this region omitted `download.jetbrains.com`
 on the strength of one bundle reference and no observed connection.
@@ -767,8 +761,7 @@ while the same probe as plain `python3` in `background.slice` read `0` on all fo
 Then Qure's own sockets were captured:
 fifteen packets between its established source ports and Sentry's `2600:1901:0:5e8a::`
 and the JetBrains CloudFront address crossed `wlp9s0` directly,
-while a simultaneous 45-second `mx-que-mx1` capture on the same four Qure peers recorded
-`0 packets captured`,
+while a simultaneous 45-second `mx-que-mx1` capture on the same four Qure peers recorded `0 packets captured`,
 and a `curl https://example.com/` run from `background.slice` during the same window put
 25 inner packets on `mx-que-mx1` from the tunnel address `fd00:4956:504e:ffff::ac11:aaaa`.
 Both transient probe units used `--collect` and left no unit,

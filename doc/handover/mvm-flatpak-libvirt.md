@@ -117,8 +117,7 @@ and the old code let one such timeout fail the whole call.
 Now every agent request passes `--timeout 60`.
 A status request that fails without an answer from the agent is asked again;
 `virsh` runs with `LC_ALL=C`,
-and a failure counts as an answer from the agent only when its text contains
-`unable to execute QEMU agent command`.
+and a failure counts as an answer from the agent only when its text contains `unable to execute QEMU agent command`.
 After an unanswered request `mvm` reads the domain's state:
 when the domain is shut off,
 crashed
@@ -324,8 +323,7 @@ or the agent timeout plus 30 seconds),
 and a call that cannot connect or outlasts its deadline fails with
 `LibvirtSessionUnavailableError` or `LibvirtUnresponsiveError`,
 whose message shows the command that starts the daemon by hand.
-On this host that command is
-`flatpak run --command=virtqemud org.virt_manager.virt-manager --verbose`.
+On this host that command is `flatpak run --command=virtqemud org.virt_manager.virt-manager --verbose`.
 
 ### Tests and real run
 
@@ -441,11 +439,9 @@ fetched 2026-10-05) and measured here:
   reads of 3 MiB and 4 MiB failed with `Unable to encode message payload`
   (libvirt allows one string 4194304 bytes,
   `REMOTE_STRING_MAX` in `src/remote/remote_protocol.x:49`),
-  and a read of 8 MiB failed with
-  `No complete agent response found in 10485760 bytes`
+  and a read of 8 MiB failed with `No complete agent response found in 10485760 bytes`
   (`QEMU_AGENT_MAX_RESPONSE` in `src/hypervisor/qemu_agent.c:57`),
-  after which every agent command for that domain failed with
-  `QEMU guest agent is not available due to an error`.
+  after which every agent command for that domain failed with `QEMU guest agent is not available due to an error`.
   `mvm` never asks for more than 1 MiB.
 - A chunk whose command gets no answer is asked again,
   one second apart,
@@ -552,8 +548,7 @@ The default wait is now five minutes and ends as soon as the agent answers
 
 ## Real runs on this host
 
-All runs used the built program `package/cli/mvm/dist/final/node/cli.mjs`
-with no shim on `PATH`,
+All runs used the built program `package/cli/mvm/dist/final/node/cli.mjs` with no shim on `PATH`,
 no command variable,
 and no daemon started by hand.
 Every VM has the generated defaults:
@@ -634,8 +629,7 @@ for what the first run did not reach.
   because the agent drops a finished result once it has answered with it,
   and libvirt refuses to pass an answer that large.
   The next command was answered normally.
-  At the time of this run the failure read as a result that
-  "was read by something else";
+  At the time of this run the failure read as a result that "was read by something else";
   `GuestExecOutputTooLargeError` now names the cause,
   see `Commits`.
 - Reboot inside the guest:
@@ -663,8 +657,7 @@ for what the first run did not reach.
 Three VMs from `template-windows.qcow2`,
 Windows Server 2025 (`Microsoft Windows NT 10.0.26100.0`) with guest agent 110.0.2.
 Commands run in PowerShell as `nt authority\system`.
-The template had SHA-256
-`0ff984dc6b93c3b4577d0836bae5cf76b1b905e4a7ceecce16ee066e23c40cb9`
+The template had SHA-256 `0ff984dc6b93c3b4577d0836bae5cf76b1b905e4a7ceecce16ee066e23c40cb9`
 and the same modification time before and after each run.
 
 First VM,
@@ -682,8 +675,7 @@ First VM,
   The 1 MiB file took 5.0 seconds to push and 4.2 seconds to pull.
 - The 64 MiB push failed.
   After 46080000 bytes one write got no answer within 60 seconds,
-  the next two tries failed within 25 seconds with
-  `guest agent didn't respond to synchronization within '5' seconds`,
+  the next two tries failed within 25 seconds with `guest agent didn't respond to synchronization within '5' seconds`,
   and the transfer gave up,
   as the code then did after three tries.
   The agent answered nothing for at least 2 minutes 52 seconds,
@@ -701,8 +693,7 @@ with the build from before that commit:
   and pulled in 16.8 seconds (3.8 MiB per second).
   The SHA-256 on the host,
   from `Get-FileHash` in the guest,
-  and of the pulled file is
-  `345cc913261952971e6b07276e0b9a66386a17b13838364d2b0a1089e22544c0`.
+  and of the pulled file is `345cc913261952971e6b07276e0b9a66386a17b13838364d2b0a1089e22544c0`.
   The slowest stretch of that push,
   twice as slow as the others,
   fell about six minutes after the guest booted,
@@ -814,8 +805,7 @@ because the Flatpak is found without any variable.
 Until then the tools run the old code.
 From this session,
 after the rebuild,
-`list_vms` still answered
-`Error: Command failed: virsh --connect 'qemu:///session' list --all`.
+`list_vms` still answered `Error: Command failed: virsh --connect 'qemu:///session' list --all`.
 The MCP tools,
 as a session calls them,
 are therefore unverified.
@@ -834,8 +824,7 @@ With VM `fp-mcp-20261005` (Alpine,
   `err` on standard error,
   and exit code 4.
 - `push_to_vm` wrote the 1 MiB test file to `/var/tmp/mcp tëst 漢字.bin`,
-  `sha256sum` in the guest gave
-  `70bd6cdc3125fc7bb0eb3694d8a79bb904921a59881b31d0c13badbe8113f5ac`,
+  `sha256sum` in the guest gave `70bd6cdc3125fc7bb0eb3694d8a79bb904921a59881b31d0c13badbe8113f5ac`,
   and `pull_from_vm` brought back 1048593 bytes with the same SHA-256.
 - `destroy_vm` destroyed the VM,
   and `list_vms` no longer showed it.
@@ -1059,8 +1048,7 @@ in order:
   `push keeps asking while the guest agent stays silent for several commands, then finishes without shifting the data`,
   `push stops at once when the domain shut off while the guest agent was silent`,
   `push gives up when the guest agent stays silent for the limit, and says for how long`,
-  and
-  `says the output is too large for libvirt when the finished result cannot be handed over, without asking again`.
+  and `says the output is too large for libvirt when the finished result cannot be handed over, without asking again`.
 - `787e4879d` and `70fe56efa`,
   `docs(cli-mvm)`:
   the limits the real runs measured,

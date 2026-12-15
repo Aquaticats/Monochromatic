@@ -118,14 +118,12 @@ custom-property block values.
 - Keeping postcss:
    viable null option,
    cures none of the four pains.
-  postcss remains in the repo regardless (stylelint config plus catalog override in
-  `pnpm-workspace.yaml`),
+  postcss remains in the repo regardless (stylelint config plus catalog override in `pnpm-workspace.yaml`),
    so this migration only removes it from `build-tool-css`.
 
 ## Design decisions
 
-- API follows the `jsonc-edit` family convention (verified in
-  `package/module/jsonc-edit/src/edit-state.ts`):
+- API follows the `jsonc-edit` family convention (verified in `package/module/jsonc-edit/src/edit-state.ts`):
   immutable state handle,
    every edit returns fresh state,
    structural sharing,
@@ -157,8 +155,7 @@ custom-property block values.
    verify no importer remains,
    including `package-paused/`).
 - Output behavior change:
-   author formatting and comments survive byte-exactly outside
-  spliced regions;
+   author formatting and comments survive byte-exactly outside spliced regions;
    spliced mixin bodies keep definition-site indentation.
 
 ## Rejected ideas
@@ -204,14 +201,11 @@ custom-property block values.
     ("current api ... laughably awkward";
          migrate all consumers).
     New deep-module surface:
-         `buildCss({ input, output })` file pipeline and
-    `expandCssMixins({ css, mixinCss? })` text pipeline plus
+         `buildCss({ input, output })` file pipeline and `expandCssMixins({ css, mixinCss? })` text pipeline plus
     `UnknownCssMixinError`/`CircularCssMixinError`.
-    Old `build`/`applyMixins`/`collectMixins`/`expandMixinBodies`/`mixins` Map
-    protocol deleted;
+    Old `build`/`applyMixins`/`collectMixins`/`expandMixinBodies`/`mixins` Map protocol deleted;
          one shared apply-splicing visitor;
-         visited-set cycle
-    detection with exact trail;
+         visited-set cycle detection with exact trail;
          token-based import specifier extraction
     (fixes the old `url() layer()` string-slicing bug);
          `process-shim.ts`,
@@ -220,55 +214,39 @@ custom-property block values.
          `stripImportSpecifier` deleted.
     Consumers migrated:
          done-postcss server + client,
-         paused messages-demo and
-    inference-canary-viewer.
+         paused messages-demo and inference-canary-viewer.
 8.  [x] Integration fixtures green (both resolution strategies);
-         CLI exercised on
-    the real done-postcss stylesheet (comments preserved,
+         CLI exercised on the real done-postcss stylesheet (comments preserved,
          no residue).
 9.  [x] Browser verification via agent-browser,
          then closed:
-         found and fixed a
-    real regression (client importing the package index pulled node builtins
-    into the bundle;
-         browser consumers must import
-    `build-tool-css/ts/expand` directly,
+         found and fixed a real regression (client importing the package index pulled node builtins into the bundle;
+         browser consumers must import `build-tool-css/ts/expand` directly,
          recorded in the index TSDoc and README).
     Shadow DOM styles expanded in live browser,
          no console errors.
 10. [x] `css-edit.fuzz`:
          round-trip,
          totality,
-         structural-sharing properties plus
-    postcss differential oracle;
+         structural-sharing properties plus postcss differential oracle;
          clean at 5000 runs.
-         `fuzz:coverage`
-    reachability gate added 2026-07-22:
-         deterministic driver reaches every
-    function in every runtime source file (baseline frozen and check-verified).
+         `fuzz:coverage` reachability gate added 2026-07-22:
+         deterministic driver reaches every function in every runtime source file (baseline frozen and check-verified).
     While mirroring it,
-         found and fixed the jsonc-edit gate dead since the
-    `packages/` to `package/` rename (stale `SOURCE_MARKER`);
-         both reports now
-    throw when the projection matches zero files.
+         found and fixed the jsonc-edit gate dead since the `packages/` to `package/` rename (stale `SOURCE_MARKER`);
+         both reports now throw when the projection matches zero files.
 11. [x] `css-edit.bench` (mitata,
          per user direction):
-         raw parse+stringify vs
-    postcss and css-tree,
-         plus `bench:pipeline` vs a replica of the retired
-    postcss mixin pipeline.
+         raw parse+stringify vs postcss and css-tree,
+         plus `bench:pipeline` vs a replica of the retired postcss mixin pipeline.
 12. [x] `css-edit.conformance`:
-         curated css-parsing-tests-style corpus (30
-    valid,
-         10 invalid) with fast-check context amplification (per user
-    direction).
+         curated css-parsing-tests-style corpus (30 valid,
+         10 invalid) with fast-check context amplification (per user direction).
          Repo idiom for `.conformance` sidecars is undefined;
-         filed
-    issue #398.
+         filed issue #398.
 13. [x] Docs:
          css-tooling.md dated survey and migration section;
-         READMEs for
-    css-edit,
+         READMEs for css-edit,
          build-tool-css,
          and all three sidecars.
 14. [x] Probe scratch dir cleaned.
@@ -279,17 +257,14 @@ custom-property block values.
    94 KB sheet:
    postcss 1.13x faster than css-edit.
   Decomposition:
-   the spec tokenizer alone (2.86 ms) exceeds postcss's whole
-  parse (2.59 ms) on 66 KB;
+   the spec tokenizer alone (2.86 ms) exceeds postcss's whole parse (2.59 ms) on 66 KB;
    css-edit's own structure layer adds ~1 ms,
   stringify 0.81 ms after the flat-accumulator rewrite.
   Future optimization target:
-   the upstream tokenizer's per-token tuple plus
-  data-object allocation,
+   the upstream tokenizer's per-token tuple plus data-object allocation,
    or index-range nodes instead of token slices.
 - Mixin pipeline:
-   `expandCssMixins` 1.72x faster than the retired postcss
-  clone-and-fixed-point design,
+   `expandCssMixins` 1.72x faster than the retired postcss clone-and-fixed-point design,
    ~40 percent less allocation.
 
 ## Implementation notes discovered while building
@@ -297,25 +272,21 @@ custom-property block values.
 - Repo lint regime shaped the parser:
    scan cursors live in named IIFEs
   (`no-function-root-let`),
-   absence models as discriminated unions or empty
-  arrays (`no-nullish-union`),
-   and the `@csstools/css-tokenizer` guards are
-  catalogued as audited pure reads in
+   absence models as discriminated unions or empty arrays (`no-nullish-union`),
+   and the `@csstools/css-tokenizer` guards are catalogued as audited pure reads in
   `package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/csstools-css-tokenizer-package-effect-catalog.ts`
   (shipped dist sha256 recorded there;
    unit test beside the other catalog tests).
 - Visitor removal semantics:
    empty-array result removes;
-   with
-  `pruneTriviaBeforeRemoved` the preceding trivia run keeps comments and loses
+   with `pruneTriviaBeforeRemoved` the preceding trivia run keeps comments and loses
   only whitespace after the last comment,
    matching postcss removal behavior.
 - CDO/CDC are single tokens;
    prose between `<!--` and `-->` is NOT a comment
   and tokenizes as idents (caught by an initially wrong test corpus).
 - When postcss leaves `build-tool-css`,
-   check whether
-  `postcss-package-effect-catalog.ts` still has consumers before retiring it.
+   check whether `postcss-package-effect-catalog.ts` still has consumers before retiring it.
 
 ## Commits
 

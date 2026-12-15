@@ -38,33 +38,27 @@ which lists every file of this record.
   `artifact` with 2 over 17 in 2.
   This line lands in the trial-log commit that follows `9fe80a109`.
   Next:
-  the `corpus-run/runs` re-verification
-  with the byte-level method.
+  the `corpus-run/runs` re-verification with the byte-level method.
 
 - 2026-10-05,
   05:17 UTC:
   `declined` is FULLY COVERED
-  (the ledger's
-  `DECLINED RE-VERIFICATION` paragraph,
+  (the ledger's `DECLINED RE-VERIFICATION` paragraph,
   corrected in place):
-  the four spans first left open
-  with the cause "the aligner's emission rules unmapped"
+  the four spans first left open with the cause "the aligner's emission rules unmapped"
   were covered with hand-built steps,
   and that cause was itself unverified
   (`declinedTargetBlocks` takes its steps
   as an argument).
-  The whole file reads COVERED
-  in the run's own census byte spans.
+  The whole file reads COVERED in the run's own census byte spans.
   Gates at the close:
   1,564 [PASS] and no [FAIL],
   35 source scans and no [FAIL].
 
   Pattern this round confirmed again:
   every cause I wrote for a cold line
-  before running the byte-level check
-  turned out wrong or incomplete,
-  and the byte spans plus the code reads
-  settled each one.
+  before running the byte-level check turned out wrong or incomplete,
+  and the byte spans plus the code reads settled each one.
 
   Next:
   the left-open list in the ranking's order:
@@ -85,39 +79,31 @@ which lists every file of this record.
 - 2026-10-05,
   05:10 UTC:
   `declined` re-verified
-  (the ledger's
-  `DECLINED RE-VERIFICATION` paragraph):
+  (the ledger's `DECLINED RE-VERIFICATION` paragraph):
   the flatMap's node read cannot miss
-  and became one `nonNullishOrThrow`
-  under a type-guard filter,
+  and became one `nonNullishOrThrow` under a type-guard filter,
   and the empty-pairing refusal has its case.
   LEFT with the cause named:
   the rendering-continues machinery
   (`declined-target-runs.ts` 105,
   106 to 109,
-  111)
-  and the claiming walk's source-only arm
-  (172 to 173)
-  need the aligner's `continuesPairing` emission rules
-  mapped first.
+  111) and the claiming walk's source-only arm
+  (172 to 173) need the aligner's `continuesPairing` emission rules mapped first.
   Gates at the close:
   1,564 [PASS] and no [FAIL],
   35 source scans and no [FAIL].
   Two scan slips in the edit
   (a TSDoc before a `return`,
-  a position word in its comment)
-  caught and fixed forward.
+  a position word in its comment) caught and fixed forward.
 
   Next:
-  read `align-blocks-walk.ts`
-  to map the `continuesPairing` emission rules,
+  read `align-blocks-walk.ts` to map the `continuesPairing` emission rules,
   then design the fixtures for the four open spans;
   then the rest of the left-open list
   (`corpus-run/runs`,
   `transient`,
   `corpus-run/name`,
-  `edit`)
-  in the ranking's order.
+  `edit`) in the ranking's order.
 
 - 2026-10-05,
   04:52 UTC:
@@ -135,25 +121,18 @@ which lists every file of this record.
   `transient` with 3 over 7 in 1.
   This line lands in the trial-log commit that follows `6a015b331`.
   Next:
-  the `declined` re-verification
-  with the byte-level method.
+  the `declined` re-verification with the byte-level method.
 
 - 2026-10-05,
   04:45 UTC:
   `corpus-run/published` re-verified and CLOSED
-  (the ledger's
-  `PUBLISHED-PAGE RE-VERIFICATION` paragraph):
+  (the ledger's `PUBLISHED-PAGE RE-VERIFICATION` paragraph):
   the three incumbent-map fallbacks dead
-  (`wouldShipTextPerSlice` walks the same
-  `artifact.comparison` the map is built from)
-  and narrowed,
-  the filled-anchor caveat covered
-  with its distinguishing message pair,
-  and the unweighable guard
-  an `unreachable:` throw
+  (`wouldShipTextPerSlice` walks the same `artifact.comparison` the map is built from) and narrowed,
+  the filled-anchor caveat covered with its distinguishing message pair,
+  and the unweighable guard an `unreachable:` throw
   whose line stays cold by design.
-  One WR5 slip in a comment
-  caught by the scan and fixed forward.
+  One WR5 slip in a comment caught by the scan and fixed forward.
   Gates at the close:
   1,564 [PASS] and no [FAIL],
   35 source scans and no [FAIL].
@@ -168,13 +147,11 @@ which lists every file of this record.
   and the `model-card-derive` data-invariant guard
   (its cause named,
   unconstructible).
-  Each takes the byte-level method
-  next round.
+  Each takes the byte-level method next round.
 
   Next:
   re-verify `declined`
-  (`declined-target-runs.ts`)
-  with the byte-level method,
+  (`declined-target-runs.ts`) with the byte-level method,
   then the rest in the ranking's order.
 
 - 2026-10-05,
@@ -184,11 +161,9 @@ which lists every file of this record.
   (`~/temp/agent/mimo-trial/census-final.log` of this round),
   `library source: 92 files, 127 stretches over 320 lines, 4 functions never called`.
   The re-verification closed 15 stretches
-  (the counting is in the ledger's
-  `RE-VERIFICATION COMPLETE` paragraph).
+  (the counting is in the ledger's `RE-VERIFICATION COMPLETE` paragraph).
   Largest clusters by stretches then lines:
-  `corpus-run/published` leads with 5 stretches over 6 lines
-  in 2 files,
+  `corpus-run/published` leads with 5 stretches over 6 lines in 2 files,
   `declined` with 4 over 6 in 1,
   `corpus-run/runs` with 3 over 9 in 2.
   The ranking's leaders still carry left-open claims
@@ -207,10 +182,8 @@ which lists every file of this record.
   196,
   236
   and `published-page-disagreement.ts` 99 to 100,
-  552)
-  with the byte-level method,
-  then the rest of the left-open list
-  in the ranking's order.
+  552) with the byte-level method,
+  then the rest of the left-open list in the ranking's order.
 
 ### 2026-10-05, 01:49 to 04:10 UTC: the eight attribution claims and the sites left for fixtures
 
@@ -219,13 +192,10 @@ which lists every file of this record.
   the re-verification is COMPLETE
   and recorded in the ledger
   (the `CORRECTION (2026-10-05)` paragraph
-  and the `RE-VERIFICATION COMPLETE (2026-10-05)`
-  paragraph that follows it).
+  and the `RE-VERIFICATION COMPLETE (2026-10-05)` paragraph that follows it).
   Every site in both groups
   (the eight attribution claims
-  and the fixture-reasoned left sites)
-  now carries either a case whose assertion
-distinguishes its branch
+  and the fixture-reasoned left sites) now carries either a case whose assertion distinguishes its branch
   with the run's own census bytes excluding the statement,
   or a named unconstructible cause:
 
@@ -236,8 +206,7 @@ distinguishes its branch
   `claim-panel-voters.ts` 54,
   `claim-filers.ts` 253 and 262,
   `model-card-derive.ts` 366;
-  and dead fallbacks narrowed in
-  `dropped-destinations.ts` 241,
+  and dead fallbacks narrowed in `dropped-destinations.ts` 241,
   `claim-filers.ts` 253,
   `publish-fixed.ts` 320 and 321.
 
@@ -245,15 +214,12 @@ distinguishes its branch
   `model-card-derive.ts` 421 to 427,
   whose two inputs are the module's own card
   and roster tables,
-  so the disagreement it guards is data drift
-  no fixture can stage.
+  so the disagreement it guards is data drift no fixture can stage.
 
   The lesson the ledger now states as method:
-  a case covers a branch only where its assertion
-distinguishes that branch from the other paths
+  a case covers a branch only where its assertion distinguishes that branch from the other paths
   returning the same value,
-  and the run's own census byte spans
-  exclude the target statement from the cold set.
+  and the run's own census byte spans exclude the target statement from the cold set.
   Passing the suite is not branch evidence.
   A stretch's line label can start one line early,
   so the verdict line's words are derived text
@@ -263,20 +229,17 @@ distinguishes that branch from the other paths
   clean at `f4780cd0b`,
   suite 1,564 [PASS] and no [FAIL],
   35 source scans and no [FAIL],
-  two TSDoc-before-statement slips
-  caught by the attachment scan
+  two TSDoc-before-statement slips caught by the attachment scan
   and fixed forward.
 
   Verification worktree `/home/user/worktrees/verify-coverage`
   (detached,
-  probe files present)
-  is disposable;
+  probe files present) is disposable;
   `git worktree remove` once the counts are read.
 
   Next:
   the whole-suite census at this commit,
-  then the ranking's next cluster
-  with the method standard
+  then the ranking's next cluster with the method standard
   (distinguishing assertions,
   byte-span proof,
   and named causes for whatever stays open).
@@ -303,20 +266,17 @@ distinguishes that branch from the other paths
   which every path returns.
 
 - canadian's dates sat in other readers:
-  the refused year wants a month-first date
-  followed by four or more digits the year read refuses,
+  the refused year wants a month-first date followed by four or more digits the year read refuses,
   the runs-on comma belongs to the year-first reader
   and needs an ordinal day,
   and the underscore counter runs only
   for a capitalized candidate word.
 
-- spend's negative-count return shares its literal
-  with the returns beside it,
+- spend's negative-count return shares its literal with the returns beside it,
   so the assertion could not tell them apart;
   the file's own known-good tail now proves the readable path.
   Its `fields[0]` fallback is dead
-  (`split` always yields one)
-  and became `nonNullishOrThrow`.
+  (`split` always yields one) and became `nonNullishOrThrow`.
 
 - lookup 193 and 221,
   slice-cache-namespace 266 and 378,
@@ -329,20 +289,15 @@ distinguishes that branch from the other paths
   (per-case lines at debug),
   so pass counts are suite counts;
   a stretch's line label can start one line early,
-  and each run's own census JSON byte spans
-  are the ground truth;
-  the coverage build is unminified because
-  compression folds guards into expressions V8 gives no range for.
+  and each run's own census JSON byte spans are the ground truth;
+  the coverage build is unminified because compression folds guards into expressions V8 gives no range for.
 
   Method from here:
-  a case covers a branch only where its assertion
-distinguishes that branch from other paths returning the same value,
-  and the run's own census bytes exclude the target statement
-  from the cold set.
+  a case covers a branch only where its assertion distinguishes that branch from other paths returning the same value,
+  and the run's own census bytes exclude the target statement from the cold set.
 
   Open work re-opened by the same standard:
-  the sites earlier recorded as left for fixture reasons
-  were not byte-verified either,
+  the sites earlier recorded as left for fixture reasons were not byte-verified either,
   and the same method applies to them:
   `photo-reference.ts` 133 and 303,
   `dropped-destinations.ts` 187,
@@ -356,23 +311,19 @@ distinguishes that branch from other paths returning the same value,
   and the nudged abort arm's siblings
   (all covered now).
   The claim group's fixture blocker
-  (the `AdjudicatedIssue` shape)
-  and the publish group's
-  (the destination fields)
-  are the two named ones still needing fixture work.
+  (the `AdjudicatedIssue` shape) and the publish group's
+  (the destination fields) are the two named ones still needing fixture work.
 
   Verification worktree:
   `/home/user/worktrees/verify-coverage`
   (detached at `1099a5495`),
-  holds the coverage build and the probe files
-  `zz-probe-guard.ts` and `zz-attribution-probe.unit.test.ts`
+  holds the coverage build and the probe files `zz-probe-guard.ts` and `zz-attribution-probe.unit.test.ts`
   used for the V8 experiment;
   it is disposable and can be removed
   (`git worktree remove`) once the remaining sites are done.
 
   Next:
-  re-verify `photo-reference.ts` 133 and 303
-  with the byte-level method,
+  re-verify `photo-reference.ts` 133 and 303 with the byte-level method,
   then the rest of the re-opened list in the order named.
 
 - 2026-10-05,
@@ -403,47 +354,36 @@ distinguishes that branch from other paths returning the same value,
   Consequence:
   counting `[PASS]` lines counts named suites,
   so an earlier reading
-  (`3 passes, my case never ran`)
-  was wrong,
-  and every earlier case count read off those lines
-  was wrong with it.
+  (`3 passes, my case never ran`) was wrong,
+  and every earlier case count read off those lines was wrong with it.
 
-- `isJsonRecord` is only
-  object and non-null and not-array
+- `isJsonRecord` is only object and non-null and not-array
   (`package/module/translation-repair/src/json-guard.ts` (moved on 2026-10-18 to
   `package/translation-repair/document-structure/src/json-guard.ts`)),
-  so a check element like `{ issue: 'one', verdict: 'fixed' }`
-  passes it and reaches the type guard behind it.
+  so a check element like `{ issue: 'one', verdict: 'fixed' }` passes it and reaches the type guard behind it.
 
-- The coverage-census verdict line derives its words
-  from the baseline's stretch boundaries
+- The coverage-census verdict line derives its words from the baseline's stretch boundaries
   matched against the run's own merged cold byte spans.
   Adjacent statements merge into one span
-  (the reach run's own JSON shows
-  `resolution-wire.ts` 328 to 331 as one span `[11812..11892]`).
+  (the reach run's own JSON shows `resolution-wire.ts` 328 to 331 as one span `[11812..11892]`).
   The run's own census JSON
-  (the `census written to ...` path)
-  is the ground truth;
+  (the `census written to ...` path) is the ground truth;
   the verdict line is derived and can misattribute.
 
 - Verified about the `resolution` case
   (`resolution-wire.unit.test.ts`):
   the case runs.
-  Its first two calls turned the baseline-cold lines 321 and 348 hot
-  in the reach run's own census
+  Its first two calls turned the baseline-cold lines 321 and 348 hot in the reach run's own census
   (`census-qIxdKv`),
   and no other case in that file touches those guards.
   The whole-suite censuses taken after the case landed
   (`census-5tlfGG`,
-  `census-hCZX4J`)
-  list `resolution-wire.ts` clean.
+  `census-hCZX4J`) list `resolution-wire.ts` clean.
 
 - UNRESOLVED about that case:
-  whether its third call executes the `return false` at
-  `resolution-wire.ts:328`.
+  whether its third call executes the `return false` at `resolution-wire.ts:328`.
   Two hypotheses remain open:
-  the coverage build's source-map attribution drops that
-  statement's bytes,
+  the coverage build's source-map attribution drops that statement's bytes,
   or a code-path reason not yet found.
   The decisive experiment,
   not yet run:
@@ -475,8 +415,7 @@ distinguishes that branch from other paths returning the same value,
   COMPLETED means a case landed,
   the run including the case shows the line hot,
   and the assertion distinguishes the branch where one exists.
-  ATTEMPTED means a case landed and the cause of a cold line
-  is identified.
+  ATTEMPTED means a case landed and the cause of a cold line is identified.
   UNRESOLVED means the cause is not found,
   and it is recorded as unresolved rather than explained.
   A passing suite is not branch evidence.
@@ -498,6 +437,5 @@ distinguishes that branch from other paths returning the same value,
   claims that one existed are retracted.
 
   Next:
-  the decisive experiment for `resolution-wire.ts:328`
-  in a throwaway worktree,
+  the decisive experiment for `resolution-wire.ts:328` in a throwaway worktree,
   then the seven sites in the order named.

@@ -126,8 +126,7 @@ then the MAJORs in task order,
 then the MINORs.
 Advisor's adjustment,
 adopted:
-`#235` lands as soon as the `provider` and `calibrate` slice
-reports are verified,
+`#235` lands as soon as the `provider` and `calibrate` slice reports are verified,
 not after the whole audit,
 because those two slices hold every file the fix touches.
 

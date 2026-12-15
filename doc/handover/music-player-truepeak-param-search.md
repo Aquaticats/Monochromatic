@@ -249,8 +249,7 @@ Observed current-library summary:
 - Full decode total is `887897.8663151219` seconds.
 - Target is `439889.5` seconds.
 
-The full measurement uses copied production decoder code from
-`package/music-player/desktop-app/src/decode.rs`,
+The full measurement uses copied production decoder code from `package/music-player/desktop-app/src/decode.rs`,
 `opus.rs`,
 `error.rs`,
 and Catmull-Rom true-peak logic.
@@ -328,8 +327,7 @@ margin_db = 0.996 to 1.0
 The best bin result decoded `439820.7442487232` seconds,
 `68.75575127679622` seconds below target,
 with no bin-estimated exceptions.
-This is not yet verified because one-second bins over-cover fractional window edges and can overestimate sampled
-peaks.
+This is not yet verified because one-second bins over-cover fractional window edges and can overestimate sampled peaks.
 Exact streaming verification is required before trusting it.
 
 ## Exact window measurement artifacts
@@ -423,13 +421,11 @@ This verified count uses the measured current-library truth to label those two e
 A general runtime classifier that catches exactly those exceptions from probe-only features still needs design if this
 is to become production behavior.
 A narrow probe-feature rule can catch them,
-but the non-overfit version tested so far flagged extra tracks and overshot
-the target.
+but the non-overfit version tested so far flagged extra tracks and overshot the target.
 
 ## Verified half-target result
 
-For the follow-up target `439889.5/2 = 219944.75` seconds with `+0.5 dB` too-loud and `-2.0 dB`
-too-quiet bounds,
+For the follow-up target `439889.5/2 = 219944.75` seconds with `+0.5 dB` too-loud and `-2.0 dB` too-quiet bounds,
 strict bounds work on the current library with:
 
 ```text
@@ -508,8 +504,7 @@ needs_full_scan if error_db is outside allowed bounds
 For fixed margin near `1.0` to `1.07 dB`,
 count and total duration of exception tracks.
 If the added exception duration exceeds the target budget,
-loosen the too-quiet bound incrementally before loosening
-the too-loud bound.
+loosen the too-quiet bound incrementally before loosening the too-loud bound.
 
 ## Skills to use
 

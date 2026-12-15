@@ -53,8 +53,7 @@ Existing bodies and comments were inspected for the closest matches.
 - [Playwright discovery](https://github.com/Aquaticats/Monochromatic/issues/310)
   and the [paused-package reproduction](https://github.com/Aquaticats/Monochromatic/issues/603)
   already track the active-package boundary.
-- [General CI direction](https://github.com/Aquaticats/Monochromatic/issues/122)
-  remains the broader setup issue.
+- [General CI direction](https://github.com/Aquaticats/Monochromatic/issues/122) remains the broader setup issue.
   The new workload issues specify separate execution evidence.
 - [Logger post-release verification](https://github.com/Aquaticats/Monochromatic/issues/479)
   records local browser coverage pending a CI route.
@@ -142,8 +141,7 @@ cache,
 quota,
 scheduling,
 and budget findings are linked in the [main trial issue inventory](depot-trial-issues.md).
-The published scanner's binstall metadata has
-[issue 1031](https://github.com/Aquaticats/Monochromatic/issues/1031).
+The published scanner's binstall metadata has [issue 1031](https://github.com/Aquaticats/Monochromatic/issues/1031).
 The unrelated cause of intermittent GitHub protected-branch rejection remains
 [issue 1032](https://github.com/Aquaticats/Monochromatic/issues/1032).
 

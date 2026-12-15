@@ -155,8 +155,7 @@ Each step's evidence is in the linked documents.
    ("Cache key hash vet result" in the design).
   Before re-running the selection,
    the user was asked how much collision resistance weighs against throughput ("A",
-   speed first)
-   and which x86-64 levels block publishing ("v4 block only").
+   speed first) and which x86-64 levels block publishing ("v4 block only").
   The re-run vet started the same day.
   Also answered:
    "Yes to HCL" (recorded in the all-Rust decision record)
@@ -348,8 +347,7 @@ Its brief went to the user with five questions.
 Answered on 2026-09-17:
 patched `hcl-edit` under meow's own evaluator,
 and functions with unpredictable results allowed but making their evaluation uncacheable with detailed warnings,
-both recorded in
-[`doc/decision/monorepo-manager-hcl-front-end.md`](../decision/monorepo-manager-hcl-front-end.md);
+both recorded in [`doc/decision/monorepo-manager-hcl-front-end.md`](../decision/monorepo-manager-hcl-front-end.md);
 all three upstream defects get reminder issues.
 Answered the same day:
 the `meow::` namespace for meow-only functions,
@@ -384,8 +382,7 @@ no sensitivity test changes the winner any more.
 The remaining proxy is Darwin against Linux aarch64,
 which a rented Arm Linux run would close;
 the user declined that and answered "Accept twox-hash",
-recorded in
-[`doc/decision/monorepo-manager-cache-key-hash.md`](../decision/monorepo-manager-cache-key-hash.md).
+recorded in [`doc/decision/monorepo-manager-cache-key-hash.md`](../decision/monorepo-manager-cache-key-hash.md).
 m1 state after the run,
 verified from this session:
 only the machine's own toolchain is installed
@@ -416,8 +413,7 @@ trust "Go with the logic in our cli-git",
 per-user tasks in a separate non-shadowing kind,
 and a switch that defaults to reading the file everywhere.
 The trust answer replaced the research's restricted mode:
-`doc/decision/cli-git-policies-platform.md` and
-`package/git-policy/cli/src/allowed-worktree-dirs.ts` were read,
+`doc/decision/cli-git-policies-platform.md` and `package/git-policy/cli/src/allowed-worktree-dirs.ts` were read,
 so meow gets explicit `trust`,
 `untrust`,
 and `status` subcommands,
@@ -467,8 +463,7 @@ the superseded 2026-06-02 audit,
 the `gxhash` troubleshooting doc,
 and two research appendices now state the accepted decisions,
 the file-enforcer README documents the `exec` and package APIs that exist,
-and
-[`doc/planning/monorepo-manager-implementation-plan.md`](../planning/monorepo-manager-implementation-plan.md)
+and [`doc/planning/monorepo-manager-implementation-plan.md`](../planning/monorepo-manager-implementation-plan.md)
 lays out milestones M1 to M9 with the evidence each must produce.
 
 Asked on 2026-09-17 whether to start M1,
@@ -586,8 +581,7 @@ stages of software development need not be treated as build tasks and similar co
   override,
   and namespace questionnaire derived from it.
 - Proposal only:
-  [software model exploration](../planning/monorepo-manager-software-model.md)
-  distinguishes products,
+  [software model exploration](../planning/monorepo-manager-software-model.md) distinguishes products,
   evidence,
   readiness for a use,
   and executions.

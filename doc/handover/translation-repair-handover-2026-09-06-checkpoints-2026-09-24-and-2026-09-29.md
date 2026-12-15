@@ -36,8 +36,7 @@ this one says what changed after it.
   Every finding with its measurement,
   fix and guard,
   and every mistake made while fixing,
-  is in the package's
-  [audit ledger](../../package/translation-repair/doc/audit-ledger.md);
+  is in the package's [audit ledger](../../package/translation-repair/doc/audit-ledger.md);
   the rule that prevents each family of mistakes is in
   [`mistake-prevention.md`](../../package/translation-repair/doc/mistake-prevention.md).
   Open work is every ledger entry whose status reads open or recurring;
@@ -51,8 +50,7 @@ this one says what changed after it.
   No pass has launched since.
 - ROSTER.
   The checker seats were measured on 2026-09-27 and Mimo v2.6 Flash joined them;
-  [`roster-changes.md`](../../package/translation-repair/doc/roster-changes.md)
-  has every change with its date.
+  [`roster-changes.md`](../../package/translation-repair/doc/roster-changes.md) has every change with its date.
 - NEXT.
   The open ledger entries,
   then the prevention doc's "Before a run launches",
@@ -139,8 +137,7 @@ this one says what changed after it.
   T8 (code no unit test runs) is the open entry the launch waits for,
   an order taken under the owner's standing directive to prefer the quality of the end result,
   which the owner may veto to launch first.
-  The package task `mise run coverage-census` measures it
-  by block coverage mapped to source lines.
+  The package task `mise run coverage-census` measures it by block coverage mapped to source lines.
   Its whole-suite census at `e22373347` found 72 functions of library source never called,
   but recorded each cold stretch under the source of its first character alone,
   leaving out every module a stretch ran on into (ledger M67,
@@ -212,11 +209,9 @@ this one says what changed after it.
   (ledger M79,
   `aeab4cfad`).
   The sixth batch read against the whole suite at `aeab4cfad` (`census-xBFoZt`,
-  1,396 PASS lines)
-  and took the translate modules,
+  1,396 PASS lines) and took the translate modules,
   closing all 73 of their stretches in 28 files
-  (`62ad2c084` to `0fcb75c7b`)
-  and fixing B35 to B42 on the way;
+  (`62ad2c084` to `0fcb75c7b`) and fixing B35 to B42 on the way;
   B43,
   what the translate stage should do where the floor can compare nothing,
   is fixed (it settles such a slice before any call),
@@ -230,26 +225,22 @@ this one says what changed after it.
   closing all 46 of their stretches in 17 files
   (`da99d5b69` to `06f231981`).
   The eighth batch read against the whole suite at `06f231981` (`census-dUOMFS`,
-  1,421 passes)
-  and took the consolidation modules,
+  1,421 passes) and took the consolidation modules,
   closing all 55 of their stretches in 17 files
   (`62a745069` to `0fba3dea4`;
   ledger B46 to B52).
   The ninth batch read against the whole suite at `0fba3dea4` (`census-SfAXnI`,
-  1,429 passes)
-  and took the corpus-run passes,
+  1,429 passes) and took the corpus-run passes,
   closing all 31 of their stretches in 16 files
   (`b7cab3bbb` to `51b888ac2`;
   ledger B53 to B55).
   The tenth batch read against the whole suite at `51b888ac2` (`census-VW2tHL`,
-  1,437 passes)
-  and took the corpus-run title modules,
+  1,437 passes) and took the corpus-run title modules,
   closing all 26 of their stretches in 4 files
   (`7e3772ba8` to `95ca288cd`;
   ledger B57 to B60).
   The eleventh batch read against the whole suite at `95ca288cd` (`census-BF4g7o`,
-  1,445 passes)
-  and took the alignment modules,
+  1,445 passes) and took the alignment modules,
   closing all 26 of their stretches in 5 files
   (`c5fd0b03e` to `791bc45fe`);
   reading its census found ledger B61 and B62,
@@ -258,8 +249,7 @@ this one says what changed after it.
   the reading names each stretch cold since its baseline,
   and asks git about every file of the work tree.
   The twelfth batch read against the whole suite at `4304d167d` (`census-7D4Vp9`,
-  1,447 passes)
-  and took the corpus-run artifact modules,
+  1,447 passes) and took the corpus-run artifact modules,
   closing all 26 of their stretches in 8 files
   (`21d3654d5` to `99eed862e`;
   ledger B63 and B64).
@@ -268,37 +258,32 @@ this one says what changed after it.
   was fixed before the thirteenth batch (`e987110a1` to `6583c32c4`),
   with a source scan that holds every listing to `directory-listing.ts`.
   The thirteenth batch read against the whole suite at `6583c32c4` (`census-EiesJ9`,
-  1,464 passes)
-  and took the lane modules,
+  1,464 passes) and took the lane modules,
   closing all 21 of their stretches in 7 files
   (`da74173a1` to `de9ced3f0`;
   ledger B66,
   a count printed before a fixed plural,
   whose wider family is queued as one change).
   The fourteenth batch read against the whole suite at `de9ced3f0` (`census-lPGpK8`,
-  1,465 passes)
-  and took the insertion modules of `corpus-run`,
+  1,465 passes) and took the insertion modules of `corpus-run`,
   closing all 21 of their stretches in 7 files
   (`1af921d31` to `bc15e9a28`;
   ledger B67,
   a container half cut at a text search for its tag rather than at the tag).
   Its census at `bc15e9a28` (`census-o4RZ7w`,
-  1,466 passes)
-  leaves library source at 805 stretches over 1,636 lines in 293 files,
+  1,466 passes) leaves library source at 805 stretches over 1,636 lines in 293 files,
   with 17 functions never called.
   Ledger B68,
   the same file counting a container's blocks by blank-line split rather than off the parse,
   is fixed too (`8ec62ce62` and `19eb118ab`).
   The fifteenth batch read against the whole suite at `19eb118ab` (`census-VmhQQH`,
-  1,467 passes)
-  and took the prompt modules,
+  1,467 passes) and took the prompt modules,
   closing all 20 of their stretches in 2 files
   (`2d3b02c45` to `f7838ffb3`;
   ledger B69,
   prompt payload store refusals that named nothing that refused).
   Its census at `f7838ffb3` (`census-OGAQiJ`,
-  1,468 passes)
-  leaves library source at 785 stretches over 1,593 lines in 291 files,
+  1,468 passes) leaves library source at 785 stretches over 1,593 lines in 291 files,
   with 17 functions never called,
   and was the sixteenth batch's baseline.
   That batch took the pairing modules,
@@ -307,8 +292,7 @@ this one says what changed after it.
   no entry of its own,
   and ledger M85 to M87 for the three slips its cases corrected before their commit).
   Its census at `c2974bea9` (`census-PgyHZ8`,
-  1,470 passes)
-  leaves library source at 766 stretches over 1,554 lines in 282 files,
+  1,470 passes) leaves library source at 766 stretches over 1,554 lines in 282 files,
   with 16 functions never called.
   A fold that copied its answers so far at every step turned up in that batch,
   and reading the package's folds for the shape found ledger B70
@@ -320,8 +304,7 @@ this one says what changed after it.
   the splices write in one pass,
   and `fold-copies.unit.test.ts` fails on a new fold that copies.
   Its census at `66b77b040` (`census-DapwaX`,
-  1,472 passes)
-  leaves library source at 765 stretches over 1,547 lines in 282 files,
+  1,472 passes) leaves library source at 765 stretches over 1,547 lines in 282 files,
   with 15 functions never called,
   and was the seventeenth batch's baseline.
   That batch took the slice modules,
@@ -330,8 +313,7 @@ this one says what changed after it.
   ledger B71,
   a slice-cost reader that read an empty or misspelt count as a number).
   Its census at `3bc823c13` (`census-vi1FHB`,
-  1,472 passes)
-  leaves library source at 747 stretches over 1,435 lines in 275 files,
+  1,472 passes) leaves library source at 747 stretches over 1,435 lines in 275 files,
   with 15 functions never called.
   Ledger B72 followed
   (`db01484f7` to `3429c8229`):
@@ -339,8 +321,7 @@ this one says what changed after it.
   leaving a title inside italics quoted,
   with no current output changed.
   Its census at `3429c8229` (`census-apleN5`,
-  1,475 passes)
-  leaves library source at 746 stretches over 1,432 lines in 274 files,
+  1,475 passes) leaves library source at 746 stretches over 1,432 lines in 274 files,
   with 15 functions never called.
   Ledger B73 followed
   (`51dc87e82` to `93a0d06b1`):
@@ -364,8 +345,7 @@ this one says what changed after it.
   every runner found its own flags as exact tokens,
   so `--cap=0`,
   a mistyped flag,
-  a second `--only` or an argument to a runner that reads none
-  read as not written;
+  a second `--only` or an argument to a runner that reads none read as not written;
   each runner now declares its line in `corpus-run/command-lines.ts`,
   `reportingRefusals` reads the whole line against it before the runner starts,
   and the task descriptions and the living docs' invocations are held to the declarations.
@@ -410,8 +390,7 @@ this one says what changed after it.
   each such suite now runs one case at a time,
   and `global-writes-sequenced.unit.test.ts` fails on a write outside one.
   The eighteenth batch took the archive modules and the two usage-line arms
-  (`9a362ba09` to `f9babaec4`)
-  and found four defects behind their cold lines:
+  (`9a362ba09` to `f9babaec4`) and found four defects behind their cold lines:
   the footnote relabel's ambiguity detail named a label by its folded key without its side,
   the revision footnote floor passed a block the archive did not carry,
   a definition move that would change the parse kept a sound rename back with it,
@@ -509,8 +488,7 @@ The snapshot of 2026-09-16 (next heading) describes the takeover;
 everything after it is in the pass log
 ([`translation-repair-openrouter-2026-09-03.md`](../planning/translation-repair-openrouter-2026-09-03.md),
 one heading per run or read,
-oldest first up to the Mio23 launch of 2026-09-16 and newest first after it)
-and in step 1 of "What to do next".
+oldest first up to the Mio23 launch of 2026-09-16 and newest first after it) and in step 1 of "What to do next".
 This checkpoint says where those eight days left the pipeline,
 so a reader does not have to walk eighty headings to find out.
 
@@ -518,20 +496,16 @@ so a reader does not have to walk eighty headings to find out.
   Classes twenty-six to one hundred ten were found on read pages and fixed,
   each with a guard shown red first,
   each recorded in the pass log under the read that found it,
-  the decision addenda in
-  [`translation-repair-absence-verdict.md`](../decision/translation-repair-absence-verdict.md)
+  the decision addenda in [`translation-repair-absence-verdict.md`](../decision/translation-repair-absence-verdict.md)
   (the admission of source-only passages:
   halves,
   definitions,
   the tail,
   the container deficit,
-  and on 2026-09-24 the carried fold)
-  and
-  [`translation-repair-ineligible-standing.md`](../decision/translation-repair-ineligible-standing.md)
-  (nine addenda:
+  and on 2026-09-24 the carried fold) and
+  [`translation-repair-ineligible-standing.md`](../decision/translation-repair-ineligible-standing.md) (nine addenda:
   what ships when the archive's rendering cannot),
-  and the slice rules in
-  [`slice-context.md`](../../package/translation-repair/doc/slice-context.md).
+  and the slice rules in [`slice-context.md`](../../package/translation-repair/doc/slice-context.md).
   The latest,
   class one hundred ten (`457765221`):
   a source-only passage the roster found carried,
@@ -586,8 +560,7 @@ so a reader does not have to walk eighty headings to find out.
   0.3 on a mikaela pass);
   OpenRouter 94.68 USD of the final 273.99 top-up of 2026-09-09.
   Synthetic runs out its weekly allowance most days
-  (dry since 02:56 UTC on 2026-09-24)
-  and returns as usage ages out;
+  (dry since 02:56 UTC on 2026-09-24) and returns as usage ages out;
   Hyper is dry and never recharged.
   A dry-out inside a pass is handled (classes one hundred three and nine);
   a launch on two providers is normal operation.

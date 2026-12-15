@@ -89,8 +89,7 @@ The session configuration lives in <https://github.com/Aquaticat/labwc-config>.
   start from CachyOS defaults as researched on 2026-09-14
   (no systemd-oomd,
   zram sized to RAM,
-  `vm.swappiness` raised to 150 once zram is active)
-  and measure before changing them.
+  `vm.swappiness` raised to 150 once zram is active) and measure before changing them.
 - **Helper language**:
   TypeScript,
   per `SCR`.

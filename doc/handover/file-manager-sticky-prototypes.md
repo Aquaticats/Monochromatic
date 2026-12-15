@@ -64,8 +64,7 @@ Update this file whenever a work unit lands so the context survives auto-compact
    left,
    down,
    enter,
-   backspace)
-  and one shallow JSON state schema
+   backspace) and one shallow JSON state schema
   (`activePath`,
    `columnCount`,
    `overlapCount`,
@@ -98,19 +97,16 @@ Update this file whenever a work unit lands so the context survives auto-compact
     explicit `set_hexpand(false)` did NOT stop it empirically (docs say it should);
     probe built at the path in `/tmp/agent/probe-path.txt` to settle it;
      fix used:
-     one absolute
-    canvas (`file-manager-gtk-sticky` commit "one absolute canvas so panes align with bands").
+     one absolute canvas (`file-manager-gtk-sticky` commit "one absolute canvas so panes align with bands").
 2.  GtkListView keyboard cursor unset until first arrow/`scroll_to`;
-     bare Enter activates
-    nothing;
+     bare Enter activates nothing;
      fix `list.scroll_to(0, FOCUS|SELECT, None)` (needs gtk4 feature v4_12).
 3.  Initial window focus lands on first focusable widget (header close button);
     Enter closed the pane;
      fix `close.set_focusable(false)`.
 4.  gtk4 feature v4_12 deprecates `CssProvider::load_from_data` -> use `load_from_string`
     (build-breaking under clippy -D warnings).
-5.  `serde_json::json!` macro expands to `Result::unwrap` -> trips repo clippy
-    disallowed-methods;
+5.  `serde_json::json!` macro expands to `Result::unwrap` -> trips repo clippy disallowed-methods;
      fix:
      build `serde_json::Map` explicitly.
 6.  nested-wayland-session drops keystrokes sent before the client maps its surface;
@@ -119,15 +115,13 @@ Update this file whenever a work unit lands so the context survives auto-compact
      tests wait for it.
 7.  tsdown:
      two configs sharing one `outDir`;
-     the second run's default clean deletes the
-    first's output (preload build deleted `main.mjs`).
+     the second run's default clean deletes the first's output (preload build deleted `main.mjs`).
      Self-inflicted (user confirmation):
     the repo's one-`dist/`-subdir-per-config convention exists to prevent exactly this.
     Fix now shipped:
      preload builds to its own `dist/preload` with default clean and
     `build:stage` copies `preload.cjs` into `dist/app`;
-     the earlier `clean: false` patch is
-    replaced and demoted to a rejected workaround in the troubleshooting doc.
+     the earlier `clean: false` patch is replaced and demoted to a rejected workaround in the troubleshooting doc.
 8.  tsc `isolatedDeclarations`:
      exported computed const needs explicit type annotation (TS9010).
 9.  Electron sandboxed preload must be CommonJS (bundled as `.cjs` via its own tsdown config).
@@ -137,8 +131,7 @@ Update this file whenever a work unit lands so the context survives auto-compact
      one early run flaked nonzero (unreproduced across 5 later runs).
 11. Operational:
      AF_UNIX socket paths must stay under SUN_LEN (~108 bytes);
-     deep scratchpad
-    paths fail (`path must be shorter than SUN_LEN`).
+     deep scratchpad paths fail (`path must be shorter than SUN_LEN`).
      Use `~/temp/agent/...` with a short child name,
     and verify the complete socket path remains within the platform limit.
     Also `pkill -f <pattern>` matches the invoking shell's own command line and kills it.
@@ -155,24 +148,20 @@ Update this file whenever a work unit lands so the context survives auto-compact
    typescript-isolated-declarations-computed-const,
   electron-sandboxed-preload-cjs,
    electron-nested-wayland-shutdown-broken-pipe),
-   all with
-  source-cited root causes;
+   all with source-cited root causes;
    GTK citations pinned to mirror commit 904b21fb235a.
 - IMPORTANT correction:
-   the canvas-stretch root cause is GtkLabel's documented
-  ellipsize-natural-width behavior,
+   the canvas-stretch root cause is GtkLabel's documented ellipsize-natural-width behavior,
    NOT hexpand propagation.
   Proven via a minimal probe (set_hexpand(false) works),
    a clean-worktree reproduction
   (stretch persists with the flag),
    and a max-width-chars isolation (stretch gone).
   layout.rs's comment is corrected;
-   the commit message of
-  "fix(file-manager-gtk-sticky):
+   the commit message of "fix(file-manager-gtk-sticky):
    one absolute canvas so panes align with bands" still
   misattributes the mechanism and needs a commit comment on GitHub after push (repo rule:
-   no
-  amending).
+   no amending).
 - `doc/audit/file-manager-sticky-flow.md` rewritten fully self-contained with ASCII diagrams
   and footgun references;
    lint-clean.
@@ -187,8 +176,7 @@ Update this file whenever a work unit lands so the context survives auto-compact
   Verified with agent-browser:
    console clean;
    scroll to 200 pins root (offset 0);
-   scroll to
-  450 releases root (offset −66 = 384−450) while gamma pins (offset 0);
+   scroll to 450 releases root (offset −66 = 384−450) while gamma pins (offset 0);
    spawn adds pane 7;
   reset restores 9 panes and scroll 0;
    toggle flips the rails class both ways.
@@ -198,8 +186,7 @@ Update this file whenever a work unit lands so the context survives auto-compact
 - Nothing pending in this effort;
    keep this handover updated if new work starts.
 - Done:
-   the correcting GitHub commit comment on `6238b2b25` (hexpand misattribution) is
-  posted (commitcomment-191869973);
+   the correcting GitHub commit comment on `6238b2b25` (hexpand misattribution) is posted (commitcomment-191869973);
    auto-push made the supporting commits reachable first.
 
 ## Investigation assets
@@ -207,8 +194,7 @@ Update this file whenever a work unit lands so the context survives auto-compact
 - GTK expand probe:
    cargo project at the path recorded in `/tmp/agent/probe-path.txt`
   (`gtk-expand-probe`),
-   prints widths and `compute_expand` for a plain vs
-  `set_hexpand(false)` `GtkFixed` with an hexpanding child,
+   prints widths and `compute_expand` for a plain vs `set_hexpand(false)` `GtkFixed` with an hexpanding child,
    under the nested compositor.
 - Manual compositor driving:
    place the socket under `~/temp/agent/` with a short child name
@@ -234,16 +220,13 @@ which requires honest types or accurate effect contracts and prohibits inline su
 
 - `no-nullish-union` (repo oxlint):
    no `T | null` / `T | undefined` annotations;
-   use optional
-  properties,
+   use optional properties,
    guards,
-   or exported `unique symbol` sentinels (pattern now in
-  `file-manager-electron/src/strip-types.ts`).
+   or exported `unique symbol` sentinels (pattern now in `file-manager-electron/src/strip-types.ts`).
 - `typescript/prefer-readonly-parameter-types` cannot model branded primitive intersections
   (precedent:
    `package/module/jsonc-edit/src/edit-state.ts`);
-   allow-list is only for types we
-  do NOT control (user instruction);
+   allow-list is only for types we do NOT control (user instruction);
    mutable-by-design carriers use scoped disable regions
   (precedent:
    `package/rolldown-plugin/import-attributes/src/scan-importer.ts`).

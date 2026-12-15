@@ -254,8 +254,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   `cargo package` verifies by unpacking the crate and building it.
   Measured 2026-11-08 in a disposable crate with `CARGO_BUILD_BUILD_DIR=<base>/{workspace-path-hash}`,
   the same shape as this host's `~/.cargo/config.toml`:
-  it compiled
-  `<base>/75/4a9477468c27be/package/tiny-probe-0.1.0`,
+  it compiled `<base>/75/4a9477468c27be/package/tiny-probe-0.1.0`,
   so the unpacked copy lives inside the workspace's own build tree and no new tree is made.
   The hash-shaped trees of the host build base hold 2,131 `package/tmp-crate` directories
   and 6,763 unpacked crate directories over 45 distinct crate versions
@@ -299,8 +298,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   the skip of `target/**/incremental`,
   `target/verification` and the caches entered at version 0.5.14
   (`5e773a62f4`,
-  2026-11-02)
-  and first shipped in `monochromatic-git-policy-cli-v0.5.18`.
+  2026-11-02) and first shipped in `monochromatic-git-policy-cli-v0.5.18`.
   The brief's 49.5 GB per add is within a percent of its listed total minus incremental state only (49.2 GB),
   which is what a build before 0.5.18 would have written;
   a build carrying this rule would also have left out `target/verification` (6.2 GiB),
@@ -316,8 +314,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   so a record such a process holds can be removed.
   Until 2026-11-08T18:18:16-05:00 every one of those was counted as "unreadable (other users)",
   which was wrong twice:
-  the sweep of one package's directory printed
-  "426 processes read,
+  the sweep of one package's directory printed "426 processes read,
   681 unreadable (other users),
   58 in other mount namespaces judged by identity,
   0 uses under the root",
@@ -516,8 +513,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   Every run started those two passes at the front,
   so the trees and profile directories past the bound were never reached.
   Measured times,
-  `RUN_DEADLINE_SECONDS` and the end time are in the README section
-  "The order a run takes its mechanisms in";
+  `RUN_DEADLINE_SECONDS` and the end time are in the README section "The order a run takes its mechanisms in";
   the numbers are also below under "Measured 2026-11-10".
 - The read-only directory that stopped a removal,
   answered in the same branch (issue 6282):
@@ -875,8 +871,7 @@ The log lines with the proof of each removal are in `~/temp/agent/lean`
   before at 2026-11-07T23:52:28-05:00,
   after at 2026-11-08T01:24:39-05:00):
   `/var/mnt/encrypted` (the 860 drive,
-  which also holds the repository move's 150 GiB margin) 976.30 GB to 1113.87 GB
-  available,
+  which also holds the repository move's 150 GiB margin) 976.30 GB to 1113.87 GB available,
   +137.56 GB (128.1 GiB),
   142.25 GB less used;
   `/var/home` (the filesystem of the home directory,

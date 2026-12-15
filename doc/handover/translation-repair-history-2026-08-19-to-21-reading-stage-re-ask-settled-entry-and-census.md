@@ -54,8 +54,7 @@ it is now also a fact about supply.
 
 ### Resume, finally proved on the kind that needed it
 
-Stopping that run once its pictures were settled and starting it again into the same
-runs directory resumed all six,
+Stopping that run once its pictures were settled and starting it again into the same runs directory resumed all six,
 five `no-text` and one `corroborated`,
 with ZERO `readImageWithOcr` lines against six in the run that wrote them.
 The resume proof that existed before today predated the `no-text` kind,
@@ -63,26 +62,22 @@ so the case the store had been silently rejecting had never actually been resume
 
 ### What is left
 
-The README now describes the reading stage and names `tesseract` and `dwebp` as
-deployment dependencies,
+The README now describes the reading stage and names `tesseract` and `dwebp` as deployment dependencies,
 so package completeness is met for this lane.
 
 Still owed,
 and none of it blocks the lane:
-a settle-path witness for the size ceiling needs an entry carrying an asset past
-294912 bytes,
+a settle-path witness for the size ceiling needs an entry carrying an asset past 294912 bytes,
 which `wangzihao980` does not have (`gqt` does);
 and the corpus-wide re-run under the corrected pipeline has not been done,
-since every batch started before today's fixes carries picture verdicts
-produced by the estimate,
+since every batch started before today's fixes carries picture verdicts produced by the estimate,
 the missing gate,
 and the missing retry.
 
 ### The last guard bite, and the coupling it revealed
 
 The refusal shape clause had been added without its bite shown,
-because a subagent
-was rebuilding the shared dist at the time.
+because a subagent was rebuilding the shared dist at the time.
 Disabling the `readsAsRefusal` call in `image-reading-sense.ts` fails the screen-level case with
 
 ```text
@@ -131,8 +126,7 @@ DONE processed=1 of pending=1
 ```
 
 That was the gate.
-Both lanes completed on a document whose picture context came from the
-gate,
+Both lanes completed on a document whose picture context came from the gate,
 the shape screen and the re-ask,
 and the aligner raised nothing.
 
@@ -157,11 +151,9 @@ instead of waiting days behind two translation lanes that no picture question de
 It answers three things the single-entry runs cannot:
 how many pictures reach each verdict corpus-wide;
 how the nine assets in the 16 to 31 character band behave,
-which is what decides whether
-`MIN_OCR_CHARS` sits in the right place;
+which is what decides whether `MIN_OCR_CHARS` sits in the right place;
 and how many re-asks the refusal roll actually costs,
-which is what the ask limit should be
-set from rather than from one picture.
+which is what the ask limit should be set from rather than from one picture.
 
 ### A null result that was a bug, twice in one session
 

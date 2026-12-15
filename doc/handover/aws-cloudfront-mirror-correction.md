@@ -78,8 +78,7 @@ No subscription was changed.
 ## Native function substitution
 
 The same-intent implementation now uses CloudFront's native
-`updateRequestOrigin({ hostHeader: 'aquati.cat', sni: 'aquati.cat' })`
-in a viewer-request function,
+`updateRequestOrigin({ hostHeader: 'aquati.cat', sni: 'aquati.cat' })` in a viewer-request function,
 while retaining both original policies.
 This preserves the authorized caching and origin-security constraints without changing billing.
 An independent advisor reviewed the implementation substitution and validation boundary.
@@ -275,8 +274,7 @@ A Fly.io thread reports a successful policy correction with a different backend 
 These establish matching failure components,
 not an exact full-stack duplicate or a demonstrated CloudFront implementation bug.
 
-The source check used an unchanged CertMagic clone at commit
-`31be911f5425b80393154a94a21403c9c0029910`.
+The source check used an unchanged CertMagic clone at commit `31be911f5425b80393154a94a21403c9c0029910`.
 An independent advisor reviewed the strength and limitations of the matches.
 Research commits are `18c9a8259` and `4b3b2c814`.
 The troubleshooting document retains an additive-only upstream comment draft marked not to file as-is;

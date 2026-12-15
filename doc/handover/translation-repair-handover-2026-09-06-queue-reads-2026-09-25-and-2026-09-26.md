@@ -25,11 +25,9 @@ TIANQICHEN6662 READ (2026-09-26,
 `.frozen-dist-141598127`):
 SETTLED in 19.7 min,
 0.74 USD,
-every structural
-check clean;
+every structural check clean;
 classes one hundred sixty (头壳 "inside her head",
-"Alona and Atori" for Arona and Atri) and
-sixty-one ("turned into in",
+"Alona and Atori" for Arona and Atri) and sixty-one ("turned into in",
 "she has healed",
 "should have had a better life,
 didn't she?")
@@ -66,8 +64,7 @@ classes one hundred fifty-seven to fifty-nine live ("used her own life as levera
 "prototype"),
 every aiyysk2 check held,
 no class;
-the extra time is Synthetic's latency and
-Mercury's upstream rate limits;
+the extra time is Synthetic's latency and Mercury's upstream rate limits;
 recorded under "## aiyysk4 read".
 Next:
 another never-run entry on the newest build.
@@ -80,8 +77,7 @@ fix `8f2b07c37`,
 suite 1,158 PASS,
 0 FAIL).
 aiyysk3 killed about four minutes in;
-aiyysk4 launched 15:17 UTC on
-`.frozen-dist-8f2b07c37` (pid 923957,
+aiyysk4 launched 15:17 UTC on `.frozen-dist-8f2b07c37` (pid 923957,
 scope `pass-aiyysk4`);
 read the 交往,
 环境 and 工程机 lines first.
@@ -245,8 +241,7 @@ shi_Yumiaoya36 shipped "she overdosed in the early hours of January 16" for 吞�
 a survived attempt shi_Yumiaoya14 and 35 had rendered "attempted suicide";
 the polish round chose "attempted suicide by overdosing" 2.5 to 2 and the polish gate settled on neither.
 `droppedSuicideFindings` (`translate-suicide-drop.ts`,
-in `sourceCarryFindings` after the address floor)
-refuses a candidate or standing whose original names 自杀,
+in `sourceCarryFindings` after the address floor) refuses a candidate or standing whose original names 自杀,
 自尽 or 轻生 and which carries no wording for suicide;
 the consolidation polish gate now logs every ballot with its reason.
 Guard `suicide-drop.unit.test.ts` red on the old build,
@@ -256,8 +251,7 @@ full suite 1,152 PASS,
 before the log line;
 the polish gate's own tests pass after it).
 NOT YET COMMITTED when shi_Yumiaoya37 launched at 10:02 UTC (pid 1025286,
-scope `pass-shi_Yumiaoya37`)
-from `.frozen-dist-class150-20260926`:
+scope `pass-shi_Yumiaoya37`) from `.frozen-dist-class150-20260926`:
 another session's `worktree add` held git's worktree-copy lock.
 Read shi_Yumiaoya37 for the January 16 sentence saying the attempt,
 any `drops the suicide` refusal,
@@ -285,8 +279,7 @@ full suite green (`suite-class149.log`,
 hulicaijia31 launched 09:25 UTC on `.frozen-dist-eac0b67a8` (pid 669977,
 scope `pass-hulicaijia31`):
 read it for `request window is full` overflow lines,
-for no pacer wait longer than a few seconds
-holding a translate slice,
+for no pacer wait longer than a few seconds holding a translate slice,
 and for the translate lane back near hulicaijia29's 25.7 min.
 HULICAIJIA31 READ (frozen `eac0b67a8`):
 SETTLED at 09:45 UTC 2026-09-26 in 19.3 min,
@@ -418,8 +411,7 @@ CLASS ONE HUNDRED FORTY-THREE (2026-09-26):
 `TRANSLATOR_NOTE_KIND` on the critic,
 panel,
 contest and apparatus wordings,
-`NARRATIVE_DETAIL_IS_NOT_APPARATUS` in place of "only what the ORIGINAL contradicts is an addition"
-(guard `4520367f0`,
+`NARRATIVE_DETAIL_IS_NOT_APPARATUS` in place of "only what the ORIGINAL contradicts is an addition" (guard `4520367f0`,
 fix `2472ec48e`,
 suite 1144 PASS).
 Then `XingZ60` (run XingZ6013) to see classes one hundred thirty-nine to forty-two live:
@@ -454,8 +446,7 @@ no "Laizi");
 class one hundred thirty-nine (a page's `[album]` after the signer read into the name and deleted by the restore;
 `7292556b7`,
 suite 1140 PASS,
-replayed over slice 98)
-and class one hundred forty (「，作者」 rendered ",
+replayed over slice 98) and class one hundred forty (「，作者」 rendered ",
 author";
 the rendering glossary refuses it,
 guard `186ad797a`,
@@ -516,8 +507,7 @@ HULICAIJIA19 READ (frozen `6a24362ff`):
 SETTLED at about 10:03 UTC in 72.0 min;
 "29th April",
 "On 4 May" and "liquorice" on untouched slices,
-药代 as "pharmaceutical sales representative"
-(class one hundred thirty-four).
+药代 as "pharmaceutical sales representative" (class one hundred thirty-four).
 SHI_YUMIAOYA35 READ (frozen `6a24362ff`):
 SETTLED at 09:23 UTC in 33.5 min;
 class one hundred thirty-three live ("her very first Progynova",

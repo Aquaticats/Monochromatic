@@ -66,14 +66,12 @@ Unrelated dirty worktree state observed before creating this file:
    and `preferWorkspacePackages: true`.
 - `pnpm install --lockfile-only --frozen-lockfile` made no file changes but emitted a workspace cycle warning.
 - `pnpm peers check` reported no peer dependency issues.
-- `pnpm ignored-builds` reported no automatically ignored builds and explicit denies for
-  `@vscode/ripgrep`,
+- `pnpm ignored-builds` reported no automatically ignored builds and explicit denies for `@vscode/ripgrep`,
    `core-js`,
    and `protobufjs`.
 - `pnpm why @anthropic-ai/sdk --recursive` showed `@anthropic-ai/sdk@0.92.0`.
 - `pnpm why postcss --recursive` showed active catalog consumers on `postcss@8.5.13`,
-   while other
-  graph paths have `postcss@8.5.15`.
+   while other graph paths have `postcss@8.5.15`.
 - `pnpm why marked --recursive` showed `marked@18.0.5` via `@earendil-works/pi-tui@0.79.9`.
 - `pnpm why ws --recursive` produced no installed `ws` package.
 - `pnpm why @mitata/counters --recursive` showed a direct dev dependency from
@@ -85,8 +83,7 @@ Unrelated dirty worktree state observed before creating this file:
 - From `package/pi-plugin/auto-mode`,
    importing `@earendil-works/pi-ai/google`,
    `/mistral`,
-   and
-  `/amazon-bedrock` fails with `ERR_MODULE_NOT_FOUND` because their provider dependencies are removed.
+   and `/amazon-bedrock` fails with `ERR_MODULE_NOT_FOUND` because their provider dependencies are removed.
   Importing `@earendil-works/pi-ai/anthropic` succeeds.
 
 ## pnpm docs and source evidence already checked
@@ -141,8 +138,7 @@ Unrelated dirty worktree state observed before creating this file:
    A throwaway fixture showed pnpm fails
   with `ERR_PNPM_SPEC_NOT_SUPPORTED_BY_ANY_RESOLVER` when `packageExtensions` injects a
   `catalog:` dependency into an external package manifest.
-   Remove the extension if hardware counters
-  are not required by the benchmark fixture.
+   Remove the extension if hardware counters are not required by the benchmark fixture.
 - `pnpm-workspace.yaml:162` uses removed pnpm 11 config `managePackageManagerVersions: false`.
   Replace with `pmOnFail: ignore` if mise owns pnpm version management.
 - `pnpm-workspace.yaml:357` combines `resolutionMode: highest` with many open-ended `>=` catalog ranges.
@@ -153,29 +149,23 @@ Unrelated dirty worktree state observed before creating this file:
   pnpm docs describe `clone` as safer because edits in `node_modules` do not modify the central store.
   The repo and pnpm store are on Btrfs,
    and a reflink test under `/var/home/user` succeeded,
-   so `auto`
-  should be able to use clone semantics on this host.
+   so `auto` should be able to use clone semantics on this host.
 - `pnpm-workspace.yaml:356` and `pnpm-workspace.yaml:360` combine `preferWorkspacePackages: true`
   with `saveWorkspaceProtocol: false`.
-   This makes local workspace packages preferred even without a
-  `workspace:` dependency specifier,
+   This makes local workspace packages preferred even without a `workspace:` dependency specifier,
    and newly added local deps are saved as plain versions.
   Throwaway verification saved local workspace deps as plain versions rather than `workspace:*`.
 - Publishable packages depend on private workspace packages.
    Verified manifests:
   `package/dev-script/watch-restart/package.json` depends on private `module-logger`,
   `package/module/test/package.json` depends on private `module-fs-path` and `module-logger`,
-   and
-  `package/module/toml-edit/package.json` depends on private `module-logger`.
+   and `package/module/toml-edit/package.json` depends on private `module-logger`.
   pnpm converts `workspace:*` before publish,
-   so those public packages would point consumers at
-  unpublished private packages.
-- `pnpm install --lockfile-only --frozen-lockfile` warns about workspace cycles involving
-  `package/config/tsdown`,
+   so those public packages would point consumers at unpublished private packages.
+- `pnpm install --lockfile-only --frozen-lockfile` warns about workspace cycles involving `package/config/tsdown`,
    `package/module/test`,
    `package/module/numeric-format`,
-   and
-  `package/module/or-throw`.
+   and `package/module/or-throw`.
 
 ### Nits or cleanup candidates
 
@@ -183,45 +173,33 @@ Unrelated dirty worktree state observed before creating this file:
   `@earendil-works/pi-ai>chalk`,
    `@earendil-works/pi-ai>proxy-agent`,
   `@earendil-works/pi-ai>undici`,
-   and `@earendil-works/pi-ai>zod-to-json-schema`
-  target no current `dependencies`,
+   and `@earendil-works/pi-ai>zod-to-json-schema` target no current `dependencies`,
    `optionalDependencies`,
-   or `peerDependencies` entry on
-  `@earendil-works/pi-ai@0.79.9`.
+   or `peerDependencies` entry on `@earendil-works/pi-ai@0.79.9`.
   `@earendil-works/pi-coding-agent>marked` targets no current production dependency on
   `@earendil-works/pi-coding-agent@0.79.9`;
-   `marked` remains installed via
-  `@earendil-works/pi-tui@0.79.9`.
+   `marked` remains installed via `@earendil-works/pi-tui@0.79.9`.
   `@earendil-works/pi-tui>chalk`,
    `@earendil-works/pi-tui>koffi`,
-   and
-  `@earendil-works/pi-tui>mime-types` target no current production dependency on
-  `@earendil-works/pi-tui@0.79.9`.
+   and `@earendil-works/pi-tui>mime-types` target no current production dependency on `@earendil-works/pi-tui@0.79.9`.
   Re-check before final because some may be intentional future guards.
   Current recommendation depends on intent.
    If the goal is current install pruning,
-   delete the no-op
-  entries and replace `@earendil-works/pi-coding-agent>marked` with `@earendil-works/pi-tui>marked`.
+   delete the no-op entries and replace `@earendil-works/pi-coding-agent>marked` with `@earendil-works/pi-tui>marked`.
   Current installed manifests show `marked` belongs to `@earendil-works/pi-tui@0.79.9`,
-   while
-  `@earendil-works/pi-ai@0.79.9` now uses `http-proxy-agent` and `https-proxy-agent`,
-   not
-  `proxy-agent`.
+   while `@earendil-works/pi-ai@0.79.9` now uses `http-proxy-agent` and `https-proxy-agent`,
+   not `proxy-agent`.
    If the goal is future guardrails,
-   keep no-op parent-scoped removals only with comments
-  saying they are future guards,
+   keep no-op parent-scoped removals only with comments saying they are future guards,
    not current graph pruning.
-   For the specific policy "drop koffi and
-  mime-types for pi",
+   For the specific policy "drop koffi and mime-types for pi",
    current `pnpm why koffi mime-types --recursive` is empty,
-   so the existing
-  `@earendil-works/pi-tui>koffi` and `@earendil-works/pi-tui>mime-types` entries are only future
+   so the existing `@earendil-works/pi-tui>koffi` and `@earendil-works/pi-tui>mime-types` entries are only future
   guards against those deps returning to `pi-tui`;
    keep them with that comment if that is intentional.
   If the goal is global absence,
    use global removal overrides,
-   but that has broader breakage risk than
-  parent-scoped removals.
+   but that has broader breakage risk than parent-scoped removals.
 - `ws` override is currently unused.
 - `node-domexception` shim override is currently unused.
 - 34 catalog entries are unused by active workspace/root packages.
@@ -231,8 +209,7 @@ Unrelated dirty worktree state observed before creating this file:
   If one-day strict maturity is policy,
    make `minimumReleaseAge: 1440` explicit.
 - `allowBuilds` has deny entries for packages not currently in the lock,
-   including
-  `@vscode/ripgrep` and `protobufjs`.
+   including `@vscode/ripgrep` and `protobufjs`.
    Comment as guardrails or remove if stale.
 
 ## Evidence scripts worth re-running

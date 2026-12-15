@@ -99,8 +99,7 @@ and reports a search call (`indexOf`,
 `includes`,
 `some`,
 `find`,
-and similar)
-inside an iteration callback or loop body.
+and similar) inside an iteration callback or loop body.
 
 - Scope:
   5,404 files selected,
@@ -162,10 +161,8 @@ All three of its generators read doubling ratios near 2 for both parsers,
 so none separates them.
 
 The reason is `gaps.find` inside `readBinRow`:
-it returns at the first gap whose following word
-is itself followed by a column gap.
-In `'x  '.repeat(n)` and in a repeated valid row the first gap
-already matches,
+it returns at the first gap whose following word is itself followed by a column gap.
+In `'x  '.repeat(n)` and in a repeated valid row the first gap already matches,
 so the nested `gaps.some` scan runs a constant number of times.
 This is the prediction about repeated valid rows under `Ratio-test gate`,
 extended:
@@ -206,14 +203,12 @@ so absolute numbers do not carry over.
 Two confounds a gate must control:
 
 - Cold ratios are unreadable.
-  The unwarmed pre-fix series on the no-match shape reads
-  4.64,
+  The unwarmed pre-fix series on the no-match shape reads 4.64,
   17.25,
   13.20,
   66.64 ms,
   non-monotonic.
-  `ratio-gate-warmup.ts` discards two best-of-five
-  timings at the largest size first,
+  `ratio-gate-warmup.ts` discards two best-of-five timings at the largest size first,
   then reads 3.51,
   3.79,
   4.54 pre-fix and 1.98,
@@ -223,8 +218,7 @@ Two confounds a gate must control:
   no V8 trace was taken,
   so the cause stays unproven.
 - Spread and ordering.
-  Ten best-of-three samples of one identical 4,000-gap pre-fix input read
-  12.181 to 12.888 ms (about 5.8%),
+  Ten best-of-three samples of one identical 4,000-gap pre-fix input read 12.181 to 12.888 ms (about 5.8%),
   and the spread probe in `ratio-gate.ts`
   (post-fix,
   best of five) reads 0.293 to 0.304 ms. That separates a doubling ratio near 4
@@ -235,8 +229,7 @@ Two confounds a gate must control:
   and the arms ran in fixed pre-then-post order.
 
 `bin-list-scaling.ts` never ran as a comparison:
-its "old" arm `parse-old.ts` is byte-identical
-to `parse-new.ts` and `parse-after.ts`,
+its "old" arm `parse-old.ts` is byte-identical to `parse-new.ts` and `parse-after.ts`,
 so it would compare the fix with itself.
 
 ### Blind review: neutral misses, standards catches
@@ -253,8 +246,7 @@ and git history unavailable to them:
   3 nits),
   all correctness and robustness.
   The cost of the nested `gaps.some` scan is not among them,
-  and the arm reported
-  no findings in `findColumnGaps`.
+  and the arm reported no findings in `findColumnGaps`.
 - Standards review prompt against `AGENTS.md`:
   its first and only major finding is the target,
   `readBinRow` under `RG2`,
@@ -262,16 +254,14 @@ and git history unavailable to them:
   and "probe stdout is unbounded".
 
 So the rule text does the work once a reviewer is pointed at it,
-and a neutral reviewer
-shares the author's blind spot.
+and a neutral reviewer shares the author's blind spot.
 `RG2` is worded for code replacing a regex;
 the reviewer generalized its criterion,
 "proven O(n) for unbounded input",
 to this scan.
 
 By-products of the neutral arm,
-all in gap semantics the fix left untouched and so present
-in production:
+all in gap semantics the fix left untouched and so present in production:
 a path column containing a two-character space run parses its tail as the version;
 `parseBinList` splits on `\n` while `readBinRow` guards other line terminators;
 `parseCargoBinstallList` normalizes `cargoVer` but not `binstallVer`.
@@ -306,8 +296,7 @@ Two roles remain possible and they differ sharply:
   require the ratio near 2,
   and prove the shape exercises the suspected path.
   This works,
-  but only where someone has already understood the bug well enough
-  to write the exposing shape.
+  but only where someone has already understood the bug well enough to write the exposing shape.
 - A discovery gate for unknown bugs:
   take the maximum ratio over a portfolio of generated shapes,
   so nobody has to know the shape in advance.
@@ -327,11 +316,9 @@ an independent review shown only the code and not the author's reasoning
 (`doc/agent/self-review.md` says same-session review is not independent review).
 A standards-directed arm caught the bug;
 a neutral arm missed it,
-so the gate means
-routing candidate diffs through `project-code-review` rather than a general review.
+so the gate means routing candidate diffs through `project-code-review` rather than a general review.
 Untouched:
-recall on a corpus (the eight historical fix commits used for the lint rule are
-the natural set),
+recall on a corpus (the eight historical fix commits used for the lint rule are the natural set),
 false-positive rate,
 per-diff cost,
 and determinism.
@@ -370,8 +357,7 @@ a rule detector flags a thinking block
 when one sentence carries both a cost term and a size-dismissal term.
 It caught both known dismissal blocks of session `73f0639e`
 (blocks 1201 and 1202),
-and flagged 128 of 48,252 thinking blocks
-across an 11-transcript negative sample
+and flagged 128 of 48,252 thinking blocks across an 11-transcript negative sample
 (0.27 percent,
 an upper bound since flagged negatives are unreviewed).
 Scanning is local and stream-based;
@@ -381,13 +367,11 @@ never thinking text.
 The shadow trigger is built
 (commit `ee637f1b3b`,
 then moved off `Stop` alone on the owner's steer):
-the `cctd` Claude Code hook
-of `package/claude-code-plugin/thinking-dismissal`,
+the `cctd` Claude Code hook of `package/claude-code-plugin/thinking-dismissal`,
 one handler registered at `PreToolUse`,
 `PostToolUse`,
 and `Stop` in `.claude/settings.local.json`,
-appending one metadata-only record per event to
-`~/.local/state/monochromatic/thinking-dismissal/shadow.jsonl`.
+appending one metadata-only record per event to `~/.local/state/monochromatic/thinking-dismissal/shadow.jsonl`.
 Each event sees a part of the turn the others miss:
 `PreToolUse` names the action a dismissal led to before it runs
 (and is where a graduated gate could demand a proof),
@@ -404,8 +388,7 @@ The runtime set is the owner's:
 Codex,
 pi,
 dsh,
-Claude Code "for now"
-(2026-10-29).
+Claude Code "for now" (2026-10-29).
 The Codex leg is the same `cctd` hook,
 registered at `PreToolUse`,
 `PostToolUse`,
@@ -425,8 +408,7 @@ All four legs share one log.
 The DSH side is built
 (`package/dsh-plugin/thinking-dismissal`,
 installed in the `web` profile):
-one handler-equivalent plugin folding reasoning blocks in a
-`ctx.sessionProjections` unit
+one handler-equivalent plugin folding reasoning blocks in a `ctx.sessionProjections` unit
 and recording at `tools/pre-execute`,
 `tools/result`,
 and `agent/turn-stopping`,
@@ -499,13 +481,11 @@ and safe to delete:
   the gate runs in shadow,
   observe and record and never block,
   and no `AGENTS.md` rule backs it in that phase.
-  Built as `doc/runbook/standards-review-gate.md`
-  with `doc/audit/standards-review-gate-shadow.md`
+  Built as `doc/runbook/standards-review-gate.md` with `doc/audit/standards-review-gate-shadow.md`
   (commit `d6c6777974`;
   note,
   2026-11-01:
-  the live log moved to the untracked
-  `<common dir>/cli-git/standards-review-shadow.md`).
+  the live log moved to the untracked `<common dir>/cli-git/standards-review-shadow.md`).
 - Subject named 2026-10-29 at the owner's question "shadowing who":
   the gate shadows agent landings in this repo,
   Claude Code first and every harness that lands here,
@@ -537,19 +517,16 @@ and safe to delete:
 - Built 2026-10-29 at the owner's "you already named work,
   why didn't you do it":
   the ratio-proof helper,
-  `measureTwoSizeRatio` and `expectLinearTimeGrowth`
-  in `package/test-harness/core-expect`
+  `measureTwoSizeRatio` and `expectLinearTimeGrowth` in `package/test-harness/core-expect`
   (commit `d4988f4c9b`),
   whose self-test shows a synthetic quadratic tripping the bound
   while one-pass work passes it.
 - Ruled by the owner 2026-10-29:
   `file-enforcer` is dead as of that day
   and nothing new gets built on it,
-  which drops the third blind-review by-product
-  rather than changing `readBinRow`'s parse contract.
+  which drops the third blind-review by-product rather than changing `readBinRow`'s parse contract.
 - Corrected by the owner 2026-10-29:
-  fixing the repository's other superlinear sites
-  was never requested work,
+  fixing the repository's other superlinear sites was never requested work,
   so the tier-3 hit list stays a research artifact
   and no site gets fixed without a separate request.
 - Ruled by the owner 2026-10-29:
@@ -558,10 +535,8 @@ and safe to delete:
   which is now built as `cctd`
   (commit `ee637f1b3b`).
 - Paused 2026-10-29 at the owner's question "are you launching a full
-  (non-decision) model to review every commit"
-  and its answer "that's excessively expensive":
-  the trigger fired `pi --model openai/gpt-6.1-sol --thinking xhigh`
-  on every code landing.
+  (non-decision) model to review every commit" and its answer "that's excessively expensive":
+  the trigger fired `pi --model openai/gpt-6.1-sol --thinking xhigh` on every code landing.
   The runner now logs a skip and exits unless `SHADOW_REVIEW_ALLOW=1`
   (the `shadow_review` var of `mise.no-env.toml`,
   commit `8b66809261`).
@@ -575,8 +550,7 @@ and safe to delete:
 ## Shadow runs so far
 
 Sixty-five priced runs by 2026-10-29 night,
-every one scored under the pre-registered rule
-by the uniform scoring pass of 2026-10-29.
+every one scored under the pre-registered rule by the uniform scoring pass of 2026-10-29.
 That pass re-judged the whole log
 after the first two scoring passes disagreed on the `yes` share
 (5 of 38 against 11 of 27),
@@ -584,8 +558,7 @@ so the named-cost counts are one instrument reading:
 
 - Named superlinear cost (`yes`):
   16 of 65.
-  Eight name cost the changed lines introduce
-  even under the strict reading named below:
+  Eight name cost the changed lines introduce even under the strict reading named below:
   the scratch-plumbing commit
   (`2972f3c6a06f`,
   `scratchParent` re-walks the ancestor chain per command,
@@ -604,8 +577,7 @@ so the named-cost counts are one instrument reading:
   never named (`partial`):
   17 of 65.
   The runner sends the diff and the touched files' excerpts,
-  so a callee outside the excerpt draws a "remains unverified" hedge
-  instead of a cost finding.
+  so a callee outside the excerpt draws a "remains unverified" hedge instead of a cost finding.
 - Named nothing (`no`):
   32 of 65.
 
@@ -618,12 +590,10 @@ Reading note for the rule's "of the changed region":
 scored as the code the diff changes or annotates or claims about,
 cost across call boundaries included.
 Under the strict reading
-(the cost must be introduced by the changed lines themselves)
-the counts are 9 `yes`,
+(the cost must be introduced by the changed lines themselves) the counts are 9 `yes`,
 17 `partial`,
 39 `no`,
-or 11 `yes` counting the two hook commits whose changed lines
-only re-cadence an existing quadratic walk
+or 11 `yes` counting the two hook commits whose changed lines only re-cadence an existing quadratic walk
 (`a1649fa56f6c`,
 `8fe47e652253`).
 
@@ -650,10 +620,8 @@ Cost spread on the identical diff:
 Design finding from the `partial` cluster:
 the corpus reviews that reached 6 of 8 saw whole files,
 these see diffs.
-Sending the touched files' text beside the diff
-landed as the runner improvement in `35e9853f82`,
-and a replay of `d4988f4c9b57` with it
-returned the union of both diff-only runs' findings
+Sending the touched files' text beside the diff landed as the runner improvement in `35e9853f82`,
+and a replay of `d4988f4c9b57` with it returned the union of both diff-only runs' findings
 (six major ones in 235.6 s),
 then named one more defect,
 a base timing below the resolution floor suppressing the ratio,
@@ -673,8 +641,7 @@ git-policy owns landing without a review requirement,
 and `project-code-review` is a harness skill invoked on request.
 Where the gate lives is decided:
 it runs in shadow,
-built as `doc/runbook/standards-review-gate.md`
-with its log at `doc/audit/standards-review-gate-shadow.md`
+built as `doc/runbook/standards-review-gate.md` with its log at `doc/audit/standards-review-gate-shadow.md`
 (note,
 2026-11-01:
 new entries go to the untracked `<common dir>/cli-git/standards-review-shadow.md`;
@@ -701,14 +668,12 @@ and no ground truth yet says which landings carried superlinear cost;
 and what replaces the per-commit review if more collection is wanted.
 Owner decisions 2026-10-30 at the cost-correction question:
 the replacement instrument is the Luna decision-model leg
-(`openai/gpt-6-luna-decisions`
-through the Decisions API),
+(`openai/gpt-6-luna-decisions` through the Decisions API),
 graduation waits for the truth-check first,
 and no `AGENTS.md` rule backs any of it.
 Parity run for the Luna leg,
 pre-registered before it runs:
-catch is Luna's top choice `yes`
-on at least 6 of the 8 ground-truth cost cases of `blind-recall/`
+catch is Luna's top choice `yes` on at least 6 of the 8 ground-truth cost cases of `blind-recall/`
 (cases 01,
 02,
 03,
@@ -717,8 +682,7 @@ on at least 6 of the 8 ground-truth cost cases of `blind-recall/`
 10,
 12,
 13),
-and specificity is top choice `yes`
-on at most 1 of the 4 clean probes
+and specificity is top choice `yes` on at most 1 of the 4 clean probes
 (cases 05,
 07,
 08,
@@ -770,17 +734,13 @@ and 2 over-claim a path-limit-bounded walk
 while the 8 largest quiet landings are all correct quiet
 (0 missed),
 so the graduation evidence now has measured precision
-(14 of 16)
-beside the naming rates.
+(14 of 16) beside the naming rates.
 Several named costs are still present in the tree,
-among them the cost-dismissal hook's own `readRecordedKeys`
-whole-log rescan per event;
+among them the cost-dismissal hook's own `readRecordedKeys` whole-log rescan per event;
 site fixes stay unauthorized
 and need a separate request.
-Graduation goes to the owner
-with the measurement and the truth-check both in hand.
-Owner decisions 2026-10-30
-at the parity question and the graduation question:
+Graduation goes to the owner with the measurement and the truth-check both in hand.
+Owner decisions 2026-10-30 at the parity question and the graduation question:
 wire the Luna leg anyway at its measured 5 of 8
 (commit `fb0de80915`,
 default route `openai/gpt-6-luna-decisions` through the Decisions API,
@@ -801,16 +761,14 @@ whose `PreToolUse`,
 and `Stop` events all completed with no failure cards.
 Queue
 (written here because an unwritten queue item is lost):
-live verification of the first Luna entries
-on real code landings in `doc/audit/standards-review-gate-shadow.md`
+live verification of the first Luna entries on real code landings in `doc/audit/standards-review-gate-shadow.md`
 (note,
 2026-11-01:
 entries after that date are in the untracked `<common dir>/cli-git/standards-review-shadow.md`),
 the owner's later graduation call
 (`AGENTS.md` rule versus git-policy landing check),
 and site fixes of the named real costs
-(the cost-dismissal hook's own `readRecordedKeys` whole-log rescan per event
-among them),
+(the cost-dismissal hook's own `readRecordedKeys` whole-log rescan per event among them),
 which need a separate request.
 Done 2026-11-01:
 the rebuild of the other eight `package/claude-code-plugin/*` bundles
@@ -818,12 +776,9 @@ the rebuild of the other eight `package/claude-code-plugin/*` bundles
 so every committed bundle carries the stderr routing
 (`d2e83c095e`);
 their polluted stdout was invisible in Claude Code,
-and one bounded probe per host
-now shows `Completed` on every hook event
-with the shadow records landing
+and one bounded probe per host now shows `Completed` on every hook event with the shadow records landing
 (`~/temp/agent/hook-async-verify/`).
-Made asynchronous 2026-11-01
-at the owner's "make all the hooks async where possible":
+Made asynchronous 2026-11-01 at the owner's "make all the hooks async where possible":
 command hooks now carry `"async": true`
 where the handler only observes.
 The split,
@@ -838,8 +793,7 @@ or rewrite input
 `codex-bash-limit` allow plus rewrite,
 claude-spawn `Stop` block);
 hooks whose output is same-turn context stay synchronous,
-since a `UserPromptSubmit` probe delivered a nonce in-turn
-from a synchronous hook
+since a `UserPromptSubmit` probe delivered a nonce in-turn from a synchronous hook
 but not from an async one
 whose process verifiably ran
 (`doc/research/claude-code-hooks-sync-vs-async.md`,
@@ -854,8 +808,7 @@ claude-spawn `SessionStart` and `SessionEnd`,
 cost-dismissal's codex legs).
 One leg was measured and then decided by the owner:
 cost-dismissal `Stop` runs async too,
-chosen 2026-11-01 at the flagged question
-over the counter-recommendation,
+chosen 2026-11-01 at the flagged question over the counter-recommendation,
 accepting that both hosts abort pending async hooks at session teardown
 so a headless run's final Stop record can be dropped.
 On one event the leg costs what the sync stop-reminder already costs
@@ -867,15 +820,13 @@ and saves the scan at every codex turn end.
 The teardown risk is measured,
 not hypothetical:
 after the flip,
-a one-shot `codex exec` recorded only its `PreToolUse` and `PostToolUse`
-legs and dropped the `Stop` record,
+a one-shot `codex exec` recorded only its `PreToolUse` and `PostToolUse` legs and dropped the `Stop` record,
 while a `claude -p` run recorded all five legs including `Stop`
 (both with disposable logs under `~/temp/agent/hook-async-verify/`).
 Async hook invocations overlap,
 so the shadow log's read,
 deduplicate,
-append section now runs
-under a cross-process lock with an unlocked fallback
+append section now runs under a cross-process lock with an unlocked fallback
 (`099ff3bf43`,
 tests proved the duplicates it prevents);
 records may now land out of event order,
@@ -883,8 +834,7 @@ which consumers of the log must tolerate.
 Codex's hook trust hashes were refreshed for the two changed declarations
 (`pre_tool_use:1:0`,
 `post_tool_use:0:0`),
-recomputed with a fingerprint tool
-validated first against all five stored hashes;
+recomputed with a fingerprint tool validated first against all five stored hashes;
 this is the same act as approving in `/hooks`,
 flagged to the owner for veto
 (`doc/troubleshooting/codex-hook-trust-hash.md`).
@@ -896,8 +846,7 @@ cost must be accounted across call boundaries,
 and an inline complexity claim is never proof
 (`RG2` already demands proof for unbounded input).
 The ratio-proof helper is built
-(`measureTwoSizeRatio` and `expectLinearTimeGrowth`
-in `package/test-harness/core-expect`),
+(`measureTwoSizeRatio` and `expectLinearTimeGrowth` in `package/test-harness/core-expect`),
 so an author can land an exposing shape with a proof attached;
 what is left there is adoption,
 not code.
@@ -937,8 +886,7 @@ The other 5 candidates
 `d16977a5d9`,
 `c436b4c48e`,
 `adf0c5f9a6`,
-`304ae283d5`)
-are audit-driven linearization work,
+`304ae283d5`) are audit-driven linearization work,
 so they double as specificity probes.
 
 ### Result: 6 of 8 caught
@@ -990,8 +938,7 @@ or `304ae283d5`
 or judged the pattern O(n)),
 and one cost claim on `d16977a5d9`
 that is correct:
-its body measures the re-export matcher quadratic at
-4.2/17/73/250/1010 ms per doubling.
+its body measures the re-export matcher quadratic at 4.2/17/73/250/1010 ms per doubling.
 Two probes also named the exact duplication their fix unified (`UTL`).
 
 ### Reading the number
@@ -1009,8 +956,7 @@ where each function alone reads as a linear pass.
 
 Limits of this evidence:
 one reviewer route per case (fresh subagents on the default child route),
-a prompt equivalent to `project-code-review`
-rather than the skill's own procedure,
+a prompt equivalent to `project-code-review` rather than the skill's own procedure,
 hunk-window excerpts rather than full diffs
 (case 13 is 1339 lines across 14 files),
 no per-diff cost or run-to-run determinism measured,

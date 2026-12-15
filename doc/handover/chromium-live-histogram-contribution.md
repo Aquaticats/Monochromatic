@@ -111,8 +111,7 @@ Human maintainer feedback requires a human reply.
   The watcher is running under `${HOME}/.local/state/chromium-issue-watch/581090722`.
   Its saved deadline is `2026-11-04T12:07:36.851Z`,
   with checks every `5` minutes.
-  The [watch record and retained sources](chromium-issue-581090722-watch.md)
-  document the active service,
+  The [watch record and retained sources](chromium-issue-581090722-watch.md) document the active service,
   successful live reads,
   resource bounds,
   and functional/type checks.
@@ -167,8 +166,7 @@ expected test-name verification,
 the startup regression's failing control,
 and actual browser mapping/sample checks remain queued.
 
-The image built successfully as
-`bc571a2fcbb237228b60f0d6beec4a51ec9be900add7a90eaffd6ee5b0c0e7a8`.
+The image built successfully as `bc571a2fcbb237228b60f0d6beec4a51ec9be900add7a90eaffd6ee5b0c0e7a8`.
 The orchestration TypeScript check passed.
 The `chromium-metrics-native-build` container is starting dependency setup through the local `build` task.
 Its volume is `chromium-metrics-native-build-20261103`;
@@ -186,8 +184,7 @@ The user instructed:
 
 The installed OpenSnitch daemon is `1.8.0`,
 running as `opensnitch.service`.
-The authorized precedence allowance is
-`/etc/opensnitchd/rules/000-allow-chromium-contribution-network.json`.
+The authorized precedence allowance is `/etc/opensnitchd/rules/000-allow-chromium-contribution-network.json`.
 It covers the rootless container network helpers,
 Git HTTP helpers,
 Python,
@@ -203,8 +200,7 @@ documents the precedence and direct-write reload behavior used here.
 
 This does not establish OpenSnitch as the cause of the fetch stall.
 The file named `reject-always-simple-usr-bin-pasta-avx2.json` actually had `action: allow`.
-The original `gclient` attempt emitted
-`STALL DETECTED: gclient has been silent for 5 minutes.`
+The original `gclient` attempt emitted `STALL DETECTED: gclient has been silent for 5 minutes.`
 Its Git HTTPS process was still present without any pack files at `2026-11-03T15:10:37Z`.
 The cause remained unknown.
 
@@ -213,8 +209,7 @@ Podman escalated from `SIGTERM` to `SIGKILL` after its `10` second stop window;
 that intentional stop produced exit `137`,
 not a native C++ test result.
 The checkout and logs remain in the named build volume.
-The installed-dependency image is
-`0585ba53e6d9ce0898bf7aaeb1b3bc3116a8f25f58698f9cb78cd08a2e58b567`.
+The installed-dependency image is `0585ba53e6d9ce0898bf7aaeb1b3bc3116a8f25f58698f9cb78cd08a2e58b567`.
 The retry uses `--init` and retains the same resource bounds.
 
 The local build configuration now has `network:probe`,
@@ -246,16 +241,14 @@ and the mirror probe under `/work/logs/network-probe-dqcOVV`.
 The [OpenSnitch verification record](../troubleshooting/opensnitch-1-8-auto-reject-blocks-toolchain-updates.md)
 distinguishes permission changes from endpoint availability.
 
-Source acquisition has restarted from `https://github.com/chromium/chromium.git`
-with the same pinned revision.
+Source acquisition has restarted from `https://github.com/chromium/chromium.git` with the same pinned revision.
 The `build:retry-acquisition` task still owns the running container.
 The updated test drivers are copied through a network-disabled helper container,
 with no host source or home mounted into it.
 
 ## Cached source recovery at 2026-11-03T17:31:34+00:00
 
-The mirrored full fetch failed with Git/libcurl's
-`curl 92 HTTP/2 stream 3 reset by server (error 0x8 CANCEL)`,
+The mirrored full fetch failed with Git/libcurl's `curl 92 HTTP/2 stream 3 reset by server (error 0x8 CANCEL)`,
 followed by `early EOF` and `invalid index-pack output`.
 The retry also failed before another attempt stalled.
 At the process probe,
@@ -274,8 +267,7 @@ The host user's Git configuration is not part of this experiment.
 
 An existing audit cache held `514440` packed objects,
 with `1416134 KiB` of packed storage,
-at Chromium tag `156.0.8078.73` and commit
-`2f9a11097447f226133bc1a31c787291a5eeab98`.
+at Chromium tag `156.0.8078.73` and commit `2f9a11097447f226133bc1a31c787291a5eeab98`.
 Chromium's public commit API confirmed that identity.
 A native local clone exported only the selected public tag's reachable objects,
 preserving its shallow history.
@@ -284,8 +276,7 @@ Its fetch URL is public and its push URL is disabled.
 
 The `image:cache` task bakes that export into `localhost/chromium-metrics-build:cached`.
 The `build:seeded` task copies the cache into its own checkout,
-fetches and checks out the original target revision
-`360d943d418b3d6645fea86766f5dcc4a7cc3b2e`,
+fetches and checks out the original target revision `360d943d418b3d6645fea86766f5dcc4a7cc3b2e`,
 and verifies that revision again after dependency synchronization.
 The cached older snapshot is input reuse,
 not the version on which the patch will be validated.
@@ -358,8 +349,7 @@ The native build is still running.
 
 `git cl format --dry-run --diff --upstream=HEAD` exited `2`
 and emitted line-wrapping and indentation changes for the candidate.
-The formatting task is being rerun with stdout saved as
-`formatting.patch` in the private build context.
+The formatting task is being rerun with stdout saved as `formatting.patch` in the private build context.
 Apply that tool-produced delta to the separate prototype checkout and commit it.
 Keep the active compilation inputs fixed.
 After the current build stops,
@@ -376,13 +366,11 @@ That human obligation follows completion of the agent's technical validation wor
 
 ## Formatted source and corrected test coverage at 2026-11-03T18:21:27+00:00
 
-The prototype worktree is
-`${HOME}/temp/agent/chromium-metrics-worktree.X65bMQ/src`,
+The prototype worktree is `${HOME}/temp/agent/chromium-metrics-worktree.X65bMQ/src`,
 on `fix/metrics-reporting-storage`.
 The similarly named `chromium-metrics-patch.QLa5st` directory is its unmodified base clone,
 not the patched worktree.
-The formatter's `137`-line delta has SHA-256
-`64ac49e554aad0caa868ec06935d442f1bd5482e19719c95af55cea5a3c27562`.
+The formatter's `137`-line delta has SHA-256 `64ac49e554aad0caa868ec06935d442f1bd5482e19719c95af55cea5a3c27562`.
 It passed `git apply --check -p0`,
 was applied in the prototype,
 and was committed as `ab9cdcd4e3`.
@@ -433,8 +421,7 @@ the exact changed-path set,
 and whitespace checks passed.
 `git cl format --dry-run --diff --upstream=HEAD` exited `0` with no output.
 The final native build began at `2026-11-03T18:26:39.515Z`.
-Its patch SHA-256 is
-`57a30501ab2cba3fb21d815b0a750f5ce3c50d596a6ea154fd41bc28914e2a18`.
+Its patch SHA-256 is `57a30501ab2cba3fb21d815b0a750f5ce3c50d596a6ea154fd41bc28914e2a18`.
 
 After successful compilation,
 run the prepared local tasks `test`,
@@ -455,8 +442,7 @@ candidate restoration and native retest,
 then the final live-browser check.
 
 The [current-upstream comparison](../troubleshooting/chromium-disk-responsiveness/upstream-source-check.json)
-found identical Git blob IDs for all patched source paths at
-`4bc632656c7b95bc4c1c8c6a891e63396bdd0d52`.
+found identical Git blob IDs for all patched source paths at `4bc632656c7b95bc4c1c8c6a891e63396bdd0d52`.
 The `DEPS` positive control differed.
 The complete retained patch also passed `git apply --check` in the unmodified base clone.
 
@@ -528,9 +514,7 @@ No cause was established for the original `outcome_unknown` navigation.
 ## Human review pacing at 2026-11-04T01:37:19+00:00
 
 The user requested:
-"Explain it to me line by line"
-and
-"Confirm understanding with me before moving on to the next part each time."
+"Explain it to me line by line" and "Confirm understanding with me before moving on to the next part each time."
 Their first question asks which implementation files and test files changed.
 
 The patch inventory contains implementation files,

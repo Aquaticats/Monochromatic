@@ -37,19 +37,14 @@ Falsification means all four of:
 - the result type-checks clean
 - a driver observes the caller's state change
 - **the escape comes from something the annotated callable does,
-   not from something the caller
-  hands it**
+   not from something the caller hands it**
 
 That last clause was implicit until it caught me out.
-A driver that supplies the escaping
-behaviour proves nothing about the callable it is driving:
-handing a value to a callback the
-caller wrote is handing it back to the caller,
+A driver that supplies the escaping behaviour proves nothing about the callable it is driving:
+handing a value to a callback the caller wrote is handing it back to the caller,
 who already had it,
-and the callback relation
-defers that decision to the caller on purpose.
-The same invalid driver would equally "falsify"
-`returnRowDirectly`,
+and the callback relation defers that decision to the caller on purpose.
+The same invalid driver would equally "falsify" `returnRowDirectly`,
 which is kept offered as the policy control.
 
 The third point needs a control in the same file,
@@ -118,8 +113,7 @@ The upstream tuple panic in
 `doc/troubleshooting/typescript-go-tuple-type-panic.md` leaves each file it hits without readonly analysis
 for the run,
 so **every count in a capture that panicked is a lower bound**,
-and two captures whose panic
-counts differ are not comparable.
+and two captures whose panic counts differ are not comparable.
 
 Both signals are greppable,
 and the second one is not phrased the way you would guess:
@@ -131,11 +125,9 @@ which the effect index omitted         2, both naming package/webapp-productivit
 
 A first version of this section said no per-file warning was locatable.
 That was a search failure,
-not an
-absence:
+not an absence:
 the warning reads `skipping <file>:<range>, which the effect index omitted`,
-and
-`effect-demand-index.ts` logs the **cause** beside it as `omitting <file> from the effect index: <error>`.
+and `effect-demand-index.ts` logs the **cause** beside it as `omitting <file> from the effect index: <error>`.
 
 Reading that cause settles what a second version left open.
 All three omissions name the panic:
@@ -147,51 +139,40 @@ node_modules/.../@optique/core@1.2.0/.../dist/facade.js           1 callable
 
 So the panic is the cause,
 established rather than assumed,
-and five panics correspond to three omitted
-callables rather than to five files.
+and five panics correspond to three omitted callables rather than to five files.
 
 **The third line is new,
 and it exists because the external channel now runs.**
-The panic strikes inside a
-dependency's shipped implementation,
+The panic strikes inside a dependency's shipped implementation,
 not only in analysed source.
 That stays sound,
-since an omitted
-external callable answers `NO_EFFECT_SUMMARY`,
+since an omitted external callable answers `NO_EFFECT_SUMMARY`,
 the effect resolver reports unavailable,
-and the consumer's
-call falls to the unresolved boundary,
+and the consumer's call falls to the unresolved boundary,
 which withholds.
-It does mean the upstream defect has a second
-surface now,
+It does mean the upstream defect has a second surface now,
 and a capture should be read for omissions under `node_modules` as well as under `package`.
 
 **Opacity is a merged channel,
 so no assertion on it can name which path wrote it.**
-The unresolved
-boundary and a resolved external retention both add to `opaqueParameterIndexes`,
-and nothing in the set
-records which.
+The unresolved boundary and a resolved external retention both add to `opaqueParameterIndexes`,
+and nothing in the set records which.
 An assertion that a capture is charged is therefore satisfied by the resolution failing,
 which is the opposite of what such a test usually means to claim.
 
 Measured,
 on the resolution fix for a package declaring no runtime entry:
-a first test handed that package
-a capturing closure and asserted the capture was charged.
+a first test handed that package a capturing closure and asserted the capture was charged.
 It passed,
 and **both** mutants survived it.
-The
-replacement asserts a **proven mutation** and its absence of opacity,
-which only a resolved
-implementation can produce,
+The replacement asserts a **proven mutation** and its absence of opacity,
+which only a resolved implementation can produce,
 and both mutants then died.
 
 So when a fix makes something resolve,
 assert a fact that only resolution writes:
 a proven mutation,
-or
-provenance naming the package.
+or provenance naming the package.
 Not opacity,
 and not a charged capture.
 
@@ -199,18 +180,14 @@ Two ways of misreading a capture,
 both paid for:
 
 -   **Never attribute a finding to a file by line proximity.**
-     The interleaved panic traces put unrelated
-     lines inside any context window,
-     and a `nano-spawn` finding read that way was attributed to the wrong
-     package entirely.
+     The interleaved panic traces put unrelated lines inside any context window,
+     and a `nano-spawn` finding read that way was attributed to the wrong package entirely.
      Every message names its own subject,
      so grep for a parameter name from the message.
 -   **Cold means the repository root.**
      The summary cache root resolves through `dependencyRoot`,
-     which for a
-     workspace package is the repo root,
-     so clearing `package/<name>/node_modules/.cache` clears nothing that
-     matters.
+     which for a workspace package is the repo root,
+     so clearing `package/<name>/node_modules/.cache` clears nothing that matters.
      A warm reading looks exactly like a measurement.
 
 Registered criterion,
@@ -220,11 +197,9 @@ in its reusable form:
    which is the only soundness statement
 - **read which way a mutation moves the offer count,
    not merely that it moved.**
-   A withholding fix kills its
-  mutant by raising the count;
+   A withholding fix kills its mutant by raising the count;
    a precision recovery kills by lowering it.
-   Both are correct kills in opposite
-  directions,
+   Both are correct kills in opposite directions,
    so "the number changed" is satisfied by either and confirms neither
 - no category other than argument opacity may move
 - offers falling is expected,
@@ -233,8 +208,7 @@ in its reusable form:
    and is **not** required to accompany an offer loss
 
 That last clause was learned the hard way.
-A capture landing on a callable-typed parameter has
-no offer to lose,
+A capture landing on a callable-typed parameter has no offer to lose,
 because that classification is an opaque capability.
 
 A delta that disagrees with expectation is not evidence about the change until the change has
@@ -249,15 +223,12 @@ and the transitive-capture walk came in faster while doing strictly more work.
 
 It is still worth **recording**,
 for a different question.
-Cache state and machine load dominate short
-runs,
+Cache state and machine load dominate short runs,
 so a single runtime proves nothing on its own;
 a series of full sweeps at the same thread count is
 comparable enough to answer whether a widened walk changed the cost class.
-Record it beside the finding
-deltas rather than as an aside,
-because #87 stayed a hunch for as long as it did precisely because
-nobody wrote the number down.
+Record it beside the finding deltas rather than as an aside,
+because #87 stayed a hunch for as long as it did precisely because nobody wrote the number down.
 
 ## What the baseline is, and what a zero means
 
@@ -356,15 +327,13 @@ where over-approximating withholds on ordinary `map` and `filter` code.
 
 Captured origins must not go into `bindingOriginBySymbolId`.
 That map asserts a value is parameter-derived,
-and a closure is not derived from what it
-captured;
+and a closure is not derived from what it captured;
 it carries a capability reaching it.
 Overloading it turns silent store provenance into reportable call provenance.
 
 A returned callable takes opacity rather than a returned origin.
 A returned origin is a positive capability claim,
-and the available helper over-approximates by
-scanning nested callable bodies.
+and the available helper over-approximates by scanning nested callable bodies.
 An over-approximation is safe on a channel that withholds and unsafe on one that claims.
 Nothing discharges on a returned set today,
 so the reuse would state the wrong relation rather
@@ -373,11 +342,9 @@ than break immediately.
 The capture walk's source-file bound is a **cost** bound,
 not a soundness one.
 Following a cross-file callee contributes nothing,
-because its body names symbols absent from
-the origin map,
+because its body names symbols absent from the origin map,
 and loses nothing,
-because a callable able to capture those bindings is written
-inside the callable that owns them.
+because a callable able to capture those bindings is written inside the callable that owns them.
 No assertion can defend it and none pretends to.
 
 Provenance text must be true even where no reader sees it.
@@ -387,8 +354,7 @@ all recognised by `isRetentionProvenance`:
 `stored into `,
 `handed outward by `,
 `handed back as a callable capturing it at `.
-Reusing one prefix for a different escape produced facts like
-`stored into a construction of RowKeeper`,
+Reusing one prefix for a different escape produced facts like `stored into a construction of RowKeeper`,
 which reads as a store into the construction.
 
 ## Mutation checking is the only instrument that finds an untested rule
@@ -397,11 +363,9 @@ Five mutants have survived a green suite in this work,
 and they did not mean the same thing.
 
 Check first whether the mutant implements the defect it claims to.
-One here restored an early
-return only when origins had already been found,
+One here restored an early return only when origins had already been found,
 which never happens for the shape under test,
-so
-it behaved exactly like the fixed code and proved nothing.
+so it behaved exactly like the fixed code and proved nothing.
 That reading is the cheapest to rule out
 and the easiest to mistake for the others.
 
@@ -426,8 +390,7 @@ and the easiest to mistake for the others.
    revert.
    Landing a path no shape reaches,
    documented as a fix,
-   is worse than
-  leaving the defect recorded.
+   is worse than leaving the defect recorded.
 
 Assert on diagnostics,
 not on offer counts,
@@ -439,13 +402,11 @@ Unique parameter names are what make a diagnostic count per callable rather than
 ## The method that is replacing the queue
 
 Walking escape channels on purpose is cheaper than waiting for defects to surface,
-and it found
-three in one pass.
+and it found three in one pass.
 
 Write one file where **every** parameter genuinely leaks,
 each through a different channel,
-each
-with a unique parameter name,
+each with a unique parameter name,
 plus two controls that must still be offered.
 Any offer the file draws is then a false offer by construction,
 and oxlint names them with no reasoning about the analyzer required.
@@ -484,8 +445,7 @@ and it is weak evidence.
 ## Channels closed by working the queue as one pass
 
 The queue had been filed one defect at a time and named one cause eight times:
-a call result
-reaching a use site the deferred relation did not cover.
+a call result reaching a use site the deferred relation did not cover.
 Measuring the whole queue in a single file resolved it.
 
 - an argument that is a call result,
@@ -502,8 +462,7 @@ The fix is one idea applied in three places:
 ask where a value can have **come from** rather
 than what layer sits over it.
 The value-source walk is reused,
-aggregate members are added on top of it only for this
-question,
+aggregate members are added on top of it only for this question,
 and widening can only add call sites,
 so every shape it reaches is a hole closed.
 
@@ -511,8 +470,7 @@ Four queue tasks needed no fix at all,
 and measuring them said so:
 a store through a destructuring pattern,
 an object literal property,
-a store from a parameter
-initializer,
+a store from a parameter initializer,
 and an element property write on an array parameter.
 Those four were filed from reading rather than probing.
 **Probe before filing.**
@@ -526,23 +484,19 @@ and the first probe used the wrong one:
 a sibling bound to a `const` arrow does not reproduce it,
 a function declaration does.
 Assert both halves of that fix,
-since the false fact must go **and** the offer must stay
-withheld.
+since the false fact must go **and** the offer must stay withheld.
 
 ## Where the work stands
 
 **Every false offer this work found and falsified is closed.**
-Four escape-channel hunt passes drew
-44 channels;
+Four escape-channel hunt passes drew 44 channels;
 the fourth found nothing,
 and none of its channels had been fixed directly,
-so the
-fixes generalise past the shapes that motivated them.
+so the fixes generalise past the shapes that motivated them.
 That is encouraging and still weak evidence:
 four passes are four samples of a space nobody has enumerated.
 Two of the three false offers found
-since that fourth pass came from a stronger reviewer reading the source rather than from a hunt
-pass,
+since that fourth pass came from a stronger reviewer reading the source rather than from a hunt pass,
 which says something about where the remaining ones are:
 in the relations between channels,
 not in the syntax any one channel scans.
@@ -565,18 +519,15 @@ and **not yet swept**:
 #77,
 #65,
 #63,
-#78 and the
-write-through half of #78.
+#78 and the write-through half of #78.
 Task #80 holds that sweep.
 #63 raises offers by construction,
-which is
-the first change here that must justify offer growth rather than only offer loss.
+which is the first change here that must justify offer growth rather than only offer loss.
 
 ### The three things a callee can do with a callable a caller handed it
 
 This is the shape of the last two defects,
-and it is worth stating on its own because the same
-relation went wrong twice in the same afternoon.
+and it is worth stating on its own because the same relation went wrong twice in the same afternoon.
 A callee can:
 
 -    **keep it**,
@@ -585,140 +536,107 @@ A callee can:
      which #69 closed
 -    **hand back what invoking it produced**,
       which nothing answered,
-      so `storeInvokedResult` stored
-     a row aliasing the caller's own and was offered
+      so `storeInvokedResult` stored a row aliasing the caller's own and was offered
 -    **write through what invoking it produced**,
       which nothing answered either,
-      so
-     `handInlineToWriter` recorded no effect at all while the callee's `mutated=[0]` said exactly
-     what it does
+      so `handInlineToWriter` recorded no effect at all while the callee's `mutated=[0]` said exactly what it does
 
 All three now read the same per-formal captures,
 and the choice of channel per case is deliberate:
 keeping speaks as opacity with the callee's own provenance,
-handing back speaks as a returned
-origin so the accepted return policy still applies,
-and writing speaks as a mutation because that
-is what happens.
+handing back speaks as a returned origin so the accepted return policy still applies,
+and writing speaks as a mutation because that is what happens.
 The precision control for all three is `readThroughCallable`,
-whose formal is
-neither opaque nor returned nor written because it keeps only a primitive,
-and whose caller
-`handCaptureToReader` keeps its offer.
+whose formal is neither opaque nor returned nor written because it keeps only a primitive,
+and whose caller `handCaptureToReader` keeps its offer.
 
 ### The fourth thing, which is not a callee at all
 
 **#79** closes the same relation at the other kind of boundary.
-Captures lived on owned call edges
-only,
+Captures lived on owned call edges only,
 so a call with no owned edge recorded none,
-and the reach of that is much wider than library
-functions:
+and the reach of that is much wider than library functions:
 a possibly-overridden method is treated as unresolved on purpose,
-so **every instance
-method that keeps a callback** was losing the capture.
+so **every instance method that keeps a callback** was losing the capture.
 Measured three ways,
-the same retainer
-written as an instance method recording nothing while the static and plain-function forms record
+the same retainer written as an instance method recording nothing while the static and plain-function forms record
 `opaque=[0]`.
 Falsified twice.
 
 The gate is narrow and its narrowness rests on a premise now measured in full:
-a closure handed as
-an argument is activated,
-and an activated closure's body is scanned inline as part of the
-enclosing callable,
+a closure handed as an argument is activated,
+and an activated closure's body is scanned inline as part of the enclosing callable,
 so every channel the enclosing callable has applies to the closure too.
-A
-store,
+A store,
 an unresolved handoff,
 a construction,
 a throw,
-and a push into a container the callee
-itself supplied all record opacity for a closure that completes with nothing.
+and a push into a container the callee itself supplied all record opacity for a closure that completes with nothing.
 The single channel
 that cannot apply is what invoking the closure hands back,
-because the uninspectable callee
-receives that value instead of the enclosing callable.
+because the uninspectable callee receives that value instead of the enclosing callable.
 So the gate asks only that,
-and
-`rows.map((row) => config.row.label,)` keeps its offer.
+and `rows.map((row) => config.row.label,)` keeps its offer.
 
 ### Where a capture reaches an implementation, which is three positions rather than one
 
 The inspection took a call's arguments alone.
-A capturing closure can also arrive as the
-**receiver**,
+A capturing closure can also arrive as the **receiver**,
 which is what `.bind`,
 `.call`,
 `.apply` and any retaining method look like,
-or as the
-**callee**,
+or as the **callee**,
 which is what an unresolved invocation of a dynamically selected closure looks like.
-All
-three are inspected now,
+All three are inspected now,
 and the receiver form was falsified.
 
 ### And a declared type can lie about what a completion is
 
-The gate that keeps the capture channel narrow asks whether a closure's completion can carry mutable
-state,
+The gate that keeps the capture channel narrow asks whether a closure's completion can carry mutable state,
 and trusted the completion's static type.
 Two measured shapes abuse that trust:
-a local
-annotated `() => void` holding a row-returning callable,
+a local annotated `() => void` holding a row-returning callable,
 and a row asserted to a string.
-A completion
-is now judged by what it is,
+A completion is now judged by what it is,
 with assertions stripped and a call followed to its callable,
-and
-following stops at an external callee because an external declaration's return type is what this rule
+and following stops at an external callee because an external declaration's return type is what this rule
 trusts everywhere else.
 
 A property read is not a call,
 so the reach walk missed a getter over caller state entirely.
-It now
-collects every callable an authored literal or class expression declares whenever a body reads a
+It now collects every callable an authored literal or class expression declares whenever a body reads a
 property off one.
 
 Every spelling of that read now answers:
 element access,
 a destructuring pattern,
-a class declaration
-reached through the construction naming it,
+a class declaration reached through the construction naming it,
 and both spread kinds.
-The two spread kinds were first
-justified by one shared reason that only one of them has.
+The two spread kinds were first justified by one shared reason that only one of them has.
 Measured:
 an object spread runs every getter,
 an array or argument spread runs `Symbol.iterator` and no getter at all.
 Both still belong,
-because both
-reach a callable the aggregate declares without writing a call,
+because both reach a callable the aggregate declares without writing a call,
 but only the object form reads getters.
 No fixture charges the array form yet,
-since the reachable shape needs a receiver declaring
-`Symbol.iterator`,
+since the reachable shape needs a receiver declaring `Symbol.iterator`,
 which raises an untested question about whether a yield carries a returned fact.
 
 ### Commit before mutating, without exception
 
 This is already stated under how to work here and it cost an implementation anyway,
-so the incident is
-attached to it.
+so the incident is attached to it.
 
 The external formal-to-actual mapping fix was written,
 type-checked,
 linted and suite-green.
-The mutation
-check then showed that a mutant restoring the broken indexing survives the **entire** suite,
-because
-reaching that path through a diagnostic needs an installed package whose shipped implementation provably
+The mutation check then showed that a mutant restoring the broken indexing survives the **entire** suite,
+because reaching that path through a diagnostic needs an installed package whose shipped implementation provably
 mutates a formal,
 invoked with a spread,
 and the corpus has no such call.
-The revert that followed deleted
-**the fix** rather than the mutant,
+The revert that followed deleted **the fix** rather than the mutant,
 because the fix had never been committed.
 
 Two lessons,
@@ -731,8 +649,7 @@ separated because only one is about git:
 -    A fix whose mutant survives is not finished.
       Reverting it was correct,
       and landing it on the grounds
-     that it reads correctly and is provably safe would have been the error this document already warns
-     about,
+     that it reads correctly and is provably safe would have been the error this document already warns about,
       made knowingly rather than by accident.
 
 ### The external channel has never run on real input
@@ -740,32 +657,25 @@ separated because only one is about git:
 Measured by instrumentation,
 not inferred:
 a temporary line on the resolver's success path,
-seven packages
-chosen for third-party usage including consumers of the two most-used runtime dependencies here,
-**zero
-successful resolutions**.
+seven packages chosen for third-party usage including consumers of the two most-used runtime dependencies here,
+**zero successful resolutions**.
 
 So `applyExternalEffect`,
 its four position kinds,
-its version-locking gate and its callback-relation mapping
-have never run on real input in this workspace.
+its version-locking gate and its callback-relation mapping have never run on real input in this workspace.
 Zero findings carry package-version provenance,
-which is the
-only provenance that path emits.
+which is the only provenance that path emits.
 
 Two consequences for anyone working here:
 
 -    A fix to that channel cannot be pinned by the fixture corpus,
-      and #100's capture wiring could not be
-     pinned by exporting the unit either,
-      because proving a capture is charged needs real
-     `bindingOriginBySymbolId` origins the analyzer does not expose.
+      and #100's capture wiring could not be pinned by exporting the unit either,
+      because proving a capture is charged needs real `bindingOriginBySymbolId` origins the analyzer does not expose.
       It is reverted with its design recorded.
 -    **Diagnosed.**
       One gate rejects nearly everything.
       Cold-run counts from a `valibot` consumer,
-      with all
-     four rejection paths instrumented:
+      with all four rejection paths instrumented:
       **call-identity 161,
       implementation 3,
       installed-package 0,
@@ -775,18 +685,15 @@ Two consequences for anyone working here:
 
      That is why no finding carries package-version provenance.
       It is a **defect in one gate**,
-      not a coverage
-     gap,
+      not a coverage gap,
       and a fixture dependency would have produced one more call that also fails there.
 
      **Narrowed further,
       to one syntax.**
       Printing the callee's kind at the rejection:
-      property-access callees
-     156 and 133 across two packages,
+      property-access callees 156 and 133 across two packages,
       identifiers 4 and 17.
-      And identity **does** work for an imported
-     identifier,
+      And identity **does** work for an imported identifier,
       proven by the later gate naming `node:path join`,
       `node:fs/promises readFile`,
      `node:child_process spawn` and `ignore Ignore` on its way to failing because a builtin has no shipped
@@ -794,68 +701,53 @@ Two consequences for anyone working here:
       which is correct.
 
      **Then reading the code flipped the conclusion.**
-      `packageCallIdentity` *does* handle a property-access
-     callee:
+      `packageCallIdentity` *does* handle a property-access callee:
       it requires the receiver to be an identifier,
       resolves it through `importBinding`,
-      and answers for
-     a namespace import and an import specifier.
-      So `import * as v from 'valibot'; v.safeParse(...)` is covered
-     by design.
+      and answers for a namespace import and an import specifier.
+      So `import * as v from 'valibot'; v.safeParse(...)` is covered by design.
 
      The 156 rejections are member calls whose receiver is **not an import**:
       a global (`console.log`),
-      a
-     parameter (`signal.addEventListener`,
+      a parameter (`signal.addEventListener`,
       `rows.map`),
       or not an identifier at all (`this.#kept.push`).
-      **Every
-     one is correctly rejected**,
-      because the channel resolves *package export* calls and a method on an
-     arbitrary value is not one,
+      **Every one is correctly rejected**,
+      because the channel resolves *package export* calls and a method on an arbitrary value is not one,
       whatever its type came from.
 
      So the channel is narrower than "external calls":
-      it is "calls to package exports with a shipped
-     implementation",
+      it is "calls to package exports with a shipped implementation",
       and this workspace makes very few.
-      Saying it "has never run on real input" treated a fact
-     about the workspace as a bug.
+      Saying it "has never run on real input" treated a fact about the workspace as a bug.
       One confirming measurement remains,
-      printing the receiver's symbol kind for
-     the 156;
+      printing the receiver's symbol kind for the 156;
       then this closes as a documentation correction rather than a code fix.
 
      **Consequence for #100 and #111:**
       their end-to-end coverage needs a fixture calling a **package export**
      whose shipped implementation mutates a formal,
       not merely any external call.
-      A refuted hypothesis is recorded on #113 so
-     it is not retried:
-      `getSymbolAtLocation` versus `getResolvedSymbol` in `importBinding` changed the counts
-     by nothing.
+      A refuted hypothesis is recorded on #113 so it is not retried:
+      `getSymbolAtLocation` versus `getResolvedSymbol` in `importBinding` changed the counts by nothing.
 
      Reproduction:
       **cold-run only.**
-      The persistent cache makes a second lint of the same package emit
-     nothing,
+      The persistent cache makes a second lint of the same package emit nothing,
       because summaries are reused and the resolver never re-runs.
 
 One method note that generalises beyond this channel.
-**An absence in a capture is evidence about what the
-rule said,
+**An absence in a capture is evidence about what the rule said,
 never about what the rule did.**
 A silent channel and an absent channel produce identical output.
 That is the same instrument limit already recorded for store-caused withholding,
-reached from the opposite
-direction,
+reached from the opposite direction,
 and instrumentation is the only thing that separates them.
 
 ### Reading finds true statements about code and unreliable ones about behaviour
 
 Four times in this effort a hole predicted by reading one module turned out closed by another.
-Each was a
-correct reading of the module in front of the reader and a wrong conclusion about the system:
+Each was a correct reading of the module in front of the reader and a wrong conclusion about the system:
 
 -    a throw as a closure's completion,
       covered by the enclosing throw channel firing on the activated body
@@ -869,42 +761,33 @@ correct reading of the module in front of the reader and a wrong conclusion abou
 Against that,
 every defect that was real was found by **measuring a shape**:
 the void slot,
-the candidate
-list,
+the candidate list,
 the four handoffs,
 the two value-walk paths,
 the tag invocation.
-Probe before filing is already the
-rule here;
+Probe before filing is already the rule here;
 this is the strongest evidence for it so far.
 
 **And the mirror of that rule,
 learned on #113.**
-Measuring produces true numbers and unreliable
-interpretations.
-Three instrumented runs correctly localised the external blocker to one gate and one syntax
-kind,
+Measuring produces true numbers and unreliable interpretations.
+Three instrumented runs correctly localised the external blocker to one gate and one syntax kind,
 and the conclusion drawn from those numbers,
 that it was a defect,
-was wrong until the code producing
-them was read.
+was wrong until the code producing them was read.
 Neither reading nor measuring is sufficient.
 The order that worked:
 **measure to localise,
-then
-read to interpret.**
+then read to interpret.**
 
 Two corollaries worth carrying:
 
 **An unseen invocation is an unscanned body.**
-Every channel that depends on a closure's body being read
-depends first on the invocation being seen,
+Every channel that depends on a closure's body being read depends first on the invocation being seen,
 and one gate decides it:
-`invokedParts` in
-`effect-invoked-parts.ts`.
+`invokedParts` in `effect-invoked-parts.ts`.
 Three invoking syntaxes existed and one was recognised.
-The tagged template and
-the construction each cost one clause there,
+The tagged template and the construction each cost one clause there,
 and the second cost only one clause **because** the first was
 written as "what does this node invoke" rather than as a second `if`.
 
@@ -914,49 +797,39 @@ a tagged template,
 a construction,
 and a decorator.
 `super()` and an optional call needed nothing,
-the first because recognising its enclosing construction
-sufficed and the second because it is already a call.
+the first because recognising its enclosing construction sufficed and the second because it is already a call.
 
 **But recognition is only the first of four steps**,
 and the decorator proved it.
 Recognition,
 activation,
 ancestry and the body scan all have to admit a shape.
-The decorator needed its clause **and** a repair to
-#70's ancestry gate,
-because a decorator is lexically inside the declaration it decorates and does not run
-inside it:
+The decorator needed its clause **and** a repair to #70's ancestry gate,
+because a decorator is lexically inside the declaration it decorates and does not run inside it:
 it runs when the class is defined,
 whether or not the decorated member is ever called.
-Each change
-was a no-op alone and both halves die independently under mutation.
+Each change was a no-op alone and both halves die independently under mutation.
 
 So the rule is one-directional.
 An unseen invocation is an unscanned body;
-**a seen invocation is not
-necessarily a scanned one.**
+**a seen invocation is not necessarily a scanned one.**
 
 And one qualification to the do-not-land-a-no-op rule,
 learned by tripping over it here.
-**A no-op means the
-change alone is insufficient,
+**A no-op means the change alone is insufficient,
 not that the path is unreachable.**
 Reverting is still right;
-concluding
-"unreachable" is not.
+concluding "unreachable" is not.
 Record the weaker claim,
 which is what made resuming this cheap.
 
 **Two relations that look like duplicates often are not.**
 Captures against ordinary origins,
-reach against
-the value walk,
-and the accessor reach walk against the value walk all share syntax and answer different
-questions,
+reach against the value walk,
+and the accessor reach walk against the value walk all share syntax and answer different questions,
 so a fix to one leaves the other silent.
 The tell is the same each time:
-the same syntax appears
-in both.
+the same syntax appears in both.
 
 ### Where soundness stands, stated precisely
 
@@ -969,18 +842,15 @@ What that claim does and does not cover,
 since the distinction is the whole value of stating it:
 
 -    It covers every shape that was **probed and charged nothing while a control behaved differently**.
-      Those are
-     the measured false offers,
+      Those are the measured false offers,
       and each is now falsified,
       fixed,
       pinned and mutation-checked.
 -    It does **not** claim the shape space is exhausted.
-      Four escape-channel hunt passes and one structural audit
-     sampled it;
+      Four escape-channel hunt passes and one structural audit sampled it;
       nobody has enumerated it.
       The audit's own limit stands:
-      it says which channels lack a capture
-     channel,
+      it says which channels lack a capture channel,
       never which of those a real escape reaches.
 -    It does **not** cover the published rule's consumers beyond this workspace.
       The decorator fix and the
@@ -993,87 +863,65 @@ each on a measurement:
 -    **#54**,
       precision only,
       **declined**.
-      Instrumenting the store channel found the shape it would fix occurs
-     **zero** times across three packages,
+      Instrumenting the store channel found the shape it would fix occurs **zero** times across three packages,
       so the offers it restores are two in a synthetic fixture.
-      Its sound design
-     is a new propagated summary fact,
+      Its sound design is a new propagated summary fact,
       which is a large change for a shape measured at zero.
 -    **#81**,
       an unmeasured cost,
       **established as zero here**.
-      Instrumenting the ownership scan found **no** parameter
-     carrying an initializer reaches its exclusion,
-      in four packages including one whose parameters do carry defaults
-     naming an owned function.
+      Instrumenting the ownership scan found **no** parameter carrying an initializer reaches its exclusion,
+      in four packages including one whose parameters do carry defaults naming an owned function.
       The gap sits behind a graph entry condition ordinary callables never meet.
 -    **#101**,
       documentation debt,
       **declined for this file** and split into #115.
-      All 46 `doc/planning/` files carry
-     the same line-break debt,
+      All 46 `doc/planning/` files carry the same line-break debt,
       so this file is the largest instance rather than an outlier,
-      and conforming it alone
-     buys no consistency while risking prose damage to the primary record.
+      and conforming it alone buys no consistency while risking prose damage to the primary record.
 
 **#100 is closed,
 and the prerequisite it was waiting on was the wrong one.**
-It was recorded as blocked on
-finding a dependency whose shipped implementation the resolver can load.
+It was recorded as blocked on finding a dependency whose shipped implementation the resolver can load.
 The answer was to **write one**.
-A
-disposable consumer that owns its own lockfile passes every gate,
+A disposable consumer that owns its own lockfile passes every gate,
 the false offer reproduced end to end,
-and
-`6a98f371a` closes it.
+and `6a98f371a` closes it.
 Recorded under the external-channel section of this file.
 
 What that supersedes:
 the claim that neither verification route exists here.
-The seam route was correctly
-rejected,
-and the end-to-end route was rejected on a premise about installed packages rather than about
-authored ones.
+The seam route was correctly rejected,
+and the end-to-end route was rejected on a premise about installed packages rather than about authored ones.
 The reasoning that kept it open,
-which was that landing a path no test reaches is worse than
-leaving a finding recorded,
+which was that landing a path no test reaches is worse than leaving a finding recorded,
 still stands and is what forced the fixture to exist first.
 
 Measuring it also found #117,
 closed the same session:
-the external channel failed with `spawn ENOMEM` at
-oxlint's default worker count,
+the external channel failed with `spawn ENOMEM` at oxlint's default worker count,
 which is what an ordinary consumer runs.
-It does **not** follow that #113 was
-wrong,
+It does **not** follow that #113 was wrong,
 and a first version of this record claimed that.
 One worker avoids the failure,
-and the measurement
-log records a sweep invoked that way,
-so #113's question of whether installed dependencies reach the channel
-at all is still open on its own terms.
+and the measurement log records a sweep invoked that way,
+so #113's question of whether installed dependencies reach the channel at all is still open on its own terms.
 
 So what is left is #115 as a linter-scope decision for whoever owns markdown style,
-and the standing question
-below.
+and the standing question below.
 
 So the sound summary is that the soundness queue is empty and the precision,
-cost and documentation queue is
-not.
-Anyone resuming should read the sweep that answers whether any installed dependency reaches the external
-channel,
+cost and documentation queue is not.
+Anyone resuming should read the sweep that answers whether any installed dependency reaches the external channel,
 since that is what decides whether #113's conclusion needs revisiting.
 
 ### Open
 
 -    **#82**,
       two activation forms that still cannot reach a parameter default:
-      a binding filled by
-     assignment,
-      whose fix needs the enclosing node universe that `closure-activity.ts` has and the
-     value walk does not,
-      and two more forms that are withheld today by other channels rather than by
-     activation.
+      a binding filled by assignment,
+      whose fix needs the enclosing node universe that `closure-activity.ts` has and the value walk does not,
+      and two more forms that are withheld today by other channels rather than by activation.
       Falsify the assignment-alias form before fixing.
 -    **#81**,
       an owned call written only in a parameter default is invisible to the ownership scan.
@@ -1081,8 +929,7 @@ since that is what decides whether #113's conclusion needs revisiting.
       the consequence is unmeasured.
 -    **#87** is **closed as declined**,
       with a measurement rather than a hunch.
-      Three cold full sweeps
-     spanning the four walk-widening fixes came in at 7m58s,
+      Three cold full sweeps spanning the four walk-widening fixes came in at 7m58s,
       8m44s and 8m54s,
       so no cost class changed
      and there is nothing for memoisation to justify.
@@ -1096,13 +943,10 @@ since that is what decides whether #113's conclusion needs revisiting.
       Located by reading.
 -    **#100**,
       a capture channel for external effect application.
-      Confirmed reachable rather than
-     theoretical:
-      `applyExternalEffect` does handle callback relations and maps them only through
-     ordinary argument origins,
+      Confirmed reachable rather than theoretical:
+      `applyExternalEffect` does handle callback relations and maps them only through ordinary argument origins,
       which are empty for a closure argument.
-      Last instance of the early-return
-     pattern.
+      Last instance of the early-return pattern.
 -    **#81**,
       **#82**,
       **#87**,
@@ -1113,19 +957,16 @@ since that is what decides whether #113's conclusion needs revisiting.
 Eight items,
 each falsified at the five-clause bar,
 each pinned by a fixture group with controls,
-each
-with a mutant that died at an exact delta.
+each with a mutant that died at an exact delta.
 Fixture offers moved 49 to 63 across them,
-and every arrival
-was a control or a helper's own parameter,
+and every arrival was a control or a helper's own parameter,
 never a subject.
 
 -    **#88**,
       a store taking a defaulted producer's invoked result.
 -    **#98**,
       the returned fact a concise arrow body carries.
-      The direct scan recorded returned effects
-     under `isReturnStatement` alone,
+      The direct scan recorded returned effects under `isReturnStatement` alone,
       so any callable with a concise body recorded an empty returned set.
      General rather than default-specific and the widest-reaching of the eight.
 -    **#91**,
@@ -1134,12 +975,10 @@ never a subject.
       one shared callable-value resolver,
       at three sites.
       The third was found by measuring again
-     after the task had been marked done on the strength of having changed the sites the investigation
-     named.
+     after the task had been marked done on the strength of having changed the sites the investigation named.
 -    **#89**,
       the two-edge collision,
-      which #93 finally made demonstrable as an answer that flips with
-     source order.
+      which #93 finally made demonstrable as an answer that flips with source order.
 -    **#99**,
       argument retention at a callback call.
 -    **#94**,
@@ -1151,70 +990,52 @@ never a subject.
       TypeScript permits
      assigning a value-returning function where a void-returning one is expected and permits no other
      such substitution,
-      which was verified against the compiler with an expect-error control rather than
-     recalled.
+      which was verified against the compiler with an expect-error control rather than recalled.
       The line the fix draws is body against slot:
-      a declaration states `void` about its own
-     implementation,
+      a declaration states `void` about its own implementation,
       while a parameter,
-      a mutable local or a member signature names a slot the language
-     permits to return something.
+      a mutable local or a member signature names a slot the language permits to return something.
       Two costs are recorded rather than hidden,
-      both awaiting a sweep for
-     their price:
+      both awaiting a sweep for their price:
       a closure completing with `console.log` now withholds,
-      since that name resolves to a
-     member signature on a variable's type,
+      since that name resolves to a member signature on a variable's type,
       and a member signature returning `void` is trusted nowhere.
 
 -    **#92**,
       a candidate list standing in for a closed set.
       Nothing the resolver follows closes that set,
      so a nonempty list is evidence about what a callee can be and never proof of what it cannot be.
-      The
-     statement that made it obvious is a diff of two forwarders differing in one token sequence,
-      where the
-     one carrying a leaf-returning default **loses** a withholding the one without it has.
-      The join is
-     unconditional rather than gated on list completeness,
-      which is less precise than the reviewed
-     recommendation and was chosen on the discipline that closed #87:
+      The statement that made it obvious is a diff of two forwarders differing in one token sequence,
+      where the one carrying a leaf-returning default **loses** a withholding the one without it has.
+      The join is unconditional rather than gated on list completeness,
+      which is less precise than the reviewed recommendation and was chosen on the discipline that closed #87:
       build the simpler thing,
       then measure
      whether it costs.
-      Completeness would also have to be reported by the resolver rather than derived from
-     `const` against `let`,
+      Completeness would also have to be reported by the resolver rather than derived from `const` against `let`,
       because unresolvable candidates are dropped silently,
-      so a `const` binding can
-     look complete while its list is a strict subset.
+      so a `const` binding can look complete while its list is a strict subset.
 
      One line now carries both #90 and #92,
       which the mutation check showed rather than the code:
-      removing
-     the join restored two offers rather than one,
-      because the empty-candidate case flows through the same
-     expression.
+      removing the join restored two offers rather than one,
+      because the empty-candidate case flows through the same expression.
 ### The pattern worth carrying forward
 
 Three of those eight were one shape:
 a branch in `inspectEffectCall` classifies a call,
-answers its own
-question,
+answers its own question,
 and returns before something every call needs.
-An early return there is a claim that
-everything after it is irrelevant to that kind of call,
-and the claim has been wrong three times out of
-three.
+An early return there is a claim that everything after it is irrelevant to that kind of call,
+and the claim has been wrong three times out of three.
 #100 is the remaining instance.
 
 ### What landed from the audit, and what the audit got wrong about itself
 
 The four outward handoffs now share one capture recorder,
-which is one change rather than four because they
-differ in syntax and nothing else.
+which is one change rather than four because they differ in syntax and nothing else.
 Construction,
-yield and throw each charge their subject and spare their
-control;
+yield and throw each charge their subject and spare their control;
 the tagged-template site joins on the same reasoning.
 Falsified at construction and yield,
 mutation-checked at 68 to 71.
@@ -1222,48 +1043,38 @@ mutation-checked at 68 to 71.
 Two implementation points are load-bearing and neither is obvious from the site being edited:
 
 -    Construction asks **before** its per-argument classification.
-      The `sound-readonly` discharge there
-     proves no write reaches *through* a handed value,
-      and says nothing about a value obtained by *invoking*
-     a callable that value carries,
+      The `sound-readonly` discharge there proves no write reaches *through* a handed value,
+      and says nothing about a value obtained by *invoking* a callable that value carries,
       so a discharge must never be able to skip the capture question.
 -    The activation premise does not cover any of these.
       Activation covers what a closure body **performs**,
      so a direct write and a `throw config.row` inside an activated closure are already charged.
-      Returning
-     caller state is neither,
+      Returning caller state is neither,
       and the consumer's later use of that returned value has no call edge.
 
 The audit named five channels and its own framing was slightly wrong about two of them.
 
 **The external channel is not reachable by the obvious probe.**
-Handing a capturing closure to `setTimeout`
-was already charged before any of this work,
+Handing a capturing closure to `setTimeout` was already charged before any of this work,
 because a host global has no shipped implementation to resolve
 and the call goes to the unresolved boundary,
 which has had a capture channel since #79.
-#100 therefore
-needs a callee with a resolvable shipped implementation,
-and a probe against a host global would have
-confirmed a fix that never ran.
+#100 therefore needs a callee with a resolvable shipped implementation,
+and a probe against a host global would have confirmed a fix that never ran.
 
 **"Descend through aggregates" named two shapes and only one was open.**
-A thrown object literal carrying a
-closure was already charged through the object-literal descent from #57.
-What stayed clean is a property
-read off such a literal,
+A thrown object literal carrying a closure was already charged through the object-literal descent from #57.
+What stayed clean is a property read off such a literal,
 which is the value walk's gap and is #106.
 
 Both corrections have the same moral as the throw-completion finding:
-a reading of one module predicts a
-hole that another module already closed,
+a reading of one module predicts a hole that another module already closed,
 and the only way to tell is to measure the shape.
 
 ### The audit that replaces finding this class one at a time
 
 Six defects in this work are one defect:
-a channel maps ordinary parameter origins and has no capture
-channel.
+a channel maps ordinary parameter origins and has no capture channel.
 #69,
 #79,
 #86,
@@ -1272,89 +1083,69 @@ channel.
 
 Captures are kept beside ordinary origins rather than folded into them,
 which stays right.
-The
-consequence nobody stated is that every channel written against ordinary origins has a capture hole
+The consequence nobody stated is that every channel written against ordinary origins has a capture hole
 until someone adds one,
 and nothing in the code says which channels have.
 
 The audit is one grep against another,
-every caller of `parameterIndexes` against every site with a
-capture channel.
+every caller of `parameterIndexes` against every site with a capture channel.
 Its result is sharper than expected:
-the five channels lacking one are every function
-in `effect-outward-handoff.ts` plus `applyExternalEffect`,
-and those are exactly the two modules among
-the candidates that never import `effect-callable-capture-closure.ts`.
-The boundary of the hole is a
-module import boundary,
+the five channels lacking one are every function in `effect-outward-handoff.ts` plus `applyExternalEffect`,
+and those are exactly the two modules among the candidates that never import `effect-callable-capture-closure.ts`.
+The boundary of the hole is a module import boundary,
 visible without reading a function body.
 
 Generalised:
 **when a design deliberately keeps two kinds of fact apart,
-enumerate every consumer of the
-first and ask which consume the second.**
-Four hunt passes drew 44 channels and found none of these
-five,
+enumerate every consumer of the first and ask which consume the second.**
+Four hunt passes drew 44 channels and found none of these five,
 because a hunt pass samples shapes while this samples the code.
 
 The limit travels with it.
 The audit says which channels lack the channel,
-not which of them a real
-escape reaches.
+not which of them a real escape reaches.
 #100's shape is confirmed reachable,
 #95's argued,
 #102's and #103's unmeasured,
-and
-each still needs its own falsification.
+and each still needs its own falsification.
 
 ### What sweep five settled, and the one prediction it broke
 
 Offers held at 31,
 no category but argument opacity moved,
 three findings added and two removed,
-runtime
-8m54s.
+runtime 8m54s.
 Two of the additions are two of the removals with enriched call lists.
 
 All five movers trace to one cause,
-a defaulted callable formal resolved to the callable its default
-names and followed into another file:
-`exists = generatedFileExists` and
-`watchDirectoryImpl = watchDirectory`.
+a defaulted callable formal resolved to the callable its default names and followed into another file:
+`exists = generatedFileExists` and `watchDirectoryImpl = watchDirectory`.
 All are true at their own source,
-since a default runs whenever a
-caller omits the argument.
+since a default runs whenever a caller omits the argument.
 
 The pre-registered prediction that offers would fall was wrong,
-and the reason matters more than the
-prediction.
+and the reason matters more than the prediction.
 Offers are 31 findings out of 2005,
-and they are the parameters that already survived every
-other channel,
+and they are the parameters that already survived every other channel,
 so a new withholding reason lands on the already-withheld majority.
-**A sweep measures
-what a fix does to that majority and says almost nothing about the offered minority either way.**
+**A sweep measures what a fix does to that majority and says almost nothing about the offered minority either way.**
 
 So the criterion clause about sampling falling offers has gone untested three sweeps running and needs
 rewriting rather than repeating:
 an offer falling would be surprising,
-worth sampling hard when it
-happens,
+worth sampling hard when it happens,
 and its absence is not evidence that a fix withheld nothing.
 
 One caveat against carrying that too far.
-Defaulted callable formals demonstrably occur in this
-workspace,
+Defaulted callable formals demonstrably occur in this workspace,
 since this sweep's own deltas named two,
-so #92 is the first fix whose target shape a sweep
-has actually found.
+so #92 is the first fix whose target shape a sweep has actually found.
 An offer loss there is genuinely plausible.
 
 ### The instrument limit the null sweep established
 
 A store-caused withholding is silent by design,
-so a sweep can only ever fail such a fix by raising an
-offer and can never confirm one.
+so a sweep can only ever fail such a fix by raising an offer and can never confirm one.
 The sweep after #88,
 #98 and #91 moved not one finding in any category,
 with both artifact digests verified different from the previous run,
@@ -1367,17 +1158,13 @@ The fixture group and the mutation check carry the whole weight.
 
 Offers held at 31 and only argument-opacity moved,
 six added and one removed.
-The six additions are
-one true shape across three locales times two layers.
-The removal is a derivation replacing a
-conservative fallback,
-and it is precision-only on the independent ground that no offer was added or
-removed anywhere.
+The six additions are one true shape across three locales times two layers.
+The removal is a derivation replacing a conservative fallback,
+and it is precision-only on the independent ground that no offer was added or removed anywhere.
 Recorded in full in the planning doc.
 
 Both artifact digests were recorded before the run and re-verified after it,
-and the two doc-only
-commits that landed while it ran left both unchanged.
+and the two doc-only commits that landed while it ran left both unchanged.
 
 ## The external channel is reachable after all, and it was dead for a different reason
 
@@ -1387,35 +1174,28 @@ and each one changes what the other means.
 
 ### Authoring the dependency works, and it closed #100
 
-The blocker recorded against #100 was "find or add a dependency whose shipped implementation the resolver
-can load".
+The blocker recorded against #100 was "find or add a dependency whose shipped implementation the resolver can load".
 The answer is to write one.
-A disposable consumer directory outside the repo satisfies every
-gate,
-because `packageVersionIsLocked` walks ancestors of `consumerProject.configFileName` rather than
-the repo root,
+A disposable consumer directory outside the repo satisfies every gate,
+because `packageVersionIsLocked` walks ancestors of `consumerProject.configFileName` rather than the repo root,
 so the fixture owns its own `pnpm-lock.yaml`.
 
 What the gates actually require,
 read rather than guessed:
 
 -   `workspace:*` cannot work.
-     pnpm records workspace dependencies only as `link:package/...` under
-     importers,
+     pnpm records workspace dependencies only as `link:package/...` under importers,
      never as a `name@version` package key,
      so `packageVersionIsLocked` answers false.
-     This is
-     the one form to not spend time on.
+     This is the one form to not spend time on.
 -   `lockfileLinePackageKey` is a section-unaware text scan,
      so any key at two-space indentation counts
      and a minimal authored lockfile suffices.
 -   The generated external project already sets `allowJs`,
      `checkJs` and NodeNext,
-     so a shipped `.js`
-     implementation opens without special handling.
+     so a shipped `.js` implementation opens without special handling.
 -   The fixture needs `type-fest` resolvable,
-     since `typeFestResolvesFrom` gates the offer that the
-     falsification depends on.
+     since `typeFestResolvesFrom` gates the offer that the falsification depends on.
 
 The false offer,
 through the real rule under oxlint,
@@ -1429,34 +1209,27 @@ consumer.ts:25: Parameter "config" should be readonly: property row is writable.
 
 Those two lines are the whole falsification.
 Line 15 carries external provenance,
-which only
-`applyExternalEffect` writes,
+which only `applyExternalEffect` writes,
 so the exact export resolved and applied.
-Line 25 offers `readonly` for a
-parameter whose row is handed out by a closure that same package retains.
+Line 25 offers `readonly` for a parameter whose row is handed out by a closure that same package retains.
 
 After `6a98f371a` the same run reports
 `capture-retainer-probe@1.0.0 . retainCallback handed callable capture` on line 25 instead,
-while line 15
-is unchanged,
+while line 15 is unchanged,
 so the channel that opened is the capture one rather than a wholesale loss of precision.
 
 The fix charges **per formal**,
 not per call,
-which is the design `exposedCaptureOrigins` recorded in its own
-documentation before anything could be measured:
-only formals the external summary reports as invoked or
-opaque charge what their actual exposes,
+which is the design `exposedCaptureOrigins` recorded in its own documentation before anything could be measured:
+only formals the external summary reports as invoked or opaque charge what their actual exposes,
 and a formal the mapping cannot place charges every argument.
 Charging unconditionally would also have been sound and would have thrown away the precision the early
 return exists for,
-since a summary that reports no fact about a formal is a proof the shipped
-implementation does not invoke,
+since a summary that reports no fact about a formal is a proof the shipped implementation does not invoke,
 keep or write through it.
 
 That precision is measured rather than argued,
-on an export that stamps its second formal and ignores its
-first:
+on an export that stamps its second formal and ignores its first:
 
 ```text
 handRowProducerToIgnoredPosition   all sets empty      capture keeps its offer
@@ -1465,50 +1238,38 @@ stampThroughIgnoringExport         referentMutated=[0] same export resolved and 
 
 The pair is what makes the first line mean anything.
 Without the second,
-an empty result is
-indistinguishable from a gate that rejected the dependency,
-and it is also the pair that fails under the
-unconditional alternative.
+an empty result is indistinguishable from a gate that rejected the dependency,
+and it is also the pair that fails under the unconditional alternative.
 
 Two branch facts,
 each pinned by its own case,
 because they arrive differently:
-an implementation that
-**keeps** a handed callable records opacity,
+an implementation that **keeps** a handed callable records opacity,
 and one that **calls** it records invocation.
-A third branch
-reading `callbackRelations` was removed rather than kept:
+A third branch reading `callbackRelations` was removed rather than kept:
 no mutant could kill it,
-and reading it was
-asking about the wrong argument,
-since a relation names the formal fed **into** a callback and never the
-formal holding one.
+and reading it was asking about the wrong argument,
+since a relation names the formal fed **into** a callback and never the formal holding one.
 
 The discriminator worth reusing:
 **prove the external path ran by which channel carried the fact,
-not by
-a log.**
+not by a log.**
 A consumer function passing the row directly reports opacity with package provenance;
-if any
-gate had failed,
+if any gate had failed,
 the same function would report ordinary unresolved-boundary opacity instead.
-Two
-outcomes that look alike in a count are distinguishable in the message.
+Two outcomes that look alike in a count are distinguishable in the message.
 
 One shape does not falsify and is worth keeping as a control.
-A closure that **writes** its capture is
-already charged,
+A closure that **writes** its capture is already charged,
 because the direct-write scan attributes it whatever the callee is.
-Only a closure that
-reads and hands back its capture reaches the hole,
+Only a closure that reads and hands back its capture reaches the hole,
 which is the void-slot asymmetry from #90 again:
 `() => Row` is assignable to `() => void`.
 
 ### Why every earlier reading said no implementation resolves
 
 `openExternalImplementation` creates a second TypeScript API child during linting,
-and under oxlint that
-spawn fails:
+and under oxlint that spawn fails:
 
 ```text
 [external-callable-effect] external effect inference failed for
@@ -1518,17 +1279,14 @@ spawn fails:
 `initializeSemanticBridge` exists to prevent this failure for the first child,
 and its TSDoc records that
 oxlint reserves a multi-gigabyte virtual buffer per Rust worker when a JavaScript plugin is active.
-The
-external implementation project's child is created mid-lint instead,
+The external implementation project's child is created mid-lint instead,
 so it is structurally exposed.
 
 **The ordering is not the whole explanation,
 and the sweep is what says so.**
 Reports,
-and how many of
-them carry external provenance,
-on a 16-core host with 63 GiB RAM and `/proc/sys/vm/overcommit_memory`
-at 0:
+and how many of them carry external provenance,
+on a 16-core host with 63 GiB RAM and `/proc/sys/vm/overcommit_memory` at 0:
 
 ```text
 threads=1    4 reports, 4 with provenance
@@ -1540,114 +1298,87 @@ threads=16   5 reports, 0 with provenance
 
 Reservations exist at eight workers too,
 and the child spawns there,
-so "started after the reservations"
-cannot be the criterion.
+so "started after the reservations" cannot be the criterion.
 What decides it is the **aggregate reserved size at spawn time**,
-and the
-failing configuration is the core count,
+and the failing configuration is the core count,
 which is oxlint's default.
-Anyone designing against the
-ordering story alone will build the wrong fix.
+Anyone designing against the ordering story alone will build the wrong fix.
 
 Plain `node` driving `buildEffectSummaryIndex` succeeds,
 matching the single-threaded run,
-which is why
-the fixture test drives the summaries rather than oxlint.
+which is why the fixture test drives the summaries rather than oxlint.
 
 ### What fixed it, and the one thing still unpinned
 
 One shared native child,
-started beside `initializeSemanticBridge` instead of one per generated project
-created on demand.
+started beside `initializeSemanticBridge` instead of one per generated project created on demand.
 `f4eae57f2`.
-At the default sixteen threads the fixture now yields four reports all
-carrying external provenance and no false offer,
+At the default sixteen threads the fixture now yields four reports all carrying external provenance and no false offer,
 against five reports with no provenance before.
 
 Sessions release only their snapshot now,
 since the client outlives them.
-`closeExternalImplementationProjects`
-closes it,
+`closeExternalImplementationProjects` closes it,
 which runs from `closeSemanticBridge` alone,
 so nothing closes it between linted files.
-The
-lazy fallback in `openExternalProject` still creates one on demand when the initializer never ran,
-which
-degrades to the old behaviour rather than failing,
+The lazy fallback in `openExternalProject` still creates one on demand when the initializer never ran,
+which degrades to the old behaviour rather than failing,
 and that is deliberate.
 
 Cost,
 measured rather than assumed:
 creating the child takes 1.6 ms to 4.7 ms,
-and it idles at 7.2 MiB
-resident against 1.19 GiB virtual.
+and it idles at 7.2 MiB resident against 1.19 GiB virtual.
 The virtual reservation is the Go runtime's,
-and it is the same kind of
-quantity that causes the failure,
+and it is the same kind of quantity that causes the failure,
 which is the argument for starting it early rather than never.
 
 Pinned by `external-channel-workers.unit.test.ts`,
-which runs oxlint over an authored dependency and
-asserts external provenance in the reports.
+which runs oxlint over an authored dependency and asserts external provenance in the reports.
 It passes **no** `--threads` flag on purpose:
-the failure
-depends on aggregate reserved size at spawn time,
-so choosing a count would pin a quantity that is not
-the shipped one.
+the failure depends on aggregate reserved size at spawn time,
+so choosing a count would pin a quantity that is not the shipped one.
 
 The mutant settles which test was needed.
-Deleting the eager initializer **kills the oxlint test and
-leaves the summary-driven one passing**,
-which is the measured form of the claim that no existing shape
-could fail.
+Deleting the eager initializer **kills the oxlint test and leaves the summary-driven one passing**,
+which is the measured form of the claim that no existing shape could fail.
 Worth keeping in mind generally:
 a test that reaches the same code through a different host
 can be blind to a defect that only the shipped host exhibits.
 
 Two consequences for measurement.
-A sweep at the default threads measured nothing about the external
-channel before this fix,
+A sweep at the default threads measured nothing about the external channel before this fix,
 so no earlier sweep in this record says anything about it.
-And a cold sweep now
-would be this channel's **first real measurement against installed dependencies**,
-which can move offers
-in either direction.
+And a cold sweep now would be this channel's **first real measurement against installed dependencies**,
+which can move offers in either direction.
 
 `externalCallableEffect` catches the throw,
 logs at debug and returns its generic unavailable sentinel,
-so
-the failure is indistinguishable from an unresolvable package.
+so the failure is indistinguishable from an unresolvable package.
 That is sound,
 since it withholds,
-and it
-is why this stayed invisible through four hunt passes.
+and it is why this stayed invisible through four hunt passes.
 #117 holds it.
 
 **A first reading of this went too far,
 and the configuration is why.**
-It was recorded here that every
-sweep in this record therefore ran with the channel dead,
-and that #113's conclusion rested on code that
-never executed.
+It was recorded here that every sweep in this record therefore ran with the channel dead,
+and that #113's conclusion rested on code that never executed.
 Neither follows.
 
 `--threads` reaches oxlint only when `OXLINT_THREADS` is set,
-and that variable is set on the root `lint`
-task's own env block rather than on `lint:oxlint`.
+and that variable is set on the root `lint` task's own env block rather than on `lint:oxlint`.
 The measurement log records at least one sweep invoked
 as `OXLINT_THREADS=1 mise run lint:oxlint`,
 and at one worker this failure does not occur.
-So whether a
-given sweep had the channel alive depends on how that sweep was invoked,
+So whether a given sweep had the channel alive depends on how that sweep was invoked,
 and the answer is not uniform.
 
 What survives without qualification:
 the defect is real at the default worker count,
-which is what an
-ordinary consumer runs,
+which is what an ordinary consumer runs,
 and a silent fail-closed made it indistinguishable from an unresolvable package.
-What needs measuring rather than asserting is whether this workspace's installed dependencies reach the
-channel at all,
+What needs measuring rather than asserting is whether this workspace's installed dependencies reach the channel at all,
 which is what #113 was actually about and which one worker does not prevent.
 
 ## TypeScript 7.1.0-beta move, 2026-10-20
@@ -1698,8 +1429,7 @@ lockfile,
 ### Open items
 
 - The `@typescript/*` `minimumReleaseAgeExclude` entry is broader than the seven platform binaries;
- tightening it to version-scoped entries is a follow-up candidate when the exclusions are revisited
- on `7.1.0` stable.
+ tightening it to version-scoped entries is a follow-up candidate when the exclusions are revisited on `7.1.0` stable.
 - `semantic-request-memo.ts`'s allow-list purity evidence is pinned to `typescript/v7.0.2`
  (`microsoft/typescript-go` `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`,
  `internal/api/session.go`);

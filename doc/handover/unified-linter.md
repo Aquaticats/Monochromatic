@@ -75,9 +75,7 @@ User instructions on 2026-10-04:
 - Cli-git supports latest stable Git only;
   its older-Git compatibility matrix is not carried into the rewrite.
 
-The current designs are
-[`unified-linter.md`](../planning/unified-linter.md)
-and
+The current designs are [`unified-linter.md`](../planning/unified-linter.md) and
 [`cli-git-rust-implementation.md`](../planning/cli-git-rust-implementation.md).
 The dated interview answers retain historical HCL choices as history,
 not current implementation instructions.
@@ -118,8 +116,7 @@ Round 1 answers (user,
    directive engines,
    fixers,
    and reporters,
-   in two languages)
-   and the Node half
+   in two languages) and the Node half
    (`markdown-lint` needs Node plus a native binary,
    cli-git spawns it per file,
    and it runs against the all-Rust direction of `doc/decision/monorepo-manager-all-rust.md`).
@@ -320,8 +317,7 @@ Round 5 answers (user,
    "mise supports cargo-binstall",
    so the linter is published like `forbidden-strings`
    (crates.io plus GitHub release assets in cargo-binstall's default naming,
-   through `.github/workflows/cargo-publish.yml`)
-   and pinned in root `mise.toml` as a `cargo:` tool.
+   through `.github/workflows/cargo-publish.yml`) and pinned in root `mise.toml` as a `cargo:` tool.
   The first publish claims the crates.io name and needs the user's go-ahead at that step.
 - Incumbent tests of user-visible behavior become the specification;
    tests of internal structure are not ported (Q37).
@@ -468,8 +464,7 @@ not vetoed in round 3:
      no hidden lines).
     With doc-test wrapping (round 3 answer),
      905 `require-rustdoc` findings remain after dropping the 538 on the synthetic `fn main`:
-     551 missing `//!` lines (round 3 answer A requires them)
-     and 354 item findings in 212 fences across 115 files.
+     551 missing `//!` lines (round 3 answer A requires them) and 354 item findings in 212 fences across 115 files.
     `max-lines` finds nothing.
     None is auto-fixable.
     194 fences still fail to parse (partial snippets with `...` elisions),
@@ -495,8 +490,7 @@ not vetoed in round 3:
      all outside the 17 packages with `lint:rust` tasks,
      so today's `mise run lint:rust` is green.
     `doc/audit/resharp-fuzz-2026-06-19/tool/anchor_denot.rs`:
-     1 `max-lines` (541 code lines)
-     and 89 `require-rustdoc`.
+     1 `max-lines` (541 code lines) and 89 `require-rustdoc`.
     `package/rust-module/forbidden-regex.fuzz`:
      61 `require-rustdoc`.
   - Rust exemptions are matched relative to the working directory:
@@ -686,8 +680,7 @@ Round 12 answers (user,
    parsers,
    rules,
    processors,
-   output)
-   can proceed first,
+   output) can proceed first,
    and no interim merge code is written.
 
 Markdown parser vet result
@@ -698,8 +691,7 @@ because the harness refused the subagent's own write):
 
 - Sätteri's Rust crates (`satteri-pulldown-cmark` 0.6.3,
    `satteri-arena` 0.3.1,
-   `satteri-ast` 0.5.3)
-   matched raw npm Sätteri 0.10.5 on all 1,400 documents
+   `satteri-ast` 0.5.3) matched raw npm Sätteri 0.10.5 on all 1,400 documents
    (136 unit-test inputs plus 1,264 repository files,
    619,729 nodes),
    passed all 137 unit tests with the engine swapped in,
@@ -727,8 +719,7 @@ because the harness refused the subagent's own write):
 - `markdown` (markdown-rs) 1.0.0 is the fallback:
    it misses exact parity on one frozen test and two repository MDX files
    (`magicbread.mdx`,
-   8 extra `MD034` findings and an MDX error in the fix loop)
-   and would need a repository-owned patch set.
+   8 extra `MD034` findings and an MDX error in the fix loop) and would need a repository-owned patch set.
 - Integration notes:
    pass explicit feature flags,
    never `DEFAULT_OPTIONS`;

@@ -77,8 +77,7 @@ The census that set sixteen measured slate candidate TEXT,
 not envelopes carrying a second prose field.
 
 On a 5-code-point slice the bound floors at 1024.
-A correct repair there could be a 15-character translation
-beside a 900-character explanation,
+A correct repair there could be a 15-character translation beside a 900-character explanation,
 and would be refused.
 A refusal costs the voice,
 since `stage-round.ts` turns any stream error into `voice: { heard: false }`,
@@ -151,8 +150,7 @@ judges and probes emit commentary no source length bounds.
 `producedVolumeBound` takes `materialChars` now rather than `sourceChars`,
 because two callers count different things into it.
 `MAX_PRODUCED_TO_SOURCE_RATIO` keeps its name,
-which records where the number was measured
-rather than what a caller may widen it against.
+which records where the number was measured rather than what a caller may widen it against.
 
 GATE:
 suite 537 PASS / 0 FAIL / exit 0,

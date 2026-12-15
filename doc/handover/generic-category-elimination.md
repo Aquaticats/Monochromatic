@@ -6,8 +6,7 @@
 > (2026-10-29 `113633b259`).
 
 Updated 2026-10-29 by session `monochromatic-db`.
-Decisions and mappings live in
-[the plan](../planning/generic-category-elimination.md);
+Decisions and mappings live in [the plan](../planning/generic-category-elimination.md);
 this file records the outcome and what is still open.
 
 ## Goal
@@ -318,8 +317,7 @@ the guard's final-newline autofix honors git's `-text` attribute
     translation-repair's pre-split history path).
   - `jsonc-edit/core-ts.fuzz` coverage:
     `6d66763505` refroze four source-explained deltas
-     (removed `rebuildEntry` callbacks and the JSON.parse fast path)
-     and made the driver reach `emitPlainJson` again;
+     (removed `rebuildEntry` callbacks and the JSON.parse fast path) and made the driver reach `emitPlainJson` again;
      the gate passes (17 files).
     Nothing outside tests constructs the public `plainJson` value kind any more.
   - Each fuzz sidecar's `coverage-report.ts` still reports 3 `prefer-readonly-parameter-type` lint errors (pre-existing);

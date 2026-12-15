@@ -26,8 +26,7 @@ The design is accepted:
 [`doc/decision/file-enforcer-rust-rewrite.md`](../decision/file-enforcer-rust-rewrite.md).
 Every question,
 answer,
-and its history is in
-[`doc/planning/file-enforcer-rust-rewrite.md`](../planning/file-enforcer-rust-rewrite.md).
+and its history is in [`doc/planning/file-enforcer-rust-rewrite.md`](../planning/file-enforcer-rust-rewrite.md).
 Implementation is tracked in issue #1818.
 
 ## State on 2026-10-29
@@ -285,8 +284,7 @@ each finished branch is reviewed and merged into `main`):
 - Running:
   mpm-shadow pnpm-style `sync` (resolves new or changed entries,
   frozen in CI) on its update-by-tool branch,
-  which also adds the README rule "pnpm answers first"
-  (the owner wants that rule in package docs,
+  which also adds the README rule "pnpm answers first" (the owner wants that rule in package docs,
   not AGENTS.md);
   the wg agent.
 - mpm-shadow pnpm-style `sync` built on branch `worktree-agent-a32535bbf12b77b95` (328 tests):
@@ -381,8 +379,7 @@ each finished branch is reviewed and merged into `main`):
   `b9e6e1b67b`,
   `a2b8a0005a`,
   `66c06d6dcc`) wait for a separate reviewer
-  (running on the fixed range `8dbd3e47da..worktree-agent-a6f97f5da6f22de4d`)
-  and for the owner's answers.
+  (running on the fixed range `8dbd3e47da..worktree-agent-a6f97f5da6f22de4d`) and for the owner's answers.
   Measured 2026-10-31 with `${HOME}/temp/agent/fe-rust/host-overlap.ts`:
   the update-host list (21 hosts) resolves to 86 addresses
   and includes `github.com` and `api.github.com`,
@@ -733,8 +730,7 @@ each finished branch is reviewed and merged into `main`):
   `podman pull` works inside the unprivileged image build only with empty subuid files plus `ignore_chown_errors`,
   and it added 8.4 GB that nothing in the image can run.
   Owner's answer:
-  "Skip in repo image"
-  (the Dockerfile runs `mise run prepare:pnpm` and drops the podman workaround;
+  "Skip in repo image" (the Dockerfile runs `mise run prepare:pnpm` and drops the podman workaround;
   developers and CI still pull from GHCR);
   sent to the switch agent.
   A separate reviewer is checking the workflow branch before the merge.
@@ -812,8 +808,7 @@ each finished branch is reviewed and merged into `main`):
   All sent to the wg agent;
   the restart waits for its fixes and one more delta check.
   Owner's answer 2026-11-01 on a missing watcher binary with `ExemptMark` set:
-  "Abort up as before"
-  (`up` fails and rolls back,
+  "Abort up as before" (`up` fails and rolls back,
   as before this branch;
   the branch had made it continue with a loud error,
   which the owner never decided).
@@ -962,8 +957,7 @@ each finished branch is reviewed and merged into `main`):
   so the merge redeploys pnpr and starts its publish run.
   Post-merge steps this session first listed
   (run 0.2.1 by absolute path for the first `install`,
-  then remove `~/.cargo/bin/mpm-shadow` 0.2.0 by hand)
-  are withdrawn.
+  then remove `~/.cargo/bin/mpm-shadow` 0.2.0 by hand) are withdrawn.
   Corrected 2026-11-01,
   owner:
   "Shouldn't the old copies be removed automatically and deterministically?"
@@ -977,22 +971,19 @@ each finished branch is reviewed and merged into `main`):
   `~/.cargo/.crates2.json` is stale (git wrapper listed as 0.2.13,
   no mpm-shadow entry).
   Owner's answers:
-  bootstrap "Run the lock's version"
-  (`toolchain:install` makes sure the exact mpm-shadow the lock names is installed,
+  bootstrap "Run the lock's version" (`toolchain:install` makes sure the exact mpm-shadow the lock names is installed,
   fetching the lock's archive and checking its sha256 if missing,
   then runs that copy,
   never the one on PATH;
   sent to the switch agent);
   old copies "Re-point,
-  then remove"
-  (after the managed newest copy is installed,
+  then remove" (after the managed newest copy is installed,
   links in `~/.local/bin`,
   every checkout's `.cache/*-bin` and the global farm that target an old copy are re-pointed to it,
   then the old copy and its cargo record are removed,
   each action printed);
   timing "Ship 0.2.1,
-  add in 0.2.2"
-  (0.2.1 releases after its re-check;
+  add in 0.2.2" (0.2.1 releases after its re-check;
   a new agent builds 0.2.2 on branch `mpm-shadow-0-2-2` from `8e017174ea`;
   the switch merges only after its lock names 0.2.2).
   Lesson:
@@ -1071,8 +1062,7 @@ each finished branch is reviewed and merged into `main`):
   afterwards an anonymous token was issued and the manifest HEAD returned HTTP 200.
   Second run `41267052681`,
   dispatched on `main`,
-  succeeded and printed
-  "ghcr.io/aquaticats/monochromatic-playwright:e802ff364dc61464 exists (HTTP 200);
+  succeeded and printed "ghcr.io/aquaticats/monochromatic-playwright:e802ff364dc61464 exists (HTTP 200);
   nothing to build".
   Still to verify after the cutover merge:
   a real `prepare:playwright` pull from GHCR on this machine.
@@ -1092,8 +1082,7 @@ each finished branch is reviewed and merged into `main`):
   the toolchain must not adapt to the firewall (`OWK`),
   so the location is chosen for the toolchain's reasons and coverage is checked afterwards.
   Owner's answer on the bootstrap conflict:
-  "At least the lock's version"
-  (run the newest installed copy at or above the lock's version,
+  "At least the lock's version" (run the newest installed copy at or above the lock's version,
   warning when it is newer;
   fetch the lock's archive only when none exists;
   a copy older than the lock never runs).
@@ -1238,8 +1227,7 @@ each finished branch is reviewed and merged into `main`):
   the owner's GitHub token (40 characters) does not appear in the agent's transcript
   (it ran `gh auth token` into files),
   and no token pattern is in the switch branch's new commits;
-  but it sat in `${HOME}/temp/agent/fe-rust/switch/docker-context-final2/.env.local` (mode 600)
-  and,
+  but it sat in `${HOME}/temp/agent/fe-rust/switch/docker-context-final2/.env.local` (mode 600) and,
   through the Dockerfile's `COPY . .` with no `.env*` in `.dockerignore`,
   in a local image layer.
   The agent was told to delete every copy and the image,
@@ -1254,8 +1242,7 @@ each finished branch is reviewed and merged into `main`):
   a failed stop reported;
   quoted names cannot forge a cause).
   Owner's answer 2026-11-01 on linked install roots:
-  "Refuse links"
-  (a toolchain folder that is a link is ignored and reported loudly at every start;
+  "Refuse links" (a toolchain folder that is a link is ignored and reported loudly at every start;
   measured:
   the owner's toolchain folders contain no links).
 - Cutover merged 2026-11-01:
@@ -1285,10 +1272,8 @@ each finished branch is reviewed and merged into `main`):
   - Docker:
     root `Dockerfile`,
     `docker-compose.yml`,
-    the `testDockerImage` task (`85bfcc4230`)
-    and the root `.dockerignore`
-    (no build with a copy step uses the repo root as its build folder without an explicit `--ignorefile`)
-    removed.
+    the `testDockerImage` task (`85bfcc4230`) and the root `.dockerignore`
+    (no build with a copy step uses the repo root as its build folder without an explicit `--ignorefile`) removed.
   - Depot:
     `.depot/`,
     `current-baseline.yml`,
@@ -1315,8 +1300,7 @@ each finished branch is reviewed and merged into `main`):
     (2g,
     2 CPUs,
     512 processes,
-    weight 50)
-    as a rule before asking,
+    weight 50) as a rule before asking,
     against `BRQ`'s "inferred requirements or policy:
     ask first".
     Removed:
@@ -1342,8 +1326,7 @@ each finished branch is reviewed and merged into `main`):
   Change the original heavy command rule to apply to every command for every agent.
   It would be useful for Claude too even if Claude instances already share one overall limit.
   File a gh issue so we would get something more token efficient up asap."
-  then
-  "Exempt trival commands for that rule,
+  then "Exempt trival commands for that rule,
   whatever agents consider trival."
   and,
   of a scope escaping the shared `claude-code-bash` cap,
@@ -1369,10 +1352,8 @@ each finished branch is reviewed and merged into `main`):
   which the owner called "completely wrong" and which was never written to the repo):
   only crush (`CRUSH.md`),
   zed (`.rules`),
-  Copilot (`.github/copilot-instructions.md`)
-  and Junie (`.junie/guidelines.md`,
-  in `~/.junie`)
-  have branded project files;
+  Copilot (`.github/copilot-instructions.md`) and Junie (`.junie/guidelines.md`,
+  in `~/.junie`) have branded project files;
   opencode,
   kilocode,
   droid,
@@ -1485,8 +1466,7 @@ each finished branch is reviewed and merged into `main`):
   ("merge:
   land the crate-release CLI redesign from worktree-agent-ae9152410c9c52921").
   The merge conflicted with `3f0bff8248` (#3371,
-  test expectations from named constants)
-  in `cli.unit.test.ts` and `release-steps.unit.test.ts`:
+  test expectations from named constants) in `cli.unit.test.ts` and `release-steps.unit.test.ts`:
   kept the branch's lock step (`cargo update --workspace` in the lock directory) written with main's constants,
   and dropped the `taskRunnerProgram` import the branch removed.
   Checked before committing:
@@ -1550,8 +1530,7 @@ each finished branch is reviewed and merged into `main`):
   so no lock bump
   (Note 2026-12-06T15:38:00-05:00:
   that workflow was deleted this day,
-   and the download is the `forbidden-strings` check's
-   scanner-install step in `.github/workflows/push-checks.yml`,
+   and the download is the `forbidden-strings` check's scanner-install step in `.github/workflows/push-checks.yml`,
    from the same release,
    so nothing about the lock changes);
   the runs that failed started before the assets existed;
@@ -1606,8 +1585,7 @@ each finished branch is reviewed and merged into `main`):
   restart "I run it" (this session runs `down` then `up`);
   "Accept the gap (Recommended)";
   "Pass forwarded update hosts" (update-host accepts in the forward chain too);
-  "Keep refusing + manual steps (Recommended)"
-  (exact manual steps in the refusal,
+  "Keep refusing + manual steps (Recommended)" (exact manual steps in the refusal,
   and a "table absent" check that does not read nft's English error text).
   Sent to the wg agent with a request for the exact live-apply sequence.
   Done (`c324bc2cfc..fcc8acf734`:
@@ -1776,8 +1754,7 @@ each finished branch is reviewed and merged into `main`):
   Cross-vendor result (static):
   blockers at `tunnel-bypass-state-parse.ts:160`
   (`default table 52000 proto 201 protocol boot` passes the pinning,
-  and the later `protocol` wins)
-  and `scope_adoption.rs:211`
+  and the later `protocol` wins) and `scope_adoption.rs:211`
   (`read_exiting(...) != Some(false)` turns an unreadable `/proc/<pid>/stat` into a vanish);
   test gaps for the `i` verb alias and `depends = [...]` delegation.
   All sent back to the cleanup agent.
@@ -1797,8 +1774,7 @@ each finished branch is reviewed and merged into `main`):
   `metric`,
   `table <claimed>`,
   `proto 201`,
-  each once and canonical)
-  plus a table-range floor.
+  each once and canonical) plus a table-range floor.
   Fixed (`8e200031a2..d912d60d26`):
   `729a9d2873` positive route grammar
   (iproute2 `e4cd9f1` read:
@@ -1821,8 +1797,7 @@ each finished branch is reviewed and merged into `main`):
   with a default route carrying `src` and `pref medium` like this host's.
   Namespace scenarios on the tip pass:
   `test:integration:block` (forward requests and replies pass,
-  forged sources dropped)
-  and `test:integration:bypass` with `src` and `pref medium` defaults
+  forged sources dropped) and `test:integration:bypass` with `src` and `pref medium` defaults
   (`up` copies without them,
   `main` unchanged after `down`,
   foreign routes survive);
@@ -1881,8 +1856,7 @@ each finished branch is reviewed and merged into `main`):
   none unmarked.
   The wg work is live and verified.
 - Kopia backups (`~/.config/systemd/user/kopia-snapshot-all.service`,
-  hourly timer)
-  have failed every run since at least 2026-10-25
+  hourly timer) have failed every run since at least 2026-10-25
   (earliest failure in a week of journal;
   no success in that week):
   its ExecStart names `~/.local/share/mise/installs/kopia/latest/kopia-0.23.0-linux-x64/kopia`,
@@ -1903,15 +1877,13 @@ each finished branch is reviewed and merged into `main`):
   `ExecMainStatus=0`,
   ten "Created snapshot" lines,
   no error lines,
-  then "Finished full maintenance"
-  (wall clock just under an hour,
+  then "Finished full maintenance" (wall clock just under an hour,
   memory peak 20.8G);
   the hourly timer is armed for its next run.
   Done.
 - The queued git-wrapper 0.5.2 lock bump is superseded:
   other sessions moved the lock to 0.5.2 (`ea3d5c3599`),
-  0.5.3 (`abed43149b`)
-  and 0.5.4 (`bcf37dda6c`),
+  0.5.3 (`abed43149b`) and 0.5.4 (`bcf37dda6c`),
   `git --version` reports wrapper 0.5.4,
   and 0.5.5 is another session's work in progress.
   Dropped from this session's queue.
@@ -2144,8 +2116,7 @@ each finished branch is reviewed and merged into `main`):
   and `~/.local/state/goose`.
 - Owner 2026-11-01:
   "I approve all the releases this sesion."
-  and
-  "main is not sacred,
+  and "main is not sacred,
   so as the private registry."
 - CI root-cause fixes merged (owner:
   "Fix even pre-existing issues."):
@@ -2160,8 +2131,7 @@ each finished branch is reviewed and merged into `main`):
   Settled without asking (`QGR`),
   open to the owner's veto:
   the 143 packages that declare `build` only in `mise.toml` wait for the task-system migration,
-  because the owner called `task.ts` mirrors "an extremely ugly hack"
-  (`doc/handover/task-slice-plan-revision.md`),
+  because the owner called `task.ts` mirrors "an extremely ugly hack" (`doc/handover/task-slice-plan-revision.md`),
   and main and the registry are not sacred,
   so `pnpr-publish` stays red for them until then.
 - Queued:
@@ -2247,8 +2217,7 @@ each finished branch is reviewed and merged into `main`):
     `depot-container-builds`,
     `depot-general`,
     `depot-github-runners`,
-    installed from `depot/skills` on 2026-10-15)
-    were removed with `pnpm dlx skills@latest remove --global ... --yes`:
+    installed from `depot/skills` on 2026-10-15) were removed with `pnpm dlx skills@latest remove --global ... --yes`:
     `~/.agents/skills/` folders and `~/.claude/skills/` links gone,
     `~/.agents/.skill-lock.json` 38 to 34 entries
     (backup `${HOME}/temp/agent/skills-remove/skill-lock.before.json`).
@@ -2762,13 +2731,11 @@ and the schema mapping in `.idea/jsonSchemas.xml`.
 Run against a throwaway copy of the repository,
 the Rust tool reports zero drift for `CLAUDE.md`,
 `LICENSE`,
-every
-`LICENSES/` directory and all 26 `Cargo.toml` key sets,
+every `LICENSES/` directory and all 26 `Cargo.toml` key sets,
 which the TypeScript tool wrote.
 The rule-kind interface for the seams (rust-catalog,
 browserslist,
-jetbrains-harper) is in
-[`package/file-enforcer/core-rust/README.md`](../../package/file-enforcer/core-rust/README.md);
+jetbrains-harper) is in [`package/file-enforcer/core-rust/README.md`](../../package/file-enforcer/core-rust/README.md);
 until their builders are registered those kinds warn with `kind-not-wired` and plan nothing.
 Not switched:
 no task,

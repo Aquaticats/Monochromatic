@@ -22,8 +22,7 @@
 
 ## Why this handover exists
 
-The user asked whether there is anything better than `sharp` after a detailed `sharp` versus `jimp`
-discussion.
+The user asked whether there is anything better than `sharp` after a detailed `sharp` versus `jimp` discussion.
 They explicitly invoked the `choosing-technology` skill and asked for this handover because context was filling up.
 The user later said to update this handover more aggressively.
 This file is intentionally detailed so the next agent can resume without trusting compacted chat memory.
@@ -92,8 +91,7 @@ not the normal path on this host.
 Keep these prior findings:
 
 - `sharp@0.35.3` has `build: node install/build.js`.
-- `sharp` normal installs use optional prebuilt `@img/sharp-*` and `@img/sharp-libvips-*` packages
-  on common platforms.
+- `sharp` normal installs use optional prebuilt `@img/sharp-*` and `@img/sharp-libvips-*` packages on common platforms.
 - Source builds use C++17,
    `node-addon-api`,
    `node-gyp`,
@@ -110,8 +108,7 @@ Keep these prior findings:
    and SVG input.
 - `sharp` benchmark docs for `sharp v0.35.0`,
    `libvips v8.18.2`,
-   and `jimp v1.6.1` reported
-  AMD64 JPEG throughput of Jimp buffer `3.44 ops/sec` and sharp buffer `89.63 ops/sec`,
+   and `jimp v1.6.1` reported AMD64 JPEG throughput of Jimp buffer `3.44 ops/sec` and sharp buffer `89.63 ops/sec`,
    shown as `26.1x`.
 - The same page showed PNG AMD64 sharp buffer `47.74 ops/sec` versus Jimp buffer `17.04 ops/sec`,
    about `2.8x`.
@@ -382,8 +379,7 @@ Spot-read paths and behavior:
   - `rust/src/lib.rs`:
      NAPI functions,
      sync and async wrappers,
-     blocking task timeout note says Rust thread
-    keeps running after timeout because of `spawn_blocking` limitation.
+     blocking task timeout note says Rust thread keeps running after timeout because of `spawn_blocking` limitation.
   - `rust/src/decode/mod.rs`:
      optimized JPEG/WebP shrink-on-load plus HEIC and image crate fallback.
   - `rust/src/decode/generic.rs`:
@@ -559,8 +555,7 @@ Spot-read paths and behavior:
 Fuzzing or mutation-testing evidence:
 no meaningful fuzz,
 property,
-or mutation harness was found in the cloned repos by broad searches for
-`fuzz`,
+or mutation harness was found in the cloned repos by broad searches for `fuzz`,
 `libFuzzer`,
 `AFL`,
 `quickcheck`,

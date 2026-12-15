@@ -18,8 +18,7 @@ and the stop condition in the index applies.
 FOUND 2026-08-24 by measurement,
 while diagnosing why XIEPT2 was the only entry in the corpus producing unfilled slices.
 
-`TranslateAbsenceReason`'s `no-candidate` says in its own TSDoc that it covers
-"every translator was silent,
+`TranslateAbsenceReason`'s `no-candidate` says in its own TSDoc that it covers "every translator was silent,
 blank,
 or lost its voice".
 Those are three different facts.
@@ -57,8 +56,7 @@ and a rebuild does not change a running pass,
 so none of the five commits landed today can have caused its 3 to 1 to 20 percent.
 It is a frozen-code control that ran straight through the boundary.
 
-Two passes on DIFFERENT builds and DIFFERENT entries
-cross into 20 percent in the same wall-clock hour.
+Two passes on DIFFERENT builds and DIFFERENT entries cross into 20 percent in the same wall-clock hour.
 Loss is spread evenly across all six models,
 59 to 62 each,
 so no single model explains it either,
@@ -127,15 +125,12 @@ where the information needed was present and discarded one line before it could 
 
 ### A test was pinning the conflation
 
-The document case for an unfillable passage
-builds its fixture with `silentForSource`,
-which the harness documents as
-"original whose slice every translator fails on",
+The document case for an unfillable passage builds its fixture with `silentForSource`,
+which the harness documents as "original whose slice every translator fails on",
 "standing in for a provider that is down while the signal stays live".
 It asserted `no-candidate`.
 
-So the codebase's own fixture for a dead provider
-was landing on the reason that means the passage is hard.
+So the codebase's own fixture for a dead provider was landing on the reason that means the passage is hard.
 It now asserts `no-voice-heard` and its name says why.
 
 ### GFP, in both directions, because one direction would prove nothing
@@ -158,8 +153,7 @@ Refusing to settle an entry whose gaps came from lost voices,
 and re-asking a slate whose voices were all lost,
 both remain open,
 and both need a measurement that CANNOT be taken in the current window:
-anything measured about re-ask effectiveness during a 20 percent hour
-measures the hour rather than the remedy.
+anything measured about re-ask effectiveness during a 20 percent hour measures the hour rather than the remedy.
 
 ### Correction: the cause WAS established, and it was our own quota
 

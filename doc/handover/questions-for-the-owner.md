@@ -4111,8 +4111,7 @@ and these are its picks.
 - A record that names no signal is shown (taken).
   The way not taken:
   count it,
-  on the argument that a line which says nothing about its signal
-  deserves no screen.
+  on the argument that a line which says nothing about its signal deserves no screen.
   That hides a `SIGSEGV` whose record took systemd's other form.
   The cost:
   if this machine ever writes systemd's final coredump record (`dumped core.`),
@@ -4120,8 +4119,7 @@ and these are its picks.
   because that form names no signal unless the reader also reads `COREDUMP_SIGNAL`.
 - No daily line was added (taken):
   the count lives in the since-boot answer,
-  which the owner already has and which ends with the three
-  numbers and the log's path.
+  which the owner already has and which ends with the three numbers and the log's path.
   The way not taken:
   one summary notification or journal line a day.
   Its cost is a message that is not a sign,
@@ -4218,8 +4216,7 @@ let what runs end,
 merge and record it,
 and power the machine off once nothing runs,
 no rented machine is alive and everything is pushed.
-What the session left unstarted for the morning is in
-`doc/handover/cli-git-rust-implementation.md`.
+What the session left unstarted for the morning is in `doc/handover/cli-git-rust-implementation.md`.
 
 ### A round rebuilt the local `mvm` image cache and started a local guest, by accident
 
@@ -4276,8 +4273,7 @@ question".
 This is the one question that blocks the others.
 
 Today all eighteen drivers under `package/git-policy/cli/e2e/` compile their Rust test binaries inside the rented machine.
-The measured part is "The route with the fewest minutes" in
-`doc/planning/mvm-guest-memory-held-for-a-rounds-life.md`,
+The measured part is "The route with the fewest minutes" in `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md`,
 with its step tables and logs in the folder beside it,
 and a gate read of 2026-11-29 revised it:
 see "What the gate read found in this part" there.
@@ -4311,13 +4307,11 @@ Ways:
   a container build a commit on this machine,
   its image,
   the tarball in the round's log folder,
-  and one helper each
-  driver calls.
+  and one helper each driver calls.
   Gives up:
   the guest's own build of the target its arm runs,
   and any claim for a driver not measured:
-  each of the other seventeen
-  keeps its route until its own build is measured.
+  each of the other seventeen keeps its route until its own build is measured.
   Example:
   `fm-o6`,
   16.4 minutes against `fm-i1`'s 32.2,
@@ -4402,8 +4396,7 @@ The two states:
   once that round has merged:
   each region's memory binds first,
   and the project holds 29 small places (five in Canada,
-  three in each other region)
-  and 10 large ones (two in Canada,
+  three in each other region) and 10 large ones (two in Canada,
   one in each other).
   At a full house:
   1.769 to 2.228 rounds a minute (106.1 to 133.7 an hour) against 1.222 (73.3 an hour),
@@ -4432,8 +4425,7 @@ Ways:
   and a rule for which rounds qualify.
   Gives up:
   two of the five Canadian places for every round that needs them,
-  so more than two such rounds wait there where five small
-  ones would run,
+  so more than two such rounds wait there where five small ones would run,
   and across the regions one of ten places where a small round takes one of twenty-nine.
   Example:
   `fm-o7`'s 8.2 minutes,
@@ -4461,14 +4453,12 @@ rounds name `b3-8-flex` with the escape > a round may name `b3-16-flex` where it
 `b3-16-flex`,
 in both states.
 The first is the only option whose figure is a rate as well as a window:
-five Canadian places at 0.305 to 0.384 rounds a minute beat
-two at 0.244,
+five Canadian places at 0.305 to 0.384 rounds a minute beat two at 0.244,
 and across the regions twenty-nine small places at 1.769 to 2.228 beat ten large ones at 1.222;
 its windows also rest on four committed runs,
 where the other options' 8.2 minutes is one run.
 The second keeps five Canadian places for the rounds that fit and spends two only where a build needs them,
-and across the regions
-spends one of ten only where needed,
+and across the regions spends one of ten only where needed,
 where the third spends them on every round and still takes 8.2 minutes.
 
 Owed before this is worth deciding:
@@ -4490,8 +4480,7 @@ since the quotas are the provider's in each region.
 Computed,
 such a round takes 4.3 minutes against `fm-o7`'s 8.2;
 measured,
-`fm-s1`'s kept round with the build inside took 18.5
-minutes.
+`fm-s1`'s kept round with the build inside took 18.5 minutes.
 Neither is a billed window for the kept state:
 the machine bills while it stands,
 between rounds too.
@@ -4551,13 +4540,11 @@ Ranking:
 the bound stands > a kept machine,
 because the first delivers 8.2 measured minutes with every machine destroyed by its run,
 and the second delivers 4.3 computed minutes that never ran end to end,
-against a state that bills every hour it stands and hands one
-round's pools and locks to the next.
+against a state that bills every hour it stands and hands one round's pools and locks to the next.
 
 Owed before it is worth deciding:
 one end-to-end round on a kept machine with the outside build,
-and a cleanup step for one round's
-pools and locks.
+and a cleanup step for one round's pools and locks.
 
 ### May a snapshot of a prepared machine be kept at the provider
 
@@ -4578,8 +4565,7 @@ untestable without a call to the provider:
 that the 404 means "not listed yet".
 The provider's guide,
 in the part's own quotation,
-says snapshots are
-"billed at a flat rate per GB per month,
+says snapshots are "billed at a flat rate per GB per month,
 regardless of the original instance and image type",
 against the standing yes's "hourly billing and never monthly".
 
@@ -4611,8 +4597,7 @@ Ways:
   and an exemption from `destroy --all`'s sweep.
   Stores for good:
   an image at the provider that outlives its round,
-  billed per GB per month over its 50 GB (a rate no record read here
-  holds),
+  billed per GB per month over its 50 GB (a rate no record read here holds),
   a keeper,
   and one more image in the project's list,
   which held 52,
@@ -4620,8 +4605,7 @@ Ways:
   Gives up:
   "hourly billing and never monthly",
   and 3.4 to 3.7 minutes of billed window computed,
-  or 4.3 minutes on the clock from the
-  build's issue,
+  or 4.3 minutes on the clock from the build's issue,
   which is the kept machine's own 4.3.
   Example:
   the two 404s above,
@@ -4631,8 +4615,7 @@ Ranking:
 no snapshot > a kept snapshot,
 because the first keeps the bound as the owner wrote it and costs nothing that is not already paid every round,
 and the second delivers no fewer minutes on the clock than the kept machine does (4.3 against 4.3),
-bills monthly whatever the rounds
-do,
+bills monthly whatever the rounds do,
 and needs four pieces of work before any figure can be measured at all.
 
 The clone's 404 is not part of this question:
@@ -4910,8 +4893,7 @@ they hold 21,780,
 1,234 and 27 findings of the class.
 Each of those runs already exited 1 without the class,
 for one `rust/avoidable-closure` warning each
-(the rule that is skipped because its driver is absent)
-and,
+(the rule that is skipped because its driver is absent) and,
 in the first package,
 25 errors of two Rust rules.
 So nothing turned from passing to failing,
@@ -5083,8 +5065,7 @@ in the order the read gives:
 
 `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`,
 revised on 2026-11-29 against a gate read,
-with its readings in
-`doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree-evidence.md`.
+with its readings in `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree-evidence.md`.
 Nothing in it is decided and no code is changed by it.
 
 The fourteen stage folders that stood in this checkout are settled:
@@ -5322,8 +5303,7 @@ in the shape of the proposal's option B,
 and issue 6571 is closed with the account of it.
 What follows describes the state before that commit.
 
-Controls whose service runs inside the test process wrote `git-system-attributes-<digest>`
-under the real home cache.
+Controls whose service runs inside the test process wrote `git-system-attributes-<digest>` under the real home cache.
 The round measured the writers and fixed the ones it could without a signature the release's callers see
 (`c1a3b33db5`):
 a fixture names a cache place of its own,
@@ -5570,8 +5550,7 @@ and the record says how the measurement was made.
   and the release pass of `0.6.1-alpha.48` showed the record lost with standard error closed.
   No decision record chooses between them
   (`doc/decision/` and `doc/planning/` searched for both phrasings).
-  The round `wrapper-alpha-48-release-pass-a-notice-record-outlives-a-line-that-was-not-written`
-  builds the first:
+  The round `wrapper-alpha-48-release-pass-a-notice-record-outlives-a-line-that-was-not-written` builds the first:
   the command is never held,
   and the record stays until its line is known written.
   The alternative is to accept the loss and correct the first passage.
@@ -5870,8 +5849,7 @@ and two finds in one day say more are there.
 The pass found one machine's wording in what the wrapper prints.
 Its round reworded the two messages the finding named
 ("so the repository link is not checked for this command",
-merged as `14e54207de`)
-and left the rest:
+merged as `14e54207de`) and left the rest:
 the walk's messages still say "the 860 drive is not mounted yet",
 "ready (on the 860)",
 "the link to the 860 is gone" and the like
@@ -5883,8 +5861,7 @@ and that package's own README says it checks
 "whether the repository link to the 860 drive is usable".
 
 - A:
-  both packages' messages and the shared table say
-  "the drive recorded for this repository" and "the repository link";
+  both packages' messages and the shared table say "the drive recorded for this repository" and "the repository link";
   the suffix on disk stays.
   No message names one machine;
   the suffix still does,
@@ -6054,8 +6031,7 @@ and `AGENTS.md` asks such a limit to cite a workload measurement or the owner's 
 ### Whether the wrapper crate's published functions should be narrowed
 
 The control that stops a split from widening an item's reach
-(`source_guard/nothing_becomes_nameable_from_outside_tests.rs`)
-did not see a function written `pub async fn`:
+(`source_guard/nothing_becomes_nameable_from_outside_tests.rs`) did not see a function written `pub async fn`:
 154 of them are nameable from outside the crate with no line in its list,
 by the read's count.
 (The round has since merged as `b929e8c39b`:
@@ -6369,8 +6345,7 @@ The choice:
 a hidden name of this boot whose installer cannot be judged
 (another process namespace,
 a record `/proc` hides,
-a start time of zero)
-holds the copy back,
+a start time of zero) holds the copy back,
 and a name in an earlier build's shape does not.
 Holding costs no copy:
 a later install puts the copy back once nothing may hold the version.
@@ -6588,8 +6563,7 @@ Each record is cited so the context is one read away.
   in the linter's verification folder?
 - Fuzzing the wrapper:
   may the artifact reference stand without a landed evidence file?
-  (Whether the checked-in seeds get a cheap native control in normal tests was answered
-  "Leave them to campaigns",
+  (Whether the checked-in seeds get a cheap native control in normal tests was answered "Leave them to campaigns",
   2026-11-10T08:24:33-05:00.)
 - The unmerged copy-in-service branch:
   the audit in `doc/planning/cli-git-copy-route-findings-on-main.md` ranks B over C over A.
@@ -6622,8 +6596,7 @@ Each record is cited so the context is one read away.
   which of its disagreeing maintenance mutation records is right,
   whether to relink the 16,177 dangling links it counted in 172 of 239 readable worktrees,
   and whether its release-artifact gate also meant a check of the archive's own contents.
-  Its Windows and release-gate entries are split in
-  `doc/handover/cli-git-rust-implementation.md`,
+  Its Windows and release-gate entries are split in `doc/handover/cli-git-rust-implementation.md`,
   where the gate's latency half is answered:
   `native:perf`,
   run against the installed binary,
@@ -7074,8 +7047,7 @@ One round builds the first three and one the fourth.
   in the code a person's conflict resolution depends on.
   Both ways are recorded in `doc/planning/git-policy-cli-full-tokio.md`.
   Say "undo" to have awaited twins instead.
-  Carried out on the branch `refactor/git-policy-cli-merge-second-pass-awaited`
-  at `403254deeb`;
+  Carried out on the branch `refactor/git-policy-cli-merge-second-pass-awaited` at `403254deeb`;
   the awaited push chain stops at the branch move,
   because the recovery of an interrupted merge still reads Git synchronously,
   as that document's step record measures.
@@ -7186,8 +7158,7 @@ One round builds the first three and one the fourth.
   merged in `71498b658f`) once 0.6.0 was installed.
 - 2026-11-05T03:58:47Z,
   program rename:
-  the link folder `.cache/cli-git-bin` becomes
-  `.cache/monochromatic-git-policy-cli-bin` at the release step
+  the link folder `.cache/cli-git-bin` becomes `.cache/monochromatic-git-policy-cli-bin` at the release step
   (you said to rename it and gave no name;
   this follows the program's name).
   Done 2026-11-07T09:00:24-05:00 (lock `f44c638269`,
@@ -7228,8 +7199,7 @@ One round builds the first three and one the fourth.
 
 - 2026-11-05:
   index files in the new layout lint rules (`mod.rs`,
-  and `lib.rs` used as an index) may hold only
-  the top doc,
+  and `lib.rs` used as an index) may hold only the top doc,
   `mod` lines and re-exports;
   anything else is a finding,
   and a name reached through a re-export counts as a use of the file that defines it.
@@ -7253,15 +7223,13 @@ One round builds the first three and one the fourth.
   none in the wrapper.
 - 2026-11-05:
   after the four lint branches land,
-  one more pass removes most closure-lint suppressions
-  by giving the called functions a guard or trait form,
+  one more pass removes most closure-lint suppressions by giving the called functions a guard or trait form,
   keeping only those that `std::thread::scope` and `catch_unwind` cannot do without,
   and merges the three suppression notes into one note beside the wrapper's code.
   Reason:
   the repository's lint rules say to restructure rather than suppress.
 - 2026-11-05:
-  the one test function inside `testing/no_threads_child_test_support.rs`
-  moved into a `*_tests.rs` sidecar,
+  the one test function inside `testing/no_threads_child_test_support.rs` moved into a `*_tests.rs` sidecar,
   which clears the last `rust/tests-in-sidecars` finding in the wrapper
   (`5983d1603d` on the lint integration branch;
   the probe and a test that relies on it pass).
@@ -7286,8 +7254,7 @@ One round builds the first three and one the fourth.
   Debian,
   Fedora,
   Gentoo,
-  NixOS and the Rust
-  project's crater runs all run `cargo test` from a published crate,
+  NixOS and the Rust project's crater runs all run `cargo test` from a published crate,
   and leaving our sidecar test files out makes that fail with "file not found for module" (E0583)
   unless the sources change too.
   Once the tools stop publishing,
@@ -7338,32 +7305,27 @@ Write "ask Git" here to change that.
 
 The policy exists so `git add` names the paths it stages
 (`package/git-policy/cli/src/native/command/rule_add_explicit.rs:1-20`).
-It reads the arguments alone and compares each positional pathspec with four
-byte strings,
+It reads the arguments alone and compares each positional pathspec with four byte strings,
 `.`,
 `./`,
 `*` and `:/`
 (`package/git-policy/cli/src/native/command/command_add.rs:113`).
-Five spellings that Git resolves to the whole tree pass that list and staged
-every file in a reproduction:
+Five spellings that Git resolves to the whole tree pass that list and staged every file in a reproduction:
 `:/*`,
 `:/**`,
 `:(top)`,
-`**` and
-`:(glob)**`
+`**` and `:(glob)**`
 (`doc/planning/cli-git-policy-and-candidate-route-findings-on-main.md`,
 finding 2).
 `:(top)` is the one a person writes expecting a scope rather than a sweep.
 A sixth,
 `:(top)/*`,
-fails inside Git 2.56.0 (`fatal: oops in prep_exclude`) and is reported as
-`content-unavailable`,
+fails inside Git 2.56.0 (`fatal: oops in prep_exclude`) and is reported as `content-unavailable`,
 which is Git's own failure and not this choice.
 
 Recommended:
 extend the list with those five and name them in the rejection text,
-because the decision stays argument-only and starts no process before Git
-does,
+because the decision stays argument-only and starts no process before Git does,
 and the accidents this policy is about are the common spellings.
 The alternative asks Git what the pathspec selects,
 which catches every form including ones added to Git later,
@@ -7385,8 +7347,7 @@ picked) yourself from now on for this session."
   so the sign survives a reparse.
 - `catalog-tighten`'s `test:matrix` adopts the passing arm of
   `doc/troubleshooting/catalog-tighten-matrix-cannot-start.md`:
-  mount the resolved store read-only and take pnpm's
-  first version line.
+  mount the resolved store read-only and take pnpm's first version line.
 - The first trash hand-over in a repository whose service is not running keeps waiting for the service to start,
   bounded by the commit path's start wait.
   It measured 12.1 s,
@@ -7722,8 +7683,7 @@ for the owner:
   and its commit message and journal entry grow with that count
   (35 MB for 103,000 parts).
   Whether the part list keeps a cap,
-  and whether a merge that deterministically exceeds the 300-second step
-  ceiling should be retried,
+  and whether a merge that deterministically exceeds the 300-second step ceiling should be retried,
   are the owner's decisions;
   today the service retries it.
 
@@ -7912,8 +7872,7 @@ and the read of the other locks is one `prune` already makes for their versions.
 ## Open: two words in `mpm-shadow`'s install report that say more than the run read (recorded 2026-11-27T16:19:06-05:00)
 
 The round that made the report's sentences about a leftover say only what the run read
-(merged as `a49bf155cd`)
-left these as they were and returned them,
+(merged as `a49bf155cd`) left these as they were and returned them,
 because each trades exactness against something a person learns from the word.
 Neither holds a release.
 
@@ -8726,8 +8685,7 @@ The picks given to that round:
 each warning says what the next run does for the kind of failure that reached it;
 the rule for a finished version
 (a marker and a program found,
-with no size or digest)
-stays,
+with no size or digest) stays,
 as the round before priced it,
 and the two sentences end at what the run read.
 The way not taken:
@@ -9616,8 +9574,7 @@ what it chose that its brief did not decide,
 the way each choice did not take and what each costs,
 the questions it puts to the owner,
 what a later round or the coordinating session still owes,
-and which of the report's kept files
-a file in this repository cites by path.
+and which of the report's kept files a file in this repository cites by path.
 The choices,
 the questions and the owed runs are the reports' own sentences,
 carried word for word and checked against each report before this section was written;
@@ -9625,8 +9582,7 @@ a sentence left out is left out whole,
 and nothing here is reworded.
 What each round fixed,
 what it checked,
-its commits and its findings that are already issues
-are not repeated here.
+its commits and its findings that are already issues are not repeated here.
 
 An address,
 a machine or project identifier and a run-made machine name are words in angle brackets
@@ -9910,8 +9866,7 @@ each with the way not taken:
 The report's file ends in the middle of that item's way not taken,
 whose text stops here:
 "The way not taken is to teach `spaced_file_use_folder` a reading that folds an unseen character into the folder's own whitespace,
-with the folder's name matched as a set of places rather than a span"
-and the sentence goes on no further in the file,
+with the folder's name matched as a set of places rather than a span" and the sentence goes on no further in the file,
 so the cost it was about to name is written nowhere.
 
 What it leaves for a later round or the coordinating session:
@@ -14820,30 +14775,25 @@ Merge into `main`:
   and how long such a delete takes.
   The refusal the stand-in gives there says in itself that it is made up.
   `mvm destroy` sends the delete and waits for the listing,
-  so a provider that refuses while building makes the
-  recipe report the name and the command,
+  so a provider that refuses while building makes the recipe report the name and the command,
   and a provider that accepts removes the machine before the recipe reads.
 - What a real `mvm create` does with the machine between the kill and the first listing,
-  and what state word the
-  provider's listing gives it then.
+  and what state word the provider's listing gives it then.
   Recorded creates show `BUILD` for about 34 to 50 s and `active` after,
   which is why a kill at 300 s normally lands on a machine already running;
   the building case is a safety net here.
 - The `libvirt` side of the same path.
   `mvm` defines the domain before it starts it,
-  so a kill between the two leaves
-  a defined domain a `mvm destroy` removes,
+  so a kill between the two leaves a defined domain a `mvm destroy` removes,
   and a kill before the define leaves nothing;
-  that is read from
-  `package/mvm/cli/src/domain-xml.ts` and `create.ts`,
+  that is read from `package/mvm/cli/src/domain-xml.ts` and `create.ts`,
   not measured,
   and no domain was created.
 - `mvm`'s own discard path (`package/mvm/cli/src/backend/ovh/discarding.ts`),
   which deletes what a failed create made
   and says so.
   It is exactly the code a kill prevents from running,
-  so it is not part of this recipe's fix and was not
-  exercised;
+  so it is not part of this recipe's fix and was not exercised;
   the recipe's message for the case where `mvm` had already deleted the instance (the stand-in's
   "no machine of that name,
   so nothing is left") is what that path leaves.
@@ -14861,17 +14811,14 @@ Merge into `main`:
   Way not taken:
   retry,
   which could take a building machine once it goes active,
-  but each attempt is about three API
-  calls,
+  but each attempt is about three API calls,
   it would keep a billed machine alive through its build,
-  and a listing alone does not prove the provider has
-  finished refusing;
+  and a listing alone does not prove the provider has finished refusing;
   the failure names the command instead.
 - The removal's outcome replaces the create's own thrown error with one carrying both.
   Way not taken:
   rethrow the original and report the removal on standard error,
-  which a caller printing only the
-  error would miss.
+  which a caller printing only the error would miss.
 - The new code lives in three modules of its own (`create-the-machine-step.ts`,
   `host-commands.ts`,
   `running-the-create-step.ts`) instead of inside `run-fixture.ts`.
@@ -14880,15 +14827,12 @@ Merge into `main`:
   so their five `no-sync` findings follow them into `host-commands.ts`
   (five of the sixteen `run-fixture.ts` already carried on `main`);
   benefit:
-  the check drives the real create step
-  without the recipe's top-level step dispatch running,
-  and the file the other round (issue 6700) is editing keeps its
-  shape.
+  the check drives the real create step without the recipe's top-level step dispatch running,
+  and the file the other round (issue 6700) is editing keeps its shape.
 - `all`'s message now says that a failed create removed its own machine,
   instead of telling a person to
   `mvm --backend libvirt list` whatever backend the run used (the sentence the brief named,
-  and the only one like it
-  in the recipe).
+  and the only one like it in the recipe).
 - `mise.toml` gained `oxlint:paths`,
   named outside `lint:*` on purpose:
   the whole-package task would report the
@@ -14897,8 +14841,7 @@ Merge into `main`:
   by `mise run //package/zfs/request-to-openzfs-kernel-device:lint:oxlint`).
   Way not taken:
   add the shared `lint:oxlint` task,
-  which would make `mise run //package/...:lint` fail on findings
-  this change did not write.
+  which would make `mise run //package/...:lint` fail on findings this change did not write.
 - The `destroy` and `prepare` steps keep the 120 s host bound;
   the brief asked for what each leaves,
   which is in 6,
@@ -14907,11 +14850,9 @@ Merge into `main`:
 #### Open questions for the owner
 
 - The removal asks for the destroy once.
-  If a provider really refuses a delete of a building machine for longer than
-  a minute,
+  If a provider really refuses a delete of a building machine for longer than a minute,
   the recipe names the name and the command rather than waiting;
-  whether to wait for the build and retry is
-  an owner's call,
+  whether to wait for the build and retry is an owner's call,
   and it costs the build's own billing.
 - The `destroy` step still runs under 120 s while `mvm` itself waits up to 300 s for an accepted delete to leave the
   listing.
@@ -14947,8 +14888,7 @@ Merge into `main`:
   unread".
   Cost of this choice:
   a pass that spends its deadline reading judges nothing and says so,
-  and the next pass starts where the last
-  one stopped reading rather than where it stopped judging;
+  and the next pass starts where the last one stopped reading rather than where it stopped judging;
   with a byte budget,
   trees at the end of the list could be starved of the read for every pass,
   which is worse.
@@ -15004,11 +14944,9 @@ Merge into `main`:
   making it status `2` because the brief expected the README's sentence to cover it,
   costs a red run for every partially-cold cache,
   which the captures show is not a state cargo refuses.
-- A "could not be made" message quotes the whole of cargo's message rather than
-  the first line plus its `help:` lines.
+- A "could not be made" message quotes the whole of cargo's message rather than the first line plus its `help:` lines.
   The way not taken,
-  filtering cargo's generic
-  `note: offline mode ...` pair out,
+  filtering cargo's generic `note: offline mode ...` pair out,
   costs that noise in the finding,
   and buys that no remedy,
   however cargo words it,
@@ -15098,8 +15036,7 @@ Merge into `main`:
   named so nothing is lost by accident:
   the fuzz round's two package tasks and the daily update,
   which are issues 6694 and 6692 and stand as one line under that round;
-  the forced-act round's "Failing on `main` and not mine"
-  and the pairs of controls other rounds own,
+  the forced-act round's "Failing on `main` and not mine" and the pairs of controls other rounds own,
   which appear only as "another round's";
   and every "what was run" list.
 - Two reports' sections name things this brief forbids in what I write,
@@ -15124,8 +15061,7 @@ Merge into `main`:
   a cost sentence dropped by cutting,
   which the checker could not catch.
 - Five questions already stand in this file's own top section,
-  and I carried them again under their rounds with a `Note:` naming that section instead of pointing
-  there alone.
+  and I carried them again under their rounds with a `Note:` naming that section instead of pointing there alone.
   Way not taken:
   name the earlier heading and not repeat the question.
   Cost of what I did:
@@ -15155,10 +15091,8 @@ Merge into `main`:
 - The proposal rounds (the cleanup proposal,
   `mvm sizes`,
   the guest build section,
-  the crate-split plan)
-  carry none of their proposals' numbered decisions,
-  only what the round chose and the proposal's file
-  name.
+  the crate-split plan) carry none of their proposals' numbered decisions,
+  only what the round chose and the proposal's file name.
   Way not taken:
   copy the decisions too,
   so the section stands alone.
@@ -15188,10 +15122,8 @@ Merge into `main`:
 The floor the caller did not write stays unconstrained,
 and the backend's own order picks among the sizes that meet what was written.
 
-The evidence that this is the decision's own reading is its sentence about the
-cheapest machine:
-"a caller who wants it writes --vcpus 1"
-(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+The evidence that this is the decision's own reading is its sentence about the cheapest machine:
+"a caller who wants it writes --vcpus 1" (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 section "A create without the numbers gets 4 vCPUs and 8 GiB",
 checked against the file by `keep/check-quotations.py`).
 
@@ -15223,45 +15155,32 @@ Each with the way not taken and what it costs.
    call `floorsInEffect` inside `guestAllocation`.
    Cost:
    a domain needs both numbers,
-   so a create that wrote only `--vcpus`
-   would still need a constant for memory,
-   and that one function would have two
-   paths to two numbers instead of one pair of constants.
-   `guest-allocation.unit.test.ts` holds the two constants beside the shared
-   floors,
+   so a create that wrote only `--vcpus` would still need a constant for memory,
+   and that one function would have two paths to two numbers instead of one pair of constants.
+   `guest-allocation.unit.test.ts` holds the two constants beside the shared floors,
    so they cannot drift,
-   and holds the numberless guest at 4 vCPUs and
-   8,192 MiB.
+   and holds the numberless guest at 4 vCPUs and 8,192 MiB.
 2. **The Hetzner create's line names the hour,
    reading the currency once.**
    When the default set the floors,
-   the line reads `GET /pricing` for the
-   currency and prints the type's hourly gross price with what it excludes,
+   the line reads `GET /pricing` for the currency and prints the type's hourly gross price with what it excludes,
    as the listing does.
    Way not taken:
    name only the type's numbers,
-   as the line for a caller's own
-   floors does.
+   as the line for a caller's own floors does.
    Cost:
    one more read on every numberless Hetzner create,
-   and one asymmetry
-   between the two lines;
-   the benefit is that a caller who wrote no number sees
-   what the machine costs without a second command.
-   This path has no end-to-end unit test (a live Hetzner create is billed and
-   this round made none);
-   its wording is covered by `size-line.unit.test.ts`
-   against a stand-in type record.
+   and one asymmetry between the two lines;
+   the benefit is that a caller who wrote no number sees what the machine costs without a second command.
+   This path has no end-to-end unit test (a live Hetzner create is billed and this round made none);
+   its wording is covered by `size-line.unit.test.ts` against a stand-in type record.
 3. **A clone keeps its own order and only gains the floors.**
-   The OVHcloud clone takes the smallest size that meets the floors in the
-   source's region through an unpriced walk;
-   the Hetzner clone takes the cheapest type of the snapshot's architecture that
-   meets them.
+   The OVHcloud clone takes the smallest size that meets the floors in the source's region through an unpriced walk;
+   the Hetzner clone takes the cheapest type of the snapshot's architecture that meets them.
    Way not taken:
    give the OVHcloud clone the create's price order.
    Cost:
-   the clone would read the public catalogue and buy the cheapest size
-   rather than the smallest,
+   the clone would read the public catalogue and buy the cheapest size rather than the smallest,
    which is a second change in the same path.
 4. **Refusal wording names the default's floors where a person meets it first.**
    The Hetzner refusal and OVHcloud's "no region among …" message name them.
@@ -15273,14 +15192,11 @@ Each with the way not taken and what it costs.
    what stays is that a per-region OVHcloud refusal still names only the numbers.
 5. **`flavorMeetingFloors` lives in its own module,
    `backend/ovh/clone-size.ts`.**
-   `backend/ovh/lifecycle.ts` and `backend/ovh/flavors.ts` are at the linter's
-   line cap,
+   `backend/ovh/lifecycle.ts` and `backend/ovh/flavors.ts` are at the linter's line cap,
    and moving this resolution out kept both from growing past it.
 6. **The default's phrase is a parenthetical**,
-   "the default's floors of at least
-   4 vCPUs and at least 8 GiB of memory (the caller wrote no number)",
-   because the same phrase has to read correctly in front of "fit …" and in the
-   middle of a listing header.
+   "the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)",
+   because the same phrase has to read correctly in front of "fit …" and in the middle of a listing header.
    Way not taken:
    two phrases,
    one per position.
@@ -15290,18 +15206,12 @@ Each with the way not taken and what it costs.
 #### Open questions
 
 - Whether the owner wants the one-number pick the other way round after all:
-  filling the missing number from the default would make a one-number ask
-  impossible to under-size,
-  at the cost of the answer's own `--vcpus 1` escape
-  hatch.
-- Whether the OVHcloud clone should take the create's price order instead of its
-  own size order;
-  that is a second change in the same path and this round left
-  it as it was.
-- Whether the Hetzner create's line should name the hour for a caller's own
-  floors too,
-  which would make the two lines read alike and cost one read per
-  sized create.
+  filling the missing number from the default would make a one-number ask impossible to under-size,
+  at the cost of the answer's own `--vcpus 1` escape hatch.
+- Whether the OVHcloud clone should take the create's price order instead of its own size order;
+  that is a second change in the same path and this round left it as it was.
+- Whether the Hetzner create's line should name the hour for a caller's own floors too,
+  which would make the two lines read alike and cost one read per sized create.
 
 ### The second-pass read of 0.2.7-alpha.24: what this round fixed or answered
 
@@ -15339,34 +15249,28 @@ Merge into `main`:
   a recorded name that starts with `-` names no install.
   Cost:
   a manager whose grammar accepts `--` is not given the belt-and-braces separator;
-  a name that cannot be
-  the tool's is refused rather than escaped.
+  a name that cannot be the tool's is refused rather than escaped.
 - **A warning on stderr as the sign of an unproven uv or `bin` listing**:
-  the rule reads the first line that
-  starts with `warning:`.
+  the rule reads the first line that starts with `warning:`.
   Way not taken:
   any non-empty stderr (this round's first try,
   which uv's ordinary empty-list message broke),
   or no rule at all.
   Cost:
   a diagnostic the manager spells some other way is not recognised,
-  and the entry stays with a line saying
-  the listing named nothing.
+  and the entry stays with a line saying the listing named nothing.
 - **Reading every worktree's record on every full `install` and `list`**:
-  one `git` call per full run even when
-  nothing is stale,
+  one `git` call per full run even when nothing is stale,
   where the README used to promise none.
   Way not taken:
   reading them only when this scope's own record has a stale entry,
-  which would miss the case the
-  finding is about (a checkout whose own record is empty).
+  which would miss the case the finding is about (a checkout whose own record is empty).
   Cost:
   one process per install and per `list`,
   and a `git` that cannot answer costs removals,
   never makes one.
 - **Removing a `bin` entry only when none of its programs is listed**:
-  the line for a row with one program left
-  says the listing still holds it.
+  the line for a row with one program left says the listing still holds it.
   Way not taken:
   one program per run.
   Cost:
@@ -15389,65 +15293,48 @@ Merge into `main`:
    `cancel-and-settle-commands-guest.ts`,
    `removal-lineage-proof-guest.ts`,
    `lost-event-triggers-guest.ts` and `propagation-step-guest.ts` refused only inside a step,
-   so a run that named
-   no backend and a step word no driver has was told `unknown step` instead of
+   so a run that named no backend and a step word no driver has was told `unknown step` instead of
    how to name a machine.
-   The brief's item 3 expects the refusal's sentence from
-   every task,
+   The brief's item 3 expects the refusal's sentence from every task,
    and a run that names nothing should hear about that first.
    Way not taken:
-   leave the five and record `unknown step` in two rows of the
-   table.
+   leave the five and record `unknown step` in two rows of the table.
    Cost of taking that:
-   the decision holds only once a step the driver
-   knows is named,
+   the decision holds only once a step the driver knows is named,
    and a misspelled step hides the missing backend.
-   *Cost of what
-   I did:*
+   *Cost of what I did:*
    five small edits and 17 driver starts in the unit suite (about 1.5 s).
 2. **A behavioural control,
    not only a text reading.**
-   The brief asked for a
-   control over the tasks' commands;
-   the driver-entry control starts each of the
-   17 drivers with no backend named.
+   The brief asked for a control over the tasks' commands;
+   the driver-entry control starts each of the 17 drivers with no backend named.
    Way not taken:
    text only.
    Cost:
    the suite pays 17 short `node` starts;
    without it,
-   nothing would notice a new
-   driver that resolves lazily.
+   nothing would notice a new driver that resolves lazily.
 3. **A fifth way of starting a task (column E).**
-   `unknown step 'no-such-step'`
-   reads the same whichever backend won,
-   so column D alone proves only that the
-   run was not refused.
-   Column E (`--backend not-a-backend` beside an exported
-   `libvirt`) produces `unknown backend 'not-a-backend'`,
-   which only the command
-   line's word can produce.
+   `unknown step 'no-such-step'` reads the same whichever backend won,
+   so column D alone proves only that the run was not refused.
+   Column E (`--backend not-a-backend` beside an exported `libvirt`) produces `unknown backend 'not-a-backend'`,
+   which only the command line's word can produce.
    Way not taken:
    claim precedence from D alone.
    Cost:
    five more runs per package,
    and an exported `libvirt` in the table.
 4. **Which word an example names.**
-   I read "a passage about the local backend"
-   as a passage whose subject is the local guest,
-   and named `libvirt` there
-   only:
+   I read "a passage about the local backend" as a passage whose subject is the local guest,
+   and named `libvirt` there only:
    the `zfs-step-22-measurements-guest.ts` example,
-   the two dated records
-   of local guests,
-   and the passage that shows the command line beating an
-   exported `libvirt`.
+   the two dated records of local guests,
+   and the passage that shows the command line beating an exported `libvirt`.
    Every other example names `ovh`.
    Way not taken:
    name `ovh` everywhere.
    Cost:
-   the step-22 example would
-   name a backend that driver refuses.
+   the step-22 example would name a backend that driver refuses.
 5. **The historical records keep their commands** and gain the word the run
    drove plus a line saying the task named `libvirt` for it then and names none
    since,
@@ -15458,21 +15345,16 @@ Merge into `main`:
    two sentences a reader may find wordy.
 6. **`e2e/` is read whole,
    not one file.**
-   The literal control reads every `.ts`
-   file of `git-policy/cli/e2e/` (152 files,
-   1.0 MB) instead of the one file the
-   earlier report named,
+   The literal control reads every `.ts` file of `git-policy/cli/e2e/` (152 files,
+   1.0 MB) instead of the one file the earlier report named,
    so a new call site is a finding the day it lands.
 7. **The answer to `mise`'s scope of the local guest.**
-   The two dated records and
-   the `zfs-step-22` example now name a local guest,
+   The two dated records and the `zfs-step-22` example now name a local guest,
    which no round may start
    since 2026-11-28.
    They are records of runs made before that,
-   and the examples
-   are the ones that would refuse on `ovh`;
-   I left them with the word they
-   drove rather than pretend they were cloud runs.
+   and the examples are the ones that would refuse on `ovh`;
+   I left them with the word they drove rather than pretend they were cloud runs.
    Way not taken:
    delete them.
    Cost:
@@ -15485,18 +15367,14 @@ Merge into `main`:
   `mise run //package/git-policy/cli:e2e:removal-force -- build --name <guest> --log-dir <dir> --fresh`
   without a backend;
   a handover is not mine to edit,
-  and that example would now
-  be refused.
+  and that example would now be refused.
 - `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`
   names this defect as issue 6700;
-  the issue is not closed by this branch (no
-  `Closes` line,
+  the issue is not closed by this branch (no `Closes` line,
   as the brief asks).
 - The earlier round's report is not in the tree;
-  its two consequences (a local
-  guest by omission,
-  and the shadowed variable) are answered by `56b5a11333` and
-  by the documents above.
+  its two consequences (a local guest by omission,
+  and the shadowed variable) are answered by `56b5a11333` and by the documents above.
 
 ### Every release that uploads archives writes its checksums file
 
@@ -15513,25 +15391,20 @@ Merge into `main`:
 - **Copy the step,
   or extract it.**
   Each of the three jobs got its own copy of the step,
-  as the six
-  existing groups each have their own,
-  rather than a composite action under `.github/actions` taking
-  `crate` and `version`.
+  as the six existing groups each have their own,
+  rather than a composite action under `.github/actions` taking `crate` and `version`.
   The way not taken would delete about ninety duplicated lines across nine jobs and give the control one
   named step to look for;
   against it,
   this round's brief is one thing,
-  and a refactor of the six working
-  groups would need its own release run to prove the shared action takes its inputs,
-  which this round
-  cannot do.
+  and a refactor of the six working groups would need its own release run to prove the shared action takes its inputs,
+  which this round cannot do.
   Cost of the way taken:
   the step stays copied nine times,
   and the next group copies it again.
 - **`*` or `*.tar.gz` for the two cross-platform groups.**
   `*` covers both archive formats of those releases,
-  at the cost of a checksums line the six
-  two-archive groups' files do not have.
+  at the cost of a checksums line the six two-archive groups' files do not have.
   `*.tar.gz`,
   the way not taken,
   would have kept every file byte-identical in shape and left the two
@@ -15539,23 +15412,18 @@ Merge into `main`:
   which is what the issue is about.
 - **The release-note sentence.**
   Added to the three notes,
-  since the issue's cost is a reader who
-  cannot find a file to check against,
+  since the issue's cost is a reader who cannot find a file to check against,
   and the note is where a reader looks.
   The way not taken keeps the diff to the step alone,
-  and leaves the new asset undiscoverable from the
-  release page.
+  and leaves the new asset undiscoverable from the release page.
 - **An order assertion in the control.**
   Added,
-  because an immutable release makes a late write
-  useless;
+  because an immutable release makes a late write useless;
   the cost is one more way for the control to go red on a change that still writes the file.
 - **The archive-count assertion inside each step.**
   Kept as the six groups have it:
-  a `test` that the
-  assets folder holds exactly the archives the matrix names,
-  because that check is what keeps a missing
-  target from becoming a permanent gap in an immutable release.
+  a `test` that the assets folder holds exactly the archives the matrix names,
+  because that check is what keeps a missing target from becoming a permanent gap in an immutable release.
   The cost is that a workflow artifact uploaded under an extra matching name would fail the release job
   instead of shipping.
   The same risk already applies to the six groups.
@@ -15570,8 +15438,7 @@ Merge into `main`:
   what each first release held,
   and for these three crates it says the release lists the archives.
   Those paragraphs are history of releases that had no checksums file,
-  so changing them would
-  falsify it.
+  so changing them would falsify it.
   `doc/decision/nested-wayland-session-releases.md` (about the nested compositor's release)
   is not this round's to edit.
   The rule this round establishes lives where its readers are:
@@ -15586,20 +15453,15 @@ Merge into `main`:
    three pipes in the `Smoke-run the binaries` step of `gpc-build-binary`
    (main's line 2684,
    this branch's line 2722),
-   against the ratchet's limit of 2 in
-   `.github/workflows/monochromatic-lint.config.jsonc`.
+   against the ratchet's limit of 2 in `.github/workflows/monochromatic-lint.config.jsonc`.
    `git blame` puts the two extra pipes on commit `f27b9b673c` (2026-11-25):
-   before it the step held
-   exactly two pipes,
+   before it the step held exactly two pipes,
    the ratchet's limit,
-   and that commit replaced one pipe line with two while
-   adding the `zfs-root` arm.
+   and that commit replaced one pipe line with two while adding the `zfs-root` arm.
    The fix is a rewrite of those checks or an owner's approval to raise the limit,
-   not a number bumped
-   here.
+   not a number bumped here.
    CI does not see it:
-   `advisory-core.yml`'s `lint:monochromatic-lint` step lints only changed
-   `*.md`,
+   `advisory-core.yml`'s `lint:monochromatic-lint` step lints only changed `*.md`,
    `*.mdx` and `*.rs` files,
    never a workflow.
    Not fixed here.
@@ -15608,8 +15470,7 @@ Merge into `main`:
    with three deltas:
    two doubled blank lines and one long flow `needs:` list at `fec-publish-crate`.
    The whole tree lists 402 such files (`keep/dprint-check-whole-tree-main.txt`),
-   so `lint:dprint` is
-   red repository-wide rather than on this file alone.
+   so `lint:dprint` is red repository-wide rather than on this file alone.
    This round's lines are format-stable:
    formatting a copy of the changed file reproduces exactly those
    three deltas and nothing at the lines this round added
@@ -15624,29 +15485,22 @@ Merge into `main`:
 
 #### Open questions for the owner
 
-- Should the smoke step's third pipe be removed (rewriting the three checks to write into a file
-  instead),
+- Should the smoke step's third pipe be removed (rewriting the three checks to write into a file instead),
   or the `cargo-publish.yml` ratchet's `no-pipe` limit raised to 3?
   The first costs a change to a release gate this round could not exercise,
-  the second an owner
-  approval this round did not have.
+  the second an owner approval this round did not have.
 - Should `dprint fmt` be run over `.github/workflows/cargo-publish.yml` (three deltas),
   or the repository-wide 402-file drift be dealt with first?
 - The other two release workflows,
-  `.github/workflows/ide-release.yml` and
-  `.github/workflows/music-player-release.yml`,
+  `.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml`,
   create releases too,
-  each through a
-  `run_gh release create "$TAG" assets/*` helper,
-  and each writes its checksums file under another
-  name,
+  each through a `run_gh release create "$TAG" assets/*` helper,
+  and each writes its checksums file under another name,
   `checksums/SHA256SUMS`.
   A control like this one could cover them,
-  but it would need its own notion of the file's name and of
-  the helper that creates the release;
+  but it would need its own notion of the file's name and of the helper that creates the release;
   this round's brief named only `cargo-publish.yml`,
-  so they are not
-  covered.
+  so they are not covered.
 
 ### A Rust crate's check takes the Rust bound, and a timed-out check keeps the error it saw
 
@@ -15788,30 +15642,22 @@ Merge into `main`:
 #### What I chose that the brief did not decide
 
 1. The CachyOS `latest` image through the build argument,
-   rather than the gate's derived base
-   `localhost/git-policy-native-test-base:<tag>` via `ensureTestBase()`.
-   The way not taken already carries
-   Rust,
+   rather than the gate's derived base `localhost/git-policy-native-test-base:<tag>` via `ensureTestBase()`.
+   The way not taken already carries Rust,
    `cargo-nextest`,
    Node,
    Git LFS and `strace`,
-   and naming it by its builder's tag would also
-   satisfy the record;
+   and naming it by its builder's tag would also satisfy the record;
    it costs a local content-addressed tag instead of a registry reference (so the
    control could no longer say "the tag is `latest`"),
-   makes a fuzz sidecar depend on the gate's base
-   builder,
+   makes a fuzz sidecar depend on the gate's base builder,
    and needs pacman over the network on every rebuild of that base.
-   What I did costs one
-   registry request per campaign and leaves the run image the plain CachyOS image,
-   without the gate's
-   tools.
+   What I did costs one registry request per campaign and leaves the run image the plain CachyOS image,
+   without the gate's tools.
 2. `nextestCopyLines()` now checks the runner by its own binary.
    Way not taken:
-   installing pacman's
-   `rust` in the build image so `cargo nextest --version` resolves,
-   which is a large layer rebuilt on
-   every base change for one version line.
+   installing pacman's `rust` in the build image so `cargo nextest --version` resolves,
+   which is a large layer rebuilt on every base change for one version line.
 3. Adding `command-deadline.ts` and `process-group-stop.ts` to
    `package/linter/monochromatic-lint.fuzz/tsconfig.json`'s `include`.
    They were already in the program
@@ -15827,15 +15673,12 @@ Merge into `main`:
 
 - `package/linter/monochromatic-lint/test.Containerfile` still names its base by ID,
   `84f24e75017a7d8afa1c69e51c52f37e7d8d644cd2597a01f4732ad0b386dc20`,
-  commented "The original compiler
-  base is 62ba2f7c...".
+  commented "The original compiler base is 62ba2f7c...".
   The record forbids that pin too,
-  but moving the linter's subject test image onto
-  CachyOS needs the `rust-src` component its semantic tests read,
+  but moving the linter's subject test image onto CachyOS needs the `rust-src` component its semantic tests read,
   which is a decision about that image
   and belongs to a round of its own.
-  The same ID appears in
-  `package/mutation-test/cli-cargo-mutants/src/golden/*.json` as `FROM <tested image ID>`,
+  The same ID appears in `package/mutation-test/cli-cargo-mutants/src/golden/*.json` as `FROM <tested image ID>`,
   where it binds a campaign to a source snapshot on purpose and is not a base distro question.
 - Derived gate bases accumulate under their own tags (see the retention section).
 - The first two failed attempts' logs were overwritten by the next attempt of the same task;
@@ -15860,23 +15703,20 @@ Each with the way not taken and what it would have cost.
 
 1. **Where the clone's refusal lives.**
    Taken:
-   the first statement of each cloud
-   backend's `clone`,
+   the first statement of each cloud backend's `clone`,
    which both the CLI and the MCP tool reach,
    so the backend
    that owns the word owns the refusal.
    Not taken:
    the optique parser
    (`index-parsers-cmds.ts`),
-   which the issue's wording suggests ("where it is
-   parsed").
+   which the issue's wording suggests ("where it is parsed").
    Cost of the taken way:
    the parser still accepts the option,
    so the refusal comes after the VM name is validated and the backend resolved;
    cost of the other:
    the parser cannot know the backend,
-   so it could only name both
-   environment variables,
+   so it could only name both environment variables,
    which is wrong for the other backend.
 2. **libvirt keeps ignoring `--server-type` on a clone** rather than refusing it.
    Cost:
@@ -15884,64 +15724,50 @@ Each with the way not taken and what it would have cost.
    though that help line already says libvirt ignores the option on every command.
    Not taken:
    refuse on libvirt too,
-   which needs a refusal for an option libvirt ignores
-   everywhere else and would make `create --server-type` and
+   which needs a refusal for an option libvirt ignores everywhere else and would make `create --server-type` and
    `create --from --server-type` behave differently on the same backend.
 3. **The caller states the option it parses,
-   and the backend appends its own
-   variable**,
+   and the backend appends its own variable**,
    rather than the caller building the whole words string.
    Cost:
    the environment variable's name stays in the backend;
-   a caller that forgets to
-   state its flag gets environment-only words,
-   which under-names rather than
-   naming an option the command rejects.
+   a caller that forgets to state its flag gets environment-only words,
+   which under-names rather than naming an option the command rejects.
 4. **`ephemeralRun` passes no flag** instead of taking one from `Backend.run`.
    Cost:
    if `run` ever gains `--server-type`,
    that one line must change;
    a comment there says so.
    Not taken:
-   thread the flag through `Backend.run` and the three
-   run entry points,
+   thread the flag through `Backend.run` and the three run entry points,
    which adds a field nothing reads today.
 5. **The `sizes` ask carries the flag too** (beyond the brief's two items),
    so the MCP listing stops naming `--server-type`.
    Cost:
-   one more optional field on
-   `SizesRequest`;
-   without it the MCP `list_sizes` refusal keeps naming a word its
-   caller lacks,
+   one more optional field on `SizesRequest`;
+   without it the MCP `list_sizes` refusal keeps naming a word its caller lacks,
    which is the defect this round closes for the other commands.
 6. **The MCP `create_vm` refuses `server_type` beside `from` itself**,
    naming both variables,
    instead of forwarding it to the backend.
    Cost:
-   the tool duplicates
-   one sentence the backend also says;
+   the tool duplicates one sentence the backend also says;
    not taken,
-   an MCP caller would be told to
-   use one backend's variable whichever backend it selected.
+   an MCP caller would be told to use one backend's variable whichever backend it selected.
 
 #### Open questions
 
 - Does the owner accept the two picks,
   each with the veto open:
-  a cloud clone
-  **refuses** `--server-type` rather than honouring it,
-  and a run **tells** the
-  create path which option it parses rather than gaining `--server-type`?
+  a cloud clone **refuses** `--server-type` rather than honouring it,
+  and a run **tells** the create path which option it parses rather than gaining `--server-type`?
 - Should a libvirt clone refuse `--server-type` as well,
   for uniformity,
   even though libvirt ignores the option on every other command?
-- `mvm sizes` still prints the option in its help only for the backends that read
-  it;
+- `mvm sizes` still prints the option in its help only for the backends that read it;
   no change was needed there,
-  but the two README refusal passages now say what
-  a run names,
-  which the sibling round working on the no-backend default may want
-  to merge carefully.
+  but the two README refusal passages now say what a run names,
+  which the sibling round working on the no-backend default may want to merge carefully.
 
 ### The wrapper's Clippy step passes again after crate split round five
 
@@ -16000,8 +15826,7 @@ Merge into `main`:
   nothing here is approved or final.
 - The twelve `rust/folder-uses-links` errors stand on `main` in the wrapper's `invocation` folder and its
   cancel and settle commands' folder;
-  they are one of the footer lists of
-  `doc/handover/cli-git-rust-implementation.md` and not this round's to fix.
+  they are one of the footer lists of `doc/handover/cli-git-rust-implementation.md` and not this round's to fix.
 - The guide's sentence rests on issue 6705's account of round five's own report,
   not on that report read in this repository,
   because the report lives on GitHub.
@@ -16053,8 +15878,7 @@ Every choice the design and the record do not decide is a pick made with the own
    disagree with the sentence the removal printed.
 3. **Where the arm is asked**:
    in `refuse_the_holders`,
-   at the one point both
-   the batch's and the head's fresh scans pass through.
+   at the one point both the batch's and the head's fresh scans pass through.
    Way not taken:
    ask it in the entry,
    before the unmount.
@@ -16063,8 +15887,7 @@ Every choice the design and the record do not decide is a pick made with the own
    which is the window the scan exists for.
 4. **The no-op arm for controls of other subjects**:
    `src/native/testing/an_arm_that_ends_nothing.rs`,
-   so a control whose subject is the copy or the loop passes a seam that ends
-   nothing instead of this build's arm,
+   so a control whose subject is the copy or the loop passes a seam that ends nothing instead of this build's arm,
    which would stop every removal it drives.
    Way not taken:
    give every such control a spy.
@@ -16086,18 +15909,15 @@ Every choice the design and the record do not decide is a pick made with the own
    Cost:
    the arm's words would be rebuilt where the table's rows are not readable.
 7. **The opening line's force sentence**:
-   the live line now says what the count
-   does with a holder,
+   the live line now says what the count does with a holder,
    at two forces and below.
    Way not taken:
    leave the line saying "This removal ends no holder".
    Cost:
    it would be false at two forces,
-   which the record makes the count that
-   reaches the arm.
+   which the record makes the count that reaches the arm.
 8. **The design's round 2 record**:
-   rewritten in place rather than a new
-   `doc/planning/` file.
+   rewritten in place rather than a new `doc/planning/` file.
    Way not taken:
    a round-2 build record beside the design.
    Cost:
@@ -16126,26 +15946,21 @@ Every choice the design and the record do not decide is a pick made with the own
 - The record's round 2 says the pick and its cost in the coordinating session's
   words rather than the round's own (`doc/planning`,
   the Revisions entry).
-- The design document's own line breaks in the new paragraph are the linter's
-  whitespace fix plus four joins by hand,
+- The design document's own line breaks in the new paragraph are the linter's whitespace fix plus four joins by hand,
   so no line break stands where the rule refuses one.
 - The name of the new test-only arm (`TheArmThatEndsNothing`) and of the new
   module (`removal_completion_holder_scan`) are mine.
 
 #### Where the brief's reading and mine part
 
-- The brief says this build's arm "answers and the removal stops with its
-  sentence".
+- The brief says this build's arm "answers and the removal stops with its sentence".
   It does,
   and the arm is asked once per scan that saw a holder rather
   than once per removal:
-  a spy arm that ends nothing is asked again before the
-  next destroy,
+  a spy arm that ends nothing is asked again before the next destroy,
   which the hand-over control asserts over every request it kept.
-- The brief says `SPEC.md`'s forced-arm section and `README.md` say "nothing says
-  the act ends a holder".
-  Both said "the removal a person's command runs ends no
-  holder whatever force count it carries",
+- The brief says `SPEC.md`'s forced-arm section and `README.md` say "nothing says the act ends a holder".
+  Both said "the removal a person's command runs ends no holder whatever force count it carries",
   which is now false at two forces;
   each says what holds:
   the arm makes no ending,
@@ -16193,14 +16008,12 @@ Each with the way not taken and what each costs.
 Chosen:
 `build:js:node`,
 which writes `dist/final/node` and nothing else,
-the name both
-sibling packages use.
+the name both sibling packages use.
 Way not taken:
 `build`,
 which is what `test:unit` already declares.
 Costs:
-`build` costs one more fanout child per reader and buys nothing the type check
-reads;
+`build` costs one more fanout child per reader and buys nothing the type check reads;
 `build:js:node` names a task whose name a later split of `build` could change,
 so a rename must be followed here or the guard test fails (which is the point of the guard).
 
@@ -16215,15 +16028,11 @@ keep `extends = "lint"` and let the shared template start both at once,
 each with its own build.
 Costs:
 `lint` now takes the two builds one after the other,
-about 1.7 s in this worktree
-instead of about 1 s overlapped.
-The fanout's parallel start is what makes two builds
-write one `dist` at once,
-so keeping it would trade a false failure for a shorter wall
-clock.
+about 1.7 s in this worktree instead of about 1 s overlapped.
+The fanout's parallel start is what makes two builds write one `dist` at once,
+so keeping it would trade a false failure for a shorter wall clock.
 The root `mise.toml` says "never use depends or post depends,
-use run only" for
-task sequencing,
+use run only" for task sequencing,
 and `depends` was still the right tool for the build because a `run`
 array entry would hand the build the post-`--` arguments that name test files — the reason
 `test:unit` already gives for using `depends`.
@@ -16240,15 +16049,11 @@ Way not taken:
 cutting by mechanism instead (masking in one file,
 the session in another,
 the feed in a third),
-which would have spread the run's order over five files and left
-`supervise-pi-run.ts` short of a subject.
+which would have spread the run's order over five files and left `supervise-pi-run.ts` short of a subject.
 Costs:
-`what-pi-is-handed-for-a-run.ts` is the widest of the three because it holds both
-the environment and the masking;
-separating those two would put the masking holder's
-arming one call away from the file that builds the values,
-which is what the current shape
-keeps together.
+`what-pi-is-handed-for-a-run.ts` is the widest of the three because it holds both the environment and the masking;
+separating those two would put the masking holder's arming one call away from the file that builds the values,
+which is what the current shape keeps together.
 
 
 The resumed-session helper:
@@ -16262,8 +16067,7 @@ an IIFE at the call site,
 which `no-restricted-syntax/no-function-root-let` also allows.
 Costs:
 one more name in a file that now holds four,
-against an IIFE whose body would be
-the same twenty lines indented one level deeper.
+against an IIFE whose body would be the same twenty lines indented one level deeper.
 
 
 The guard test file:
@@ -16271,16 +16075,13 @@ renamed,
 or kept and extended:
 
 Chosen:
-renamed to `the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` and
-extended to cover all three tasks,
+renamed to `the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` and extended to cover all three tasks,
 deleting the old file.
 Way not taken:
-keep `the-unit-test-task-declares-the-build-it-needs.unit.test.ts` and add a
-second file.
+keep `the-unit-test-task-declares-the-build-it-needs.unit.test.ts` and add a second file.
 Costs:
 the suite line for that file changes,
-which is the one visible difference in the
-test names (above);
+which is the one visible difference in the test names (above);
 keeping the old name would have left a file whose name claims less
 than it checks.
 
@@ -16294,23 +16095,19 @@ Way not taken:
 leave it in this report only.
 Costs:
 the record grows by 55 lines,
-and it is a repo-wide doc — but its own opening says
-the failing test name of its first report was never kept,
+and it is a repo-wide doc — but its own opening says the failing test name of its first report was never kept,
 and this was the moment to stop
 that happening again.
 
 
 Two facts that were wrong and were corrected rather than copied:
 
-The deleted guard test and the `mise.toml` comment both said "74 of the 77 unit test
-files".
+The deleted guard test and the `mise.toml` comment both said "74 of the 77 unit test files".
 Counting the import statements on 2026-11-28 gives 79 of 82,
 so both now say that,
 with the method and the date.
-The package README said "Three files import no built copy"
-without saying what was counted;
-it now says the count is over the import statements and
-names the three.
+The package README said "Three files import no built copy" without saying what was counted;
+it now says the count is over the import statements and names the three.
 
 ### The second-pass read of 0.5.2-alpha.30: every finding fixed or answered
 
@@ -16332,8 +16129,7 @@ Merge into `main`:
   Not taken:
   a named marker list (same findings,
   a list to keep,
-  and it silences a
-  superscript holding words),
+  and it silences a superscript holding words),
   a letter test wherever text stands (five real breaks lost),
   and the release's own reading (the prose inside a closed element lost).
 - **The void list taken from the standard now**,
@@ -16341,18 +16137,15 @@ Merge into `main`:
   rather than remembered,
   which is what the brief asked.
 - **An end tag counted only within the same paragraph**,
-  which is what the brief's own words
-  say ("a start tag with no end tag in the paragraph");
+  which is what the brief's own words say ("a start tag with no end tag in the paragraph");
   a tag closed in a later paragraph therefore hides no word either.
 - **A binary search per question instead of any cursor.**
-  It costs one log of the
-  paragraph's runs per question where the cursor cost an amortized step,
+  It costs one log of the paragraph's runs per question where the cursor cost an amortized step,
   and it buys the property the read's M2 needed;
   the growth control still bounds the work,
   and the cost pair over the crate is unchanged.
 - **The fold answers the sentence end from text nodes only**,
-  so a code span's own period is
-  no break point,
+  so a code span's own period is no break point,
   which is what both released arms do.
 - **The prose rewrap was applied by the repository's own linter fix** over the lines I wrote,
   not by hand,
@@ -16362,8 +16155,7 @@ Merge into `main`:
 
 - The words reading is a pick with the owner's veto open.
 - The class's two open questions,
-  `--max-warnings 0` and whether a whole-tree run's output
-  is usable,
+  `--max-warnings 0` and whether a whole-tree run's output is usable,
   are the owner's and this round did not touch them.
 - The record's entry carries this round's section with its date;
   it is not final,
@@ -16417,41 +16209,34 @@ Merge into `main`:
   the merged behaviour,
   where one refusal ends the command.
   Cost of the pick:
-  a stage the filesystem will not give up
-  is named on every later command until a person removes it.
+  a stage the filesystem will not give up is named on every later command until a person removes it.
 - **The shared rule in `process/`** (part 4).
   Not taken:
-  `landing/` (refused by the folder rule)
-  or an allow-list line for the loop (which no round may add).
+  `landing/` (refused by the folder rule) or an allow-list line for the loop (which no round may add).
   Cost of the pick:
   `landing/` publishes two thin one-line readers (`check_procfs_view`,
   `procfs_agrees_with`,
   `scope_of_link`,
   `current_pid_scope`) instead of owning the rule,
-  so a future widening must be made in
-  `process/` and reaches both callers at once.
-- **A record of another boot that names no machine keeps the stage** on a host that has a machine
-  ID,
+  so a future widening must be made in `process/` and reaches both callers at once.
+- **A record of another boot that names no machine keeps the stage** on a host that has a machine ID,
   following the rule the module cites.
   Not taken:
   reading such a record as `Gone`,
   which is what the merge did.
   Cost of the pick:
-  a `.maker` record written by the merge's release (three
-  parts) can no longer prove its maker gone on this host,
+  a `.maker` record written by the merge's release (three parts) can no longer prove its maker gone on this host,
   so such a stage is kept and named
   until a person removes it;
   no release has ever written a `.maker` record,
-  so no folder on this
-  machine is in that state.
+  so no folder on this machine is in that state.
 - **The `chmod -R u+w` advice in `kept_stage_words` and in the swapped-settlement line.**
   Not taken:
   leaving `rm -r` alone,
   which fails on the read-only directories the wrapper installs.
   Cost of the pick:
   a longer line,
-  and a person who copies it verbatim changes directory modes
-  inside a folder that is about to be removed anyway.
+  and a person who copies it verbatim changes directory modes inside a folder that is about to be removed anyway.
 
 ### The ZFS route's guest arms, run once on the merged tree, 2026-11-28
 
@@ -16469,14 +16254,12 @@ Each of these needs a source change this round's brief forbade,
 so none was made.
 
 - Whether `e2e/removal-lineage-proof`'s arm script gains `--no-fail-fast` (one word),
-  so one red arm stops hiding
-  the others.
+  so one red arm stops hiding the others.
   Taken:
   nothing,
   and the lineage arm reported nothing.
   Cost of the change:
-  a driver's `run` step no
-  longer stops at the first red arm,
+  a driver's `run` step no longer stops at the first red arm,
   so its status says less about which arm failed,
   and the marker check has to say
   which arm is red,
@@ -16484,13 +16267,11 @@ so none was made.
   The way not taken:
   the arm that runs alone behind a build,
   as `forced-act-guest.ts` offers with its `arm` step,
-  which costs the driver a second step and the brief a second
-  command.
+  which costs the driver a second step and the brief a second command.
 - Whether `e2e/zfs-slot-state`'s marker list names the two removal lines the arm prints now.
   Taken:
   nothing,
-  and the
-  step stays red while the arm is green.
+  and the step stays red while the arm is green.
   Cost of the change:
   one line of the driver's list changes and one is added.
   The way not taken:
@@ -16503,14 +16284,12 @@ so none was made.
   nothing,
   and the arm stays red.
   Cost of mounting:
-  five scenes now need the mount handler's sweep in the
-  fixture,
+  five scenes now need the mount handler's sweep in the fixture,
   which the arm's sixth scene starts;
   the cost of asserting the new refusal is that the promotion and
   bookmark sentences this arm was written for are read by nothing but the host controls.
 - Whether plan step 21's pnpm,
-  cargo and launcher arms are meant to measure anything in a guest whose clone already
-  carries the installed tree.
+  cargo and launcher arms are meant to measure anything in a guest whose clone already carries the installed tree.
   Taken:
   nothing.
   Cost of a clone without one:
@@ -16524,11 +16303,9 @@ and neither is a change:
 
 - the guest built `3bff1c7dde`,
   and `main` has moved since (the merge landed `c73339f2ac`),
-  so the red arms are named
-  against that tree and no arm was run again over the merge;
+  so the red arms are named against that tree and no arm was run again over the merge;
 - the evidence for each claim here is a real invocation in that guest,
-  and its log is in this scratch folder's
-  `keep/`;
+  and its log is in this scratch folder's `keep/`;
   nothing in the committed record rests on a stand-in.
 
 ## Veto open: what the rounds of the night of 2026-11-28 chose and asked, rounds that ended between 2026-11-28T23:47:07-05:00 and 2026-11-28T23:47:07-05:00 (recorded 2026-11-28T23:51:58-05:00)
@@ -16686,20 +16463,17 @@ and neither is crossed here.
 
 - Outside at four jobs on `b3-8-flex`:
   computed from `fm-o6`'s steps and the four-job build.
-  The build (232.6 s) is
-  hidden inside the create and the preparation (914.0 s),
+  The build (232.6 s) is hidden inside the create and the preparation (914.0 s),
   so the window is the control's 16.4 minutes and no fewer.
   What the job count buys on this size:
   nothing.
 - A kept machine with the four-job outside build:
-  computed from `fm-s1`'s kept round and
-  `container-build-lock-4-jobs`:
+  computed from `fm-s1`'s kept round and `container-build-lock-4-jobs`:
   source push 14.7 s,
   build 232.6 s overlapping it,
   then the unpack,
   pool,
-  arm and pull
-  measured on the outside route,
+  arm and pull measured on the outside route,
   23.4 s,
   with no create and no delete:
   about 256 s,
@@ -16735,5 +16509,4 @@ and neither is crossed here.
   so nothing keeps one.
   Neither `mvm` nor any driver was changed here.
 - The 44000 MiB quota also bounds the picked route's concurrency:
-  two `b3-16-flex` machines fit where five
-  `b3-8-flex` ones do.
+  two `b3-16-flex` machines fit where five `b3-8-flex` ones do.

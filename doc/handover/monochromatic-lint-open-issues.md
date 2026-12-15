@@ -24,8 +24,7 @@ Both scripts are gone:
 
 - `package/linter/monochromatic-lint.fuzz/bin/container.mjs` was deleted in `ba6a0c3d7c`,
   along with `bin/planted-controls.mjs`;
-- `package/linter/monochromatic-lint/bin/mutate-container.mjs` became
-  `bin/mutate-container.ts` in `6682fc5d82`,
+- `package/linter/monochromatic-lint/bin/mutate-container.mjs` became `bin/mutate-container.ts` in `6682fc5d82`,
   and `bin/mutation-scopes.ts` took its scope table.
 
 ### The fuzz container script (#720)
@@ -61,8 +60,7 @@ and each audited pattern is already the string form those issues propose:
 reports "Found 0 warnings and 0 errors" with 490 rules,
 and the same task over the eight fuzz scripts reports the same.
 That gate now exists in both packages,
-so the issues' premise that no `lint:oxlint` task reaches
-these files is also stale;
+so the issues' premise that no `lint:oxlint` task reaches these files is also stale;
 the remaining coverage gap is #679.
 
 The rule was shown to fire in that same setup before trusting the clean result:
@@ -74,10 +72,8 @@ and was deleted before any commit.
 ## Fixed: the gnu release archives named a floating runner (#1830)
 
 `.github/workflows/cargo-publish.yml` built the `x86_64-unknown-linux-gnu` leg of the
-forbidden-strings matrix (`build-binary`) and of the monochromatic-lint matrix (`ml-build-binary`)
-on `ubuntu-latest`,
-while seven sibling matrices already named `ubuntu-24.04` with the reason in a
-comment.
+forbidden-strings matrix (`build-binary`) and of the monochromatic-lint matrix (`ml-build-binary`) on `ubuntu-latest`,
+while seven sibling matrices already named `ubuntu-24.04` with the reason in a comment.
 Both gnu legs now name `ubuntu-24.04`,
 with the same comment.
 The musl legs stay on `ubuntu-latest`:
@@ -92,8 +88,7 @@ Commit `57c2b7773c`.
 
 `doc/philosophy/agents.md:802` named `monochromatic-rust-linter` as the enforcing rule.
 The linter crates here are `monochromatic-lint`,
-`monochromatic-lint-closure` and
-`monochromatic-lint.fuzz`,
+`monochromatic-lint-closure` and `monochromatic-lint.fuzz`,
 and the rule key is `rust/max-lines`
 (`package/linter/monochromatic-lint/src/configuration_rules.rs:29`).
 The sentence now names the rule key and the shipping tool,
@@ -107,10 +102,8 @@ Qt by running bare `qmake` and that Fedora installs only `qmake6`.
 `qt-build-utils` tries `QMAKE` first,
 then the PATH candidates `qmake6`,
 `qmake-qt5`,
-`qmake` in that
-order (`qt-build-utils-0.9.1/src/installation/qmake.rs:72`,
-unchanged in the 0.10.0 this package
-resolves),
+`qmake` in that order (`qt-build-utils-0.9.1/src/installation/qmake.rs:72`,
+unchanged in the 0.10.0 this package resolves),
 and runs `qmake -query` to read Qt's version.
 The comment now states that order and the check's own probe (`qmake6` then `qmake`,
 `package/linter/monochromatic-lint/src/closure_probe.rs:203`).
@@ -126,8 +119,7 @@ which is open.
 The claim still holds:
 
 - no workflow runs the whole tree:
-  `.github/workflows/advisory-core.yml:213` lints only the
-  `.md`,
+  `.github/workflows/advisory-core.yml:213` lints only the `.md`,
   `.mdx` and `.rs` files a push touched,
   and `mise run lint` is not invoked by any workflow;
 - the commit policy's `markdown/autofix` runs one rule at `warn`
@@ -141,25 +133,21 @@ The claim holds for that workflow too:
 the `lint` check lints the static files of its range,
 which is Markdown,
 Rust,
-workflow YAML and composite-action YAML under
-`package/monorepo-task/core-exec/src/ci-push-checks-lint-files.ts`,
+workflow YAML and composite-action YAML under `package/monorepo-task/core-exec/src/ci-push-checks-lint-files.ts`,
 and no check runs the whole tree.
 
 The issue lists four options (apply the fixer to staged Markdown,
 a CI job,
 a daily issue,
-a
-refusing commit policy) and the owner's answer was "None for now".
+a refusing commit policy) and the owner's answer was "None for now".
 Choosing among them is an owner decision,
 so this batch changed nothing for it.
 
 ## The remaining occurrence of the audited pattern
 
 `package/linter/monochromatic-lint/mise.toml:242` and `:243`,
-in the inline `shell` script that
-snapshots the tested processors image,
-still carry
-`replace(/^sha256:/u, '')` and `/^[a-f0-9]{64}$/u.test(base)`.
+in the inline `shell` script that snapshots the tested processors image,
+still carry `replace(/^sha256:/u, '')` and `/^[a-f0-9]{64}$/u.test(base)`.
 Blame puts both on `ff5706ef32` (2026-10-05),
 before the audit filed its issues,
 and no gate reaches a script embedded in a `mise.toml` string,
@@ -173,7 +161,6 @@ while the owner has paused mutation campaigns.
 
 Comment on and close #720 to #725 with the evidence above,
 and on #1830,
-#1954 and #4267 with the
-commit hashes once this branch is merged.
+#1954 and #4267 with the commit hashes once this branch is merged.
 #6267 needs an owner choice among its four options before any work.
 A new issue is worth filing for the `mise.toml:242` occurrence.

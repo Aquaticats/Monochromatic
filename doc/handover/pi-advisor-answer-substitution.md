@@ -16,8 +16,7 @@ The corrected expressive design comparison and independent review are complete.
 The symbolic-findings recommendation remains rejected because it reduces Advisor expressiveness.
 The persisted two-phase checkpoint recommendation awaits user acceptance or delegated implementation authority.
 No Advisor production code was changed.
-This handover was created before further source investigation at
-`2026-08-25T23:58:24-04:00` from repository commit
+This handover was created before further source investigation at `2026-08-25T23:58:24-04:00` from repository commit
 `3210ce1ef86d3fbdd9e42afeef56b79c4ade2d24`.
 The worktree was clean at creation.
 
@@ -637,8 +636,7 @@ Any grammar that accepts those legitimate passages admits the same text when a m
 
 The prevention seam must therefore move from vocabulary to ownership and call sequence.
 The strongest deterministic claim available without narrowing language is that Advisor cannot run until the primary
-agent supplies
-an explicit review artifact.
+agent supplies an explicit review artifact.
 Whether that artifact is substantive,
 whether the review remains anchored to it,
 and whether the primary agent later copies advice remain semantic judgments.
@@ -673,8 +671,7 @@ The tool rejects absent or blank artifacts before provider dispatch.
 The exact incident call therefore fails because it contains only a task-performing focus request.
 The primary model must first state the approach or result it wants reviewed.
 The manual `/advisor` command uses the latest non-Advisor primary text as its artifact
-and reports no-reviewable-artifact when none
-exists.
+and reports no-reviewable-artifact when none exists.
 
 The provider request serializes objective,
 conversation evidence,
@@ -777,13 +774,11 @@ then returns unrestricted prose unchanged.
 
 Add non-blocking shadow role adjudication only as measurement.
 A blocking gate remains undecided until a representative corpus demonstrates that it accepts rich answer-like
-corrections grounded
-in primary artifacts.
+corrections grounded in primary artifacts.
 Prompt-only framing remains the lowest-protection baseline.
 
 Blind and reduced-context review are not current recommendations because withholding objective
-or evidence removes review
-capabilities even though it leaves output vocabulary unrestricted.
+or evidence removes review capabilities even though it leaves output vocabulary unrestricted.
 Claim decomposition is useful for some artifacts but not universal.
 Consumer reconciliation is complementary and needs a concrete enforcement seam before it can claim more than guidance.
 
@@ -839,8 +834,7 @@ Behavioral evaluation must include:
 
 The positive control is essential:
 any proposed role gate that rejects the incident must also accept rich answer-like corrections
-when they are grounded in a real
-primary artifact.
+when they are grounded in a real primary artifact.
 Otherwise the gate has merely recreated the rejected expressiveness loss.
 
 ## Corrected recommendation and rankings

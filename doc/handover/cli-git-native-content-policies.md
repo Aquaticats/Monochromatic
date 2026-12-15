@@ -3,8 +3,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -62,8 +61,7 @@ Final gate and Mutation testing.
 
 The incumbent is the built TypeScript wrapper of the main checkout,
 `package/git-policy/cli/dist/final/node/index.mjs` (build output of the TypeScript wrapper,
-gone since 2026-10-13)
-(built 2026-09-26 15:43,
+gone since 2026-10-13) (built 2026-09-26 15:43,
 after the last source commit under `package/git-policy/cli/src`,
 `cf2bf70d2` at 15:39 the same day).
 It is run as `node <that file> <arguments>` with `PATH=/usr/bin:/bin`,
@@ -108,8 +106,7 @@ both staged on a private copy of the real index:
   as `index-file-timestamps.ts` does for issue #544,
   into a fresh `0700` directory named `cli-git-add-policy-<pid>-<nanoseconds>-<count>` beside it,
   which is removed when the prepared candidates are dropped.
-  `git ls-files --stage -z --full-name -- :/` lists the copy before and after
-  `git <prefix> add <region>` runs on it,
+  `git ls-files --stage -z --full-name -- :/` lists the copy before and after `git <prefix> add <region>` runs on it,
   and the candidates are the paths whose complete record lists differ
   (`src/native/candidate/candidate_stage.rs`,
   `staged_delta`),
@@ -206,8 +203,7 @@ Commit `30ce6cab5`.
   `mono/dependent-version-bump` is wired
   and no longer answers `Unavailable`.
 - At this commit,
-  `markdown/autofix` and `mono/dependent-version-bump` answered `Unavailable`
-  wherever the lifecycle has candidates,
+  `markdown/autofix` and `mono/dependent-version-bump` answered `Unavailable` wherever the lifecycle has candidates,
   naming "the native Markdown linter" and "planning dependent version bumps".
   `security/forbidden-strings` and a `direct-fix` correction did the same at this commit,
   until their own slices.
@@ -300,8 +296,7 @@ Commit `ed3f10514`.
   and appends one `fix-summary`
   (trigger,
   changed passes,
-  corrected paths in byte order)
-  only when files changed and the last pass exits 0.
+  corrected paths in byte order) only when files changed and the last pass exits 0.
   A cycle or the pass limit reports one engine failure and nothing else,
   as `fixCycleFailure` and `fixPassLimitFailure` do;
   the cycle message is the incumbent's direct-fix wording.
@@ -329,8 +324,7 @@ test image `355d6966e8532a7b3cf762a3309b06d5f9df70334fc317b10fb0d270ae858d7a`,
 evidence `package/git-policy/cli/target/verification/native-d97U92`.
 
 Commit `e4725f72c` then made the private index directory builder compile without an unused `mut` on Windows
-(`native:clippy:windows` denied it)
-and added `native:build`,
+(`native:clippy:windows` denied it) and added `native:build`,
 which builds the executable on the host for the differential runs.
 
 ### Fuzz targets
@@ -384,8 +378,7 @@ and `ed3f10514`'s subject
 (the later `e4725f72c` changes only the private index directory builder,
 which no target calls):
 the controls and Clippy passed in the container,
-then each of the eight targets ran 30 seconds under AddressSanitizer and exited 0
-with no artifact.
+then each of the eight targets ran 30 seconds under AddressSanitizer and exited 0 with no artifact.
 Executions:
 `stage_listing` 227,141,
 `rules_file` 1,991,661,
@@ -442,8 +435,7 @@ because the runner names its campaign image by the tag;
 the candidates branch did the same.
 No source or test changed between the final gate and the campaigns.
 
-Every changed source file was mutated
-except `src/native/lib.rs`,
+Every changed source file was mutated except `src/native/lib.rs`,
 for which cargo-mutants lists no mutant,
 and `src/native/policy/policy_test_support.rs`,
 which is compiled for tests only.
@@ -570,8 +562,7 @@ which does not convert;
   (the dependent-version refusal is superseded on `feat/cli-git-native-dependent-version`),
   and the lifecycle has candidates,
   the command still refuses with exit status 2 and the existing one-line notice,
-  for example
-  "cli-git:
+  for example "cli-git:
   the native Markdown linter,
   which the policy markdown/autofix needs,
   is not implemented in this native development executable,
@@ -674,8 +665,7 @@ none was fixed.
 - A pathname that is not UTF-8
   (`caf` 0xE9 `.txt`):
   the incumbent fails,
-  printing "The encoded data was not valid for encoding utf-8"
-  (exit 1 for add,
+  printing "The encoded data was not valid for encoding utf-8" (exit 1 for add,
   `transaction-failed` with exit 2 for check and fix);
   the native wrapper checks,
   stages and fixes the file and renders its name with a replacement character.
@@ -700,8 +690,7 @@ none was fixed.
 - `git add -- missing.txt`
   (a pathspec that matches nothing):
   the incumbent exits 1 with Git's message as plain text;
-  the native wrapper exits 2 with `content-unavailable`
-  "cli-git could not predict what git add stages:
+  the native wrapper exits 2 with `content-unavailable` "cli-git could not predict what git add stages:
   git add failed:
   fatal:
   pathspec 'missing.txt' did not match any files".
@@ -713,8 +702,7 @@ none was fixed.
   `transaction-failed`;
   the message wording differs
   ("git add --all -- missing.txt failed:
-  ..." against
-  "cli-git could not read the selected worktree files:
+  ..." against "cli-git could not read the selected worktree files:
   git add failed:
   ...").
   The native message does not repeat the command's arguments;

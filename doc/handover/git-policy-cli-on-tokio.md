@@ -19,8 +19,7 @@
   limits,
   plan,
   lazy runtime,
-  blocking-job
-  helper and test-only probe (T3),
+  blocking-job helper and test-only probe (T3),
   the digest,
   time stamp and memory-headroom swaps,
   the pidfd child helper and the captured child run,
@@ -29,15 +28,13 @@
   then,
   by the second agent:
   the `decide` race closed (`4d372fdd80` red,
-  `7f39a05469` green) and
-  step T5,
+  `7f39a05469` green) and step T5,
   the child watcher as a task (`fa518c33a1`,
   `7e4dc3aefc`,
   `c5b4559b88`).
   Details and gate counts:
   the plan,
-  "The `decide` race closed"
-  and "Step T5".
+  "The `decide` race closed" and "Step T5".
 - Vet report for safe file saving:
   `doc/audit/tech-safe-file-saving-published-crates-vet-2026-11-07.md` (recommended,
   not adopted).
@@ -70,17 +67,14 @@
   `mise run //package/git-policy/cli:native:lock:members`.
   When the shadow cannot download a crate offline,
   complete the lock with the toolchain's own `cargo fetch` first,
-  then run the
-  `lock:members` task so the release-age and trust policy checks the new versions.
+  then run the `lock:members` task so the release-age and trust policy checks the new versions.
 
 ## Where steps T6 onward stand (2026-11-07T15:55:00-05:00)
 
 - Branch `feat/git-policy-cli-tokio-steps-6-onward` in `.claude/worktrees/tokio-steps-6-onward`,
-  created from the frozen tip `9afcac4a26`
-  of `feat/git-policy-cli-on-tokio`;
+  created from the frozen tip `9afcac4a26` of `feat/git-policy-cli-on-tokio`;
   main is not merged into it (the coordinator says when,
-  after the repository-lint branch and the tokio
-  branch are in main;
+  after the repository-lint branch and the tokio branch are in main;
   carry edits for `push/child_watch.rs` to its split file).
 - Done:
   T6 (`start_retry`,
@@ -225,8 +219,7 @@
   The lint branch's rules (named closures,
   the 300 code-line limit) found work in the tokio code at the merge:
   the closures of `systemd_dbus.rs` and `standards_review_client.rs` are named functions now,
-  the stop and sweep of a push live in
-  `push/stop_of_a_push_and_sweep_of_its_locks.rs`,
+  the stop and sweep of a push live in `push/stop_of_a_push_and_sweep_of_its_locks.rs`,
   and `end_with_its_group` lives in `testing/child_ended_with_its_whole_group.rs`.
 - T10 waits for the commit-stall branch (the coordinator,
   2026-11-07),
@@ -236,15 +229,12 @@
 - Done since the previous handover (details and figures:
   the plan,
   "The coordinator's three settlements after T5",
-  "The two gate failures
-  of main at `85e6d2ab99`",
+  "The two gate failures of main at `85e6d2ab99`",
   "Step T8" and "Step T9"):
   the T5 one-shot form on runtime pipes that keep all output,
-  the futex wait of the
-  name claim,
+  the futex wait of the name claim,
   the measured `HELD_NAME_WAIT` (60.3 s,
-  because a hold of 6.03 s was seen) and `WATCHER_END_BOUND` (stop grace plus one
-  second),
+  because a hold of 6.03 s was seen) and `WATCHER_END_BOUND` (stop grace plus one second),
   the test-helper fix for the `DirectoryNotEmpty` gate failure,
   the measured cause of the left ref lock,
   T8 (`zbus` 6) and T9
@@ -255,8 +245,7 @@
   T6 (`start_retry`,
   `try_wait` loops,
   `sweep_after_exit`),
-  T7 (the signal relay on a pidfd with the
-  registry of children),
+  T7 (the signal relay on a pidfd with the registry of children),
   T10 (the service),
   T11 (the callers become `async`,
   the synchronous bridges go),
@@ -268,8 +257,7 @@
   the source guards;
   `native:perf` with a same-binary control;
   the mutation campaign).
-  T6 to T12 convert code whose
-  callers are synchronous,
+  T6 to T12 convert code whose callers are synchronous,
   so they are in practice T11's leaf-first conversion.
 - Left on purpose by the settlements:
   the `LeaveRunning` waiter thread and the `Unbounded` blocking `wait` of `output_watched_within`
@@ -278,8 +266,7 @@
   2026-11-07,
   "3x worst case" (plan,
   "The owner's pick on the waits"):
-  `HELD_NAME_WAIT` and the stop's ceiling are three
-  times the longest delay measured (about 18.1 s);
+  `HELD_NAME_WAIT` and the stop's ceiling are three times the longest delay measured (about 18.1 s);
   a stop waits past its grace while a member is in state `D`.
   Still open:
   the cause of the 6.03 s
@@ -301,27 +288,22 @@
   `src/native/testing/test_support.rs` is not mutated code).
 - T4 is done on Linux (descriptor-limit sweeps landed).
   T5 landed as a task behind an unchanged synchronous face;
-  its one-shot
-  pidfd form (`output_watched_within`,
+  its one-shot pidfd form (`output_watched_within`,
   `EndAt` reads pipes and returns all output,
-  the pidfd helper keeps only a tail) needs an owner-visible
-  decision first;
+  the pidfd helper keeps only a tail) needs an owner-visible decision first;
   the plan says why.
 - Next,
   in the order that needs no async callers:
   T9 (`hyper`) and the `zbus` 6 client of T8;
-  T6 to T12 are the leaf-first conversion of the
-  callers (T11's work in practice),
+  T6 to T12 are the leaf-first conversion of the callers (T11's work in practice),
   see the plan,
   "Where the remaining steps stand after T5".
 - Running at this checkpoint:
   the user unit `tokio-gate-merge2` (container gate of the tree after the merge `d628f74005`;
-  log
-  `${HOME}/temp/agent/tokio-steps/gate-merge2.log`).
+  log `${HOME}/temp/agent/tokio-steps/gate-merge2.log`).
   It writes its own log;
   read it,
-  then record its count in the plan beside
-  "Main merged again at `d628f74005`".
+  then record its count in the plan beside "Main merged again at `d628f74005`".
   Previous gates:
   step 1 5133 of 5133,
   T5 5134 of 5134,
@@ -341,15 +323,13 @@
   `${HOME}/temp/agent/tokio-steps/`.
 - The `HELD_NAME_WAIT` and `WATCHER_END_BOUND` values (five seconds each,
   the start retry's budget) have no measurement beside them;
-  they
-  are open to the owner's veto.
+  they are open to the owner's veto.
   The name claim is a bounded wait,
   not lock-free,
   which deviates from "add no lock" for the coordinator to accept.
 - T5 to T13 as listed in the plan,
   with the owner's answers applied (task-local state instead of a `LocalSet`,
-  the registry of
-  children for the relay,
+  the registry of children for the relay,
   no inline fallback when no thread starts).
 - `foundation/private_storage.rs`:
   the exclusive publish is `tempfile::persist_noclobber` with the owner's checked-rename fallback (G1 answered,
@@ -362,8 +342,7 @@
 - `zbus` 6 for the service client (step T8):
   main's `toolchain.lock.json` now names `nightly-2026-11-07`,
   so it compiles;
-  the catalog
-  floor is 5.19 and the release-age exclusion names `zbus@5.19.0`,
+  the catalog floor is 5.19 and the release-age exclusion names `zbus@5.19.0`,
   both to be moved to 6.
 - The mutation campaign:
   the user told this agent not to run mutation campaigns and to delegate them to the coordinator.
@@ -410,8 +389,7 @@
 ## Step T12, its first part, 2026-11-08T18:40:00-05:00
 
 - Branch and worktree:
-  `feat/git-policy-cli-tokio-steps-12-and-13` in
-  `.claude/worktrees/pi-tokio-step-t12`,
+  `feat/git-policy-cli-tokio-steps-12-and-13` in `.claude/worktrees/pi-tokio-step-t12`,
   from main at `1a907ccfb9`.
   Not merged into main.
   Corrected 2026-11-08T21:05:00-05:00:
@@ -424,8 +402,7 @@
   (`foundation/blocking_jobs_within_the_budget.rs`),
   and the ordered runner with each item as a job of the runtime under that bound
   (`foundation/parallel_runner_on_the_runtime.rs`),
-  with `runtime_plan::budgeted_workers` as the one derivation of the worker count the
-  runtime plan and the bound share.
+  with `runtime_plan::budgeted_workers` as the one derivation of the worker count the runtime plan and the bound share.
   Commits `2b1f830568` and `c1e6a78a4c`.
   Details,
   the controls,
@@ -463,11 +440,9 @@
       an `async fn` beside `run_git` in `transaction/transaction_git.rs`
       (`run_git_once`/`run_git_watched`/`run_git_once_with`/`run_git_pausing` become
       `async` cores over the async pipe reader and `OwnedChild::wait`,
-      with the synchronous
-      faces kept as bridges),
+      with the synchronous faces kept as bridges),
       then its callers one folder at a time.
-  2.  Then `landing/service_round.rs` (`drain_directories`) onto
-      `run_ordered_on_the_runtime`,
+  2.  Then `landing/service_round.rs` (`drain_directories`) onto `run_ordered_on_the_runtime`,
       and the pure-file sites
       (`worktree/worktree_trash_entries.rs`,
       `subvolume/subvolume_index_refresh_of_every_worktree.rs`,
@@ -490,8 +465,7 @@
 ## Step T12, the leaf-first asynchronous Git and the awaited runner, 2026-11-08T19:29:56-05:00
 
 - Branch and worktree:
-  `feat/git-policy-cli-tokio-steps-12-and-13` in
-  `.claude/worktrees/pi-tokio-async-git-leaf`,
+  `feat/git-policy-cli-tokio-steps-12-and-13` in `.claude/worktrees/pi-tokio-async-git-leaf`,
   from `6240b51a7a`.
   Not merged into main.
   Corrected 2026-11-08T21:05:00-05:00:
@@ -518,11 +492,9 @@
   the plan,
   "Step T12,
   the leaf-first asynchronous Git and the ordered runner that awaits".
-- The synchronous faces are unchanged and stay that way until their last
-  caller goes:
+- The synchronous faces are unchanged and stay that way until their last caller goes:
   a step with an `Unbounded` or `LeaveRunning` bound makes no pipes,
-  so the synchronous `run_git` works today from inside the runtime for a
-  branch write,
+  so the synchronous `run_git` works today from inside the runtime for a branch write,
   and a bridge around the whole runner would take that from every pool job
   that moves a branch.
 - The one rule this step measured,
@@ -530,8 +502,7 @@
   a synchronous `Drop` that waits for a task holds a worker,
   and while the workers of a small runtime are all inside such waits the tasks
   that would end them cannot run.
-  Four awaited Git steps took 38.2 s that way and 10.8 ms through
-  `ChildWatch::close_awaiting`,
+  Four awaited Git steps took 38.2 s that way and 10.8 ms through `ChildWatch::close_awaiting`,
   and one awaited step alone took the whole 19.1 s of `WATCHER_END_BOUND`.
 - Not done:
   every production call site.
@@ -540,8 +511,7 @@
   Converting one makes its function `async`,
   which makes its callers `async` or a bridge that enters the runtime,
   and that chain runs to the command or to the service loop.
-  The 67 production files that call `run_git` are converted one folder at a
-  time from the top of each chain.
+  The 67 production files that call `run_git` are converted one folder at a time from the top of each chain.
 - Exact next steps,
   in order:
   1.  Convert one folder whose chain to a boundary is short,
@@ -551,13 +521,11 @@
       and a converted step calls `run_git_awaiting` where it called `run_git`.
   2.  Convert the landing's handlers and then `landing/service_round.rs`
       (`drain_directories`) onto `run_ordered_awaiting_on_the_runtime`,
-      with each item's storage work inside
-      `run_blocking_job_within_the_budget`.
+      with each item's storage work inside `run_blocking_job_within_the_budget`.
   3.  Then the pure-file sites of the blocking runner
       (`worktree/worktree_trash_entries.rs`,
       `subvolume/subvolume_index_refresh_of_every_worktree.rs`,
-      `worktree/worktree_convert_command.rs`)
-      and the `run_all_side_by_side`/`run_beside_caller` sites.
+      `worktree/worktree_convert_command.rs`) and the `run_all_side_by_side`/`run_beside_caller` sites.
   4.  Then T13's removals and lint.
 - Checks,
   the whole suites once at the end:
@@ -569,12 +537,10 @@
   3 skipped;
   `//package/git-policy/cli:lint` 0 errors and 0 warnings.
   Both suites ran with `CLI_GIT_TEST_ROOT` under a short path,
-  without which `service_mode::the_same_start_with_the_real_git_listens` fails
-  on this host for the `SUN_LEN` reason
+  without which `service_mode::the_same_start_with_the_real_git_listens` fails on this host for the `SUN_LEN` reason
   `doc/handover/cli-git-rust-implementation.md` already records,
   and both with the run's own control group at `TasksMax=4000`,
-  because a smaller one refused `git-lfs`'s filter process to two LFS
-  controls.
+  because a smaller one refused `git-lfs`'s filter process to two LFS controls.
 - Not run,
   for the next agent:
   the container gate of this branch,
@@ -589,22 +555,18 @@
   from main at `bbadfac560`.
   Not merged into main.
 - Done:
-  `health/` is the first production folder whose Git reads are awaited on the
-  runtime,
+  `health/` is the first production folder whose Git reads are awaited on the runtime,
   and the report of `git monochromatic-git-policy-cli doctor` is built
   by one task instead of by steps that each enter the runtime for their pipes.
   Commits `a669e2a59a` (the control that does not compile) and `ae4e1a57c7`
   (the conversion).
-  The scripts that measured the chains are
-  `${HOME}/temp/agent/tokio-callsite-measure-20261109/callgraph.ts` (the call
+  The scripts that measured the chains are `${HOME}/temp/agent/tokio-callsite-measure-20261109/callgraph.ts` (the call
   graph over the production sources),
   `ancestors.ts` (one function's ancestors,
-  one level at a time) and
-  `chains.ts` (the ancestor set of every site).
+  one level at a time) and `chains.ts` (the ancestor set of every site).
   Details,
   the measurement of every other folder's chain,
-  the controls and the
-  checks:
+  the controls and the checks:
   the plan,
   "Step T12,
   the first production folder on the awaited Git runner".
@@ -619,15 +581,11 @@
 - Why `health/` and not another folder,
   measured:
   its chain is six functions above the folder
-  (`run_process` > `plan_invocation` > `plan_management` >
-  `plan_management_with_section` > `plan_doctor` >
+  (`run_process` > `plan_invocation` > `plan_management` > `plan_management_with_section` > `plan_doctor` >
   `doctor_action_with_section`) and then three functions inside it,
-  and its
-  three Git readouts are called by nothing but each other,
-  the folder's own
-  controls and `plan_doctor`.
-  Every other folder that the brief does not reserve has either a longer chain
-  through the commit path (`conflict/`,
+  and its three Git readouts are called by nothing but each other,
+  the folder's own controls and `plan_doctor`.
+  Every other folder that the brief does not reserve has either a longer chain through the commit path (`conflict/`,
   `commit/`,
   `merge/`,
   `push/`,
@@ -641,23 +599,19 @@
 - What stays as it is,
   with the reason in the plan:
   `invocation/forwarded_command.rs::read_config_value`,
-  because converting it
-  builds the runtime on the forwarded-command path the owner's lazy-runtime
+  because converting it builds the runtime on the forwarded-command path the owner's lazy-runtime
   choice and `binary_forwarded_command_makes_no_thread_tests.rs` keep free.
 - Exact next steps,
   in order:
   1.  Item 3's pure-file sites,
-      and read the plan's list of what they need
-      first:
+      and read the plan's list of what they need first:
       each of the three lends the blocking runner state that has to be
       owned before the awaited runner can take it (`IndexLock<'a>`,
       `RewriteOne<'a>`,
       `&dyn Platform`,
       `&Interrupt`),
-      and each says lines while
-      it works,
-      which a `'static` blocking job cannot do through the sink the
-      awaited runner lends it.
+      and each says lines while it works,
+      which a `'static` blocking job cannot do through the sink the awaited runner lends it.
       Decide that line path first;
       it is one decision for all three.
   2.  Then item 2:
@@ -678,14 +632,12 @@
   in a folder this branch does not touch,
   and the tip run of the same suite passed everything:
   `worktree_copying::worktree_copy_stage::tests::a_stamp_comes_only_from_a_clone_of_a_settled_file`
-  asserts that a file written this instant is still inside the timestamp
-  granularity,
+  asserts that a file written this instant is still inside the timestamp granularity,
   which a run of the whole suite under load cannot promise;
   the same binary passes it three times out of three when it is asked alone,
   from the same fixture root,
   which is three samples and not a measured cause:
-  the suspected cause is the twenty milliseconds the control allows between the
-  write and the clone,
+  the suspected cause is the twenty milliseconds the control allows between the write and the clone,
   against the load of the whole suite.
   The folder is one another agent is changing,
   and three observations are what there is:
@@ -702,19 +654,16 @@
   It must be short enough for a Unix socket under it to fit `SUN_LEN`,
   and it must be at least six path segments deep,
   because `worktree_add_binding`'s control `a_relative_pointer_without_links_is_bound`
-  resolves `../../../../../../..` from a fixture directory and fails when that
-  lands above `/`.
+  resolves `../../../../../../..` from a fixture directory and fails when that lands above `/`.
   Measured on this tree:
-  `/var/tmp/cg-fixtures` (three segments) fails that control and
-  `/var/tmp/cg/cli-git/fixtures/root` (six) passes it,
+  `/var/tmp/cg-fixtures` (three segments) fails that control and `/var/tmp/cg/cli-git/fixtures/root` (six) passes it,
   the same test binary both times.
   `native:perf`,
   compared with the numbers the T11 section records,
   is in the plan's section for this step.
 - Not run,
   for the next agent:
-  the container gate of this branch (no gate image was made) and the mutation
-  campaign (paused by the owner).
+  the container gate of this branch (no gate image was made) and the mutation campaign (paused by the owner).
 
 ## Step T12, the line path and the three pure-file sites, 2026-11-08T23:05:00-05:00
 
@@ -737,8 +686,7 @@
   the line path for an item whose work runs in a `'static` job,
   and the three pure-file sites on `run_ordered_awaiting_on_the_runtime`:
   `worktree/worktree_trash_entries.rs`,
-  `subvolume/subvolume_index_refresh_of_every_worktree.rs` and
-  `worktree/worktree_convert_command.rs`.
+  `subvolume/subvolume_index_refresh_of_every_worktree.rs` and `worktree/worktree_convert_command.rs`.
   No site of the blocking runner's scoped threads is left in those three files.
 - The decisions,
   this agent's under the owner's delegation and open to the owner's veto
@@ -762,8 +710,7 @@
   measured:
   `tokio::runtime::Handle::try_current()` is `Ok` on a thread of the blocking pool
   (thread name `git-policy-worker`) and `Err` on a scoped thread of `parallel_runner.rs`,
-  so a control can tell "this work is in the process's runtime" from "this work is on a thread of
-  its own".
+  so a control can tell "this work is in the process's runtime" from "this work is on a thread of its own".
   What it cannot tell is a worker of the runtime from a job of its pool;
   the place control does that
   (`hold_the_only_place` in `testing/parallel_test_support.rs`:
@@ -788,8 +735,7 @@
       unchanged.
 - Checks,
   the whole suites once at the tip,
-  with `CLI_GIT_TEST_ROOT=/var/tmp/cg/cli-git/fixtures/root` and the run's own control group at
-  `TasksMax=4000`:
+  with `CLI_GIT_TEST_ROOT=/var/tmp/cg/cli-git/fixtures/root` and the run's own control group at `TasksMax=4000`:
   `native:test:host` 4826 run,
   4826 passed (one slow),
   8 skipped;
@@ -863,14 +809,12 @@
   a rewrite that panicked after installing its index was promised as unchanged
   (the kinds of end are counted apart now,
   and only a job that never started is promised that),
-  and
-  the place controls gave their place back on a clock instead of on an attempt
+  and the place controls gave their place back on a clock instead of on an attempt
   (`jobs_waiting_for_a_place` in `blocking_jobs_within_the_budget.rs`,
   test-only,
   and the holder reports the ask each control asserts).
   Measured for the second:
-  with the old helper and a conversion run on the worker after a 1,500 ms
-  wait,
+  with the old helper and a conversion run on the worker after a 1,500 ms wait,
   the conversion control passed although no place was taken;
   with the ask it fails.
 - Round 2's checks,
@@ -901,8 +845,7 @@
   and one atomic exchange decides,
   so the promise holds and a job the report gave up on does nothing.
   The error texts of `BlockingJobError` and `OrderedRunError`,
-  the trash disposal's sentence and two
-  control frames were reworded,
+  the trash disposal's sentence and two control frames were reworded,
   and no other site promises a file
   (the plan,
   "What a review of the branch found,
@@ -932,14 +875,12 @@
   measured,
   the bound is 1,
   2 and 3 at CPU quotas of 100%,
-  200% and
-  400% while the request asks 4.
+  200% and 400% while the request asks 4.
   `may_run_all_at_once` states each control's need now,
   and the two modules pass 68 of 68 at both quotas (`a3a924b37b`).
   The `SIGABRT at 125 s` was not reproduced;
   that control passed in 1.1 to 9.0 s,
-  and the unbounded wait on its
-  path is the one the first finding of this round removed.
+  and the unbounded wait on its path is the one the first finding of this round removed.
 - Round 4's checks:
   `blocking_job`,
   `the_place_of_one`,
@@ -956,18 +897,14 @@
   (a refused start says whether the step will run or already has),
   with the room seam of `a180366183`.
   The two controls the coordinator saw fail were measured:
-  the index order control's waiting item could take
-  the last place its peers needed (14.7 s in an 88-test selection,
+  the index order control's waiting item could take the last place its peers needed (14.7 s in an 88-test selection,
   0.05 s alone,
   33.9 s in their run),
-  and the
-  conversion order control converted four worktrees at one place,
-  which is four real conversions one after
-  another at about 28 s each on a busy disk (105 s in a 19-test selection,
+  and the conversion order control converted four worktrees at one place,
+  which is four real conversions one after another at about 28 s each on a busy disk (105 s in a 19-test selection,
   1.1 s alone).
   A control now takes the room it needs (`room_for_blocking_jobs_in_a_control`),
-  and the conversion controls
-  convert only what their report needs.
+  and the conversion controls convert only what their report needs.
   The plan,
   "A fourth review",
   and "The two controls the coordinator saw fail,
@@ -1001,42 +938,35 @@
   the answer a drain of one directory after another gives,
   a lane's order,
   what a refused thread does partway through a round,
-  and the measurement that says why the round cannot run its items as
-  blocking jobs.
+  and the measurement that says why the round cannot run its items as blocking jobs.
 - Not done,
   and measured as not contained:
   the move of `drain_directories` onto the runtime.
   It needs four things first,
-  and the plan's section
-  "Step T12,
+  and the plan's section "Step T12,
   the landing round:
-  what blocks it and what now pins it"
-  names each with its file and lines:
+  what blocks it and what now pins it" names each with its file and lines:
   an awaited push chain (about a dozen functions in six files,
   with the synchronous faces kept for `manual_push_probe` and `push_stacking`),
   an awaited maintenance (two functions),
   a claim renewal whose stop does not wait for a task,
   and the claims,
-  the settles and the notices inside
-  `run_blocking_job_within_the_budget`.
+  the settles and the notices inside `run_blocking_job_within_the_budget`.
 - The next agent starts with the awaited push chain,
   then the awaited maintenance,
   then the renewal's stop,
   then the round itself onto `run_ordered_awaiting_on_the_runtime`:
   `landing/service_round.rs` first,
-  and `landing/service_work_run_round.rs` keeps a synchronous face that enters
-  the runtime once.
+  and `landing/service_work_run_round.rs` keeps a synchronous face that enters the runtime once.
 - The refusal's three states are now separate values,
   which is what the review asked for:
   `MayStillRunAfterItsThreadWasRefused` (the runner that takes no claim),
   `NoThreadToStart` (a caller that took the claim before it answered),
   and `StartedAfterItsThreadWasRefused` (the job took the claim first).
   `OrderedRunError` carries the same three,
-  and the index refresh counts the first with the ends whose result is not
-  known.
+  and the index refresh counts the first with the ends whose result is not known.
 - Checks at the tip,
-  `CLI_GIT_TEST_ROOT=/var/tmp/cg/cli-git/fixtures/root` and the run's own
-  control group at `TasksMax=4000`:
+  `CLI_GIT_TEST_ROOT=/var/tmp/cg/cli-git/fixtures/root` and the run's own control group at `TasksMax=4000`:
   `native:test:host` 5087 run,
   5087 passed (one slow),
   12 skipped;
@@ -1053,8 +983,7 @@
   748 passed (three slow),
   9 failed,
   3 skipped,
-  the ninth (`client_service::an_index_writer_waits_for_the_service_to_finish_landing_and_says_so`)
-  being main's,
+  the ninth (`client_service::an_index_writer_waits_for_the_service_to_finish_landing_and_says_so`) being main's,
   measured the same way;
   `native:clippy` clean;
   `//package/git-policy/cli:lint` 0 errors and 0 warnings.
@@ -1065,21 +994,17 @@
   "6 of 47 kills left the repository unrecovered",
   each with "a staging directory stays after the next commands:
   `.cli-git-worktree-copy-<id>`",
-  and it fails the same way with this branch's four production files restored
-  to `baf3d03fe6`,
+  and it fails the same way with this branch's four production files restored to `baf3d03fe6`,
   which is the measurement that it predates this step.
   The folder is `worktree_copying/`,
   which another agent is changing.
 - `native:perf`,
-  five arms between 07:50 and 08:00 with this tree's binary and main's at
-  `baf3d03fe6`,
+  five arms between 07:50 and 08:00 with this tree's binary and main's at `baf3d03fe6`,
   alternating and with two arms of one binary as the control:
-  the same binary's commit medians ran 57.6 to 853.9 ms (14.8 times) and its
-  signed medians 57.3 to 404.9 ms,
+  the same binary's commit medians ran 57.6 to 853.9 ms (14.8 times) and its signed medians 57.3 to 404.9 ms,
   which covers every difference between the two binaries;
   forwarded commands stayed 1.4 to 3.6 ms added;
-  both binaries broke the 5,000 ms commit bar under a load average of 53 to 121
-  on six CPUs.
+  both binaries broke the 5,000 ms commit bar under a load average of 53 to 121 on six CPUs.
   So no arm attributes anything to this step,
   and none of its files runs in a commit.
   The plan's section for this step has every arm.
@@ -1092,12 +1017,10 @@
 - Done:
   the awaited maintenance (the whole of the second thing the round needs),
   and the awaited query,
-  the awaited push destination and the awaited Git LFS
-  step (the reconcilable part of the first).
+  the awaited push destination and the awaited Git LFS step (the reconcilable part of the first).
   Each has a face whose waits are awaited beside the synchronous one,
   and a control comparing the two.
-  The four commits and their controls are in the plan's section
-  "Step T12,
+  The four commits and their controls are in the plan's section "Step T12,
   the landing round awaits its push chain,
   and the merge's second pass is what stops it".
 - The next agent's first decision is not code:
@@ -1105,10 +1028,8 @@
   and the reconcile resolves a conflicted merge through `merge/`,
   whose only seam to Git is a synchronous trait method
   (`GitRunner::run`,
-  `merge/merge_second_pass_git_runner.rs:35`) taken by seven
-  functions across 9,381 lines of source.
-  The plan records the two ways out and what each costs the typed `git merge`
-  path;
+  `merge/merge_second_pass_git_runner.rs:35`) taken by seven functions across 9,381 lines of source.
+  The plan records the two ways out and what each costs the typed `git merge` path;
   the owner decides between them.
 - Then,
   in order:
@@ -1123,8 +1044,7 @@
   (`landing/service_claim_renewal_running.rs:275`),
   the claims and settles put on the blocking pool
   (`landing/service_work_drain_pending_claims.rs`),
-  and last the round itself onto
-  `run_ordered_awaiting_on_the_runtime`.
+  and last the round itself onto `run_ordered_awaiting_on_the_runtime`.
 - Checks:
   the file selections of the touched folders are green,
   `native:clippy` is clean,

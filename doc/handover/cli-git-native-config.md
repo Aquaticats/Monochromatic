@@ -20,16 +20,13 @@ the `package/module/...` paths this document names are names inside a throwaway 
 repository it built to exercise the dependent-version policy;
 the repository-level `package/module` category has not existed since 2026-10-29
 (`592d78b143`).
-`package/module/a/package.json`
-`package/module/b/package.json`
-`package/module/[ab]/src/index.ts`
+`package/module/a/package.json` `package/module/b/package.json` `package/module/[ab]/src/index.ts`
 and `package/module/a/src/index.ts` are names inside that fixture repository.
 
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -48,8 +45,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 Note,
@@ -207,8 +203,7 @@ the native wrapper runs without that variable,
 so `rulesFile` is what is exercised.
 Twelve probes run per set:
 `check` with every policy,
-`check --policy <id>` and `fix --policy <id>` for each of the five
-content policies,
+`check --policy <id>` and `fix --policy <id>` for each of the five content policies,
 and `add`.
 
 Candidate sets:
@@ -274,10 +269,8 @@ The 36 pending rows are exactly the rows where the native wrapper refuses:
 whenever the lifecycle requested candidates (`src/native/policy/policy_checks.rs:378` and `:427` to `:432`).
 Because the translated configuration lists both,
 every native `git add`,
-`git cli-git check` without a narrowing
-`--policy`,
-and `fix` for those two policies exits 2 with
-"the native Markdown linter,
+`git cli-git check` without a narrowing `--policy`,
+and `fix` for those two policies exits 2 with "the native Markdown linter,
 which the policy markdown/autofix needs,
 is not implemented ..."
 or "planning dependent version bumps,
@@ -332,15 +325,12 @@ and nothing copied `.cache` into it.
 What the ignored-state copy does (by the ledger section `Linked-worktree ignored-state copy`,
 `doc/planning/cli-git-rust-behavior-ledger.md:3371` onward):
 it runs for `git worktree add` and `git worktree move`,
-and copies every path Git reports as ignored when the source
-is a linked worktree or a bare repository.
+and copies every path Git reports as ignored when the source is a linked worktree or a bare repository.
 The incumbent bypasses a main-worktree source;
 the native executable (branch `feat/cli-git-native-rules-cache`,
-`doc/handover/cli-git-native-rules-cache.md`)
-copies exactly one path from a main-checkout source,
+`doc/handover/cli-git-native-rules-cache.md`) copies exactly one path from a main-checkout source,
 the configured `rulesFile`,
-and only when Git ignores it and the
-checkout has it.
+and only when Git ignores it and the checkout has it.
 So a worktree created through the native wrapper from the main checkout or from a linked worktree gets
 `.cache/forbidden-strings.rules.txt`,
 and a source without that file copies nothing,
@@ -363,8 +353,7 @@ when its variable names a missing file.
 Both fail closed.
 
 Where the incumbent's variable pointed was observed in this session's shell,
-in the incumbent's debug output while
-running in this worktree:
+in the incumbent's debug output while running in this worktree:
 it resolved to `/var/home/user/Monochromatic/.cache/forbidden-strings.rules.txt`,
 the main checkout's file.
 That shell was started from the main checkout.
@@ -395,8 +384,7 @@ blocks `git add` and the commit.
 - Option:
   file-enforcer runs when a worktree is created.
   It would cover every creator,
-  but it makes worktree creation depend on the generator and its scaffolding of the
-  embargoed local appendix.
+  but it makes worktree creation depend on the generator and its scaffolding of the embargoed local appendix.
 - Option:
   each worktree runs `mise run file-enforcer` first.
   This needs no code and is what `doc/runbook/forbidden-strings-out-of-band-rules.md` already tells contributors to do.
@@ -420,8 +408,7 @@ blocks `git add` and the commit.
   Delete `cli-git.config.ts` at the cutover and this notice disappears.
 - Native `check` and `fix` events match the incumbent's field for field,
   in the same key order,
-  for the three ported
-  policies;
+  for the three ported policies;
   the differential compares bytes,
   not parsed values.
 - Files outside this lane that changed:
@@ -452,16 +439,14 @@ Git 2.56.0 base `6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802
   is not part of this branch:
   the transactions doc records no container gate at `2ce0f83d0b`,
   the commit that added it,
-  and in the image Git has no identity and the test's `git` child stops with
-  "fatal:
+  and in the image Git has no identity and the test's `git` child stops with "fatal:
   unable to auto-detect email address (got 'user@91eb299ae250.(none)')" (exit 128).
   The same test passes on the host through the `native:test:host` task with the test name as its filter,
   where Git has an identity.
   It comes from the slice 9 skeleton commit `2ce0f83d0b`;
   its owner must give the test an identity in the child environment.
 - Because `cargo test` stops after the first failing target,
-  the remaining targets were run in the same image with
-  `--no-fail-fast`:
+  the remaining targets were run in the same image with `--no-fail-fast`:
   the binary target passed 50 tests and the consumer target 1.
 - `mise run //package/git-policy/cli:native:clippy` fails on the base before this branch's files are linted:
   an unused import `git_text` in `src/native/commit/commit_convergence_tests.rs:14`,

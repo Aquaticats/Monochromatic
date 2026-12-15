@@ -25,35 +25,26 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
 
 Note 2026-11-01:
-`package/git-policy/cli.fuzz/fuzz_targets/transaction_records.rs` was deleted by `681791822c`
-with the landing events;
+`package/git-policy/cli.fuzz/fuzz_targets/transaction_records.rs` was deleted by `681791822c` with the landing events;
 the sidecar's targets are listed in `package/git-policy/cli.fuzz/fuzz_targets/`.
 
 Note 2026-11-01:
-`package/git-policy/cli/src/native/commit_landing_loop.rs` was deleted by `72e0534cca`
-with the transaction landing
-recovery
-registry
-replay
-gate
+`package/git-policy/cli/src/native/commit_landing_loop.rs` was deleted by `72e0534cca` with the transaction landing
+recovery registry replay gate
 and index-writer coordination;
 the landing work left in the wrapper is under `package/git-policy/cli/src/native/landing/`.
 
 Note 2026-10-13:
-the TypeScript wrapper this document names under `package/git-policy/cli/src`
-was deleted by `642b6d72cb`,
+the TypeScript wrapper this document names under `package/git-policy/cli/src` was deleted by `642b6d72cb`,
 and the four authoring packages by `a2b56c548c`.
-That covered `package/git-policy/cli/src/bin.ts`
-`package/git-policy/cli/src/optional`
-`package/git-policy/cli/src/parser`
-`package/git-policy/cli/src/policy-engine`
+That covered `package/git-policy/cli/src/bin.ts` `package/git-policy/cli/src/optional`
+`package/git-policy/cli/src/parser` `package/git-policy/cli/src/policy-engine`
 and `package/git-policy/cli/src/rule`;
 no `.ts` path under `package/git-policy` survives,
 and that work is Rust under `package/git-policy/cli/src/native/`.
@@ -73,8 +64,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 Those folders are `package/git-policy/cli/bin`,
 `package/git-policy/cli/native-interop` and `package/git-policy/cli.fuzz/bin`.
@@ -90,8 +80,7 @@ now `package/git-policy/cli/src/native/commit_landing_loop.rs`),
 `commit-landing-support.ts`,
 `commit-landing-index-lock.ts`,
 `commit-landing-findings.ts`,
-`commit-transaction-test-phase.ts`) into the native Rust wrapper under
-`package/git-policy/cli/src/native/`.
+`commit-transaction-test-phase.ts`) into the native Rust wrapper under `package/git-policy/cli/src/native/`.
 It runs on branch `feat/cli-git-native-landing`,
 based on `c2f4219acb`
 (the transactions branch head with slices 0 to 5,
@@ -180,13 +169,11 @@ host Clippy and the per-file mutation campaigns below ran on it
   `binary_landing_crash_tests.rs`) and five planted controls.
 - `613522828c` to `4fd2aafb59`:
   controls found by mutation (PID file release and creation failures,
-  an amend that
-  loses the swap,
+  an amend that loses the swap,
   literal pathspecs,
   guarded resets,
   captured-path drops),
-  bounded waits so that a defect fails
-  a test instead of hanging it,
+  bounded waits so that a defect fails a test instead of hanging it,
   and a wider bound for the wrapper's recovery status under load.
 - `13fe865399`:
   this document and `package/git-policy/cli/bin/mutate-native-container-noplanted.mjs`
@@ -224,8 +211,7 @@ host Clippy and the per-file mutation campaigns below ran on it
   and the commit exits with `landing_findings::LANDING_FINDING_EXIT_CODE` (1).
   Nothing renders it yet because the commit path is not wired.
 - Lock handling:
-  the real `index.lock` is released on every exit except an install and except a failure after the
-  target advanced (or,
+  the real `index.lock` is released on every exit except an install and except a failure after the target advanced (or,
   for a normalization,
   once its record is durable),
   where recovery installs through it.
@@ -250,18 +236,15 @@ container runs use Git 2.56.0.
   - `landing::*` (17):
     landed commit and journal bytes,
     second process's staged path survives,
-    unborn and detached
-    targets,
+    unborn and detached targets,
     conclusion cleanup,
-    branch switch (to a branch and to detached `HEAD`) with the rendered
-    `concurrent-commit/branch-switched` line,
+    branch switch (to a branch and to detached `HEAD`) with the rendered `concurrent-commit/branch-switched` line,
     head-moved with `replayable` for an ordinary commit,
     amend,
     merge,
     cherry-pick and revert conclusions,
     a deleted target and a normalization,
-    normalization landed and on an
-    unborn branch,
+    normalization landed and on an unborn branch,
     a failed migration,
     a failed landing record,
     a foreign lock of a dead owner.
@@ -270,8 +253,7 @@ container runs use Git 2.56.0.
     `objects-migrated`,
     `ref-updated`
     and `index-installed` in a child process running the landing API,
-    then the built wrapper's `git status`
-    recovers it (exit 0,
+    then the built wrapper's `git status` recovers it (exit 0,
     branch,
     index tree,
     status output,
@@ -318,14 +300,12 @@ including the five this lane added.
 Every later head differs from that one in test files only,
 which can add failing tests but not remove one,
 and the lane's source files are byte-identical;
-so the per-file runs use
-`bin/mutate-native-container-noplanted.mjs`,
+so the per-file runs use `bin/mutate-native-container-noplanted.mjs`,
 a copy of the campaign script with phase 1 removed
 (each repeat of phase 1 costs about four and a half hours of container runs).
 (Note 2026-10-20:
 the script `bin/mutate-native-container-noplanted.mjs` was removed;
-`bin/mutate-native-container.mjs`
-with `NATIVE_MUTATION_SKIP_PLANTED=1` does the same.)
+`bin/mutate-native-container.mjs` with `NATIVE_MUTATION_SKIP_PLANTED=1` does the same.)
 Rerun the unmodified script instead if a source file changes.
 
 Counts are from the final run of each file.
@@ -364,14 +344,11 @@ Counts are from the final run of each file.
   0 timeouts.
   The first run had four timeouts (`==` to `!=` in `parse_phase_signal`,
   `!` deleted in `await_release`,
-  the
-  `reach_with_value` body and its `filter`):
-  the controls waited for a marker that never appeared or for a
-  release that never ended.
+  the `reach_with_value` body and its `filter`):
+  the controls waited for a marker that never appeared or for a release that never ended.
   They now fail instead of waiting:
   `await_marker` ends when the child ended,
-  `reach_bounded` and
-  `acquire_bounded` fail after a bound,
+  `reach_bounded` and `acquire_bounded` fail after a bound,
   and `pause_waits_for_the_release_file` asserts the pause lasted.
   The second run caught all of them.
 - `landing_attempt.rs`:
@@ -388,8 +365,7 @@ Counts are from the final run of each file.
   which changes nothing for the two targets
   that can reach it,
   a branch ref (not symbolic) or `HEAD` while detached (not symbolic),
-  because
-  `land_locked` returns `BranchSwitched` before the swap unless the current `HEAD` equals the captured one,
+  because `land_locked` returns `BranchSwitched` before the swap unless the current `HEAD` equals the captured one,
   and `target_ref` is `HEAD` exactly when the captured one is `Detached`.
   No input can make the flag matter,
   so no test can observe it;
@@ -401,8 +377,7 @@ Counts are from the final run of each file.
   7 missed,
   1 timeout.
   The seven missed are all inside `#[cfg(not(unix))]` functions that the Linux build does not compile,
-  so the
-  mutated source builds the same binary:
+  so the mutated source builds the same binary:
   `same_file_identity` at line 240,
   `create_exclusive` at lines 278
   (both return values) and 282 (guard `true`,
@@ -411,8 +386,7 @@ Counts are from the final run of each file.
   and `created_identity` at line 331.
   A Windows run is a trailing gate.
   The timeout is `create_exclusive` (unix) returning `Ok(false)` at line 255:
-  the acquisition then waits for a
-  holder that does not exist,
+  the acquisition then waits for a holder that does not exist,
   so every test that takes a lock spins and the test binary never ends.
   It is detected,
   not unverified:
@@ -421,16 +395,13 @@ Counts are from the final run of each file.
   which then failed.
   cargo-mutants cannot attribute it because the other tests hang.
   The first run also missed the unix guard `true` at line 260;
-  the new
-  `a_lock_that_cannot_be_created_is_a_stop_and_not_a_wait` kills it.
+  the new `a_lock_that_cannot_be_created_is_a_stop_and_not_a_wait` kills it.
 
 The five planted controls added by this lane (`landing branch-switch check`,
 `landing head-moved check`,
 `landing releases the index lock when it lands nothing`,
-`landing hands the directory back after a lost
-compare-and-swap`,
-`landing journals the index lock before announcing it`)
-were noticed in the Mutation campaign of this lane.
+`landing hands the directory back after a lost compare-and-swap`,
+`landing journals the index lock before announcing it`) were noticed in the Mutation campaign of this lane.
 
 ### Git 2.55.0
 
@@ -440,8 +411,7 @@ no test needed a version branch.
 A probe with real Git 2.55.0 (a scratch script,
 not kept) showed that `update-ref -m` of a branch that `HEAD` points
 at writes the message once to the branch and `HEAD` reflogs,
-and that `update-ref --no-deref HEAD` on a detached
-`HEAD` writes the `HEAD` reflog,
+and that `update-ref --no-deref HEAD` on a detached `HEAD` writes the `HEAD` reflog,
 identically for the files and the reftable backends.
 The container tests use the files backend only;
 the reftable behavior of the landing is probed,
@@ -455,8 +425,7 @@ The attempt takes `&OwnerLock` instead of acquiring the lock,
 and does no reservation check.
 The incumbent takes either `acquireLandingLock` or `acquireReservedLandingLock` inside `landTransaction`.
 Slice 8 owns the reservation (`replay_reservation.rs`),
-and a lock acquired inside the attempt would force it to
-reimplement the choice,
+and a lock acquired inside the attempt would force it to reimplement the choice,
 so the caller chooses and the type witnesses the choice.
 
 ### The index lock stays in place after the target advanced
@@ -465,8 +434,7 @@ The incumbent's disposal always removes an uninstalled lock.
 Recovery installs the recorded post-index through that exact lock and fails closed when it is absent,
 so the incumbent turns a failed install after `ref-updated` into an unrecoverable repository.
 The attempt keeps the lock from the moment the compare-and-swap succeeded (for a normalization,
-from the moment
-its record is durable) and releases it on every earlier exit.
+from the moment its record is durable) and releases it on every earlier exit.
 Cost:
 a plain Git process waits (or fails on `index.lock`) until the next wrapped command runs recovery.
 
@@ -476,8 +444,7 @@ a plain Git process waits (or fails on `index.lock`) until the next wrapped comm
 which links the lock as `install.index`;
 the incumbent's landing uses `install-<n>.index` and its recovery uses `install.index`.
 `create_owned_file_link` removes an existing link first,
-so a stale `install.index` from a crash between link and
-rename is harmless,
+so a stale `install.index` from a crash between link and rename is harmless,
 and the transaction directory is removed whole afterwards.
 
 ### Journal before PID file, and an existing PID file
@@ -527,8 +494,7 @@ and what remains:
   The native side of every phase marker is covered;
   the incumbent side is not run.
 - Windows:
-  `mise run //package/git-policy/cli:native:clippy:windows` needs
-  `rustup target add x86_64-pc-windows-gnu`;
+  `mise run //package/git-policy/cli:native:clippy:windows` needs `rustup target add x86_64-pc-windows-gnu`;
   the attempt adds no `cfg(not(unix))` code,
   and `real_index_lock.rs` reuses the existing ones.
 - Hook-point kills ("a kill at each hook point") need the hook lane's commit path and belong to the integration step.
@@ -538,8 +504,7 @@ and what remains:
   the journal record codecs that the landing writes
   (`encode_landing`,
   `encode_index_lock`,
-  `encode_ref_updated`) are covered by the existing
-  `package/git-policy/cli.fuzz/fuzz_targets/transaction_records.rs`.
+  `encode_ref_updated`) are covered by the existing `package/git-policy/cli.fuzz/fuzz_targets/transaction_records.rs`.
 
 ## Rerun
 

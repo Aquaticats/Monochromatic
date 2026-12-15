@@ -3,8 +3,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -23,8 +22,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 Lane `replay-core` of the native commit path (slice 8 of `doc/handover/cli-git-native-transactions.md`).
@@ -255,8 +253,7 @@ and one was stopped by the coordinator during planted controls.
 ### In flight
 
 The branch was migrated to the data-only `cli-git.config.jsonc` and merged with `main`;
-the container gate on that
-merge (tag `replayG`) passed with 1812 unit,
+the container gate on that merge (tag `replayG`) passed with 1812 unit,
 137 binary and 1 consumer test and Clippy clean.
 The mutation campaign ran 2026-10-15 from 10:06 to 11:38 EDT as the systemd user unit `cli-git-replay-campaign`
 (driver `~/temp/agent/replay-campaign-20261015.ts`,
@@ -266,25 +263,20 @@ logs `~/temp/agent/replay-mutation-P1.log` to `-P5.log`,
 no timeouts,
 15 missed (1 in `replay_patch`,
 12 in `replay_reverse_apply`,
-2 in
-`replay_containment`);
+2 in `replay_containment`);
 lanes P4 and P5 had none.
 Dispositions:
 
 - `replay_patch.rs:249` (the cursor after a trailing incomplete-line marker):
-  killed by the cursor assertion in
-  `incomplete_lines_lose_their_newline`.
+  killed by the cursor assertion in `incomplete_lines_lose_their_newline`.
 - `replay_containment.rs:122` and `:157` (`&&` to `||`):
-  killed by
-  `own_lines_between_landed_lines_need_both_ends_anchored` and
+  killed by `own_lines_between_landed_lines_need_both_ends_anchored` and
   `a_prepared_change_shorter_than_the_landed_range_does_not_cover_it`.
 - `replay_reverse_apply.rs:129` (`-` to `+`):
   equivalent.
-  With the end anchor only the position
-  `image.len() - preimage.len()` passes `matches_at`,
+  With the end anchor only the position `image.len() - preimage.len()` passes `matches_at`,
   and the widening search reaches every position,
-  so the starting
-  position cannot change the result.
+  so the starting position cannot change the result.
   The `/` mutant divides by zero for an empty preimage and is killed by
   `a_removal_only_hunk_reverses_by_restoring_its_lines_at_the_end`.
 - `:135` (three mutants of the range guard):
@@ -305,8 +297,7 @@ Verification on the gate head (tag `replayI`:
 137 binary,
 1 consumer test):
 `replay_reverse_apply.rs` `find_position`,
-`reverse_hunk` and `matches_at` 54 mutants (2 missed before
-the long-image control was added),
+`reverse_hunk` and `matches_at` 54 mutants (2 missed before the long-image control was added),
 `replay_containment.rs` and `replay_patch.rs` 52 mutants with none missed,
 and a
 `find_position` rerun of 17 mutants with the single equivalent survivor at line 129 described in the Mutation section.
@@ -357,8 +348,7 @@ Executions and exit status per target:
 - `owner_records`:
   709,194,
   exit 77,
-  the one crash artifact
-  `crash-ec175e0ebdb86921dfd35cec627c9f94d22f0611`:
+  the one crash artifact `crash-ec175e0ebdb86921dfd35cec627c9f94d22f0611`:
   the target panicked at `package/git-policy/cli.fuzz/src/owners.rs:315`
   because both name readers gave an empty token for the stranger's name `1...json/`.
   The readers now refuse an empty token field (`7e9256d58e`),
@@ -403,19 +393,15 @@ and its log is gone from `${HOME}/temp/agent`,
 so no crash or total from it is recorded anywhere.
 The fuzz sidecar had fallen behind the subject (stale lockfile version,
 byte paths in the journal helper,
-a refusal
-control for linked-worktree creation that the executable replaced with the copy lifecycle);
-all three are fixed on
-`main`.
+a refusal control for linked-worktree creation that the executable replaced with the copy lifecycle);
+all three are fixed on `main`.
 Every crate version bump must also run `mise run //package/git-policy/cli.fuzz:lock:members`,
-or the fuzz
-build stops at `cargo vendor --locked`.
+or the fuzz build stops at `cargo vendor --locked`.
 
 ### Remaining after drain
 
 1.  Read `~/temp/agent/replay-core-container-4.log` and `~/temp/agent/replay-core-mutation-2.log`.
-    Confirm that
-    every planted control is noticed and that the container tests pass.
+    Confirm that every planted control is noticed and that the container tests pass.
 2.  If the campaign finished,
     record its caught,
     missed,
@@ -524,8 +510,7 @@ and the exact commands to resume:
 - The timed-out files,
   one at a time.
   The mutation task has no timeout option;
-  its `--timeout` is fixed at 90 s
-  in `bin/mutate-native-container.mjs`.
+  its `--timeout` is fixed at 90 s in `bin/mutate-native-container.mjs`.
   Changing it to 300 s would edit a shared gate,
   which this lane does not do.
   Command:
@@ -537,8 +522,7 @@ and the exact commands to resume:
   with the baseline failure above in mind.
 
 The `git apply --reverse --check` differential stays in the lane's gates.
-The interop matrix and fuzz campaigns
-remain deferred as before,
+The interop matrix and fuzz campaigns remain deferred as before,
 and the non-UTF-8 path field gate stays recorded under Choices open to veto.
 
 ## Deviations from the plan
@@ -554,10 +538,8 @@ and the non-UTF-8 path field gate stays recorded under Choices open to veto.
 ## Choices open to veto
 
 - Non-UTF-8 output from `git merge-tree` or `git rev-list` fails the replay (strict decoding,
-  as the incumbent's
-  `TextDecoder` with `fatal: true`).
-  The byte-preserving alternative keeps paths as bytes end to end and needs the
-  landing lane's path type to change.
+  as the incumbent's `TextDecoder` with `fatal: true`).
+  The byte-preserving alternative keeps paths as bytes end to end and needs the landing lane's path type to change.
   Rejected for now because the incumbent refuses such output too.
 - `reservation-request` contains the TypeScript object
    `{"schemaVersion":2,"state":"reservation-request","lostRaces":n}`.
@@ -586,8 +568,7 @@ and the non-UTF-8 path field gate stays recorded under Choices open to veto.
 - Commit `6922d836ad` is an empty duplicate of `b86cdb274d`.
   The first `git commit` call for that module timed out in the tool,
   but the commit had landed;
-  the retry replayed it
-  through the installed wrapper,
+  the retry replayed it through the installed wrapper,
   which made the second commit empty.
   History was not amended,
   so the integrator sees two commits with the same subject.
@@ -597,14 +578,12 @@ and the non-UTF-8 path field gate stays recorded under Choices open to veto.
   and `blob_batch` were used read-only.
   No function in those modules was changed.
 - `acquire_reserved_landing_lock` takes a closure for the landing lock.
-  The integrator passes the landing lane's
-   acquisition.
+  The integrator passes the landing lane's acquisition.
 - `replay_commit` expects the shadow git directory,
   the object directory with the alternates,
    and the transaction directory
   that already holds `captured.json`.
-  Replays of a moved target use the same transaction directory
-  with a new replay number.
+  Replays of a moved target use the same transaction directory with a new replay number.
 - The planted controls registered in `bin/native-planted-controls.mjs` are additive:
   `replay_reverse_apply`,
   `replay_patch`,

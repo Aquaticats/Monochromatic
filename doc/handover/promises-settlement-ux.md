@@ -14,24 +14,21 @@ generated-lesson and prototype tests,
 Firefox ESR,
 actual downloads,
 and PDF inventory pass.
-The corrected lesson is presented in a separate headed tab without reloading the tab
-observed before presentation.
+The corrected lesson is presented in a separate headed tab without reloading the tab observed before presentation.
 Before-ticket and before-belt local artifacts are retained.
 No teaching-skill design has been confirmed or implemented.
 The user responded “This is great.
 What next?”
 to the corrected lesson.
 No additional settlement defect was specified;
-resume teaching-skill discovery without
-interpreting this praise as learner mastery or final skill approval.
+resume teaching-skill discovery without interpreting this praise as learner mastery or final skill approval.
 
 ## Latest screenshot-driven clarity repair
 
 User screenshot:
 `/var/home/user/Pictures/Screenshots/Screenshot_20260923_221217.png`
 (1889 by 1482 physical pixels).
-OCR exposed repeated multiline `used: called...` captions
-under the numbered controls.
+OCR exposed repeated multiline `used: called...` captions under the numbered controls.
 Direct image attachment was unavailable to this agent,
 so the visual analysis used OCR,
 browser geometry,
@@ -53,8 +50,7 @@ Its red assertion and measured state:
 - The screenshot text gave the same repeated-call and numbering pattern.
 
 Ranked causes were repeated call histories inside the buttons,
-unnamed release rail and
-late state card,
+unnamed release rail and late state card,
 then lack of one contextual next-action instruction.
 The corrected shared scene now:
 
@@ -77,8 +73,7 @@ The corrected shared scene now:
   Before releasing a pudding with no tools left,
   the guide visibly warns that it will remain pending.
 - Adds one latest-event card inside the scene:
-  an ignored call is acknowledged next to the
-  controls while the current Promise's face and marking remain fixed.
+  an ignored call is acknowledged next to the controls while the current Promise's face and marking remain fixed.
 - Keeps the current pudding's resolver bundle and inner Promise cards visible.
   Additional current views and earlier views are grouped in native disclosures;
   `beforeprint` expands them and `afterprint` restores their on-screen state.
@@ -95,8 +90,7 @@ At 944 by 741 CSS px,
 an ignored Laser 3 click kept the face at y=8
 and the event card within the viewport;
 at 390 by 741 CSS px,
-a later ignored Laser 4 click
-kept the sticky face,
+a later ignored Laser 4 click kept the sticky face,
 clicked button,
 and event card visible without horizontal overflow.
 `mise run review:ux-clarity-comparison` captured preserved before and revised after scenes at
@@ -108,8 +102,7 @@ latest event,
 and earlier Promise labels in that order.
 
 Focused user review:
-`ux-variants/settlement-scene-clarity-review.local.html` is a
-self-contained HTML document (not a screenshot).
+`ux-variants/settlement-scene-clarity-review.local.html` is a self-contained HTML document (not a screenshot).
 It pre-runs the user's three-pudding state;
 Laser 3 remains live for the discriminating ignored-call test.
 The artifact states what changed,
@@ -137,12 +130,10 @@ The earlier focused tab was not reloaded or closed.
 
 The user photographed the settlement section of the lesson
 ("Supply one outcome,
-then try to replace it" plus the three state cards above it)
-and called it confusing:
+then try to replace it" plus the three state cards above it) and called it confusing:
 `/var/home/user/Pictures/Screenshots/Screenshot_20260917_210251.png`.
 `probe-settlement-ux.mjs` reproduced that state (Reject,
-then a futile Fulfill)
-at 1008 CSS px dark in a disposable headless session and measured:
+then a futile Fulfill) at 1008 CSS px dark in a disposable headless session and measured:
 
 - Hidden code:
   the Pending card's code line needs 347 px but its box offers 266 px
@@ -168,8 +159,7 @@ each implemented in the prototypes:
 
 1.  Buttons must show when and whether they were clicked and whether another click can do anything.
 2.  A click that would do nothing must be a disabled button;
-    repeatable actions get five pre-baked
-    numbered one-shot buttons per action,
+    repeatable actions get five pre-baked numbered one-shot buttons per action,
     labeled 1 to 5.
 3.  Follow the Rhythm Heaven Groove Yum-Bot Simulator model;
     the presentation may be a matrix.
@@ -189,8 +179,7 @@ each implemented in the prototypes:
 ## Research: Yum-Bot Simulator (corrected reading)
 
 Source:
-[RHWiki's Yum-Bot Simulator gameplay and timing-display descriptions][yum-bot]
-(Rhythm Heaven Groove,
+[RHWiki's Yum-Bot Simulator gameplay and timing-display descriptions][yum-bot] (Rhythm Heaven Groove,
 Stage 5,
 23rd game;
 Japanese Sotto Catch).
@@ -203,8 +192,7 @@ The earlier reading omitted consequences that change the mapping:
   A correctly lasered defective pudding is obliterated,
   not sent down the belt intact.
 - The robot's green smile means a correctly timed catch **or** laser;
-  yellow and red grade
-  early/late or missed actions.
+  yellow and red grade early/late or missed actions.
   The face does not encode fulfilled versus rejected Promise state.
 - The line manager judges the robot's decisions,
   not the eventual Promise value.
@@ -223,8 +211,7 @@ That question did not ratify this mapping.
   a numbered lever on the rail releases it (creates the Promise),
   it falls from the hatch and sits at the station plate pending.
 - The robot is the settling agent with two tools:
-  the hand catches the pudding with the
-  "Hello Ada" topping (fulfill);
+  the hand catches the pudding with the "Hello Ada" topping (fulfill);
   the laser etches the "No reply" reason (reject).
   The first tool press settles;
   fresh tools may call a resolver again and log the ignored attempt.
@@ -245,8 +232,7 @@ That question did not ratify this mapping.
 - Controls are five numbered one-shot buttons per row (release,
   fulfill,
   reject),
-  drawn inside the
-  scene as lever,
+  drawn inside the scene as lever,
   mitt,
   and eye-beam.
   Availability reasons:
@@ -291,8 +277,7 @@ Its game-faithfulness assertion is intentionally red:
   whereas the source game grades both correctly executed actions with a green smile.
 - Fresh tools can call resolving functions again on the processed pudding.
   That is useful and accepted for the Promise experiment,
-  but the game description supplies
-  no second physical processing step for the same departed or destroyed pudding.
+  but the game description supplies no second physical processing step for the same departed or destroyed pudding.
 - `build-ux-choice-form.mjs:71,160` cites the game's colored timing faces as a reason to color
   fulfilled/rejected Promise cues.
   That maps action grades onto different semantics;
@@ -327,8 +312,7 @@ the resolver functions can target a durable record after a physical pudding has 
 
 The lesson source at `/home/user/temp/agent/promises-revision/promise-sequence.html:84-99` says
 `Promise.withResolvers()` starts no timer or service,
-calls the section a *manual settlement
-experiment,
+calls the section a *manual settlement experiment,
 not a service request*,
 and uses `"Hello Ada"` or `Error("No reply")`.
 Neither outcome is an edible pudding,
@@ -336,11 +320,9 @@ and no real shop network request is performed here.
 A physical pudding-delivery ticket would require changing the operation and payloads;
 that is a new lesson-contract decision,
 not a cosmetic fix.
-The earlier recommendation to use a pudding-delivery ticket without accounting for these
-values was wrong.
+The earlier recommendation to use a pudding-delivery ticket without accounting for these values was wrong.
 The independent advisor identified that gap;
-the cited lesson source
-confirms it.
+the cited lesson source confirms it.
 The remaining direct question is how much literal Yum-Bot behavior to retain
 without changing the already authored reply-shaped settlement fixture.
 
@@ -363,8 +345,7 @@ without changing the already authored reply-shaped settlement fixture.
 2.  **Separate faithful game illustration from the unchanged Promise experiment.**
     Show normal/defective cues,
     immediate belt placement or destruction,
-    and action grades
-    in a clearly separate game panel;
+    and action grades in a clearly separate game panel;
     keep the manual resolver experiment independent.
     **Pros:**
     neither causal model needs to pretend to be the other.
@@ -377,8 +358,7 @@ without changing the already authored reply-shaped settlement fixture.
     **Pros:**
     can preserve game choreography and repeated resolver calls in distinct layers.
     **Cons:**
-    the current `"Hello Ada"`/`Error("No reply")` outcomes and manual-service boundary
-    do not describe that ticket;
+    the current `"Hello Ada"`/`Error("No reply")` outcomes and manual-service boundary do not describe that ticket;
     changing them changes the lesson,
     not just its visuals.
 4.  **Promise of correct game-turn execution (requires new contract approval).**
@@ -397,8 +377,7 @@ The honest factory keeps one coherent Promise experiment better than two paralle
 separating the game is less invasive than changing the established values and operation;
 a physical ticket retains more of the existing resolver pairing than a turn-success Promise.
 The audit itself authorized no implementation.
-The subsequent user instruction
-"Do whatever is the best" delegated the choice;
+The subsequent user instruction "Do whatever is the best" delegated the choice;
 the chosen direction is recorded next.
 
 The user's logged-ignored-attempt decision remains settled.
@@ -457,8 +436,7 @@ c-state.
 After the user delegated the best overall result,
 A-neutral was selected for the lesson.
 Its reference rows keep code full width;
-neutral outcome cues keep fulfillment/rejection
-separate from the source game's performance-grade colors.
+neutral outcome cues keep fulfillment/rejection separate from the source game's performance-grade colors.
 This selection does not change the manual fixture or authorize a separate game.
 
 ### Scratch implementation and verification
@@ -468,11 +446,9 @@ including the previous self-contained focused review.
 The new `ux-variants/ux-variant-ticket-experiment.js` is the manual resolver controller;
 `ux-variant-a.html`,
 `ux-variant-b.html`,
-and `ux-variant-c.html` now draw a stable numbered
-`#promise-ticket`.
+and `ux-variant-c.html` now draw a stable numbered `#promise-ticket`.
 The observer display carries the result separately;
-the robot's mouth stays
-neutral;
+the robot's mouth stays neutral;
 the belt shows earlier Promise records without pudding icons.
 No physical catch,
 laser destruction,
@@ -485,21 +461,18 @@ A rejected observer reports `Error(“No reply”)`,
 not a bare string that could be mistaken
 for the rejection reason.
 Before any observer has fired,
-pending is labeled as known from
-creation,
+pending is labeled as known from creation,
 not as an observed fulfillment/rejection state.
 A fresh later resolver control still calls the native function and logs the ignored attempt.
 The single-current-Promise and numbered one-shot rules are explicitly identified as toy policy.
 If every resolver control is spent,
 Create visibly warns that another Promise would stay pending.
 
-The new self-contained `ux-variants/promise-ticket-review.local.html` starts with
-Promise 3 observed fulfilled,
+The new self-contained `ux-variants/promise-ticket-review.local.html` starts with Promise 3 observed fulfilled,
 two older Promise records,
 and a live Reject 3 control.
 Its purpose and response path are written in the document;
-no matrix cell choice is requested
-by that focused review.
+no matrix cell choice is requested by that focused review.
 `present-ux-clarity-review.mjs` opened it in a new headed Helium tab,
 retaining the three tabs observed immediately beforehand (four afterwards).
 The active title is "Promise ticket:
@@ -508,8 +481,7 @@ bounded factory artwork";
 The old focused review tab was not reloaded or closed.
 
 - `mise run test:ux-choice` passes for all six current ticket cells,
-  including state/neutral
-  cues,
+  including state/neutral cues,
   stable ticket identity,
   same-task calls,
   observer wording,
@@ -520,36 +492,30 @@ The old focused review tab was not reloaded or closed.
 - `mise run test:ux-resolver-calls` records three native calls on one bundle while the observer
   reports only the first result;
   a suppressed-call mutant fails the same guard.
-- `mise run test:ux-trusted` passes pointer and Enter/Space keyboard activation on actual
-  controls with visible focus,
+- `mise run test:ux-trusted` passes pointer and Enter/Space keyboard activation on actual controls with visible focus,
   retained ticket identity,
   and logged ignored calls.
 - `mise run test:ux-clarity-review` checks the focused self-contained document,
   desktop/mobile light/dark captures,
   disclosure persistence,
-  PDF text including
-  historical snapshots,
+  PDF text including historical snapshots,
   and restoration of disclosures after print.
 - `mise run test:ux-print` confirms the standalone PDF text keeps the manual experiment,
   actual rejection reason,
   first-outcome trace,
-  and core representations without the
-  nonfunctional drawing.
-- `mise run test:firefox-ux` passes on Firefox ESR 140.16.0 for the standalone scene and
-  focused review,
+  and core representations without the nonfunctional drawing.
+- `mise run test:firefox-ux` passes on Firefox ESR 140.16.0 for the standalone scene and focused review,
   including the Error reason,
   ticket identity,
   ignored call,
   and value views.
 
-The original red `mise run probe:factory-logic` now reads the preserved
-`ux-variant-a-before-ticket.local.html`,
+The original red `mise run probe:factory-logic` now reads the preserved `ux-variant-a-before-ticket.local.html`,
 not the active prototype.
 Its red game-faithfulness result remains historical evidence of why the mapping changed.
 At this prototype stage the lesson was still unchanged;
 the later A-neutral integration
-and its separate verification are recorded under
-"Integrated A-neutral lesson (verified before the belt correction)".
+and its separate verification are recorded under "Integrated A-neutral lesson (verified before the belt correction)".
 
 ## Integrated A-neutral lesson (verified before the belt correction)
 
@@ -562,8 +528,7 @@ When `window.lessonValues.captureValue` is available,
 its audited JSON/showify capture is reused;
 the standalone prototype retains a local formatter fallback.
 The lesson owns one global print lifecycle,
-so the builder omits only the prototype's duplicate
-print listeners.
+so the builder omits only the prototype's duplicate print listeners.
 A print-only counterpart supplies the hidden scene's control labels,
 latest event,
 and earlier Promise records,
@@ -572,8 +537,7 @@ The value disclosures preserve mixed open/closed states through two PDF cycles a
 
 Preserved before-state artifact:
 `doc/planning/promises-teaching-before-ticket.local.html`,
-SHA-256
-`5401b0df5d9b1eee7f987086e1cef6d60d4e109b63c7bd61d818ed7ef8a05002`.
+SHA-256 `5401b0df5d9b1eee7f987086e1cef6d60d4e109b63c7bd61d818ed7ef8a05002`.
 Before-belt local artifact,
 now preserved as `doc/planning/promises-teaching-before-belt.local.html`:
 693,749 bytes,
@@ -581,12 +545,10 @@ SHA-256 `e90aa8feecad370e5a77c9d2b37a4a9c65fee1e6eca98885c82208fa2484bd28`.
 The before-belt generated PDF had 126 Letter pages and measured 2,475,133 bytes.
 The independent print inventory contained 791 teaching entries and 66 appendix entries;
 every item passed actual PDF text comparison.
-The before-ticket artifact's different hash
-is preserved as before-state evidence,
+The before-ticket artifact's different hash is preserved as before-state evidence,
 not a substitute for these final measurements.
 
-The new generated-lesson guard failed against the preserved old interface and passed against
-this ticket build.
+The new generated-lesson guard failed against the preserved old interface and passed against this ticket build.
 `mise run test:ticket-lesson` exercised Create,
 Reject,
 real later Resolve,
@@ -608,11 +570,9 @@ neutral-surface checks,
 and Firefox ESR value/ownership checks passed in targeted sessions.
 `mise run test:native-print` passed with the off-screen Helium fixture and a real Cancel action;
 its first combined invocation lacked the fixture's `DevToolsActivePort`,
-an environment setup
-failure rather than a lesson regression.
+an environment setup failure rather than a lesson regression.
 The combined suite passed as `proc_de51`;
-after adding generated ticket-boundary tasks to
-`test:all`,
+after adding generated ticket-boundary tasks to `test:all`,
 the final rerun passed as `proc_502f`.
 That final run included the native resolver-call ledger with a failing suppressed-call mutant,
 finite-control exhaustion,
@@ -627,8 +587,7 @@ The separate final Firefox ESR 140.16.0 runs passed value/opaque-frame and revie
 The final `mise run test:exports` reopened actual downloads behind a rejecting proxy whose
 network-denial positive control passed.
 `mise run review:ticket-lesson-layout` captured the
-lesson at 944 and 390 CSS px and made a same-scale side-by-side artifact against the preserved
-crowded factory scene;
+lesson at 944 and 390 CSS px and made a same-scale side-by-side artifact against the preserved crowded factory scene;
 DOM geometry and OCR checked the visible status,
 guide,
 and history.
@@ -651,47 +610,36 @@ records the evidence without attributing the positioning cause to one upstream t
 
 The user noticed that the belt stays empty when the current Promise settles and shows its
 result only after the next Create action.
-This is the authored "earlier Promise records"
-rule,
+This is the authored "earlier Promise records" rule,
 not Promise behavior:
 `observe` updates the status and snapshots,
-while `perform`
-appends the old result to the belt only in its Create branch.
-It is causally awkward as
-an outcome timeline,
+while `perform` appends the old result to the belt only in its Create branch.
+It is causally awkward as an outcome timeline,
 even though the status reports the settlement immediately.
 
 The user then said to continue working on it.
-`mise run test:ticket-lesson` first failed
-at the observer boundary:
+`mise run test:ticket-lesson` first failed at the observer boundary:
 the Promise 1 status was rejected,
 but the belt was `[]`.
 The corrected controller appends one observed-outcome receipt in either observer callback;
 Create no longer transfers a prior receipt.
-The belt and printable list now say observed
-outcome receipts,
+The belt and printable list now say observed outcome receipts,
 including the current Promise.
-The same ticket remains available for
-logged ignored calls;
+The same ticket remains available for logged ignored calls;
 those calls do not create another receipt.
-All three current
-prototype variants and the generated lesson use the same controller and wording.
+All three current prototype variants and the generated lesson use the same controller and wording.
 `mise run test:ticket-boundaries`,
 `test:ux-choice`,
 `test:ux-clarity-review`,
-and
-`test:ux-print` pass after the change.
-The generated-lesson test checks both resolver
-orders,
+and `test:ux-print` pass after the change.
+The generated-lesson test checks both resolver orders,
 no premature receipt before the observer's microtask,
 exact live/print lists
 before and after ignored calls and Create,
 and the actual PDF after Promise 2 settles.
-A separate generated-lesson test observes all five Promises and verifies five ordered
-receipts in the live belt,
+A separate generated-lesson test observes all five Promises and verifies five ordered receipts in the live belt,
 print list,
-and exact extracted PDF receipt section without
-needing a sixth Create action;
+and exact extracted PDF receipt section without needing a sixth Create action;
 late ignored calls do not duplicate them.
 A complementary same-task Reject/Resolve guard captures empty live and print receipts
 before the rejection observer runs,
@@ -700,41 +648,32 @@ The older `probe-ux-settlement.mjs` addresses the preserved rejected pudding mat
 not the current ticket controller.
 The builder embeds a SHA-256 identity of the complete lesson before the identity marker.
 The headed presenter compares that identity from disk against each open tab,
-not merely
-a label that could survive a later rebuild.
-`proc_add8` presented the final build with
-identity `ee3c710fff9769ea1b6d3fe392935f71bc3ebdf0ad3768c352b08add2e264040`.
+not merely a label that could survive a later rebuild.
+`proc_add8` presented the final build with identity `ee3c710fff9769ea1b6d3fe392935f71bc3ebdf0ad3768c352b08add2e264040`.
 `ticket-lesson-handoff.json` recorded one observed tab before and two after,
-with the
-new lesson active in dark mode,
+with the new lesson active in dark mode,
 its new belt label present,
 and zero browser errors.
 No observed tab was reloaded or closed.
-Tabs from the earlier presentation were not
-present in this session at preflight,
+Tabs from the earlier presentation were not present in this session at preflight,
 so their later fate cannot be inferred from this run.
 
 The final `doc/planning/promises-teaching.local.html` is 694,025 bytes,
-SHA-256
-`fb4631d86bd99bb532b142372e61aaaabe985a0d324cf61993f8d36900dc4875`.
+SHA-256 `fb4631d86bd99bb532b142372e61aaaabe985a0d324cf61993f8d36900dc4875`.
 The final PDF is 126 Letter pages and measured 2,475,591 bytes.
-Its independent
-inventory has 793 teaching entries and 66 appendix entries;
+Its independent inventory has 793 teaching entries and 66 appendix entries;
 PDF text comparison passed.
 `proc_6c66` passed `mise run test:all` after the identity and pagehide changes,
 including all ticket-boundary guards and native print.
-`proc_e3d3` passed real offline
-download verification against a positively tested rejecting proxy.
-Firefox ESR 140.16.0
-passed generated receipt timing,
+`proc_e3d3` passed real offline download verification against a positively tested rejecting proxy.
+Firefox ESR 140.16.0 passed generated receipt timing,
 pagehide,
 prototype,
 and other chapter checks.
 The single-current-Promise toy rule,
 native calls,
 original values,
-and capture timing
-are unchanged.
+and capture timing are unchanged.
 
 ### Pagehide cleanup surfaced during Firefox verification
 
@@ -742,10 +681,8 @@ The first Firefox sequence ran the ticket prototype before `verify-firefox-value
 That verifier assumed the lesson was already open,
 so `findRealm` found no matching realm
 while the focused review page was active.
-`verify-firefox-values.mjs` and
-`verify-firefox-review.mjs` now navigate to the generated lesson explicitly;
-both pass
-along with `verify-firefox-ux.mjs` on Firefox ESR 140.16.0 in either order.
+`verify-firefox-values.mjs` and `verify-firefox-review.mjs` now navigate to the generated lesson explicitly;
+both pass along with `verify-firefox-ux.mjs` on Firefox ESR 140.16.0 in either order.
 
 The Firefox fixture also emitted `ReferenceError: settlement is not defined` at line 4500
 of the generated lesson during `pagehide`:
@@ -753,23 +690,17 @@ the builder had replaced the old controller
 but retained its lifecycle reference.
 A new `mise run test:ticket-pagehide` reproduced
 that error with a pending ticket and failed before the fix.
-`build.mjs` now removes the
-obsolete resolver call and makes the remaining lifecycle comment accurately describe
+`build.mjs` now removes the obsolete resolver call and makes the remaining lifecycle comment accurately describe
 the timed experiment.
 The ticket has no timer or I/O to cancel on page exit;
 its pending Promise is discarded with the departing document.
-The same generated test
-passes after rebuilding.
+The same generated test passes after rebuilding.
 Its strengthened version starts a pending timed trace and
-proves pagehide still completes it while leaving the ticket pending with no invented
-receipt.
+proves pagehide still completes it while leaving the ticket pending with no invented receipt.
 Removing the timing cleanup in a disposable copy makes that guard fail,
-then
-the real build passes again.
-Generated-lesson Firefox assertions now verify that its
-belt and printable receipt appear only after the observer,
-remain fixed after an
-ignored call,
+then the real build passes again.
+Generated-lesson Firefox assertions now verify that its belt and printable receipt appear only after the observer,
+remain fixed after an ignored call,
 and emit no lesson-origin error during pagehide.
 Firefox ESR 140.16.0
 and final offline export tests passed after the build-identity marker was added.
@@ -778,8 +709,7 @@ and final offline export tests passed after the build-identity marker was added.
 
 - Embedding screenshots as base64 images in the choice form;
   replaced by live `srcdoc` iframes.
-- The inverted mapping where the bot was the Promise ("drops a new bot") and the later
-  pudding-as-Promise mapping.
+- The inverted mapping where the bot was the Promise ("drops a new bot") and the later pudding-as-Promise mapping.
   Both are rejected as causal models;
   historical copies remain.
 - A plain slot-grid rack outside the scene;
@@ -806,8 +736,7 @@ and final offline export tests passed after the build-identity marker was added.
   `ux-variant-c.html` (definition list),
   sharing `ux-variant-base.css` and `ux-variant-ticket-experiment.js`.
   Rejected edible-pudding variants and a focused review are preserved as `*.before-ticket.local.*`.
-- The current prototype matrix is `ux-variants/promise-ticket-choice.local.html` with six
-  live `srcdoc` cells.
+- The current prototype matrix is `ux-variants/promise-ticket-choice.local.html` with six live `srcdoc` cells.
   Its A-neutral layout was selected under the user's delegation.
   The old `settlement-ux-choice.local.html` remains preserved for historical comparison.
   The actual lesson section is authored in `settlement-section.html`,
@@ -841,8 +770,7 @@ and final offline export tests passed after the build-identity marker was added.
   The latest invocation opened a separate tab
   (`ux-choice-handoff.json` records one tab before and two after).
   The active new tab contains six live cells and the baked ignored-call trace,
-  with no
-  checked radio,
+  with no checked radio,
   empty free text,
   and zero browser errors.
   Screenshots:
@@ -883,32 +811,27 @@ It did not exercise these cases:
   face word,
   and mark all computed to `rgb(255, 185, 157)`.
   Other cues and backgrounds need their own comparison before claiming whole cells are identical.
-- `ux-variant-base.css` uses chromatic reading surface tokens (`#142023` paper and `#102023` code
-  in dark mode),
+- `ux-variant-base.css` uses chromatic reading surface tokens (`#142023` paper and `#102023` code in dark mode),
   while the lesson's `neutral-reading.css` requires grayscale backgrounds.
   The drawn factory scene is a bounded illustration and can keep its color.
 - At the 390 px parent viewport,
-  a child frame had a 279 px viewport and its snapshot cards
-  extended to x=418 px;
+  a child frame had a 279 px viewport and its snapshot cards extended to x=418 px;
   the body scrolled horizontally.
   The control sublabel computed to 9.92 px.
   The CSS lacks explicit `:focus-visible` styling
   for the drawn buttons and overrides their minimum block size with zero.
-- The visible rejection mark starts above the pudding and mostly falls outside the pudding's
-  `clip-path`:
+- The visible rejection mark starts above the pudding and mostly falls outside the pudding's `clip-path`:
   mark top/bottom 1036/1049 px,
   pudding top/bottom 1045/1074 px in one snapshot.
   The conveyor chip's mark uses the same clipped-outside construction.
 - The prototype's only value cards are the current resolver bundle and its inner Promise.
   `value-runtime-patches.mjs` also records the lesson-owned observation,
-  the Promise after a
-  resolver call,
+  the Promise after a resolver call,
   the received value or rejection reason,
   and selected Error properties.
   The prototype recreates the two cards on paint instead of retaining earlier snapshots.
 - Variant C calls itself a definition list but uses `<ul>`.
-  All variants call pending an
-  "observed outcome" even while the station is idle,
+  All variants call pending an "observed outcome" even while the station is idle,
   before any Promise exists.
   The snapshot-limit prose refers to an edited draft and a latest-24 recorder that this
   standalone experiment does not have.
@@ -919,8 +842,7 @@ It did not exercise these cases:
   and no completion/restart guidance appears.
 
 The audit keeps layout selection pending.
-Firefox ESR and print verification still belong to the
-post-decision implementation.
+Firefox ESR and print verification still belong to the post-decision implementation.
 Do not silently apply any cell to the lesson.
 
 ## Scratch corrections after the audit
@@ -930,17 +852,14 @@ The accepted ticket design has since been integrated into `doc/planning/promises
 
 - The audit's first fix gated the second control synchronously at the first resolver call.
   The user's subsequent decision superseded that restriction.
-  `ux-variant-experiment.js` now
-  keeps the first-call record immediately,
-  calls the actual resolving function on each fresh
-  numbered tool press,
+  `ux-variant-experiment.js` now keeps the first-call record immediately,
+  calls the actual resolving function on each fresh numbered tool press,
   and logs subsequent calls as ignored without claiming a second settlement.
   The face distinguishes the call from its observer's microtask,
   even when both happen in one task.
 - The value gallery captures bounded strings at each event rather than reformatting the
   current live value on every paint.
-  It retains the latest 24 cards and now includes
-  the resolver bundle,
+  It retains the latest 24 cards and now includes the resolver bundle,
   inner Promise,
   lesson-owned observation,
   Promise after the resolver,
@@ -948,8 +867,7 @@ The accepted ticket design has since been integrated into `doc/planning/promises
   and selected Error properties.
 - The matrix now bakes cue mode into the full variant as well as the stage.
   In the dark rejected state,
-  the face screen computes to `rgb(255, 185, 157)` in
-  state-colored cells and `rgb(234, 241, 238)` in neutral cells.
+  the face screen computes to `rgb(255, 185, 157)` in state-colored cells and `rgb(234, 241, 238)` in neutral cells.
   The B card background also differs.
   Paper and code surfaces are grayscale in both themes,
   matching `neutral-reading.css`;
@@ -967,16 +885,13 @@ The accepted ticket design has since been integrated into `doc/planning/promises
 - The pudding's cone is clipped separately from the topping or etch,
   so the mark is no longer clipped by the pudding wrapper.
 - Variant C now uses a real `<dl>`;
-  all three variants call the reference "Promise states"
-  instead of "observed outcomes";
-  the snapshot description no longer claims an editor
-  exists in this standalone experiment.
+  all three variants call the reference "Promise states" instead of "observed outcomes";
+  the snapshot description no longer claims an editor exists in this standalone experiment.
   An exhausted five-pudding run reports completion.
 - The form now bakes Release 1,
   Laser 1,
   then Hand 1:
-  the hand invokes `resolve` on the
-  already-rejected Promise,
+  the hand invokes `resolve` on the already-rejected Promise,
   logs the ignored attempt,
   and leaves the etch and frown fixed.
   The form clearly separates the factory's single-flight and one-shot rules from Promise rules.
@@ -996,11 +911,9 @@ and zero browser errors.
 `verify-ux-resolver-calls.mjs` wrapped `Promise.withResolvers()` in a disposable variant:
 its ledger recorded Reject,
 Resolve,
-Reject while the native Promise observer reported only
-Rejected.
+Reject while the native Promise observer reported only Rejected.
 A suppressed-call mutant kept the same UI log but failed the native-call guard.
-`mise run review:ux-captures` regenerated desktop/mobile light/dark screenshots and found no
-horizontally clipped code;
+`mise run review:ux-captures` regenerated desktop/mobile light/dark screenshots and found no horizontally clipped code;
 the snapshot viewer now wraps and remains keyboard-scrollable.
 `mise run probe:ux-settlement` exercised unseeded startup and all five releases:
 the belt held four settled puddings,
@@ -1039,14 +952,12 @@ release 1 and laser 1 are used,
 hand 1 is disabled as "this pudding is already settled",
 release 2 is the single live control,
 the belt is empty,
-the snapshot cards render
-`{"promise":{}}`,
+the snapshot cards render `{"promise":{}}`,
 `{}`,
 and `Promise { <state unknown> }`,
 and the log has two entries.
 Interaction in cell a-state:
-release 2 sends the etched pudding to the belt as a chip with its
-etch cone and "!
+release 2 sends the etched pudding to the belt as a chip with its etch cone and "!
 No reply",
 advances the post to 02,
 and drops a pending pudding;
@@ -1066,8 +977,7 @@ this UX work has not modified it yet.
 
 ## Implementation pitfalls (recorded so they are not re-derived)
 
-- `String.replace` with a string replacement eats `$1`-style sequences inside the minified
-  showify bundle;
+- `String.replace` with a string replacement eats `$1`-style sequences inside the minified showify bundle;
   always pass a replacer function when inlining it.
 - `atob` yields bytes,
   not text:
@@ -1079,30 +989,25 @@ this UX work has not modified it yet.
   `../../promises-value-inspection/…`.
 - Variant B's `renderState` must guard `observed === null` at the first paint.
 - The `.bot` face card styles live in `ux-variant-base.css`;
-  dropping them collapses the face
-  card into inline text.
+  dropping them collapses the face card into inline text.
 - agent-browser tab selection takes tab ids like `t1`,
   not positional integers;
   select then `reload`.
 - For the fixed string and Error fixtures,
-  the first resolver call fixes the outcome before
-  observer bookkeeping runs in a microtask.
-  General resolution with a pending thenable may
-  lock out later calls while the Promise remains pending;
+  the first resolver call fixes the outcome before observer bookkeeping runs in a microtask.
+  General resolution with a pending thenable may lock out later calls while the Promise remains pending;
   do not generalize the fixture trace.
 
 ## Settled first-settlement-wins interaction
 
 The user chose **yes**:
 a fresh numbered resolver control counts as doing something
-when it calls the same bundle after the Promise's first outcome is fixed and visibly logs
-"attempt ignored;
+when it calls the same bundle after the Promise's first outcome is fixed and visibly logs "attempt ignored;
 first outcome unchanged".
 The Promise ticket remains the same object.
 The clicked one-shot control becomes used.
 Controls before a Promise exists remain disabled;
-unused controls can make later calls
-against a settled Promise.
+unused controls can make later calls against a settled Promise.
 The log names the Promise and the control's per-row call number.
 A same-task second call is logged before the observer's microtask;
 a later click keeps the ticket and observed result unchanged as well.
@@ -1112,10 +1017,8 @@ The staged two-call run and automatic second-call alternatives were not selected
 
 - The bounded-visual-inspiration mapping,
   logged ignored calls,
-  and A-neutral presentation
-  are implemented and verified in the local lesson.
-  Do not reopen these choices without
-  new user feedback.
+  and A-neutral presentation are implemented and verified in the local lesson.
+  Do not reopen these choices without new user feedback.
   The rejected focused review remains as local historical evidence.
 - Physical pudding-delivery or game-turn-success Promises and rhythm timing remain outside scope;
   they would require a new operation/payload design request.

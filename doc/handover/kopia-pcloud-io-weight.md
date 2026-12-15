@@ -8,8 +8,7 @@ Applied `systemctl --user set-property` with `IOWeight=10` to each service,
 without `--runtime`,
 so systemd saved the setting for future boots and applied it to the running processes.
 
-The persistent files are
-`~/.config/systemd/user.control/kopia-snapshot-all.service.d/50-IOWeight.conf`
+The persistent files are `~/.config/systemd/user.control/kopia-snapshot-all.service.d/50-IOWeight.conf`
 and `~/.config/systemd/user.control/pcloud.service.d/50-IOWeight.conf`.
 Each contains `[Service]` with `IOWeight=10`.
 Systemd generated these files;

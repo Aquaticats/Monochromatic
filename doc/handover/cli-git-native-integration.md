@@ -15,8 +15,7 @@ these tasks this document names no longer exist:
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -35,8 +34,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 Note,
@@ -68,16 +66,14 @@ The native executable commits for real.
 `commit_conclusion.rs`;
 `Unported::CommitTransaction` and its refusal are gone.
 The incumbent's end-to-end suite passes against the native executable on Git 2.55.0:
-36 of 38 scenarios pass and 2 skip
-by design (seeds 1 to 9;
+36 of 38 scenarios pass and 2 skip by design (seeds 1 to 9;
 one run in the last batch failed once on a kill-window leftover,
 see `Results`).
 The commit differential against the incumbent (from source) finds 10 of 10 cases equal.
 The gated head is `0c4d65094e` (the commit that follows it only records this document).
 The container gate
 (which includes Clippy with `-D warnings` over all targets),
-the fuzz smoke and the mutation campaigns are green or
-fully accounted for in `Results`.
+the fuzz smoke and the mutation campaigns are green or fully accounted for in `Results`.
 Nothing remains open.
 
 ### Merged lanes
@@ -92,8 +88,7 @@ in order:
   merged again at `13fe865399` (its mutation record).
 - `feat/cli-git-native-post-landing`:
   slice 7b,
-  merged again at `b1d14c268c` (the commit path calls
-  `post_landing.rs` for the after-landing order;
+  merged again at `b1d14c268c` (the commit path calls `post_landing.rs` for the after-landing order;
   there is no second ordering).
 - `feat/cli-git-native-config` (`1bc75f16fd`):
   `cli-git.config.jsonc` and the differential.
@@ -104,30 +99,26 @@ in order:
   merged again at its final head `52bafbb72a`.
 - `feat/cli-git-native-landing`:
   merged again at its final head `97d461f366`.
-  Its choices open to veto were checked
-  against the commit path:
+  Its choices open to veto were checked against the commit path:
   the commit path chooses the lock (`commit_landing_lock.rs`,
   one attempt at a time,
   released
   before replay);
   the attempt keeps `index.lock` after the target advanced and recovery installs through it;
-  the
-  `install.index` link name only matters to recovery,
+  the `install.index` link name only matters to recovery,
   which the transaction directory removal covers.
 
 ### What was built here
 
 New modules (each with its `*_tests.rs` where it has pure logic;
-the transaction itself is covered by
-`binary_commit_tests.rs` and the end-to-end suite):
+the transaction itself is covered by `binary_commit_tests.rs` and the end-to-end suite):
 
 - `commit_transaction.rs`:
   layout capture,
   published workspace,
   `preparing.json`,
   shadow repository,
-  private index
-  under capture order,
+  private index under capture order,
   interactive selection,
   unmerged-path check,
   convergence.
@@ -137,8 +128,7 @@ the transaction itself is covered by
   selected worktree records,
   no-change path,
   hook dispatcher,
-  native
-  preparation in the shadow,
+  native preparation in the shadow,
   hook changes,
   `prepared.json`,
   the landing loop,
@@ -146,11 +136,9 @@ the transaction itself is covered by
 - `commit_landing_loop.rs`,
   `commit_revalidation.rs`,
   `commit_landing_lock.rs`:
-  the replay-and-reland loop around
-  `landing_attempt::land_transaction`;
+  the replay-and-reland loop around `landing_attempt::land_transaction`;
   the lock is taken for one attempt and released before replay;
-  the starvation
-  reservation is requested after the configured lost races and honored before every attempt.
+  the starvation reservation is requested after the configured lost races and honored before every attempt.
 - `commit_no_change.rs`:
   a correction that restores the base lands as a normalization through the landing attempt.
 - `commit_workspace.rs`,
@@ -159,8 +147,7 @@ the transaction itself is covered by
   `commit_replay_options.rs`,
   `commit_command.rs`:
   the owned workspace,
-  rule facts from the real repository with candidates from the private
-  index,
+  rule facts from the real repository with candidates from the private index,
   hook and selected-correction records,
   replay options,
   and the command (events,
@@ -169,8 +156,7 @@ the transaction itself is covered by
 - `replay_commit.rs` gained `merge_replay` and `rebuild_replay` (the incumbent revalidates the merged tree before it
   rebuilds the commit);
   `policy_events.rs` gained the concurrent-commit events;
-  `candidate_prediction.rs` and
-  `candidate_store.rs` gained `StagedAtBase` (candidates against the recorded base,
+  `candidate_prediction.rs` and `candidate_store.rs` gained `StagedAtBase` (candidates against the recorded base,
   never the moved `HEAD`);
   `capture_order.rs` reaches the `capture-locked` marker;
   `owner_lock.rs` gained a view of an ancestor's lock.
@@ -183,33 +169,27 @@ the transaction itself is covered by
 ### Decisions with reasons
 
 - The commit region is parsed by Git's table;
-  a region the table refuses falls through to the policy pass and is
-  forwarded,
+  a region the table refuses falls through to the policy pass and is forwarded,
   so Git reports its own refusal (`an_unknown_option_is_refused_by_git_and_nothing_lands`).
 - Candidates are the index entries of the paths the private index changes against the recorded base,
-  passed as
-  `:(top,literal)` pathspecs;
+  passed as `:(top,literal)` pathspecs;
   an empty scope is answered without asking Git,
-  because an empty pathspec list would
-  make every tracked file a candidate.
+  because an empty pathspec list would make every tracked file a candidate.
 - The native floor is Git 2.55.0 (settled),
-  so the replay-plumbing probe is not ported and the two
-  `replay-unavailable-*` scenarios never run natively;
+  so the replay-plumbing probe is not ported and the two `replay-unavailable-*` scenarios never run natively;
   the native e2e runs use `--git 2.55.0`.
 - Signals:
   the preparation `git commit` and the replayed `pre-commit` run under the signal guard,
   so a `TERM` during a
   hook ends the commit with 143 and leaves no transaction (`a_termination_signal_during_a_hook_ends_the_commit...`).
 - The Markdown autofix finding now reads `monochromatic-lint --fix (markdown/<rule>) rewrites <path>.`,
-  the words of
-  the incumbent's source;
+  the words of the incumbent's source;
   the config differential showed the older wording differed.
 
 ## Results
 
 - Config differential:
-  `mise run //package/git-policy/cli:native:config:differential -- --require-all-equal` reports
-  72 rows,
+  `mise run //package/git-policy/cli:native:config:differential -- --require-all-equal` reports 72 rows,
   0 failing (the 36 pending rows were the two policies main wires).
   Under host load the incumbent's logger
   sometimes prints `logger internal error: sink verification failed ... Timed out after 5000ms` on its standard error,
@@ -217,8 +197,7 @@ the transaction itself is covered by
   rerun when a row differs only by that line.
 - Commit differential:
   `mise run //package/git-policy/cli:native:differential:commit` (after `native:build`):
-  final
-  newline correction,
+  final newline correction,
   pre-commit restage,
   no-change normalization,
   amend,
@@ -227,13 +206,11 @@ the transaction itself is covered by
   `--pathspec-from-file`,
   `--allow-empty`,
   a concurrent replay with the phase marker,
-  and a commit blocked by commit-only are equal in exit
-  code,
+  and a commit blocked by commit-only are equal in exit code,
   events,
   resulting commit,
   index and worktree.
-  With `--native /usr/bin/git` the same run reports the expected
-  differences,
+  With `--native /usr/bin/git` the same run reports the expected differences,
   so the comparison can fail.
 - End-to-end,
   Git 2.55.0,
@@ -249,21 +226,16 @@ the transaction itself is covered by
   5,
   6,
   8 and 9 pass completely.
-  Seed 3 first failed
-  `hooks-config-concurrent` with `creating .../cli-git/shadow/<id> failed: File exists`:
-  two commits raced to create the
-  shared parent;
+  Seed 3 first failed `hooks-config-concurrent` with `creating .../cli-git/shadow/<id> failed: File exists`:
+  two commits raced to create the shared parent;
   fixed in `shadow_create.rs` (`ensure_private_directory`) with a thread-race control.
-  Seed 7 failed
-  `sigkill-offset` once:
+  Seed 7 failed `sigkill-offset` once:
   `no-leftovers` found `.git/cli-git-captures/capture.lock.<uuid>.stale`,
-  the seeded SIGKILL
-  landed between the capture lock's rename and its removal,
+  the seeded SIGKILL landed between the capture lock's rename and its removal,
   a window that the incumbent's `releaseHeldLock` has in the
   same shape (`src/owner-lock/owner-lock.ts`) and that nothing sweeps.
   Reruns of that scenario passed,
-  so it is a
-  timing-dependent window shared with the incumbent design,
+  so it is a timing-dependent window shared with the incumbent design,
   not a deterministic native defect.
   Each full run takes about 6 to 33 minutes depending on host load.
   The scenarios the suite calls `sigkill-phase-*`,
@@ -271,8 +243,7 @@ the transaction itself is covered by
 - Container gate (`native:test:container`,
   Git 2.56.0,
   image tag `followup`,
-  image id
-  `7975b36ab8f98ed3eb57ca68ef6a01d22431c840b64c4f1d911606dbefc607ff`,
+  image id `7975b36ab8f98ed3eb57ca68ef6a01d22431c840b64c4f1d911606dbefc607ff`,
   Clippy `-D warnings` over all targets included),
   run through `gate-slot.ts` on `0c4d65094e`:
   green.
@@ -282,8 +253,7 @@ the transaction itself is covered by
   1 ignored;
   1 candidate-consumer test passed.
   The host Clippy task (`native:clippy`) is clean on the same head.
-  Earlier runs on a
-  host with load average 40 to 75 failed
+  Earlier runs on a host with load average 40 to 75 failed
   `markdown::the_real_linter_rewrites_through_add_check_and_fix` and,
   once,
   `coordination::a_live_foreign_owner_is_waited_for_and_named` or `a_dead_foreign_lock_is_refused_and_left_in_place`
@@ -291,11 +261,9 @@ the transaction itself is covered by
   each passes when the host is quieter,
   and the bound was not changed.
 - Garbage in `objects/pack` after a commit (the flake of `commit::a_pathspec_file_selects_the_committed_paths`,
-  which
-  failed once in a mutation baseline with `garbage: 2`):
+  which failed once in a mutation baseline with `garbage: 2`):
   not a defect of the native commit and not a leftover.
-  Git's own
-  detached `git maintenance run --auto --quiet --detach`,
+  Git's own detached `git maintenance run --auto --quiet --detach`,
   which the landing starts as native `git commit` does
   (`src/native/landing/maintenance_run.rs`),
   repacks in the background:
@@ -306,54 +274,43 @@ the transaction itself is covered by
   pack plus `multi-pack-index`,
   0 garbage),
   so `assert_nothing_left` raced with it:
-  45 of 100 runs of the test failed in
-  the container (2 parallel),
+  45 of 100 runs of the test failed in the container (2 parallel),
   none of 800 on the host's Git 2.55.0,
   which starts no repack at that size.
   Fix,
   test only:
   `edited_repository` in `src/native/binary/binary_commit_tests.rs` sets `maintenance.autoDetach false`,
-  so the wrapper
-  returns after the maintenance finished;
+  so the wrapper returns after the maintenance finished;
   the assertion message now lists the pack directory.
-  Control
-  `commit::a_landing_returns_after_its_automatic_maintenance_finished` (a `gc.autoPackLimit` of 1 and 8 MiB of
+  Control `commit::a_landing_returns_after_its_automatic_maintenance_finished` (a `gc.autoPackLimit` of 1 and 8 MiB of
   incompressible files make the repack outlast the wrapper's last steps) failed 20 of 20 runs without the config line
   and passed 20 of 20 with it (host).
-  After the fix the test passed 150 of 150 runs in the container and the control
-  20 of 20.
+  After the fix the test passed 150 of 150 runs in the container and the control 20 of 20.
 - Git 2.55.0 probe (host Git 2.55.0,
   `native:test:host` and `native:test:binary:host`,
   on an earlier head,
  before the last test-only commits):
-  the library
-  tests fail only the 2.56.0 comparisons (`command_options::git_tests` four tests,
-  `command_branch_create::git_tests`
-  three,
+  the library tests fail only the 2.56.0 comparisons (`command_options::git_tests` four tests,
+  `command_branch_create::git_tests` three,
   `command_add` table,
   `git_metadata`,
   `global_arguments`) and the test that needs the built linter (11 failed,
   1597 passed at that head);
   the binary tests fail only `forwarding::version_is_identical_to_native_git`,
-   the three `resolution::`
-  tests (all compare the `git version` text with 2.56.0) and the real-linter test (5 failed,
+   the three `resolution::` tests (all compare the `git version` text with 2.56.0) and the real-linter test (5 failed,
   92 passed at that head).
-   Every
-  `commit::` and `coordination::` test passes,
+   Every `commit::` and `coordination::` test passes,
   and the end-to-end suite above runs on Git 2.55.0.
 - Fuzz smoke (`mise run //package/git-policy/cli.fuzz:smoke`) on an earlier head:
   success,
   15 targets exit 0.
- The generator
-  control `generated_arguments_reach_every_frontier_ending` needed two changes:
+ The generator control `generated_arguments_reach_every_frontier_ending` needed two changes:
   a real commit prints its own text,
-   so its
-  ending carries none,
+   so its ending carries none,
   and a commit region that Git's option table refuses is forwarded so Git reports the refusal.
   No source under `src/native` changed after that run (only tests).
 - Planted controls (unmodified `bin/native-planted-controls.mjs`,
-  run as phase 1 of the last scoped campaign on the
-  image built for that campaign):
+  run as phase 1 of the last scoped campaign on the image built for that campaign):
   66 controls,
   every one noticed by its named test.
   No non-test source changed after.
@@ -394,8 +351,7 @@ the transaction itself is covered by
   `landing_lease_token`).
   The final campaign (`commit_preparation.rs` and `commit_transaction.rs`,
   88 mutants,
-  report
-  `target/verification/native-mutation-pMcBRc`):
+  report `target/verification/native-mutation-pMcBRc`):
   57 caught,
   28 unviable,
   3 missed,
@@ -405,52 +361,40 @@ the transaction itself is covered by
   its `+` replaced by `*`,
   and the `Display` of `PreparationError`
   replaced by an empty write) were found after the campaign's test image was built;
-  the controls
-  `commit::a_pathspec_file_selects_the_committed_paths` and
+  the controls `commit::a_pathspec_file_selects_the_committed_paths` and
   `commit_preparation::tests::each_preparation_failure_displays_its_own_words` were added,
-  and each of the 3 mutants
-  was applied by hand to the host source and failed its control,
+  and each of the 3 mutants was applied by hand to the host source and failed its control,
   then restored.
-  The two open mutants of the earlier
-  campaign are closed the same way:
-  `stages_worktree` with `||` replaced by `&&` fails
-  `a_capture_lists_worktree_changes_for_all_or_include`,
+  The two open mutants of the earlier campaign are closed the same way:
+  `stages_worktree` with `||` replaced by `&&` fails `a_capture_lists_worktree_changes_for_all_or_include`,
   and `retry_while_active` with its guard replaced by `true`
   fails `the_guard_wait_retries_only_while_another_holder_is_active` at once (its closures panic past their call cap,
-   so the
-  mutant no longer loops).
+   so the mutant no longer loops).
 - Mutation of `src/native/commit/commit_convergence.rs` (12 mutants,
   `bin/mutate-native-container-noplanted.mjs`,
-  report
-  `target/verification/native-mutation-6BnlGO`):
+  report `target/verification/native-mutation-6BnlGO`):
   7 caught,
   5 unviable,
   0 missed,
   0 timeouts.
-  The one survivor of the
-  earlier campaign,
+  The one survivor of the earlier campaign,
   `CommitPasses::snapshots_equal` replaced by `false`,
-  is killed by
-  `commit_convergence::tests::stored_states_compare_equal_exactly_when_the_corrected_bytes_match`,
-  which stores a
-  correction and its reversal and compares the three stored states;
+  is killed by `commit_convergence::tests::stored_states_compare_equal_exactly_when_the_corrected_bytes_match`,
+  which stores a correction and its reversal and compares the three stored states;
   it failed with the mutant applied by hand.
 - Not mine and left alone:
-  `mise.lock` shows a working-tree edit (`nightly-2026-10-11` to `nightly-2026-10-12`) that
-  `mise run` wrote;
+  `mise.lock` shows a working-tree edit (`nightly-2026-10-11` to `nightly-2026-10-12`) that `mise run` wrote;
   it is not committed.
 
 ## Choices open to veto
 
 - `src/native/commit_policy_preparation.rs` was deleted (superseded by `commit_conclusion.rs`);
-  its no-change constants
-  moved to `commit_no_change.rs`,
+  its no-change constants moved to `commit_no_change.rs`,
   and the transactions branch's controls that only exercised it were removed.
 - The incumbent's `replayOptions` reads no signing key from an attached `-S<key>` (its normalization splits the key
   into a separate token);
   the native port reproduces that and pins it with a control.
-  A signed commit that lost a
-  race and was given `-S<key>` is re-signed with the configured key in both wrappers.
+  A signed commit that lost a race and was given `-S<key>` is re-signed with the configured key in both wrappers.
 - Deleted paths are not candidates (the content layer lists present index entries only).
 
 ## Remaining

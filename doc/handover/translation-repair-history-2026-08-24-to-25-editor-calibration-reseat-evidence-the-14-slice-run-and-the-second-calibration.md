@@ -27,8 +27,7 @@ and the stop condition in the index applies.
 The sections of this handover moved here verbatim from `doc/handover/translation-repair.md` on 2026-08-26,
 when that file stood 1586 lines over its cap.
 Nothing in them was edited;
-each is closed work whose
-conclusion is encoded in the code or in a decision record,
+each is closed work whose conclusion is encoded in the code or in a decision record,
 kept here for its evidence.
 
 ## The settled artifacts already carry editor rounds, and they do not support the reseat
@@ -38,8 +37,7 @@ found while checking whether an artifact records who was reachable.
 
 ### The premise that was wrong
 
-`#200`'s section above says a settled artifact "exposes neither the envelopes nor
-the issues an editor worked from".
+`#200`'s section above says a settled artifact "exposes neither the envelopes nor the issues an editor worked from".
 That is true,
 and it is about the editor's INPUTS.
 What it does not say,
@@ -118,8 +116,7 @@ which is what noise looks like,
 and no digest carries enough independent entries to say otherwise.
 
 THAT IS THE POINT,
-because on 2026-08-24 GLM-5.2 was removed from both writing seats
-on the strength of the 40-round producer calibration,
+because on 2026-08-24 GLM-5.2 was removed from both writing seats on the strength of the 40-round producer calibration,
 which measures WRITING.
 `#200` exists because editing is a different job.
 The editing record already on disk does not show GLM-5.2 as a weaker editor than the model that kept the seat.
@@ -193,8 +190,7 @@ or everything agreed.
 
 ### What it changes about the measurement
 
--   A model whose text the rest of the ensemble reproduces word for word
-    wins nothing and appears nowhere.
+-   A model whose text the rest of the ensemble reproduces word for word wins nothing and appears nowhere.
     The old `WROTE NOTHING` line would have named it beside a model
     whose provider was out of budget,
     which are opposite facts.
@@ -377,17 +373,14 @@ not 14.
 ## The refiner column is thinner than the editor column, by about four times
 
 Measured on the live calibration at 33 of 40 slices,
-while checking why one slice reported
-zero refiner rounds.
+while checking why one slice reported zero refiner rounds.
 
 ### The first version of this section was wrong by an order of magnitude
 
 It claimed the two columns differ by "roughly fifty times in round count".
-That compared
-1023 LOG LINES against 20 ROUNDS,
+That compared 1023 LOG LINES against 20 ROUNDS,
 which are not the same unit.
-`selectBestCandidate` emits
-three different line shapes,
+`selectBestCandidate` emits three different line shapes,
 and only one of them is a round:
 
 ```text
@@ -397,8 +390,7 @@ and only one of them is a round:
 ```
 
 The error was counting all three as if each were a vote.
-Recorded rather than quietly
-corrected,
+Recorded rather than quietly corrected,
 because the wrong number pointed at a real and expensive action.
 
 ### What the rounds actually are
@@ -422,15 +414,12 @@ mean 9.6,
 min 7,
 max 10.
 Refiner rounds draw from the same roster,
-so 20 of them is on the order of 190
-ballots at 33 slices,
+so 20 of them is on the order of 190 ballots at 33 slices,
 projecting to roughly 230 at 40.
 
 The reason the refiner ballot count looked absent is that `runRefineStage` puts it in a
-FINDING string rather than its log line (`src/refine-stage.ts:436` writes
-`refine-selected (weight N of N ballots)`),
-while the log line carries only the winning
-weight.
+FINDING string rather than its log line (`src/refine-stage.ts:436` writes `refine-selected (weight N of N ballots)`),
+while the log line carries only the winning weight.
 Nothing was missing;
 it was being read in the wrong place.
 
@@ -438,34 +427,27 @@ it was being read in the wrong place.
 
 The alarm was overstated.
 A column with roughly 230 ballots is not obviously short,
-and
-there is no longer a prior that a second batch is needed before the landing.
+and there is no longer a prior that a second batch is needed before the landing.
 
 STILL READ THE ACTUAL STANDING AT EXIT rather than this projection.
-Ballots are not
-independent within a round,
-`#200` already records a sqrt(2.9) within-slice deflation for
-exactly that reason,
+Ballots are not independent within a round,
+`#200` already records a sqrt(2.9) within-slice deflation for exactly that reason,
 and 15 decided refiner rounds spread across six seats is a thin base
 for a ten-seat Bonferroni comparison however many ballots sit under it.
 
 So the exit order is unchanged from the rehearsed procedure,
 with one added reading:
 if the refiner standing's own denominator turns out short,
-`#200` records that the remedy is
-a second batch of 80 poolable slices,
-and that pooling needs no drift opt-in only while the
-build does not change.
+`#200` records that the remedy is a second batch of 80 poolable slices,
+and that pooling needs no drift opt-in only while the build does not change.
 The landing changes the build.
-That constraint is real and worth
-keeping in view;
+That constraint is real and worth keeping in view;
 what has changed is that it is now unlikely to bind.
 
 ## The run's power inputs, measured at 38 of 40 slices
 
 `#200` projected from a 16-slice reading.
-These are the figures the standing will actually
-rest on,
+These are the figures the standing will actually rest on,
 measured rather than projected,
 and two of them moved in opposite directions.
 
@@ -479,56 +461,45 @@ rounds per contributing slice  4.23
 
 Seven empty slices is not a fault.
 `editor-calibrate.ts` names this case explicitly:
-a slice
-can buy the whole accuracy lane and have nothing to edit.
-`#200` recorded one live slice
-doing it;
+a slice can buy the whole accuracy lane and have nothing to edit.
+`#200` recorded one live slice doing it;
 there are now seven,
 and they simply contribute nothing to either column.
 
 ### Both inputs moved, and they largely cancel
 
 The 16-slice reading had 75 percent yield and 2.54 rounds per slice;
-the 14-slice selftest
-had 2.90 rounds per contributing slice,
+the 14-slice selftest had 2.90 rounds per contributing slice,
 giving a sqrt(2.90) = 1.70x deflation.
 
 Now yield is BETTER at 82 percent,
-and rounds per contributing slice is WORSE for power at
-4.23,
+and rounds per contributing slice is WORSE for power at 4.23,
 because within-slice correlation deflates by sqrt of that:
 2.06x rather than 1.70x.
 
 These are not independent problems.
 Raw z grows as sqrt(total rounds),
-and the deflation
-divides by sqrt(rounds per contributing slice),
+and the deflation divides by sqrt(rounds per contributing slice),
 so the deflated z grows as
 
     sqrt(total rounds / rounds per slice) = sqrt(contributing slices)
 
 THE EFFECTIVE SAMPLE IS THE NUMBER OF INDEPENDENT SLICES,
 NOT ROUNDS.
-Extra rounds bought
-inside one slice buy precision about that slice,
+Extra rounds bought inside one slice buy precision about that slice,
 not about the roster.
-So the figure that
-decides the standing is 31 contributing slices,
+So the figure that decides the standing is 31 contributing slices,
 on track for roughly 33 at 40,
-against the
-10 that produced a deflated best z of 1.76 in the selftest.
+against the 10 that produced a deflated best z of 1.76 in the selftest.
 
 ### Do not turn that into a prediction
 
 `#200` already refused this,
 and its reason still holds:
-the effect size being scaled was
-measured on FIVE models,
+the effect size being scaled was measured on FIVE models,
 and the pooled preference rate roughly halves at ten seats,
-so the
-implied z can move either way.
-`standing-from-log.mjs` derives the Bonferroni critical value
-from the row count,
+so the implied z can move either way.
+`standing-from-log.mjs` derives the Bonferroni critical value from the row count,
 so it will use the ten-seat threshold rather than the selftest's 2.58,
 and it applies the deflation itself.
 
@@ -536,8 +507,7 @@ Read the printed standing.
 The value of these numbers is that they make it INTERPRETABLE:
 when a seat clears or fails,
 the reason is 31 independent slices deflated by 2.06x,
-and both
-halves are now measured rather than assumed.
+and both halves are now measured rather than assumed.
 
 ## A second calibration is in flight, to pay four measurements the landing left owed
 
@@ -557,10 +527,8 @@ to `//package/translation-repair/bench:editor-calibrate`.
 Log at `~/temp/agent/editor-calibrate-postguard-20260825.log`.
 
 THE SHAPE IS COPIED DELIBERATELY.
-Two of the four things this run owes are RE-derivations
-rather than first measurements,
-and a re-derivation against a differently shaped population
-answers a different question than the one asked.
+Two of the four things this run owes are RE-derivations rather than first measurements,
+and a re-derivation against a differently shaped population answers a different question than the one asked.
 Matching slice count,
 roster and command is what makes the comparison legible.
 
@@ -578,8 +546,7 @@ METERS synthetic=wet hyper=wet syntheticWeekly=91.03581431818182% syntheticFiveH
     The first calibration could not answer this:
     the round lines it reads did not exist
     until `#215` landed in `b6ea1cc51`,
-    so `NO ROUND LINE` on that log was a true absence
-    rather than a quiet zero.
+    so `NO ROUND LINE` on that log was a true absence rather than a quiet zero.
     This replaces the audit's 1.45 hour straggler upper bound with a measurement.
 -   `#214`'s straggler window,
     re-derived against a population that now contains runaways.
@@ -597,10 +564,8 @@ METERS synthetic=wet hyper=wet syntheticWeekly=91.03581431818182% syntheticFiveH
 
 Nothing goes through `mise`,
 per the corpus-pass runbook's step 4:
-every pass and probe task
-declares `depends = ["build"]`,
-so invoking one rewrites `dist/final/node` underneath the
-running pass.
+every pass and probe task declares `depends = ["build"]`,
+so invoking one rewrites `dist/final/node` underneath the running pass.
 Read the log with built entry points directly instead.
 
 The pass was launched from `a93c0892d`,

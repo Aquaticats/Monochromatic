@@ -24,8 +24,7 @@ and all three have since finished:
 - the w257 follow-ups
   (composite evidence,
   the source-context lookup,
-  the launch-line note)
-  landed as `0f80b593ef`;
+  the launch-line note) landed as `0f80b593ef`;
 - the picture bench investigation became the w258 fix,
   landed as `2c5f812492`;
 - the tracing of the two reads' findings sent classes B and A1,
@@ -42,8 +41,7 @@ After the reboot:
   B717 source-context lookup,
   B713 amended:
   two files carried the launch-line note,
-  not five)
-  and were merged with main as `e39e7b163a`;
+  not five) and were merged with main as `e39e7b163a`;
   gate g139 runs on that tree,
   and it lands when green.
 - The picture bench fix runs in w258 from main:
@@ -76,8 +74,7 @@ given just before the reboot:
 - On the picture bench:
   "Yes try gemma".
   So `google/gemma-4-26b-a4b-it` on OpenRouter
-  (zero data retention)
-  is measured as a second picture reader from another family,
+  (zero data retention) is measured as a second picture reader from another family,
   over a sample of pictures,
   and seated if it reads them well.
 - On request parameters:
@@ -115,12 +112,10 @@ Gemma measured,
   every step exit 0),
   and the branch worktree was rebuilt to it.
 - The keyed `reader-measure` bench measured `gemma-4-26b-a4b-it` on OpenRouter
-  (zero data retention)
-  three times,
+  (zero data retention) three times,
   nine pictures at most each.
   The first two runs
-  (08:44 and 08:48 UTC)
-  named the recent corpus-pass runs directories,
+  (08:44 and 08:48 UTC) named the recent corpus-pass runs directories,
   the second adding the full-corpus pass of 2026-08-19;
   both found 3 trusted records,
   all for `zheermao101`,
@@ -130,8 +125,7 @@ Gemma measured,
   the recent runs directories hold only those 3,
   while 107 older single-entry runs directories hold 192 distinct trusted readings across 10 entries.
 - The third run
-  (09:02 UTC)
-  named those older directories:
+  (09:02 UTC) named those older directories:
   9 pictures matched,
   9 readings produced,
   and the result line said both clauses were met,
@@ -168,8 +162,7 @@ The katex shim and the rounds behind it,
 
 - w259 landed as `6d525ca189` after gate g142
   (2732 pass,
-  0 fail)
-  and a clean rotation sweep.
+  0 fail) and a clean rotation sweep.
 - w260's gate g143 was green,
   but its rotation sweep failed at load under salts 4 to 9,
   every file with `ERR_MODULE_NOT_FOUND` for `katex`.
@@ -179,20 +172,17 @@ The katex shim and the rounds behind it,
   had answered imports the workspace does not declare,
   and that install was rewritten without `katex` at 17:10:03 UTC
   (ledger B801 and B802).
-- The w262 round replaced the override `'micromark-extension-math>katex': '-'`
-  with a workspace shim,
+- The w262 round replaced the override `'micromark-extension-math>katex': '-'` with a workspace shim,
   `package/shim/katex`,
   whose every member throws a named error;
   the corpus-pass build digest did not move.
   Its first gate in a worktree with no `node_modules` above it
-  (`~/worktrees/tr-w262`)
-  found a second undeclared resolution,
+  (`~/worktrees/tr-w262`) found a second undeclared resolution,
   in `consistency/src/consistency-shown-kinds.unit.test.ts`,
   fixed in `e32aed4101`.
   Gate g145 on that commit was green
   (2732 pass,
-  0 fail)
-  and its rotation sweep clean under salts 0 to 9.
+  0 fail) and its rotation sweep clean under salts 0 to 9.
 - Main had moved its lockfile meanwhile,
   so w262 was merged with main as `b04b10b083`,
   and gate g146 runs on that merge before it lands.

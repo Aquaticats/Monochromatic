@@ -155,10 +155,8 @@ Recorded here with the guard that has to travel with it.
 
 ### The instrument now names drop candidates, and warns about one confound
 
-`~/temp/agent/standing-stats.mjs` previously reported a seat as `SETTLED` on the
-absolute value of its z score,
-which puts a seat far above the pooled null and
-one far below it under the same word.
+`~/temp/agent/standing-stats.mjs` previously reported a seat as `SETTLED` on the absolute value of its z score,
+which puts a seat far above the pooled null and one far below it under the same word.
 It now splits by direction:
 `CARRIES ITS SEAT` above,
 `DROP CANDIDATE` below,
@@ -207,22 +205,18 @@ It stops being an accounting curiosity.
 The scanner mis-files this model's output,
 the volume bound therefore cannot see it,
 it runs to the straggler deadline,
-and the pipeline loses a sixth of the voices
-of its highest-scoring producer.
+and the pipeline loses a sixth of the voices of its highest-scoring producer.
 Fixing it does not tidy a log line,
 it recovers the best seat's lost ballots.
 
 ### What the authorization is waiting on
 
 The editor standing,
-which the run in flight is measuring and which is not the
-producer standing.
-`#136` already recorded a model that is worst at one stage and better than two
-peers at another,
+which the run in flight is measuring and which is not the producer standing.
+`#136` already recorded a model that is worst at one stage and better than two peers at another,
 so a producer table cannot seat or unseat an editor.
 When the run lands,
-the analyser names candidates and the cut rates say which of
-them are real.
+the analyser names candidates and the cut rates say which of them are real.
 
 ## The measurement
 
@@ -259,8 +253,7 @@ and that is what its 21 cuts are.
 That is not supported and has been replaced on the task.
 The cuts are volume runaways,
 not stalls:
-`qwen3.8-max` is cut mid-reply after 106,405 characters
-once and then 19 of 21 times between 293,163 and 350,293,
+`qwen3.8-max` is cut mid-reply after 106,405 characters once and then 19 of 21 times between 293,163 and 350,293,
 a tight cluster because the cut is time-bound while the stream rate is steady.
 Post-fix those bytes meet `contentCap`,
 so the call is cut at roughly 32000 rather than 300,000,
@@ -297,8 +290,7 @@ Measuring fan-out first would be measuring a system about to change underneath i
 been recorded and every cut voice was slow-but-working.
 A voice cut mid-reply after 3,020,068 characters refutes that.
 The decision should be superseded rather than edited,
-since its reasoning was correct for the
-population it had,
+since its reasoning was correct for the population it had,
 and it should not be reverted:
 60 seconds really did cut `hf:zai-org/GLM-5.2` inside its ordinary range,
 and still would.
@@ -319,11 +311,9 @@ and `src/editor-ensemble.ts:248` is the one with a clean argument:
 envelopes within a slice are independent,
 nothing reads back an earlier envelope's outcome,
 and `Promise.all` preserves order,
-so gathering concurrently and folding in index order is
-byte-identical output for pure latency.
+so gathering concurrently and folding in index order is byte-identical output for pure latency.
 The task carries the full list,
-including the sites that are correctly sequential and must not be
-touched.
+including the sites that are correctly sequential and must not be touched.
 
 ## Two more findings from the same run (2026-08-25)
 

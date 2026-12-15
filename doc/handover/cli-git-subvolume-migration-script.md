@@ -16,8 +16,7 @@ a durable copy of the one-off script that converts a Git main checkout into a bt
 It was proven on throwaway copies (the procedure and its measurements are summarized in
 `doc/planning/cli-git-btrfs-worktree.md`,
 "Migration of the main checkout");
-the original lives outside Git under
-`~/temp/agent/subvol-migrate/` and would not survive a reboot of this machine.
+the original lives outside Git under `~/temp/agent/subvol-migrate/` and would not survive a reboot of this machine.
 Where the tool lives for good (a wrapper subcommand or printed commands) is an open owner decision;
 this file is the record,
 not a shipped tool.
@@ -130,8 +129,7 @@ systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --pro
   `rsync` passes 2.52 s,
   2.37 s and 2.15 s,
   exchange 0.00 s,
-  index rewrite 0.62 s for
-  three indexes of 20546 entries each.
+  index rewrite 0.62 s for three indexes of 20546 entries each.
 - `btrfs filesystem du --summarize` of the new root:
   total 3.85 GiB,
   exclusive 0.00 B,
@@ -144,8 +142,7 @@ systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --pro
   and 0.07 s in a linked worktree.
 - Linked worktrees:
   inode 256 (nested subvolumes),
-  `.git` file and `.git/worktrees/<name>/gitdir` unchanged because the
-  path is unchanged.
+  `.git` file and `.git/worktrees/<name>/gitdir` unchanged because the path is unchanged.
   `git worktree list`,
   `git commit` from the main checkout and from a worktree,
   `git worktree add`,
@@ -158,8 +155,7 @@ systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --pro
   directory (inode 2);
   deleting the snapshot took 2 ms (`user_subvol_rm_allowed` is active on this host).
 - The snapshot of a root still contains `.git` and every ignored tree in full (shared blocks,
-  but real directory
-  entries),
+  but real directory entries),
   so the root is not a good snapshot source for a new worktree unless `.git` and the ignored trees are
   nested subvolumes too.
   See the planning document.
@@ -167,8 +163,7 @@ systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --pro
 ### Effects on running processes
 
 - A process whose working directory is inside the old tree keeps that directory:
-  after the exchange its relative writes
-  land in `<root>.before-subvolume`,
+  after the exchange its relative writes land in `<root>.before-subvolume`,
   not in the new root.
   Demonstrated:
   a loop writing `tick.txt` once a second from a
@@ -182,12 +177,10 @@ systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --pro
   editor and agent session whose working directory is inside the checkout.
 - `cli-git.service` (read only check on this host):
   working directory `/var/home/user`,
-  no open descriptor under the
-  checkout;
+  no open descriptor under the checkout;
   it resolves repository paths per job,
   so it needs no restart if `pending` and `claimed` are empty.
-  While the
-  script holds `.git/index.lock` (the length of one `rsync` pass) index writers wait or fail on the lock.
+  While the script holds `.git/index.lock` (the length of one `rsync` pass) index writers wait or fail on the lock.
 - Rerun the catch-up by hand while old sessions linger:
   `rsync --archive --update --exclude=/.git/index.lock <root>.before-subvolume/ <root>/`.
 
@@ -196,8 +189,7 @@ systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --pro
 - Kill at any point,
   then `--resume`:
   proven by simulated SIGKILL after the copy,
-  with the lock held before the
-  exchange,
+  with the lock held before the exchange,
   and between the exchange and the rename (environment `MIGRATE_KILL_AT=after-copy|before-exchange|after-exchange-mv`).
   Every resume ended with root inode 256 and a clean `git status`.
 - `--rollback`:
@@ -214,14 +206,12 @@ systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --pro
 - Rates measured:
   copy 47 to 124 microseconds per entry (47 unloaded-ish,
   124 at load 20),
-  `rsync` 33 to 37 microseconds
-  per entry per pass,
+  `rsync` 33 to 37 microseconds per entry per pass,
   three passes,
   index rewrite about 10 microseconds per entry.
 - One real worktree,
   `.claude/worktrees/integ` (read only source):
-  `cp --archive --reflink=always` took 1.94 s wall for
-  22921 entries (20570 files,
+  `cp --archive --reflink=always` took 1.94 s wall for 22921 entries (20570 files,
   831 MiB:
   exclusive 0.00 B,
   shared 826 MiB) at IOWeight 10,
@@ -229,30 +219,25 @@ systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --pro
   load 11.7.
 - The real checkout was not walked,
   so its entry count is unknown.
-  It holds at least 86 trees of about 22.9 thousand
-  entries,
+  It holds at least 86 trees of about 22.9 thousand entries,
   so at least 2 million entries before `node_modules`;
   at 160 to 250 microseconds per entry that is 5 to 8 minutes
   for 2 million and about 10 to 17 minutes for 4 million.
   The final `rsync` pass,
-  the one that runs under the
-  `index.lock`,
+  the one that runs under the `index.lock`,
   is 33 to 37 microseconds per entry:
   about 1 to 2.5 minutes for 2 to 4 million entries.
 - Btrfs metadata grows by the copied entries (about 1 KiB per entry is an assumption,
   not measured here);
-  358 GiB were
-  free during the proof.
+  358 GiB were free during the proof.
 
 ## Change of 2026-11-01 for the real run
 
 The first real apply stopped in the copy step on 127 root-owned mode-600 files the user may not read.
 `runCopy` now tolerates only unreadable files (`cp` "cannot open ... for reading:
-Permission denied" and rsync
-"send_files failed to open ...:
+Permission denied" and rsync "send_files failed to open ...:
 Permission denied (13)"),
-records each once relative to its tree in
-`<parent>/.migrate-<name>.unreadable.txt` and leaves it in the old tree;
+records each once relative to its tree in `<parent>/.migrate-<name>.unreadable.txt` and leaves it in the old tree;
 every other error still stops the run.
 The `--delete` passes carry `--ignore-errors` so deletions still happen,
 and an unreadable directory is not tolerated,

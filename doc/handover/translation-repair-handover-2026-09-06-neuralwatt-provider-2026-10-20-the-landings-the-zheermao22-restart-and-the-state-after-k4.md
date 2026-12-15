@@ -31,26 +31,22 @@ The landings and the restart,
   merged with `b81dbe9b0c` and main,
   had gate g148 green at `2a336603bf`
   (2732 pass,
-  0 fail)
-  and a clean rotation sweep under salts 0 to 9;
+  0 fail) and a clean rotation sweep under salts 0 to 9;
   it landed as `2a336603bf`.
 - Corrective comments were posted on `b1a88def13`
   (commitcomment-206042846:
   9 of 14 cases failed before the fix,
-  not 9 of 15)
-  and on `97e17dc6dc`
+  not 9 of 15) and on `97e17dc6dc`
   (commitcomment-206042849:
   the run package's readers-bench cases stay red from that commit until `d1e463bb46`).
 - The branch worktree was rebuilt at `2a336603bf`.
-  The corpus-pass build digests to
-  `sha256-tree-v1:5d4265dfab83b5a6e61b5b8c23d597519c7ca24293065473c883ec82af54c78c`
+  The corpus-pass build digests to `sha256-tree-v1:5d4265dfab83b5a6e61b5b8c23d597519c7ca24293065473c883ec82af54c78c`
   there and in the gated `tr-w260` alike,
   and the launcher holds that digest as the rotation's frozen build.
   No second sweep ran:
   the clean sweep was on the same commit.
 - `zheermao22`
-  (entry `zheermao101`)
-  started at 21:05:30 UTC,
+  (entry `zheermao101`) started at 21:05:30 UTC,
   and its START line names the frozen digest.
   It ended with `DONE processed=1 of pending=1; artifacts=1/1 declined=0`
   after 4741466 ms
@@ -58,8 +54,7 @@ The landings and the restart,
   against 40.7 min for `zheermao21`).
   Its read
   (`zheermao22-read.md` in the reads folder,
-  23:16 UTC)
-  found the email and the opening quote recovered and Arts's letter regressed.
+  23:16 UTC) found the email and the opening quote recovered and Arts's letter regressed.
   The extra time came from stragglers:
   Synthetic went dry at 22:14:48 UTC while Hyper stayed wet,
   so Qwen,
@@ -98,19 +93,16 @@ The landings and the restart,
     so the reason-before-vote ruling cannot be confirmed on Hyper without a keyed probe;
     and the boundary between slices 1 and 2 moved against `zheermao21`.
 - `CuspariaKLSY22`
-  (entry `CuspariaKLSY`)
-  started at 22:25:13 UTC,
+  (entry `CuspariaKLSY`) started at 22:25:13 UTC,
   and its START line names the frozen digest.
   It ended SETTLED
   (`slices=4`,
   `repairChanged=4`,
-  `alignmentFindings=1`)
-  after 2355731 ms
+  `alignmentFindings=1`) after 2355731 ms
   (39.3 min).
   Its read
   (`CuspariaKLSY22-read.md` in the reads folder,
-  23:41 UTC)
-  found the page mixed:
+  23:41 UTC) found the page mixed:
   slices 0 to 2 better than `CuspariaKLSY21`'s,
   slice 3 worse
   ("When she came to" loses 又;
@@ -119,8 +111,7 @@ The landings and the restart,
   the three polish gates settled by lead,
   and the one consolidation tie
   (slice 2,
-  weight 1)
-  left no slate in the artifact to say whether a run-off was owed.
+  weight 1) left no slate in the artifact to say whether a run-off was owed.
   It confirms two findings of the `zheermao22` read on a second entry:
   102 of 103 Hyper vote replies have their keys in alphabetical order,
   against reason first on all 44 from NeuralWatt and OpenRouter;
@@ -135,8 +126,7 @@ The landings and the restart,
   the rest is most likely other use of the account in that window,
   which is unverified.
 - `XingZ6017`
-  (entry `XingZ60`)
-  started at 23:05:12 UTC,
+  (entry `XingZ60`) started at 23:05:12 UTC,
   and its START line names the frozen digest.
   It is the first `XingZ60` run since the Gemma readers were lifted.
 
@@ -145,8 +135,7 @@ in order:
 fix K1,
 K2,
 K3 and the run-off line that says "2 tied finalists" for a plurality
-(`translate-runoff.ts:90`)
-in a new scratch worktree,
+(`translate-runoff.ts:90`) in a new scratch worktree,
 and K4 in a second one;
 then a third round:
 Bedrock off by configuration so no run asks it,
@@ -200,16 +189,14 @@ Outside the D27 living set,
 `two-lane-*`,
 `wire-the-heading-aligner`,
 `critic-attribution`,
-`artifact-stores-*` and others)
-carry 5,423 line-break findings.
+`artifact-stores-*` and others) carry 5,423 line-break findings.
 The `--fix` rewrap changes neither their words nor their parsed tree,
 so a later round fixes them too and widens the guard to them;
 the D27 archive families
 (history segments,
 dated snapshots,
 run-continuity parts,
-interface candidates)
-stay byte for byte.
+interface candidates) stay byte for byte.
 Meanwhile the rotation continues on `2a336603bf` for evidence:
 finish the read of `CuspariaKLSY22`,
 record both reads in the pass log and the readiness signal,
@@ -221,8 +208,7 @@ then continue the rotation with `yingying`,
 and `TianqiChen666`.
 The `@deepseek-ai/dsh-*` lockfile drift
 (alpha.4 to rc.2,
-from `package/dsh-plugin`)
-is another session's and stays out of these commits.
+from `package/dsh-plugin`) is another session's and stays out of these commits.
 Whether oxlint 1.89.0 also breaks lint in packages outside translation-repair is unmeasured;
 those packages are other owners'.
 
@@ -236,8 +222,7 @@ State after K4 landed:
   the pass log index and the readiness signal).
 - The third round is in `tr-w265`.
   Bedrock off (B760),
-  silent abandons counted against the seat (B761)
-  and `METERS` agreeing with `JUDGE SEATS` (B763)
+  silent abandons counted against the seat (B761) and `METERS` agreeing with `JUDGE SEATS` (B763)
   are fixed there with their tests green.
   Hyper's key order (B762) has its scan written red:
   sixteen answer schemas declare their properties out of alphabetical order.
@@ -252,8 +237,7 @@ State after K4 landed:
 - `tr-w263`
   (K1,
   K2,
-  K3 and the run-off wording)
-  is done in twelve commits:
+  K3 and the run-off wording) is done in twelve commits:
   NeuralWatt GLM text calls send `reasoning_effort` `low`,
   the stream guards count only generated text and refuse bounds past the call deadline,
   the polish writers see the accepted repair claims
@@ -290,10 +274,8 @@ State after K4 landed:
   Left after it,
   decided and open to the owner's veto:
   the 20 `doc/audit` docs
-  (1,432 findings)
-  and the 14 troubleshooting docs
-  (171 findings)
-  made under the family's commit scopes are the family's,
+  (1,432 findings) and the 14 troubleshooting docs
+  (171 findings) made under the family's commit scopes are the family's,
   so a next round rewraps them and adds their stems;
   six of those troubleshooting docs hold only `rust/require-rustdoc` on fenced Rust code,
   which a rewrap cannot clear,
@@ -302,8 +284,7 @@ State after K4 landed:
   (`doc/planning/unused-import-lint-policy.md`,
   `doc/decision/corpus-deny-list-for-forbidden-strings.md`,
   `doc/decision/forbidden-strings-cannot-gate-corpus-text-by-shape.md`;
-  136 findings)
-  govern the whole repository,
+  136 findings) govern the whole repository,
   so they are left to their owners.
 - `google.gemma-4-e2b` is served only by Bedrock,
   so with Bedrock off it stays an unserved seat under the 2026-09-09 short-bench rule;
@@ -368,8 +349,7 @@ State after `XingZ6017` settled,
   settled with 118 slices.
   It ran on `2a336603bf`,
   before `e336d8efc7` (first-content window 180 s,
-  notes to the polish writers)
-  and `f829fc31b6` (K4 by line diff) landed,
+  notes to the polish writers) and `f829fc31b6` (K4 by line diff) landed,
   so its K2 and K3 counts are a baseline from before those fixes.
 - At its end the meters read NeuralWatt at -5.188 Wh against the 550 Wh day that started at 19:15:08 UTC on 2026-10-21,
   Hyper at a balance of 0,
@@ -647,13 +627,11 @@ State after the `CuspariaKLSY23` read,
   "Yes on the same account."
   The question was whether the NeuralWatt key of the owner's dsh harness
   (`package/dsh-plugin/neuralwatt`,
-  which reads `NEURALWATT_API_KEY`)
-  is on the same account as `TRANSLATION_REPAIR_NEURALWATT_API_KEY`.
+  which reads `NEURALWATT_API_KEY`) is on the same account as `TRANSLATION_REPAIR_NEURALWATT_API_KEY`.
   So the plan-energy rises in runs that made no NeuralWatt call
   (37.3,
   54.3,
-  326.9 and 255.7 Wh)
-  are that harness's use of the shared account,
+  326.9 and 255.7 Wh) are that harness's use of the shared account,
   not a defect of the package.
   No budget change follows:
   the NeuralWatt stop already counts every covered request on the account since the day's anchor
@@ -712,8 +690,7 @@ State after the `XingZ6018` and `XingZ6019` reads,
   48 s after the stop (ledger B826,
   open;
   a fix is in progress in the briefs D4 and E2 and has not landed).
-  The record is
-  `doc/planning/translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6019.md`.
+  The record is `doc/planning/translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6019.md`.
 - `XingZ6020` was relaunched at 19:32:29 UTC on the same frozen build,
   with a fresh runs directory,
   and is running.
@@ -808,8 +785,7 @@ and that N8 is an open defect candidate.
 The other statements of that state stand.
 
 - The read of `XingZ6020` is filed in four files under the answers-restart record,
-  starting at
-  `doc/planning/translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-run.md`
+  starting at `doc/planning/translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-run.md`
   (the run),
   with the stages,
   the evidence and the defects beside it.
@@ -841,8 +817,7 @@ The other statements of that state stand.
   B839 and B840),
   D3 (ledger B835),
   D4 (ledger B829),
-  D6 (ledger B836) and
-  D7 (ledger B828) are fixed,
+  D6 (ledger B836) and D7 (ledger B828) are fixed,
   on `main` and in the build `bcff23b8ce` of `XingZ6021`,
   by `git merge-base --is-ancestor`.
   D5 (the post-quorum wait on Qwen) is a measurement and is open to the owner.

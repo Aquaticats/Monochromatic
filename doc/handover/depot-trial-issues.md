@@ -353,8 +353,7 @@ retains the tested revisions and input boundaries.
   repaired launch/boot bindings agreed,
   and all parsed task bodies rejected the legacy unit.
 
-The [Android preparation](../audit/depot-coherent-android-consumer-2026-10-17.md)
-retains the retracted claim,
+The [Android preparation](../audit/depot-coherent-android-consumer-2026-10-17.md) retains the retracted claim,
 corrected task hash,
 and remaining final-producer dependency.
 The bug was caught before any emulator or device operation.
@@ -427,8 +426,7 @@ Each created issue was fetched again and its title,
 body,
 and open state matched the prepared content.
 The package-reuse and account issues were independently fetched and checked for their bodies and triage labels.
-The [trial report](../audit/depot-trial-2026-10-15.md)
-and [coverage proposal](../planning/depot-expanded-coverage.md)
+The [trial report](../audit/depot-trial-2026-10-15.md) and [coverage proposal](../planning/depot-expanded-coverage.md)
 retain the measurement and adoption boundaries.
 
 ## TOML reconciliation queue
@@ -459,8 +457,7 @@ artifact hashes,
 the 167222-millisecond provider interval,
 and verified cleanup are retained.
 
-Actual bounded receipt repeat `mj128hqwv0` finished on
-`0f8ad795aa92d3beb83e3bfa4e4aa54f1bea06f8`.
+Actual bounded receipt repeat `mj128hqwv0` finished on `0f8ad795aa92d3beb83e3bfa4e4aa54f1bea06f8`.
 Terminal collection and all 20 artifact member hashes are verified.
 The exact observer list operation exceeded eight seconds with `SIGKILL` and `ETIMEDOUT`,
 after three stdout bytes and zero stderr bytes.
@@ -536,8 +533,7 @@ observed-repeat terminal wait session `51269` is active.
 Observation repeat `j03l179f3x` ended at the control eval-carrier `EEXIST` boundary.
 NanoSpawn inherited its parent eval flags;
 actual local file/eval controls verify this behavior.
-File-based cloud control `699f9lg5zm` is dispatched on
-`f636b13af902ed6abe5cd8758da4cb8ba99f2175`.
+File-based cloud control `699f9lg5zm` is dispatched on `f636b13af902ed6abe5cd8758da4cb8ba99f2175`.
 Observed-repeat wait session `51269` ended;
 file-carrier terminal wait session `32240` was active at dispatch
 and is terminal and reaped as of `2026-10-17`.
@@ -556,8 +552,7 @@ Four auxiliary Podman `inspect` status-`125` receipts remain separate from zero 
 The durable primary ZIP and per-identity compressed reconciliation are linked in the owned TOML audit.
 Historical full wait `96306` and file-control wait `32240` are terminal and reaped.
 File control `699f9lg5zm` failed its ancillary dependency metadata lookup before classifier assertions.
-Independent corrected control `rsbr0wrdt0` finished successfully at
-`f650e3e2f923bea21a7baf9565bb1ec3efb4fbde`;
+Independent corrected control `rsbr0wrdt0` finished successfully at `f650e3e2f923bea21a7baf9565bb1ec3efb4fbde`;
 terminal wait session `43521` is reaped with exit zero.
 Next:
 retain that actual classifier and emitter result,
@@ -606,8 +601,7 @@ Final coherent dispatch remains held.
 
 The coherent replay routes are prepared and pushed,
 pending the common complete-graph orchestrator.
-The [frozen route report](../audit/depot-coherent-native-routes-2026-10-17.md)
-records native macOS/Windows,
+The [frozen route report](../audit/depot-coherent-native-routes-2026-10-17.md) records native macOS/Windows,
 original desktop Windows variants,
 and both Alpine architectures.
 Every original consumer command body is preserved.
@@ -627,8 +621,7 @@ The native recovery evidence retains every eligible test identity,
 exact failing output block,
 source hash proof,
 provider interval,
-and allocation in
-[the native evidence](../audit/depot-native-recovery-2026-10-17.evidence.json).
+and allocation in [the native evidence](../audit/depot-native-recovery-2026-10-17.evidence.json).
 The 29 distinct failed identities include the existing issues `#1062` through `#1065`.
 The remaining assertions have separate issues because a shared cause has not been established.
 The existing fleet-wide Clippy issue `#372` now has the exact native source diagnostics.

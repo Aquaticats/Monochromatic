@@ -26,8 +26,7 @@ Nothing here was edited on the way across.
 
 Both calibrations gained a silence report earlier the same day
 and neither new reporting path had ever run.
-The finished 40-round writer run and the 29-round editor run
-were both settled by the binary that preceded it.
+The finished 40-round writer run and the 29-round editor run were both settled by the binary that preceded it.
 
 A 3-slice writer calibration into `~/temp/agent/producer-coverage-vub-2026-08-24` closed that gap.
 It printed:

@@ -15,10 +15,8 @@ ready to draft on the maintainer's go.
 All blocking decisions are settled,
 including the audit findings;
 the code of conduct is adopted
-as [`.github/CODE_OF_CONDUCT.md`](../../.github/CODE_OF_CONDUCT.md)
-(Contributor Covenant 3.0),
-and a PR-template checklist plus a contributor setup runbook
-are noted as optional,
+as [`.github/CODE_OF_CONDUCT.md`](../../.github/CODE_OF_CONDUCT.md) (Contributor Covenant 3.0),
+and a PR-template checklist plus a contributor setup runbook are noted as optional,
 non-blocking follow-ups (see open items).
 
 ## Goal
@@ -368,8 +366,7 @@ Before declaring the deliverable done:
    PR-template checklist and a contributor setup runbook.
 - 2026-11-01:
   adopted the code of conduct
-   as [`.github/CODE_OF_CONDUCT.md`](../../.github/CODE_OF_CONDUCT.md)
-   (Contributor Covenant 3.0).
+   as [`.github/CODE_OF_CONDUCT.md`](../../.github/CODE_OF_CONDUCT.md) (Contributor Covenant 3.0).
   Landed from PR #586,
    which closed unmerged for speed;
    a follow-up pass applied the repo Markdown policy to the file

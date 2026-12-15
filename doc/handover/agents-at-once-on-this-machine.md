@@ -57,8 +57,7 @@ or goes back to 24 at once;
 `doc/handover/cli-git-rust-implementation.md`,
 "Answers on waking").
 The filling unit is `fill-free-places-and-put-ended-reviews-back-at-level-20-20261115T105046`
-(eight hours)
-and the probe `disk-ceiling-probe-level-20-20261115T105110`
+(eight hours) and the probe `disk-ceiling-probe-level-20-20261115T105110`
 (eight hours).
 Should twenty fail on two slow readings in a row,
 the rule under "What counts as the ceiling" gives eighteen and then seventeen,
@@ -98,17 +97,14 @@ and the same rule gives eighteen.
 No run that was going is stopped;
 nothing new starts until fewer than eighteen are going.
 The filling unit is `fill-free-places-and-put-ended-reviews-back-at-level-18-20261115T005055`
-(eight hours)
-and the probe `disk-ceiling-probe-level-18-20261115T004453`.
+(eight hours) and the probe `disk-ceiling-probe-level-18-20261115T004453`.
 Should eighteen fail,
 the same rule gives seventeen and then sixteen,
 the last level that held,
 and the cap goes no lower than sixteen without the owner.
 Not final and not approved;
-the readings are under
-"Level 24 fails forty minutes into the nightly snapshot cleanup,
-2026-11-14T16:54:54-05:00 to 2026-11-15T00:31:09-05:00" and
-"Level 20 fails twelve minutes after it began,
+the readings are under "Level 24 fails forty minutes into the nightly snapshot cleanup,
+2026-11-14T16:54:54-05:00 to 2026-11-15T00:31:09-05:00" and "Level 20 fails twelve minutes after it began,
 the cleanup still running,
 2026-11-15T00:32:17-05:00 to 00:50:55-05:00".
 What stood before:
@@ -125,8 +121,7 @@ Should twenty-four fail,
 the rule gives twenty.
 The filling unit is `fill-free-places-and-put-ended-reviews-back-at-level-24-20261114T085433`
 (eight hours,
-no successor)
-and the probe a unit named `disk-ceiling-probe-level-24-` with the second it was started in.
+no successor) and the probe a unit named `disk-ceiling-probe-level-24-` with the second it was started in.
 What stood before,
 and why:
 at most 16 agents ran at once,
@@ -163,15 +158,13 @@ and after the daily update had ended.
 Whether sixteen is right,
 or the number goes back up once the stalls are explained,
 is a question kept for the owner in `doc/handover/cli-git-rust-implementation.md`.
-The readings and what is not established about their cause are under
-"Levels 32 and 24 fail on the home drive,
+The readings and what is not established about their cause are under "Levels 32 and 24 fail on the home drive,
 2026-11-14T00:59:04-05:00 to 01:18:45-05:00",
 "Level 20 fails on the home drive,
 2026-11-14T01:37:37-05:00 to 01:41:00-05:00",
 "Level 18 fails after the daily update ended;
 a snapshot cleanup has run since midnight,
-2026-11-14T01:42:20-05:00 to 01:54:55-05:00" and
-"Level 17 fails and the search ends at sixteen,
+2026-11-14T01:42:20-05:00 to 01:54:55-05:00" and "Level 17 fails and the search ends at sixteen,
 2026-11-14T02:03:18-05:00 to 02:47:00-05:00".
 The branch `feat/pi-shared-subagent-driver-start-gate-holds-a-machine-wide-cap-on-agents-and-a-floor-for-the-runs-folder-drive`,
 not in `main`,
@@ -343,8 +336,7 @@ one line a minute in `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026
 - The work at this level:
   six DeepSeek reviews of the reviewer bench (batch started 18:59:17),
   the queue's first review (started by hand at 18:59:38),
-  and the filling unit
-  `fill-free-places-at-level-20-on-the-new-drive-20261117` from 19:00:13 for eight hours,
+  and the filling unit `fill-free-places-at-level-20-on-the-new-drive-20261117` from 19:00:13 for eight hours,
   which starts queue entries into free places under twenty every 150 s
   (reviews on Synthetic DeepSeek,
   writers on GPT 6.2 Sol,
@@ -372,101 +364,80 @@ one line a minute in `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026
 ### Level 20 again, started 2026-11-18T21:18:17-05:00
 
 - The probe unit `disk-ceiling-probe-new-zfs-drive-level-20-20261118T211817` started for eight hours,
-  same script and
-  readings file.
+  same script and readings file.
 - The filling unit `fill-free-places-at-level-19-on-the-new-drive-20261118T211817` started at the same moment for eight
   hours at level 19,
   because one agent at the level is a Claude Code subagent (the ZFS proposal's Sonnet gate review)
   that its `pi-*` count does not see;
   three GPT writers were already going (the env-local-json fixture,
-  the virtual
-  provider of issue 6314,
+  the virtual provider of issue 6314,
   both started by hand;
   the fold-in writer had ended).
 - Reviews now start on the Qwen plan (`qwen-token-plan-individual` `deepseek-v4.1-flash-1017`,
-  the owner's order of
-  2026-11-18);
+  the owner's order of 2026-11-18);
   a review a 429 ends moves to the next provider by hand until the virtual provider replaces that.
 - The nine runs stopped for the shutdown were put back at the head of the queue to go on from their sessions.
 - No verdict again.
   The probe exited at its first reading:
   every user unit inherits `NODE_OPTIONS=--permission-audit`
   since 2026-11-18T19:35:41-05:00,
-  and Node 26.13.1 then refuses `fsyncSync` ("fsync API is disabled when Permission
-  Model is enabled").
+  and Node 26.13.1 then refuses `fsyncSync` ("fsync API is disabled when Permission Model is enabled").
   The owner turned the model on and,
   same evening:
   "we should figure out how to work with it,
-  not
-  disable it."
+  not disable it."
   Then:
   "Shouldn't the probe be in rust with hyperfine anyway?"
   So the next probe is a small Rust program
   that writes 4 KiB and syncs it in each dataset,
   timed by hyperfine (2.0.0,
-  installed at `/usr/bin/hyperfine` by the
-  system,
+  installed at `/usr/bin/hyperfine` by the system,
   not in the repository's tool list),
   with a control arm in the same round;
-  Node's permission model does not
-  apply to it,
+  Node's permission model does not apply to it,
   and clearing `NODE_OPTIONS` is ruled out.
   It was built and checked the same evening (next bullet).
-  The level
-  never filled (6 to 18 runs).
-  At 21:47:42 the owner's "We shouldn't use worktrees heavily before we implement the zfs
-  parts for the git wrapper."
+  The level never filled (6 to 18 runs).
+  At 21:47:42 the owner's "We shouldn't use worktrees heavily before we implement the zfs parts for the git wrapper."
   stopped the filling,
   so the search waits for the wrapper's ZFS route.
 - The Rust probe,
   built and checked on 2026-11-18 at about 22:00 to 22:50-05:00,
   not yet run as a hold.
-  Files under
-  `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026-11-17/`:
+  Files under `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026-11-17/`:
   - `write-four-kibibytes-and-sync-it-source/main.rs` (one file,
     no dependencies,
-    built with `rustc --edition 2024
-    -C opt-level=3`) writes 4 KiB to a new file,
+    built with `rustc --edition 2024 -C opt-level=3`) writes 4 KiB to a new file,
     syncs it with `sync_all` when told `sync`,
     closes and removes it;
     `no-sync` is the control arm.
   - `probe-write-and-sync-on-two-datasets-every-minute-timed-by-hyperfine.ts` (usage `<level> <hold-seconds>
     <bound-milliseconds> <period-seconds> <readings-file>`) has hyperfine time,
     each round,
-    one run of each arm on
-    each dataset (`--runs 1 -N`;
+    one run of each arm on each dataset (`--runs 1 -N`;
     hyperfine 2.0.0 has no interleave option,
-    so one call per round places the control
-    run beside the measured one),
+    so one call per round places the control run beside the measured one),
     records the readings with I/O pressure,
     load and agent count,
-    keeps hyperfine's
-    JSON per round,
+    keeps hyperfine's JSON per round,
     and judges one sync sample per dataset per round,
-    so the fail rule (over the bound in two rounds
-    in a row) fires as often as the Node probe's did.
+    so the fail rule (over the bound in two rounds in a row) fires as often as the Node probe's did.
     Readings include the program's start,
-    so they go to their own
-    file,
+    so they go to their own file,
     not `keep/probe-readings.jsonl`.
   - Controls,
     in `keep/rust-probe-controls-2026-11-18/`:
-    the sync arm is real (ZFS's `zil_commit_count` rose by 50
-    over fifty sync runs and by 0 over fifty no-sync runs;
+    the sync arm is real (ZFS's `zil_commit_count` rose by 50 over fifty sync runs and by 0 over fifty no-sync runs;
     datasets `sync=standard`,
     `logbias=latency`);
-    by time
-    alone it is not separable when the drive is quiet (twenty runs each,
+    by time alone it is not separable when the drive is quiet (twenty runs each,
     medians:
-    home sync 0.82 ms against no-sync
-    0.75 ms,
+    home sync 0.82 ms against no-sync 0.75 ms,
     cargo-build 0.76 against 0.72,
     ranges overlapping);
-    one loaded round took 12.4 ms for cargo-build's sync
-    against 0.95 for its control.
+    one loaded round took 12.4 ms for cargo-build's sync against 0.95 for its control.
     The fail rule fires:
-    with a bound of 0 ms the loop ended with status 3 after
-    exactly two rounds.
+    with a bound of 0 ms the loop ended with status 3 after exactly two rounds.
   - Start it for a hold as its own unit,
     for example `systemd-run --user --unit=disk-ceiling-probe-...-level-<n>-<time>
     --collect --property=MemoryMax=512M --property=CPUQuota=100% --property=TasksMax=64 --property=IOWeight=1 node
@@ -640,8 +611,7 @@ one line a minute:
 - Added between 12:58:51 and 13:01:21,
   twenty seconds apart:
   the reviews of the index-lock fix and of the commit that does not list every reference,
-  and resumes of the runs
-  `abort-and-skip-are-refused-with-an-opt-out-where-they-would-discard-work`,
+  and resumes of the runs `abort-and-skip-are-refused-with-an-opt-out-where-they-would-discard-work`,
   `discarding-commands-are-refused-with-an-opt-out-where-they-would-destroy-a-file`,
   `guards-refuse-with-an-opt-out-where-the-wrapper-saved-and-went-on`,
   `removal-goes-around-a-subvolume-or-mount-it-did-not-make`,
@@ -657,8 +627,7 @@ one line a minute:
   so the hour holds fewer readings at sixteen than the hours of the levels before held at theirs.
 - A sizing walk of the scratch folders on the build volume
   (`btrfs filesystem du`,
-  disk weight 1)
-  was started between 13:02 and 13:05 by the session doing the search and ended at 13:15:18;
+  disk weight 1) was started between 13:02 and 13:05 by the session doing the search and ended at 13:15:18;
   a slow build-volume reading in that time is read against it.
   It read 62.7 GiB as the scratch folders' own data
   (largest:
@@ -773,8 +742,7 @@ one line a minute:
   **5,756 ms at 15:00:08**,
   with 65 ms the next slowest;
   build volume over one second twice
-  (1,240 ms at 14:42:22 and 1,321 at 14:44:23)
-  and under 500 ms otherwise.
+  (1,240 ms at 14:42:22 and 1,321 at 14:44:23) and under 500 ms otherwise.
   One reading over the bound and the one after it 2 ms,
   so the criterion is not met.
   This is no symptom at the counts there were,
@@ -869,13 +837,11 @@ one line a minute:
 - A sizing walk of the shared cargo build folder
   (`btrfs filesystem du --summarize`,
   disk weight 1,
-  unit `blocks-each-build-folder-holds-alone-20261113T1713`)
-  was started at 17:13,
+  unit `blocks-each-build-folder-holds-alone-20261113T1713`) was started at 17:13,
   after the hour of level sixteen and before this level's probe;
   the probe of this level
   (unit `disk-ceiling-probe-level-32-20261113`,
-  the same readings file)
-  starts when the walk ends,
+  the same readings file) starts when the walk ends,
   so no reading of this level's hour falls in the walk.
 - The walk was still going at 17:21:02 with nothing printed,
   and no probe had read since 17:10:33 while the count rose.
@@ -1095,8 +1061,7 @@ The cause is not established and none is claimed.
   once 2,553 ms.
 - **Level thirty-two fails at 01:10:30**:
   two readings in a row over five seconds
-  (132,701 ms and 10,339 ms)
-  with twenty and twenty-one agents going.
+  (132,701 ms and 10,339 ms) with twenty and twenty-one agents going.
   The rule gives twenty-four.
   The filling unit that had run since 17:12 ended at 01:12:16;
   one at level twenty-four was started at 01:16:46.
@@ -1122,8 +1087,7 @@ The cause is not established and none is claimed.
   eight hours).
 - **The count did not change between the level that held and the two that failed**:
   the judged hour of level thirty-two
-  (2026-11-13 18:51 to 19:49)
-  had twenty to twenty-two agents and no slow reading twice in a row;
+  (2026-11-13 18:51 to 19:49) had twenty to twenty-two agents and no slow reading twice in a row;
   both failures have twenty to twenty-two.
   So the label on the level discriminates nothing here,
   and what does is not known.
@@ -1375,8 +1339,7 @@ two things changed in the same hours.
   one a minute,
   340 of them from 02:48:16 to 08:38:18.
   Slow ones
-  (home drive write-and-sync over 5,000 ms)
-  by hour:
+  (home drive write-and-sync over 5,000 ms) by hour:
   02:48 to 03:00 one of twelve (13,843 ms);
   03:00 to 04:00 eight of 54 (the longest 49,518 ms);
   04:00 to 05:00 ten of 56 (33,815 ms);
@@ -1499,8 +1462,7 @@ of `~/temp/agent/disk-ceiling-search-by-agent-count-2026-11-13/`.
   took 1,563 ms.
   `snapper-cleanup.service` had been running since 00:00:11
   (`systemctl show`,
-  read at 00:31)
-  and had last ended at 05:15:35 the morning before.
+  read at 00:31) and had last ended at 05:15:35 the morning before.
 - **The seven and a half hours before it held,
   with single long stalls**:
   450 readings at this level from 16:54:54,
@@ -1618,8 +1580,7 @@ by the coordinating session.
   started 00:00:11;
   "Running number cleanup for 'root'" at 00:00:15;
   at 00:23:27 the deletion of twenty snapshots of root in one second
-  (numbers up to 43)
-  and "Running timeline cleanup for 'root'";
+  (numbers up to 43) and "Running timeline cleanup for 'root'";
   no line since,
   the unit still active at 01:01.
   The first reading over a second after that came at 00:27:39,

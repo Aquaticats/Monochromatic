@@ -24,8 +24,7 @@ operation-local exclusion of providers reporting exhausted credits.
 
 ## Evidence
 
-`gh issue view 413 --json number,title,body,comments,labels,state,url` returned an open issue
-with no comments.
+`gh issue view 413 --json number,title,body,comments,labels,state,url` returned an open issue with no comments.
 Its proposed behavior is delayed speculative default-model execution,
 first valid result wins,
 and cancellation of the other call.
@@ -71,8 +70,7 @@ Current source confirms that this is not merely a missing hedge timer:
 
 These are source observations,
 not evidence that concurrent scheduling or cancellation has been verified.
-The historical provider failures in
-`doc/troubleshooting/pi-advisor-long-session-provider-failure.md`
+The historical provider failures in `doc/troubleshooting/pi-advisor-long-session-provider-failure.md`
 do not establish which winner policy the user wants.
 
 ## Acceptance criteria that need scrutiny
@@ -220,8 +218,7 @@ Accepted implementation requirement:
 
 - Detect exhausted credits from the actual request outcome,
    not an eager credit-balance preflight.
-- Block further dispatches to every model on the affected provider
-   within the same Advisor operation,
+- Block further dispatches to every model on the affected provider within the same Advisor operation,
    including recovery and fallback dispatches.
 - Keep other providers eligible.
 - Do not persist this provider exclusion into later Advisor calls.
@@ -435,8 +432,7 @@ No main-worktree guard was removed.
 
 - Removing the final credit dispatch gate made the direct exclusion assertion fail
    and allowed the fixture's second `hyper` request after its provider was blocked.
-- Removing candidate-level provider filtering selected `hyper/first`
-   instead of the expected `other/third`.
+- Removing candidate-level provider filtering selected `hyper/first` instead of the expected `other/third`.
 - Removing the final live-scope gate made the raw,
    wrapped,
    and empty getter-scope rejection regressions fail.
@@ -479,8 +475,7 @@ this resolution does not claim those entire issues are finished.
 
 Closing commit `db8b230fb` reached `origin/main`.
 Its ancestry in the observed remote head was verified with `git merge-base --is-ancestor`.
-`gh issue view 413 --json state,closedAt` reported `CLOSED`
-with closure timestamp `2026-09-10T01:59:35Z`.
+`gh issue view 413 --json state,closedAt` reported `CLOSED` with closure timestamp `2026-09-10T01:59:35Z`.
 
 No task remains for #413.
 Do not reopen settled decisions or revert unrelated concurrent work.

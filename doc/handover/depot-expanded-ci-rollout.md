@@ -59,17 +59,14 @@ moving to Developer is a user action.
 ### Accepted operating model
 
 - Q7 confirmed the revised plan at `d94e50bec4`;
-  the adoption record is accepted in
-  `doc/decision/depot-ci-adoption.md`.
+  the adoption record is accepted in `doc/decision/depot-ci-adoption.md`.
 - Provider and cache supersession notes are in place.
 - The plan is advisory-only,
   Developer no-overage,
   Startup trial for the pilot,
-  explicit weekly
-  native dispatch,
+  explicit weekly native dispatch,
   public GitHub for untrusted source,
-  main-only cache writes and bounded paid
-  profiles.
+  main-only cache writes and bounded paid profiles.
 
 ### Baseline
 
@@ -94,8 +91,7 @@ moving to Developer is a user action.
 - Whole-tree static baseline:
   85,719 findings across 1,046 files at `4f3d5a65`.
 - Whole-repository unit baseline is invalid:
-  it ran without built prerequisites and was dominated
-  by `ERR_MODULE_NOT_FOUND` and missing `dist/final/node` modules.
+  it ran without built prerequisites and was dominated by `ERR_MODULE_NOT_FOUND` and missing `dist/final/node` modules.
 - Complete build baseline is blocked:
   run `39197594870` failed on glib,
   gdk-pixbuf,
@@ -134,13 +130,10 @@ moving to Developer is a user action.
   five-owner fast subset build and unit.
 - Static and build continue on failure;
   unit runs after a successful build;
-  one final enforce step
-  fails the job if any profile failed.
+  one final enforce step fails the job if any profile failed.
 - Results are advisory check runs and a step summary;
-  no required checks and no branch-protection
-  change.
-- First admitted push run `39201617300` found a changed-file static failure in
-  `doc/handover/slint-ide-0x.md`.
+  no required checks and no branch-protection change.
+- First admitted push run `39201617300` found a changed-file static failure in `doc/handover/slint-ide-0x.md`.
 - Manual qualification run `39202293518` passed the gate,
   build,
   unit and enforce steps.
@@ -164,8 +157,7 @@ These residuals are explicit and are not claimed as green:
   `391g4q5t98` and `k1d5q6x48p`.
 - Weekly matrix VM is qualified by run `s6ljx0bvw8` (Linux lifecycle).
 - Release-run attachment relies on check runs on the commit,
-  not an explicit release workflow
-  step.
+  not an explicit release workflow step.
 - Gradle cache writes are disabled and restore-only until cache-off,
   invalidation and stale-output controls pass.
 - The per-finding static triage and the full unit failure set are class-level,
@@ -180,8 +172,7 @@ These residuals are explicit and are not claimed as green:
   Tests and storage caps are not documented as configurable.
 - Paused-session remains unqualified and is excluded from the weekly matrix.
 - Release-run attachment currently relies on check runs on the commit,
-  not an explicit release
-  workflow step.
+  not an explicit release workflow step.
 - The subscription transition to Developer is a user action and has not happened.
 
 ## Next action
@@ -207,5 +198,4 @@ Record every admission and recovery attempt in the ledger.
 - The local main branch was fast-forwarded to the remote tip before this handover.
 - Existing uncommitted worktree changes belong to concurrent work;
   do not restore,
-  stash or revert
-  them.
+  stash or revert them.

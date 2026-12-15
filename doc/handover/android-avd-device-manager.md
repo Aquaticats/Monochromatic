@@ -15,8 +15,7 @@ Suggested skills for the next session:
 - `diagnose`,
    because this is an active external-tool failure.
 - `troubleshooting-doc`,
-   because the final diagnosed tool behavior needs a durable
-  `doc/troubleshooting/<topic>.md` entry.
+   because the final diagnosed tool behavior needs a durable `doc/troubleshooting/<topic>.md` entry.
 - `runbook` only if a future step genuinely needs the user to click through IDEA after CLI bridges fail.
 
 ## Current status
@@ -233,8 +232,7 @@ Relevant public leads:
   the Android Gradle project as an Android project.
 - [JetBrains support 6898947564562][jb-support-window] includes JetBrains staff saying AVD Manager does not
   show without an Android facet.
-- [IDEA-299045][idea-299045] is titled around AVD Manager only being available in Android projects after
-  IDEA 2022.2.
+- [IDEA-299045][idea-299045] is titled around AVD Manager only being available in Android projects after IDEA 2022.2.
 - [IDEA-308876][idea-308876] is titled around IntelliJ Android Device Manager being disabled.
 - JetBrains support for IDEA-308876 says to install or update Android SDK Platform when Device Manager is disabled.
 - Android emulator docs say IDEA's `-qt-hide-window -grpc-use-token -idle-grpc-timeout 300` flags are for the
@@ -290,8 +288,7 @@ However,
 source and SDK probes now weaken AGP mismatch as the sole Device Manager inventory cause.
 `DeviceManager2ToolWindowFactory` constructs `DeviceManagerPanel` unconditionally.
 `DeviceManagerPanel` gets `DeviceProvisionerService` from the project.
-`DeviceProvisionerService` creates provisioners from extension point
-`com.android.tools.idea.deviceProvisioner`.
+`DeviceProvisionerService` creates provisioners from extension point `com.android.tools.idea.deviceProvisioner`.
 `LocalEmulatorProvisionerFactory` is always enabled and calls:
 
 ```kotlin
@@ -343,8 +340,7 @@ The next investigation should therefore distinguish two surfaces:
    which the AGP 9.2.1 compatibility failure can break.
 
 GUI automation was probed with `wmctrl` and `xdotool`,
-but no IDEA window was visible through X11
-on this Wayland session.
+but no IDEA window was visible through X11 on this Wayland session.
 
 Do not update the Android plugin during this investigation.
 The user checked that the Android plugin is already the latest available version.

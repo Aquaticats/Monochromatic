@@ -59,8 +59,7 @@ in order:
     its new divergence (into never passes a target-only Map entry to a custom function)
     and a slot-written `actions.defaultMerge` ignored by into array,
     Set,
-    and Map functions
-    are pinned in `known-defect-options.unit.test.ts` and in issue section 8.
+    and Map functions are pinned in `known-defect-options.unit.test.ts` and in issue section 8.
     Campaign failure at 05:58 (seed 297866779) came from its half-edited files:
     the seed passes on the committed files.
 2.  Integrate each widening fork's report per `Widening pass`.
@@ -98,8 +97,7 @@ in order:
     Issue section 6 carries both repros,
     each checked on 8.0.2.
     `lint:oxlint` passes but prints plugin warnings (`effect-summary-omission`,
-    `readonly-source-evidence`)
-    for `src/declared-type-sample.ts`:
+    `readonly-source-evidence`) for `src/declared-type-sample.ts`:
     the `prefer-readonly-parameter-type` plugin's deliberate omission record for a TypeScript tuple-serialization panic
     (`doc/handover/prefer-readonly-parameter-types-issue-review.md`,
     "Verified controls"),
@@ -464,8 +462,7 @@ plus gaps measured here:
   into array,
   Set,
   Map,
-  or records functions writing `actions.defaultMerge`
-   into the slot (probed by hand here and pinned,
+  or records functions writing `actions.defaultMerge` into the slot (probed by hand here and pinned,
   not generated);
    into `mergeRecords` returning a marker at the root;
    a `filterValues` that reads `meta`;
@@ -766,8 +763,7 @@ split by owner:
 generator changes (zero-argument calls,
 `undefined` between 3+ records,
 50+ member unions,
-more declared-type seeds)
-are applied from this session because no other workstream touches those files;
+more declared-type seeds) are applied from this session because no other workstream touches those files;
 exported-type,
 documented-example,
 packaging,
@@ -822,8 +818,7 @@ whose `@ts-expect-error` pins pass `lint:types`):
 - Default-function delegation (`src/type-default-function.unit.test.ts`) found a new declaration defect:
    `utils.defaultMergeFunctions.mergeArrays`,
   `mergeSets`,
-  and `mergeOthers`
-   reject the `utils` their optional parameter declares (TS2345);
+  and `mergeOthers` reject the `utils` their optional parameter declares (TS2345);
    pinned there and added to issue section 12.
 - Literal-union cost families (`src/surface-type-cost-family.ts`,
   commit `5db24c179`):

@@ -27,8 +27,7 @@ gpt-5.6-sol):
   (approve/strike issue,
   correct alignment,
   lock wording,
-  force verdict)
-  applied to serialized checkpoints at stage boundaries.
+  force verdict) applied to serialized checkpoints at stage boundaries.
   Mid-stage steering = abort in-flight calls (`AbortSignal` on every client call),
   edit checkpoint,
   rerun stage.
@@ -54,8 +53,7 @@ gpt-5.6-sol):
   selection is lexicographic (integrity,
   high-severity resolution,
   no regressions,
-  preservation)
-  with pairwise preference only as tie-breaker;
+  preservation) with pairwise preference only as tie-breaker;
   original returned with unresolved issues when nothing demonstrably beats it.
 - Output contract:
   repaired candidate plus accepted,
@@ -82,8 +80,7 @@ gpt-5.6-sol):
   never generated per passage (content sensitivity does not correlate with document class).
 - Verdicts are chunk-level with a document rollup (translation quality varies within one document).
 - Scorecard harness gates everything:
-  per-model per-role recall/precision/refusal/schema-compliance on seeded errors decides
-  panel sizes,
+  per-model per-role recall/precision/refusal/schema-compliance on seeded errors decides panel sizes,
   weights,
   and routing.
   Ensemble recall ceiling is the go/no-go number.

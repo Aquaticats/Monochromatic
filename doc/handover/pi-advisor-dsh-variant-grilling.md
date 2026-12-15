@@ -30,8 +30,7 @@
 > `package/dsh-plugin/search-fetch` is now `package/search-fetch/dsh-plugin`.
 
 Purpose:
-record the design interview that gives `package/pi-plugin/advisor` a DSH variant
-on a shared package,
+record the design interview that gives `package/pi-plugin/advisor` a DSH variant on a shared package,
 and the decisions settled so far.
 Status:
 interview complete.
@@ -41,8 +40,7 @@ This file is also the working handover:
 commits,
 decisions since the interview,
 measured failures,
-and the queue
-live in Implementation progress.
+and the queue live in Implementation progress.
 
 ## Request
 
@@ -63,8 +61,7 @@ and use a shared package.
 - Q3 Fixes are allowed inside the move,
   not frozen to behavior identity.
   Attribution mitigation:
-  every behavior pick lands with an updated test
-  in the same commit.
+  every behavior pick lands with an updated test in the same commit.
 - Q4 Day-one DSH surface:
   `advisor` tool plus `/advisor` command parity
   (all five subcommands:
@@ -94,8 +91,7 @@ and use a shared package.
   session plumbing.
 - Q8 Config semantics:
   unified at today's paths,
-  `~/.pi/agent/extensions/pi-advisor.json` global plus
-  `.pi/extensions/pi-advisor.json` project.
+  `~/.pi/agent/extensions/pi-advisor.json` global plus `.pi/extensions/pi-advisor.json` project.
   Both variants read the same files;
   pi-visible behavior stays untouched.
 
@@ -134,8 +130,7 @@ and use a shared package.
 - `package/agent-harness-shared/search-fetch` plus `package/pi-plugin/search-fetch`
   plus `package/dsh-plugin/search-fetch` is the proven triple.
   `dsh-plugin/search-fetch` is a configuration-only DSH bundle
-  (`cordis.patch.yml` mounting `@deepseek-ai/dsh-mcp-client`)
-  with no `src/`.
+  (`cordis.patch.yml` mounting `@deepseek-ai/dsh-mcp-client`) with no `src/`.
 - Advisor inventory:
   67 `.ts` files,
   13,040 lines.
@@ -170,8 +165,7 @@ and use a shared package.
 
 ## Settled decisions, later rounds
 
-- Q9 `package/pi-shared/model-selection` moves and renames to
-  `package/agent-harness-shared/model-selection`
+- Q9 `package/pi-shared/model-selection` moves and renames to `package/agent-harness-shared/model-selection`
   in this series,
   dir plus name plus consumers together
   (`pi-plugin/advisor`,
@@ -184,16 +178,14 @@ and use a shared package.
   absorbing selection into the advisor core.
   `doc/todo/pi-shared-model-selection.md` gets rewritten to the new home.
 - Q10 After disposable-profile verification passes,
-  the advisor DSH bundle installs into the live DSH profile
-  with `plugin_manager install_bundle`,
+  the advisor DSH bundle installs into the live DSH profile with `plugin_manager install_bundle`,
   reversible with `remove_bundle`,
   reported together with the behavior-pick list.
 - Q11 Config convention collision resolved for the unified JSON file:
   the DSH plugin reads the same `~/.pi/agent/extensions/pi-advisor.json`
   and `.pi/extensions/pi-advisor.json` through the shared loader,
   its Cordis `Config` holds only structural fields,
-  and its README records the deliberate deviation
-  from the DSH "tunables in `cordis.patch.yml`" practice.
+  and its README records the deliberate deviation from the DSH "tunables in `cordis.patch.yml`" practice.
   Rejected:
   Cordis-config tunables (second source of truth),
   split across `dsh-settings` and files.
@@ -215,8 +207,7 @@ and use a shared package.
   verified in `~/.pi/agent/models-store.json`),
   because the DSH LLM seam exposes no model cost metadata.
   Correction:
-  an earlier draft of this record claimed the key
-  ships as a schema default value;
+  an earlier draft of this record claimed the key ships as a schema default value;
   that claim is retracted.
   The schema key is optional with no baked-in default.
   Selection order:
@@ -234,23 +225,20 @@ and use a shared package.
   The config write is safe before the schema change lands:
   valibot `v.object` strips unknown keys,
   probed on the installed valibot where a parse of
-  `{ a: 1, defaultReviewerModel: ... }` through `v.object({ a: v.number() })`
-  succeeds and drops the extra key.
+  `{ a: 1, defaultReviewerModel: ... }` through `v.object({ a: v.number() })` succeeds and drops the extra key.
 - Q13 Shared understanding confirmed by the user on 2026-10-20.
 
 ## DSH API probe findings (forced adoptions)
 
 - Form:
   in-process Cordis plugin.
-  `ctx.tools.register(defineTool(...))` and `ctx.commands.register(...)`
-  both exist;
+  `ctx.tools.register(defineTool(...))` and `ctx.commands.register(...)` both exist;
   the MCP-bundle form cannot express commands at all.
 - Model calls:
   `ctx.llm.stream` plus `listProviders()`,
   the only supported path into provider adapters
   (dsh-llm README).
-  Direct pi-ai import is rejected as a bypass
-  of routes,
+  Direct pi-ai import is rejected as a bypass of routes,
   credentials,
   retry,
   and session-log vocabulary.
@@ -263,17 +251,14 @@ and use a shared package.
   `on`);
   toggling maps to `ctx.tools.restrict`.
 - Rendering:
-  tool `output.render` produces `text` ContentBlocks
-  with markdown riding inside text;
+  tool `output.render` produces `text` ContentBlocks with markdown riding inside text;
   no progress channel exists,
   so a tool call settles once
   and live progress text is a documented deliberate gap (Q4 clause).
 - Transcript source for the DSH port:
-  derived session message history
-  through the session surface and `SessionProjection` state.
+  derived session message history through the session surface and `SessionProjection` state.
   Fallback if binding proves insufficient:
-  the tool `question` parameter
-  carries the content.
+  the tool `question` parameter carries the content.
 - Verification:
   fixture profile via `dsh --profile <fixture>`
   (`DSH_PROFILE`,
@@ -396,8 +381,7 @@ disjoint write scopes):
 
 - extraction fork `40eef920`:
   DONE 2026-10-20,
-  shared core `package/agent-harness-shared/advisor` (new)
-  plus `package/pi-plugin/advisor` rewired onto it.
+  shared core `package/agent-harness-shared/advisor` (new) plus `package/pi-plugin/advisor` rewired onto it.
   Commits:
   `093f32832a` move the 53 core files,
   `38aeccbdbd` extract behind the three ports
@@ -441,21 +425,16 @@ disjoint write scopes):
   became unresumable after parking
   (`send_message` target not found);
   scope handed to replacement `bd3dc9b4`,
-  which also takes its findings (the three `module/*` TS2305s were
-  stale-dist artifacts,
-  `translation-repair/source-scan` and `translation-repair/test-fixture`
-  ship no `dist` by design).
+  which also takes its findings (the three `module/*` TS2305s were stale-dist artifacts,
+  `translation-repair/source-scan` and `translation-repair/test-fixture` ship no `dist` by design).
   `bd3dc9b4` DONE 2026-10-20:
-  all 39 packages pass `lint:types` after the
-  rebuild,
+  all 39 packages pass `lint:types` after the rebuild,
   zero source drift,
   zero commits.
-  Green validated with positive controls (deliberate TS2322 probes that
-  made `lint:types` fail,
+  Green validated with positive controls (deliberate TS2322 probes that made `lint:types` fail,
   then removed).
   Count correction:
-  35 `translation-repair` packages were red at sweep
-  time (38 build-class total with the three `module/*`),
+  35 `translation-repair` packages were red at sweep time (38 build-class total with the three `module/*`),
   not 36;
   `translation-repair/test-fixture` was green even then.
   `source-scan`'s red was missing dependency dists (TS2307 on
@@ -468,16 +447,14 @@ disjoint write scopes):
   capability gaps each with a designed fallback).
   Probe corrections to the briefing:
   `LlmModelInfo` carries no `contextWindow`
-  (only `LlmResolvedModelInfo.context.contextWindow` and
-  `LlmDiscoveredModel.contextWindow?` do),
+  (only `LlmResolvedModelInfo.context.contextWindow` and `LlmDiscoveredModel.contextWindow?` do),
   and `package/dsh-plugin/search-fetch` is a configuration-only bundle;
   the in-process `apply(ctx)` precedent is `@deepseek-ai/dsh-tool-cordis`.
   Two shared-core prerequisites it specifies
   (queued as follow-up below,
   because running subagents cannot be steered in this harness:
   `send_message` rejects subagent ids with `active teammate not found`):
-  optional `defaultReviewerModel` in `AdvisorConfigFileSchema`/`AdvisorConfig`
-  with no schema default,
+  optional `defaultReviewerModel` in `AdvisorConfigFileSchema`/`AdvisorConfig` with no schema default,
   and a ranking seam in `selectAdvisorModel`
   (pi expected cost versus DSH largest `contextWindow` then `name`,
   both supplied externally).
@@ -486,8 +463,7 @@ disjoint write scopes):
   commit `601c69399e`:
   `doc/troubleshooting/deps-update-api-drift.md` (new class doc,
   unbash 6.0.0 / yuku-analyzer 0.19.0 / pi-ai catalog incidents,
-  symptoms reproduced from a pre-fix worktree at `b710410e81`)
-  plus two pi-1.3.0 sections in
+  symptoms reproduced from a pre-fix worktree at `b710410e81`) plus two pi-1.3.0 sections in
   `doc/troubleshooting/pi-0-87-extension-api-breakage.md`.
 - build-fixes subagent `63d2bd1d`:
   DONE 2026-10-20,
@@ -507,17 +483,13 @@ disjoint write scopes):
   (root cause is output discovery,
   not build ordering:
   machine `~/.cargo/config.toml` relocates `[build] build-dir`,
-  so `cargo metadata` `build_directory` must be searched
-  alongside `target/`,
+  so `cargo metadata` `build_directory` must be searched alongside `target/`,
   in both dir layouts).
 - follow-up subagent `9f07ca3d`:
   DONE 2026-10-20,
-  `32308cbf48` corrects the libghostty-vt staging diagnosis in
-  `doc/troubleshooting/mise-dependency-freshness.md`
-  (WR6 correction note plus a durable `cargo metadata`
-  `build_directory` lesson),
-  `bd5e135a03` repoints `ZIG_GLOBAL_CACHE_DIR`
-  in root `.cargo/config.toml`
+  `32308cbf48` corrects the libghostty-vt staging diagnosis in `doc/troubleshooting/mise-dependency-freshness.md`
+  (WR6 correction note plus a durable `cargo metadata` `build_directory` lesson),
+  `bd5e135a03` repoints `ZIG_GLOBAL_CACHE_DIR` in root `.cargo/config.toml`
   (measured live-but-wrong with a build-script env probe;
   the singular `package/` cache holds 437M).
   Separate commits per incident.
@@ -529,8 +501,7 @@ The lead holds `doc/handover/` edits and cross-agent integration.
 Around 17:52-17:53 EDT,
 extraction fork `40eef920`'s UNCOMMITTED work vanished.
 The first attribution
-(a concurrent session's `git merge`/`reset` on `main`)
-is retracted 2026-10-20:
+(a concurrent session's `git merge`/`reset` on `main`) is retracted 2026-10-20:
 `cli-git`'s `linked-worktree-only` policy rejects `reset`,
 `stash`,
 and deleting `clean` in the main worktree
@@ -542,8 +513,7 @@ Lost:
 
 - destroyed:
   the staged `git mv` batch
-  (36 core files plus 17 tests into `package/agent-harness-shared/advisor/src`)
-  and the unstaged pi-adapter edits
+  (36 core files plus 17 tests into `package/agent-harness-shared/advisor/src`) and the unstaged pi-adapter edits
   (`index.ts`,
   `tool.ts`,
   `types.ts`,
@@ -569,8 +539,7 @@ Lost:
   closed `AdvisorThemeColor` token union),
   its `dist/` build and `node_modules` link,
   and `package/pi-plugin/advisor/src/run-context.ts`;
-- the only stash (`3f1dfd8c8a`) is an unrelated 2026-08-05
-  translation-repair autostash,
+- the only stash (`3f1dfd8c8a`) is an unrelated 2026-08-05 translation-repair autostash,
   not this work.
 
 Recovery plan (fork `40eef920` is executing it):
@@ -594,12 +563,10 @@ undetermined):
     `package/git-policy/cli/src/native/landing_index.rs:304`),
     and two subagent commits landed at 17:52:18 and 17:53:06,
     the exact claimed loss window;
-    its e2e invariants `index-no-revert` and `worktree-preserved`
-    name this failure mode.
+    its e2e invariants `index-no-revert` and `worktree-preserved` name this failure mode.
 2.  `git checkout` and `git restore` are not guarded
     (see the `GuardedCommand` union),
-    so any session or stray agent can discard uncommitted state
-    without a wrapper rejection
+    so any session or stray agent can discard uncommitted state without a wrapper rejection
     (another session's handover at 18:05:52 warns of stray agent loops).
 3.  The fork's own action is not excluded.
 
@@ -612,8 +579,7 @@ wrapper fixes are out of scope for this series.
 
 Separate incident:
 `monochromatic-lint` fails at startup for every file
-with the config error `Unknown built-in rule rust/avoidable-closure`
-in `monochromatic-lint.config.jsonc`
+with the config error `Unknown built-in rule rust/avoidable-closure` in `monochromatic-lint.config.jsonc`
 (reported by extraction fork `40eef920`,
 which therefore could not run the markdown gate
 and verified README rendering with `marked` instead).
@@ -642,12 +608,10 @@ RESOLVED 2026-10-20 by subagent `5b28eefd`
 `407481dedc` regression guard
 (the repository configuration names only registered rules,
 GFP-proven to fail on registry removal),
-`14edcbf712` semantic line breaks in
-`package/agent-harness-shared/advisor/README.md`
+`14edcbf712` semantic line breaks in `package/agent-harness-shared/advisor/README.md`
 (gate `--fix`,
 word sequence unchanged),
-`725640eb57` troubleshooting record in
-`doc/troubleshooting/mise-lock-pins-repo-tool-version.md`.
+`725640eb57` troubleshooting record in `doc/troubleshooting/mise-lock-pins-repo-tool-version.md`.
 593 nextest tests pass;
 markdown gate green on both advisor READMEs.
 Caveat:
@@ -659,10 +623,8 @@ Follow-up DONE 2026-10-20 (subagent `8bb5ee46`;
 `send_message` cannot resume finished subagents here,
 so it ran as a fresh agent with a self-contained brief):
 config-rejection diagnostics now self-identify the running binary
-(`(monochromatic-lint <version>)` suffix on the whole
-`ConfigError` class)
-and hint at a stale resolved binary only when
-the nearest `mise.lock` measures a strictly newer pin
+(`(monochromatic-lint <version>)` suffix on the whole `ConfigError` class)
+and hint at a stale resolved binary only when the nearest `mise.lock` measures a strictly newer pin
 (commits `d34026bb22`,
 `d659a87347`,
 `07cd829ea2`,
@@ -674,8 +636,7 @@ the honesty constraint proven by the equal-pin boundary).
 Separate pre-existing findings it reported:
 10 error-severity `markdown/semantic-line-breaks`
 (fixed 2026-10-20 in `71352ac59d`,
-gate green on `package/linter/monochromatic-lint`)
-and a warn-level `rust/avoidable-closure` backlog
+gate green on `package/linter/monochromatic-lint`) and a warn-level `rust/avoidable-closure` backlog
 across 10 source files,
 dispatched 2026-10-20 to subagent `720c4379`
 for paydown under the config's ratchet policy
@@ -696,19 +657,16 @@ Paydown DONE 2026-10-20 (subagent `720c4379`):
 clap-derive),
 each with a reason and a README suppression record).
 Ratchet flipped 2026-10-20 (`773a6d0aa1`):
-the new `closure-check-monochromatic-lint` config block
-holds the package at error severity,
+the new `closure-check-monochromatic-lint` config block holds the package at error severity,
 mirroring the `closure-check-ide` precedent.
 GFP proof:
-removing the `catch_unwind` suppression in
-`markdown_source.rs` made the gate fail at the new severity
+removing the `catch_unwind` suppression in `markdown_source.rs` made the gate fail at the new severity
 (`rust/avoidable-closure` reported at `error`),
 restore returned it to green.
 `file-enforcer` now owns the package's `check-cfg` block
 (`9b0374ca95`,
 `CARGO_DYLINT_DIRS`).
-Generated `mise.toml` and `package/config/pnpr/config.yaml`
-edits in the worktree encode `572a1354`'s in-flight
+Generated `mise.toml` and `package/config/pnpr/config.yaml` edits in the worktree encode `572a1354`'s in-flight
 `package/dsh-plugin/advisor`;
 they land with that package's commits.
 
@@ -716,12 +674,10 @@ they land with that package's commits.
 
 Commit `9830f476ed` saved locally,
 auto-push rejected once by GitHub
-(`GH006: Protected branch update failed ... protected branch hook
-declined`).
+(`GH006: Protected branch update failed ... protected branch hook declined`).
 A manual `git push` then succeeded
 (`1dde8c5cd6..9830f476ed`),
-and the branch ruleset holds only `copilot_code_review`
-with `review_on_push`.
+and the branch ruleset holds only `copilot_code_review` with `review_on_push`.
 Treat a single GH006 rejection as transient and retry once;
 if it repeats,
 ask Claude
@@ -746,8 +702,7 @@ use subagents aggressively):
 
 1.  DONE,
     commit `b710410e81`:
-    move `package/pi-shared/model-selection` to
-    `package/agent-harness-shared/model-selection`
+    move `package/pi-shared/model-selection` to `package/agent-harness-shared/model-selection`
     (dir plus name plus consumers).
 2.  DONE:
     fix the measured pre-existing failures
@@ -756,8 +711,7 @@ use subagents aggressively):
     `ad7a5a67b4`,
     `22f130ed5b`,
     `ea2812babc`,
-    `c8d9af87d5`)
-    and sweep every package `lint:types`
+    `c8d9af87d5`) and sweep every package `lint:types`
     (213 packages,
     170 pass,
     43 red triaged as above).
@@ -769,21 +723,18 @@ use subagents aggressively):
     `601c69399e`),
     and the 38 build-class reds (`bd3dc9b4`).
 4.  DONE 2026-10-20:
-    `git merge --ff-only origin/main` ran on a clean worktree and adopted
-    `1dde8c5cd6`
+    `git merge --ff-only origin/main` ran on a clean worktree and adopted `1dde8c5cd6`
     (the concurrent translation-repair NeuralWatt batch;
     the queued auto-push merges are absorbed).
     DONE 2026-10-20 (subagent `572a1354`):
     fold-ins and the DSH plugin landed
     (`16a22cd7de` `defaultReviewerModel` initial-reviewer behavior,
-    `39d452035a` default-ranking seam in
-    `src/default-ranking.ts`,
+    `39d452035a` default-ranking seam in `src/default-ranking.ts`,
     `effcff526e` `package/dsh-plugin/advisor`,
     `3583eec279` install outputs,
     `ff2de2b5a3` synced `main`).
     Lead-verified:
-    shared advisor and `dsh-plugin/advisor` `lint:types` and
-    `test:unit` green
+    shared advisor and `dsh-plugin/advisor` `lint:types` and `test:unit` green
     (31 dsh test groups;
     shared suites cover the Q12 order,
     the ranking seam permutation guards,
@@ -808,8 +759,7 @@ use subagents aggressively):
     `cordis-inspect-providers`,
     and `tool-cordis`;
     fixtures do not share the live profile credential store;
-    the `MISSING_CREDENTIAL` diagnostic sanctions exporting keys
-    in the launching environment,
+    the `MISSING_CREDENTIAL` diagnostic sanctions exporting keys in the launching environment,
     and tool shells lack the keys the harness PID env carries.
     Workaround:
     disposable overlay `~/temp/agent/advisor-fixture-llm.patch.yml`
@@ -817,21 +767,17 @@ use subagents aggressively):
     exported `LLMGATEWAY_DEVPASS_API_KEY`,
     inserted inspect rows).
     DONE 2026-10-20:
-    troubleshooting docs
-    `doc/troubleshooting/dsh-fixture-profile-plugin-verification.md`
-    (`0a56240d1a`)
-    and `doc/troubleshooting/dsh-cordis-inspect-query-input-coerced-to-string.md`
+    troubleshooting docs `doc/troubleshooting/dsh-fixture-profile-plugin-verification.md`
+    (`0a56240d1a`) and `doc/troubleshooting/dsh-cordis-inspect-query-input-coerced-to-string.md`
     (`c94dc5ed69`),
     both indexed in `doc/troubleshooting/README.md`.
     Measured defect (fixture 1,
     2026-10-20):
-    every `advisor` tool call failed with
-    `prompt variable "{{model}}" has no value for this assembly`
+    every `advisor` tool call failed with `prompt variable "{{model}}" has no value for this assembly`
     (section `deployment:persona-prefix`).
     Root cause:
     `buildDshAdvisorProjectContext` called `systemPrompt.assemble()`
-    without the agent assembly context that the agent-loop's
-    `model` and `provider` prompt variables read
+    without the agent assembly context that the agent-loop's `model` and `provider` prompt variables read
     (`context.agent.options`).
     Fixed (`85434d0c40`):
     `DshAdvisorAgentSurface.assembleContext` forwards
@@ -840,20 +786,17 @@ use subagents aggressively):
     Measured defect 2 (fixture 1,
     2026-10-20):
     after the first fix,
-    calls failed with
-    `advisor: no scoped models with configured auth`.
+    calls failed with `advisor: no scoped models with configured auth`.
     Root cause:
     `createDshAdvisorRunContext` exposed no `getScopedModels` seam,
     so scope resolution fell into pi-only argv and settings branches
     and resolved zero entries in DSH.
     Fixed (`07ad8133c5`):
-    the run context exposes `getScopedModels` backed by the catalog
-    `getAvailable()` routes,
+    the run context exposes `getScopedModels` backed by the catalog `getAvailable()` routes,
     the DSH equivalent of pi's live scope.
     Boundary re-probe (2026-10-20):
     the unknown-slug parity error now fires exactly
-    (`advisor: model slug "no-such-model-slug" was not found in scoped
-    models`) listing the ten scoped slugs,
+    (`advisor: model slug "no-such-model-slug" was not found in scoped models`) listing the ten scoped slugs,
     the eight `llmgateway-devpass` overlay models plus
     `deepseek-official/deepseek-flash` and `deepseek-official/deepseek-v4-pro`.
     Measured (fixture 1):
@@ -867,18 +810,14 @@ use subagents aggressively):
     (project `defaultReviewerModel: opencode-go/kimi-k3` unresolvable,
     falling through to the ranking pick,
     not global `claude-haiku-5-5`),
-    and the reported deadline (`222222` minus elapsed) proves the project
-    scalar `timeoutMs` won the merge;
+    and the reported deadline (`222222` minus elapsed) proves the project scalar `timeoutMs` won the merge;
     explicit `llmgateway-devpass/claude-haiku-5-5` served exactly.
-    The result line `deadline remaining <timeoutMs - elapsed>ms`
-    is the merged-config observable at the tool boundary.
+    The result line `deadline remaining <timeoutMs - elapsed>ms` is the merged-config observable at the tool boundary.
     Fixture 1b PASS (2026-10-20,
     empty disposable home,
     non-project cwd):
-    default call reported `deadline remaining 594995ms` after `5005ms`
-    elapsed (`600000` equals `DEFAULT_TIMEOUT_MS`:
-    config paths absent)
-    and served the ranking pick `llmgateway-devpass/deepseek-v4.1-flash-1017`;
+    default call reported `deadline remaining 594995ms` after `5005ms` elapsed (`600000` equals `DEFAULT_TIMEOUT_MS`:
+    config paths absent) and served the ranking pick `llmgateway-devpass/deepseek-v4.1-flash-1017`;
     `llmgateway-devpass/claude` raised the exact not-found parity error
     (slug matching is exact,
     so the ambiguous branch needs duplicate match keys and stays unit-covered);
@@ -917,8 +856,7 @@ use subagents aggressively):
     fixture-profile verification (fixtures 1,
     2,
     and the empty-home 1b;
-    fixture 3 toggle parity deferred to the user boundary)
-    and the Q10 live install (`application: applied`,
+    fixture 3 toggle parity deferred to the user boundary) and the Q10 live install (`application: applied`,
     `warnings: []`).
 7.  DONE 2026-10-20:
     READMEs (dsh capability gaps now record the scope mapping
@@ -929,8 +867,7 @@ use subagents aggressively):
     GitHub issue `#1792` (`needs-triage`),
     and this handover's completion record.
 8.  DONE 2026-10-20:
-    the git-wrapper defects and UX problems are filed as
-    GitHub issue `#1791`
+    the git-wrapper defects and UX problems are filed as GitHub issue `#1791`
     (`cli-git: uncommitted work can vanish with no guard and no log`),
     `needs-triage`,
     for Claude,
@@ -941,8 +878,7 @@ use subagents aggressively):
     the landing `reset --quiet` index rewrite can revert staged work,
     read-only `git stash` subcommands are over-blocked,
     no audit trail exists for state-discarding operations,
-    and the auto-push ff-only sync advice cannot be followed
-    in dirty agent worktrees.
+    and the auto-push ff-only sync advice cannot be followed in dirty agent worktrees.
 
 ## Completion record (2026-10-20)
 
@@ -960,19 +896,16 @@ explicit exact selection,
 serial fallback kept,
 the Q12 ranking order,
 derived-history usage fabrication,
-unknown window `128_000`)
-are documented in `package/dsh-plugin/advisor/README.md`
+unknown window `128_000`) are documented in `package/dsh-plugin/advisor/README.md`
 and the Q5/Q6 sections of this handover,
 each pick landed with its test in the same commit.
 Verification:
 fixtures 1,
 2,
 and 1b green with the measured evidence above;
-fixture 3 toggle parity and `/advisor` command parity wait on the user
-boundary (issue `#1792`).
+fixture 3 toggle parity and `/advisor` command parity wait on the user boundary (issue `#1792`).
 Rollback for the live install:
-`plugin_manager remove_bundle` with the
-absolute `package/dsh-plugin/advisor` target,
+`plugin_manager remove_bundle` with the absolute `package/dsh-plugin/advisor` target,
 then re-check `dsh --profile web --dump-config`.
 Residue to clean:
 fixture profile `advisor-fixture-minimal`

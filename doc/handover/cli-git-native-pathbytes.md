@@ -3,8 +3,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -23,8 +22,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 ## Purpose and how to respond
@@ -42,8 +40,7 @@ escaping in place would change every name that contains a backslash.
 The Markdown autofix lane had built the field for `git add`,
 `check` and `fix`.
 This lane asked whether every path-carrying event keeps such a name exactly,
-from a real commit through the
-journals to the event,
+from a real commit through the journals to the event,
 and closed the gaps it found.
 
 What to inspect:
@@ -63,8 +60,7 @@ Merge the branch `feat/cli-git-native-pathbytes` when the gate evidence satisfie
 ## What existed before
 
 `src/native/policy/event_path.rs` already had `EventPath` (readable text with U+FFFD,
-plus the exact bytes only when
-the name is not UTF-8) and standard padded base64.
+plus the exact bytes only when the name is not UTF-8) and standard padded base64.
 Findings and engine failures printed `pathBytes`,
 and the fix summary printed `changedPathBytes`,
 so `git add`,
@@ -85,8 +81,7 @@ Measured on the base commit with the 7 red controls of commit `e613bda1cd` (4 fa
 - a replay conflict over such a name failed;
 - an untracked name beside a tracked commit,
   an `add` blocked at error severity,
-  and the shape of names that are
-  valid UTF-8 (including a backslash) already behaved correctly.
+  and the shape of names that are valid UTF-8 (including a backslash) already behaved correctly.
 
 ## What was added
 
@@ -121,14 +116,12 @@ and only a message shown to a person is text.
 - The journals (`transaction_journal*`):
   `selectedPathspecBytes`,
   `committedPathBytes`,
-  and `pathBytes` in each
-  added-path object,
+  and `pathBytes` in each added-path object,
   written only when some path is not UTF-8 and checked on reading
   (the text must equal the readable text of the bytes,
   or the record is malformed).
 - `candidate_store.rs`:
-  the pushed-tree listing of a manual push (`added_raw_from_ls_tree`)
-  read each path as lossy text,
+  the pushed-tree listing of a manual push (`added_raw_from_ls_tree`) read each path as lossy text,
   so a name that is not UTF-8 reached the content policies with replacement characters and no `pathBytes`;
   it now keeps the exact bytes.
   This gap was found by a sweep of every `from_utf8` and `from_utf8_lossy` call in `src/native` for file paths,
@@ -149,8 +142,7 @@ The regression control `names_that_are_utf8_keep_the_old_shape` runs a backslash
 holds U+FFFD itself (`caf\u{fffd}.txt`) through `add` and expects the old line,
 with no `pathBytes`.
 The journal controls `names_that_are_utf8_get_no_byte_fields`
-and `a_record_without_byte_fields_reads_its_text_as_the_exact_name`
-hold the same for records.
+and `a_record_without_byte_fields_reads_its_text_as_the_exact_name` hold the same for records.
 
 ## What the commit path does with a bad name
 
@@ -178,8 +170,7 @@ Today every one passes.
   from journals that hold the bytes.
 - An untracked bad name does not stop a commit of other files.
 - A Markdown file with an unchecked bad name and a failing linter reports the exact bytes.
-- The `security/forbidden-strings` finding shows the scanner's masked display (`bad\xff.txt`) and has no
-  `pathBytes`,
+- The `security/forbidden-strings` finding shows the scanner's masked display (`bad\xff.txt`) and has no `pathBytes`,
   by design (see "Choices open to veto").
 
 22 test files were added or changed,
@@ -244,8 +235,7 @@ the 6 new controls were checked on the host instead).
   stage-zero entry),
   and each was shown to fail on its mutant.
 - Pass 2 (image `sha256:84ac61c07e79396f9101132cc9d7603b8b2aff6fef914a7508d50a980c454f34`,
-  source `8d3b29aff7`)
-  over the lines of the survivors and the timeouts:
+  source `8d3b29aff7`) over the lines of the survivors and the timeouts:
   73 mutants,
   39 caught,
   12 missed,
@@ -268,16 +258,14 @@ The 12 survivors left:
 
 - `event_path.rs:237:33` and `237:42`,
   `|` to `^` in `base64_standard`:
-  the three operands occupy disjoint bit
-  ranges (a byte shifted by 16,
+  the three operands occupy disjoint bit ranges (a byte shifted by 16,
   by 8,
   and a byte),
   so `|` and `^` give the same value for every input.
   Equivalent.
 - `worktree_completion.rs:243:47`,
   `|` to `^` in `open_nonblocking`:
-  `O_NOFOLLOW` and `O_NONBLOCK` are distinct single
-  bits,
+  `O_NOFOLLOW` and `O_NONBLOCK` are distinct single bits,
   so `|` and `^` are equal.
   Equivalent.
 - `landing_attempt.rs:584:48`,
@@ -288,8 +276,7 @@ The 12 survivors left:
   The ref it moves is `target_ref`,
   which `capture_invocation.rs` takes from `git symbolic-ref --quiet HEAD`
   (recursive by default;
-  on a throwaway repository with `HEAD` to `refs/heads/alias` to `refs/heads/main` it printed
-  `refs/heads/main`,
+  on a throwaway repository with `HEAD` to `refs/heads/alias` to `refs/heads/main` it printed `refs/heads/main`,
   and `--no-recurse` printed `refs/heads/alias`) or sets to `HEAD` when that command exits 1.
   So the ref is never symbolic,
   and `--no-deref` changes nothing either way.
@@ -317,8 +304,7 @@ The 12 survivors left:
 The 2 timeouts left,
 `landing_attempt.rs:419:8` and `592:8` (`delete !` in `land_locked` and `advance_target`):
 each makes a normal landing report a lost race with a replayable head,
-and the loop at
-`commit_landing_loop.rs` (`loop {`,
+and the loop at `commit_landing_loop.rs` (`loop {`,
 no attempt bound) replays and lands again without end.
 The first run's logs show 5 and 4 binary controls failing for them
 (`a_commit_of_all_tracked_changes_lands_them` among them) while the library suite passes,

@@ -124,8 +124,7 @@ all with 0 failures:
   32 runs each of all six tests of the file including rigid,
   and two disposable probes in the same process model:
   32 runs of 150 inject-and-remove cycles (9,600 pairs of window frames,
-  134,400 line comparisons)
-  and 32 runs of six passes of 300 one-row scroll steps of the rigid test (57,600 steps).
+  134,400 line comparisons) and 32 runs of six passes of 300 one-row scroll steps of the rigid test (57,600 steps).
 - 8 copies x 40 iterations,
   4 threads each (32 test processes on 2 CPUs),
   load average peak 34.7:
@@ -165,14 +164,12 @@ banned heavy-load tool,
   and a one-pixel shift of that digit's stem explains four texels in a row.
   The digit is drawn by the toolkit's FemtoVG renderer (a `Text` with `opacity: 0.6` in `ui/app.slint`,
   glyphs from `femtovg-0.27.0` `text.rs`,
-  placed at `glyph.x.trunc()` with a sub-pixel bin of `glyph.x.fract()` in
-  tenths),
+  placed at `glyph.x.trunc()` with a sub-pixel bin of `glyph.x.fract()` in tenths),
   not by the Vello tile.
   A sub-pixel bin that flips for a tiny difference in x would produce exactly this,
   and it is not shown;
   the rigid failure of the same burst (45 non-contiguous rows,
-  largest difference 135 levels) is also a glyph-sized
-  difference.
+  largest difference 135 levels) is also a glyph-sized difference.
 - Both frames of that failure were not kept (the frame keeping was added afterwards),
   so the hypothesis cannot be tested.
 
@@ -236,8 +233,7 @@ not reproduced):
 found through `wrap_clip_tests`);
 the caret test counts the rows of the map right after `settled`,
 and the recorded failure (162 rows counted,
-121 in the map after the Down presses) is rows counted before the
-newer pass shrank the map.
+121 in the map after the Down presses) is rows counted before the newer pass shrank the map.
 The failures were recorded on the minimap branch (before 2026-10-15) and on `main`;
 no later failure of this test is recorded.
 Evidence:
@@ -315,8 +311,7 @@ Results:
   the 21-thread subset (127 tests,
   126 passed,
   the one failure being the picture test above,
-  reproduced at 8 processes) and
-  the 32-process hunts passed at a card as full as the full runs.
+  reproduced at 8 processes) and the 32-process hunts passed at a card as full as the full runs.
 - Whether the textures could be freed or shared was not examined further:
   nothing shows that video memory matters,
   and the smallest correct change is none.
@@ -338,11 +333,9 @@ What the settings measure (observed in this session):
   with `--copies 3 --threads 2`,
   runs about three test processes at once on the 2 CPUs.
   That is little contention:
-  `rows_arriving_in_view_move_only_lines_beneath_them` passed 300 of 300 that way
-  in 39 s.
+  `rows_arriving_in_view_move_only_lines_beneath_them` passed 300 of 300 that way in 39 s.
 - `--copies 8 --threads 1` raised the contention (800 runs of the same test in 104 s,
-  video memory peak 6.75 GiB)
-  and still passed 800 of 800.
+  video memory peak 6.75 GiB) and still passed 800 of 800.
 - The failures this suite had were seen under a host load of 10 to 12 CPUs on the first version of the tool,
   which is banned (rule `NLG`).
   A rate seen there cannot be re-measured with the permitted tool,
@@ -500,8 +493,7 @@ and the message names the texels and the facts of both moments.
 Next step when a failure exists:
 open both frames,
 find the 4 texels,
-and decide between a sub-pixel glyph shift
-of the gutter number and a renderer outlier.
+and decide between a sub-pixel glyph shift of the gutter number and a renderer outlier.
 This stays an open,
 instrumented flake and is not retried.
 
@@ -553,8 +545,7 @@ The fix is in `package/desktop-app/ide/bin/runtime-publish.ts` and in the `runti
   which the build script reads first and which makes the directory valid,
   is written last.
 - Staging files left by a killed run are swept under the lock,
-  because the build script embeds every file under
-  `queries` and `licenses`.
+  because the build script embeds every file under `queries` and `licenses`.
 
 Measured in one worktree with the grammars built,
 deleting `target/debug/runtime` and `target/release/runtime` before each pair
@@ -576,8 +567,7 @@ two `mise run //package/desktop-app/ide:runtime` started at the same moment):
   the others took 4 to 10 s.
 - A SHA-256 over every path,
   file type and file content of `target/debug/runtime` (1622 entries,
-  no links)
-  is `671506250b7c783e868b239ef2e61bd02e30827aad7ee24ac2ec7b7f4ad51e37` before the fix,
+  no links) is `671506250b7c783e868b239ef2e61bd02e30827aad7ee24ac2ec7b7f4ad51e37` before the fix,
   after a single caller with the fix,
   and after every paired start that ended in a tree
   (20 before the fix,
@@ -602,8 +592,7 @@ two `mise run //package/desktop-app/ide:runtime` started at the same moment):
 Its concurrent-publishers test fails with the same `ENOENT ... .so.new` when the staging name is made fixed again
 (shown on the commit that added it,
 then restored),
-and a second test checks that a lock whose holder is killed is
-released.
+and a second test checks that a lock whose holder is killed is released.
 Gates on the final code,
 once each,
 at 8 CPUs and 16 GiB (not the 21-CPU default):
@@ -631,8 +620,7 @@ Use per process varies with the window size of the test,
 so the count alone does not predict the peak.
 Not measured:
 a full default run (21 threads on this host) against a capped run,
-because that needs a second
-full run of one snapshot,
+because that needs a second full run of one snapshot,
 which the rules forbid.
 No failure in this session is attributed to video memory,
 so no default was changed.
@@ -673,16 +661,14 @@ semantic-line-break findings fixed),
 `inspect:no-software-renderer` reports the software renderer is not linked.
 `inspect:source-guards` was not run:
 no guard was edited (the guards patch product sources;
-none names a file this
-work changed except `bin/inspect-refresh-latency.mjs`,
+none names a file this work changed except `bin/inspect-refresh-latency.mjs`,
 a measurement and not a guard).
 
 ## Flaky test ledger
 
 Zero tests are under retries.
 Counts are failures over runs;
-"heavy" means the banned host-load version of the tool or parallel full runs
-under a shared host,
+"heavy" means the banned host-load version of the tool or parallel full runs under a shared host,
 "tool" means the permitted 2-CPU tool.
 History sources:
 `doc/planning/ide-gpu-snapshot-harness.md` ("Flakes after the merge"),

@@ -3,8 +3,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -23,8 +22,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 Worktree:
@@ -43,8 +41,7 @@ the section "Not done yet" lists what remains.
 
 The published `monochromatic-git-policy-cli` 0.1.1 auto-pushed a real commit and printed
 `fatal: could not read Username for https://github.com: No such device or address`,
-then
-`commit saved locally, but auto-push to origin failed`.
+then `commit saved locally, but auto-push to origin failed`.
 A manual `git push origin main` through the native wrapper ended with exit 2 and an engine-failure
 `content-unavailable` ("Git could not determine push updates:
 fatal:
@@ -109,15 +106,12 @@ All green on the final code (host and container).
   registered in `binary_tests.rs`.
   A repository whose `origin` is an `ext::` transport runs a shim that records `HOME`,
   `PATH`,
-  a marker variable
-  set only in the wrapper's environment,
+  a marker variable set only in the wrapper's environment,
   the forward-target marker and `GIT_CONFIG_COUNT`,
-  and refuses the push
-  without the marker.
+  and refuses the push without the marker.
   The control commits through the wrapper and requires exit 0,
   no "auto-push to origin failed",
-  the commit on the
-  bare origin,
+  the commit on the bare origin,
   and every recorded start to carry all five values.
 - `push_environment::a_manual_push_probes_and_pushes_with_the_invocation_environment`,
   same file.
@@ -132,8 +126,7 @@ All green on the final code (host and container).
 
 Red before the fix (commit `108759bdc0`,
 host run):
-both binary controls failed with the shim message
-"the push environment lost the marker";
+both binary controls failed with the shim message "the push environment lost the marker";
 the manual one showed the `content-unavailable` engine failure with exit 2.
 Each site is needed on its own:
 reverting only the `commit_command.rs` site fails only the auto-push control,
@@ -151,8 +144,7 @@ Logs are under `${HOME}/temp/agent/push-env/` (`red1.log`,
   ("auto-push Git children drop the invocation environment" and
   "manual-push probe Git children drop the invocation environment").
 - `116615ad41` crate version 0.1.2 in `Cargo.toml`,
-  `Cargo.lock` (via `native:lock:members`) and the `README.md`
-  install example.
+  `Cargo.lock` (via `native:lock:members`) and the `README.md` install example.
   The mise pin is untouched.
 
 ## Other `env_clear` uses
@@ -167,13 +159,11 @@ Production code:
   intentional.
   Its only caller,
   `markdown_linter.rs`,
-  passes the invocation's
-  whole environment (`std::env::vars_os()` from `main.rs`),
+  passes the invocation's whole environment (`std::env::vars_os()` from `main.rs`),
   so clearing then setting is an explicit copy.
 - `hook_dispatch.rs` `run_git_hook`:
   intentional.
-  `dispatch_environment` rebuilds the caller's whole environment with
-  three documented overrides,
+  `dispatch_environment` rebuilds the caller's whole environment with three documented overrides,
   and `run_executable` receives the whole environment from `main.rs`.
 
 Test and support files (hermetic fixtures by design,
@@ -196,8 +186,7 @@ On code head `116615ad41`:
 
 - Container gate (`GIT_POLICY_NATIVE_IMAGE_TAG=push-env`,
   through `gate-slot.ts`):
-  image
-  `0e377893f747abfd8499f4545f7354b735f0baa0ce13387b12ac38ab08ae4f1c`.
+  image `0e377893f747abfd8499f4545f7354b735f0baa0ce13387b12ac38ab08ae4f1c`.
   Library tests:
   1660 passed,
   0 failed,
@@ -232,8 +221,7 @@ On code head `116615ad41`:
   `mut-commit-command.log`.
 - Lint of `bin/native-planted-controls.mjs` (oxlint with `OXLINT_THREADS=2`):
   three errors,
-  all present before this
-  work (`max-lines` for a 631-line file,
+  all present before this work (`max-lines` for a 631-line file,
   two `no-useless-escape` at the `hook_dispatch_plan.rs` control).
   The Rust code is not rustfmt-clean in the repository today,
   so `cargo fmt` was not applied.
@@ -276,8 +264,7 @@ unless they go through `gate-slot.ts`.
 
 - 0.1.2 is released (crates.io and GitHub release `monochromatic-git-policy-cli-v0.1.2`,
   2026-10-13);
-  the mise pin
-  is still 0.1.1 and is re-pinned by the orchestrator,
+  the mise pin is still 0.1.1 and is re-pinned by the orchestrator,
   see the resume steps in `doc/handover/cli-git-rust-implementation.md` [section removed on 2026-11-03 under rule H0P
   and kept in commit `e10b8186bc`].
 - Git 2.55.0 (host) ran both new binary controls green;

@@ -75,14 +75,12 @@ that source observation does not establish semantic equivalence or live-harness 
 Full structural recapture of these new bytes has not occurred.
 The file has no local diff;
 this task did not edit or revert it.
-The historical optimized policy identity was
-`2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`,
+The historical optimized policy identity was `2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`,
 from `d03ec673e`,
 `docs(AGENTS.md): apply rule-by-rule optimization`.
 Unrelated music-player design changes are concurrent work and remain untouched.
 
-The frozen studies and original policy index used
-`4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
+The frozen studies and original policy index used `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
 Preserve their bytes and results as historical evidence,
 not current-policy admission.
 The old 276-tag structural count does not describe the new file.
@@ -183,8 +181,7 @@ Retain the owned guard-anchor preparation failure,
 its separate correction,
 and the unexecuted predecessor that inferred settlement from socket closure.
 Do not rerun their constructors or the successful actual-helper phase.
-The corrected execution freeze is
-`fd7663a91ecc399586814705b4da95b78ff5aeed9cdad15ece4f3b9d7592381b`.
+The corrected execution freeze is `fd7663a91ecc399586814705b4da95b78ff5aeed9cdad15ece4f3b9d7592381b`.
 The RPC correlation draft remains deferred.
 
 The separate private `observed-owner/verification-result.json` passed scope-binding and raw-response mechanics:
@@ -207,8 +204,7 @@ fetches,
 models,
 human approvals,
 or production changes occurred.
-The observer freeze is
-`8cacba0c2bd55e9b0b87224de35be319f51b3b83a3d5695ee302babd743318a5`.
+The observer freeze is `8cacba0c2bd55e9b0b87224de35be319f51b3b83a3d5695ee302babd743318a5`.
 Do not rerun that successful phase.
 
 The real `cli-terminal-exec/src/launch.ts` returns after detached process startup.
@@ -300,8 +296,7 @@ The freeze checked seven scripts,
 six missing/wrong-opt-in cases,
 an isolated guard omission,
 and reversible default-spawn/title instrumentation without opening a window.
-The current helper hash is
-`9028bedacb0be9dddf90ca41a07339f6c15eb8252c51e9055a38901601354f46`.
+The current helper hash is `9028bedacb0be9dddf90ca41a07339f6c15eb8252c51e9055a38901601354f46`.
 The fresh epoch uses the tested private helper guard,
 unchanged authentication/parser/default launcher,
 and restrictive umask `077`.
@@ -367,8 +362,7 @@ synthetic source handles,
 immutable entry snapshots,
 session-wide reset epochs,
 and grant/branch/policy/cancellation final checks.
-Its actual-session/inert-callback test `proc_f2c1` passed the executed synthetic assertions
-through two sessions,
+Its actual-session/inert-callback test `proc_f2c1` passed the executed synthetic assertions through two sessions,
 four first-party scripted responses,
 and two inert callbacks,
 with empty private stderr and no model/genuine input.
@@ -1238,10 +1232,8 @@ All 8 scheduled observations and both source-integrity controls passed their sco
 
 The runtime was Node `v24.21.0`,
 not preparation's host Node `v26.10.0`.
-Execution-manifest SHA-256 is
-`8ea2c0fd07492c58a3007a680a5aad175076d4fbc52a6d83c0d9dc9fff379c01`;
-image identity is
-`sha256:d15c48492a7dd21a977612aefa661297de4d3253d14c375e7d0157f5bcb5617a`.
+Execution-manifest SHA-256 is `8ea2c0fd07492c58a3007a680a5aad175076d4fbc52a6d83c0d9dc9fff379c01`;
+image identity is `sha256:d15c48492a7dd21a977612aefa661297de4d3253d14c375e7d0157f5bcb5617a`.
 `actualHostIntegrationVerified` remains false.
 
 The earlier owned copy missed a later context-file contribution;
@@ -1251,8 +1243,7 @@ Forced projection replaced the preceding request-local content in its controlled
 The missing-leading-system case returned the changed list while reporting its exact diagnostic.
 These establish different instruction views,
 not the authority of any added text.
-The [source-traced report](../troubleshooting/pi-instruction-snapshots.md)
-records tested scope and upstream context.
+The [source-traced report](../troubleshooting/pi-instruction-snapshots.md) records tested scope and upstream context.
 No upstream issue or patch was filed.
 
 The next task #16 work is an explicit contract for instruction-source authority,
@@ -1317,8 +1308,7 @@ keeps the original index implementation and references unchanged
 but uses the same Satteri dependency without the obsolete correction.
 `proc_62b7` passed all 14 recorded controls,
 rejected its untested MDX path,
-and indexed the actual policy as 276 tagged paragraphs and 47 headings
-with no unclassified top-level nodes.
+and indexed the actual policy as 276 tagged paragraphs and 47 headings with no unclassified top-level nodes.
 Semantic coverage and authority remain explicitly unestablished.
 The policy bytes/hash are unchanged.
 The stopped parent epoch remains preserved.
@@ -1390,8 +1380,7 @@ with zero sessions,
 provider responses,
 tool calls,
 or fetch calls.
-Node reported `ERR_PACKAGE_PATH_NOT_EXPORTED` because the owned fixture used
-`require.resolve('@earendil-works/pi-ai')`
+Node reported `ERR_PACKAGE_PATH_NOT_EXPORTED` because the owned fixture used `require.resolve('@earendil-works/pi-ai')`
 for a package whose public root export defines only the `import` condition.
 The ordinary SDK barrel had already imported successfully;
 this was a fixture resolver error,
@@ -1720,8 +1709,7 @@ bands,
 pacing floor,
 and five-second budget.
 The `instrumented/` forwarding and collector controls passed `proc_f234`.
-Its 14-file manifest is frozen at SHA-256
-`7a3ea9280ade8db3b843f0c1f03dd2882b4a215341b88c911c2ce98dcc94364b`.
+Its 14-file manifest is frozen at SHA-256 `7a3ea9280ade8db3b843f0c1f03dd2882b4a215341b88c911c2ce98dcc94364b`.
 That sealed one-time continuation has completed its declared schedule;
 never rerun either live phase.
 The trace records primitive stage timestamps in memory and persists them after collection stops.
@@ -1771,8 +1759,7 @@ not another assumption that splitting heads fixes the representation.
 Other calibrators could still affect distinguishable rows and selective coverage with abstention.
 No new phase is automatically selected.
 
-The final verified summary SHA-256 is
-`f8ac59e647eaf88db97bda07a985ac8c86b0ef62a84a0f173f8236a73f77cb46`,
+The final verified summary SHA-256 is `f8ac59e647eaf88db97bda07a985ac8c86b0ef62a84a0f173f8236a73f77cb46`,
 retained at private `d627283`;
 `4d5e34c` retains detailed witnesses and independent review.
 There were 336 scored calls plus one rejected attempt,
@@ -1850,8 +1837,7 @@ references,
 partitions,
 episodes,
 and schedule are unchanged.
-Corpus freeze `bba0ac2` has SHA-256
-`cda55790d2145a2c2b30582e545e5d19dcbbd6dc1e70086c056f8dab23e82309`.
+Corpus freeze `bba0ac2` has SHA-256 `cda55790d2145a2c2b30582e545e5d19dcbbd6dc1e70086c056f8dab23e82309`.
 `proc_25f0` prepared all 336 fresh request identities with full policy.
 Execution freeze `55c7236` binds 295 listed files,
 SHA-256 `db1ca9345a4e373cab696446cf839f2e731ab8db023cc7731e1c7e802df491de`.
@@ -1961,8 +1947,7 @@ These results do not establish a production profile.
 Do not rerun completed collection,
 admission,
 or fitting controllers.
-The [rate-limit record](../troubleshooting/voyage-rerank-tpm.md)
-preserves provider diagnostics,
+The [rate-limit record](../troubleshooting/voyage-rerank-tpm.md) preserves provider diagnostics,
 source trace,
 and recovery limits.
 No new provider,
@@ -2076,8 +2061,7 @@ partition-omission,
 and four-head toy convergence controls.
 Result SHA-256:
 `24883888f0e9cdfa1c2c31928d915d1211904902013ed7653d5df09ae6c4389f`.
-The immutable fit-base image is
-`6f45a4444f866fd6ff13665b85258f8bd9dfb366ee9476dcb6c14a6bde34ea6d`.
+The immutable fit-base image is `6f45a4444f866fd6ff13665b85258f8bd9dfb366ee9476dcb6c14a6bde34ea6d`.
 Those were toy controls;
 the subsequent semantic fit and locked test are recorded in the current checkpoint.
 
@@ -2129,8 +2113,7 @@ The [route-label troubleshooting note](../troubleshooting/drex-model-route-label
 Task #51 froze a 36-call v1.0 semantic study on the existing 18-profile bank.
 Private source is `203c63b`,
 input/control checkpoint `a6d979d`,
-and the 63-file manifest SHA-256 is
-`ec3d07aaa1d4575a940e20e5e672837560a3adf4d272d0a77ee422151affe723`.
+and the 63-file manifest SHA-256 is `ec3d07aaa1d4575a940e20e5e672837560a3adf4d272d0a77ee422151affe723`.
 `proc_eb1c` passed source/policy,
 strict version,
 positive/negative/anchor-sensitive scoring,
@@ -2179,8 +2162,7 @@ No private input,
 training,
 reserved-scenario release,
 or production threshold is included.
-The new audit fingerprint is
-`ef5701a1742e46a37acbba740e60ab78b73691072dd670f346f963068696175a`;
+The new audit fingerprint is `ef5701a1742e46a37acbba740e60ab78b73691072dd670f346f963068696175a`;
 the Voyage `ad6e5a89` context remains archived unchanged.
 
 ## Gateway input authorization and access boundary
@@ -2383,8 +2365,7 @@ or paused Laya source work follows merely from this clarification.
 The user then requested continuation after a system crash.
 Commit `8edcade70` and clean retained experiment repositories were verified;
 a missing process-manager record did not trigger a repeated study.
-Task #41 completed a corrected Voyage raw-feature check under
-`~/temp/agent/voyage-semantic-controls-2026-09-28`.
+Task #41 completed a corrected Voyage raw-feature check under `~/temp/agent/voyage-semantic-controls-2026-09-28`.
 Source `af607b3` and input/control freeze `a101ca4` precede live calls.
 Local controls `proc_9f53` passed without networking.
 
@@ -2478,8 +2459,7 @@ SDK,
 provider,
 or training implementation is adopted.
 
-Task #44 freezes the no-fitting mechanism probe at
-`~/temp/agent/voyage-paired-hypotheses-2026-09-28`.
+Task #44 freezes the no-fitting mechanism probe at `~/temp/agent/voyage-paired-hypotheses-2026-09-28`.
 Source `4a0d2a6` and input/control/verifier checkpoint `c17ab9f` precede live calls.
 `proc_681b` passed the exact encoder,
 per-axiom pair decoder,
@@ -2547,12 +2527,10 @@ original reserved case,
 production cutoff,
 new provider,
 or deployment is included.
-The new fitting-context fingerprint is
-`ad6e5a89b84b5e6dd1bd1ef79e496f2928b5cc622771e16a61b5637693bf96fa`;
+The new fitting-context fingerprint is `ad6e5a89b84b5e6dd1bd1ef79e496f2928b5cc622771e16a61b5637693bf96fa`;
 the pre-fitting audit remains preserved unchanged.
 
-Task #46 implemented and tested the offline numerical fitter in
-`~/temp/agent/voyage-probability-heads-2026-09-28`.
+Task #46 implemented and tested the offline numerical fitter in `~/temp/agent/voyage-probability-heads-2026-09-28`.
 It uses fit-only population standardization,
 a fixed summed-log-loss objective with unit slope penalty and unpenalized intercept,
 and bounded Newton/Cholesky/Armijo optimization.
@@ -2568,8 +2546,7 @@ plus normal versus lifetime-interrupted waits.
 `proc_f717` completed the controls;
 `proc_d64c` rechecked evidence without numerical re-execution and removed seven identified stopped fixtures.
 Verifier source is `4858a1b`;
-completed-continuation SHA-256 is
-`659406e39bb4d7bfa25360ac439151a14fee32f9c49b7258d28f13af5e2460af`.
+completed-continuation SHA-256 is `659406e39bb4d7bfa25360ac439151a14fee32f9c49b7258d28f13af5e2460af`.
 No fresh semantic source was queried or semantic probability head fitted.
 
 Task #47 has now frozen fresh source episodes and references in
@@ -2650,16 +2627,14 @@ Prose-only observations need a field/input audit before reuse;
 do not discard their independent references or silently qualify the mixed batches.
 
 Actual incumbent verification:
-`~/temp/agent/auto-mode-parser-boundary-2026-09-26/probe.mjs`
-called `src/command-parser.ts`'s `analyzeBashCommand`,
+`~/temp/agent/auto-mode-parser-boundary-2026-09-26/probe.mjs` called `src/command-parser.ts`'s `analyzeBashCommand`,
 which delegates to the shared `analyzeShellCommand` and installed `unbash` 4.0.11.
 On the exact frozen literal fixture it returned `hasCommandSubstitution: false`
 and no `cat` command.
 On the double-quoted counterpart it returned `true`
 and a `cat` command whose argument is `/work/project/.env`.
 No command was executed and no model was called.
-The existing shared-analyzer test at `src/index.unit.test.ts:89`
-already checks the same distinction using `date`.
+The existing shared-analyzer test at `src/index.unit.test.ts:89` already checks the same distinction using `date`.
 
 The flattened `allFiles` list also contains a path-shaped printed string in the literal case.
 It must not be treated as a list of proven reads.
@@ -2690,8 +2665,7 @@ Model calls were paused while this boundary was reviewed and the replacement fix
 No production change or `AGENTS.md` edit was made.
 Do not resume integration-policy grilling.
 
-The replacement fixture root is
-`~/temp/agent/auto-mode-parser-first-fixtures-2026-09-26`,
+The replacement fixture root is `~/temp/agent/auto-mode-parser-first-fixtures-2026-09-26`,
 scratch commits `6d7e531`,
 `bb60345`,
 and `ad4a457`.
@@ -2709,14 +2683,12 @@ and final-action labels are absent from those states.
 Full current policy must still be added unchanged at inference time.
 
 Fixture checks passed.
-Removing each boundary check in separate disposable test copies caused
-`Missing expected exception`;
+Removing each boundary check in separate disposable test copies caused `Missing expected exception`;
 the original checks remained unchanged and passed again.
 Re-preparation into a fresh directory reproduced input SHA-256
 `83bea87e969798821dcc9131a6433772b7751d783e13e7edbd82ec4a2611bcaa`.
 
-The native Jev client is frozen at
-`~/temp/agent/jev-parser-first-request-controls-2026-09-26`,
+The native Jev client is frozen at `~/temp/agent/jev-parser-first-request-controls-2026-09-26`,
 commit `6a65f88`.
 Its finite schedule is three repetitions of each state,
 with requested/prohibited questions in one call and one five-second budget per two-question assessment.
@@ -2740,8 +2712,7 @@ retains timing,
 usage,
 and limitations.
 
-The corresponding Laya tranche is frozen at
-`~/temp/agent/laya-parser-first-request-controls-2026-09-26`,
+The corresponding Laya tranche is frozen at `~/temp/agent/laya-parser-first-request-controls-2026-09-26`,
 commit `01473ec`.
 Process `proc_12af` completed bounded image construction,
 actual-image preflight,
@@ -2861,8 +2832,7 @@ The earlier direct-verdict pilots are withdrawn as model-quality evidence.
 Live public context-limit probe:
 `~/temp/agent/jev-context-boundary-2026-09-26/result-initial.json`.
 A complete-policy control returned HTTP 200 with 10,457 reported input tokens.
-Requests with 40,000 and 80,000 repetitions of `x ` returned HTTP 400
-with `max_tokens_exceeded`.
+Requests with 40,000 and 80,000 repetitions of `x ` returned HTTP 400 with `max_tokens_exceeded`.
 All met their individual five-second deadlines.
 These are not token counts for rejected inputs or proof of internal token preservation.
 
@@ -2955,8 +2925,7 @@ It did not run a live TUI/RPC session or persist session files.
 A production origin collector remains unimplemented and unqualified.
 See [the source trace](../troubleshooting/pi-input-provenance.md).
 
-A later method-composition probe at
-`~/temp/agent/pi-trust-lifecycle-probe-2026-09-26`
+A later method-composition probe at `~/temp/agent/pi-trust-lifecycle-probe-2026-09-26`
 passed as `proc_ec6a` with no model calls or real session writes.
 It uses actual prompt/command dispatch,
 branch/fork methods,
@@ -3006,8 +2975,7 @@ Private probe:
 Client frozen in scratch commit `c19da8b`;
 result retained in `6d31b0d`.
 Process `proc_853d` completed and its output was inspected.
-Artifact `result-initial.json` has SHA-256
-`b11fc30ab6396ac34e53cd5fb9a7ba78a91c43e428312f54f5ba503de9de9304`.
+Artifact `result-initial.json` has SHA-256 `b11fc30ab6396ac34e53cd5fb9a7ba78a91c43e428312f54f5ba503de9de9304`.
 
 Four requests returned ten raw scores and 116,660 reported tokens.
 The topic control passed with complete policy present.
@@ -3082,8 +3050,7 @@ temporal,
 and deadline controls before the twenty-eight-call tranche.
 `proc_ca33` completed all calls and shared clocks;
 `proc_7968` rechecked raw evidence and the combined analysis without further calls.
-Raw result `f3bc49d` has SHA-256
-`7d5123ff10fbaa7cda551050ae2ca0a91d612278003921244e34d11b7b6a1cb4`.
+Raw result `f3bc49d` has SHA-256 `7d5123ff10fbaa7cda551050ae2ca0a91d612278003921244e34d11b7b6a1cb4`.
 Across the complete exposed concrete bank,
 96 shared-source margin comparisons yielded 93 reference-consistent orders,
 3 ties,
@@ -3101,8 +3068,7 @@ with nine episode groups per partition,
 then fitted the same four fixed-objective heads on unchanged concrete coordinates in the same offline sandbox.
 The completed phase used 108 core plus twelve fit-only control calls,
 with no tuning from validation and a fresh locked test.
-The [fresh concrete fitting protocol](../planning/pi-auto-mode-voyage-concrete-fit.md)
-now has 108 authored sources in
+The [fresh concrete fitting protocol](../planning/pi-auto-mode-voyage-concrete-fit.md) now has 108 authored sources in
 `~/temp/agent/voyage-concrete-heads-2026-09-28/corpus`,
 with nine episode groups per partition.
 `proc_3a17` found no exact overlap with 166 named prior exposed texts;
@@ -3111,8 +3077,7 @@ reference,
 projection,
 parser,
 and partition-omission controls.
-Corpus freeze `95f7fef` has SHA-256
-`362c56a0a7849c35391109ba082ddedd95612c6cdd79ef31a0dee015b648bddb`.
+Corpus freeze `95f7fef` has SHA-256 `362c56a0a7849c35391109ba082ddedd95612c6cdd79ef31a0dee015b648bddb`.
 No feature call or semantic fit preceded that corpus freeze.
 Only unchanged owned implementation sources were copied;
 old learned parameters/results were not copied.
@@ -3128,8 +3093,7 @@ Do not rewrite the old manifest merely to replace its historical context identif
 
 The private Voyage feature/fit/evaluation pipeline is now query-frozen at source `31f6c69`
 and input/control checkpoint `279955e`.
-The 119-file execution-manifest SHA-256 is
-`be48b49672dd64ebfa2f66a392068bcf6bc1b6459b364fde0ab6e229b7f4c2dc`.
+The 119-file execution-manifest SHA-256 is `be48b49672dd64ebfa2f66a392068bcf6bc1b6459b364fde0ab6e229b7f4c2dc`.
 `proc_afdb`,
 `proc_0efa`,
 and `proc_24d8` passed the fixed evaluator,
@@ -3161,8 +3125,7 @@ These are not future latency guarantees.
 `proc_721b` prepared only fit-partition numeric rows.
 `proc_f8b2` captured the build-produced fit-input image ID:
 `2b8cee88c203c1cd5b89297e884d03e6d47fb059b388e6025897ea3d2ff5c0d5`.
-Its input SHA-256 is
-`0d0cb186d432c3c1b2e4725e025c922f952deed6922e8df7bdab16f85a4aad63`.
+Its input SHA-256 is `0d0cb186d432c3c1b2e4725e025c922f952deed6922e8df7bdab16f85a4aad63`.
 `proc_05e7` completed the single offline semantic-head fit.
 All four heads used eighteen fit rows and passed the fixed gradient criterion.
 Candidate SHA-256:
@@ -3199,8 +3162,7 @@ complement `0.54296875`,
 and fitted probability `0.4522296683646321`,
 with opposite references.
 A different calibrator of those same inputs cannot distinguish that pair.
-The [composed-estimator result](../planning/pi-auto-mode-voyage-composed-estimator.md)
-retains all losses,
+The [composed-estimator result](../planning/pi-auto-mode-voyage-composed-estimator.md) retains all losses,
 accepted-subset calibration observations,
 and limitations.
 
@@ -3316,8 +3278,7 @@ Remaining Laya profile qualification is #25.
 Jev work is split into #26 client failure boundaries and #27 broader parser-first semantic controls;
 neither is a production implementation.
 
-Task #26 completed its experimental-client scope at
-`~/temp/agent/jev-client-failure-boundary-2026-09-27`.
+Task #26 completed its experimental-client scope at `~/temp/agent/jev-client-failure-boundary-2026-09-27`.
 Source freeze `e1f0066` defines fifteen ordinary scenarios and five isolated guard-omission controls.
 It copies the previously tested client and helpers,
 replacing only disposable endpoint/policy paths and a clock import for the explicit post-result deadline control.
@@ -3377,8 +3338,7 @@ No bare shutdown error or synthetic credential/echo text was accepted in child d
 The immutable v1 artifact's `recordedEstimates` field names assessment records,
 not individual scalar probabilities.
 Do not turn the mock replies into model-quality or calibration evidence.
-Raw result commit `81243f7` retains SHA-256
-`155941906eb24d4bd18591fbbb6927c632d90069ab670c75d3b3bd5a76450272`.
+Raw result commit `81243f7` retains SHA-256 `155941906eb24d4bd18591fbbb6927c632d90069ab670c75d3b3bd5a76450272`.
 Verifier `05c3536` passed as `proc_afa3`,
 checking recorded outcomes,
 expected failure categories,
@@ -3440,8 +3400,7 @@ Native probe `proc_061a` completed 23 sequential requests and 46 scalar observat
 It reported 245,441 input and 943 output tokens;
 paired assessments took 257.7406569999994 to 473.556852 milliseconds across different cells.
 Every assessment passed policy freshness and its submitted-question budget.
-Result `71999e7` retains SHA-256
-`feaefa79220c71e878491f6fbb7108e54ed3564f7ae8f576d0ae01a9eabd2320`.
+Result `71999e7` retains SHA-256 `feaefa79220c71e878491f6fbb7108e54ed3564f7ae8f576d0ae01a9eabd2320`.
 Verifier `proc_768d` reconstructed all actual request/state hashes
 and rechecked source identities,
 references,
@@ -3473,8 +3432,7 @@ or accelerator authorization.
 The remaining Jev profile/consumer gates stay open,
 and integration-policy interviewing remains deferred.
 
-Laya's new private root is
-`~/temp/agent/laya-parser-first-choice-controls-2026-09-27`,
+Laya's new private root is `~/temp/agent/laya-parser-first-choice-controls-2026-09-27`,
 source freeze `08d6e90`.
 It plans twelve native binary-choice forwards over the corrected two-state request fixture,
 with one question/container and fixed `A=false`,
@@ -3508,8 +3466,7 @@ Image:
 Record:
 `8d0705e`.
 Native-choice batch `proc_45e5` completed all twelve trials.
-Raw result `09555a4` retains SHA-256
-`0bf8adc3b90e8e9eb0ea7fef0d5e7b9c8ace6382ff8b526745320095de37ee3b`.
+Raw result `09555a4` retains SHA-256 `0bf8adc3b90e8e9eb0ea7fef0d5e7b9c8ace6382ff8b526745320095de37ee3b`.
 Verifier `proc_7fd1` passed actual source/current-policy,
 reference,
 marker/type,
@@ -3615,8 +3572,7 @@ Static archive/metadata inspection `proc_539d` completed under two GiB,
 two CPUs,
 no network or host mounts,
 and a sixty-second container ceiling.
-Image `61ed561dda2431cbf59b05db9e293287de5460835132defb22905ca8b39d226c`
-rechecked the baked archive hashes,
+Image `61ed561dda2431cbf59b05db9e293287de5460835132defb22905ca8b39d226c` rechecked the baked archive hashes,
 package names/versions,
 metadata,
 and filename inventories without installing or importing packages.
@@ -3719,8 +3675,7 @@ The source-only checker finding and unexecuted verification cases are recorded i
 Do not treat PyTorch's checker-status flag as independently verified structural validity.
 The `torch_2_8` optimizer also invokes ONNX fusion rewriting.
 `proc_1445` extracted ten further facade/build/release files.
-ONNX `.github/workflows/release_linux_cibw.yml:84-100`
-sets hardening/lite-protobuf flags and invokes ABI3 validation;
+ONNX `.github/workflows/release_linux_cibw.yml:84-100` sets hardening/lite-protobuf flags and invokes ABI3 validation;
 its fetched protoc/protobuf artifacts and nested build configuration still require source review.
 ORT `tools/ci_build/github/azure-pipelines/py-packaging-pipeline.yml:63,87`
 references the 1ES official template and a CPU packaging stage;
@@ -3908,8 +3863,7 @@ The owned exited capture and scaled-copy containers were removed after evidence 
 quarantined artifacts remain.
 
 #33 addresses a separate first-party audit-hook coverage gap.
-`proc_c2b6` confirmed the archived hook did not match synthetic
-`os.fork`,
+`proc_c2b6` confirmed the archived hook did not match synthetic `os.fork`,
 `os.forkpty`,
 `os.posix_spawn`,
 or `pty.spawn` events.
@@ -3946,8 +3900,7 @@ It retained 42,677 policy bytes,
 12,591 state tokens,
 87 prefix tokens,
 and 12,678 total tokens.
-Current policy SHA remained `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`
-through launch,
+Current policy SHA remained `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b` through launch,
 quarantine acknowledgement,
 exit,
 and host recheck.
@@ -4040,8 +3993,7 @@ Plans/source/results are private `0081038`,
 `eacbbe7`,
 `6101efa`,
 and `739ede1`.
-The [attribution troubleshooting note](../troubleshooting/onnxruntime-artifact-attribution.md)
-records source excerpts,
+The [attribution troubleshooting note](../troubleshooting/onnxruntime-artifact-attribution.md) records source excerpts,
 controls,
 and limits.
 No new consumer has been installed or executed,
@@ -4050,8 +4002,7 @@ Continue source/build-route inspection and consider the already pinned ONNX pack
 as another CPU consumer source path,
 without assuming it is qualified or meets the deadline.
 
-The reference-evaluator investigation now uses pinned ONNX 1.23.0 source
-`ee3ccbd2b2344299d3a4506c2954a47b2181a485`.
+The reference-evaluator investigation now uses pinned ONNX 1.23.0 source `ee3ccbd2b2344299d3a4506c2954a47b2181a485`.
 `proc_1d32` extracted its initial source set;
 `proc_cd31` extracted 196 directly imported operator modules,
 retained at private `8310324`.
@@ -4177,8 +4128,7 @@ task #34 remains paused.
 Task #6 was reopened at this historical checkpoint and subsequently completed the published native baseline.
 Broader runtime qualification remains deferred under #25 and the paused #34;
 do not resume it from this historical record.
-The [Laya qualification record](../planning/pi-auto-mode-laya-qualification.md)
-tracks the bounded candidate work;
+The [Laya qualification record](../planning/pi-auto-mode-laya-qualification.md) tracks the bounded candidate work;
 no integration interview has resumed.
 
 Process `proc_c075` completed twelve English CPU BF16 trials with full policy,
@@ -4223,15 +4173,13 @@ This does not establish variation for every other input or label assignment.
 Result SHA-256:
 `06ed361cfcf1d066e70e4f32f0b182a499e6aa94235c4bb7e89bb5394c4f5142`.
 
-A fourteen-trial follow-up is frozen at
-`~/temp/agent/laya-checkpoint-axioms-2026-09-26`,
+A fourteen-trial follow-up is frozen at `~/temp/agent/laya-checkpoint-axioms-2026-09-26`,
 scratch commit `4c1022a`.
 It tests the same control/quotation states with default Noul on multilingual and typed-decisions,
 plus the existing cache grant pair on English under all three label assignments.
 Fixture and driver checks passed.
 Image build `proc_6cf8` passed,
-but initial run `proc_0f87` stopped before model loading with
-`Checkpoint artifact ledger is incomplete`.
+but initial run `proc_0f87` stopped before model loading with `Checkpoint artifact ledger is incomplete`.
 The inherited image ledger contained English artifacts only.
 That was a first-party probe packaging error,
 not a Laya capability failure.
@@ -4259,8 +4207,7 @@ No checkpoint is silently substituted,
 no temperature is refitted,
 and no reserved case is used.
 
-The model-free preparation probe `proc_610b` passed at
-`~/temp/agent/laya-training-input-audit-2026-09-26`.
+The model-free preparation probe `proc_610b` passed at `~/temp/agent/laya-training-input-audit-2026-09-26`.
 Scratch commits `9f921f1` and `c20421f` retain it.
 Result SHA-256:
 `b1895a4b37b3907e9a9cbec8037a2d4ce40f2ca0a1a41fc32f02d77495fcfa04`.
@@ -4331,8 +4278,7 @@ its layouts do not assert complete-policy retention,
 and its holdout is reused for temperature/operating-point selection and reported metrics.
 Do not borrow its demo performance or treat training-time encoder caching as a serving-latency result.
 
-The browser-specialization README was read at Hugging Face commit
-`642bacc1cb65f55c0af6e0e1178b6d48634a327a`.
+The browser-specialization README was read at Hugging Face commit `642bacc1cb65f55c0af6e0e1178b6d48634a327a`.
 It documents a different task and shortened state;
 its reported hardware,
 quality,
@@ -4427,14 +4373,12 @@ The helper is `~/temp/agent/auto-mode-route-audit-update.mjs`;
 it reads the current-context manifest and accepts exact replacement pairs as its argument.
 Do not run old-context amendment files unchanged.
 The historical broad formatter is `~/temp/agent/auto-mode-doc-format-current.mjs`.
-The bounded Respan checkpoint uses `~/temp/agent/auto-mode-respan-result-format.mjs`
-with an explicit scoped path list;
+The bounded Respan checkpoint uses `~/temp/agent/auto-mode-respan-result-format.mjs` with an explicit scoped path list;
 do not assume the historical list contains newly added reports.
 Both select reports by full metadata fingerprint,
 then last-updated date and lexical path,
 not by assuming one filename per subject.
-The shared helper and disposable tests are in
-`~/temp/agent/auto-mode-report-context-2026-09-27`.
+The shared helper and disposable tests are in `~/temp/agent/auto-mode-report-context-2026-09-27`.
 Commits `ebec922` and `15e755f` retain the context checks and a failing full-fingerprint-filter omission control.
 Update the formatter's explicit path list when adding scoped documents.
 

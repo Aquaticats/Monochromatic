@@ -42,10 +42,8 @@ which lists every file of this record.
   the armed deadline,
   its joined signal and the caller `maxAnswerChars` spread cased together,
   and the cost,
-  cached-token and endpoint spreads folded behind the exported
-  `reportedSpendFieldsOf`,
-  one case pinning the field combinations
-  beside a meter pair
+  cached-token and endpoint spreads folded behind the exported `reportedSpendFieldsOf`,
+  one case pinning the field combinations beside a meter pair
   (a bare stream leaves the meter flat,
   a costed one moves it 0.5).
   The first reach census settled three more
@@ -55,14 +53,11 @@ which lists every file of this record.
   and two by-position comments and one statement TSDoc came out
   after the source scans flagged them.
   The reach census reads `still cold 0, cold since then 0, not loaded 0`
-  and the three edited sources "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-openrouter2.log`).
+  and the three edited sources "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-openrouter2.log`).
   Counts at the close:
-  the full suite 1,548 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-openrouter-suite2.log`),
+  the full suite 1,548 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-openrouter-suite2.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-openrouter-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-openrouter-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `780e4d267`.
   Next:
@@ -73,8 +68,7 @@ which lists every file of this record.
 - 2026-10-03,
   23:59 UTC:
   the `openrouter` batch is in progress,
-  this mid-batch line written after the correction that its state
-  lived only in working memory.
+  this mid-batch line written after the correction that its state lived only in working memory.
   Written but uncommitted in the worktree:
   two cases in `openrouter-client.unit.test.ts`
   (a caller `exchangeTimeoutMs` and `maxAnswerChars` armed on the client
@@ -82,8 +76,7 @@ which lists every file of this record.
   and `costUsd` and `cachedTokens` carried only where the wire sent them,
   both built on `chunkOf` streams),
   one in `openrouter-cached-tokens.unit.test.ts`
-  (a non-record `data:` chunk and a fractional `cached_tokens`
-  both read as `unreported`),
+  (a non-record `data:` chunk and a fractional `cached_tokens` both read as `unreported`),
   one in `openrouter-cost.unit.test.ts`
   (a non-finite `cost` read as `unreported`).
   Decided,
@@ -92,11 +85,9 @@ which lists every file of this record.
   the `rawCharsPerToken === 'unmeasured'` ternary arm,
   is reachable by shape
   (the card side types `rawCharsPerToken` as `number | 'unmeasured'`
-  and `corpus-run/roster-card-render.ts` generates that spelling)
-  and cold only because no roster card carries it,
+  and `corpus-run/roster-card-render.ts` generates that spelling) and cold only because no roster card carries it,
   so it gets a narrow exported seam
-  (the shape the `fidelity` batch gave `needle` and `anchor`)
-  plus a case in `openrouter-abandoned-spend.unit.test.ts`,
+  (the shape the `fidelity` batch gave `needle` and `anchor`) plus a case in `openrouter-abandoned-spend.unit.test.ts`,
   the seam exported through `provider-barrel.ts`.
   Remaining:
   the seam and its case,
@@ -137,11 +128,9 @@ which lists every file of this record.
   `decision-contract.unit.test.ts` is new
   and the module leaves the own-unit-tests allowlist.
   The reach census reads `still cold 0, cold since then 0, not loaded 0`
-  and the edited source "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-decision3.log`).
+  and the edited source "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-decision3.log`).
   Counts at the close:
-  the full suite 1,546 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-decision-suite.log`),
+  the full suite 1,546 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-decision-suite.log`),
   lint "Found 0 warnings and 0 errors.",
   35 source scans and no [FAIL].
   The T8 paragraph for the batch lands in this line's commit.
@@ -172,11 +161,9 @@ which lists every file of this record.
   7 cased in `fidelity-alteration-variant.unit.test.ts` and `fidelity-damage.unit.test.ts`
   through an optional `needle` and `anchor` a case can supply.
   The reach census reads `still cold 0, cold since then 0, not loaded 0`
-  and both edited sources "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-fidelity.log`).
+  and both edited sources "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-fidelity.log`).
   Counts at the close:
-  the full suite 1,545 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-fidelity-suite.log`),
+  the full suite 1,545 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-fidelity-suite.log`),
   lint "Found 0 warnings and 0 errors.",
   35 source scans and no [FAIL].
   The T8 paragraph for the batch lands in this line's commit.
@@ -207,11 +194,9 @@ which lists every file of this record.
   7 cased through `seriesFor`,
   `longestDrySpan` and `readMeterLine`.
   The reach census reads `still cold 0, cold since then 0, not loaded 0`
-  and both edited sources "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-meter.log`).
+  and both edited sources "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-meter.log`).
   Counts at the close:
-  the full suite 1,545 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-meter-suite.log`),
+  the full suite 1,545 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-meter-suite.log`),
   lint "Found 0 warnings and 0 errors.",
   35 source scans and no [FAIL].
   The T8 paragraph for the batch lands in this line's commit.
@@ -242,11 +227,9 @@ which lists every file of this record.
   and the polish branch's consolidation narrowing hoisted before the loop
   so both its arms run.
   The reach census reads `still cold 0, cold since then 0, not loaded 0`
-  and the edited source "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-final2.log`).
+  and the edited source "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-final2.log`).
   Counts at the close:
-  the full suite 1,545 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-final-suite.log`),
+  the full suite 1,545 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-final-suite.log`),
   lint "Found 0 warnings and 0 errors.",
   35 source scans and no [FAIL].
   The T8 paragraph for the batch lands in this line's commit.
@@ -280,11 +263,9 @@ which lists every file of this record.
   the exported `quotesRequired`
   and `anchorLocatedSpan`'s new `fold` seam.
   The reach census reads `still cold 0, cold since then 0, not loaded 0`
-  and every edited source "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-rendering2.log`).
+  and every edited source "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-rendering2.log`).
   Counts at the close:
-  the full suite 1,545 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-rendering-final-suite.log`),
+  the full suite 1,545 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-rendering-final-suite.log`),
   lint "Found 0 warnings and 0 errors.",
   35 source scans and no [FAIL].
   The T8 paragraph for the batch lands in this line's commit.
@@ -316,8 +297,7 @@ which lists every file of this record.
   and the reach census reads `still cold 0, cold since then 0, not loaded 0`
   (`~/temp/agent/mimo-trial/reach-inline.log`).
   Counts at the close:
-  the full suite 1,545 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-inline-final-suite.log`),
+  the full suite 1,545 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-inline-final-suite.log`),
   lint "Found 0 warnings and 0 errors.",
   35 source scans and no [FAIL].
   The T8 paragraph for the batch lands in this line's commit.
@@ -351,8 +331,7 @@ which lists every file of this record.
   M112 records it
   and the T8 group paragraph's correction names itself.
   Counts:
-  the full suite 1,545 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-group-throw-fix-suite.log`),
+  the full suite 1,545 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-group-throw-fix-suite.log`),
   lint "Found 0 warnings and 0 errors.",
   35 source scans and no [FAIL],
   Markdown lint clean in the ledger.
@@ -371,8 +350,7 @@ which lists every file of this record.
   over the three claimed sources and three test files
   (`~/temp/agent/mimo-trial/reach-group.log`).
   Counts at the close:
-  the full suite 1,545 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-group-final-suite.log`),
+  the full suite 1,545 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-group-final-suite.log`),
   lint "Found 0 warnings and 0 errors.",
   35 source scans and no [FAIL].
   The T8 paragraph for the batch lands in this line's commit.
@@ -391,8 +369,7 @@ which lists every file of this record.
   asserting the two runs it splits into.
   Counts:
   lint "Found 0 warnings and 0 errors.",
-  the named file no [FAIL] and 2 [PASS]
-  (`~/temp/agent/mimo-trial/t8-group-case-a2.log`),
+  the named file no [FAIL] and 2 [PASS] (`~/temp/agent/mimo-trial/t8-group-case-a2.log`),
   35 source scans and no [FAIL].
   The cluster's state:
   6 of 10 stretches closed as unreachable in `92c912b08`,
@@ -421,8 +398,7 @@ which lists every file of this record.
   and one no-boundary arm replaced with an `unreachable:` throw
   after four probes on the built package never built the run list it guards.
   Counts:
-  the full suite 1,545 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-group-unreachable-suite.log`),
+  the full suite 1,545 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-group-unreachable-suite.log`),
   lint "Found 0 warnings and 0 errors.",
   35 source scans and no [FAIL].
   This line lands in the trial-log commit that follows `92c912b08`.

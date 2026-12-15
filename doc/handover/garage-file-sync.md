@@ -1,19 +1,15 @@
 # Runbook: self-hosted file sync (Garage S3 + rclone bisync)
 
 Rebuild-from-scratch procedure for the Seafile replacement:
-a single-node Garage
-S3 store on Coolify behind a self-managed Caddy,
-synced to one or more clients by
-rclone bisync on a schedule (every five minutes and on every change on Linux,
+a single-node Garage S3 store on Coolify behind a self-managed Caddy,
+synced to one or more clients by rclone bisync on a schedule (every five minutes and on every change on Linux,
 through systemd,
 hourly through launchd on macOS
-and through Task
-Scheduler on Windows).
+and through Task Scheduler on Windows).
 
 Personal infrastructure,
 no secrets in this file:
-credentials appear only as
-placeholder names,
+credentials appear only as placeholder names,
 never values.
 
 ## Client check at 2026-11-25T16:54:53-05:00
@@ -113,8 +109,7 @@ Open:
   Its pointer named the Bazzite path `/var/home/user/.local/share/health-records-git`,
   which does not exist on CachyOS;
   the directory was restored at 2026-11-26T00:00:19-05:00 from the old Bazzite NVMe (`old-nvme-p2`,
-  mounted read-only)
-  to `~/.local/share/health-records-git` (`git fsck` clean;
+  mounted read-only) to `~/.local/share/health-records-git` (`git fsck` clean;
   last commit `cf05c3f`,
   2026-09-25T03:46:26-04:00),
   and `Health/.git` now reads `gitdir: /home/user/.local/share/health-records-git`.
@@ -201,8 +196,7 @@ Resync."):
     with the two path lists);
     nothing was deleted.
 2.  A fresh `rclone check --size-only` showed 0 Mac-only files.
-3.  `rclone bisync garage:files/Plain /Users/user/Plain` with the agent's flags plus `--resync`
-    exited 0 in 25.2 s,
+3.  `rclone bisync garage:files/Plain /Users/user/Plain` with the agent's flags plus `--resync` exited 0 in 25.2 s,
     transferring 324 files (the 312 bucket-only and the 12 differing,
     bucket versions winning);
     log at `resync.log` in the backup folder.
@@ -220,41 +214,31 @@ The backup folder stays until the owner says to remove it.
 - Garage v2.3.0 single-node S3 store on the Coolify host,
    bucket `files`,
   reachable at `https://garage.c.aquati.cat`.
-- Caddy front proxy that terminates TLS and offers only HTTP/1.1 and HTTP/3 (no
-  HTTP/2),
-   because HTTP/2's flow-control window throttles uploads to about
-  5 MB/s over the ~116 ms RTT to the server.
+- Caddy front proxy that terminates TLS and offers only HTTP/1.1 and HTTP/3 (no HTTP/2),
+   because HTTP/2's flow-control window throttles uploads to about 5 MB/s over the ~116 ms RTT to the server.
 - An rclone `garage` S3 remote on each client,
    path-style,
    region `garage`.
 - A bisync exclude filter (`garage-filter.txt`,
-   rule `- **‛**`) passed by every
-  client via `--filter-from`.
+   rule `- **‛**`) passed by every client via `--filter-from`.
    Without it,
-   bisync aborts on the stale double-encoded
-  "phantom" keys that the bucket lists but cannot serve.
-   See the phantom-key
-  section below and
+   bisync aborts on the stale double-encoded "phantom" keys that the bucket lists but cannot serve.
+   See the phantom-key section below and
   [the phantom-keys troubleshooting doc](../troubleshooting/rclone-double-encode-phantom-keys.md).
 - Two flags on every bisync invocation,
-   needed because the link to the server has
-  a high RTT:
+   needed because the link to the server has a high RTT:
    `--fast-list` (one bulk recursive S3 listing instead of a
   per-directory walk) and `--use-server-modtime` (compare on each object's
   LastModified from the listing instead of a per-object HEAD for mtime metadata).
   Without them a single run spends minutes HEADing every object.
    Trade-off:
-   a
-  client's local file mtimes become the server-side LastModified,
-   not the original
-  authoring time.
+   a client's local file mtimes become the server-side LastModified,
+   not the original authoring time.
 - A scheduler per client:
    a `user` systemd timer every five minutes plus a change watcher on Linux,
-   a launchd
-  LaunchAgent on macOS,
+   a launchd LaunchAgent on macOS,
    a Task Scheduler job on Windows,
-   each bisyncing
-  `garage:files/Plain` against the client's local `Plain` directory.
+   each bisyncing `garage:files/Plain` against the client's local `Plain` directory.
 
 ## Artifacts referenced (do not duplicate)
 
@@ -262,12 +246,10 @@ In the personal notes folder (not this repo):
 
 - `garage-coolify-compose.yml`:
    the full Garage compose,
-   the secret-generation
-  commands,
+   the secret-generation commands,
    the storage split,
    and the rclone client commands.
-   Paste this into
-  Coolify in Stage A;
+   Paste this into Coolify in Stage A;
    read its header for the env vars to set.
 - `decision-file-sync.md`:
    why Garage over copyparty,
@@ -287,62 +269,47 @@ In this repo:
 
 - The client parts (rclone remote,
    scheduler units) are plain commands;
-   on a
-  fresh machine you run Stage C and the matching Stage D directly,
+   on a fresh machine you run Stage C and the matching Stage D directly,
    no UI needed.
 - The Garage deploy is a Coolify web-UI action.
    Coolify has an API,
-   but the
-  established workflow is the UI,
+   but the established workflow is the UI,
    so Stage A is written as UI steps.
-- The Caddyfile is on the Coolify host and self-managed (Coolify's own Caddy
-  management is disabled).
+- The Caddyfile is on the Coolify host and self-managed (Coolify's own Caddy management is disabled).
    Clients cannot reach the server's admin surface
   (Garage admin API on `:3903` is loopback-only on the host),
-   so Stage B is done
-  over SSH on the host.
+   so Stage B is done over SSH on the host.
 
 ## The phantom-key filter (read before Stage C)
 
-The bucket lists a small set of keys (5 as of 2026-06) whose names carry rclone's
-escape rune U+201B (`‛`),
-created once by a double-encode during the original
-Seafile-to-Garage migration;
+The bucket lists a small set of keys (5 as of 2026-06) whose names carry rclone's escape rune U+201B (`‛`),
+created once by a double-encode during the original Seafile-to-Garage migration;
 each is a `…‛‛：…` name.
-Garage lists them but returns
-`404` on HEAD/GET,
-and rclone bisync treats a single unreadable source object as
-fatal:
+Garage lists them but returns `404` on HEAD/GET,
+and rclone bisync treats a single unreadable source object as fatal:
 the whole run aborts with `Bisync aborted. Must run --resync to recover`.
 
 They cannot be removed:
 an S3 `DELETE` is a silent no-op on them,
-and
-`garage repair tables` does not reconcile them on a single node (both verified).
+and `garage repair tables` does not reconcile them on a single node (both verified).
 So every client excludes them with a filter instead.
 Nothing regenerates them
 (the only writer is rclone on the default encoding with a clean local tree),
-so
-this is a permanent,
+so this is a permanent,
 set-once measure.
 
 The rule must be `- **‛**`,
 matching `‛` anywhere in the full path.
-The narrower
-`- *‛*` matches only the base name,
+The narrower `- *‛*` matches only the base name,
 so it catches a phantom file
 (`…‛‛：第2卷.pdf`) but misses one nested inside a phantom directory
 (`…‛‛：第2卷.sdr/metadata.pdf.lua`,
 base name `metadata.pdf.lua`).
-Default-modtime
-runs hid that gap:
-they HEAD every object while listing and silently drop the
-un-HEAD-able phantom.
+Default-modtime runs hid that gap:
+they HEAD every object while listing and silently drop the un-HEAD-able phantom.
 With `--use-server-modtime` there is no per-object HEAD,
-so
-the filter is the only thing keeping the phantom out.
-Use the full-path form on
-every client.
+so the filter is the only thing keeping the phantom out.
+Use the full-path form on every client.
 
 Create the filter file on each client before its first bisync:
 
@@ -352,8 +319,7 @@ printf '%s\n' '- **‛**' > ~/.config/rclone/garage-filter.txt
 hexdump -C ~/.config/rclone/garage-filter.txt
 ```
 
-On Windows the file lives beside the rclone config at
-`%APPDATA%\rclone\garage-filter.txt`;
+On Windows the file lives beside the rclone config at `%APPDATA%\rclone\garage-filter.txt`;
 the byte content is identical.
 
 Pass it to every bisync invocation as `--filter-from ~/.config/rclone/garage-filter.txt`.
@@ -369,15 +335,12 @@ Have these ready before starting:
 
 - Login to **Coolify** for the target server.
 - An **SSH** session to the Coolify host (for the data dir and the Caddyfile).
-- The saved S3 credentials `GARAGE_DEFAULT_ACCESS_KEY` (format `GK` + 24 hex)
-  and `GARAGE_DEFAULT_SECRET_KEY` (64 hex).
+- The saved S3 credentials `GARAGE_DEFAULT_ACCESS_KEY` (format `GK` + 24 hex) and `GARAGE_DEFAULT_SECRET_KEY` (64 hex).
    If lost,
-   you will mint new ones in
-  Stage A and re-point rclone in Stage C.
+   you will mint new ones in Stage A and re-point rclone in Stage C.
 - rclone on each client:
    `mise use -g rclone` on Linux,
-   `brew install rclone` on
-  macOS (Homebrew installs to `/opt/homebrew/bin/rclone`).
+   `brew install rclone` on macOS (Homebrew installs to `/opt/homebrew/bin/rclone`).
 
 ## Steps
 
@@ -401,22 +364,19 @@ TODO | DONE
 3.  Paste the entire contents of `garage-coolify-compose.yml` into the editor.
     Expected:
      the editor shows the `garage` service and a `configs:` block.
-4.  Open **Environment Variables** and add the five secrets named in the compose
-    header (`GARAGE_RPC_SECRET`,
+4.  Open **Environment Variables** and add the five secrets named in the compose header (`GARAGE_RPC_SECRET`,
      `GARAGE_ADMIN_TOKEN`,
      `GARAGE_METRICS_TOKEN`,
     `GARAGE_DEFAULT_ACCESS_KEY`,
      `GARAGE_DEFAULT_SECRET_KEY`),
-     each generated with
-    the command written beside it in that header.
+     each generated with the command written beside it in that header.
      Expected:
      five variables saved.
     Keep the access key and secret key;
      they are your S3 login for Stage C.
 5.  Click **Deploy**.
      Expected:
-     the deploy log ends with the `garage` container
-    running and no restart loop.
+     the deploy log ends with the `garage` container running and no restart loop.
 
 ### Stage B: drop HTTP/2 at Caddy
 
@@ -438,8 +398,7 @@ TODO | DONE
 3.  Confirm the `garage.c.aquati.cat` site reverse-proxies to **127.0.0.1:3900**
     (the loopback port the compose publishes).
      Expected:
-     the site block routes to
-    `127.0.0.1:3900`.
+     the site block routes to `127.0.0.1:3900`.
 4.  Reload Caddy:
      `systemctl reload caddy` (or `caddy reload --config <path>`).
     Expected:
@@ -462,8 +421,7 @@ TODO | DONE
      ```
 
     Expected:
-     `rclone lsf garage:files` returns `Plain/` (or an empty list on a
-    fresh store),
+     `rclone lsf garage:files` returns `Plain/` (or an empty list on a fresh store),
      with no `directory not found` error.
 3.  Create the phantom-key filter file (see the phantom-key section):
 
@@ -472,8 +430,7 @@ TODO | DONE
      ```
 
     Expected:
-     `hexdump -C ~/.config/rclone/garage-filter.txt` shows
-    `2d 20 2a 2a e2 80 9b 2a 2a 0a`.
+     `hexdump -C ~/.config/rclone/garage-filter.txt` shows `2d 20 2a 2a e2 80 9b 2a 2a 0a`.
 4.  Establish the baseline,
      first run only,
      never repeat `--resync`:
@@ -487,13 +444,10 @@ TODO | DONE
 
     Expected:
      the log ends with `Bisync successful`.
-     The first run pulls the full
-    tree (here ~55 GB),
+     The first run pulls the full tree (here ~55 GB),
      so it is bounded by download bandwidth;
-     `--fast-list` plus
-    `--use-server-modtime` keep the listing and comparison to a few seconds,
-     so
-    later runs finish in well under a minute.
+     `--fast-list` plus `--use-server-modtime` keep the listing and comparison to a few seconds,
+     so later runs finish in well under a minute.
 
 ### Stage D (Linux): install the sync, its five-minute timer and the change watcher
 
@@ -553,8 +507,7 @@ because neither `/bin/sh -l` nor the fish login shell finds the toolchain's `bin
 `--compare size,checksum` with the inline hasher remote as the local side keeps an upload from reading back as changed,
 and `--conflict-resolve path2` keeps this machine's copy under the name on a real two-sided edit;
 see [the conflict diagnosis](../troubleshooting/rclone-bisync-use-server-modtime-phantom-conflicts.md).
-The
-`--filter-from`,
+The `--filter-from`,
 `--fast-list`,
 and `--use-server-modtime` flags are mandatory
 (phantom keys and the high-latency link);
@@ -564,8 +517,7 @@ see "What this builds".
 
 1.  Write `~/Library/LaunchAgents/cat.aquati.rclone-bisync-garage.plist` (the
     local path and the `--config` path must be absolute;
-     launchd does not expand
-    `~`):
+     launchd does not expand `~`):
 
      ```xml
      <?xml version="1.0" encoding="UTF-8"?>
@@ -606,8 +558,7 @@ see "What this builds".
 
     Replace `USERNAME` throughout.
      Expected:
-    `plutil -lint ~/Library/LaunchAgents/cat.aquati.rclone-bisync-garage.plist`
-    prints `... : OK`.
+    `plutil -lint ~/Library/LaunchAgents/cat.aquati.rclone-bisync-garage.plist` prints `... : OK`.
 2.  Load it:
      `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/cat.aquati.rclone-bisync-garage.plist`.
     Expected:
@@ -619,31 +570,24 @@ see "What this builds".
      one per pass.
 
     A LaunchAgent runs only while the user is logged in (the Aqua session);
-     there
-    is no `linger` equivalent.
+     there is no `linger` equivalent.
      For a personal Mac that stays logged in,
-     the
-    `StartCalendarInterval` fires every hour and catches up once on wake.
+     the `StartCalendarInterval` fires every hour and catches up once on wake.
 
 ### Stage D (Windows): install the hourly Task Scheduler job
 
 The default shell is `cmd`,
-and a mise-installed rclone is on `PATH` only in
-interactive shells,
+and a mise-installed rclone is on `PATH` only in interactive shells,
 so the job calls rclone by absolute path
 (`%LOCALAPPDATA%\mise\shims\rclone.exe`,
 the mise shim,
-stable across
-`mise upgrade rclone`).
-Logging uses rclone's own `--log-file` because Task
-Scheduler cannot redirect with `>`.
+stable across `mise upgrade rclone`).
+Logging uses rclone's own `--log-file` because Task Scheduler cannot redirect with `>`.
 
 1.  Confirm rclone:
-     `"%LOCALAPPDATA%\mise\shims\rclone.exe" version` prints
-    `rclone v1.74.3` or newer.
+     `"%LOCALAPPDATA%\mise\shims\rclone.exe" version` prints `rclone v1.74.3` or newer.
 2.  Put the rclone config and filter under `%APPDATA%\rclone\`:
-     `rclone.conf` (the
-    `[garage]` remote from Stage C) and `garage-filter.txt` (the `- **‛**` rule).
+     `rclone.conf` (the `[garage]` remote from Stage C) and `garage-filter.txt` (the `- **‛**` rule).
     Write the filter from PowerShell so no BOM or codepage corrupts the `‛`:
 
      ```powershell
@@ -653,8 +597,7 @@ Scheduler cannot redirect with `>`.
 
     Expected:
      `"%LOCALAPPDATA%\mise\shims\rclone.exe" listremotes` prints `garage:`,
-    and `Format-Hex "$env:APPDATA\rclone\garage-filter.txt"` shows
-    `2D 20 2A 2A E2 80 9B 2A 2A 0A`.
+    and `Format-Hex "$env:APPDATA\rclone\garage-filter.txt"` shows `2D 20 2A 2A E2 80 9B 2A 2A 0A`.
 3.  Establish the baseline (first run only):
 
      ```bat
@@ -663,10 +606,8 @@ Scheduler cannot redirect with `>`.
 
     Expected:
      the run ends with `Bisync successful`.
-4.  Write the task definition to `%USERPROFILE%\rclone-bisync-garage.xml` (replace
-    `USERNAME`;
-     Task Scheduler does not expand `%USERPROFILE%` inside
-    `<Command>`/`<Arguments>`):
+4.  Write the task definition to `%USERPROFILE%\rclone-bisync-garage.xml` (replace `USERNAME`;
+     Task Scheduler does not expand `%USERPROFILE%` inside `<Command>`/`<Arguments>`):
 
      ```xml
      <?xml version="1.0" encoding="UTF-16"?>
@@ -709,16 +650,12 @@ Scheduler cannot redirect with `>`.
      </Task>
      ```
 
-    `MultipleInstancesPolicy` of `IgnoreNew` keeps a slow run from overlapping the
-    next hour;
-     `LogonType` `InteractiveToken` runs as the logged-in user with no
-    stored password (like the Mac agent,
+    `MultipleInstancesPolicy` of `IgnoreNew` keeps a slow run from overlapping the next hour;
+     `LogonType` `InteractiveToken` runs as the logged-in user with no stored password (like the Mac agent,
      it runs only while logged in).
 5.  `schtasks` reads the XML as UTF-16 only;
-     a UTF-8 file fails with
-    `ERROR: The task XML is malformed. ... unable to switch the encoding`.
-     Rewrite
-    it as UTF-16 (LE BOM),
+     a UTF-8 file fails with `ERROR: The task XML is malformed. ... unable to switch the encoding`.
+     Rewrite it as UTF-16 (LE BOM),
      then register:
 
      ```powershell
@@ -735,12 +672,9 @@ Scheduler cannot redirect with `>`.
 6.  Trigger one run:
      `schtasks /run /tn "rclone-bisync-garage"`.
      Expected:
-     once it
-    finishes,
-     the tail of `%USERPROFILE%\rclone-bisync.log` contains
-    `Bisync successful`,
-     and
-    `schtasks /query /tn "rclone-bisync-garage" /v /fo list` shows `Last Result: 0`.
+     once it finishes,
+     the tail of `%USERPROFILE%\rclone-bisync.log` contains `Bisync successful`,
+     and `schtasks /query /tn "rclone-bisync-garage" /v /fo list` shows `Last Result: 0`.
 
 ## What to check
 
@@ -752,11 +686,9 @@ Run each and match the exact string:
 - Transport is no longer HTTP/2:
   `curl -sSI https://garage.c.aquati.cat` shows a first line `HTTP/1.1 403`,
   plus headers `Via: 1.1 Caddy` and `Alt-Svc: h3=":443"`.
-   A first line of
-  `HTTP/2 403` means the `protocols h1 h3` change in Stage B did not take.
+   A first line of `HTTP/2 403` means the `protocols h1 h3` change in Stage B did not take.
 - Garage is healthy (on the Coolify host):
-  `docker exec $(docker ps --format '{{.Names}}' | grep -i garage) /garage bucket list`
-  output contains `files`.
+  `docker exec $(docker ps --format '{{.Names}}' | grep -i garage) /garage bucket list` output contains `files`.
 - rclone can reach the bucket:
   `rclone lsf garage:files` returns `Plain/` without `directory not found`.
 - The filter file is correct on each client:
@@ -764,24 +696,19 @@ Run each and match the exact string:
   (on Windows,
    `Format-Hex` of `%APPDATA%\rclone\garage-filter.txt` shows the same bytes).
 - The sync ran clean (Linux):
-  `journalctl --user -u rclone-bisync-garage.service -n 40` contains
-  `Bisync successful` twice per run,
+  `journalctl --user -u rclone-bisync-garage.service -n 40` contains `Bisync successful` twice per run,
   one per pass.
 - The sync ran clean (macOS):
   `tail ~/Library/Logs/rclone-bisync-garage.log` contains `Bisync successful`.
 - The sync ran clean (Windows):
-   the tail of `%USERPROFILE%\rclone-bisync.log`
-  contains `Bisync successful`,
-   and
-  `schtasks /query /tn "rclone-bisync-garage" /v /fo list` shows `Last Result: 0`.
+   the tail of `%USERPROFILE%\rclone-bisync.log` contains `Bisync successful`,
+   and `schtasks /query /tn "rclone-bisync-garage" /v /fo list` shows `Last Result: 0`.
 - No phantom files reached the local tree:
   `find ~/Plain -path '*‛*'` (or `~/Seafile/Plain`) prints nothing;
    on Windows,
-  `Get-ChildItem -Recurse "$env:USERPROFILE\Plain" | Where-Object Name -match '‛'`
-  prints nothing.
+  `Get-ChildItem -Recurse "$env:USERPROFILE\Plain" | Where-Object Name -match '‛'` prints nothing.
 - The scheduler is armed (Linux):
-  `systemctl --user list-timers rclone-bisync-garage.timer` prints a `NEXT`
-  timestamp within five and a half minutes.
+  `systemctl --user list-timers rclone-bisync-garage.timer` prints a `NEXT` timestamp within five and a half minutes.
 - The watcher runs (Linux):
   `systemctl --user is-active rclone-bisync-garage-watch.service` prints `active`.
 - The installed files match the package (Linux):
@@ -799,43 +726,32 @@ TODO | DONE
 
 Undo,
 from least to most destructive.
-Local files in the client's `Plain`
-directory are never touched by any of these.
+Local files in the client's `Plain` directory are never touched by any of these.
 
 - Stop and remove the scheduler (Linux):
   `systemctl --user disable --now rclone-bisync-garage.timer`,
-   then
-  `rm ~/.config/systemd/user/rclone-bisync-garage.{service,timer}`,
-   then
-  `systemctl --user daemon-reload`.
+   then `rm ~/.config/systemd/user/rclone-bisync-garage.{service,timer}`,
+   then `systemctl --user daemon-reload`.
    Then `loginctl disable-linger $(id -un)`.
 - Stop and remove the scheduler (macOS):
   `launchctl bootout gui/$(id -u)/cat.aquati.rclone-bisync-garage`,
-   then
-  `rm ~/Library/LaunchAgents/cat.aquati.rclone-bisync-garage.plist`.
+   then `rm ~/Library/LaunchAgents/cat.aquati.rclone-bisync-garage.plist`.
 - Stop and remove the scheduler (Windows):
   `schtasks /delete /tn "rclone-bisync-garage" /f`,
-   then
-  `del "%USERPROFILE%\rclone-bisync-garage.xml"`.
+   then `del "%USERPROFILE%\rclone-bisync-garage.xml"`.
 - Force a fresh baseline next time (clears bisync state):
   `rm -rf ~/.cache/rclone/bisync/garage_files_Plain..*` on Linux,
   `rm -rf ~/Library/Caches/rclone/bisync/garage_files_Plain..*` on macOS,
-   or
-  `rmdir /s /q "%LOCALAPPDATA%\rclone\bisync"` on Windows.
-   The next sync then
-  needs `--resync` again.
+   or `rmdir /s /q "%LOCALAPPDATA%\rclone\bisync"` on Windows.
+   The next sync then needs `--resync` again.
 - Remove the rclone remote and filter:
    `rclone config delete garage`,
-   then
-  `rm ~/.config/rclone/garage-filter.txt` (on Windows,
+   then `rm ~/.config/rclone/garage-filter.txt` (on Windows,
   `del "%APPDATA%\rclone\garage-filter.txt"`).
 - Re-enable HTTP/2 at Caddy:
-   delete the `servers :443 { protocols h1 h3 }` block
-  from the Caddyfile and `systemctl reload caddy`.
+   delete the `servers :443 { protocols h1 h3 }` block from the Caddyfile and `systemctl reload caddy`.
 - Tear down Garage:
    in **Coolify**,
-   delete the compose resource and its
-  `garage-meta` volume;
-   optionally empty `/mnt/storagebox/garage-data` on the
-  host.
+   delete the compose resource and its `garage-meta` volume;
+   optionally empty `/mnt/storagebox/garage-data` on the host.
    This deletes all uploaded objects.

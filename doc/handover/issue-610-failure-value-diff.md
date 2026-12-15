@@ -18,12 +18,10 @@
 
 ## Purpose
 
-The owner asked what to do about
-[Aquaticat/Monochromatic#610](https://github.com/Aquaticat/Monochromatic/issues/610):
+The owner asked what to do about [Aquaticat/Monochromatic#610](https://github.com/Aquaticat/Monochromatic/issues/610):
 a failing `toEqual` prints `expected [ …(31) ] to deeply equal []`,
 hiding what differs.
-The owner chose the full difference-first diff for
-`package/module/test-diagnostic`,
+The owner chose the full difference-first diff for `package/module/test-diagnostic`,
 and chose to keep the chai-side upstream draft local.
 Halted mid-implementation for the 2026-10-21 reboot.
 
@@ -43,8 +41,7 @@ Halted mid-implementation for the 2026-10-21 reboot.
   prototyped upstream fix in `chai-failure-value-truncation.patch`,
   upstream draft kept local per the owner (2026-10-21).
 - `doc/planning/module-test-failure-value-diff.md`:
-  the accepted proposal with the three rejected options and their
-  measurements.
+  the accepted proposal with the three rejected options and their measurements.
 
 ## What exists so far
 
@@ -59,8 +56,7 @@ now committed as WIP:
   `describeSide`.
   **Known flaw to fix first:**
   `enumerableKeys`'s guard admits non-enumerable string keys
-  (the `else if` branch is dead and the first clause ignores
-  enumerability for strings).
+  (the `else if` branch is dead and the first clause ignores enumerability for strings).
   Correct rule from the chai probes:
   own enumerable string keys plus own enumerable symbol keys,
   in `Reflect.ownKeys` order.
@@ -81,8 +77,7 @@ now committed as WIP:
     strings line-level with context,
     leaves render both values,
     kind mismatches use `describeSide`.
-    Caps on difference count with a visible `and N more differences`
-    marker.
+    Caps on difference count with a visible `and N more differences` marker.
     Cycle-safe (pair-visited guard).
 3.  Wire into `package/module/test-diagnostic/src/format-error.ts`
     where an error carries `actual`/`expected`
@@ -90,12 +85,9 @@ now committed as WIP:
     without changing the one-line-per-error contract:
     difference lines follow the error's own line.
     Re-export from `src/index.ts`.
-4.  Unit tests in `src/value-difference.unit.test.ts`
-    covering every branch,
-    including the acceptance case from
-    `doc/decision/module-test-failure-value-diff.md`:
-    31 findings of 174 characters differing in one entry prints that
-    one entry,
+4.  Unit tests in `src/value-difference.unit.test.ts` covering every branch,
+    including the acceptance case from `doc/decision/module-test-failure-value-diff.md`:
+    31 findings of 174 characters differing in one entry prints that one entry,
     not both lists.
     Import pattern matches `src/format-error.unit.test.ts`.
 5.  Consumer probe via `@monochromatic-dev/module-test`'s public API,
@@ -106,8 +98,7 @@ now committed as WIP:
 From chai 6.3.0 probes (outputs in the session):
 `NaN` equals `NaN`,
 `+0` differs from `-0`,
-objects compare by own enumerable string and symbol keys in any order
-with deep values,
+objects compare by own enumerable string and symbol keys in any order with deep values,
 non-enumerable keys ignored,
 getters read as values,
 arrays compare ordered and ignore extra non-index keys,
@@ -124,8 +115,7 @@ cycles by shape (`cycle vs flat` fails).
 
 ## How to resume
 
-Run `git log --oneline -4` and read
-`doc/decision/module-test-failure-value-diff.md` first,
+Run `git log --oneline -4` and read `doc/decision/module-test-failure-value-diff.md` first,
 then follow "What remains".
 Scratch probes from the diagnosis live in `${HOME}/temp/agent/`
 (`chai-truncate-probe.mjs`,

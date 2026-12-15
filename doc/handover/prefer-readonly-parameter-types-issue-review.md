@@ -301,8 +301,7 @@ and `semantic-overlay-filesystem.ts` delegates every unknown path to the live fi
   It contributes no rule work.
 - [#205](https://github.com/Aquaticat/Monochromatic/issues/205),
   closed:
-  an older `editord` lint handoff for the former native
-  `typescript/prefer-readonly-parameter-types` rule.
+  an older `editord` lint handoff for the former native `typescript/prefer-readonly-parameter-types` rule.
   Its capability-interface lessons are historical context,
   not the current plugin backlog.
 - [#373](https://github.com/Aquaticat/Monochromatic/issues/373),
@@ -572,8 +571,7 @@ replacers,
 and proxies are real user-code channels recorded in #427.
 A static plain-data type or fresh outer wrapper is not isolation proof.
 
-Completion criteria are those in
-[#423](https://github.com/Aquaticat/Monochromatic/issues/423),
+Completion criteria are those in [#423](https://github.com/Aquaticat/Monochromatic/issues/423),
 plus exact cold and warm fingerprint equality from the repaired cache.
 
 ### Design a run-frozen semantic filesystem

@@ -28,8 +28,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 > Moved 2026-10-29 by the generic package category elimination
@@ -69,8 +68,7 @@ The integration document `doc/handover/cli-git-native-integration.md` holds the 
 
 Commits on this branch,
 in order (all touch only `package/git-policy/cli/e2e`,
-`bin/e2e-native-container.mjs` and
-`mise.toml`;
+`bin/e2e-native-container.mjs` and `mise.toml`;
 nothing under `src/native/`):
 
 - `ef646ed87e`:
@@ -89,11 +87,9 @@ nothing under `src/native/`):
 
 - `E2E_WRAPPER` is `incumbent` (default,
   also when unset or empty) or `native`;
-  any other value throws
-  `WrapperSelectionError`.
+  any other value throws `WrapperSelectionError`.
   `WRAPPER_BIN` in `e2e/repository-fixture.ts` is the only place the wrapper directory enters a scenario:
-  it is the
-  first `PATH` entry of every wrapper run.
+  it is the first `PATH` entry of every wrapper run.
   Scenarios,
   the invariant checker and the report are untouched.
 - Before the first scenario the consumer opens the selected `git` and checks that it is an ELF executable (native) or a
@@ -101,8 +97,7 @@ nothing under `src/native/`):
   then prints `wrapper=<kind> <path> (<kind of program>)`.
   A run labelled native can therefore never drive the TypeScript wrapper.
 - Unit test `e2e/wrapper-selection.unit.test.ts` (6 checks across 2 `describe` blocks) passes under `node`;
-  the
-  rejecting checks were proven to fail when an expectation is flipped.
+  the rejecting checks were proven to fail when an expectation is flipped.
   `mise run //package/git-policy/cli:lint:oxlint:paths` reports 0 warnings and 0 errors for every added or changed
   file,
   and `lint:types` reports no error under `e2e/` or `bin/` (the package's other `src/*.unit.test.ts` errors come
@@ -123,13 +118,11 @@ nothing under `src/native/`):
   so the executable must not need a newer glibc;
   the native gate image is Debian 13.
   The image has no `/usr/bin/git`,
-  so the native wrapper finds the scenario's Git (`/opt/git/<version>/bin`) only
-  through `PATH` order,
+  so the native wrapper finds the scenario's Git (`/opt/git/<version>/bin`) only through `PATH` order,
   exactly as the incumbent does.
 - The base image `localhost/cli-git-concurrent-e2e:latest` is built by the existing
   `test:e2e:concurrent:image` task (needs `pack:npm`);
-  the native image task does not build it and fails with that
-  instruction when it is missing.
+  the native image task does not build it and fails with that instruction when it is missing.
 - Image built for the runs the "Rerun commands" section gives:
   `localhost/cli-git-concurrent-e2e-native:e2e`,
   id `1d843b0f655c`,
@@ -142,8 +135,7 @@ nothing under `src/native/`):
 `e2e/wrapper-surface-probe.ts` runs 25 non-commit commands that the scenarios send through the wrapper (and a few that
 policies may refuse) in a disposable linked-worktree repository,
 once per wrapper in the same image,
-and the driver
-compares exit code,
+and the driver compares exit code,
 arguments and output with object IDs masked.
 The two runs are sequential because both relabel the `e2e/` mount privately (`:Z`);
 concurrent containers contest it.
@@ -152,8 +144,7 @@ concurrent containers contest it.
 
 All from the repository root,
 through the host slot limiter (four slots shared with the other lanes;
-a mutation
-campaign can hold every slot for hours,
+a mutation campaign can hold every slot for hours,
 so a heavy command may wait).
 `GIT_POLICY_NATIVE_IMAGE_TAG` names the image tag;
 use one value per worktree.
@@ -191,13 +182,11 @@ Seed 1,
 Git 2.55.0,
 38 scenarios (the catalog has 38;
 with three Git versions it would be 114 runs,
-but the native
-floor is Git 2.55.0,
+but the native floor is Git 2.55.0,
 so the native run uses `--git 2.55.0` only).
 36 scenarios pass,
 including the five `sigkill-phase-*` scenarios,
-the reservation scenario and every replay
-scenario;
+the reservation scenario and every replay scenario;
 2 skip:
 `replay-unavailable-fails-fast` and `replay-unavailable-disjoint-burst` run only on Git 2.39.5
 (`replayPlumbing: 'absent'`),
@@ -205,8 +194,7 @@ which the native executable refuses.
 Native workload digests equal the incumbent's for the three scenarios both ran (`f5c1d30bb33a` for
 `baseline-explicit-commit`,
 `520136487c60` for `baseline-sigkill-post-commit`,
-`52025dfc1bc6` for
-`baseline-checker-positive-control`),
+`52025dfc1bc6` for `baseline-checker-positive-control`),
 so the seeded workload does not depend on the wrapper.
 `branch-switch-during-commit` is a real pass now:
 its held commit exits 1 with the `branch-switched` finding.
@@ -216,14 +204,12 @@ its held commit exits 1 with the `branch-switched` finding.
 The incumbent in this comparison and in the control run is the build baked into
 `localhost/cli-git-concurrent-e2e:latest` (image id `1d29d429cddf`,
 created 2026-09-26),
-whose
-`dist/final/node/index.mjs` has sha256 `8103d0848e168b52654e32a80a940de21535972033499f2e124eb451b09a944a`;
+whose `dist/final/node/index.mjs` has sha256 `8103d0848e168b52654e32a80a940de21535972033499f2e124eb451b09a944a`;
 it is not rebuilt from `13f60ef1b1`,
 so a difference introduced into the incumbent after that date is not covered.
 
 `test:e2e:concurrent:native:surface`:
-25 of 25 commands agree between that incumbent and the native executable on
-exit code,
+25 of 25 commands agree between that incumbent and the native executable on exit code,
 arguments and output (Git 2.55.0,
 linked worktree).
 The commands:
@@ -257,8 +243,7 @@ The comparator can detect a difference:
 with object IDs unmasked it reported `stash store`,
 `log` and `reset --hard`
 as different (the output carries IDs that differ between two containers),
-so the probe masks seven and forty digit
-hexadecimal tokens that hold a decimal digit.
+so the probe masks seven and forty digit hexadecimal tokens that hold a decimal digit.
 Unexercised:
 hook-nested wrapper calls (they need a commit),
 Git older than 2.55.0,
@@ -268,14 +253,11 @@ Windows.
 
 The default selector still drives the incumbent:
 `baseline-explicit-commit`,
-`baseline-sigkill-post-commit` and
-`baseline-checker-positive-control` pass on Git 2.55.0 with seed 1
+`baseline-sigkill-post-commit` and `baseline-checker-positive-control` pass on Git 2.55.0 with seed 1
 (`wrapper=incumbent /opt/cli-git/node_modules/.bin/git (Node script)`),
-the last one detecting its five planted
-violations.
+the last one detecting its five planted violations.
 The packed incumbent in that run is the one baked into `localhost/cli-git-concurrent-e2e:latest`;
-the `e2e/` code
-under test is the mounted working copy.
+the `e2e/` code under test is the mounted working copy.
 
 ## Facts for the integrator
 
@@ -301,11 +283,9 @@ are out of scope for the native executable.
 
 `src/native/transaction/transaction_phase.rs` implements the incumbent's protocol:
 `<phase>:kill`,
-`<phase>:kill:<directory>` and
-`<phase>:pause:<directory>`,
+`<phase>:kill:<directory>` and `<phase>:pause:<directory>`,
 with `<directory>/<phase>.reached` written at the phase,
-`<directory>/<phase>.release`
-waited for under `pause`,
+`<directory>/<phase>.release` waited for under `pause`,
 and `race-lost-<n>` files for the occurrence.
 The five `sigkill-phase-*` scenarios and the `race-lost` pause in `reservation-after-lost-races` pass with it.
 
@@ -317,8 +297,7 @@ The JSONL comparison against the incumbent is `mise run //package/git-policy/cli
 ## Scenarios and rerun
 
 The scenarios,
-grouped by fixture file under `package/git-policy/cli/e2e` (all 36 non-skipped ones on 2.55.0 need the
-commit path):
+grouped by fixture file under `package/git-policy/cli/e2e` (all 36 non-skipped ones on 2.55.0 need the commit path):
 
 - `scenario-baseline-commit-fixture.ts`:
   `baseline-explicit-commit`,
@@ -379,8 +358,7 @@ commit path):
   see "Git floor").
 
 The command that runs all of them (a full run takes about 33 minutes under host load,
-so start it as its own unit with a
-memory cap and wait for its log):
+so start it as its own unit with a memory cap and wait for its log):
 
 ```sh
 # repository root
@@ -404,8 +382,7 @@ GIT_POLICY_NATIVE_IMAGE_TAG=e2e node "${HOME}/temp/agent/gate-slot.ts" \
 Git 2.39.5 and 2.40.0 stay out of the native runs (see "Git floor").
 The task exits non-zero when any scenario fails or errors;
 every run prints its seed first,
-so a failure replays with
-the same `--seed`.
+so a failure replays with the same `--seed`.
 
 ## Choices open to veto
 
@@ -414,13 +391,11 @@ the same `--seed`.
   The cost is that the base image must exist and holds an incumbent that the native runs never put on `PATH`.
 - The executable is compiled in `rust:1.97-bookworm`,
   not in the native gate image (Debian 13),
-  to match the
-  runtime glibc.
+  to match the runtime glibc.
   The gate stays the authority for Clippy and unit tests.
 - `bin/e2e-native-container.mjs` copies the snapshot file list of `bin/test-native-container.mjs` and
   `bin/interop-native-container.mjs` (a third copy);
-  extracting one shared function would touch scripts other lanes
-  edit,
+  extracting one shared function would touch scripts other lanes edit,
   so it is left for the integrator.
 - The seed 1 run covers one interleaving of the free-running scenarios;
   the integration document records the further seeds.
@@ -429,9 +404,7 @@ the same `--seed`.
 
 No gate was skipped by this lane.
 `native:test:container` and `native:clippy` were not run because nothing under `src/native/` changed;
-this lane's
-container evidence is the native end-to-end image `1d843b0f655c` (base `1d29d429cddf`).
+this lane's container evidence is the native end-to-end image `1d843b0f655c` (base `1d29d429cddf`).
 Mutation testing,
 planted controls and fuzz targets do not apply:
-the lane adds test harness code and no
-`src/native` code.
+the lane adds test harness code and no `src/native` code.

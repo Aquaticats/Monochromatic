@@ -6,8 +6,7 @@ The user approved the design and authorized implementation on 2026-11-25T18:02:1
 
 ## Current state
 
-The design tree is recorded in
-`doc/planning/claude-code-bash-blocking-timeout.md`.
+The design tree is recorded in `doc/planning/claude-code-bash-blocking-timeout.md`.
 Its user-question frontier is empty.
 Implementation and the post-review fixes are committed.
 

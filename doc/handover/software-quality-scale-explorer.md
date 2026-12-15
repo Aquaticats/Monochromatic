@@ -2,8 +2,7 @@
 
 ## Request and accepted scope
 
-The user requested fixes to
-`/var/home/user/Downloads/software_quality_scale_explorer (2).html`
+The user requested fixes to `/var/home/user/Downloads/software_quality_scale_explorer (2).html`
 and invoked the grilling skill.
 
 The user confirmed the explorer primarily expresses and refines their software-quality philosophy.
@@ -46,8 +45,7 @@ Original HTML source locations:
 - Line 284 defines eight criteria and numeric weights totalling 10.4.
 - Lines 285 and 286 define endpoint gates.
 - Lines 440 to 462 average answered criteria and round to an integer.
-  Primary contract at 0 with all other criteria at 10 gives
-  `82 / 10.4 = 7.884615...`,
+  Primary contract at 0 with all other criteria at 10 gives `82 / 10.4 = 7.884615...`,
    rounded to 8 if hard gates remain unselected.
   This conflicts with the criterion's statement that strengths cannot compensate for defining-task failure.
 - Lines 346 to 362 attach score selection to numbers;
@@ -122,8 +120,7 @@ Subsequent snapshot and evaluation commands observed `about:blank`,
 including commands in one shell invocation.
 The captured image is blank and is not valid UX evidence.
 The browser bridge agent traced the reset to inconsistent launch flags.
-The required flag set is
-`agent-browser --session quality-explorer --allow-file-access --pin-tab` on every invocation.
+The required flag set is `agent-browser --session quality-explorer --allow-file-access --pin-tab` on every invocation.
 See `doc/troubleshooting/agent-browser-launch-option-reset.md` for source and positive/negative controls.
 
 Completed verification of the replacement:
@@ -153,8 +150,7 @@ Completed verification of the replacement:
    and method navigation were exercised.
 - At 320 and 375 CSS pixels,
    both views have document scroll width equal to viewport width.
-- Axe-core 4.12.1 reported zero violations and zero incomplete findings for
-  the desktop dark assessment,
+- Axe-core 4.12.1 reported zero violations and zero incomplete findings for the desktop dark assessment,
   mobile assessment,
   desktop light catalogue,
   and desktop light assessment states tested.

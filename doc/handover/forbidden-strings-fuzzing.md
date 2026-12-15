@@ -82,8 +82,7 @@ Each completed with `-runs=100 -max_total_time=10 -timeout=5 -rss_limit_mb=1024`
 This is a relocation smoke check,
 not a long-running fuzz campaign.
 
-The rebuilt Git CLI passed the existing exclusion lifecycle fixture
-through `check`,
+The rebuilt Git CLI passed the existing exclusion lifecycle fixture through `check`,
 `fix`,
 `commit`,
 and `push` against disposable local repositories and a disposable bare remote.
@@ -132,24 +131,20 @@ the `corpus/<target>/` tree is wholly gitignored scratch,
 and fuzz invocations pass `corpus/<target> seeds/<target>` as explicit
 libFuzzer corpus dirs (new discoveries land only in the first).
 Mentions of a `seed-*` `.gitignore` re-include and of seeds under
-`corpus/<target>/` describe the layout as it was when this snapshot was
-written;
+`corpus/<target>/` describe the layout as it was when this snapshot was written;
 see `doc/decision/gitignore-negations.md` for the design.
 
 ## Overall task
 
-Implement coverage-guided fuzzing for `package/cli/forbidden-strings`
-using cargo-fuzz,
+Implement coverage-guided fuzzing for `package/cli/forbidden-strings` using cargo-fuzz,
 a `fuzz_api` Cargo feature,
 a structured generator,
 curated seeds,
 a dictionary,
 and bounded local verification.
-CI is
-deferred.
+CI is deferred.
 Final criterion is **soundness-by-revert** — confirm
-`fuzz_extract_gate_soundness` catches a real bug when run against a
-reverted commit.
+`fuzz_extract_gate_soundness` catches a real bug when run against a reverted commit.
 
 Plan path:
 `/home/user/.claude/plans/setup-fuzzing-for-forbidden-strings-merged.md`.
@@ -166,9 +161,7 @@ Plan path:
 - `cargo +nightly fuzz build` succeeds on the bare scaffold (verified — 18s cold).
 - `mise run lint`,
    `mise run lint:clippy`,
-   and `mise run test` for
-  `package/cli/forbidden-strings` all pass with the lib extraction and
-  fuzz_api in place.
+   and `mise run test` for `package/cli/forbidden-strings` all pass with the lib extraction and fuzz_api in place.
 
 ## Commits landed (in order, most recent first)
 
@@ -286,18 +279,15 @@ The `src/` and `src/bin/` and `dictionaries/` and `corpus/` subdirectories do NO
 ### Step A — Add the structured generator (phase 6)
 
 Create `fuzz/src/generators.rs`.
-The file must define `Arbitrary`-deriving
-types that bound the generated pattern source.
-Plan §6 lists the exact
-caps:
+The file must define `Arbitrary`-deriving types that bound the generated pattern source.
+Plan §6 lists the exact caps:
 literal atoms ≤16 B,
 concats ≤4 elements,
 alternations ≤3 branches,
 depth ≤6,
 set-algebra nodes ≤2,
 content ≤4 KiB.
-Constructs the generator
-must be able to reach are also listed in §6 (inline/scoped flags,
+Constructs the generator must be able to reach are also listed in §6 (inline/scoped flags,
 non-capturing groups,
 classes,
 quantifiers,
@@ -308,20 +298,15 @@ escaped lookalikes,
 Unicode WS bytes).
 
 Suggested module layout:
-a `RuleSrc` type that derives `Arbitrary` and
-serialises to a regex source string,
-plus a `Content` type that derives
-`Arbitrary` and bounds at 4 KiB.
+a `RuleSrc` type that derives `Arbitrary` and serialises to a regex source string,
+plus a `Content` type that derives `Arbitrary` and bounds at 4 KiB.
 Bias content toward rendered literals
 plus single-byte mutations (per §6 final bullet).
 
-Reference this file from every fuzz target via
-`use forbidden_strings_fuzz::generators::*;` once the lib target is
+Reference this file from every fuzz target via `use forbidden_strings_fuzz::generators::*;` once the lib target is
 declared in `fuzz/Cargo.toml`.
-(Currently `fuzz/Cargo.toml` only has
-[[bin]] entries;
-you'll need to add `[lib] path = "src/lib.rs"` and a
-`src/lib.rs` that re-exports the generators module.
+(Currently `fuzz/Cargo.toml` only has [[bin]] entries;
+you'll need to add `[lib] path = "src/lib.rs"` and a `src/lib.rs` that re-exports the generators module.
 )
 
 ### Step B — Write the 7 fuzz targets (phase 7)
@@ -329,48 +314,33 @@ you'll need to add `[lib] path = "src/lib.rs"` and a
 For each target listed in plan §7,
 create `fuzz/fuzz_targets/<name>.rs`
 and add a matching `[[bin]]` block to `fuzz/Cargo.toml`.
-Order by
-priority:
+Order by priority:
 
 1.  **`fuzz_extract_gate_soundness`** — primary.
      Per §7.1:
-     assert that for
-    every regex match in haystack,
-     at least one extracted gate substring
-    from `extract_gating_substrings` is present in the haystack under the
+     assert that for every regex match in haystack,
+     at least one extracted gate substring from `extract_gating_substrings` is present in the haystack under the
     gate's case-sensitivity mode.
-     Use `compile_rule_src` so the fuzzer and
-    production share the compile path.
+     Use `compile_rule_src` so the fuzzer and production share the compile path.
      Reject oversized patterns,
-     compile
-    failures,
+     compile failures,
      and zero-match cases.
      Panic message:
-     pattern source +
-    content length + SHA-256 hex digest only (never raw bytes).
+     pattern source + content length + SHA-256 hex digest only (never raw bytes).
 2.  **`fuzz_ruleset_scan_invariants`** — build a bounded ruleset,
-     run
-    `scan_content`,
+     run `scan_content`,
      assert:
      every hit re-checks via regex on raw bytes,
     no column counter crosses UTF-8 boundary,
-     hit set invariant to rayon
-    thread count,
+     hit set invariant to rayon thread count,
      hit set invariant to rule order,
-     hit format matches the
-    `path:line:cols rule=N` shape.
-3.  **`fuzz_regex_engine_dispatch`** — assert resharp-only constructs
-    route to resharp;
+     hit format matches the `path:line:cols rule=N` shape.
+3.  **`fuzz_regex_engine_dispatch`** — assert resharp-only constructs route to resharp;
      plain constructs route to `regex` crate.
-     For the
-    feature subset both engines agree on,
-     compare `is_match` and non-empty
-    `find_all` on bounded haystacks.
-     Gate the comparison via
-    `both_engines_agree(src)` so the target stays sound as either engine
-    evolves.
-4.  **`fuzz_regex_syntax_walkers`** — panic-freedom + index invariants for
-    `group_body_start`,
+     For the feature subset both engines agree on,
+     compare `is_match` and non-empty `find_all` on bounded haystacks.
+     Gate the comparison via `both_engines_agree(src)` so the target stays sound as either engine evolves.
+4.  **`fuzz_regex_syntax_walkers`** — panic-freedom + index invariants for `group_body_start`,
      `find_matching_close_paren`,
      `skip_any_quantifier`,
     `quantifier_is_required`,
@@ -381,31 +351,24 @@ priority:
     hit-end clipping,
      `format_hit` redaction.
      Negative invariant:
-     the
-    formatted hit never contains any matched byte from the content slice.
-6.  **`fuzz_residual_shards`** — each input regex appears exactly once
-    across shards;
+     the formatted hit never contains any matched byte from the content slice.
+6.  **`fuzz_residual_shards`** — each input regex appears exactly once across shards;
      if any member regex matches a haystack,
-     the combined-
-    shard gate returns `Ok(true)` or `Err(())`,
+     the combined- shard gate returns `Ok(true)` or `Err(())`,
      never `Ok(false)`.
 7.  **`fuzz_literal_roundtrip`** — keep only if cheap.
 
-Delete `fuzz/fuzz_targets/fuzz_target_1.rs` when the first real target
-lands.
+Delete `fuzz/fuzz_targets/fuzz_target_1.rs` when the first real target lands.
 
 ### Step C — Dictionary and seeder (phase 8)
 
 - Write `fuzz/dictionaries/forbidden-strings.dict` per plan §8.1.
-   Token
-  list is exhaustive there.
+   Token list is exhaustive there.
 - Write `fuzz/src/bin/seed-from-tests.rs` per §8.2.
-   It extracts byte
-  literals from `src/rules/extract_tests.rs`,
+   It extracts byte literals from `src/rules/extract_tests.rs`,
    `atom_tests.rs`,
   `engine_tests.rs`,
-   `algebra_tests.rs` and writes them to
-  `fuzz/corpus/<target>/seed-<sha>` (the `seed-*` prefix matches the
+   `algebra_tests.rs` and writes them to `fuzz/corpus/<target>/seed-<sha>` (the `seed-*` prefix matches the
   `.gitignore` re-include).
    At runtime,
    verify with `git check-ignore`
@@ -413,40 +376,31 @@ lands.
 
 ### Step D — Tooling integration (phase 9)
 
-1.  Root `mise.toml` `[tools]` — add `"cargo:cargo-fuzz" = "0.13.1"`
-    next to the existing `"cargo:fastmod"`.
-2.  Per-package nightly pinning — either add to
-    `package/cli/forbidden-strings/mise.toml` `[tools]` (preferred per
+1.  Root `mise.toml` `[tools]` — add `"cargo:cargo-fuzz" = "0.13.1"` next to the existing `"cargo:fastmod"`.
+2.  Per-package nightly pinning — either add to `package/cli/forbidden-strings/mise.toml` `[tools]` (preferred per
     plan),
-     or set `RUSTUP_TOOLCHAIN=nightly` per fuzz task as the
-    fallback.
+     or set `RUSTUP_TOOLCHAIN=nightly` per fuzz task as the fallback.
      The simpler fallback is fine;
-     nightly is currently
-    installed system-wide.
+     nightly is currently installed system-wide.
 3.  Add to `package/cli/forbidden-strings/mise.toml` `[tasks.fuzz:list]`,
     `[tasks.fuzz:build]`,
      `[tasks.fuzz:smoke]`,
      `[tasks.fuzz:run]`,
     `[tasks.fuzz:seed]`.
      Plan §9.3 spells out the command bodies.
-4.  **DO NOT** add a `fuzz:install` task — mise's tool system handles
-    installation (per plan §9.4).
+4.  **DO NOT** add a `fuzz:install` task — mise's tool system handles installation (per plan §9.4).
 5.  Document the bounded container wrapper in README:
     `podman run --memory=2g --cpus=2 --rm -v "$PWD":/work -w /work <image> mise run //package/cli/forbidden-strings:fuzz:build`.
 
 ### Step E — Documentation (phase 10)
 
-Update `package/cli/forbidden-strings/README.md` with the sections in
-plan §10.1.
-Split into a dedicated `FUZZING.md` only if README exceeds
-120 lines after the additions.
+Update `package/cli/forbidden-strings/README.md` with the sections in plan §10.1.
+Split into a dedicated `FUZZING.md` only if README exceeds 120 lines after the additions.
 
 `PERF.md`:
-only add findings if fuzzing surfaces a compile-time or
-scan-time cliff during smoke runs.
+only add findings if fuzzing surfaces a compile-time or scan-time cliff during smoke runs.
 If smoke is clean,
-no `PERF.md` edit
-needed.
+no `PERF.md` edit needed.
 
 ### Step F — Final verification (phase 11)
 
@@ -457,12 +411,9 @@ Run in order:
 3.  `mise run //package/cli/forbidden-strings:lint`
 4.  `mise run //package/cli/forbidden-strings:lint:clippy`
 5.  Release binary CLI smoke (any temp file with a known rule).
-6.  `mise run //package/cli/forbidden-strings:fuzz:build` inside the
-    container wrapper.
-7.  `mise run //package/cli/forbidden-strings:fuzz:smoke` inside the
-    container wrapper.
-8.  `git check-ignore --verbose package/cli/forbidden-strings.fuzz/Cargo.lock`
-    must return no match.
+6.  `mise run //package/cli/forbidden-strings:fuzz:build` inside the container wrapper.
+7.  `mise run //package/cli/forbidden-strings:fuzz:smoke` inside the container wrapper.
+8.  `git check-ignore --verbose package/cli/forbidden-strings.fuzz/Cargo.lock` must return no match.
     Cargo lockfiles are not gitignored.
 9.  Sentinel commands from `AGENTS.md` "Git cleanup and worktree safety
     reviews" to confirm no fuzz output escapes the ignore set.
@@ -470,11 +421,9 @@ Run in order:
     )**:
     - Create a disposable worktree from current `main`.
     - In the worktree,
-       `git revert --no-commit e49d8694` (the `(?u)`
-      extraction skip fix).
+       `git revert --no-commit e49d8694` (the `(?u)` extraction skip fix).
     - Run `mise run //package/cli/forbidden-strings:fuzz:run -- fuzz_extract_gate_soundness -max_total_time=120`.
-    - Confirm the target reports a soundness failure with a redacted
-      reproducer (no raw secret-like bytes).
+    - Confirm the target reports a soundness failure with a redacted reproducer (no raw secret-like bytes).
     - Remove the worktree.
 
 ### Phase 11 partial status (post resharp 0.6.0 bump, 2026-05-16)
@@ -484,8 +433,7 @@ Run in order:
    zero clippy warnings).
 - Step 6 (fuzz:
   build) PASSES against resharp 0.6.0.
-   Resolved a
-  cargo-fuzz 0.13.1 vs musl-vs-ASAN incompatibility by threading
+   Resolved a cargo-fuzz 0.13.1 vs musl-vs-ASAN incompatibility by threading
   `--target x86_64-unknown-linux-gnu` through `fuzz:build`,
   `fuzz:smoke`,
    and `fuzz:run` in commit `7b2caf88`.
@@ -513,58 +461,42 @@ cd9b2dbf fix: pre-validate stacked quantifiers
 **
 
 1.  `stacked_quantifier` (cd9b2dbf) -- bare-stacked `a**`/`\D{5,11}{5,11}`.
-2.  `nested_grouped_quantifier` (9ac0b3a9) -- grouped-via-`(?:)` chain
-    of `){quant}` adjacencies at depth 4+.
-     Probe shows slow-unit
-    `(?iu)(?:(?:(?:(?:(?:\d){5,11}){5,11}){5,11}){5,11}){5,11}(?:(?:(?:(?:(?:\d)*)*)*)*)*aa`
+2.  `nested_grouped_quantifier` (9ac0b3a9) -- grouped-via-`(?:)` chain of `){quant}` adjacencies at depth 4+.
+     Probe shows slow-unit `(?iu)(?:(?:(?:(?:(?:\d){5,11}){5,11}){5,11}){5,11}){5,11}(?:(?:(?:(?:(?:\d)*)*)*)*)*aa`
     rejects in 4.98us (was 3.26s).
-3.  `intersection_with_lookbehind` (4fb14f4c) -- widened to cover any
-    lookaround direction (was lookbehind-only).
+3.  `intersection_with_lookbehind` (4fb14f4c) -- widened to cover any lookaround direction (was lookbehind-only).
 4.  `lookaround_in_alternation_with_sibling` (4fb14f4c) -- catches
-    `(a|(?![_]))(?!a)` shape that hits resharp `engine.rs:1020`
-    `debug_assert!` during `scan_fwd_all`.
-     Bisected from
-    `crash-8cba104f0805ccb567513aff895398a4f652200c`.
-     Probe rejects
-    in 8.89us (was compile-OK then find_all-panic).
+    `(a|(?![_]))(?!a)` shape that hits resharp `engine.rs:1020` `debug_assert!` during `scan_fwd_all`.
+     Bisected from `crash-8cba104f0805ccb567513aff895398a4f652200c`.
+     Probe rejects in 8.89us (was compile-OK then find_all-panic).
 5.  `complement_intersection_quantified_group` (e5ab8c6f,
-     widened
-    cbc1616e) -- catches `&` + quantified group (`)*`/`)+`/etc.)
+     widened cbc1616e) -- catches `&` + quantified group (`)*`/`)+`/etc.)
     anywhere in source.
-     Bisected from
-    `timeout-00179d433e26fbcc3bedf2b7b38b6ce1ff9e6438` and
+     Bisected from `timeout-00179d433e26fbcc3bedf2b7b38b6ce1ff9e6438` and
     `timeout-0815a95346bfa16ae0c6454162d9af0b8c05779c`.
 
 **Bug E -- new finding documented in TROUBLESHOOTING.
 `resharp.md`:
 **
 
-The intersection+quantified-group hang traces (via gdb attach to a
-hung probe) to `resharp-engine/src/prefix.rs:27` in
+The intersection+quantified-group hang traces (via gdb attach to a hung probe) to `resharp-engine/src/prefix.rs:27` in
 `calc_prefix_sets_inner`.
-The `redundant` set is initialized with
-`{BOT, start}` and never updated inside the loop;
+The `redundant` set is initialized with `{BOT, start}` and never updated inside the loop;
 derivative chains
 that produce unique nodes indefinitely never terminate.
-This has a
-minimal-patch prototype (`redundant.insert(node)`) so it should be
-filed upstream.
+This has a minimal-patch prototype (`redundant.insert(node)`) so it should be filed upstream.
 The 4 other resharp bugs (B,
 C,
-D) lack patch
-prototypes and stay deferred.
+D) lack patch prototypes and stay deferred.
 
 **Verification status:
 **
 
 - 60s fuzz on main:
-   PASSED 34328 runs cleanly (verified after the
-  first 4 pre-validators landed).
+   PASSED 34328 runs cleanly (verified after the first 4 pre-validators landed).
 - 120s fuzz in reverted worktree:
-   HIT timeout shape
-  `(?i) ###(?:\s&üü)(?:####)+...` (no complement,
-   intersection +
-  quant).
+   HIT timeout shape `(?i) ###(?:\s&üü)(?:####)+...` (no complement,
+   intersection + quant).
    Widened the validator in cbc1616e but haven't re-run yet.
 
 **Resume work for next session,
@@ -586,21 +518,16 @@ in priority order:
     via `/tmp/probe-slow-unit/target/release/probe <artifact-path>`
     and bisect with `bisect2.rs..bisect6.rs` style probes.
 2.  **If soundness panic doesn't fire after fuzz completes 120s clean,
-    **
-    bias `synth_content` in `fuzz/src/generators.rs` to emit
-    Unicode-case-flipped variants of any non-ASCII bytes in the rule's
-    literals.
+    ** bias `synth_content` in `fuzz/src/generators.rs` to emit
+    Unicode-case-flipped variants of any non-ASCII bytes in the rule's literals.
      Manual probe confirms `(?iu)café` vs `CAFÉ` panics with
     the expected redacted reproducer when e49d8694 is reverted;
-     the
-    gap is that uniform-random byte mutations don't reliably converge
+     the gap is that uniform-random byte mutations don't reliably converge
     on the `0xA9` -> `0x89` (é -> É) byte-pair flip.
 3.  **File Bug E upstream** at github.
-    com/ieviev/resharp using
-    minimal-patch prototype documented in TROUBLESHOOTING.
+    com/ieviev/resharp using minimal-patch prototype documented in TROUBLESHOOTING.
     `resharp.md`.
-    Verify the patch against the resharp test suite in
-    `/tmp/resharp-src/` before filing.
+    Verify the patch against the resharp test suite in `/tmp/resharp-src/` before filing.
 
 ### 2026-05-17 session: tightened Bug F validator, pre-validator warnings, Bug G discovered
 
@@ -618,20 +545,14 @@ most recent first:
 
 1.  Added `quantified_lookahead_with_sibling_content` (241286f8) covering
     the second Bug F shape (single quantified-LA + trailing).
-     Initially
-    broad:
-     fire on any quantified-LA + ANY sibling content at parent
-    depth.
-     User pushed back that this rejects legitimate production
-    patterns like `(?:(?!X)){n}<atom>` (exact quant,
-     compiles cleanly)
-    and `(?:(?!X)){m,n}aaa` (3+ trail,
+     Initially broad:
+     fire on any quantified-LA + ANY sibling content at parent depth.
+     User pushed back that this rejects legitimate production patterns like `(?:(?!X)){n}<atom>` (exact quant,
+     compiles cleanly) and `(?:(?!X)){m,n}aaa` (3+ trail,
      also compiles cleanly).
 
-2.  Tightened (29f5f495) to be PRECISE — fires only on shapes that
-    actually panic upstream:
-    - VARIABLE bound `{m,n}` with m < n (and `*`/`+`/`?` which are
-      variable).
+2.  Tightened (29f5f495) to be PRECISE — fires only on shapes that actually panic upstream:
+    - VARIABLE bound `{m,n}` with m < n (and `*`/`+`/`?` which are variable).
        EXACT `{n}` does NOT arm.
     - EXACTLY 1 or 2 trailing atoms at parent depth.
        3+ atoms disarms.
@@ -641,22 +562,18 @@ most recent first:
        group,
        anchor.
       No accepted false positives.
-       Negative tests now explicitly
-      enumerate the previously-false-positive shapes.
+       Negative tests now explicitly enumerate the previously-false-positive shapes.
 
 3.  Added eprintln warnings to ALL 7 pre-validator rejection sites in
-    `compile_rule_src` (per user request "emit a warning whenever the
-    validator flags something").
-     Each warning names the validator and
-    quotes the source so users see why a rule was rejected without
+    `compile_rule_src` (per user request "emit a warning whenever the validator flags something").
+     Each warning names the validator and quotes the source so users see why a rule was rejected without
     parsing the error string.
 
 **Bug G discovered (NEW upstream resharp bug,
 separate from Bug F):
 **
 
-Same overflow line (`resharp-algebra/src/lib.rs:2470`) but DIFFERENT
-upstream trigger — NO lookahead,
+Same overflow line (`resharp-algebra/src/lib.rs:2470`) but DIFFERENT upstream trigger — NO lookahead,
 just alternation+complement+intersection.
 
 - Artifact:
@@ -669,69 +586,52 @@ just alternation+complement+intersection.
   - Wrapped group containing `$&literal` (`&` is resharp intersection)
   - Trailing content NOT required
 - Stack trace identical to Bug F:
-   `attempt_rw_concat_2` →
-  `mk_concat` → `mk_binary_inner` (recursive) → `der` → `Regex::new`.
+   `attempt_rw_concat_2` → `mk_concat` → `mk_binary_inner` (recursive) → `der` → `Regex::new`.
 - NOT yet pre-validated.
-   Needs its own validator if we go the iterative
-  route.
+   Needs its own validator if we go the iterative route.
    Probably the simplest detection:
-   alternation containing
-  `$`/`^` + co-occurring `&` outside character class.
+   alternation containing `$`/`^` + co-occurring `&` outside character class.
 
 **Long-trail + long-LA-body Bug F variant escapes tightened validator:
 **
 
 The full crash-a219 artifact `(?:(?!ñññAtsöéaañ)){4,12}~(ññM aaaaaaaa)
 aaaaaa` has 8+ trailing atoms after the quantified-LA,
-so the tightened
-validator correctly doesn't fire (it would be a false positive on the
-"3+ trail OK" rule).
-But upstream still panics — bisect shows the
-TRIGGER depends on LA body length AND complement body length,
-both
-above some threshold.
+so the tightened validator correctly doesn't fire (it would be a false positive on the "3+ trail OK" rule).
+But upstream still panics — bisect shows the TRIGGER depends on LA body length AND complement body length,
+both above some threshold.
 Minimal panicking shape:
 `(?:(?!aaaaaaaaaaaaa)){4,12}~(def)aaa`.
 
 This isn't trivially structurally detectable.
-The right architectural
-fix is to install a custom panic hook in the fuzz target (see "Next
-session priority" below) rather than chase iterative validators per
-upstream-bug-shape.
+The right architectural fix is to install a custom panic hook in the fuzz target (see "Next
+session priority" below) rather than chase iterative validators per upstream-bug-shape.
 
 **Resume work next session — priority:
 **
 
 1.  **Install a custom panic hook in the fuzz target.
-    ** libfuzzer-sys
-    currently calls `abort()` from its panic hook BEFORE unwinding
-    starts,
-     so `compile_rule_src`'s `catch_unwind` never gets a chance
-    to catch resharp panics.
+    ** libfuzzer-sys currently calls `abort()` from its panic hook BEFORE unwinding starts,
+     so `compile_rule_src`'s `catch_unwind` never gets a chance to catch resharp panics.
      Solution:
      in `fuzz_extract_gate_soundness.rs`,
     replace libfuzzer's hook (use `std::panic::set_hook`) with one that:
     - For panics at known resharp locations
       (`resharp-algebra/src/lib.rs:2470`,
-       `resharp-engine/src/engine.rs:1020`)
-      → no-op,
+       `resharp-engine/src/engine.rs:1020`) → no-op,
        let unwinding proceed (catch_unwind catches it).
-    - For all other panics → call default hook + abort (preserves
-      normal fuzz crash semantics).
+    - For all other panics → call default hook + abort (preserves normal fuzz crash semantics).
       This single change unblocks both remaining Bug F variants AND Bug G
       AND any future upstream variant at the same locations.
 
 2.  Once panic hook is in place,
      re-run 180s soundness-by-revert fuzz.
     Expected:
-     SOUNDNESS PANIC at the assertion in
-    `fuzz_extract_gate_soundness.rs:290`.
+     SOUNDNESS PANIC at the assertion in `fuzz_extract_gate_soundness.rs:290`.
 
 3.  Once fuzz halts on SOUNDNESS PANIC,
      complete Phase 11.
-     The verbose
-    output should include the rule and content that triggered the
-    violation (the `e49d8694` bug).
+     The verbose output should include the rule and content that triggered the violation (the `e49d8694` bug).
 
 4.  File Bug E,
      Bug F,
@@ -754,26 +654,19 @@ upstream-bug-shape.
 **
 
 - 138 unit tests pass (3 new for Bug F variant,
-   modified test set for
-  tightened semantics).
+   modified test set for tightened semantics).
 - Clippy clean.
-- Warnings stream to stderr on every pre-validator rejection (visible
-  in fuzz log and CLI runs);
-   trimmed to one line per rejection to
-  avoid log spam (b9ce2811).
-- Panic-hook installed (66b1b007) and corrected to match
-  `resharp-0.6.0/src/engine.rs` Bug B path (68c4cf92).
+- Warnings stream to stderr on every pre-validator rejection (visible in fuzz log and CLI runs);
+   trimmed to one line per rejection to avoid log spam (b9ce2811).
+- Panic-hook installed (66b1b007) and corrected to match `resharp-0.6.0/src/engine.rs` Bug B path (68c4cf92).
 - 600s fuzz with hook in place:
    90,129 iterations,
    zero crashes,
-   zero
-  soundness violations.
-   Hook is working (no upstream-bug halts) but
-  random mutation + case-flip bias isn't converging on the
+   zero soundness violations.
+   Hook is working (no upstream-bug halts) but random mutation + case-flip bias isn't converging on the
   soundness-triggering shape within that budget.
 - Soundness shape IS still reachable via direct probe:
-   `(?iu)café`
-  vs `CAFÉ` and `(?iu)abécret` vs `abÉcret` both fire SOUNDNESS
+   `(?iu)café` vs `CAFÉ` and `(?iu)abécret` vs `abÉcret` both fire SOUNDNESS
   VIOLATION via `/tmp/probe-slow-unit/target/release/verify_soundness`.
 
 **Next session:
@@ -786,95 +679,64 @@ iu)
 - Unicode-literal + case-flipped-content combo in 90k iterations.
   Three orthogonal levers:
 
-1.  **Seed the corpus with crafted bytes** that decode (via
-    `RuleAndContent::arbitrary`) close to the soundness shape.
-     Started
-    with 5 seeds at `/tmp/fs-soundness-revert/.../seed-soundness-*`
-    (via `/tmp/seed_soundness.sh`) embedding `\xc3\xa9` (é) and
-    `\xc3\x89` (É) byte pairs.
-     The Arbitrary decoder will partition
-    these between rule/content;
-     coverage-guided mutation evolves from
-    there.
+1.  **Seed the corpus with crafted bytes** that decode (via `RuleAndContent::arbitrary`) close to the soundness shape.
+     Started with 5 seeds at `/tmp/fs-soundness-revert/.../seed-soundness-*`
+    (via `/tmp/seed_soundness.sh`) embedding `\xc3\xa9` (é) and `\xc3\x89` (É) byte pairs.
+     The Arbitrary decoder will partition these between rule/content;
+     coverage-guided mutation evolves from there.
      Next session,
      expand the seed set with longer prefixes
-    (`abc<é>def<É>ret`) and explicit flag bytes corresponding to
-    `(?iu)` rendering.
+    (`abc<é>def<É>ret`) and explicit flag bytes corresponding to `(?iu)` rendering.
 
 2.  **Bias FlagSet's Arbitrary impl** so `(?iu)` (i=true,
      u=true,
     negate_i=false) is overrepresented.
-     Currently each bool is
-    uniform-random so the right combo is ~12.5% probability.
-     A
-    manual `Arbitrary` impl that reads one byte and biases the i+u
-    case to ~50% would help.
+     Currently each bool is uniform-random so the right combo is ~12.5% probability.
+     A manual `Arbitrary` impl that reads one byte and biases the i+u case to ~50% would help.
 
-3.  **Bias gen_literal_bytes** so multi-char Unicode-flanked
-    literals (`abc<é>def` shape) appear more often than single
+3.  **Bias gen_literal_bytes** so multi-char Unicode-flanked literals (`abc<é>def` shape) appear more often than single
     Unicode chars (single-char doesn't get a gate extracted;
-     the
-    shape needs ASCII context around the Unicode letter for the
-    AC gate to include it).
+     the shape needs ASCII context around the Unicode letter for the AC gate to include it).
 
 Lower-effort first:
 try (1) with a richer seed set.
-If 30-min
-fuzz against the larger seed set doesn't fire,
-do (2) and (3) in
-the generator.
+If 30-min fuzz against the larger seed set doesn't fire,
+do (2) and (3) in the generator.
 
 **Update:
 biases (2) and (3) landed in 063512ea this session.
-**
-A 11-min fuzz with the biases + 5 seeded corpus entries ran 54,960
+** A 11-min fuzz with the biases + 5 seeded corpus entries ran 54,960
 iterations on a 12504-file corpus (grew from 9929).
-The biases are
-working (`café`-shaped literals visible in saved dictionary entries
-like `caf\303\243caf\303\243`),
-but the soundness panic still
-didn't fire.
+The biases are working (`café`-shaped literals visible in saved dictionary entries like `caf\303\243caf\303\243`),
+but the soundness panic still didn't fire.
 Slow-units (13-17 s each) ate throughput,
-dropping
-exec/s from 175 to ~83.
+dropping exec/s from 175 to ~83.
 
 **Next session priorities (in order):
 **
 
 1.  **Add a slow-unit pre-validator** for the intersection-of-large-classes
-    shape that ate fuzz cycles this session (e.g. `(?i)(?!(?:(?:(?:ñ
-    ×10&ñ×10)&ñ×10)|\s))`).
-     Add a check like
-    "intersection involving classes/literals of length >= 10 inside a
+    shape that ate fuzz cycles this session (e.g. `(?i)(?!(?:(?:(?:ñ ×10&ñ×10)&ñ×10)|\s))`).
+     Add a check like "intersection involving classes/literals of length >= 10 inside a
     lookahead" so the fuzz rejects them in microseconds instead of 13s.
-    The slow-unit artifacts at
-    `fuzz/artifacts/fuzz_extract_gate_soundness/slow-unit-293a*` and
+    The slow-unit artifacts at `fuzz/artifacts/fuzz_extract_gate_soundness/slow-unit-293a*` and
     `slow-unit-7a84*` decode the exact shape.
 
 2.  **Run 30-60 min fuzz on the warm corpus.
-    ** With the slow-unit
-    validator removing the throughput drain,
-     expected exec/s should
-    return to ~200-300.
-     Combined with the 12504-file corpus and the
-    biases,
+    ** With the slow-unit validator removing the throughput drain,
+     expected exec/s should return to ~200-300.
+     Combined with the 12504-file corpus and the biases,
      the soundness panic should fire within that budget.
 
 3.  **If still not firing,
      write a brute-force soundness searcher.
-    **
-    Iterate over short byte sequences passed through
-    `RuleAndContent::arbitrary`;
-     check each decoded pair against the
-    soundness contract directly (no libfuzzer harness).
-     The byte
-    space for the simplest triggering shape is small enough to
-    enumerate exhaustively up to ~100 bytes.
+    ** Iterate over short byte sequences passed through `RuleAndContent::arbitrary`;
+     check each decoded pair against the soundness contract directly (no libfuzzer harness).
+     The byte space for the simplest triggering shape is small enough to enumerate exhaustively up to ~100 bytes.
 
 4.  **Phase 11 completion:
     ** when soundness panic fires,
-     capture the
-    redacted reproducer + clean up worktree per the original plan.
+     capture the redacted reproducer + clean up worktree per the original plan.
 
 ### 2026-05-16 late session (~23:00): Bug F discovered + 3 more commits
 
@@ -894,8 +756,7 @@ a08b45ed fuzz(forbidden-strings): bias synth_content for Unicode case-flip
 **
 
 - Panic:
-   `attempt to add with overflow` at
-  `resharp-algebra/src/lib.rs:2470` (`tail_rel + la_rel`,
+   `attempt to add with overflow` at `resharp-algebra/src/lib.rs:2470` (`tail_rel + la_rel`,
    both u32).
   Triggered when a lookahead-chain `rel` length saturates to u32:
   :
@@ -906,24 +767,19 @@ a08b45ed fuzz(forbidden-strings): bias synth_content for Unicode case-flip
    Production (debug-assertions=off) silently wraps to 0
   and likely produces wrong matches.
 - First two artifacts:
-  `crash-06d9dd9fa1abfeec72a8154c09434b237dfc7f38` (rendered
-  `(?:(?:(?!\?)){1,5}){2,4}`-style) and
+  `crash-06d9dd9fa1abfeec72a8154c09434b237dfc7f38` (rendered `(?:(?:(?!\?)){1,5}){2,4}`-style) and
   `crash-df95fcd52de76d952ee3db291f59434ece2c0b81`.
-   Added
-  `nested_lookahead_in_quantified_group` (6ff333f1).
+   Added `nested_lookahead_in_quantified_group` (6ff333f1).
 - Third artifact `crash-c3c364eb3a03114a52015721c02cba0bf20eb496`
   (`engine.rs`:
   1020,
    NOT Bug F) had a single lookaround in alternation;
-  widened the existing `lookaround_in_alternation_with_sibling`
-  validator (214c03b1) to drop `total_lookarounds >= 2`.
+  widened the existing `lookaround_in_alternation_with_sibling` validator (214c03b1) to drop `total_lookarounds >= 2`.
 - Added Unicode case-flip bias (a08b45ed):
    when rule has (?
   iu),
-  with 50% probability flip embedded é/ñ/ü/ö/ç to É/Ñ/Ü/Ö/Ç in
-  content.
-   Manual probe confirms the soundness panic shape
-  `(?iu)café` vs `CAFÉ` IS reachable;
+  with 50% probability flip embedded é/ñ/ü/ö/ç to É/Ñ/Ü/Ö/Ç in content.
+   Manual probe confirms the soundness panic shape `(?iu)café` vs `CAFÉ` IS reachable;
    the gap was random mutations.
 
 **KNOWN GAP — Bug F validator is too narrow:
@@ -945,34 +801,25 @@ Bisected (probes `bisect_f5..bisect_f8.rs`) to:
 - `(?:(?!abc)){2,3}a` PANICS
 
 Pattern:
-**quantified lookahead with VARIABLE quant (m<n) + SHORT
-trailing content** also triggers Bug F.
-My validator only catches
-"nested quant + outer min ≥ 2 + no siblings";
-misses the "single
-quant + trailing literal" case.
+**quantified lookahead with VARIABLE quant (m<n) + SHORT trailing content** also triggers Bug F.
+My validator only catches "nested quant + outer min ≥ 2 + no siblings";
+misses the "single quant + trailing literal" case.
 
 **Resume work next session:
 **
 
 1.  **Widen nested_lookahead_in_quantified_group** to also catch
     "quantified lookahead group + trailing content at parent depth".
-    Bisect first to nail the exact criterion (variable-quant vs
-    trailing-length interaction).
-     Probes are at
-    `/tmp/probe-slow-unit/src/bin/bisect_f5..f8.rs`.
+    Bisect first to nail the exact criterion (variable-quant vs trailing-length interaction).
+     Probes are at `/tmp/probe-slow-unit/src/bin/bisect_f5..f8.rs`.
     Alternatively,
      just widen broadly:
-     fire on any
-    quantified-lookahead-bearing group that has any sibling content
-    at parent depth.
-     Accept false positives (the user already endorsed
-    this trade-off).
+     fire on any quantified-lookahead-bearing group that has any sibling content at parent depth.
+     Accept false positives (the user already endorsed this trade-off).
 2.  Sync new validator to `/tmp/fs-soundness-revert/`,
      clear crashes,
     re-run 120s fuzz.
-     Expect either soundness panic (success) or
-    another novel resharp shape (decode + add another pre-validator).
+     Expect either soundness panic (success) or another novel resharp shape (decode + add another pre-validator).
 3.  Once fuzz halts cleanly on SOUNDNESS PANIC,
      complete Phase 11.
 
@@ -1004,21 +851,15 @@ quant + trailing literal" case.
 - Soundness panic NOT yet observed via fuzz (but verified reachable
   via direct probe;
    case-flip bias is in place).
-- Crash artifacts at `/tmp/fs-crash-artifacts/` were re-verified against
-  the 0.6.0+fix binary (`128221b7`);
+- Crash artifacts at `/tmp/fs-crash-artifacts/` were re-verified against the 0.6.0+fix binary (`128221b7`);
    both run in 0ms with no crash.
-   See
-  `HANDOVER.resharp-panic-fix.md` for details.
+   See `HANDOVER.resharp-panic-fix.md` for details.
 - Fresh bounded fuzz run (`fuzz_extract_gate_soundness` for ~45s
   against 0.6.0+fix) completed 4714 iterations with zero new crashes.
 - During the 0.6.0 verification,
-   a side-finding was recorded in
-  `HANDOVER.resharp-panic-fix.md`:
-   shape 2 (`scan_fwd_all` panic at
-  `engine.rs:1020`) is behind a `debug_assert!` that compiles out in
-  release.
-   The pre-validator therefore stays as the primary defense for
-  shape 2 in production;
+   a side-finding was recorded in `HANDOVER.resharp-panic-fix.md`:
+   shape 2 (`scan_fwd_all` panic at `engine.rs:1020`) is behind a `debug_assert!` that compiles out in release.
+   The pre-validator therefore stays as the primary defense for shape 2 in production;
    `catch_unwind` only matters in test/CI builds
   where `debug_assertions` is on.
    See `TROUBLESHOOTING.resharp.md` Bug B
@@ -1027,58 +868,42 @@ quant + trailing literal" case.
 ## Open questions / gotchas to remember
 
 - **Soundness-by-revert is non-skippable.
-  ** Done criteria explicitly call
-  this out.
-   The whole point of the target is to prove it would catch a
-  real bug;
+  ** Done criteria explicitly call this out.
+   The whole point of the target is to prove it would catch a real bug;
    skipping the revert validation makes the target unproven.
 - **Items widened from pub(crate) → pub.
   ** `walk_literal_bytes`,
   `skip_atom_with_extract`,
-   the 5 regex-syntax walkers are now `pub` in
-  their submodules,
+   the 5 regex-syntax walkers are now `pub` in their submodules,
    but the submodules are still `mod` (private),
-   so the
-  items remain unreachable from outside the crate unless the `fuzzing`
-  feature is active and a consumer reaches them via
-  `forbidden_strings::fuzz_api::*`.
-   Don't widen the submodules
-  themselves to `pub mod`.
+   so the items remain unreachable from outside the crate unless the `fuzzing`
+  feature is active and a consumer reaches them via `forbidden_strings::fuzz_api::*`.
+   Don't widen the submodules themselves to `pub mod`.
 - **Refactored compile path.
-  ** Production now calls `compile_rule_src`
-  exclusively.
-   The old direct `Regex::new` block inside the load loop is
-  gone.
+  ** Production now calls `compile_rule_src` exclusively.
+   The old direct `Regex::new` block inside the load loop is gone.
    Error messages still match the previous shape
   (`rule on line N (resharp): ...` / `rule on line N (regex): ...`)
-  because `compile_rule_src` returns `(resharp): ...`/`(regex): ...` and
-  the loader prepends `rule on line N`.
+  because `compile_rule_src` returns `(resharp): ...`/`(regex): ...` and the loader prepends `rule on line N`.
 - **`compile_plain_rule` was removed.
-  ** It became dead code after the
-  refactor and was deleted.
-   Don't be surprised that the function is
-  gone;
+  ** It became dead code after the refactor and was deleted.
+   Don't be surprised that the function is gone;
    `compile_plain_rule_to_compiled` is its replacement.
 - **`load_ruleset_from_source(content, label)`** has an unused `_label`
   parameter today — present for future error-context use.
-- **`fuzz/Cargo.toml` needs a `[lib]` entry** once the generators
-  module lands,
+- **`fuzz/Cargo.toml` needs a `[lib]` entry** once the generators module lands,
    so each target can `use forbidden_strings_fuzz::generators::*;`.
   Right now there are only `[[bin]]` entries.
 - **`mise run` task logic uses `node -e`**,
    not bash.
    The fuzz:
-  smoke task
-  loops over `cargo fuzz list` output in node,
+  smoke task loops over `cargo fuzz list` output in node,
    running each target in sequence.
 - **Resource-exhaustion isolation rule** (`AGENTS.md`):
-   all fuzz commands
-  must run inside the bounded container wrapper.
+   all fuzz commands must run inside the bounded container wrapper.
    Document it;
-   don't
-  remove the wrapper for convenience.
-- **Bash piping is unreliable** per `AGENTS.md` "Visible terminal
-  spawning".
+   don't remove the wrapper for convenience.
+- **Bash piping is unreliable** per `AGENTS.md` "Visible terminal spawning".
    Don't pipe in mise task bodies;
    use intermediate files.
 
@@ -1098,8 +923,7 @@ quant + trailing literal" case.
   `package/cli/forbidden-strings/src/rule/{extract_tests,atom_tests,engine_tests,algebra_tests}.rs`
 - The bug-fix commits motivating the soundness target:
   `e49d8694` (`(?u)` extraction skip),
-   `e100659f` (bare `_` as wildcard
-  in extractor),
+   `e100659f` (bare `_` as wildcard in extractor),
    `9b41fca0` (route bare `_` to resharp),
    `1463c59b`
   (scoped `(?x:body)`),
@@ -1121,55 +945,38 @@ f5bc49c6 fix(forbidden-strings): pre-validate nested complement `~(~(...))`
 **
 
 1.  `nested_quantifier_after_wildcard` (9c3e06cd) -- chain >= 3 of
-    `){quant}` adjacencies immediately following a bare `_` wildcard
-    outside a class.
-     Decoded from `slow-unit-8c41` (compile 409ms +
-    scan 1.16s) and `slow-unit-709c` (compile 4.33s).
-     Innermost atom
-    is `_` triad (wildcard);
+    `){quant}` adjacencies immediately following a bare `_` wildcard outside a class.
+     Decoded from `slow-unit-8c41` (compile 409ms + scan 1.16s) and `slow-unit-709c` (compile 4.33s).
+     Innermost atom is `_` triad (wildcard);
      nesting depth 3+ explodes resharp's NFA.
 
 2.  `nested_chain_in_lookaround_body` (9c3e06cd) -- chain >= 3 of
     `){quant}` pairs occurring while any open lookaround frame
     (`(?!`/`(?=`/`(?<!`/`(?<=`) remains higher up the stack.
-     Decoded
-    from `slow-unit-4eab` (compile 1.9s,
-     errors with
-    `Algebra(UnsupportedPattern)`).
-     Resharp's algebra walks derivative
-    shapes per-prefix per-suffix inside lookarounds.
+     Decoded from `slow-unit-4eab` (compile 1.9s,
+     errors with `Algebra(UnsupportedPattern)`).
+     Resharp's algebra walks derivative shapes per-prefix per-suffix inside lookarounds.
 
-3.  `nested_complement` (f5bc49c6) -- inner `~(...)` complement
-    nested inside an open outer `~(...)`.
-     Both back-to-back
-    `~(~(...))` and group-transparent `~((?:~(...)))` forms caught
+3.  `nested_complement` (f5bc49c6) -- inner `~(...)` complement nested inside an open outer `~(...)`.
+     Both back-to-back `~(~(...))` and group-transparent `~((?:~(...)))` forms caught
     (probed both at ~915ms).
-     Decoded from
-    `timeout-95f5e661c596e4b5a12e9841cda2e3ba242ecf7a` (the new
-    biased-generator counterpart).
-     Sibling complements
-    `~(...)&~(...)` (production shape,
-     e.g. RELEASE_TAG rule) are
-    NOT caught:
-     the inner complement is checked only when an outer
-    complement frame is still on the stack.
+     Decoded from `timeout-95f5e661c596e4b5a12e9841cda2e3ba242ecf7a` (the new biased-generator counterpart).
+     Sibling complements `~(...)&~(...)` (production shape,
+     e.g. RELEASE_TAG rule) are NOT caught:
+     the inner complement is checked only when an outer complement frame is still on the stack.
 
 **Verification status:
 **
 
 - 147 unit tests pass (3 new for each of the validators above;
-   9
-  new total).
+   9 new total).
 - Clippy clean against `-D warnings`.
 - Main branch test suite green.
 - Sources synced to worktree at `/tmp/fs-soundness-revert/`.
-- Stale slow-unit-* and crash-* artifacts cleared from worktree
-  fuzz/artifacts/fuzz_extract_gate_soundness/.
-- Initial post-validator fuzz run hit the
-  `timeout-95f5e661c596e4b5a12e9841cda2e3ba242ecf7a` shape after
+- Stale slow-unit-* and crash-* artifacts cleared from worktree fuzz/artifacts/fuzz_extract_gate_soundness/.
+- Initial post-validator fuzz run hit the `timeout-95f5e661c596e4b5a12e9841cda2e3ba242ecf7a` shape after
   the first 2 validators landed (~12s in).
-   After adding validator
-  #3,
+   After adding validator #3,
    ran a 5-min fuzz to verify no novel slow shapes appear.
 
 **Resume work next session,
@@ -1177,46 +984,35 @@ in priority order:
 **
 
 1.  **Wait for 5-min fuzz result** (started at end of this session,
-     log
-    at `/tmp/fuzz-soundness-5min.log`).
+     log at `/tmp/fuzz-soundness-5min.log`).
      If clean,
-     run a 30-60 min
-    fuzz with `mise run fuzz:run fuzz_extract_gate_soundness
-    -max_total_time=1800 -timeout=10`.
+     run a 30-60 min fuzz with `mise run fuzz:run fuzz_extract_gate_soundness -max_total_time=1800 -timeout=10`.
      Expect SOUNDNESS PANIC.
 
 2.  **If yet ANOTHER novel slow shape appears**,
      the advisor flagged
-    that validator count is at 10 and "structural-validator approach
-    has hit its limit".
+    that validator count is at 10 and "structural-validator approach has hit its limit".
      Switch to generator-side anti-bias:
-     modify
-    `RuleSrc::arbitrary` in `fuzz/src/generators.rs` to use rejection
+     modify `RuleSrc::arbitrary` in `fuzz/src/generators.rs` to use rejection
     sampling against known slow shapes (`~(~(`,
      deep nested chains,
     etc.).
-     Coverage is preserved if the rejection happens at decode
-    time,
+     Coverage is preserved if the rejection happens at decode time,
      before the input enters the corpus.
-     Cap validator-side
-    additions at this round.
+     Cap validator-side additions at this round.
 
 3.  **Phase 11 completion:
     ** when SOUNDNESS PANIC fires,
-     capture the
-    redacted reproducer + clean up worktree per the original plan.
+     capture the redacted reproducer + clean up worktree per the original plan.
 
 **Diagnostic infrastructure additions:
 **
 
-- `/tmp/probe-slow-unit/src/bin/test_nested_complement.rs` --
-  timing probe for the back-to-back and group-transparent
+- `/tmp/probe-slow-unit/src/bin/test_nested_complement.rs` -- timing probe for the back-to-back and group-transparent
   complement forms.
    Confirms both compile in ~915ms (1000x slower
   than single complement);
-   confirms the production RELEASE_TAG
-  rule is rejected by a separate validator and would not be
-  affected.
+   confirms the production RELEASE_TAG rule is rejected by a separate validator and would not be affected.
 
 **Pre-validator inventory (full list,
 10 total):
@@ -1241,8 +1037,7 @@ In `compile_rule_src` order (both branches considered):
 12. `nested_complement` (resharp only) -- `~(...)` body contains another `~(...)` (new this session).
 
 (Counted to 12 above.
-The 8th and 9th overlap conceptually but each
-catches a distinct upstream-bug shape;
+The 8th and 9th overlap conceptually but each catches a distinct upstream-bug shape;
 both kept.
 )
 
@@ -1265,31 +1060,24 @@ Unicode-literal renderer mojibake (099bfe84).
 
 `Node::Literal`,
 `Node::Class`,
-and `Node::NegClass` rendered byte
-sequences via `out.push(b as char)`,
-which converts each byte to
-its Latin-1 codepoint.
+and `Node::NegClass` rendered byte sequences via `out.push(b as char)`,
+which converts each byte to its Latin-1 codepoint.
 For multi-byte UTF-8 sequences like é
 (0xC3 0xA9) the result was mojibake `Ã©` (chars U+00C3 + U+00A9,
 re-encoded by String's UTF-8 storage as bytes 0xC3 0x83 0xC2 0xA9).
 
 Pre-fix consequence:
-every Unicode-literal rule the generator
-emitted had source bytes that did NOT match the content's real
-UTF-8 bytes.
+every Unicode-literal rule the generator emitted had source bytes that did NOT match the content's real UTF-8 bytes.
 `find_all` returned 0 matches on every Unicode rule,
 so the fuzz target's soundness check could never fire.
-The
-063512ea biases (50% (?
+The 063512ea biases (50% (?
 iu) flag,
 25% Unicode-shape literal,
-50%
-case-flip) all stacked the deck to ~3% of iterations hitting
+50% case-flip) all stacked the deck to ~3% of iterations hitting
 soundness shape — but every one of those rejected at find_all=0.
 
 Root cause confirmed via `/tmp/probe-slow-unit/src/bin/check_render.rs`:
-pre-fix rendered source for `é` literal had bytes
-`c3 83 c2 a9` (mojibake),
+pre-fix rendered source for `é` literal had bytes `c3 83 c2 a9` (mojibake),
 content had `c3 a9` (real UTF-8),
 find_all=0.
 Post-fix:
@@ -1297,18 +1085,15 @@ source has `c3 a9`,
 content has `c3 a9`,
 find_all=1,
 gate `café` (CI=true) extracted,
-contains_under_ci
-checks "café" against content "cafÉ" → ASCII case-fold mismatch
+contains_under_ci checks "café" against content "cafÉ" → ASCII case-fold mismatch
 on bytes a9 vs 89 → SOUNDNESS VIOLATION.
 
 **Phase 11 verification (load-bearing Done criterion):
 **
 
-1.  Reverted worktree at `/tmp/fs-soundness-revert/` (e49d8694 fix
-    reverted via commit 52aa8a46).
+1.  Reverted worktree at `/tmp/fs-soundness-revert/` (e49d8694 fix reverted via commit 52aa8a46).
 2.  5-min fuzz with fixed renderer + warm corpus (18,278 files):
-    panic fired during corpus replay (before mutation budget kicked
-    in).
+    panic fired during corpus replay (before mutation budget kicked in).
 3.  Crash artifact:
      `crash-6dcd4ce23d88e2ee9568ba546c007c63d9131c1b`
     (1-byte input).
@@ -1334,43 +1119,32 @@ on bytes a9 vs 89 → SOUNDNESS VIOLATION.
      no panic.
 
 **This is the load-bearing soundness-by-revert evidence:
-** the fuzz
-target reports a SOUNDNESS PANIC with a redacted reproducer (rule
-source,
+** the fuzz target reports a SOUNDNESS PANIC with a redacted reproducer (rule source,
 content length,
 content SHA-256,
 match count,
 gate count;
 no raw content bytes) when run against the reverted commit.
-The
-same artifact passes on main.
-The target is therefore PROVEN to
-catch the bug class commit e49d8694 closed.
+The same artifact passes on main.
+The target is therefore PROVEN to catch the bug class commit e49d8694 closed.
 
 **Test count:
-147 unit tests in main crate + 3 unit tests in
-fuzz crate (new this session,
-covering the renderer fix) + 19
-integration tests = all green.
+147 unit tests in main crate + 3 unit tests in fuzz crate (new this session,
+covering the renderer fix) + 19 integration tests = all green.
 Clippy clean.
 **
 
 **Sentinel verification (post-fix):
 **
 
-- `find . -maxdepth 1 \( -name HEAD -o -name config -o ... \)` -- no
-  fuzz output escaped gitignore.
-- `git check-ignore --verbose package/cli/forbidden-strings.fuzz/Cargo.lock`
-  exits 1.
+- `find . -maxdepth 1 \( -name HEAD -o -name config -o ... \)` -- no fuzz output escaped gitignore.
+- `git check-ignore --verbose package/cli/forbidden-strings.fuzz/Cargo.lock` exits 1.
   This is correct because Cargo lockfiles are not ignored by root `.gitignore`.
 - The post-fix fuzz log shows the panic immediately after
-  `seed corpus: files: 18278 ...` with no intervening `INITED` or
-  `#N` lines,
-   confirming the SOUNDNESS VIOLATION fired during
-  corpus replay (before libfuzzer's mutation budget started).
+  `seed corpus: files: 18278 ...` with no intervening `INITED` or `#N` lines,
+   confirming the SOUNDNESS VIOLATION fired during corpus replay (before libfuzzer's mutation budget started).
   Stronger result than mutation-finds-it:
-   the warm corpus already
-  encoded the bug under the fixed renderer.
+   the warm corpus already encoded the bug under the fixed renderer.
 
 **Status:
 **
@@ -1399,24 +1173,16 @@ Clippy clean.
 
 1.  **Remove the disposable worktree** at `/tmp/fs-soundness-revert/`
     (per Phase 11 step 11.10 "Remove the worktree").
-     Save the crash
-    artifact + decode metadata to repo first if you want it
-    preserved.
+     Save the crash artifact + decode metadata to repo first if you want it preserved.
 2.  **Decode and address `timeout-dba8a535...`** (the new timeout
     that escaped my validators during the pre-fix 30-min fuzz).
-     It
-    was added under the old broken renderer;
-     may decode to something
-    entirely different now and may not need a validator at all.
+     It was added under the old broken renderer;
+     may decode to something entirely different now and may not need a validator at all.
     Verify before adding more pre-validators.
 3.  **Optional**:
-     Document the pre-validators in `FUZZING.md` per
-    plan §10.
+     Document the pre-validators in `FUZZING.md` per plan §10.
      Defer if not blocking other work.
 4.  **Optional**:
-     Commit the pre-existing uncommitted README +
-    fuzz/`Cargo.toml` + fuzz/dictionaries/forbidden-strings.
-    dict
-    changes (the dictionary fix is a real bug fix;
-     the others are
-    small/cosmetic).
+     Commit the pre-existing uncommitted README + fuzz/`Cargo.toml` + fuzz/dictionaries/forbidden-strings.
+    dict changes (the dictionary fix is a real bug fix;
+     the others are small/cosmetic).

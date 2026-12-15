@@ -19,18 +19,15 @@ commands,
 settings,
 and custom widgets.
 It should not be treated as the component that solves native shell integration.
-The default-manager feature needs a
-separate native integration layer for each OS,
+The default-manager feature needs a separate native integration layer for each OS,
 with explicit recovery and uninstall behavior.
 
 The earlier answer was too strong if read as "third-party file managers cannot make themselves default."
-Corrected
-conclusion:
+Corrected conclusion:
 products do ship this behavior,
 but they do it through OS-specific hooks that are partial,
 fragile,
-or
-explicitly experimental.
+or explicitly experimental.
 Slint does not remove that risk,
 and it also does not prevent building those native bridges.
 
@@ -78,24 +75,19 @@ Relevant source findings from that checkout:
 
 - `internal/core/data_transfer.rs`:
    `DataTransfer` supports plain text and image payloads.
-   It does not model arbitrary
-  file-list payloads as a first-class cross-backend API.
+   It does not model arbitrary file-list payloads as a first-class cross-backend API.
 - `internal/backends/qt/qt_window.rs`:
-   Qt backend implements `fn start_drag(&self, request: &DragRequest) -> bool`
-  with `QDrag` and `QMimeData`.
+   Qt backend implements `fn start_drag(&self, request: &DragRequest) -> bool` with `QDrag` and `QMimeData`.
 - `internal/backends/winit`:
-   search for `fn start_drag|start_drag\(` returned no winit implementation in the audited
-  checkout.
+   search for `fn start_drag|start_drag\(` returned no winit implementation in the audited checkout.
 - `internal/core/items/system_tray.rs`:
    system-tray support exists through native backends,
    including `ksni`,
-   AppKit
-  `NSStatusBar` / `NSStatusItem`,
+   AppKit `NSStatusBar` / `NSStatusItem`,
    and Windows `Shell_NotifyIconW`.
 - `internal/backends/winit/accesskit.rs`:
    AccessKit support exists in the winit backend,
-   so accessibility is not an
-  empty area,
+   so accessibility is not an empty area,
    but a file manager still needs application-level accessibility semantics.
 
 ## Corrected default-manager evidence
@@ -103,18 +95,14 @@ Relevant source findings from that checkout:
 ### OneCommander on Windows
 
 OneCommander documentation confirms a built-in advanced setting named `Register as a default file manager`.
-The docs say
-it "completely replaces Windows File Manager" and warn that it is experimental,
+The docs say it "completely replaces Windows File Manager" and warn that it is experimental,
 registry-based,
-and intended for users
-comfortable repairing Windows Registry changes if something goes wrong.
+and intended for users comfortable repairing Windows Registry changes if something goes wrong.
 
 The same OneCommander docs distinguish this from `Register Win+E hotkey`.
-The hotkey setting opens OneCommander from
-Win+E,
+The hotkey setting opens OneCommander from Win+E,
 but it does not replace Windows File Explorer in all launch paths.
-The docs note Explorer remains available from
-other launch paths.
+The docs note Explorer remains available from other launch paths.
 
 Practical interpretation for this project:
 
@@ -129,12 +117,10 @@ Practical interpretation for this project:
 ### ForkLift on macOS
 
 ForkLift 4 documentation confirms `Default File Viewer` support.
-The documented setup writes global `NSFileViewer` and
-LaunchServices `LSHandlers` values for `public.folder`,
+The documented setup writes global `NSFileViewer` and LaunchServices `LSHandlers` values for `public.folder`,
 then requires a restart.
 ForkLift says almost every app,
-except
-the Desktop,
+except the Desktop,
 points to ForkLift for `Reveal in Finder`,
 `Show in Finder`,
 and `Open in Finder` after setup.
@@ -189,8 +175,7 @@ The actual behavior needs OS-specific code:
    still unresearched in this assessment.
 
 The product requirement should avoid saying "replace Finder/Explorer" without subcases.
-Split it into observable launch
-paths:
+Split it into observable launch paths:
 
 - Opening a folder from another app.
 - Revealing a file or folder from another app.
@@ -220,8 +205,7 @@ Suggested continuation path:
 
 - Treat the prior Slint conclusion as corrected:
    Slint is viable for UI,
-   while default-manager behavior is a native
-  bridge with known product precedent and known limits.
+   while default-manager behavior is a native bridge with known product precedent and known limits.
 - Define the exact default-manager subcases from the launch-path list in this document.
 - Build disposable native prototypes before choosing the full app stack:
   - On Windows,
@@ -229,13 +213,11 @@ Suggested continuation path:
   - On macOS,
      test `NSFileViewer` and `public.folder` LaunchServices handling on `m1`.
 - Verify every prototype at the user boundary by opening folders through the OS launch path,
-   not only by checking that
-  commands wrote configuration.
+   not only by checking that commands wrote configuration.
 - Keep destructive or state-mutating default-handler experiments reversible.
    Prefer disposable test users,
    VMs,
-   or clear
-  saved restore values before editing real defaults.
+   or clear saved restore values before editing real defaults.
 
 ## Source URLs checked for the correction
 
