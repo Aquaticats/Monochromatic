@@ -544,9 +544,8 @@ pub fn prune_toolchain(
     prune_hidden_siblings(&listed, &names, &locks, dry_run, &mut removed)?;
     // What: the flat downloads a finished install left directly inside `<toolchain root>/downloads`,
     //  removed (or listed) last, so the report names each file this run took.
-    // Why: nothing reads one a second time and nothing removed them,
-    //  so a pass that took none left them there for ever;
-    //  the one read of this account's processes, taken before any lock was read, keeps each one a process holds.
+    // Why: the owner chose to reclaim completed flat downloads even when a later install might reuse them.
+    // The pass keeps files that the process scan found in use.
     //
     // In TS you'd write (pseudocode):
     // ```ts

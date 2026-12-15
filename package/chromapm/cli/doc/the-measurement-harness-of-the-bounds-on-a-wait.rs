@@ -11,7 +11,7 @@
 //! A record that quotes a figure has to name the command that measured it,
 //! and
 //! this file is that command:
-//! `rustc -O` builds it and one argument picks the
+//! `rustc --edition=2024 -O` builds it and one argument picks the
 //! measurement.
 //! It is not part of the crate,
 //! nothing in the crate depends on it,

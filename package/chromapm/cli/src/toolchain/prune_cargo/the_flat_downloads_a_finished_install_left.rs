@@ -10,11 +10,8 @@
 //! and this build still writes two downloads there:
 //! a wheel the `uv` route installs (`install_managers.rs`) and the Android command-line tools archive
 //! (`install_rust_android.rs`).
-//! Nothing reads a flat name a second time:
-//! the wheel goes to `uv tool install` in the same step that downloads it,
-//! the Android archive is unpacked in the same step,
-//! and both are downloaded again by the next install of that version,
-//! so a finished one costs its bytes for ever.
+//! A later install may reuse a wheel or Android archive when its SHA-256 still matches the lock.
+//! Pruning it means the next install that needs it must download it again.
 //! The owner answered "Delete flat downloads (Recommended)"
 //! (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! lines 49 and 50),

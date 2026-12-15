@@ -2463,11 +2463,10 @@ whichever route installed them.
   an unreadable or oversized file,
   or a different digest triggers a fresh download.
   A failed download leaves the previous file in place.
-- A regular file directly inside `<toolchain root>/downloads` is a flat download,
-  whatever its name:
-  the layout an earlier release wrote is `<tool id>-<version>-<file>`,
-  and this build writes the wheel `install` hands `uv` and the Android command-line tools archive there too,
-  so a flat download is not only a name an earlier release left.
+- The wheel passed to `uv` and the Android command-line tools archive use the same SHA-256 check.
+  A matching download can be reused until `store prune` removes it.
+  Installing Android SDK packages can still require the network after the archive is unpacked.
+  Both files sit directly in `<toolchain root>/downloads` alongside any earlier flat downloads.
   `store prune` deletes every flat file that no process of this account holds,
   that no process whose record this account may not read can have opened
   (such a process counts when it started in the second the file was born or later,
