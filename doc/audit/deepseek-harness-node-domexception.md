@@ -68,8 +68,7 @@ It is not a complete security or code-quality audit of DeepSeek Harness.
 ### DeepSeek owns the first links
 
 The published `@deepseek-ai/dsh@0.1.1-rc.2` manifest depends on `@deepseek-ai/dsh-base`,
-and the published `@deepseek-ai/dsh-base@0.1.1-rc.2` manifest depends on
-`@deepseek-ai/dsh-llm-pi-ai`
+and the published `@deepseek-ai/dsh-base@0.1.1-rc.2` manifest depends on `@deepseek-ai/dsh-llm-pi-ai`
 (<https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.1.1-rc.2>,
 <https://www.npmjs.com/package/@deepseek-ai/dsh-base/v/0.1.1-rc.2>).
 

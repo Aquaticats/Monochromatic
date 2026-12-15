@@ -112,8 +112,7 @@ the difference is recorded so a third can confirm or refute it.
 ## What this does and does not settle
 
 IT SETTLES THAT THE FLAGGED SLICES ARE WHERE THE ARCHIVE IS DISCARDED.
-A structural probe that never sees the pipeline's output
-predicted which slices would be replaced,
+A structural probe that never sees the pipeline's output predicted which slices would be replaced,
 and every one of them was,
 in both entries and both lanes,
 with the surplus slice's wording largely or entirely rewritten rather than carried anywhere.
@@ -137,8 +136,7 @@ against the twenty items the last damage sheet carried.
 ## The critics are NOT what condemns the archive here
 
 `#107` is titled for per-slice JUDGING condemning the archive,
-and the natural reading is that critics file more claims where a relocation makes the incumbent
-look wrong.
+and the natural reading is that critics file more claims where a relocation makes the incumbent look wrong.
 Counted from `chunkCritics[].claimAttributions` over the two settled entries,
 that reading FAILS:
 
@@ -185,8 +183,7 @@ and because a story that only ever gains confirmation is not being tested.
 
 ## Read this against the replacement rate, not instead of it
 
-The rate reading on the same entry is
-1.0000 on flagged slices against 0.7143 on the rest,
+The rate reading on the same entry is 1.0000 on flagged slices against 0.7143 on the rest,
 pooled over both lanes.
 That is direction only:
 three flagged slices per lane,
@@ -333,8 +330,7 @@ because the longest flagged run in the corpus is three.
 Found the same way,
 by reading a merged sheet item end to end,
 then scanned for across all 64 shipped rows with `~/temp/agent/severed-sentence-census.mjs`.
-The detector looks for a function word that cannot end a clause
-followed by a capitalised clause-starting pronoun,
+The detector looks for a function word that cannot end a clause followed by a capitalised clause-starting pronoun,
 excluding pairs the incumbent already carried.
 
 ONE TRUE POSITIVE IN THE POOL,

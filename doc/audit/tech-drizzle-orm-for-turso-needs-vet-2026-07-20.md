@@ -114,8 +114,7 @@ All evidence accessed 2026-07-20.
    `better-sqlite3` (because the engine ships a better-sqlite3-compatible sync API)
    and `sqlite-proxy` (bring-your-own-executor callback,
    `drizzle-orm/src/sqlite-proxy/driver.ts:30-34`).
-- Drizzle's better-sqlite3 session calls exactly
-   `prepare`,
+- Drizzle's better-sqlite3 session calls exactly `prepare`,
    `transaction`,
    `run`,
    `all`,
@@ -138,8 +137,7 @@ Execution manifest:
 - Install:
    `npm install --ignore-scripts --no-audit --no-fund drizzle-orm @tursodatabase/database`;
    resolved `drizzle-orm@0.45.2` (pure JS,
-   no runtime deps) and
-   `@tursodatabase/database@0.7.0` (napi prebuilts via optional dependencies;
+   no runtime deps) and `@tursodatabase/database@0.7.0` (napi prebuilts via optional dependencies;
    same artifact family the repo already runs;
    the repo's own `node_modules` also holds 0.7.0).
 - A resolution-only stub replaced `better-sqlite3`
@@ -166,8 +164,7 @@ Route A,
    Probe printed `PROBE OK`.
 - Fail:
    process teardown aborted (SIGABRT,
-   exit 134) with the engine panic
-   `FTS Drop: transaction already committed, cannot flush | pending_docs_count=1`
+   exit 134) with the engine panic `FTS Drop: transaction already committed, cannot flush | pending_docs_count=1`
    (`core/index_method/fts.rs:2628`).
 - Bisection (probe scripts `control.mjs`,
    `bisect.mjs`,
@@ -221,8 +218,7 @@ Route B (sqlite-proxy over promise API) over Route A (better-sqlite3 driver over
 - Route B rides the same promise API the active packages already use,
    inherits none of the compat teardown abort,
    and keeps transaction support.
-- Route A is more type-idiomatic (no callback shim)
-   but is disqualified for transactional workloads
+- Route A is more type-idiomatic (no callback shim) but is disqualified for transactional workloads
    until the upstream compat bug is fixed,
    and an ORM adoption without transactions forfeits a main benefit.
 

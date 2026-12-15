@@ -61,8 +61,7 @@ every commit whose subject starts with `fix`,
 every closed issue labelled `Type: Bug`,
 and both published advisories (`gh api /advisories?affects=deepmerge-ts`):
 `GHSA-r9w3-g83q-m6hq` (prototype pollution,
-fixed in 4.0.2)
-and `GHSA-ggr8-5vv4-36mx` (stack exhaustion on cyclic input,
+fixed in 4.0.2) and `GHSA-ggr8-5vv4-36mx` (stack exhaustion on cyclic input,
 fixed in 8.0.0 by a `feat` commit,
 so absent from `Bug Fixes`).
 
@@ -81,8 +80,7 @@ leaving 32.
 
 Closed bug issues that were never fixed (`#22` `PartialDeep` inputs,
 `#488` `index.d.cts` with `skipLibCheck: false`,
-`#416` Safari and `Array.prototype.at`)
-are outside the recall question;
+`#416` Safari and `Array.prototype.at`) are outside the recall question;
 `#488` does not reproduce against 8.0.2 in the `nodenext` CommonJS probe below.
 
 ## Method
@@ -118,8 +116,7 @@ the v8.0.2 bundle passes every sidecar file.
 ### Result-type rows
 
 `src/recall-types.ts` type-checks the whole sidecar (`src/**/*.ts`,
-excluding `*.local.*`)
-with `deepmerge-ts` mapped by `paths` to each npm release's declarations,
+excluding `*.local.*`) with `deepmerge-ts` mapped by `paths` to each npm release's declarations,
 using the workspace TypeScript 7.0.2 and the repo's `tsconfig.dom.json` settings,
 plus a fresh 1 500-case draw of the declared-type campaign generator (seed 20260930,
 runtime values from 8.0.2).
@@ -145,8 +142,7 @@ and they cancel out of every attribution.
 and loads it six ways:
 the sidecar's two
 (TypeScript 7 `bundler` resolution through the `exports` types condition,
-and a Node ESM named import)
-and four it never uses
+and a Node ESM named import) and four it never uses
 (TypeScript 6.0.2 `node10`,
 TypeScript 7 `nodenext` from `.mts` and from `.cts`,
 Node `require`).
@@ -264,8 +260,7 @@ and `9a881d3` (4.0.0,
 and probes of readonly records,
 tuples,
 Sets,
-and Maps under TypeScript 7.0.2 found no program that separates the
-releases.
+and Maps under TypeScript 7.0.2 found no program that separates the releases.
 
 Release pairs are not single commits:
 `git log` between each pair lists only the fix plus renames and style commits,

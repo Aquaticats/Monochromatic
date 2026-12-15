@@ -42,8 +42,7 @@ Vitest 4.1.10,
 Vite 8.0.10,
 `vite-tsconfig-paths` 6.1.1,
 TypeScript 6.0.2,
-and esbuild 0.28.2
-were baked into a local image from `docker.io/library/node:26-slim` plus `procps`
+and esbuild 0.28.2 were baked into a local image from `docker.io/library/node:26-slim` plus `procps`
 (Stryker's process cleanup calls `ps`).
 Nothing was installed in this repo or in the fork.
 Every run used `podman run --memory=2g --cpus=2 --rm --init`;
@@ -82,8 +81,7 @@ bundled `src/index.ts` with esbuild into one ES module,
 and ran every sidecar `*.unit.test.ts` file with `DEEPMERGE_FUZZ_TARGET` pointing at that bundle,
 two files at a time,
 120 seconds per file,
-inside the same capped container
-with this repo mounted read-only (`--security-opt label=disable`).
+inside the same capped container with this repo mounted read-only (`--security-opt label=disable`).
 A mutant counts as killed when any file fails.
 Kills only by `known-defect*` files or machine-local pinning files are reported separately,
 because those files pin current behaviour instead of specifying it.
@@ -359,8 +357,7 @@ which is a source record when the target lacked the key,
 so the target ends up referencing a source object.
 `deepmerge`'s remaps read `result` only.
 Pinned in `mutation-metadata.unit.test.ts`;
-worth one line in the issue draft as a question
-about whether `result` is a required part of custom metadata.
+worth one line in the issue draft as a question about whether `result` is a required part of custom metadata.
 
 ## Equivalent mutants
 
@@ -491,8 +488,7 @@ or unpatched primitive-wrapper `Symbol.toStringTag`.
    the image,
   Stryker config,
   sweep driver,
-  and differential harness are now
-   `package/module/deepmerge-ts.fuzz/container/`
+  and differential harness are now `package/module/deepmerge-ts.fuzz/container/`
    plus `src/mutation-{score,sweep,sidecar,canon,differential,differential-case}.ts`,
    run by the `mutation`,
   `mutation:sweep`,

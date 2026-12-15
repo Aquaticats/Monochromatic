@@ -3,8 +3,7 @@
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 > Moved 2026-10-29 by the generic package category elimination
@@ -89,8 +88,7 @@ so suppression directives could not simply be honoured.
     scratch config whose `ignorePatterns` is empty and whose only enabled rule is `no-regex`.
     The detector is therefore the parser-backed rule the gate uses,
     not a text search.
-3.  Map each diagnostic back to the original path and slice the exact source text on UTF-8
-    byte offsets.
+3.  Map each diagnostic back to the original path and slice the exact source text on UTF-8 byte offsets.
     oxlint spans are byte offsets,
     so slicing code units drifts on any file containing non-ASCII;
     an early version of this harness had that bug and mis-sliced every pattern in
@@ -121,8 +119,7 @@ so suppression directives could not simply be honoured.
     and Astro files into mirror `.js` files and scan them with the same rule
     (`extract-html.mjs`,
     102 blocks from 162 files),
-    and enumerate Kotlin and inline YAML script strings by text search with each hit read
-    individually.
+    and enumerate Kotlin and inline YAML script strings by text search with each hit read individually.
 
 ## Results
 
@@ -149,13 +146,11 @@ of which 10 are excluded on provenance and 18 are filed.
   which is why the count is not the 118 a directory-prefix exemption produced:
   the metacharacter escape pass inside `module/es`'s `toRegExp`
   (the constructor beside it stays necessary),
-  and the string branch of `toMatch` in
-  `package/module/test-expect/src/expect-matchers-core.ts:294`.
+  and the string branch of `toMatch` in `package/module/test-expect/src/expect-matchers-core.ts:294`.
 - 1069 sites in untracked files:
   gitignored local artifacts,
   dominated by `src/canary-lint/<model>/<probe>/canary.ts`,
-  which `package-paused/dev-script/inference-canary/README.md` documents as generated model
-  outputs,
+  which `package-paused/dev-script/inference-canary/README.md` documents as generated model outputs,
   gitignored but preserved locally.
   Editing them would falsify a measurement record.
 - 165 sites in `package/module/deepmerge-ts.fuzz/src/declared-type-soundness.generated.ts`:
@@ -171,8 +166,7 @@ of which 10 are excluded on provenance and 18 are filed.
   plus tool caches) hold 9 tracked JS and TS files,
   all committed build output under `package/claude-code-plugin/*/bundle/node/`,
   and 2 tracked files under `.pi/` that are neither JS nor TS.
-  Each of the 9 was checked directly for `RegExp(` and `new RegExp(` and contains
-  neither,
+  Each of the 9 was checked directly for `RegExp(` and `new RegExp(` and contains neither,
   which is consistent with their sources:
   the audit found zero regex sites anywhere in `package/claude-code-plugin`,
   because the earlier sweep replaced them with text-scan helpers.
@@ -185,14 +179,12 @@ of which 10 are excluded on provenance and 18 are filed.
   `template-editor.template.html`
   (whose own 9 sites are filed),
   and 1 in `package/music-player/design/uploads/music-player-mockup.html`,
-  which `package/music-player/design/HANDOFF.md:3208` describes as part of
-  "the user's own mockup,
+  which `package/music-player/design/HANDOFF.md:3208` describes as part of "the user's own mockup,
   screenshots and reference images".
   Both were filed in the first round and closed afterwards:
   the generated ones as duplicates of the template issues,
   the upload as not planned.
-  No other file in the filed population carries a generated marker in its first 1200
-  bytes,
+  No other file in the filed population carries a generated marker in its first 1200 bytes,
   and `template-editor.html` carries none at all,
   which is why provenance tracing rather than marker matching decided it.
 
@@ -212,8 +204,7 @@ literal global replacements,
 anchored literals,
 and lookbehind escape-parity scans.
 Each issue states the shape it derived,
-and states that the shape is a proposal from the pattern syntax rather than a verified
-equivalent,
+and states that the shape is a proposal from the pattern syntax rather than a verified equivalent,
 with differential fixtures as an acceptance criterion.
 
 ## Measured refutations of recorded justifications
@@ -221,14 +212,12 @@ with differential fixtures as an acceptance criterion.
 The audit did not accept a disable justification as evidence of necessity.
 Where a justification made a checkable claim,
 the claim was checked,
-and two early probes were rebuilt after they turned out not to exercise the case they
-claimed to test.
+and two early probes were rebuilt after they turned out not to exercise the case they claimed to test.
 All timings are Node v26.11.1 on this machine,
 three runs per input size,
 reported as doubling series rather than absolute claims.
 
-- `package/typeface/aquaticat/src/parse-svg.ts:150` claims the element tokenizer is
-  "Linear:
+- `package/typeface/aquaticat/src/parse-svg.ts:150` claims the element tokenizer is "Linear:
   every char is visited at most twice across the alternation".
   On a synthetic adversarial input,
   `"<rect "` repeated with no `/>` terminator anywhere,
@@ -245,10 +234,8 @@ reported as doubling series rather than absolute claims.
   and 0.2 ms.
   This is a constructed worst case,
   not an observed Figma truncation.
-- `package/oxlint-plugin/no-restricted-syntax/src/rule/prefer-describe-function-ref-name.ts`
-  has two measured findings.
-  Its re-export matcher `export\s*\{[^}]*\bNAME\b[^}]*\}\s*from\s*['"]` takes 10.4 ms over
-  15 KB,
+- `package/oxlint-plugin/no-restricted-syntax/src/rule/prefer-describe-function-ref-name.ts` has two measured findings.
+  Its re-export matcher `export\s*\{[^}]*\bNAME\b[^}]*\}\s*from\s*['"]` takes 10.4 ms over 15 KB,
   28.7 ms over 30 KB,
   118 ms over 60 KB,
   and 460 ms over 120 KB of many unterminated `export {` openers,
@@ -260,17 +247,14 @@ reported as doubling series rather than absolute claims.
   Its `u`-flag claim was probed against all four production patterns and six identifiers
   with a positive control confirming six matching combinations:
   no result differed between the flagged and unflagged forms,
-  so the honest statement is that no difference was observed for parser-produced
-  identifiers,
+  so the honest statement is that no difference was observed for parser-produced identifiers,
   not that the claim is disproved for every possible input.
   The same probe surfaced a separate defect:
   an identifier containing `$`,
   which is a legal identifier character and an interpolated anchor,
   never matches in either mode.
-- `package/cli/wg-quicker/src/config-parse-values.ts:128` calls `/^[0-9.]+$/u` an
-  "Anchored IPv4 token classification".
-  The function documents its own contract as "True when token is digits/dots or contains
-  IPv6 colon",
+- `package/cli/wg-quicker/src/config-parse-values.ts:128` calls `/^[0-9.]+$/u` an "Anchored IPv4 token classification".
+  The function documents its own contract as "True when token is digits/dots or contains IPv6 colon",
   and the code matches that contract,
   so the justification mislabels a lexical classifier as an IP validator.
   Measured,
@@ -283,8 +267,7 @@ reported as doubling series rather than absolute claims.
   No octet-validation change is proposed;
   that would be a behaviour change,
   and this audit only asks for the regex to go.
-- `package/ssg/aquati.cat/src/lib/git-dates.ts:199` parses `owner/repo` with
-  `[^/]+\/[^/.]+`.
+- `package/ssg/aquati.cat/src/lib/git-dates.ts:199` parses `owner/repo` with `[^/]+\/[^/.]+`.
   The `[^/.]` class excludes dots from repository names,
   so measured results are `null` for `git@github.com:owner/repo.js.git`,
   `https://github.com/owner/dot.repo`,
@@ -296,11 +279,9 @@ reported as doubling series rather than absolute claims.
   interpolates into `repos/<slug>/commits?path=...`,
   so a dotted-name remote leaves the shallow-clone date path without a slug.
   Fixing that is a behaviour change and is kept separate from the regex removal.
-- `package-paused/webapp-forge/server/src/storage/write-buffer.unit.test.ts:107` states
-  "expect API requires a RegExp".
+- `package-paused/webapp-forge/server/src/storage/write-buffer.unit.test.ts:107` states "expect API requires a RegExp".
   The site uses `.toThrow`,
-  whose signature is
-  `toThrow: (expected?: string | RegExp | (abstract new(...args: never) => unknown),) => void`
+  whose signature is `toThrow: (expected?: string | RegExp | (abstract new(...args: never) => unknown),) => void`
   (`package/module/test-expect/src/expect-matchers.ts:91-93`),
   and whose implementation passes the value straight to chai's `.throw`
   (`expect-matchers-core.ts:131-146`),
@@ -309,8 +290,7 @@ reported as doubling series rather than absolute claims.
   `.toMatch` is different:
   its string form compiles `new RegExp(expected)` at `expect-matchers-core.ts:294`,
   which is why that site is filed as a separate finding about the string branch.
-- Seven rolldown configs justify `/^node:/u` and `/^electron(\/|$)/u` as anchored tests
-  the bundler needs.
+- Seven rolldown configs justify `/^node:/u` and `/^electron(\/|$)/u` as anchored tests the bundler needs.
   Rolldown's `external` accepts a string or a predicate:
   `type ExternalOption = StringOrRegExp | StringOrRegExp[] | ExternalOptionFunction` and
   `type ExternalOptionFunction = (id, parentId, isResolved) => NullValue<boolean>`
@@ -321,8 +301,7 @@ reported as doubling series rather than absolute claims.
   and each issue in that group says so.
   Correction (2026-10-17):
   this bullet read the TypeScript declaration surface and stopped there.
-  Tracing rolldown's Rust source at tag `v1.2.13` shows the `RegExp` entries never
-  execute as JavaScript:
+  Tracing rolldown's Rust source at tag `v1.2.13` shows the `RegExp` entries never execute as JavaScript:
   the napi boundary extracts `source` and `flags` once at config time and compiles them
   into Rust's `regex` crate engine
   (a finite automaton,
@@ -344,8 +323,7 @@ reported as doubling series rather than absolute claims.
   (#726,
   #817 through #822,
   #834 through #837,
-  #846 through #848)
-  were closed as wontfix;
+  #846 through #848) were closed as wontfix;
   evidence,
   citations,
   and both harnesses:
@@ -359,13 +337,11 @@ reported as doubling series rather than absolute claims.
   A 15-sample probe cannot establish that those are the only divergences,
   so both sites are filed as judgement calls:
   an exact property-table lookup is a regex-free implementation at the same complexity,
-  and which semantics the classifier wants is an owner decision the justification does not
-  state.
+  and which semantics the classifier wants is an owner decision the justification does not state.
 - Two cost claims were tested and **rejected**,
   and no issue rests on them.
   Runtime compilation is not a win:
-  1000 iterations of `new RegExp(source)` plus a test took 32.6 ms against 32.3 ms for a
-  literal,
+  1000 iterations of `new RegExp(source)` plus a test took 32.6 ms against 32.3 ms for a literal,
   and 5000 took 168.1 ms against 160.4 ms,
   inside run-to-run spread.
   The markdown-stream fence pattern is not quadratic either:
@@ -386,8 +362,7 @@ in summary:
 which the `fanout_packages` variable in `mise.toml` cannot reach because it builds its
 target list from the tasks that exist;
 10 in `doc/` scripts no package task covers;
-1 in a `.cjs` file that `package/config/oxlint/src/config-base.ts:63` excludes through
-`ignorePatterns`;
+1 in a `.cjs` file that `package/config/oxlint/src/config-base.ts:63` excludes through `ignorePatterns`;
 and 18 on surfaces a JavaScript rule cannot express
 (12 HTML script blocks,
 5 Kotlin,
@@ -400,11 +375,9 @@ One further site is reached and is red:
 where `mise run //package/git-policy/cli:lint:oxlint` reports 75 errors and 65 warnings
 (measured 2026-10-12),
 one of them that `no-regex` error,
-before aborting on an unrelated tsgo panic inside
-`plugin-prefer-readonly-parameter-type`.
+before aborting on an unrelated tsgo panic inside `plugin-prefer-readonly-parameter-type`.
 
-`doc/handover/no-regex.md` records the sweep as complete and green for every non-paused
-package.
+`doc/handover/no-regex.md` records the sweep as complete and green for every non-paused package.
 That was written at its own revision and is not called false here.
 What is measurable now is drift plus a scope gap:
 the cross-check could only have covered packages that define an oxlint task,
@@ -455,8 +428,7 @@ each with the search that produced it.
   as a command a human runs.
   Those are an external tool's own interface in a documented manual step,
   not repo code,
-  and replacing them would mean telling the reader to write a program instead of a
-  command.
+  and replacing them would mean telling the reader to write a program instead of a command.
   Out of scope by decision.
 - `mise.toml` task bodies and `Caddyfile`:
   no `grep -E`,
@@ -475,24 +447,19 @@ each with the search that produced it.
 
 ## Relationship to the earlier sweep
 
-`doc/handover/no-regex.md` records the sweep that cleared the gate's findings and paused
-three packages.
-`doc/audit/regex-replacement-perf.md` audited the performance of the parsers that sweep
-introduced,
+`doc/handover/no-regex.md` records the sweep that cleared the gate's findings and paused three packages.
+`doc/audit/regex-replacement-perf.md` audited the performance of the parsers that sweep introduced,
 and listed "regex deliberately kept with a justified disable" as out of scope.
 This audit covers exactly that excluded set plus every site no gate can see,
 so the two documents are complementary rather than overlapping.
 
 ## Reproducing
 
-The harness is committed beside this document in
-[`regex-necessity/`](regex-necessity/),
-so the classification is reproducible from the repository rather than from one machine's
-scratch directory:
+The harness is committed beside this document in [`regex-necessity/`](regex-necessity/),
+so the classification is reproducible from the repository rather than from one machine's scratch directory:
 
 - `build-mirror.mjs` mirrors the tree with directives neutralised at equal byte length.
-- `scan.config.json` enables only `no-restricted-syntax/no-regex` with empty
-  `ignorePatterns`.
+- `scan.config.json` enables only `no-restricted-syntax/no-regex` with empty `ignorePatterns`.
 - `sites3.mjs` dedupes spans,
   slices patterns on byte offsets,
   and attributes directives.
@@ -505,8 +472,7 @@ scratch directory:
 - `supplement.mjs` adds the Kotlin,
   HTML,
   and YAML sites and the two reclassifications.
-- `fix-html-patterns.mjs` resolves each HTML script-block site to its own regex
-  literal,
+- `fix-html-patterns.mjs` resolves each HTML script-block site to its own regex literal,
   slicing on byte offsets.
 - `generate.mjs` writes one issue payload per site,
   disambiguating titles when one source line carries several distinct sites.
@@ -529,5 +495,4 @@ the oxlint scan into `scan.json`,
 `pipeline.mjs`,
 `supplement.mjs`,
 `generate.mjs`.
-Timings quoted here are single-machine and are reported as doubling series with per-size
-repeats.
+Timings quoted here are single-machine and are reported as doubling series with per-size repeats.

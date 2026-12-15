@@ -384,8 +384,7 @@ Candidates and discovery sources:
 
 User asked on 2026-09-22 whether to try an isolated comparison and how to establish strict improvement.
 A disposable worktree is suitable for the experiment;
-this question does not authorize product edits in the main
-worktree.
+this question does not authorize product edits in the main worktree.
 The comparison below is a proposed protocol,
 not evidence of improved safety or performance.
 
@@ -550,8 +549,7 @@ not evidence of improved safety or performance.
 
 The user correctly challenged the implication that all remaining questions required a worktree.
 At pinned tag `fearless_simd-v1.0.0` (`dcbd824a897a098ec0124c088f971ac6d890d0cd`),
-the following conclusions are
-available without building either crate.
+the following conclusions are available without building either crate.
 
 - **Full Ice Lake proof versus narrow gate:**
   `fearless_simd/src/lib.rs:286-369` checks features including VBMI2,
@@ -627,12 +625,9 @@ available without building either crate.
 - is defined in core `src/kernel_macros.rs:68-99`.
 
 Remaining empirical questions:
-whether the load-only design compiles against the published 1.0 artifact and
-preserves the expected machine code,
+whether the load-only design compiles against the published 1.0 artifact and preserves the expected machine code,
 its throughput and code size on actual x86 and arm64 targets,
-and whether the
-operational safety benefit outweighs a new dependency.
-These cannot be inferred from method names or source structure
-alone.
+and whether the operational safety benefit outweighs a new dependency.
+These cannot be inferred from method names or source structure alone.
 A full portable rewrite need not be built merely to rediscover the known token and operand-shape constraints;
 retain it only as a separate changed-algorithm experiment if it promises an independently useful benefit.

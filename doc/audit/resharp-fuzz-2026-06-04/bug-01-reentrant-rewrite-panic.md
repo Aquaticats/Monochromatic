@@ -5,20 +5,16 @@
 - Type:
    internal invariant panic,
    self-labelled "this is a bug,
-   please file an
-  issue with the pattern".
+   please file an issue with the pattern".
 - Phase:
    compile time,
    inside `Regex::with_options` (derivative preparation).
 - Severity:
    panic in a debug or default build;
-   in a release build the same
-  guard takes `return None`,
-   so the rewrite is silently skipped and the result
-  can be wrong instead of crashing.
+   in a release build the same guard takes `return None`,
+   so the rewrite is silently skipped and the result can be wrong instead of crashing.
 - Gating:
-   `#[cfg(feature = "reentrant-assert")]` (a default feature) plus
-  `#[cfg(debug_assertions)]`.
+   `#[cfg(feature = "reentrant-assert")]` (a default feature) plus `#[cfg(debug_assertions)]`.
 
 ## Minimal reproducer
 
@@ -39,11 +35,9 @@ repro '.*(.+)*.+' ''
 ```
 
 It panics even with an empty haystack,
-which proves the panic is at compile
-time (all of `is_match`,
+which proves the panic is at compile time (all of `is_match`,
 `find_all`,
-`find_anchored` short-circuit on an empty
-input before any scan).
+`find_anchored` short-circuit on an empty input before any scan).
 
 ## Observed behaviour
 
@@ -58,8 +52,7 @@ same class of panic for intersection-rewrite re-entrancy.
 ## Expected behaviour
 
 Construction either succeeds or returns a typed `Err`.
-It must not panic and
-must not silently skip a rewrite.
+It must not panic and must not silently skip a rewrite.
 
 ## Root cause
 
@@ -89,24 +82,18 @@ fn attempt_rw_union_2(&mut self, left: NodeId, right: NodeId) -> Option<NodeId> 
 
 `rw_active.insert` returns false when the same `(Kind, left, right)` rewrite is
 already in progress higher in the call stack.
-The nested unbounded quantifiers
-in `.*(.+)*.+` drive the derivative engine to request a union rewrite that is
+The nested unbounded quantifiers in `.*(.+)*.+` drive the derivative engine to request a union rewrite that is
 already being computed,
 so the guard fires.
-This is the union-rewrite analogue
-of the already-tracked "intersection over alternation:
-unbounded algebra
-recursion" finding.
+This is the union-rewrite analogue of the already-tracked "intersection over alternation:
+unbounded algebra recursion" finding.
 
 ## Notes
 
 - The guard is the project's own diagnostic,
-   so this is the guard correctly
-  detecting a re-entrancy the rewrite system does not expect.
+   so this is the guard correctly detecting a re-entrancy the rewrite system does not expect.
 - In the suppressed fork used for the rest of this campaign,
-   both guards were
-  set to `return None` so the fuzzer could reach the rest of the surface.
+   both guards were set to `return None` so the fuzzer could reach the rest of the surface.
 - Distinct triggers:
    many nested-unbounded-quantifier shapes reach this,
-   for
-  example `(?:(?:(?:(?:1)+){1,2})+){2,2}` (found by `diff_regex`).
+   for example `(?:(?:(?:(?:1)+){1,2})+){2,2}` (found by `diff_regex`).

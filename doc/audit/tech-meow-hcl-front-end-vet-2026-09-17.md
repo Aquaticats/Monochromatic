@@ -95,12 +95,10 @@ Measured or read on 2026-09-17.
    (data loss on write-back,
    process aborts,
    conformance failures,
-   build constraints)
-   and never on a missing feature.
+   build constraints) and never on a missing feature.
    That resolves,
    explicitly,
-   the tension with the skill's
-   "Existing tools before custom implementation" rule:
+   the tension with the skill's "Existing tools before custom implementation" rule:
    the custom parts here are the evaluator,
    the function library,
    and the formatter,
@@ -381,8 +379,7 @@ rejects 199 of the 2185 corpus files the reference accepts.
 Verified metadata:
 14 all-time downloads,
 1 version,
-repository `clockworkengineer/babbel`
-with 1 star and 1 contributor.
+repository `clockworkengineer/babbel` with 1 star and 1 contributor.
 
 #### `hashicorp-configuration-language-rs`
 
@@ -487,8 +484,7 @@ The expansion round searched for parser-construction libraries meow could build 
 `rowan`,
 `cstree`,
 `logos`),
-which are recorded as inputs to the own-parser option in the design appendix rather than as
-front-end candidates,
+which are recorded as inputs to the own-parser option in the design appendix rather than as front-end candidates,
 because none of them parses HCL.
 
 ### Terminal discovery result
@@ -549,8 +545,7 @@ and `.tfvars` file in the `opentofu`,
 `hcl`,
 `hcl-rs`,
 `tofu-ls`,
-and `hcl-lang`
-clones,
+and `hcl-lang` clones,
 plus `corpus/meow-inventory.hcl` (12618 bytes,
 every `hcl` fence of the meow configuration research),
 `corpus/hetzner.tf` (27689 bytes),
@@ -607,8 +602,7 @@ Result:
 32 differ;
 1 file loses 2 comments inside binary operations;
 31 files lose a `<<-` heredoc introducer or change heredoc body indentation.
-Root causes and prototype fixes are recorded in
-`doc/troubleshooting/hcl-edit-binary-operator-decor.md` and
+Root causes and prototype fixes are recorded in `doc/troubleshooting/hcl-edit-binary-operator-decor.md` and
 `doc/troubleshooting/hcl-edit-heredoc-dedent.md`.
 
 ### E3: prototype fixes verified
@@ -698,8 +692,7 @@ Candidates:
 all three finalists.
 Method:
 one feature per library,
-built for `x86_64-unknown-linux-musl` with
-`opt-level = 3`,
+built for `x86_64-unknown-linux-musl` with `opt-level = 3`,
 `lto = true`,
 `codegen-units = 1`,
 `strip = true`,
@@ -789,8 +782,7 @@ and 2.
 146 stars,
 11 open issues,
 tags through `v1.2.0` on 2025-06-16 while crates.io serves 1.1.0,
-issue 49 "Infinite loop on fuzzing input" open since 2024-06-22 with a 2026 comment saying it no longer
-reproduces,
+issue 49 "Infinite loop on fuzzing input" open since 2024-06-22 with a 2026 comment saying it no longer reproduces,
 issues 77 and 78 describing scanner serialization and a host-dependent `CHAR_MAX` in the external scanner,
 contributor concentration 141 commits by one maintainer.
 
@@ -805,8 +797,7 @@ per the skill's rule that a sparse tracker is not a hard failure.
    HC2 pass with bounded and fixed deviations (E2,
    E3),
    HC3 pass (E5),
-   HC4 pass with the
-   same patches (E2,
+   HC4 pass with the same patches (E2,
    E3),
    HC5 pass (E7),
    HC6 pass,
@@ -1086,8 +1077,7 @@ spans,
 and write-back.
 Carry it with the two verified patches
 (`data/hcl-edit-operator-decor.patch`,
-`data/hcl-edit-heredoc-dedent.patch`)
-until equivalent fixes land upstream,
+`data/hcl-edit-heredoc-dedent.patch`) until equivalent fixes land upstream,
 and re-run the 2246-file round-trip probe on every upgrade,
 which takes under a second in the container.
 Apply meow's own nesting pre-scan before handing bytes to the parser,

@@ -182,8 +182,7 @@ Screened 2026-09-16.
   - "Linux binaries are compiled on a GitHub Action VM (ubuntu-20.04 at the time of this writing)".
     The current release workflow's `linux-build` job,
     which uploads `watchman-<release>-linux.zip`,
-    uses
-    `runs-on: ubuntu-24.04` (`.github/workflows/release.yml`,
+    uses `runs-on: ubuntu-24.04` (`.github/workflows/release.yml`,
     read with `gh api` only to confirm the staleness).
   - "macOS File Descriptor Limits":
     "Only applicable on macOS 10.6 and earlier".
@@ -243,8 +242,7 @@ Screened 2026-09-16.
 - G3 rule 3:
   not reached.
   (Read as Markdown source before the trigger:
-  `docs/docs/configuration.md` and `docs/docs/commands.md` do contain a
-  field table and a command reference;
+  `docs/docs/configuration.md` and `docs/docs/commands.md` do contain a field table and a command reference;
   watch mode is not claimed;
   the daemon is driven only through the documented CLI.)
 - Final:
@@ -380,8 +378,7 @@ Screened 2026-09-16.
     `variant.Files.field.paths`,
     `variant.Files.field.extensions`,
     `variant.CmdStdout`,
-    `variant.CmdStdout.field.cmd_stdout` (the enum variant is
-    `Files`,
+    `variant.CmdStdout.field.cmd_stdout` (the enum variant is `Files`,
     not `Paths`).
   - README "Building":
     `./target/release/zinoma --version` prints "Žinoma 0.19.0",

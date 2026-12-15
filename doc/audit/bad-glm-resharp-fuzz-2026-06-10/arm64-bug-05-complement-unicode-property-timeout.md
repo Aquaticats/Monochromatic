@@ -8,8 +8,7 @@
 - Phase:
    compile time.
 - Severity:
-   complement `~(\p{L}iv>_*)` combined with trailing literal causes
-  compile timeout on ARM64.
+   complement `~(\p{L}iv>_*)` combined with trailing literal causes compile timeout on ARM64.
 
 ## Minimal reproducer
 
@@ -29,12 +28,9 @@ cargo +nightly fuzz run compile <artifact> --fuzz-dir fuzz \
 
 ## Root cause
 
-The complement `~(...)` over a body containing `\p{L}` triggers the same
-derivative blowup as ARM64-BUG-1.
-The complement negation requires computing
-the full character class complement of the Unicode Letter set,
-which
-materializes a very large minterm set.
+The complement `~(...)` over a body containing `\p{L}` triggers the same derivative blowup as ARM64-BUG-1.
+The complement negation requires computing the full character class complement of the Unicode Letter set,
+which materializes a very large minterm set.
 The `attempt_rw_union_2` rewrite
 then recurses on this large set.
 

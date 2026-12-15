@@ -98,8 +98,7 @@ console.log(merge({ d: new Date(0) }, { d: new Date(1) }));
    `getObjectType` (`src/utils.ts`) tests `instanceof Set` and `instanceof Map`.
 - A value typed `ReadonlySet<T>` or `ReadonlyMap<K, V>` that is not an instance
    (a read-only view,
-   or a collection class from an observable or immutable library)
-   is typed as a merged `Set<A | B>` or `Map<K, A | B>`,
+   or a collection class from an observable or immutable library) is typed as a merged `Set<A | B>` or `Map<K, A | B>`,
    while the runtime keeps the last value by reference,
    so `add` and `set` type-check and throw.
 
@@ -187,8 +186,7 @@ and 7.0.2 with `--strict --skipLibCheck false`:
 
 ### Docs errors: statements the build contradicts
 
-- `src/deepmerge.ts` `deepmergeCustom` TSDoc example says
-   "Merge arrays by concatenation instead of last-wins";
+- `src/deepmerge.ts` `deepmergeCustom` TSDoc example says "Merge arrays by concatenation instead of last-wins";
    the default `mergeArrays` already concatenates,
    so the example changes nothing.
 - `objectHasProperty` "Returns whether the given object has the given property";
@@ -278,8 +276,7 @@ and 7.0.2 with `--strict --skipLibCheck false`:
    `dist/index.d.cts` is byte-identical to `dist/index.d.mts`.
 - `engines: >=16.9.0`:
    the builds use `Object.hasOwn` and `Array.prototype.at` (both in Node 16.9);
-   an ESM and a CJS smoke run of all eight entry points and the utilities
-   print identical output on Node 16.9.0,
+   an ESM and a CJS smoke run of all eight entry points and the utilities print identical output on Node 16.9.0,
    18,
    20,
    22.19,
@@ -371,8 +368,7 @@ $DENO_RUN src/surface-runtime.ts $DENO_RUN
    capped tasks `surface:install`,
    `surface:types`,
    `surface:cost`,
-   and `surface:runtime` (Bun and Deno)
-   wrapping the reproduction commands,
+   and `surface:runtime` (Bun and Deno) wrapping the reproduction commands,
    with the repo mounted read-only and `dist/surface` writable.
 - `README.md`:
    a "What is checked" entry for the `surface-*` files and a command block for the tasks.

@@ -3,8 +3,7 @@
 Not final and not approved.
 Status:
 discovery phase run,
-the coordinator folds this file into
-`doc/audit/tech-rust-crate-for-openzfs-vet-2026-11-18.md`,
+the coordinator folds this file into `doc/audit/tech-rust-crate-for-openzfs-vet-2026-11-18.md`,
 which owns the frozen context.
 
 ## How this file was produced
@@ -39,10 +38,8 @@ which owns the frozen context.
   a plainly unsupported platform.
   Operation coverage,
   bindings against 2.4.4,
-  maintenance and test evidence are the
-  frozen criteria and are left to later phases.
-- The CDDL question (linking OpenZFS userland libraries into an LGPL-3.0-or-later program)
-  is untouched,
+  maintenance and test evidence are the frozen criteria and are left to later phases.
+- The CDDL question (linking OpenZFS userland libraries into an LGPL-3.0-or-later program) is untouched,
   as the report directs.
 
 ## Candidate ledger
@@ -58,8 +55,7 @@ the per-page detail is in "Query records".
   `libzfs` 0.6.16,
   published 2020-08-28.
   Companions in the same repository and the same route:
-  `libzfs-sys` 0.5.11 (2019-08-05)
-  and `libzfs-types` 0.1.2 (2020-08-28).
+  `libzfs-sys` 0.5.11 (2019-08-05) and `libzfs-types` 0.1.2 (2020-08-28).
 - Source repository:
   `https://github.com/whamcloud/rust-libzfs`,
   archived (last push 2023-07-11).
@@ -70,22 +66,17 @@ the per-page detail is in "Query records".
   lib.rs keyword page.
 - Binds or speaks:
   `libzfs` through `libzfs-sys`,
-  which is bindgen output over the
-  `libzfs` headers;
-  its README says "Bindings to libzfs 0.7.13" and "they should only be
-  used against this version".
+  which is bindgen output over the `libzfs` headers;
+  its README says "Bindings to libzfs 0.7.13" and "they should only be used against this version".
   `libnvpair` comes in through `nvpair-sys ^0.1`.
 - License stated by the registry:
   MIT,
   on all three crates.
 - Build shape,
-  read from the published `build.rs` and the registry dependency list of
-  `libzfs-sys` 0.5.11:
-  the build runs `pkg_config` and probes `libzfs` with
-  `atleast_version("0.7.13")`,
+  read from the published `build.rs` and the registry dependency list of `libzfs-sys` 0.5.11:
+  the build runs `pkg_config` and probes `libzfs` with `atleast_version("0.7.13")`,
   then links `zpool`;
-  the bindgen output is checked in as
-  `src/bindings.rs`,
+  the bindgen output is checked in as `src/bindings.rs`,
   so bindgen and libclang are only needed to regenerate it.
   A build therefore needs `pkg-config` and a `libzfs.pc` that reports 0.7.13 or newer.
 - Screening:
@@ -111,8 +102,7 @@ the per-page detail is in "Query records".
   `nvpair-sys` 0.4.0 (2020-09-12).
 - Source repository:
   `https://github.com/jmesmon/rust-libzfs`,
-  which redirects to
-  `https://github.com/codyps/rust-libzfs`;
+  which redirects to `https://github.com/codyps/rust-libzfs`;
   last push 2023-03-10;
   18 stars.
 - Found by:
@@ -124,8 +114,7 @@ the per-page detail is in "Query records".
   GitHub query `libzfs --language=Rust`.
 - Binds or speaks:
   `libzfs_core` (lzc) through `zfs-core-sys`,
-  and `libnvpair` through
-  `nvpair-sys`.
+  and `libnvpair` through `nvpair-sys`.
   `zfs-core-sys` declares build dependency `pkg-config ^0.3` and no bindgen,
   so its bindings are pre-generated.
 - License stated by the registry:
@@ -151,8 +140,7 @@ the per-page detail is in "Query records".
   `razor-nvpair` 0.13.1,
   all published 2023-07-31;
   `razor-libzfs` 0.12.0,
-  `razor-libzfs-sys` 0.12.0 and
-  `razor-safe-lzc` 0.12.0,
+  `razor-libzfs-sys` 0.12.0 and `razor-safe-lzc` 0.12.0,
   published 2022-07-26.
 - Source repository:
   `https://github.com/razor-zfs/razor-rs`,
@@ -181,8 +169,7 @@ the per-page detail is in "Query records".
   Library category,
   inspectable source,
   compatible license,
-  Linux is the
-  platform the Razor project targets (its crates carry `zfs` keyword and Linux-oriented docs).
+  Linux is the platform the Razor project targets (its crates carry `zfs` keyword and Linux-oriented docs).
   Open for later phases:
   bindings generated in 2022 and 2023,
   and no release since.
@@ -205,15 +192,11 @@ the per-page detail is in "Query records".
   web search `zfs ioctl rust`,
   `rust zfs snapshot clone library`.
 - Binds or speaks:
-  `libzfs_core` through `libzetta-zfs-core-sys` (declares `pkg-config` and
-  `build-env` build dependencies),
+  `libzfs_core` through `libzetta-zfs-core-sys` (declares `pkg-config` and `build-env` build dependencies),
   `libnvpair` through `libnv ^0.4.2`,
-  and falls back to the
-  `zfs(8)` and `zpool(8)` programs where lzc falls short (its README:
-  "This library resorts
-  to `zfs(8)` and `zpool(8)` where `lzc` falls shorts").
-  It also declares a `cmake` build
-  dependency.
+  and falls back to the `zfs(8)` and `zpool(8)` programs where lzc falls short (its README:
+  "This library resorts to `zfs(8)` and `zpool(8)` where `lzc` falls shorts").
+  It also declares a `cmake` build dependency.
 - License stated by the registry:
   `BSD-2-Clause`,
   which the repository confirms.
@@ -226,8 +209,7 @@ the per-page detail is in "Query records".
   the time of writing it's `0.8.3`") alongside its FreeBSD focus.
   Open for later phases:
   the `libnv` dependency is FreeBSD's libnv,
-  its last release is
-  2023,
+  its last release is 2023,
   and it shells out for part of the surface.
 
 ### zfskit (route 5, survivor with a design question)
@@ -261,8 +243,7 @@ the per-page detail is in "Query records".
   and it declares no FFI at all.
   The question this candidate raises is a design one for the coordinator,
   not a gate:
-  a crate that shells out to `zfs` reaches the same program the owner declined on
-  2026-11-18,
+  a crate that shells out to `zfs` reaches the same program the owner declined on 2026-11-18,
   so "passes the gates" is not the same as "is the chosen crate".
   Its runtime dependencies are `tokio`,
   `serde`,
@@ -284,19 +265,16 @@ the per-page detail is in "Query records".
 - Binds or speaks:
   the `zfs`,
   `zpool` and `exportfs` programs,
-  behind a `CommandRunner`
-  seam,
+  behind a `CommandRunner` seam,
   as a storage backend for the nessie-store daemon.
 - License stated by the registry:
   `MIT OR Apache-2.0`.
 - Screening:
   pass on the four gates.
-  Its API is a storage-backend trait rather than a ZFS
-  administration API,
+  Its API is a storage-backend trait rather than a ZFS administration API,
   so it is a weak candidate for the wrapper's needs;
   that judgement belongs to the fit criterion,
-  and it is recorded here so the
-  coordinator can drop it early.
+  and it is recorded here so the coordinator can drop it early.
 
 ### zfsdev, pure Rust over `/dev/zfs` (route 7, survivor)
 
@@ -304,8 +282,7 @@ the per-page detail is in "Query records".
   0.4.8,
   read from the `Cargo.toml` at the repository head.
   The crate sets `publish = false`,
-  so there is no crates.io version and no registry license
-  entry.
+  so there is no crates.io version and no registry license entry.
   Releases are git tags `vX.Y.Z`.
 - Source repository:
   `https://github.com/Ukko-Ylijumala/zfsdev-rs`,
@@ -320,32 +297,25 @@ the per-page detail is in "Query records".
   "No libzfs,
   no FFI,
   no zfs/zpool output scraping.
-  The crate builds `zfs_cmd_t` requests itself and speaks the
-  kernel's packed-nvlist wire format with its own codec."
-  Mutating operations sit behind the
-  `write` feature.
+  The crate builds `zfs_cmd_t` requests itself and speaks the kernel's packed-nvlist wire format with its own codec."
+  Mutating operations sit behind the `write` feature.
   `edition = "2024"`,
   `rust-version = "1.88"`.
 - License stated where it is stated:
   `MIT OR Apache-2.0`,
-  from the `license` field in
-  `Cargo.toml` and the one-line `LICENSE` file.
+  from the `license` field in `Cargo.toml` and the one-line `LICENSE` file.
   It is not a registry entry,
-  so this is a
-  repository statement,
+  so this is a repository statement,
   not a registry one.
 - Screening:
   pass.
   Library category,
   inspectable source,
   compatible license,
-  Linux only by
-  construction (it is the Linux ioctl interface).
+  Linux only by construction (it is the Linux ioctl interface).
   Two facts for later phases:
-  it vendors OpenZFS reference material under the CDDL in a
-  `doc/` folder that the crate excludes from packaging,
-  and it must track the 2.4.4 ioctl
-  interface itself,
+  it vendors OpenZFS reference material under the CDDL in a `doc/` folder that the crate excludes from packaging,
+  and it must track the 2.4.4 ioctl interface itself,
   which is exactly the maintenance cost the report flagged.
   A git dependency is also outside the registry's version resolution.
 
@@ -368,15 +338,12 @@ the per-page detail is in "Query records".
   The only C library required for usage is libnvpair").
 - License stated by the repository:
   `MIT OR Apache-2.0`,
-  from the `Cargo.toml` `license`
-  field (no registry entry).
+  from the `Cargo.toml` `license` field (no registry entry).
 - Screening:
   pass on the four gates.
-  It is a 2020 work in progress with no release and a
-  typed-properties generator,
+  It is a 2020 work in progress with no release and a typed-properties generator,
   so its fit is doubtful;
-  recorded so the coordinator can drop
-  it early.
+  recorded so the coordinator can drop it early.
 
 ### moretea/rust-zfs (route 9, survivor, weak fit)
 
@@ -393,8 +360,7 @@ the per-page detail is in "Query records".
   `libzfs` ("Rust binding to libzfs").
 - License stated by the repository:
   LGPL-3.0,
-  which is the wrapper's own license family and
-  therefore compatible.
+  which is the wrapper's own license family and therefore compatible.
 - Screening:
   pass on the four gates,
   on a 2018 repository with no release.
@@ -431,8 +397,7 @@ the per-page detail is in "Query records".
 
 Each of these is about the ZFS format,
 not about administering a pool,
-so it cannot create a
-snapshot,
+so it cannot create a snapshot,
 clone,
 destroy,
 or set a user property.
@@ -440,8 +405,7 @@ or set a user property.
 - `zfs` 0.1.0 (2016-11-18),
   MIT,
   `https://github.com/ticki/zfs`:
-  "A ZFS Implementation for
-  Redox",
+  "A ZFS Implementation for Redox",
   an on-disk file system,
   unrelated to `libzfs`.
 - `lamzfs` 0.1.4 (2026-10-15),
@@ -461,8 +425,7 @@ or set a user property.
   "A ZFS-inspired copy-on-write filesystem",
   an unrelated file system that borrows ZFS ideas.
 - `turlando/zfs-rs` and `okhsunrog/zfs-rs`,
-  found by the GitHub query
-  `zfs --language=Rust`:
+  found by the GitHub query `zfs --language=Rust`:
   further from-scratch on-disk implementations,
   read-only.
 
@@ -482,29 +445,24 @@ or set a user property.
 - `abgleich-lib` 0.2.0-alpha6 (2026-04-20),
   `MIT OR Apache-2.0`,
   `https://github.com/pleiszenburg/abgleich`:
-  the published `lib.rs` is 207 bytes and the
-  project it belongs to is Python,
+  the published `lib.rs` is 207 bytes and the project it belongs to is Python,
   so the Rust crate is a shim.
 
 These fail as "no inspectable source":
-the only source the registry distributes is empty or
-a re-export,
+the only source the registry distributes is empty or a re-export,
 and no repository holds a fuller version.
 
 ### AGPL-licensed candidates (license fail)
 
 - `zfs-cmd-api` 0.2.0 (2019-11-22),
   `https://github.com/jmesmon/zoop`:
-  the registry states
-  `AGPL-3.0-or-later`,
+  the registry states `AGPL-3.0-or-later`,
   and it drives the `zfs` command line.
   AGPL-3.0's network clause and its copyleft reach the whole combined program,
   which a distributor of the wrapper could not honour under an LGPL-3.0-or-later notice,
-  so this is
-  the license gate failing rather than the deferred CDDL question.
+  so this is the license gate failing rather than the deferred CDDL question.
   It is the one license judgement this phase makes on its own reading;
-  if the license phase
-  reads AGPL-3.0 section 13 to permit this link,
+  if the license phase reads AGPL-3.0 section 13 to permit this link,
   this entry moves to pending.
 - `zfs_wrapper` 0.1.0 (2024 edition),
   `https://github.com/ChocolateLoverRaj/zfs_wrapper`:
@@ -515,8 +473,7 @@ and no repository holds a fuller version.
 ### Repositories that bind `libzfs` without stating a license (fail: no grant)
 
 None of these four has a `LICENSE` file or a `license` field,
-so there is no grant to link it
-at all,
+so there is no grant to link it at all,
 which fails the license constraint more plainly than an incompatible license would.
 
 - `https://github.com/wfraser/libzfs-rs`,
@@ -553,12 +510,10 @@ which fails the license constraint more plainly than an incompatible license wou
 ### `libnvpair` and `libnv` codecs only (category fail, kept because routes need them)
 
 These bind one OpenZFS C library and provide no dataset operations,
-so none can be the
-wrapper's driver;
+so none can be the wrapper's driver;
 they are dependencies of routes 1,
 2 and 4,
-and are recorded so a later
-phase knows what each route pulls in.
+and are recorded so a later phase knows what each route pulls in.
 
 - `nvpair` 0.5.0 and `nvpair-sys` 0.4.0:
   already counted inside route 2.
@@ -576,8 +531,7 @@ phase knows what each route pulls in.
 - `illumos-nvpair` 0.4.0 (2026-05-11) and `illumos-nvpair-sys` 0.2.0 (2026-04-13),
   MPL-2.0,
   `https://github.com/oxidecomputer/illumos-nvpair`:
-  bindings to illumos's
-  `libnvpair`,
+  bindings to illumos's `libnvpair`,
   so the platform is illumos rather than Linux.
 - `libnv` 0.5.2 (2026-06-18),
   BSD-2-Clause,
@@ -588,15 +542,13 @@ phase knows what each route pulls in.
 ### Raw binding layers with no API (fail: nothing to drive)
 
 - `libzfs-sys` 0.5.11 and `libzfs-types` 0.1.2 are raw layers;
-  they survive only as part of
-  route 1,
+  they survive only as part of route 1,
   which has a wrapper.
 - `johnramsden/rust-zfs-sys` 0.0.0 (2019-01-05),
   MIT,
   `https://github.com/johnramsden/rust-zfs-sys`:
   "Rust C bindings for libzfs",
-  no wrapper and
-  no README.
+  no wrapper and no README.
 - `zfs-rs-zfs-sys`,
   `zfs-rs-nvpair-sys` 0.0.0:
   empty,
@@ -615,8 +567,7 @@ none publishes a library the wrapper could link as its driver.
 - `sam-zfs-unlocker` 0.2.0 (2025-12-16),
   MIT,
   `https://github.com/TheQuantumPhysicist/sam-zfs-unlocker`:
-  lock and unlock via `sudo`
-  commands,
+  lock and unlock via `sudo` commands,
   which contradicts the no-root hard constraint as well as the category.
 - `zfs-autosnap` 0.4.0,
   `shock` 0.1.11,
@@ -637,21 +588,18 @@ none publishes a library the wrapper could link as its driver.
   found by the code searches for `zfs_prop_set` and `libnvpair`.
 - `oxidecomputer/zfs-atomic-change-key`,
   MPL-2.0:
-  a tool that changes encryption keys through
-  ZFS channel programs,
+  a tool that changes encryption keys through ZFS channel programs,
   found by the web search `rust zfs bindings`.
 - `komori/Honeydew` (2022),
   a snapshot cleaner,
-  found by the GitHub query
-  `openzfs --language=Rust`.
+  found by the GitHub query `openzfs --language=Rust`.
 
 ### Neighbouring projects that are not a Rust crate for this purpose
 
 - `iomesh/libuzfs-rs` (`uzfs` 0.1.0),
   Apache-2.0,
   `https://github.com/iomesh/libuzfs-rs`:
-  Rust APIs over ZFS userland code compiled into a
-  Rust process,
+  Rust APIs over ZFS userland code compiled into a Rust process,
   for building a userspace file system.
   It is not an administration API,
   and it compiles ZFS C code,
@@ -665,13 +613,11 @@ none publishes a library the wrapper could link as its driver.
 - `truenas/truenas_ros`,
   MIT,
   `https://github.com/truenas/truenas_ros`:
-  Rust bindings to
-  Linux file system and mount syscalls for TrueNAS,
+  Rust bindings to Linux file system and mount syscalls for TrueNAS,
   no ZFS administration API.
 - `AlexanderThaller/calipe-rs`,
   no license stated:
-  a Prometheus metrics agent that reads ZFS
-  counters.
+  a Prometheus metrics agent that reads ZFS counters.
 - `openzfs/zfs` itself,
   C,
   CDDL:
@@ -683,11 +629,9 @@ none publishes a library the wrapper could link as its driver.
 Conventions used in every record below.
 
 - "Returned" is the count the provider reported for that page;
-  "total" is the provider's own
-  reported total for the query.
+  "total" is the provider's own reported total for the query.
 - "New candidates" and "new survivors" count first appearances,
-  cumulatively across the whole
-  run,
+  cumulatively across the whole run,
   so a page that repeats a crate found earlier shows an empty list.
 - A "candidate" is a crate or repository whose own metadata answers the report's question:
   a library that could create,
@@ -696,10 +640,8 @@ Conventions used in every record below.
   list and set properties of datasets.
   A ZFS-backed backup tool,
   dashboard,
-  or on-disk reader is not a candidate and appears only
-  in the appendix and in the ledger's fail groups.
-- A "survivor" is a candidate that passed all four screening gates at the point of first
-  appearance;
+  or on-disk reader is not a candidate and appears only in the appendix and in the ledger's fail groups.
+- A "survivor" is a candidate that passed all four screening gates at the point of first appearance;
   the pending and failed candidates are named in the ledger.
 
 ### Source class 1: crates.io
@@ -834,8 +776,7 @@ Sort:
   none.
 - Note:
   this query also returns `lzc-sdk` (LazyCat application APIs),
-  `newtua-lzw-z` and the
-  `lz*` compression family.
+  `newtua-lzw-z` and the `lz*` compression family.
   They are named "lzc" and are not ZFS;
   no candidate.
 
@@ -869,8 +810,7 @@ Sort:
   `stone-libnvpair`.
 - New survivors:
   none (all six are nvpair codecs;
-  route 2's `nvpair` and `nvpair-sys` were
-  first seen under `zfs`).
+  route 2's `nvpair` and `nvpair-sys` were first seen under `zfs`).
 
 #### Search query `zfs snapshot`
 
@@ -904,8 +844,7 @@ Sort:
   New survivors:
   none.
 - Pagination stopped here by the report's rule:
-  two complete pages in a row added no
-  screening survivor.
+  two complete pages in a row added no screening survivor.
 
 #### Search query `zfs ioctl`
 
@@ -1041,13 +980,11 @@ Dependents are the crates that depend on the named crate.
 New candidates from these 21 pages:
 none.
 `libtopo`,
-`capsicum` and `device-types` are
-illumos and FreeBSD support crates,
+`capsicum` and `device-types` are illumos and FreeBSD support crates,
 not ZFS administration crates.
 `zfsdev`,
 `zfsdev-rs`,
-`clinta/zfs-rs` and the other repository-only candidates have no
-crates.io entry,
+`clinta/zfs-rs` and the other repository-only candidates have no crates.io entry,
 so they have no reverse dependencies to ask for.
 
 ### Source class 2: GitHub
@@ -1066,8 +1003,7 @@ as the schedule fixes.
 
 - `gh search repos zfs --language=Rust --limit=100`:
   returned 100,
-  which is the requested
-  limit,
+  which is the requested limit,
   and `gh` reports no total.
   A supplementary run at `--limit=1000`
   (recorded below) shows 155 repositories exist,
@@ -1163,17 +1099,14 @@ whether the frozen limit hid repositories.
 
 - `gh search repos zfs --language=Rust --limit=1000`:
   returned 155.
-  New candidates beyond the
-  frozen 100:
+  New candidates beyond the frozen 100:
   `chrisdsa/zfs2s3`-style tools only,
   no new candidate;
-  the additions are
-  backup,
+  the additions are backup,
   monitoring and OS-integration programs.
 - `gh search repos zfs --topic=zfs --limit=1000`:
   returned 761,
-  of which 43 are Rust and all
-  43 already appear in the `zfs --language=Rust` set.
+  of which 43 are Rust and all 43 already appear in the `zfs --language=Rust` set.
   New candidates:
   none.
 
@@ -1181,8 +1114,7 @@ whether the frozen limit hid repositories.
 
 Each of these reports hit and repository counts,
 not a paging total;
-each returned fewer than
-the requested 100 hits.
+each returned fewer than the requested 100 hits.
 
 - `gh search code lzc_snapshot --language=Rust --limit=100`:
   6 hits in 4 repositories:
@@ -1222,8 +1154,7 @@ the requested 100 hits.
   `AlexanderThaller/calipe-rs` (metrics agent),
   `truenas/truenas_ros` (syscall bindings),
   `mminkus/zfs-explorer` (TypeScript) and `tim-day-387/ktest`,
-  and none of the four is a
-  candidate.
+  and none of the four is a candidate.
   It also returned `Ukko-Ylijumala/zfsdev-rs`,
   `robn/veneer`,
   `ticki/zfs`,
@@ -1283,8 +1214,7 @@ and `web_fetch` for the two lib.rs pages.
   78 KB of results.
   New candidates:
   none.
-  It surfaced a lobste.rs discussion of `libzfs` and a `Project-FiFo/vmadm` source file with a
-  `zfs` module,
+  It surfaced a lobste.rs discussion of `libzfs` and a `Project-FiFo/vmadm` source file with a `zfs` module,
   which is a Zig project,
   not a Rust crate.
 - `rust zfs snapshot clone library`:
@@ -1324,13 +1254,11 @@ Provider:
   No package in this repository depends on,
   or is named after,
   any ZFS crate,
-  so the wrapper has no incumbent to compare against and no existing choice to
-  contradict.
+  so the wrapper has no incumbent to compare against and no existing choice to contradict.
 - `ls doc/decision doc/audit` plus `rg` over those folders for `zfs`:
   the records that name ZFS are `doc/decision/cachyos-zfs-desktop.md`,
   `doc/audit/tech-rust-crate-for-openzfs-vet-2026-11-18.md` (this vet),
-  `doc/audit/tech-rolling-linux-desktop-with-encrypted-boot-m-vet-2026-08-29.md` and its
-  `-911c4730` copy,
+  `doc/audit/tech-rolling-linux-desktop-with-encrypted-boot-m-vet-2026-08-29.md` and its `-911c4730` copy,
   `doc/audit/tech-meow-cache-key-hash-vet-2026-09-17/screening-crates.md`
   and its `-600031ed` copy,
   `doc/planning/cli-git-zfs-worktree.md`,
@@ -1389,15 +1317,13 @@ One candidate is pending targeted evidence rather than resolved:
 whose Linux build is unproven and whose dependency is FreeBSD's `libnv-sys`.
 
 No source class is blocked.
-Two of the eight frozen GitHub repository queries reached their
-`--limit=100` cap (`zfs --language=Rust`,
+Two of the eight frozen GitHub repository queries reached their `--limit=100` cap (`zfs --language=Rust`,
 100 of 155;
 `zfs --topic=zfs`,
 100 of 761).
 For those two only,
 and recorded as supplementary runs,
-the same queries were repeated at
-`--limit=1000` so the whole result set could be screened.
+the same queries were repeated at `--limit=1000` so the whole result set could be screened.
 The crates.io,
 web,
 lib.rs and repository classes reached their ends without a cap.
@@ -1407,16 +1333,14 @@ lib.rs and repository classes reached their ends without a cap.
 Run once,
 after the frozen schedule,
 as the report directs.
-Terms taken from what the schedule
-turned up:
+Terms taken from what the schedule turned up:
 `zfsdev` (a crate and library name),
 `libnvpair`,
 `libnv`,
 `illumos-nvpair` (library names),
 `razor`,
 `libzetta` (crate family names),
-`open3` (a library the libzetta
-README delegates work to),
+`open3` (a library the libzetta README delegates work to),
 `veneer` (a project name),
 `uzfs` (a library name).
 Every term got one more run of the same queries in each class.
@@ -1490,8 +1414,7 @@ Every term got one more run of the same queries in each class.
 - `razor`:
   46,
   of which only `razor-zfs/razor-rs` is ZFS;
-  the rest are unrelated `razor`
-  projects.
+  the rest are unrelated `razor` projects.
 - `libzetta`:
   2,
   `Inner-Heaven/libzetta-rs` and a mirror.
@@ -1511,10 +1434,8 @@ Every term got one more run of the same queries in each class.
 ### Expansion, source class 2 (GitHub code search)
 
 Only the three symbol-shaped terms were run as code terms,
-because the other six are crate or
-project names whose appearance in Rust source would say nothing about ZFS;
-that judgement is
-recorded here rather than acted on silently.
+because the other six are crate or project names whose appearance in Rust source would say nothing about ZFS;
+that judgement is recorded here rather than acted on silently.
 
 - `zfsdev`:
   20 hits in 8 repositories,
@@ -1545,8 +1466,7 @@ one per term.
 New candidates:
 none.
 `rust libnvpair`,
-`rust illumos-nvpair` and `rust libnv` returned only crates already
-recorded,
+`rust illumos-nvpair` and `rust libnv` returned only crates already recorded,
 plus `libnv-sys`,
 the `-sys` sibling of `libnv`,
 which is noted in the ledger.
@@ -1564,8 +1484,7 @@ no matches in any of them.
 Over `doc/`,
 the only hits are `libnvpair` and `razor` in this vet's own record,
 `razor` and `libzetta` in `doc/planning/cli-git-zfs-worktree.md`,
-and `razor` in a `depot`
-evidence file that names an unrelated package.
+and `razor` in a `depot` evidence file that names an unrelated package.
 
 ### Expansion verdict
 
@@ -1579,20 +1498,16 @@ Deviation,
 recorded rather than performed silently.
 
 - The two capped GitHub repository queries.
-  `gh search repos` reports no total and honours
-  `--limit`;
+  `gh search repos` reports no total and honours `--limit`;
   at the frozen `--limit=100` two queries returned exactly 100 results,
   so their result sets were cut.
-  I ran the same two queries again at `--limit=1000` and screened the
-  whole 155 and 761,
+  I ran the same two queries again at `--limit=1000` and screened the whole 155 and 761,
   and recorded both runs in "Query records".
   The class is not blocked,
   because the supplementary runs reached the ends of the sets,
-  but the frozen query as
-  written was not sufficient on its own.
+  but the frozen query as written was not sufficient on its own.
 - Reverse dependencies for repository-only candidates.
-  The schedule asks for the reverse
-  dependencies of each candidate that binds C,
+  The schedule asks for the reverse dependencies of each candidate that binds C,
   naming crates.
   `zfsdev`,
   `clinta/zfs-rs` and the other unpublished repositories have no crates.io entry,
@@ -1601,17 +1516,14 @@ recorded rather than performed silently.
 Judgements made where the gates run out,
 each stated in the ledger so it can be overturned.
 
-- Crates with no license stated at all (five repositories and `sgrankin/zfs-sys`) were failed
-  rather than left pending:
+- Crates with no license stated at all (five repositories and `sgrankin/zfs-sys`) were failed rather than left pending:
   the hard constraint is that the license is compatible,
   and with no grant there is nothing compatible to point at.
-  The gate's wording only covers a stated
-  license that is plainly incompatible.
+  The gate's wording only covers a stated license that is plainly incompatible.
   I would have asked whether the report wants a fifth
   gate reading "no license grant" separately from "incompatible license".
 - The AGPL crates were failed on the license gate,
-  and that is the one substantive license
-  reading this phase makes:
+  and that is the one substantive license reading this phase makes:
   AGPL-3.0's network clause reaches the whole combined program.
   If the license phase reads AGPL-3.0 section 13 the other way,
   both entries move to pending.
@@ -1620,34 +1532,26 @@ each stated in the ledger so it can be overturned.
   they bind an OpenZFS library but expose no dataset operation.
   I recorded them anyway,
   because every surviving FFI route depends on one of them,
-  and I would have asked whether the
-  ledger should keep them as candidates or as dependencies of candidates.
+  and I would have asked whether the ledger should keep them as candidates or as dependencies of candidates.
 - Crates that drive the `zfs` program (`zfskit`,
-  `nessie-backend-zfs`) pass the four gates as
-  written,
+  `nessie-backend-zfs`) pass the four gates as written,
   because nothing in the gates mentions the program.
-  Since the owner declined the
-  program on 2026-11-18,
-  I would have asked whether the gates should include "does not shell
-  out to the `zfs` program",
+  Since the owner declined the program on 2026-11-18,
+  I would have asked whether the gates should include "does not shell out to the `zfs` program",
   which would move both out of the survivor list,
-  or whether that
-  belongs to the fit criterion where they will be outscored anyway.
+  or whether that belongs to the fit criterion where they will be outscored anyway.
 - `zfsdev` is a git dependency (`publish = false`).
   Nothing in the gates rejects that,
   but it sits outside the registry's version resolution and needs a pinned tag;
-  I recorded it and
-  would have asked whether a git dependency is acceptable to the wrapper at all.
+  I recorded it and would have asked whether a git dependency is acceptable to the wrapper at all.
 
 Where I think the schedule itself is weak.
 
 - Class 1's ten queries overlap heavily:
-  eight of the thirteen pages added no screening
-  survivor,
+  eight of the thirteen pages added no screening survivor,
   and every survivor was found by two queries or more.
   Two queries (`zfs`,
-  and `libzfs` with its reverse dependencies) plus the keyword listing would have produced the
-  same survivor list.
+  and `libzfs` with its reverse dependencies) plus the keyword listing would have produced the same survivor list.
   That is a cost observation,
   not a coverage defect.
 - The reverse-dependency step is defined over "each candidate that binds C",
@@ -1656,14 +1560,11 @@ Where I think the schedule itself is weak.
   Running it after screening,
   on the survivors' dependency crates,
   would have found the same crates in 21 fewer requests.
-- The stop rule ("two complete pages in a row add no screening survivor") would have stopped
-  the `zfs` query at page 2,
+- The stop rule ("two complete pages in a row add no screening survivor") would have stopped the `zfs` query at page 2,
   one page before `libzfs`,
-  `libzfs-sys` and `libzfs-types` appear
-  on page 3.
+  `libzfs-sys` and `libzfs-types` appear on page 3.
   I read every page up to the provider's total instead.
-  Sorting by relevance is
-  what puts the last three survivors on the last page of that query.
+  Sorting by relevance is what puts the last three survivors on the last page of that query.
 - Class 2's code searches are the only place where direct-ioctl crates surface
   (`ZFS_IOC_` found `zfsdev-rs`).
   A class 2 pass keyed on `libzfs_core_sys` or `zfs_cmd_t`
@@ -1671,15 +1572,13 @@ Where I think the schedule itself is weak.
 
 ## Appendix: every repository returned by a GitHub query and not carried into the ledger
 
-The names below are the repositories each query returned that are not already described by a
-ledger subsection.
+The names below are the repositories each query returned that are not already described by a ledger subsection.
 Each is a ZFS-adjacent program,
 documentation set,
 OS integration,
 or an unrelated project matching the term.
 The full provider responses,
-with descriptions and
-stars,
+with descriptions and stars,
 are in `raw/probe-repos-zfs-language-rust-limit-1000.json` and its siblings.
 
 ### repos-zfs-language-rust (the frozen --limit=100 run and the --limit=1000 probe)

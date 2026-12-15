@@ -397,8 +397,7 @@ Later taxonomy was recorded without recursively expanding discovery.
    excluded from finalist adoption as a decision-scope mismatch.
 - Reason:
    these are useful precedent,
-   but the user asked whether an owned capability deserves a new Monochromatic
-  package seam;
+   but the user asked whether an owned capability deserves a new Monochromatic package seam;
    adopting an external package does not answer that topology question.
 - Evidence effect:
    confirms that selector-like element descriptors are an established idea,
@@ -421,8 +420,7 @@ Later taxonomy was recorded without recursively expanding discovery.
 - Reason:
    they return parsed metadata,
    HAST nodes,
-   or server-rendered strings rather than
-  a browser-native `HTMLElement`.
+   or server-rendered strings rather than a browser-native `HTMLElement`.
 
 ### Multi-element selector satisfiers
 
@@ -520,8 +518,7 @@ or a caller assertion.
 The dependency is in-process browser DOM state,
 so no adapter or new seam is needed.
 If a real caller later requires selector shorthand,
-the coherent location is an additional helper inside
-`package/module/hyperscript/src/dom/`,
+the coherent location is an additional helper inside `package/module/hyperscript/src/dom/`,
 beside `hDom`.
 It should use a name such as element descriptor rather than claim full CSS-selector construction,
 and its accepted grammar should be intentionally narrow and tested at the exported interface.
@@ -537,13 +534,11 @@ No current repository evidence establishes either condition.
 ### Monochromatic incumbent surface
 
 - Candidate:
-   `@monochromatic-dev/module-hyperscript` 0.0.1 at repository revision
-  `a6f566173d90ef007c361b11edb4580fb7180925`.
+   `@monochromatic-dev/module-hyperscript` 0.0.1 at repository revision `a6f566173d90ef007c361b11edb4580fb7180925`.
 - Claim:
    Monochromatic already owns a typed DOM factory with zero runtime dependencies.
 - Decision relevance:
-   a separate package must provide a distinct cohesive boundary
-  rather than duplicate this capability.
+   a separate package must provide a distinct cohesive boundary rather than duplicate this capability.
 - Gate:
    category fit and existing-tools precedence.
 - Status:
@@ -615,8 +610,7 @@ No current repository evidence establishes either condition.
    `package/`,
    `package-paused/`,
    and `doc/`,
-   searched 2026-08-18 for
-  `createElementFromSelector`,
+   searched 2026-08-18 for `createElementFromSelector`,
    `elementFromSelector`,
    `fromSelector`,
    and selector-shorthand terms.

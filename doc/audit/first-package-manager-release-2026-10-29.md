@@ -53,38 +53,30 @@ as measured:
   0.1.0 already carried `[package.metadata.binstall]`,
   so no 0.1.1 was needed.
 - 0.1.1 followed the same day.
-  Installing 0.1.0 showed that `cargo binstall` updates `~/.cargo/.crates.toml` but not
-  `.crates2.json`,
+  Installing 0.1.0 showed that `cargo binstall` updates `~/.cargo/.crates.toml` but not `.crates2.json`,
   which the shadow read,
   so the shadow now reads `.crates.toml`.
-  A plain push of the version bump to
-  `main` ran `ms-detect` through `ms-create-release` (run `40886969789`):
+  A plain push of the version bump to `main` ran `ms-detect` through `ms-create-release` (run `40886969789`):
   Trusted Publishing authenticated,
-  crates.io
-  lists 0.1.1 and 0.1.0,
-  and release `monochromatic-mpm-shadow-v0.1.1` is immutable with both archives and the
-  checksums file.
+  crates.io lists 0.1.1 and 0.1.0,
+  and release `monochromatic-mpm-shadow-v0.1.1` is immutable with both archives and the checksums file.
   Installed through mpm and the extension,
   the binary's SHA-256 equals the 0.1.1 archive's,
-  and
-  `toolchain:sync` then created `.cache/mpm-shadow-bin/mpm`;
+  and `toolchain:sync` then created `.cache/mpm-shadow-bin/mpm`;
   `mpm` in the mise environment ran the real mpm 8.2.0
   and deleted the stale 0.1.0 copies from the cargo registry.
 - Consumer checks:
   `sha256sum --check` and `gh attestation verify` on the x86_64 archive both passed,
-  and
-  `mpm --config mpm.managers.toml --cargo-binstall-monochromatic-mpm-shadow install monochromatic-mpm-shadow`
+  and `mpm --config mpm.managers.toml --cargo-binstall-monochromatic-mpm-shadow install monochromatic-mpm-shadow`
   in a disposable cargo home installed a binary whose SHA-256 equals the archive's binary,
   so binstall used the release
   and did not compile.
   That command needs `cargo-binstall` on PATH;
-  the repository provisions it into
-  `.cache/toolchain-bin`,
+  the repository provisions it into `.cache/toolchain-bin`,
   and without it cargo answers `no such command: binstall`.
   Moved at the Rust file-enforcer cutover (2026-10-31):
   `mpm.managers.toml` is deleted,
-  so that command no longer
-  exists.
+  so that command no longer exists.
   The equivalent is `cargo binstall --no-confirm --root <dir> --version <version> monochromatic-mpm-shadow`,
   which `mpm-shadow install` runs for every cargo-binstall tool (`package/mpm-shadow/cli/README.md`,
   "Cargo tool installs");

@@ -38,8 +38,7 @@
 The workspace has never published a package to npm.
 Issue #159 asks for release versioning and publishing automation and names changesets as the recommended tool.
 The owner stated during the module-logger release grilling
-(`doc/planning/module-logger-release.md`)
-that changesets was their standing intent.
+(`doc/planning/module-logger-release.md`) that changesets was their standing intent.
 This audit vets that single candidate against the skill's hard gates,
 audits its source,
 and validates it in a throwaway workspace.
@@ -182,8 +181,7 @@ no container.
    `publish/action.yml`).
 - The `main` clone has no `dist/` directory;
    the v2.1.1 tag (commit `8488615a623b1b9c987934bb89eae8af6a946ac1`,
-   dereferenced from tag object `fdf536a68c4154480c89b42547f8102cf0d8bc47`) contains
-   `dist/index.js`,
+   dereferenced from tag object `fdf536a68c4154480c89b42547f8102cf0d8bc47`) contains `dist/index.js`,
    `dist/pack.js`,
    `dist/publish.js`,
    `dist/pr-comment.js`,

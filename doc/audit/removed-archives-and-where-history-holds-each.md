@@ -9,14 +9,12 @@ from its own measurements.
 On 2026-11-13 the owner ordered that no archive stays tracked:
 "Git ignore all common archive formats (gz,
 zip,
-tar) and remove anything already
-committed from the repo.
+tar) and remove anything already committed from the repo.
 If something would break,
 represent the data another way."
 Asked how the data is kept,
 the owner answered "Trim to what is cited.
-It doesn't discard
-the evidence for good because we are not going to rewrite history."
+It doesn't discard the evidence for good because we are not going to rewrite history."
 So the raw bulk left the tree,
 Git history keeps every archive whole,
 and what a document cites is kept beside it as plain text.
@@ -48,13 +46,10 @@ command that prints it.
 ```
 
 Where records were kept for a document,
-the note adds the line
-"Its cited records are in `<path>`.".
-A link whose target was a removed archive became its label plus the same path in a code
-span,
+the note adds the line "Its cited records are in `<path>`.".
+A link whose target was a removed archive became its label plus the same path in a code span,
 so no page renders a dead link,
-and a reference definition that pointed at one was
-inlined where it was used.
+and a reference definition that pointed at one was inlined where it was used.
 
 In JSON the note is a sibling field of the entry that names the archive,
 or of the entry
@@ -95,14 +90,12 @@ whose pair can never be current;
 or a member that is not kept,
 and why.
 Where such a note is about a file that records its own digest,
-`bytes` and `sha256` are
-`null`,
+`bytes` and `sha256` are `null`,
 because writing a current pair into that file changes it.
 
 The recorded `bytes` and `sha256` of an entry are left as they were:
 they describe the file when the evidence was recorded,
-and this note describes the tree
-now.
+and this note describes the tree now.
 A JSON entry that is a verbatim copy of a provider record,
 a GitHub issue or comment or a captured script,
 never gains a field:
@@ -498,8 +491,7 @@ listed so the reader can find the note:
   What the documents cite is kept,
   trimmed to the two Dockerfile records;
   the `depot-cargo-wrapper-boundary.json` record the platform ledger names is not,
-  because the forbidden-strings guard refused the file that carried its
-  `SCCACHE_WEBDAV_PASSWORD` fixture markers.
+  because the forbidden-strings guard refused the file that carried its `SCCACHE_WEBDAV_PASSWORD` fixture markers.
 - `doc/audit/depot-cache-integration-document-source-review-2026-10-18.evidence.json.gz`:
   8210 bytes,
   SHA-256 `f92c3eb1f7e87bd59c393faa0df7a1f9e42f762bb287cbdb8697154b0c690f6d`,
@@ -713,8 +705,7 @@ listed so the reader can find the note:
   last changed in commit `ba8e7e6ce3d68c72ba298efeeb80724fd144ad55`,
   printed by `git show ba8e7e6ce3d68c72ba298efeeb80724fd144ad55:doc/audit/depot-native-buildkit-job-auth-2026-10-18.sources.json.gz`.
   One record names an earlier version of this path:
-  18768 bytes and SHA-256
-  `e5d29d600540f529c333ec3bb0bf259dde04d2b1fd76af16428d58c03142a2a2`,
+  18768 bytes and SHA-256 `e5d29d600540f529c333ec3bb0bf259dde04d2b1fd76af16428d58c03142a2a2`,
   held by commit `c1cef256ba096dca3879b4d9f04e633b0fe7b4a2`.
   That record is `/outOfSnapshotFollowOns/1/sourceAdmission/sourceArchive` in
   `doc/audit/depot-owned-allocation-ledger-2026-10-18.evidence.json`,
@@ -761,8 +752,7 @@ listed so the reader can find the note:
   last changed in commit `3cac1b657b38a1194adb59b1b143a4f7552947a6`,
   printed by `git show 3cac1b657b38a1194adb59b1b143a4f7552947a6:doc/audit/depot-owned-allocation-follow-on-2026-10-18.sources.json.gz`.
   One record names an earlier version of this path:
-  387034 bytes and SHA-256
-  `a7a144cce9c0798f5e9a578e23d153f0375772b59fd21dde61edce2beacb8ae2`,
+  387034 bytes and SHA-256 `a7a144cce9c0798f5e9a578e23d153f0375772b59fd21dde61edce2beacb8ae2`,
   held by commit `39ef85953417eb49705aef425c07d29e5da4e455`.
   That record is `/input/sourceArchive` in
   `doc/audit/depot-owned-allocation-follow-on-independent-2026-10-18.evidence.json`,
@@ -869,16 +859,13 @@ listed so the reader can find the note:
 
 ## Records kept in the tree for a removed archive
 
-5 of the removed archives are cited for something a reader can
-only check by opening the archive:
+5 of the removed archives are cited for something a reader can only check by opening the archive:
 a figure it would have to recompute,
 a member path with what it holds,
 or a record it names.
 For those,
-the records that back the statements are kept as plain text beside the
-documents,
-and every other removed archive is named only as the place the raw
-material was kept,
+the records that back the statements are kept as plain text beside the documents,
+and every other removed archive is named only as the place the raw material was kept,
 which this record resolves.
 
 ### `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json`
@@ -1683,29 +1670,23 @@ and the digest it has in the tree second.
   SHA-256 `00e0bb7121ab7d48912b523c91a023810f0ebc63b9ad93578f601eb62839e5a5`.
 
 Kept for the sentence of the research record that names the harness,
-the check
-scripts,
+the check scripts,
 the baked inputs and every raw record of both rounds (owner decision,
 2026-11-14,
 "Keep as plain text"):
 `scripts/` and the top-level `Containerfile` for the harness and the check scripts,
-`coordinator-check/` for the coordinator's own check scripts with the rounds they
-printed,
+`coordinator-check/` for the coordinator's own check scripts with the rounds they printed,
 `data/` with `src/` and `ctx/` for the baked inputs (the path lists and
 the pinned parser sources the measurements read),
-and `results/` with
-`results-scaling/` for both rounds' records.
+and `results/` with `results-scaling/` for both rounds' records.
 `agent-final-report.md` is neither,
-and is listed in that folder README rather than
-kept.
+and is listed in that folder README rather than kept.
 
 Two of those members are kept for a citation by description,
 not by name:
 `doc/research/optique-typo-suggestion-overhead-upstream-record.md` says
-"The cost model in the evidence archive predicted 0.07 to 0.095 ms from the
-first round's profile before this was run",
-which a reader can check only with the model that made the prediction and the
-path lengths it read:
+"The cost model in the evidence archive predicted 0.07 to 0.095 ms from the first round's profile before this was run",
+which a reader can check only with the model that made the prediction and the path lengths it read:
 `coordinator-check/cost-model.ts` and `data/real-paths.json`.
 The profile itself is in `results/profiles.jsonl`,
 kept with `results/`.
@@ -1718,8 +1699,7 @@ two because a record disagreed with the blob it names,
 one because its naming file records its own digest,
 and one because the guard refused the record it was kept for.
 Each left the tree in the second pass,
-and the note beside the record that raised
-the question says what it found.
+and the note beside the record that raised the question says what it found.
 
 The three Java archives the owner allowlisted stay tracked:
 `package/intellij-plugin/islands-black/islands-black.jar`,
@@ -1732,16 +1712,12 @@ The three Java archives the owner allowlisted stay tracked:
 It does not claim the tree holds every byte of a removed archive:
 history does,
 and the command above each archive reads it.
-It does not claim that a recorded pair which did not match the tree before this removal
-now matches.
+It does not claim that a recorded pair which did not match the tree before this removal now matches.
 Those pairs are as they were,
-and no file that names one was edited to change what it
-said.
+and no file that names one was edited to change what it said.
 Where such a pair names an earlier version of the path,
-the note beside it gives that
-pair with the commit that holds it and the pair the tree tracked last;
+the note beside it gives that pair with the commit that holds it and the pair the tree tracked last;
 where it is a file recording its own digest,
 the note says so;
 and the archives those pairs concern all left the tree,
-as the four settled questions
-above record.
+as the four settled questions above record.

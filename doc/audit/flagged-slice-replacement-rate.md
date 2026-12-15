@@ -66,8 +66,7 @@ The contested reading rests on two archive survivals against one.
 Moving a single slice from one column to the other changes the direction.
 
 THE UNFLAGGED HALF MATCHES THE CORPUS.
-Unflagged slices in this hand-picked pool survive at 0.048
-against 0.051 in the natural six-entry pool,
+Unflagged slices in this hand-picked pool survive at 0.048 against 0.051 in the natural six-entry pool,
 so the pool's ordinary slices behave ordinarily
 and there is no pool-wide shift to attribute anything to.
 

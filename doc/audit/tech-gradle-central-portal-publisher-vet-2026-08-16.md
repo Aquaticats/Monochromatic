@@ -105,8 +105,7 @@ Sonatype is the sole publisher service in scope.
 The user confirmed that no client-plugin comparison was intended.
 
 No third-party publishing client will be adopted.
-The implementation will use Gradle's built-in `maven-publish` and `signing` plugins
-to stage compliant artifacts,
+The implementation will use Gradle's built-in `maven-publish` and `signing` plugins to stage compliant artifacts,
 then use Sonatype's documented Portal Publisher API from GitHub Actions.
 This is direct integration with the already selected service,
 not a technology recommendation from this candidate set.
@@ -151,8 +150,7 @@ or recommended.
 - Inspect `package/linter/kotlin`,
    `.github/workflows/publish.yml`,
   `.github/workflows/cargo-publish.yml`,
-   and
-  `doc/planning/music-player-repository-extraction.md`.
+   and `doc/planning/music-player-repository-extraction.md`.
 
 One taxonomy expansion round will cover `deployment bundle`,
 `Portal Publisher API`,
@@ -179,8 +177,7 @@ source revisions,
 and registry metadata remain to be confirmed from primary repositories and registries.
 
 The repository search found no incumbent Maven publisher.
-It found fixed coordinates and release requirements in
-`doc/planning/music-player-repository-extraction.md`.
+It found fixed coordinates and release requirements in `doc/planning/music-player-repository-extraction.md`.
 
 ### Candidate ledger
 

@@ -49,8 +49,7 @@ none.
 When this audit started,
 no file in `doc/audit/` started with `tech-unified-linter-config-deep-merge-vet-`.
 Related:
-[`tech-meow-hcl-front-end-vet-2026-09-17.md`][meow-hcl-vet]
-selected `hcl-edit` 0.9.7,
+[`tech-meow-hcl-front-end-vet-2026-09-17.md`][meow-hcl-vet] selected `hcl-edit` 0.9.7,
 which this decision takes as given.
 
 Process deviations recorded up front:
@@ -105,8 +104,7 @@ Measured or read on 2026-09-23.
 ### Parallel systems in this repository
 
 - The incumbent Rust linter hand-writes its configuration merge:
-   `package/rust-module/rust-linter-core/src/config/resolve.rs:381-444`
-   concatenates sequences,
+   `package/rust-module/rust-linter-core/src/config/resolve.rs:381-444` concatenates sequences,
    merges maps key by key,
    and replaces a rule's whole setting through `rules.extend(nearer.rules)`.
 - The Markdown linter (`package/cli/markdown-lint/src`) has no configuration merge;
@@ -906,8 +904,7 @@ Paths in this section are relative to each archive root.
    maps `Overlay`,
    sequences `Append`,
    scalars and mismatched kinds `Replace`,
-   condition `Always`)
-   objects merge recursively,
+   condition `Always`) objects merge recursively,
    arrays append,
    and every other pair takes the right-hand value,
    `null` included.
@@ -1193,8 +1190,7 @@ and probe ran with `--network none`.
    `serde_derive` (`cfgmatic-merge`,
    `json-patch`,
    `rskit-codec`,
-   `serde_merge`)
-   and `thiserror-impl` (`cfgmatic-merge`,
+   `serde_merge`) and `thiserror-impl` (`cfgmatic-merge`,
    `json-patch`,
    `serde_merge`).
 - Cross-target checks (`scripts/check-targets.ts`):
@@ -1412,8 +1408,7 @@ which drops every span.
 `cargo check` passed for all eight release targets
 (`x86_64` and `aarch64` Linux GNU and musl,
 macOS,
-and Windows MSVC)
-for the baseline,
+and Windows MSVC) for the baseline,
 `deepmerge`,
 `figment`,
 `cfgmatic-merge`,
@@ -1436,8 +1431,7 @@ and none of the four crates or the baseline has platform-conditional code in its
    `typed_attributes_advanced` 5,
    and 10 doc tests.
   The consumed surface passes:
-   `--no-default-features --features std,serde_json --lib --test serde_json_tests`
-   gives 29 and 13 passing tests.
+   `--no-default-features --features std,serde_json --lib --test serde_json_tests` gives 29 and 13 passing tests.
   Upstream CI (`gh run list --repo jdx/deepmerge`) failed on all four runs,
    including the release commit `5e1dc16e1` on 2025-09-10.
 - `figment` 0.10.19,
@@ -1575,8 +1569,7 @@ The edit-rebuild loop (`scripts/timing-incremental.ts`,
 3 rounds:
 touch `src/main.rs` after a one-second wait on a warm target directory,
 rebuild,
-and confirm cargo recompiled the probe in 21 of 21 runs)
-took 0.14 s to 0.19 s for every probe,
+and confirm cargo recompiled the probe in 21 of 21 runs) took 0.14 s to 0.19 s for every probe,
 apart from one cold 0.64 s baseline run.
 The merge choice therefore does not change the edit-rebuild time of the linter's own code;
 it changes clean builds only,
@@ -1838,8 +1831,7 @@ Pros:
    so a diagnostic can name the block and line that supplied a bad option;
 - 77 lines the repository owns,
    which can follow the round 8 decision
-   (for example normalizing a string shorthand into `{severity = ...}` before merging)
-   without a fork.
+   (for example normalizing a string shorthand into `{severity = ...}` before merging) without a fork.
 
 Cons:
 
@@ -2019,8 +2011,7 @@ every crate found merges two values at a time,
 and four of them match deepmerge-ts only in that pairwise form.
 The function adds no package,
 while every crate route adds at least 2.5 s of CPU time to a clean dev build
-(all of it `serde_json` and the conversion for the lightest)
-and drops the spans that `hcl-edit` was chosen for;
+(all of it `serde_json` and the conversion for the lightest) and drops the spans that `hcl-edit` was chosen for;
 the edit-rebuild loop is the same either way.
 
 Points the port has to settle,
@@ -2042,8 +2033,7 @@ not adoption.
 
 1.  UP1:
      should several applying blocks merge like one `deepmerge(...blocks)` call (frozen,
-     recommended in "Recommendation")
-     or like a fold of two-block merges?
+     recommended in "Recommendation") or like a fold of two-block merges?
     They differ only when one key's values change kind and then continue with two or more same-kind values,
      as in cases 23 to 25.
     Pros of the n-ary rule:

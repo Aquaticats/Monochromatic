@@ -20,8 +20,7 @@ Subject:
 cli-git parser migration to CAC.
 
 Decision scope:
-assess whether CAC is practical for any or all repository-owned parser roles in
-`@monochromatic-dev/git-policy-cli`.
+assess whether CAC is practical for any or all repository-owned parser roles in `@monochromatic-dev/git-policy-cli`.
 Do not evaluate other external CLI parser technologies.
 
 Governing skill:
@@ -37,8 +36,7 @@ Pi session `01a00016-a9a0-747d-8174-191632f05b8e`.
 
 Prior compatible report:
 none found.
-The incompatible broader-scope report is
-`doc/audit/tech-cli-git-parser-migration-to-cac-vet-2026-08-14.md`.
+The incompatible broader-scope report is `doc/audit/tech-cli-git-parser-migration-to-cac-vet-2026-08-14.md`.
 It stopped before external evidence collection when the user limited this audit to CAC.
 
 ## Context
@@ -62,11 +60,9 @@ lockfiles,
 and decision records remain unchanged.
 
 The target no longer uses a third-party CLI framework.
-Repository history shows that Optique was removed on 2026-07-15 by commits
-`1e53f52e02989b152576c0683f6f228b24c40140`,
+Repository history shows that Optique was removed on 2026-07-15 by commits `1e53f52e02989b152576c0683f6f228b24c40140`,
 `4879a44e6a2460ab3c2531744e24a1f2aef27aeb`,
-and
-`be3c522375d9c2652f44921c7396233c93c2397d`.
+and `be3c522375d9c2652f44921c7396233c93c2397d`.
 The incumbent is therefore the repository-owned parser set.
 
 The current parsing surface has separate roles:
@@ -81,8 +77,7 @@ The current parsing surface has separate roles:
   pathspecs,
   and implicit branch creation.
 
-The detailed incumbent inventory and live execution state are in
-`doc/handover/cli-git-cac-migration.md`.
+The detailed incumbent inventory and live execution state are in `doc/handover/cli-git-cac-migration.md`.
 
 ## Classification
 
@@ -311,8 +306,7 @@ The two-page CAC evidence saturation rule is met for both registry searches.
 ### GitHub schedule
 
 Official npm metadata named `https://github.com/cacjs/cac`.
-The source clone is
-`~/temp/agent/cac-2026-08-14` at signed release tag `v7.0.0`,
+The source clone is `~/temp/agent/cac-2026-08-14` at signed release tag `v7.0.0`,
 commit `77f602fcb2d1e75d24f5ecd94d5bf667acaa857a`.
 
 Uncapped clone searches completed for:
@@ -454,8 +448,7 @@ Screening evidence:
   no lifecycle script,
   one 19,503-byte ESM runtime,
   and one 4,871-byte declaration file;
-- npm integrity is
-  `sha512-tixWYgm5ZoOD+3g6UTea91eow5z6AAHaho3g0V9CNSNb45gM8SmflpAc+GRd1InC4AqN/07Unrgp56Y94N9hJQ==`;
+- npm integrity is `sha512-tixWYgm5ZoOD+3g6UTea91eow5z6AAHaho3g0V9CNSNb45gM8SmflpAc+GRd1InC4AqN/07Unrgp56Y94N9hJQ==`;
 - measured tarball SHA-512 is
   `b62c566209b9668383fb783a51379af757a8c39cfa0001da868de0d15f4235235be3980cf1299f96901cf8645dd489c2e00a8dff4ed49eb829e7a63de0df6125`;
 - npm publish and SLSA attestations bind that digest to `cacjs/cac`,
@@ -472,8 +465,7 @@ so no hard-gate conclusion or recommendation follows from screening.
 ### Incumbent repository checkpoint
 
 Candidate and revision:
-repository-owned parsers at
-`54ad78083e8baf95c62d3b0682843967722c563d` before assessment documentation commits.
+repository-owned parsers at `54ad78083e8baf95c62d3b0682843967722c563d` before assessment documentation commits.
 
 Claim and relevance:
 the incumbent is not one generic parser boundary.
@@ -764,8 +756,7 @@ GitHub API issue,
 pull-request,
 release,
 commit,
-and timeline data captured under
-`~/temp/agent/cac-artifact-2026-08-14/`.
+and timeline data captured under `~/temp/agent/cac-artifact-2026-08-14/`.
 
 Findings:
 
@@ -1003,8 +994,7 @@ Candidate:
 `cac@7.0.0` source at the pinned release commit.
 
 Prototype workspace:
-fresh disposable clone
-`~/temp/agent/upstream-prototype.lgbktubA` with verified `cacjs/cac` origin,
+fresh disposable clone `~/temp/agent/upstream-prototype.lgbktubA` with verified `cacjs/cac` origin,
 tag `v7.0.0`,
 and commit `77f602fcb2d1e75d24f5ecd94d5bf667acaa857a`.
 
@@ -1013,8 +1003,7 @@ add MRI `string` metadata for every nonboolean declared option,
 then add upstream-style cases for exact `001`,
 `+2`,
 and `type: [String]` arrays.
-The patch is
-`~/temp/agent/cac-artifact-2026-08-14/cac-numeric-preservation.patch`.
+The patch is `~/temp/agent/cac-artifact-2026-08-14/cac-numeric-preservation.patch`.
 
 Top-level verification command:
 
@@ -1082,8 +1071,7 @@ Candidate:
 `cac@7.0.0` source at the pinned release commit.
 
 Source input:
-read-only clone `~/temp/agent/cac-2026-08-14` at
-`77f602fcb2d1e75d24f5ecd94d5bf667acaa857a`.
+read-only clone `~/temp/agent/cac-2026-08-14` at `77f602fcb2d1e75d24f5ecd94d5bf667acaa857a`.
 
 #### Dependency-fetch phase
 
@@ -1092,8 +1080,7 @@ Top-level operations:
 1.  Copy the read-only source into private scratch.
 2.  Activate the manifest-pinned `pnpm@10.30.3` through Node 24 Corepack.
 3.  Run `pnpm install --frozen-lockfile --ignore-scripts`.
-4.  Enumerate every installed package manifest containing
-    `preinstall`,
+4.  Enumerate every installed package manifest containing `preinstall`,
     `install`,
     `postinstall`,
     or `prepare`.
@@ -1205,8 +1192,7 @@ Candidate:
 published `cac@7.0.0` through a catalog-pinned dependency in a disposable repository worktree.
 
 Workspace:
-`~/temp/agent/mono-cac-probe.kbXvUyzU` at baseline commit
-`2c97605157965903408f73619adc4344f48fc82e`.
+`~/temp/agent/mono-cac-probe.kbXvUyzU` at baseline commit `2c97605157965903408f73619adc4344f48fc82e`.
 The worktree is outside the evaluation branch and will not be committed or merged.
 
 Prototype boundary:
@@ -1238,8 +1224,7 @@ The revised operation sets `MISE_STATE_DIR` to private scratch,
 trusts the disposable worktree's explicit `mise.toml` there,
 and passes the same isolated state directory to every worktree mise command.
 It does not modify the user's ordinary mise trust registry.
-The diagnosis and runnable proof are in
-`doc/troubleshooting/mise-disposable-worktree-trust.md`.
+The diagnosis and runnable proof are in `doc/troubleshooting/mise-disposable-worktree-trust.md`.
 
 Top-level verification operations:
 
@@ -1452,12 +1437,10 @@ This is a pre-existing cli-git engine-contract defect,
 not a CAC defect:
 CAC's own Node 22 matrix passes,
 and the unchanged baseline artifact fails the same import.
-It nevertheless means the complete migration shape cannot satisfy the frozen package range
-`^22.18.0 || >=24.11.0`.
+It nevertheless means the complete migration shape cannot satisfy the frozen package range `^22.18.0 || >=24.11.0`.
 Hard gates apply to the resulting package,
 not only to code introduced by the candidate.
-The durable diagnosis is
-`doc/troubleshooting/cli-git-node-22-runtime-contract.md`.
+The durable diagnosis is `doc/troubleshooting/cli-git-node-22-runtime-contract.md`.
 
 ## Validation results
 
@@ -1499,12 +1482,9 @@ Additional integration observations:
 
 Evidence:
 
-- harness SHA-256 is
-  `1c4a4f94e3a822c04eb63e859c2db804884ee7f93a3711105f1b59b771a38938`;
-- output is
-  `~/temp/agent/cac-artifact-2026-08-14/behavior-output.json`;
-- output SHA-256 is
-  `28187f009af73513f5e602fade8b68040938730019a1eef32cbe610578b69a3b`.
+- harness SHA-256 is `1c4a4f94e3a822c04eb63e859c2db804884ee7f93a3711105f1b59b771a38938`;
+- output is `~/temp/agent/cac-artifact-2026-08-14/behavior-output.json`;
+- output SHA-256 is `28187f009af73513f5e602fade8b68040938730019a1eef32cbe610578b69a3b`.
 
 ### Management grammar without a lexical adapter
 
@@ -1524,8 +1504,7 @@ missing values,
 joined values,
 repetition,
 and pathspecs matched.
-The unadapted output SHA-256 is
-`c81b9d978d8d34dec739a9a20cfdba0e72467ded97b373a1efc54225b24e1db6`.
+The unadapted output SHA-256 is `c81b9d978d8d34dec739a9a20cfdba0e72467ded97b373a1efc54225b24e1db6`.
 
 ### Management grammar with owned policy normalization
 
@@ -1543,14 +1522,10 @@ The process exited zero and stderr was empty.
 
 Evidence:
 
-- disposable worktree harness is
-  `~/temp/agent/mono-cac-probe.kbXvUyzU/cac-management-probe.mjs`;
-- harness SHA-256 is
-  `2ba5fb3d3e938e03650202e9ba1d6e47333b599a1b8c50ab17aa87b05d830162`;
-- adapted output is
-  `~/temp/agent/cac-artifact-2026-08-14/management-parity-adapted-output.json`;
-- adapted output SHA-256 is
-  `ee22911deadb1d948e90cf7adda81529d21a2e30c59a1de46953b5d1ad0ad33c`.
+- disposable worktree harness is `~/temp/agent/mono-cac-probe.kbXvUyzU/cac-management-probe.mjs`;
+- harness SHA-256 is `2ba5fb3d3e938e03650202e9ba1d6e47333b599a1b8c50ab17aa87b05d830162`;
+- adapted output is `~/temp/agent/cac-artifact-2026-08-14/management-parity-adapted-output.json`;
+- adapted output SHA-256 is `ee22911deadb1d948e90cf7adda81529d21a2e30c59a1de46953b5d1ad0ad33c`.
 
 The prototype adapter and its policy scanner occupy physical lines 9 through 94 of the 160-line harness.
 The comparison catalog begins at line 95.
@@ -1570,8 +1545,7 @@ workarounds,
 duplicate search,
 upstream filing decision,
 and additive comment draft.
-The matching patch is
-`doc/troubleshooting/cac-option-value-coercion.patch`.
+The matching patch is `doc/troubleshooting/cac-option-value-coercion.patch`.
 
 The fresh upstream clone matched the pinned origin,
 tag,
@@ -1585,8 +1559,7 @@ The same four-case assertion harness ran before and after the source patch in th
   `['001']`,
   and `['+2']` exactly.
 - Post-patch stderr was empty.
-- Patch SHA-256 is
-  `b3362641520169a1068f172ecdd6e0e2e9b4f8663bc8061bec2f276c221eb0d2`.
+- Patch SHA-256 is `b3362641520169a1068f172ecdd6e0e2e9b4f8663bc8061bec2f276c221eb0d2`.
 
 This proves the numeric bug is fixable upstream.
 It does not change the audit's hard failure for broad cli-git migration because the patch does not fix dash-led values,
@@ -1736,8 +1709,7 @@ was 87.5854 ms median,
 91.6632 ms p95,
 and 94.3790 ms maximum against a 275 ms budget.
 No scenario exceeded its contract.
-First candidate evidence SHA-256 is
-`6d2eb6cdb834a3c193fbc1fbeb6a5f57bc1d64f5eb2a47f2fa128a1239304740`.
+First candidate evidence SHA-256 is `6d2eb6cdb834a3c193fbc1fbeb6a5f57bc1d64f5eb2a47f2fa128a1239304740`.
 
 Two unchanged-baseline runs and two candidate runs establish run-to-run median bands.
 The benchmark's direct-versus-wrapper samples are the positive control:
@@ -1769,8 +1741,7 @@ Evidence hashes:
 
 The task's fixed output path overwrote the first candidate JSON during run two.
 The first run's full-file hash and command output remain recorded,
-and its summary medians were preserved in
-`candidate-latency-1-summary.json` with SHA-256
+and its summary medians were preserved in `candidate-latency-1-summary.json` with SHA-256
 `976a8d9c3b528768645dc901b350cc19e4157705ce34d6c1293eb1d597de02fc`.
 The two baseline files,
 second candidate file,
@@ -1801,10 +1772,8 @@ The network-disabled probe failed before the planned 52-case combined validation
   and unit execution;
 - Linux/Node 24.18.0 is the positive control for the built-trust consumer and maintained lifecycle benchmark.
 
-Baseline stderr SHA-256 is
-`37b72db335be0c716f8b24248cf7cddd0bb082017358e89c89b00af6d3f18a47`.
-Candidate stderr SHA-256 is
-`02ca3774d5b3beadc967a14d6e88d842db192665a035b914549a7c2990327f1a`.
+Baseline stderr SHA-256 is `37b72db335be0c716f8b24248cf7cddd0bb082017358e89c89b00af6d3f18a47`.
+Candidate stderr SHA-256 is `02ca3774d5b3beadc967a14d6e88d842db192665a035b914549a7c2990327f1a`.
 
 Validation stopped at this hard gate.
 No combined macOS or Windows adapter run,

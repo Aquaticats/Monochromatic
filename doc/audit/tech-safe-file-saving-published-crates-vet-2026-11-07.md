@@ -31,8 +31,7 @@
   The nearest earlier work is the first-version research in
   `doc/research/wrapper-git-free-jobs-and-published-crates.md`,
   section "Safe file saving",
-  which this report extends with
-  measured behavior.
+  which this report extends with measured behavior.
 
 ## The owner's words that decide this
 
@@ -57,8 +56,7 @@
   and a taken name is never overwritten.
 - Private modes 0600 (files) and 0700 (folders).
 - A link is never followed when the wrapper reads state or creates a file (the current semantics are `O_NOFOLLOW`,
-  which
-  refuses a link as the last component only;
+  which refuses a link as the last component only;
   the probe below shows the difference from `RESOLVE_NO_SYMLINKS`).
 - Every dependency goes through `rust-catalog.toml` and its release-age and trust policy.
 
@@ -85,8 +83,7 @@ the owner's picks and repository precedent,
 the three sources that need no check-in with the user under the skill's "Check in before broad discovery".
 No registry or repository-host search was run,
 so the discovery protocol of the skill (frozen query schedule,
-saturation)
-was not applied.
+saturation) was not applied.
 That is the first limit of this report.
 
 ### `tempfile` 3.27.0
@@ -148,8 +145,7 @@ That is the first limit of this report.
 - Screening:
   `DisallowOverwrite` is a hard link and a delete (`src/lib.rs`);
   same shape as `tempfile`'s fallback,
-  older (last release
-  2024-09-19),
+  older (last release 2024-09-19),
   and adds `windows-sys` and its own copy of the same logic.
   It brings nothing `tempfile` lacks.
 - Result:
@@ -171,8 +167,7 @@ That is the first limit of this report.
 
 - Kept in the ledger as the incumbent.
   The owner's ruling is against it ("shouldn't be something we own at all"),
-  so it is the fallback only for a behavior that
-  no crate gives,
+  so it is the fallback only for a behavior that no crate gives,
   and every such behavior is listed in "What no crate gives".
 
 ## What the incumbent does (consumed responsibilities)
@@ -186,11 +181,9 @@ Read from `foundation/private_storage.rs` (lines cited are of the tree at this r
   write under an exclusive staging name `.<name>.<uuid>.partial`,
   optionally sync the file,
   set mode 0600,
-  publish by hard
-  link with a checked rename when links are refused,
+  publish by hard link with a checked rename when links are refused,
   remove the staging name,
-  sync the directory (a filesystem that returns
-  `EINVAL`,
+  sync the directory (a filesystem that returns `EINVAL`,
   `ENOTSUP` or `ENOSYS` counts as synchronized).
 - R2,
   `write_exclusive_scratch`:
@@ -260,13 +253,11 @@ all 15 lines read PASS.
   the middle of the path,
   which is exactly the incumbent's behavior;
   the handle's `metadata()` refused a folder;
-  the size limit and the `take(limit + 1)` re-check work through
-  `tokio::io::AsyncReadExt`.
+  the size limit and the `take(limit + 1)` re-check work through `tokio::io::AsyncReadExt`.
 - R4,
   the stricter call:
   `rustix::fs::openat2(.., ResolveFlags::NO_SYMLINKS)` refused even the plain file here,
-  because an ancestor of the scratch
-  path is a link (`${HOME}/temp/agent` points at another disk).
+  because an ancestor of the scratch path is a link (`${HOME}/temp/agent` points at another disk).
   Adopting it would change what the wrapper refuses and would fail on any host whose home folder sits behind a link,
   so it is not adopted for R4.
 - R6:
@@ -282,8 +273,7 @@ Each item names the evidence and what the replacement does instead.
   `tempfile::persist_noclobber` tries `renameat_with(NOREPLACE)`,
   ignores `EINVAL` and `ENOSYS`,
   then `hard_link`,
-  and returns the
-  link error (`src/file/imp/unix.rs`,
+  and returns the link error (`src/file/imp/unix.rs`,
   function `persist`,
   lines 94 to 133 of 3.27.0).
   The incumbent's test `a_refused_link_falls_back_to_the_rename` pins the fallback.
@@ -315,8 +305,7 @@ Each item names the evidence and what the replacement does instead.
   asynchronous `tempfile`:
   `tempfile` is synchronous.
   The composition in G3 runs on the blocking pool through `run_blocking_job`,
-  which returns "the system refused a thread" as a
-  plain error (the owner's choice 11).
+  which returns "the system refused a thread" as a plain error (the owner's choice 11).
 
 ## Facts for the owner's answer on G1
 
@@ -325,8 +314,7 @@ The owner's two rules in conflict:
 "Commits should never fail" (choice 10:
 "Strong:
 what Git completes,
-we complete") and
-"safe-file-saving shouldn't be something we own at all" (choice 5).
+we complete") and "safe-file-saving shouldn't be something we own at all" (choice 5).
 This section gives facts only;
 the incumbent's checked rename stays in `foundation/private_storage.rs` until the owner answers.
 
@@ -334,12 +322,10 @@ the incumbent's checked rename stays in `foundation/private_storage.rs` until th
 
 - Kernel source read:
   `torvalds/linux` at `d48723711bae9b8cdc56719c448ba42fef28cbee` (master on 2026-11-07),
-  fetched to
-  `${HOME}/temp/agent/tokio/kernel/`.
+  fetched to `${HOME}/temp/agent/tokio/kernel/`.
 - The VFS makes the `RENAME_NOREPLACE` existence check itself (`fs/namei.c` line 4110,
   `-EEXIST` when the target exists);
-  a
-  filesystem only has to accept the flag in its `.rename`.
+  a filesystem only has to accept the flag in its `.rename`.
 - exFAT accepts it:
   `fs/exfat/namei.c` line 1283,
   `if (flags & ~RENAME_NOREPLACE) return -EINVAL;` (so the flag passes).
@@ -359,8 +345,7 @@ the incumbent's checked rename stays in `foundation/private_storage.rs` until th
 - ntfs3 has `.link` (`fs/ntfs3/namei.c` line 537).
 - FUSE passes the flag only when the server implements `FUSE_RENAME2`,
   otherwise `-EINVAL` (`fs/fuse/dir.c` lines 1310 to 1337),
-  and
-  returns `-ENOSYS` from `link` when the server has none (`fuse_link`,
+  and returns `-ENOSYS` from `link` when the server has none (`fuse_link`,
   lines 1344 to 1353).
 - So no in-kernel filesystem read lacks both.
   The filesystems that lack both are FUSE servers that implement neither.
@@ -368,8 +353,7 @@ the incumbent's checked rename stays in `foundation/private_storage.rs` until th
   `s3fs-fuse` at `015af0dd73c89880380e6fcbf8997eb6c40cc664`,
   `src/s3fs.cpp`:
   `s3fs_rename` rejects every flag with `EINVAL` (lines 2016 to 2030,
-  the comment says S3 cannot honor `RENAME_NOREPLACE`) and
-  `s3fs_link` returns `-ENOTSUP` (lines 2098 to 2108).
+  the comment says S3 cannot honor `RENAME_NOREPLACE`) and `s3fs_link` returns `-ENOTSUP` (lines 2098 to 2108).
   `sshfs` at `9b68e5f1b978c1d3c6ef7632b68d580a52ec0232` honors `RENAME_NOREPLACE` (`sshfs.c` line 2719),
   so it is not one.
 - Measured as the user:
@@ -391,35 +375,29 @@ the incumbent's checked rename stays in `foundation/private_storage.rs` until th
 
 Emulation:
 a scratch control (patch kept at `${HOME}/temp/agent/tokio/g1-scratch-private-storage.patch`,
-test at
-`${HOME}/temp/agent/tokio/g1-scratch-test.rs`,
+test at `${HOME}/temp/agent/tokio/g1-scratch-test.rs`,
 both reverted) made the link in `publish_exclusive` fail with error 95
 (`ENOTSUP`,
 what `s3fs` returns) for paths under one repository,
 and in the second arm also removed the fallback,
-which is what
-`persist_noclobber` does when `renameat2` answers `EINVAL`.
+which is what `persist_noclobber` does when `renameat2` answers `EINVAL`.
 Each run is a real wrapped commit through the resident service on the built binary.
 With today's fallback every run below lands.
 Without it:
 
 - A plain explicit-path commit (`git commit --message=x -- a.txt`):
-  the commit lands (exit 0) and the person sees
-  "Your commit is saved.
+  the commit lands (exit 0) and the person sees "Your commit is saved.
   Its backup push and upkeep could not be handed to the commit service:
-  writing the work item
-  push-<commit id> failed:
+  writing the work item push-<commit id> failed:
   Operation not supported (os error 95).
   Run `git push` when ready."
   Only the wrapper's record of work to do after the commit is lost;
   the push has to be run by hand.
 - A partial commit while another session's merge is unfinished:
-  the commit fails (exit 1) with
-  "writing packed-refs failed:
+  the commit fails (exit 1) with "writing packed-refs failed:
   Operation not supported (os error 95)".
 - The commit that concludes the merge:
-  the commit fails (exit 1) with
-  "copying a conclusion entry into the shadow failed:
+  the commit fails (exit 1) with "copying a conclusion entry into the shadow failed:
   Operation not supported (os error 95)".
 - Read from the code,
   not run (the same error text follows the colon):
@@ -454,8 +432,7 @@ The question said:
 "Commits keep working on those disks.
 We own 10 lines plus a 15-line test.
 On those disks only,
-two programs
-saving the same file at the same instant could overwrite one another."
+two programs saving the same file at the same instant could overwrite one another."
 The owner picked,
 verbatim:
 "Keep the fallback (Recommended)".
@@ -475,8 +452,7 @@ and the checked rename is kept for the one case where neither
 - The fallback is weaker than `RENAME_NOREPLACE`:
   it checks that the name is free,
   then renames,
-  and a rename onto a name taken in
-  between replaces it without error;
+  and a rename onto a name taken in between replaces it without error;
   the writers of one record are one process,
   which the incumbent's comment relies on.
 
@@ -501,8 +477,7 @@ and the checked rename is kept for the one case where neither
 - R4 owner:
   `tokio::fs::OpenOptions` + `O_NOFOLLOW` (`rustix::fs::OFlags::NOFOLLOW`);
   parity test:
-  `ReadRefusal` cases of
-  `private_storage_tests.rs`.
+  `ReadRefusal` cases of `private_storage_tests.rs`.
 - R5 owner:
   `rustix::fs::fsync` with the tolerated errors at the call;
   the recorders retire.
@@ -515,8 +490,7 @@ and the checked rename is kept for the one case where neither
 Not applicable.
 The candidates are not alternatives to each other:
 `tempfile`,
-`rustix` and `tokio::fs` cover different rows of the ledger and
-all three are needed.
+`rustix` and `tokio::fs` cover different rows of the ledger and all three are needed.
 The one real alternative for R1 (`atomic-write-file`) fails a hard constraint.
 No soft criterion orders the finalists,
 so no score is reported.

@@ -81,8 +81,7 @@ none.
 `rg` over `doc/audit` for the slug finds no earlier file.
 The nearby 2026-10-29 reports for the TOML editor and the XML editor
 (`doc/audit/tech-file-enforcer-toml-editor-vet-2026-10-29.md`,
-`doc/audit/tech-file-enforcer-xml-editor-vet-2026-10-29.md`)
-are other subjects.
+`doc/audit/tech-file-enforcer-xml-editor-vet-2026-10-29.md`) are other subjects.
 
 Unresolved preferences:
 one candidate question is held until sensitivity shows it controls the order (see "Open question").
@@ -204,8 +203,7 @@ the planned criteria are listed under "Steps not yet done".
 
 Schedule recorded after the fact for the first crates.io round
 (the run happened before the schedule was written down;
-the literal queries and results are in the log
-`/var/home/user/temp/agent/bl-vet-crates-queries-2026-10-29.log`).
+the literal queries and results are in the log `/var/home/user/temp/agent/bl-vet-crates-queries-2026-10-29.log`).
 This is a deviation from "freeze before executing";
 the next agent should treat the crates.io class as run but re-confirm that no query was chosen after seeing results.
 
@@ -289,8 +287,7 @@ Evidence so far from GitHub:
 `browserslist/browserslist-rs` (152 stars,
 4 open issues,
 not archived,
-pushed 2026-10-24)
-and `oxc-project/oxc-browserslist` (62 stars,
+pushed 2026-10-24) and `oxc-project/oxc-browserslist` (62 stars,
 2 open issues,
 not archived,
 pushed 2026-10-24).
@@ -533,8 +530,7 @@ All from the extracted crate 0.21.2,
  (a few dozen lines:
   `#` comments,
  `[section]` headers,
- queries before the first header belong to `defaults`)
- and call `resolve(queries, &Opts::default())`.
+ queries before the first header belong to `defaults`) and call `resolve(queries, &Opts::default())`.
  Using `execute` with `Opts { env: Some("production"), config: Some(..) }` would still let a stray `BROWSERSLIST`
  variable override everything.
  This mirrors the incumbent's `parseConfig` plus `selectBrowserslistQueries`.
@@ -581,8 +577,7 @@ pending for the exact aliases.
 - `src/queries/firefox_esr.rs` in 0.21.2 returns `Distrib::new("firefox", "140")`.
  Repository HEAD (`716680c`,
  commit "derive Firefox ESR version from browserslist data (#58)",
-  2026-10-24) replaces it with a generated constant
- `browserslist_data::FIREFOX_ESR_VERSION`,
+  2026-10-24) replaces it with a generated constant `browserslist_data::FIREFOX_ESR_VERSION`,
  filled by `generate-data` from `require('./node_modules/browserslist').versionAliases.firefox.esr`.
  That change is not in any published crate (the latest crates.io version is 0.21.2).
 - Incumbent:
@@ -698,8 +693,7 @@ pending for the exact aliases.
   generated files not counted).
 - Lifecycle scripts:
   none in either crate (`build = false`;
- oxc has no `build.rs`
- in the extracted tree list).
+ oxc has no `build.rs` in the extracted tree list).
 - Status:
   pass (no lifecycle scripts);
  transitive trees through `cargo tree` not yet run.

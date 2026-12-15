@@ -70,10 +70,8 @@ source code and manifests are the primary evidence for dependency rationale.
    and depth 1,
   verified that `turso_sync_sdk_kit`,
    `tracing`,
-   and `tracing-subscriber` remain direct dependencies with default
-  features disabled.
-   Local `cargo tree` with `--no-default-features --features sync --depth 1` verified that
-  `bytes`,
+   and `tracing-subscriber` remain direct dependencies with default features disabled.
+   Local `cargo tree` with `--no-default-features --features sync --depth 1` verified that `bytes`,
    `http-body-util`,
    `hyper`,
    `hyper-tls`,
@@ -118,8 +116,7 @@ Cargo documents `name` as the package identifier used when listed as a dependenc
 `edition = "2021"`,
 `license = "MIT"`,
 and `repository = "https://github.com/tursodatabase/turso"` come from `[workspace.package]` in the upstream workspace:
-<https://github.com/tursodatabase/turso/blob/v0.6.1/Cargo.toml#L89-L94>
-Cargo documents `version`,
+<https://github.com/tursodatabase/turso/blob/v0.6.1/Cargo.toml#L89-L94> Cargo documents `version`,
 `authors`,
 `edition`,
 `license`,
@@ -146,8 +143,7 @@ Cargo documents `build = false` as the way to disable automatic detection of `bu
 `autobins = false`,
 `autoexamples = false`,
 `autotests = false`,
-and `autobenches = false`
-are published alongside explicit target sections in the normalized manifest.
+and `autobenches = false` are published alongside explicit target sections in the normalized manifest.
 Cargo documents these fields as controls for disabling automatic discovery of library,
 binary,
 example,
@@ -195,8 +191,7 @@ Cargo documents `dep:` as syntax for grouping optional dependencies behind named
 <https://doc.rust-lang.org/cargo/reference/features.html#optional-dependencies>
 The workspace sets `mimalloc = { version = "0.1.47", default-features = false }`.
 The audited source has no inline comment explaining that default-feature choice,
-so the report can only tie it to
-Turso's direct allocator use rather than a stated upstream rationale:
+so the report can only tie it to Turso's direct allocator use rather than a stated upstream rationale:
 <https://github.com/tursodatabase/turso/blob/v0.6.1/Cargo.toml#L115>
 
 ### `fts = ["turso_sdk_kit/fts"]`
@@ -205,8 +200,7 @@ This feature forwards FTS enablement to `turso_sdk_kit`,
 which forwards it to `turso_core/fts`:
 <https://github.com/tursodatabase/turso/blob/v0.6.1/sdk-kit/Cargo.toml#L10-L14>
 `turso_core/fts` enables the optional Tantivy dependency:
-<https://github.com/tursodatabase/turso/blob/v0.6.1/core/Cargo.toml#L41-L68>
-The FTS implementation imports Tantivy,
+<https://github.com/tursodatabase/turso/blob/v0.6.1/core/Cargo.toml#L41-L68> The FTS implementation imports Tantivy,
 defines the `fts` index method name,
 and exposes helpers such as `fts_highlight`:
 <https://github.com/tursodatabase/turso/blob/v0.6.1/core/index_method/fts.rs#L26-L83>
@@ -216,16 +210,13 @@ which explains why the feature gate matters:
 
 ### `pure-rust-crypto`
 
-The `turso` feature forwards to both `turso_sdk_kit/pure-rust-crypto` and
-`turso_sync_sdk_kit/pure-rust-crypto`:
-<https://docs.rs/crate/turso/0.6.1/source/Cargo.toml.orig>
-`core` maps `pure-rust-crypto` to `aegis/pure-rust`.
+The `turso` feature forwards to both `turso_sdk_kit/pure-rust-crypto` and `turso_sync_sdk_kit/pure-rust-crypto`:
+<https://docs.rs/crate/turso/0.6.1/source/Cargo.toml.orig> `core` maps `pure-rust-crypto` to `aegis/pure-rust`.
 The same `core` manifest comment says Android and macOS use pure Rust by default to avoid C cross-compilation issues,
 and other targets can opt in through this feature:
 <https://github.com/tursodatabase/turso/blob/v0.6.1/core/Cargo.toml#L35-L140>
 The Rust binding re-exports `EncryptionOpts` from `turso_sdk_kit`,
-so crypto feature selection affects the exposed
-local encryption API:
+so crypto feature selection affects the exposed local encryption API:
 <https://github.com/tursodatabase/turso/blob/v0.6.1/bindings/rust/src/lib.rs#L137>
 <https://github.com/tursodatabase/turso/blob/v0.6.1/sdk-kit/src/rsapi.rs#L36-L130>
 
@@ -270,8 +261,7 @@ through `Builder::with_io_impl`:
 <https://github.com/tursodatabase/turso/blob/v0.6.1/bindings/rust/src/lib.rs#L64-L65>
 <https://github.com/tursodatabase/turso/blob/v0.6.1/bindings/rust/src/lib.rs#L153-L242>
 The `stacker` feature also forwards to `turso_core`,
-which confirms the binding uses this crate for engine-level
-feature selection:
+which confirms the binding uses this crate for engine-level feature selection:
 <https://docs.rs/crate/turso/0.6.1/source/Cargo.toml.orig>
 
 ### `turso_sdk_kit`
@@ -282,8 +272,7 @@ sets `async_io: true`,
 and waits on delegated IO via the SDK kit:
 <https://github.com/tursodatabase/turso/blob/v0.6.1/bindings/rust/src/lib.rs#L287-L302>
 The binding maps `turso_sdk_kit::rsapi::TursoError` into its public `Error` enum:
-<https://github.com/tursodatabase/turso/blob/v0.6.1/bindings/rust/src/lib.rs#L116-L130>
-The `Connection`,
+<https://github.com/tursodatabase/turso/blob/v0.6.1/bindings/rust/src/lib.rs#L116-L130> The `Connection`,
 `Rows`,
 and `Value` types wrap or convert `turso_sdk_kit::rsapi` connection and value types:
 <https://github.com/tursodatabase/turso/blob/v0.6.1/bindings/rust/src/connection.rs#L44-L180>
@@ -309,8 +298,7 @@ and `connect`:
 
 **Audit note:
 ** unlike the HTTP/Tokio sync dependencies,
-`turso_sync_sdk_kit` is not optional in the original
-manifest.
+`turso_sync_sdk_kit` is not optional in the original manifest.
 If the intent is to keep non-sync builds lean,
 this is the dependency most worth rechecking:
 <https://docs.rs/crate/turso/0.6.1/source/Cargo.toml.orig>
@@ -405,8 +393,7 @@ Other workspace crates do use `tracing`.
 ### `tracing-subscriber`
 
 The original `turso` manifest lists `tracing-subscriber` as a normal dependency:
-<https://docs.rs/crate/turso/0.6.1/source/Cargo.toml.orig>
-In the audited binding source,
+<https://docs.rs/crate/turso/0.6.1/source/Cargo.toml.orig> In the audited binding source,
 `tracing_subscriber::fmt::try_init()` appears in test modules,
 including sync tests and transaction tests:
 <https://github.com/tursodatabase/turso/blob/v0.6.1/bindings/rust/src/sync.rs#L989-L2046>
@@ -452,8 +439,7 @@ and workload choices in sync tests:
 ### `rand_chacha`
 
 The original manifest includes `rand_chacha` as a dev-dependency:
-<https://docs.rs/crate/turso/0.6.1/source/Cargo.toml.orig>
-I found no direct `rand_chacha`,
+<https://docs.rs/crate/turso/0.6.1/source/Cargo.toml.orig> I found no direct `rand_chacha`,
 `ChaChaRng`,
 `SeedableRng`,
 or `StdRng` use in `bindings/rust` at v0.6.1.
@@ -567,8 +553,7 @@ and deadlock scenarios:
 ### Why `[lints]` appears in the normalized manifest
 
 The original member manifest uses `[lints] workspace = true`:
-<https://docs.rs/crate/turso/0.6.1/source/Cargo.toml.orig>
-The workspace defines rustc and Clippy lint policy:
+<https://docs.rs/crate/turso/0.6.1/source/Cargo.toml.orig> The workspace defines rustc and Clippy lint policy:
 <https://github.com/tursodatabase/turso/blob/v0.6.1/Cargo.toml#L205-L217>
 Rust 1.74 added Cargo manifest lint configuration and workspace lint inheritance:
 <https://blog.rust-lang.org/2023/11/16/Rust-1.74.0/#lint-configuration-through-cargo>

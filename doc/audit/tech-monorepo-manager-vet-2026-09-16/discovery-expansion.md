@@ -4,8 +4,7 @@ Executed 2026-09-16.
 Read-only:
 nothing under `/var/home/user/Monochromatic` was modified;
 no candidate tool was installed or executed;
-no
-browser was used.
+no browser was used.
 Working files live under `scratchpad/exp/` (`gh/`,
 `npm/`,
 `crates/` raw pages plus `.txt` renderings,
@@ -37,8 +36,7 @@ Working files live under `scratchpad/exp/` (`gh/`,
   all counts below use the rebuilt set.
   Names mentioned only in repository-findings or taxonomy sections (for example Wireit,
   Tilt,
-  Mage) were not treated as
-  known candidates.
+  Mage) were not treated as known candidates.
 - "New candidate":
   a result not in the de-duplication set and not returned by an earlier page of this schedule
 - (schedule order E1 to E18).
@@ -51,8 +49,7 @@ Working files live under `scratchpad/exp/` (`gh/`,
   add-ons or plugins of another build tool,
   remote cache or execution servers,
   language-locked tools that run only one fixed kind of work (compiler check,
-  hot
-  reload),
+  hot reload),
   watchers or process supervisors lacking either file watching or an RPC,
   IPC,
   or HTTP interface,
@@ -65,8 +62,7 @@ Working files live under `scratchpad/exp/` (`gh/`,
   Tiny,
   new,
   or unlicensed-looking repositories were kept when category fit was plausible;
-  license and docs were left
-  to G2 and G3.
+  license and docs were left to G2 and G3.
 - Screening input:
   name,
   description,
@@ -852,8 +848,7 @@ Working files live under `scratchpad/exp/` (`gh/`,
 ## New candidates
 
 Only screening survivors and the closest exclusions are listed;
-every other new result is in the saved pages under
-`exp/`.
+every other new result is in the saved pages under `exp/`.
 
 ### Screening survivors
 
@@ -1032,8 +1027,7 @@ there are none.
   fail.
   Repository root holds
   `.editorconfig, .gitattributes, .gitignore, commands, core, package-lock.json, package.json, readme.md`:
-  no license
-  file.
+  no license file.
   GitHub license detection returns none;
   only `package.json` declares `"license": "MIT"`.
 - G3:
@@ -1055,8 +1049,7 @@ there are none.
   component.
   README:
   "fwatchd can be controlled using fwatchctl,
-  which may instruct fwatchd to track files and perform some action
-  based on inotify events on that file";
+  which may instruct fwatchd to track files and perform some action based on inotify events on that file";
   source tree has `src/socket.rs`,
   `src/fwatchctl.rs`,
   `src/fwatchd.rs`.
@@ -1147,8 +1140,7 @@ there are none.
   then runs tests,
   lints,
   builds,
-  or any
-  command on only those packages",
+  or any command on only those packages",
   demo `api (depends on: core)`,
   `affected run "cargo clippy -p {package}"`.
 - G2:
@@ -1185,14 +1177,12 @@ there are none.
   monorepo manager (borderline).
   README commands:
   `gw run -- <cmd>` "Run a command in every module's directory";
-  `gw affected --since <ref>` "walk the
-  DAG to every impacted module ... Feed selective CI";
+  `gw affected --since <ref>` "walk the DAG to every impacted module ... Feed selective CI";
   `gw graph`.
   Relationships select what CI runs;
   `gw run`/`gw test` themselves run every module.
   This follows the earlier G1 precedent that promoted `omio-labs/myke` and `metaist/ds` (run in all projects,
-  no
-  dependency ordering);
+  no dependency ordering);
   under a stricter reading gw exits at G1 instead.
 - G2:
   pass.
@@ -1203,8 +1193,7 @@ there are none.
   HTTP 200,
   783-byte HTML whose body is `<gw-site></gw-site>`
   plus `<script type="module" ... src="/gw/assets/index-B0eLrRk6.js">`;
-  visible text is only "gw — Go workspaces at
-  scale" (27 characters).
+  visible text is only "gw — Go workspaces at scale" (27 characters).
 - Final:
   exit at G3 no-JS.
 
@@ -1232,8 +1221,7 @@ there are none.
   The README header's "Documentation" link is <https://fx.dev>;
   curl fails with "Could not resolve host:
   fx.dev",
-  and
-  DNS-over-HTTPS (`dns.google/resolve?name=fx.dev&type=A`) returns no answer,
+  and DNS-over-HTTPS (`dns.google/resolve?name=fx.dev&type=A`) returns no answer,
   only the registrar SOA.
 - Final:
   exit at G3 confusion.
@@ -1253,8 +1241,7 @@ there are none.
   monorepo manager.
   README:
   "Automatically resolves inter-package dependencies and builds in topological order",
-  "Determines which
-  packages are impacted by file changes",
+  "Determines which packages are impacted by file changes",
   `mono build --affected`.
 - G2:
   pass.
@@ -1360,11 +1347,9 @@ there are none.
   CLI README:
   `livetest start` "observa o projeto,
   roda os testes afetados a cada save,
-  escreve `run.log` e
-  `status.json` e abre o canal de eventos";
+  escreve `run.log` e `status.json` e abre o canal de eventos";
   <https://github.com/bush1D3v/livetest/blob/master/docs/protocol.md>:
-  NDJSON
-  over "socket TCP" on `127.0.0.1`,
+  NDJSON over "socket TCP" on `127.0.0.1`,
   discovery file `.livetest/daemon.json`;
   any language via `adapter: "command"`.
 - G2:
@@ -1402,8 +1387,7 @@ there are none.
   README:
   "restart them whenever they crash or a watched file changes";
   `monex-daemon start|stop|ping|log|stat`;
-  source
-  has `src/daemon/server.ts`,
+  source has `src/daemon/server.ts`,
   `src/daemon/client.ts`,
   dependency `picorpc`.
 - G2:
@@ -1437,11 +1421,9 @@ there are none.
   dependencies are declared per script,
   not discovered from workspaces).
   README "Cross-package dependencies":
-  "Dependencies can refer to scripts in other npm packages by using a relative
-  path ... work well for npm workspaces,
+  "Dependencies can refer to scripts in other npm packages by using a relative path ... work well for npm workspaces,
   as well as in other kinds of monorepos";
-  watch mode "re-runs only the affected
-  scripts".
+  watch mode "re-runs only the affected scripts".
 - G2:
   pass.
 - G3:
@@ -1550,8 +1532,7 @@ there are none.
   pass,
   component.
   README:
-  services with `watch = ["src/**/*.rs", "Cargo.toml"]` and "Watch for file changes and rebuild/restart
-  automatically";
+  services with `watch = ["src/**/*.rs", "Cargo.toml"]` and "Watch for file changes and rebuild/restart automatically";
   "Daemon API":
   "Don exposes a unix socket API at `.don/don.sock`" with `GET /status`,
   `GET /events`,
@@ -1562,8 +1543,7 @@ there are none.
   `.git-blame-ignore-revs, .github, .gitignore, AGENTS.md, CLAUDE.md, Cargo.lock, Cargo.toml, README.md, build.rs, dev,
   dist-workspace.toml, docs, don.toml, examples, skills, src, tests, tools, web`:
   no license file;
-  GitHub license detect
-  ion returns none;
+  GitHub license detect ion returns none;
   only `Cargo.toml` declares `license = "MIT"`.
 - G3:
   not evaluated.
@@ -1587,14 +1567,11 @@ there are none.
   README:
   "Tilt automates all the steps from a code change to a new process:
   watching files,
-  building container
-  images";
+  building container images";
   <https://docs.tilt.dev/cli/tilt_trigger.html>:
-  "Trigger an update for the specified resource" with `--port`
-  "Port for the Tilt HTTP server ... (default 10350)";
+  "Trigger an update for the specified resource" with `--port` "Port for the Tilt HTTP server ... (default 10350)";
   <https://api.tilt.dev>:
-  "The Tilt Server API allows you to drill
-  down into the depths of Tilt".
+  "The Tilt Server API allows you to drill down into the depths of Tilt".
 - G2:
   pass.
 - G3:
@@ -1642,8 +1619,7 @@ there are none.
   component.
   README features:
   "REST API (OpenAPI a.k.a Swagger) with optional token authentication",
-  "File Watching - restart a
-  process when its files change,
+  "File Watching - restart a process when its files change,
   optionally cascading to its dependents",
   "MCP Server integration".
 - G2:
@@ -1702,8 +1678,7 @@ there are none.
   no control API).
   Repository description "Go程序热编译、压力测试等" (hot compile for Go programs,
   stress testing);
-  the README documents only
-  installation and `zzz help`.
+  the README documents only installation and `zzz help`.
   Source `app/watch/http.go`:
   `zzz watch` starts an HTTP server with a WebSocket (`melody`) that `Broadcast`s
   changed-file messages (`sendChang`) and serves or proxies pages with injected reload JS.
@@ -1740,8 +1715,7 @@ there are none.
   "Can also be used as an MCP for direct agent access via `runme --mcp`" and "`ctx.watch()` returns a debounced
   stream of changed paths";
   <https://github.com/dgrijalva/runme/blob/main/docs/mcp_design.md>:
-  the MCP supervisor
-  "Watches RUNME.rs files;
+  the MCP supervisor "Watches RUNME.rs files;
   on change,
   spawns a new engine",
   engines serve TCP JSONL.

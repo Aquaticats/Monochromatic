@@ -110,8 +110,7 @@ Live Test Runner (custom adapter loading undocumented),
   pantsbuild/pants (plugin debugging sent to Slack),
 thought-machine/please (plugin authoring path unclear).
 - Plugin-docs confusion plus a separate non-plugin signal:
-  gradle/gradle (also three dependency-declaration entry
-points),
+  gradle/gradle (also three dependency-declaration entry points),
   sportradar/elixir-workspace (also ExDoc-only navigation structure signal),
 BindPort (also "docs site is a work in progress").
 - devtooie:
@@ -120,8 +119,7 @@ BindPort (also "docs site is a work in progress").
 while a later GitHub probe returned 200.
 - smorsic/pacwich:
   its own subsection records (c) only,
-  but the bun-workspaces subsection (registry 1) records
-confusion on the same pacwich.dev docs.
+  but the bun-workspaces subsection (registry 1) records confusion on the same pacwich.dev docs.
 
 ## STAYS OUT
 

@@ -70,8 +70,7 @@ and was never affected by these CVEs.
 
 **`openai@6.33.0`:
 direct dep of `package/dev-script/inference-canary`:
-**
-Socket flags this as `potentialVulnerability` (medium behavioral risk).
+** Socket flags this as `potentialVulnerability` (medium behavioral risk).
 The `bin/cli` file defines a `migrate` subcommand that calls `spawnSync` to download and execute
 an unsigned tarball from GitHub (`stainless-api/migrate-ts`) via `npx -y`.
 No checksum,
@@ -81,8 +80,7 @@ Risk:
 a compromised GitHub release or MITM could achieve arbitrary code execution.
 Mitigation:
 we never invoke `openai migrate`;
-the risk is limited to the binary existing
-in `node_modules/.bin`.
+the risk is limited to the binary existing in `node_modules/.bin`.
 Dev-only dependency.
 
 ### Informational findings
@@ -155,8 +153,7 @@ gray-matter,
 and @npmcli/* transitive trees.
 
 **Note on behavioral categories:
-**
-The previous vlt-based scan reported behavioral indicators (dynamic code execution,
+** The previous vlt-based scan reported behavioral indicators (dynamic code execution,
 shell access,
 network access,
 new collaborator publishing,
@@ -269,13 +266,11 @@ with rationale.
   ** Acceptable
 - **Notes:
   ** Elysia's source code is straightforward framework code with no "funny business.
-  " It has solid security hygiene (prototype
-  pollution guards,
+  " It has solid security hygiene (prototype pollution guards,
    timing-safe crypto,
    strict mode),
    legitimate use of dynamic code generation for performance,
-   and zero data
-  collection or exfiltration mechanisms.
+   and zero data collection or exfiltration mechanisms.
 
 ### tsdown
 
@@ -292,24 +287,20 @@ with rationale.
 
 - **Notes:
   ** The lfi package (v4.1.2) should be approved for use.
-   A thorough audit of both the GitHub source and the published npm tarball
-  reveals no malicious code,
+   A thorough audit of both the GitHub source and the published npm tarball reveals no malicious code,
    no install hooks,
    no network calls,
    no filesystem access,
    no environment variable reads,
-   and zero
-  runtime dependencies.
+   and zero runtime dependencies.
    The only two flagged patterns (an eval('') for CSP feature detection and a new Function() for function
   composition optimization) are well-known,
    legitimate techniques with safe fallbacks.
-   The published tarball matches the expected
-  build output from the repository.
+   The published tarball matches the expected build output from the repository.
    The library is small (~21KB),
    purely functional,
    side-effect-free,
-   and does exactly what it
-  claims:
+   and does exactly what it claims:
    lazy iteration over sync,
    async,
    and concurrent iterables.
@@ -318,52 +309,43 @@ with rationale.
 
 - **Notes:
   ** Both happy-rusty and happy-opfs are clean,
-   well-engineered TypeScript libraries with no security red
-  flags.
+   well-engineered TypeScript libraries with no security red flags.
    happy-rusty has zero runtime dependencies and provides Rust-style error handling primitives with strict typing and
   immutable objects.
    happy-opfs builds on this foundation to offer a browser-compatible file system API over OPFS with minimal,
   reputable dependencies.
    Both libraries demonstrate above-average code quality:
    strict TypeScript configurations,
-   comprehensive
-  test suites,
+   comprehensive test suites,
    thorough JSDoc documentation,
    consistent input validation,
    and no use of eval,
    dynamic code execution,
-   install
-  scripts,
+   install scripts,
    or obfuscated code.
    No data exfiltration,
    telemetry,
    or hidden functionality was detected.
-   The only minor concern is the
-  single-author bus factor across the @happy-ts ecosystem,
-   which is common for focused open-source utilities and does not
-  constitute a blocking risk.
+   The only minor concern is the single-author bus factor across the @happy-ts ecosystem,
+   which is common for focused open-source utilities and does not constitute a blocking risk.
 
 ### smol-toml
 
 - **Notes:
   ** well-engineered,
    zero-runtime-dependency TOML parser/serializer with ~1,300 lines of TypeScript source.
-   The audit
-  found no suspicious code:
+   The audit found no suspicious code:
    no network calls,
    telemetry,
    eval,
    environment variable access,
    or postinstall scripts.
-   Security is
-  handled proactively:
+   Security is handled proactively:
    prototype pollution is mitigated via Object.
   defineProperty,
    all regexes are anchored and ReDoS-safe,
-   and
-  recursive depth is capped at 1000 to prevent stack overflows.
-   CI/CD follows best practices with SHA-pinned GitHub Actions and npm
-  provenance publishing.
+   and recursive depth is capped at 1000 to prevent stack overflows.
+   CI/CD follows best practices with SHA-pinned GitHub Actions and npm provenance publishing.
    The test suite covers parsing,
    serialization,
    error reporting,
@@ -371,8 +353,7 @@ with rationale.
    One minor concern:
   skipVoid uses recursion per comment line,
    which could theoretically overflow on pathologically large inputs,
-   but this is
-  low-severity.
+   but this is low-severity.
    With ~7M weekly npm downloads and BSD-3-Clause licensing,
    this library is production-ready and safe to adopt.
 
@@ -393,27 +374,21 @@ with rationale.
    no network calls,
    and no obfuscated code;
    the supply chain risk is negligible.
-   Security
-  is actively addressed:
+   Security is actively addressed:
    prototype pollution is explicitly blocked and tested from both serialize and deserialize vectors.
-   Test
-  coverage is strong at a roughly 1:1 test-to-code ratio with edge-case and performance regression tests.
-   The library is actively
-  maintained with recent commits and regular releases.
-   The only minor concern is a theoretical ReDoS vector via RegExp
-  deserialization,
+   Test coverage is strong at a roughly 1:1 test-to-code ratio with edge-case and performance regression tests.
+   The library is actively maintained with recent commits and regular releases.
+   The only minor concern is a theoretical ReDoS vector via RegExp deserialization,
    which requires attacker control of the trusted payload,
    low risk in typical use.
-   This dependency is safe to
-  adopt.
+   This dependency is safe to adopt.
 
 ### happy-dom
 
 - **Notes:
   ** Uses of eval() and child_process are inherent to
   its purpose as a browser DOM simulator and mirror patterns found in the industry-standard jsdom.
-   The project is 100% TypeScript
-  with ~300 test files,
+   The project is 100% TypeScript with ~300 test files,
    ESLint/Prettier enforcement,
    and CI that explicitly disables install scripts.
 
@@ -511,7 +486,6 @@ ordered by priority.
 The evidence archives the records in this folder cite left the tree on 2026-11-13,
 after the owner ordered that no archive stays tracked.
 What a document cites of one is kept as plain text beside it,
-and `doc/audit/removed-archives-and-where-history-holds-each.md` lists every removed archive
-with its bytes,
+and `doc/audit/removed-archives-and-where-history-holds-each.md` lists every removed archive with its bytes,
 SHA-256,
 the commit that last changed it and the command that prints it from history.

@@ -34,8 +34,7 @@ Every other helper,
 including changed-Cargo formatting,
 is byte-identical to the parent base.
 The primary logger manifest is unchanged in this child patch;
-its correction and digest regeneration belong
-to the parent.
+its correction and digest regeneration belong to the parent.
 
 Artifact follow-up `face4f61997c698f1ab1d2f77dfc09ed2f9a7abe` adds the original runner label to upload names.
 A same-architecture simulation produces three unique legacy names for four rows,

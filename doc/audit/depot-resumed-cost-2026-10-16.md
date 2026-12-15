@@ -9,8 +9,7 @@ Depot Tests,
 and a useful standalone sandbox experiment.
 They support a broader allocation estimate than the initial compilation trial.
 They still do not establish the entire account's monthly bill.
-The [replay evidence](depot-resumed-cost-2026-10-16.evidence.json)
-retains each selected revision,
+The [replay evidence](depot-resumed-cost-2026-10-16.evidence.json) retains each selected revision,
 stage duration,
 cancellation allocation,
 rate,
@@ -73,10 +72,8 @@ not every push for every job.
   Desktop selection contains 59 events.
 
 The [expanded execution report](depot-expanded-execution-2026-10-16.md)
-and [earlier measured baselines](depot-expanded-cost-2026-10-15.md)
-provide the job evidence.
-The [prepared desktop report](depot-prepared-desktop-2026-10-16.md)
-records snapshot contents,
+and [earlier measured baselines](depot-expanded-cost-2026-10-15.md) provide the job evidence.
+The [prepared desktop report](depot-prepared-desktop-2026-10-16.md) records snapshot contents,
 fresh service startup,
 interaction checks,
 and cleanup.
@@ -100,8 +97,7 @@ not a confidence interval for future jobs.
 
 ## Published rates and additional usage
 
-[Depot public pricing][pricing] lists Developer at USD 20 per month
-with 2,000 CI base minutes,
+[Depot public pricing][pricing] lists Developer at USD 20 per month with 2,000 CI base minutes,
 2,000 GitHub-runner base minutes,
 500 container-build minutes,
 25 GB storage,
@@ -143,8 +139,7 @@ not measurements of the account's combined billable storage.
 
 ## Tests and standalone experiments
 
-The [Depot Test experiment](depot-test-feature-2026-10-16.md)
-retrieved 1,848 rows across 14 job attempts,
+The [Depot Test experiment](depot-test-feature-2026-10-16.md) retrieved 1,848 rows across 14 job attempts,
 including 1,834 passing results.
 At the published overage rate,
 those passing rows have a USD 0.001834 equivalent if no allowance remains.
@@ -164,11 +159,9 @@ and desktop suites would produce approximately 131,661 passing results per model
 when every affected revision completes.
 That is a named-suite subtotal,
 not evidence that the entire account fits the test allowance.
-Duplicate ingestion is a verified risk in
-[#1046](https://github.com/Aquaticats/Monochromatic/issues/1046).
+Duplicate ingestion is a verified risk in [#1046](https://github.com/Aquaticats/Monochromatic/issues/1046).
 
-The [standalone linker experiment](depot-linker-experiment-2026-10-16.md)
-used a 1,204.403-second,
+The [standalone linker experiment](depot-linker-experiment-2026-10-16.md) used a 1,204.403-second,
 2-vCPU sandbox session,
 including setup,
 interactive pauses,
@@ -225,8 +218,7 @@ The [current runner documentation](https://depot.dev/docs/github-actions/runner-
 specifies USD 0.006 per base minute.
 The corrected model uses that rate and the two-consumer mean;
 the earlier cost report already used the correct rate.
-The [independent verification](depot-resumed-cost-verification-2026-10-16.evidence.json)
-checks every allocated stage,
+The [independent verification](depot-resumed-cost-verification-2026-10-16.evidence.json) checks every allocated stage,
 source hash,
 and duration sensitivity.
 

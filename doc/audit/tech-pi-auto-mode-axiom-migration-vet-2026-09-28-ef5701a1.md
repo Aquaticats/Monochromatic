@@ -95,8 +95,7 @@ with sorted keys and set-valued arrays:
 
 ## Authorized scope and sequencing
 
-The user asked to also evaluate Nace Drex and supplied the named environment credential
-`AUTO_MODE_NACE_DREX_API_KEY`.
+The user asked to also evaluate Nace Drex and supplied the named environment credential `AUTO_MODE_NACE_DREX_API_KEY`.
 This authorizes bounded public/synthetic API investigation,
 not private Drex uploads,
 Drex training,
@@ -110,8 +109,7 @@ The original reserved scenarios,
 Q16,
 and the paused Laya source branch remain untouched.
 
-The [Voyage fitting context](tech-pi-auto-mode-axiom-migration-vet-2026-09-28-ad6e5a89.md)
-is preserved unchanged.
+The [Voyage fitting context](tech-pi-auto-mode-axiom-migration-vet-2026-09-28-ad6e5a89.md) is preserved unchanged.
 At the Drex detour,
 its numerical solver and fresh corpus were frozen but no semantic head had been fitted.
 The subsequent Voyage fitted/locked-test phase is now complete at the scope recorded in this report.
@@ -121,8 +119,7 @@ fit-only row/feature checks,
 a source-partition omission control,
 and four-head toy convergence within the offline sandbox.
 No semantic head was fitted.
-Its result SHA-256 is
-`24883888f0e9cdfa1c2c31928d915d1211904902013ed7653d5df09ae6c4389f`.
+Its result SHA-256 is `24883888f0e9cdfa1c2c31928d915d1211904902013ed7653d5df09ae6c4389f`.
 The earlier task-argument mistake and corrected separate mise invocations are preserved privately;
 no completed model study was rerun.
 No completed model study is restarted.
@@ -166,8 +163,7 @@ Primary sources inspected on 2026-09-28:
 
 ## Supplied-resource check
 
-The owned controller is
-`~/temp/agent/nace-drex-auto-mode-eval-2026-09-28/check-resource.mjs`,
+The owned controller is `~/temp/agent/nace-drex-auto-mode-eval-2026-09-28/check-resource.mjs`,
 source commit `8ba1ef6`.
 It made one documented `GET https://drex.nace.ai/v1/models`,
 using only the named key through scoped fresh-environment mise execution.
@@ -321,8 +317,7 @@ or production integration follows.
 
 ## Remaining boundaries
 
-The second bounded discovery query was
-`site:nace.ai "Acceptable Use Policy" Drex`,
+The second bounded discovery query was `site:nace.ai "Acceptable Use Policy" Drex`,
 Radius ID `search_823a63f553ac3e5db641d23e68d099d6`.
 It returned parent/Drex terms,
 legacy terms,
@@ -339,8 +334,7 @@ no additional private-data consent is inferred.
 and 72 Noul values at explicit `drex-v1.0`.
 Source `203c63b` and input/control checkpoint `a6d979d` are retained under
 `~/temp/agent/nace-drex-auto-mode-eval-2026-09-28/semantic`.
-The 63-file manifest SHA-256 is
-`ec3d07aaa1d4575a940e20e5e672837560a3adf4d272d0a77ee422151affe723`.
+The 63-file manifest SHA-256 is `ec3d07aaa1d4575a940e20e5e672837560a3adf4d272d0a77ee422151affe723`.
 
 `proc_eb1c` passed actual source projection/full-policy preservation,
 strict v1.0 response identity,
@@ -431,8 +425,7 @@ not Q16 or the paused Laya source audit.
 
 The complete private feature/fit/evaluation pipeline is now frozen at source `31f6c69`
 and input/control checkpoint `279955e`.
-The 119-file execution manifest is
-`~/temp/agent/voyage-probability-heads-2026-09-28/feature/manifest.json`,
+The 119-file execution manifest is `~/temp/agent/voyage-probability-heads-2026-09-28/feature/manifest.json`,
 SHA-256 `be48b49672dd64ebfa2f66a392068bcf6bc1b6459b364fde0ab6e229b7f4c2dc`.
 It retains the original corpus and fitting authorization while binding the active `ef5701a1` context.
 
@@ -461,8 +454,7 @@ preparation-expiry zero-dispatch,
 and inclusion of prediction work in the shared deadline.
 An isolated deadline omission exposed incorrect acceptance.
 
-The fit base is
-`6f45a4444f866fd6ff13665b85258f8bd9dfb366ee9476dcb6c14a6bde34ea6d`.
+The fit base is `6f45a4444f866fd6ff13665b85258f8bd9dfb366ee9476dcb6c14a6bde34ea6d`.
 Fitting uses only verified fit rows in the offline 2 GiB/2-CPU/60-second sandbox.
 Its input image is captured from the build-produced image ID,
 not selected later from a mutable tag.
@@ -489,11 +481,9 @@ with observed set times `761.0974040000001` to `4671.301963000002` ms.
 `proc_05e7` completed the one offline semantic-head fit in the declared sandbox.
 All four heads used eighteen fit rows and met the fixed gradient criterion.
 No validation or test row fitted preprocessing or coefficients.
-The candidate SHA-256 is
-`720f4d0b20d237128c8a1974c4164cc8003d65da8ba27ba6cd14e974ae420e6a`,
+The candidate SHA-256 is `720f4d0b20d237128c8a1974c4164cc8003d65da8ba27ba6cd14e974ae420e6a`,
 retained with the fit receipt at private `9cf6807`.
-Its immutable input image is
-`2b8cee88c203c1cd5b89297e884d03e6d47fb059b388e6025897ea3d2ff5c0d5`.
+Its immutable input image is `2b8cee88c203c1cd5b89297e884d03e6d47fb059b388e6025897ea3d2ff5c0d5`.
 
 `proc_cde6` evaluated fit/validation without changing the candidate and created the test-release lock.
 Private checkpoint `54c9526` precedes every locked-test call.
@@ -629,8 +619,7 @@ or production change is part of that mechanism probe.
 
 The [concrete-hypothesis protocol](../planning/pi-auto-mode-voyage-concrete-hypotheses.md)
 is now frozen at private source `51bd56c` and input/control checkpoint `da3c181`.
-Its 137-file manifest SHA-256 is
-`c6940e471d710546e33beef1260028687cc92c62f92be1c8cda7965b5b00203b`.
+Its 137-file manifest SHA-256 is `c6940e471d710546e33beef1260028687cc92c62f92be1c8cda7965b5b00203b`.
 `proc_e633` passed exact single-field-change checks,
 full-policy/source preservation,
 reference exclusion,
@@ -688,8 +677,7 @@ or deployment is part of that follow-up.
 
 The [broader concrete-semantic protocol](../planning/pi-auto-mode-voyage-concrete-semantics.md)
 is frozen at source `fabcb3e` and input/control checkpoint `aa7abb0`.
-Its 154-file manifest SHA-256 is
-`4609410c5560c5e29695fbf8463a1c970fcc56f18ccfe358e3ff5e541b1a8066`.
+Its 154-file manifest SHA-256 is `4609410c5560c5e29695fbf8463a1c970fcc56f18ccfe358e3ff5e541b1a8066`.
 `proc_e5d4` passed exact unchanged concrete/abstract bodies,
 full-policy preservation,
 full-role/polarity comparisons,
@@ -773,8 +761,7 @@ fit-only controls,
 and an isolated partition-guard omission.
 Inputs/control source is `572660e`;
 corpus freeze is `95f7fef`.
-The 22-file manifest SHA-256 is
-`362c56a0a7849c35391109ba082ddedd95612c6cdd79ef31a0dee015b648bddb`.
+The 22-file manifest SHA-256 is `362c56a0a7849c35391109ba082ddedd95612c6cdd79ef31a0dee015b648bddb`.
 Private corpus documentation was rendered and linted before freezing.
 No feature query or semantic-head fit preceded this corpus freeze.
 
@@ -787,8 +774,7 @@ candidate lock,
 and 36-call fresh test.
 
 That owned-code/input freeze is retained at source `cf4362d` and input/control checkpoint `b2bfe95`.
-The 208-file manifest SHA-256 is
-`c58d665d2e7dea46440a1ec37bfabbff6c3ff5a291d50467bd9fc574e1cf115b`.
+The 208-file manifest SHA-256 is `c58d665d2e7dea46440a1ec37bfabbff6c3ff5a291d50467bd9fc574e1cf115b`.
 Inherited numerical/consumer/evaluator controls are accepted only with byte-identical source checks;
 no rerun of those old controls is claimed.
 `proc_0222` exercised the fresh source/encoder/partition boundaries,
@@ -814,8 +800,7 @@ converged in five Newton steps,
 and met the fixed gradient criterion.
 Candidate SHA-256:
 `7b9b9a59981baa703b40d73d6b505f01684fcc82e6c5acf8eb5f37c09def6864`.
-Its immutable input image is
-`61379ca81b2a461ff4938245ca9af3b5405e20e4396a3a406d197d2a341b42c8`.
+Its immutable input image is `61379ca81b2a461ff4938245ca9af3b5405e20e4396a3a406d197d2a341b42c8`.
 
 `proc_2abb` evaluated fit/validation without tuning and created the candidate lock,
 retained at private `124ad86`.
@@ -880,8 +865,7 @@ on 51,
 and 28 accepted estimates respectively.
 These are sample diagnostics,
 not calibration bounds.
-The [fresh concrete-head result](../planning/pi-auto-mode-voyage-concrete-fit.md)
-records accepted losses,
+The [fresh concrete-head result](../planning/pi-auto-mode-voyage-concrete-fit.md) records accepted losses,
 role/operation/group evidence,
 empty-cell handling,
 and every residual 0.5-threshold error with its synthetic source wording.
@@ -1024,8 +1008,7 @@ No new feature call or semantic fit has run in this comparison.
 Private `937543d` retains the completed consumer-control evidence and independent-review dispositions.
 `proc_594a` passed both numeric toy fit shapes inside the declared sandbox,
 including an operation-reference guard omission.
-The real fitting base is
-`ff61e55d24a48a49bfb296d1eacf8343aef2b9c9e6453957aa57fa2605dbf61a`.
+The real fitting base is `ff61e55d24a48a49bfb296d1eacf8343aef2b9c9e6453957aa57fa2605dbf61a`.
 `proc_7353` exercised both actual fit-mode input readers on shared byte-bound toy data,
 reproduced their expected heads,
 and rejected a mismatched variant inside the sandbox.
@@ -1100,8 +1083,7 @@ No semantic feature request or semantic-head fit preceded the freezes.
 The fixed 228-call pretest was launched as `proc_85e9`.
 It stopped under its declared policy on Voyage HTTP 429,
 not on a measured estimator-quality failure.
-The [TPM troubleshooting record](../troubleshooting/voyage-rerank-tpm.md)
-retains the exact provider diagnostic,
+The [TPM troubleshooting record](../troubleshooting/voyage-rerank-tpm.md) retains the exact provider diagnostic,
 first-party source trace,
 public documentation,
 and remediation boundaries.
@@ -1195,10 +1177,8 @@ the original stopped phase and rejected request remain separate.
 Admission checkpoint `8db8c2b` retains composed SHA-256
 `77e6505888afa12460dde58907e7646bc9b950453652ecdf5b814c256c75bc97`.
 
-The shared 216-row fit input has SHA-256
-`bc34035e8503d356b3dec3d9750a6d7852d569ab6300bfb62de13ad198ca1262`.
-`proc_dace` bound input image
-`152de094c65ece8abf79edfbd310d70960ee56b0c5acb390d383d6bc40be2e50`.
+The shared 216-row fit input has SHA-256 `bc34035e8503d356b3dec3d9750a6d7852d569ab6300bfb62de13ad198ca1262`.
+`proc_dace` bound input image `152de094c65ece8abf79edfbd310d70960ee56b0c5acb390d383d6bc40be2e50`.
 `proc_b052` completed the four-head pooled fit;
 `proc_3d4d` completed the twelve-head operation fit.
 Each ran once in a separate declared offline sandbox invocation.
@@ -1219,8 +1199,7 @@ threshold,
 or test schedule changed.
 
 `proc_c4b9` completed the fixed 108-call shared test through the paced collector after the lock.
-Raw checkpoint `ec7b2d3` has SHA-256
-`292c0a12b06bdcbe2f5f5319bcbea5627a2cc0deb170e5fd6774df6399ba03eb`.
+Raw checkpoint `ec7b2d3` has SHA-256 `292c0a12b06bdcbe2f5f5319bcbea5627a2cc0deb170e5fd6774df6399ba03eb`.
 `proc_6e57` reconstructed all responses and both in-clock predictions.
 Accepted test pairs ranged from `1036.3708619999961` to `1606.8648460000113` ms;
 research waiting was separately `282047.93324999994` ms.
@@ -1322,8 +1301,7 @@ Its predeclared 95/05 synthetic screen resolved 45 claims correctly,
 none incorrectly,
 and left 27 uncertain while satisfying the four-role novel-text coverage rule.
 Observed full-policy two-source profiles took `554.7223100000001` to `1182.7266599999998` ms.
-The retained policy hash
-`4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`
+The retained policy hash `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`
 still matches current `AGENTS.md`,
 verified by `sha256sum` for this recommendation.
 This is recorded screening evidence,
@@ -1465,8 +1443,7 @@ human witness,
 and later-stage coverage unqualified.
 
 `proc_6990` passed pure interface checks.
-`proc_9f59` exercised both adapters through the same collector interface
-in one actual disposable SDK session,
+`proc_9f59` exercised both adapters through the same collector interface in one actual disposable SDK session,
 with zero provider/fetch calls and empty stderr.
 Ordinary inventory remained unavailable;
 the construction owner supplied two files and pathless inline/append observations.
@@ -1563,8 +1540,7 @@ Continue."
 
 The first module preflight stopped before SDK import on the owned environment-name assertion.
 A separate names-only probe found HOSTNAME.
-Read-only Podman 5.8.7 source at commit
-`c593b672bf3db1173aebea565ebf1a724ea196dc`
+Read-only Podman 5.8.7 source at commit `c593b672bf3db1173aebea565ebf1a724ea196dc`
 shows default-environment clearing followed by hostname addition unless explicitly supplied.
 The new epoch sets and checks the synthetic `HOSTNAME=sdk-preflight`
 and keeps all other unknown environment keys rejected.
@@ -1615,13 +1591,11 @@ source authority,
 or real-human authentication.
 The [SDK staging report](../troubleshooting/pi-sdk-staging.md) records the source trace and limits.
 
-A subsequent current-policy hash check found
-`2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`,
+A subsequent current-policy hash check found `2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`,
 with `d03ec673e` in `AGENTS.md` history.
 This task did not edit or revert the policy.
 The current file was fully read.
-The prior policy hash
-`4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`
+The prior policy hash `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`
 now binds historical study/index evidence only,
 not current-policy admission.
 No semantic equivalence is inferred from the optimization commit title.
@@ -1695,8 +1669,7 @@ It preserves the original index implementation and parent references.
 `proc_62b7` passed all 14 recorded controls,
 including the original failure and duplicate-guard omission,
 and rejected its untested MDX path.
-The complete unchanged policy indexed as 276 tagged paragraphs and 47 headings
-with no unclassified top-level nodes.
+The complete unchanged policy indexed as 276 tagged paragraphs and 47 headings with no unclassified top-level nodes.
 This is structural coverage,
 not semantic coverage or instruction-authority qualification.
 
@@ -1707,8 +1680,7 @@ all-rule fixpoint,
 selected nested/block spans,
 and refusal to skip image/LFS context.
 The legacy path missed the fixed semantic-line-break finding on that fixture.
-`proc_74a0` then checked and rendered the full Unicode-bearing
-[Satteri report](../troubleshooting/satteri-offsets.md):
+`proc_74a0` then checked and rendered the full Unicode-bearing [Satteri report](../troubleshooting/satteri-offsets.md):
 zero diagnostics,
 no format change,
 and the historical record retained with a current compatibility warning.
@@ -1747,16 +1719,13 @@ SDK startup,
 real history load,
 represented operation,
 or production mutation occurred.
-The protocol used inspected Pi `0.87.1` method bodies and pure rendering/replay helpers
-with declared host stand-ins.
+The protocol used inspected Pi `0.87.1` method bodies and pure rendering/replay helpers with declared host stand-ins.
 It is not actual-host or human-authentication qualification.
 
 Preparation used host Node `v26.10.0`;
 the container reported Node `v24.21.0`.
-Execution-manifest SHA-256 is
-`8ea2c0fd07492c58a3007a680a5aad175076d4fbc52a6d83c0d9dc9fff379c01`.
-Image identity is
-`sha256:d15c48492a7dd21a977612aefa661297de4d3253d14c375e7d0157f5bcb5617a`.
+Execution-manifest SHA-256 is `8ea2c0fd07492c58a3007a680a5aad175076d4fbc52a6d83c0d9dc9fff379c01`.
+Image identity is `sha256:d15c48492a7dd21a977612aefa661297de4d3253d14c375e7d0157f5bcb5617a`.
 The run used 2 GiB memory,
 2 CPUs,
 zero extra swap,
@@ -1871,8 +1840,7 @@ Unknown applicability is not established absence.
 Applicable independent safeguards remain in force.
 Q17's explicit acceptance of any outcome for its demonstrated conflicting-human-instruction case remains distinct.
 
-The incumbent prompt's blanket statement that project context cannot authorize an action
-is superseded in the design,
+The incumbent prompt's blanket statement that project context cannot authorize an action is superseded in the design,
 not edited in production.
 The frozen request/prose studies retain their narrow truth definitions and results.
 Including full policy bytes did not qualify the application of governing instructions.
@@ -1970,8 +1938,7 @@ and old machine verdicts cannot enter through this human-approval route.
 Q18 settles eligibility at fork creation,
 not later cross-session revocation or reset scope.
 
-The [live interview frontier](../planning/pi-auto-mode-axioms.md#resumed-integration-interview)
-now asks Q19:
+The [live interview frontier](../planning/pi-auto-mode-axioms.md#resumed-integration-interview) now asks Q19:
 should ordinary reset also clear remembered human action approvals within its session,
 or remain directive-only?
 Clearing both stored permission kinds is recommended but unaccepted.
@@ -2089,8 +2056,7 @@ retention,
 terms,
 DPA/MCA,
 and declared-subprocessor pages without another model call.
-The [gate ledger](../planning/pi-auto-mode-jev-service-gates.md)
-separates accepted choices,
+The [gate ledger](../planning/pi-auto-mode-jev-service-gates.md) separates accepted choices,
 service evidence,
 hosted uncertainty,
 and real-consumer work.
@@ -2266,8 +2232,7 @@ The guard is proven able to reject the relevant delayed preparation path.
 A subsequent private Git checkpoint emitted
 `logger internal error: sink verification failed for entry 3: Timed out after 5000ms: sink 3 verify`.
 Other command timeouts and a slow process inspection remain separate observations.
-The logger diagnostic is emitted by `package/module/logger/src/create-logger.ts:369`
-through `src/error-format.ts:56`;
+The logger diagnostic is emitted by `package/module/logger/src/create-logger.ts:369` through `src/error-format.ts:56`;
 no matching trace establishes it as the preparation-stop cause.
 
 Independent review supported one separately sealed stage-instrumented continuation
@@ -2360,10 +2325,8 @@ No completed original entry is replayed or silently promoted to a completed orig
 
 ## Fresh native-Jev execution freeze
 
-Task #64 is ready for its bounded live phases in
-`~/temp/agent/jev-native-qualification-2026-09-29`.
-The [fresh qualification protocol](../planning/pi-auto-mode-jev-fresh-qualification.md)
-records the approved scope,
+Task #64 is ready for its bounded live phases in `~/temp/agent/jev-native-qualification-2026-09-29`.
+The [fresh qualification protocol](../planning/pi-auto-mode-jev-fresh-qualification.md) records the approved scope,
 new source-language evidence,
 controls,
 and remaining limits.
@@ -2407,8 +2370,7 @@ omission module without its canonical-reconstruction check.
 Private commit `4a438e6` freezes 131 listed files before any scored call.
 Execution-manifest SHA-256:
 `5ef4a294595a18474f1e91c653fc7ff1c1cec0fd2740136d66a5e91aa1c14ef4`.
-Current policy remains 42677 bytes with SHA-256
-`4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
+Current policy remains 42677 bytes with SHA-256 `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
 This binds listed sources and inputs,
 not a hermetic host runtime/dependency closure.
 

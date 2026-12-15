@@ -10,8 +10,7 @@
 - Decision scope:
    evaluate `jackspeak`,
    `type-flag`,
-   and `argue-cli` as replacements for cli-git's handwritten
-  Git argv region parser and management parser;
+   and `argue-cli` as replacements for cli-git's handwritten Git argv region parser and management parser;
    evaluate no unnamed alternative
 - Start date:
    2026-08-14
@@ -96,8 +95,7 @@ sensitive-data,
 native,
 Wasm,
 browser,
-and managed-service gates are not applicable unless source inspection
-finds such a boundary.
+and managed-service gates are not applicable unless source inspection finds such a boundary.
 
 ## Hard constraints
 
@@ -244,10 +242,8 @@ runtime metadata,
 published tarball integrity,
 and package signatures.
 
-- `jackspeak@4.2.3` identifies source commit
-  `a58b42f39e2fb04b28b8169005a5ddbc3302730e` and a seventeen-file tarball.
-- `type-flag@4.5.0` identifies source commit
-  `6e0c46911ea64c829459a27bfaf1b45e8e335869`,
+- `jackspeak@4.2.3` identifies source commit `a58b42f39e2fb04b28b8169005a5ddbc3302730e` and a seventeen-file tarball.
+- `type-flag@4.5.0` identifies source commit `6e0c46911ea64c829459a27bfaf1b45e8e335869`,
    a seven-file tarball,
   trusted GitHub publisher,
   and SLSA provenance.
@@ -393,8 +389,7 @@ or ranked.
 ### Repository context record R1
 
 - Candidate:
-   incumbent parity baseline at repository revision
-  `b92e07dfde48ee7793d464d9ab4866e09e97bde1`
+   incumbent parity baseline at repository revision `b92e07dfde48ee7793d464d9ab4866e09e97bde1`
 - Claim:
    replacement must preserve partial Git grammar behavior rather than only parse a conventional closed CLI schema
 - Relevance:
@@ -409,8 +404,7 @@ or ranked.
 - Tests:
    `package/git-policy/cli/src/parser/argv.unit.test.ts:60-330`
 - Consumer source:
-   `package/git-policy/cli/src/parser/commit.ts:188-280` and
-  `package/git-policy/cli/src/management-parser.ts:175-265`
+   `package/git-policy/cli/src/parser/commit.ts:188-280` and `package/git-policy/cli/src/management-parser.ts:175-265`
 - Outcome:
    requirements frozen before candidate ratings
 
@@ -655,8 +649,7 @@ or ranked.
    registry and measured integrity
   `sha512-DhBpBfXL4SS2uC0N922MMajKR3CdrTG0u2or1PNYgXMsrSzViJrbtvT0nCLlLGUI0plam/ZZCs7aAauHtW9thw==`
 - Source mapping:
-   published source map embeds byte-identical copies of all five runtime implementation files from the
-  release tag
+   published source map embeds byte-identical copies of all five runtime implementation files from the release tag
 - Provenance limit:
    registry metadata has no `gitHead` and no SLSA attestation;
   release workflow uses a mutable `@latest` action
@@ -1011,8 +1004,7 @@ No candidate timing is claimed.
 The durable behavior diagnosis,
 minimal reproduction,
 workaround record,
-and upstream-filing checks are in
-`doc/troubleshooting/npm-cli-parsers-partial-git-argv.md`.
+and upstream-filing checks are in `doc/troubleshooting/npm-cli-parsers-partial-git-argv.md`.
 
 ## Management-only applicability
 

@@ -316,8 +316,7 @@ or credential file was modified.
 Stop condition was schema failure after both independent payloads settled.
 No retry or alternate model was dispatched.
 
-Manifest digest `0f85c5852b4603ada93e4e27b3425a0eb71d7929f9254add7b864ddf79d6175d`
-binds corpus,
+Manifest digest `0f85c5852b4603ada93e4e27b3425a0eb71d7929f9254add7b864ddf79d6175d` binds corpus,
 source,
 archive,
 shell,
@@ -342,8 +341,7 @@ and zero retries.
   documentation support confirmed;
   provider-bound author validation failed.
 - Primary sources:
-  `https://www.minimax.io/models/text/m3` and
-  `https://github.com/MiniMax-AI/MiniMax-M3`,
+  `https://www.minimax.io/models/text/m3` and `https://github.com/MiniMax-AI/MiniMax-M3`,
   accessed 2026-08-30.
 - Evidence:
   both describe native multimodal model;

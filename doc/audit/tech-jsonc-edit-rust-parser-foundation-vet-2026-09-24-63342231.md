@@ -309,8 +309,7 @@ Neither direct nor wrapper result establishes a cause or resolution for the sepa
    Every frozen and expansion query was paginated to provider exhaustion (`next_page=null`) and validated for
    contiguous pages,
    matching totals and duplicate-free crate ids.
-   Full-record metadata screens were displayed for `jsonc` (532 records) and
-   `comment preserving json` (1214 records),
+   Full-record metadata screens were displayed for `jsonc` (532 records) and `comment preserving json` (1214 records),
    plus the complete `jsonc lexer` (8) and `json-with-comments` (4) result sets.
    Limitation recorded rather than hidden:
    lead extraction used inclusive keyword predicates,
@@ -364,8 +363,7 @@ Every other candidate either failed a hard gate as published
 regex-defined lexing,
 depth ceilings,
 comment-model or formatter-only interfaces,
-memory-safety gaps)
-or remains an **unvalidated composition** that would still require writing this port's parser:
+memory-safety gaps) or remains an **unvalidated composition** that would still require writing this port's parser:
 `fjson` scanner-only,
 `hifijson` primitives,
 the Git-only `jsonc_lexer`,
@@ -757,8 +755,7 @@ and no candidate code was executed.
 
 ### Git-only `json-with-comments` v0.1.5 safety exit
 
-The tag `v0.1.5` at `6584e3495fecca3a1d73a14b8f0f11794faf5e0e` declares
-`json-with-comments` 0.1.5 in its manifest,
+The tag `v0.1.5` at `6584e3495fecca3a1d73a14b8f0f11794faf5e0e` declares `json-with-comments` 0.1.5 in its manifest,
 but exact-name crates.io API and search found no verified published crate.
 `src/de.rs:61-65` invokes `StrTokenizer` from the public `from_str` entry;
 `src/de/token.rs:144-178` accepts four hexadecimal escape digits and passes their value to
@@ -1424,8 +1421,7 @@ those defects are tracked for correction in both implementations after foundatio
 
 ### External consumer depth lifecycle and comment-style correction
 
-A separate scratch project at `~/temp/agent/jsonc-foundation-diff/`
-now imports each parser candidate,
+A separate scratch project at `~/temp/agent/jsonc-foundation-diff/` now imports each parser candidate,
 parses 512-level arrays and records with an innermost `/*deep*/` value comment,
 drops the source string,
 emits,
@@ -1461,8 +1457,7 @@ so its guard was postparse only.
 The fixture produced upstream error diagnostics,
 preserved source text through syntax traversal,
 dropped the upstream parse and returned an editor error without a crash;
-bounded debug and optimized wrapper suites each passed 16 tests with stage markers
-before/after parse,
+bounded debug and optimized wrapper suites each passed 16 tests with stage markers before/after parse,
 drop and editor rejection.
 That result bounds cleanup for one 2048-container malformed source,
 not the work Biome performs before a postparse guard.
@@ -2025,8 +2020,7 @@ Do not claim Rust parity solely from the TypeScript structured path's source gua
 
 ## Cross-target compilation of both parser consumers
 
-The current machine reports Linux x86_64 and only the
-`x86_64-unknown-linux-gnu` Rust target installed.
+The current machine reports Linux x86_64 and only the `x86_64-unknown-linux-gnu` Rust target installed.
 Rather than equating Linux consumer tests with all native platforms,
 a secret-free 2 GiB/2 CPU Rust 1.97.1 container fetched the
 `x86_64-pc-windows-gnu` and `aarch64-apple-darwin` standard-library targets in separate runs.

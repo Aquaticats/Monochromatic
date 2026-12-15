@@ -13,8 +13,7 @@ which lists every file of this record.
 ## A-1, BLOCKER, verified: half the roster is sent to a provider that cannot serve it (`#235`)
 
 `src/corpus-run/run-config.ts:611-617`:
-`createRunClient` returns the bare Synthetic client when `TRANSLATION_REPAIR_CHARM_HYPER_API_KEY`
-is unset,
+`createRunClient` returns the bare Synthetic client when `TRANSLATION_REPAIR_CHARM_HYPER_API_KEY` is unset,
 and `src/synthetic-client.ts:265` sends any model id to the wire with no catalog check,
 so the five Charm-Hyper-only roster labels fail every call with HTTP 400 while quorum
 (`stage-quorum.ts:167`,
@@ -106,8 +105,7 @@ per the rule the handover states in its preamble.
 
 FIXED 2026-08-26:
 25 closed sections (1844 lines) moved verbatim into the history under a dated marker,
-checked
-by a line-multiset comparison of the two files before and after;
+checked by a line-multiset comparison of the two files before and after;
 the handover stands at 1775 lines.
 
 ## A-6, MINOR, verified: four test names carry an all-caps verdict word (`TNM`)
@@ -129,7 +127,6 @@ FIXED 2026-08-26 in `70a520e7b`:
 the four names read RUN,
 CLEARED,
 SKIPS and SWITCHES TO HYPER,
-and two more
-found by a package-wide sweep (`PASSES quotas through`,
+and two more found by a package-wide sweep (`PASSES quotas through`,
 `PASSES an unsettled ... answer through`) read FORWARDS;
 the sweep now finds no all-caps verdict word in any test name.

@@ -76,8 +76,7 @@ Active packages (the only non-paused Turso consumers):
    `@tursodatabase/database` via catalog (`pnpm-workspace.yaml:47`,
    `>=0.6.1`);
    uses the native FTS index method with `experimental: ['index_method']`;
-   the FTS remediation and its constraints are recorded in
-   `doc/troubleshooting/turso-fts5-native-fts.md`.
+   the FTS remediation and its constraints are recorded in `doc/troubleshooting/turso-fts5-native-fts.md`.
 - `package/webapp-productivity/done-postcss`:
    same dependency and FTS usage.
 
@@ -142,8 +141,7 @@ All evidence accessed 2026-07-20 unless noted.
 
 ### Repo measurements
 
-- `rg --ignore-case 'libsql|turso|kysely|prisma|drizzle'` over `package/` and `package-paused/`
-  `package.json` files:
+- `rg --ignore-case 'libsql|turso|kysely|prisma|drizzle'` over `package/` and `package-paused/` `package.json` files:
    produced the incumbent inventory quoted in the context section.
 - `rg --ignore-case 'turso|libsql|prisma' doc/dependency-blocklist.md`:
    one incidental `@libsql/hrana-client` mention (line 298),
@@ -165,8 +163,7 @@ All evidence accessed 2026-07-20 unless noted.
    zero matches across the whole monorepo,
    run uncapped and unfiltered (QRY sanity check).
 - `ls packages | rg adapter`:
-   the complete adapter roster is
-   `adapter-better-sqlite3`,
+   the complete adapter roster is `adapter-better-sqlite3`,
    `adapter-d1`,
    `adapter-libsql`,
    `adapter-mariadb`,
@@ -205,8 +202,7 @@ All evidence accessed 2026-07-20 unless noted.
    zero results.
 - `gh search code '"@tursodatabase/database" "SqlDriverAdapter"' --limit 10`:
    zero results.
-- Web search
-  `npm prisma driver adapter "tursodatabase" OR "turso database" embedded rust sqlite rewrite`:
+- Web search `npm prisma driver adapter "tursodatabase" OR "turso database" embedded rust sqlite rewrite`:
    every hit resolves to `@prisma/adapter-libsql` for libSQL/Turso Cloud;
    nothing wraps the embedded engine.
 - `gh search code --repo tursodatabase/turso 'prisma'`:
@@ -284,8 +280,7 @@ Ranking of what remains:
 3.  Prisma Next (exited:
      no SQLite-family support at all).
 
-Prisma 7.x ranks above Prisma Next because 7.x at least has an Early Access path
-to libSQL-flavored Turso,
+Prisma 7.x ranks above Prisma Next because 7.x at least has an Early Access path to libSQL-flavored Turso,
 while Next currently has none.
 
 Recommendation:

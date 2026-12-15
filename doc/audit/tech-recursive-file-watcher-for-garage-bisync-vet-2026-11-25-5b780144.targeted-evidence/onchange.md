@@ -18,8 +18,7 @@ and it does not edit the vet report.
 
 ## Purpose and scope
 
-The vet report lists seven hard constraints and asks each surviving candidate for
-source-level confirmation of them,
+The vet report lists seven hard constraints and asks each surviving candidate for source-level confirmation of them,
 plus the capabilities it records for every candidate,
 plus a maintenance audit.
 This file answers that for onchange 7.1.0 with primary evidence:
@@ -50,8 +49,7 @@ the npm package `onchange`
 Repository:
 `Qard/onchange` (`https://github.com/Qard/onchange`),
 found through the registry metadata's `repository` field,
-which for 7.1.0 reads
-`"repository":{"type":"git","url":"git+https://github.com/Qard/onchange.git"}`
+which for 7.1.0 reads `"repository":{"type":"git","url":"git+https://github.com/Qard/onchange.git"}`
 (`curl --silent https://registry.npmjs.org/onchange`,
 field `versions.7.1.0.repository`).
 Release tag:
@@ -82,17 +80,14 @@ What the tag points at (`git rev-parse`,
   `tag v7.1.0`,
   `tagger Blake Embrey <hello@blakeembrey.com> 1603328032 -0700`,
   message `7.1.0`.
-- `git rev-parse v7.1.0^{commit}` and `git rev-parse HEAD` both give
-  `4337dee2f71b37cdb669e20f2cbb80a6b181cd67`.
+- `git rev-parse v7.1.0^{commit}` and `git rev-parse HEAD` both give `4337dee2f71b37cdb669e20f2cbb80a6b181cd67`.
 - That commit is dated `2020-10-21T17:53:51-07:00`,
   author `Blake Embrey <hello@blakeembrey.com>`,
   subject `7.1.0`,
   tree `cf19ecd0faf03b9fd424c36a5b9a8e88ee29c083`.
-- The registry's `gitHead` for 7.1.0 is the same
-  `4337dee2f71b37cdb669e20f2cbb80a6b181cd67`,
+- The registry's `gitHead` for 7.1.0 is the same `4337dee2f71b37cdb669e20f2cbb80a6b181cd67`,
   and `time["7.1.0"]` is `2020-10-22T00:54:16.861Z`.
-- `gh api repos/Qard/onchange/releases/tags/v7.1.0` reports
-  `"published_at":"2020-10-22T00:55:29Z"` and `"assets":[]`.
+- `gh api repos/Qard/onchange/releases/tags/v7.1.0` reports `"published_at":"2020-10-22T00:55:29Z"` and `"assets":[]`.
 
 Working tree at the tag:
 13 tracked files (`git ls-files`):
@@ -134,8 +129,7 @@ at the version a fresh install of 7.1.0 resolves today under the declared ranges
   sha1 `197c6cc669ef2a8dc5e7b4d97ee4e092c3eb0d5b`,
   verified by `sha1sum` of `https://registry.npmjs.org/chokidar/-/chokidar-3.6.0.tgz`
   (this run extracted the verified tarball;
-  every `chokidar` citation below is to
-  `dep-chokidar-3.6.0/package/...` in the scratch folder of this run).
+  every `chokidar` citation below is to `dep-chokidar-3.6.0/package/...` in the scratch folder of this run).
   The repository's own `package-lock.json:227-230` pins 3.3.1
   (`"chokidar": { "version": "3.3.1" ... "integrity": "sha512-4QYCEWOcK3OJrxwvyyAOx...`),
   so the same claims were also checked against 3.3.1
@@ -162,8 +156,7 @@ at the version a fresh install of 7.1.0 resolves today under the declared ranges
   verified).
 
 `npm install` was not run,
-so the resolved versions above are read from the registry's
-version lists and semver ranges,
+so the resolved versions above are read from the registry's version lists and semver ranges,
 not from an installed tree.
 
 ## How to read a record
@@ -176,11 +169,9 @@ a status,
 the primary evidence with an excerpt and access date,
 corroboration or counterevidence where material,
 and an outcome.
-Records `OC-E01` to `OC-E23` decide hard constraints or the capabilities the vet report
-records for every candidate;
+Records `OC-E01` to `OC-E23` decide hard constraints or the capabilities the vet report records for every candidate;
 records `OC-M01` to `OC-M05` are the maintenance audit.
-The `OC-` prefix exists only to keep record names unique beside the sibling files in this
-folder,
+The `OC-` prefix exists only to keep record names unique beside the sibling files in this folder,
 which use plain `E01`,
 `E02`,
 and so on.
@@ -211,10 +202,8 @@ Every hit outside this vet and outside the vet report itself,
 across four files:
 
 - `doc/audit/file-enforcer.md:544`,
-  under the heading
-  "Tier two:
-  layer components a reconciler calls" and the sub-heading
-  "Watchers,
+  under the heading "Tier two:
+  layer components a reconciler calls" and the sub-heading "Watchers,
   the A6 trigger layer",
   records the line `onchange` (`Qard/onchange`),
   "runs a command on glob-matched changes".
@@ -241,8 +230,7 @@ across four files:
 No handover,
 troubleshooting doc,
 decision record,
-package `README.md` or `package-paused/`
-document carries a verdict on onchange.
+package `README.md` or `package-paused/` document carries a verdict on onchange.
 The other two hits are unrelated JavaScript event names
 (`package/music-player/design/support.js:319`,
 `package/music-player/design/candidates/support.js:319`).
@@ -269,8 +257,7 @@ skill section "License and dependency surface".
 Status:
 pass.
 Primary evidence:
-`LICENSE:1-5` in the clone reads
-`MIT License` / `Copyright (c) 2013 Stephen Belanger` /
+`LICENSE:1-5` in the clone reads `MIT License` / `Copyright (c) 2013 Stephen Belanger` /
 `Permission is hereby granted, free of charge, to any person obtaining a copy`.
 The file is 8 lines:
 the MIT text with the copyright line filled in.
@@ -278,10 +265,8 @@ the MIT text with the copyright line filled in.
 Access date:
 2026-11-25.
 Corroboration:
-`curl --silent https://registry.npmjs.org/onchange` reports
-`license` `"MIT"` for 7.1.0,
-and `gh api repos/Qard/onchange` reports
-`"license":"MIT"`.
+`curl --silent https://registry.npmjs.org/onchange` reports `license` `"MIT"` for 7.1.0,
+and `gh api repos/Qard/onchange` reports `"license":"MIT"`.
 Counterevidence:
 none found.
 Outcome:
@@ -322,30 +307,24 @@ startup),
 `"sourceMap": true`,
 `"inlineSources": true`.
 The published tarball is built from that source by its own manifest:
-`package.json:23` `"build": "rimraf dist/ && tsc"` and
-`package.json:26` `"prepare": "npm run build"`.
+`package.json:23` `"build": "rimraf dist/ && tsc"` and `package.json:26` `"prepare": "npm run build"`.
 Corroboration,
 the strongest available here:
-each shipped file carries an inline source map whose `sourcesContent` can be compared byte for
-byte with the tag.
+each shipped file carries an inline source map whose `sourcesContent` can be compared byte for byte with the tag.
 Downloaded `https://registry.npmjs.org/onchange/-/onchange-7.1.0.tgz` and compared:
 
 - `dist/index.js.map` names `../src/index.ts`,
-  and its `sourcesContent[0]` equals
-  `src/index.ts` at the tag:
+  and its `sourcesContent[0]` equals `src/index.ts` at the tag:
   `true`.
 - `dist/bin.js.map` names `../src/bin.ts`,
-  and its `sourcesContent[0]` equals
-  `src/bin.ts` at the tag:
+  and its `sourcesContent[0]` equals `src/bin.ts` at the tag:
   `true`.
 - `dist/echo.js.map` names `../src/echo.ts`,
-  and its `sourcesContent[0]` equals
-  `src/echo.ts` at the tag:
+  and its `sourcesContent[0]` equals `src/echo.ts` at the tag:
   `true`.
 
 The tarball's `package.json` is identical to the tag's:
-a JSON-normalised `diff` of the two
-printed no differences.
+a JSON-normalised `diff` of the two printed no differences.
 Access date:
 2026-11-25.
 Outcome:
@@ -365,13 +344,11 @@ and the JavaScript inside it is platform-neutral.
 Candidate and version:
 onchange 7.1.0.
 Claim:
-for each of the three target platforms the installed artifact is the npm tarball
-`onchange-7.1.0.tgz`,
+for each of the three target platforms the installed artifact is the npm tarball `onchange-7.1.0.tgz`,
 built from tag `v7.1.0`,
 with no separate download step.
 Gate:
-hard constraint "open source with inspectable source" and overlay
-"Native,
+hard constraint "open source with inspectable source" and overlay "Native,
 Wasm,
 and prebuilt overlay" (release workflow,
 target matrix,
@@ -381,21 +358,17 @@ pass.
 Primary evidence:
 
 - `bin` is `dist/bin.js` (`package.json:11-13`),
-  and the shipped file starts with
-  `#!/usr/bin/env node` (`dist/bin.js:1`),
+  and the shipped file starts with `#!/usr/bin/env node` (`dist/bin.js:1`),
   so npm's bin shim runs it with the user's Node.
 - `prepare` runs the build at publish time (`package.json:26`),
-  and the tarball contains the
-  built `dist/`,
+  and the tarball contains the built `dist/`,
   so a consumer's install runs no build.
 - No `postinstall`,
   `preinstall` or `install` script exists in `package.json`,
   so a consumer's install runs no lifecycle script of this package;
   the only manifest script that builds anything is `prepare`,
-  which npm runs when a package is
-  published and when it is installed from a Git URL,
-  not when it is installed from the registry
-  tarball.
+  which npm runs when a package is published and when it is installed from a Git URL,
+  not when it is installed from the registry tarball.
 - The tarball holds exactly 12 files:
   `dist/bin.{js,d.ts,js.map}`,
   `dist/echo.{js,d.ts,js.map}`,
@@ -437,8 +410,7 @@ Candidate and version:
 onchange 7.1.0.
 Claim:
 on Linux x86-64,
-macOS arm64 and Windows x64 the user installs the same tarball through
-npm,
+macOS arm64 and Windows x64 the user installs the same tarball through npm,
 and the only platform-specific code that arrives is Chokidar's optional macOS native addon.
 Gate:
 hard constraint "runs on Linux x86-64,
@@ -461,16 +433,14 @@ per platform:
   no network fetch beyond the registry.
 - Windows x64:
   the same tarball and the same dependency set,
-  again with `fsevents` skipped by
-  its `os` field.
+  again with `fsevents` skipped by its `os` field.
   `bin` is a Node script,
   so npm's Windows shim runs it with `node`.
 - macOS arm64:
   the same tarball,
   plus the optional `fsevents` 2.3.3,
   which is a prebuilt universal Mach-O binary (`fsevents.node`,
-  x86_64 and arm64 slices)
-  shipped inside the npm tarball;
+  x86_64 and arm64 slices) shipped inside the npm tarball;
   see `OC-E06`.
 - Chokidar itself needs Node `>= 8.10.0`
   (`versions.3.6.0.engines`,
@@ -511,8 +481,7 @@ Primary evidence:
   (hex `64972ab0f896500529be69c9ae2e533c1a28a8938f982d2db4deb98ee84dd7943cc40f8d6e0dc16b10475d0e39122b2d28a94a1256f479d99b3d69ca48192f32`).
   The tarball is 11836 bytes,
   12 files.
-- `versions.7.1.0.dist.signatures[0].keyid` is
-  `SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA`,
+- `versions.7.1.0.dist.signatures[0].keyid` is `SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA`,
   the npm registry's own signing key,
   with an OpenPGP block in `dist["npm-signature"]`.
   That signature attests what the registry served,
@@ -556,8 +525,7 @@ Primary evidence:
   (`versions.3.6.0.optionalDependencies`,
   `"fsevents":"~2.3.2"`),
   and `fsevents` declares `"os": ["darwin"]`.
-- The published `fsevents` 2.3.2 and 2.3.3 tarballs each contain
-  `fsevents.node`,
+- The published `fsevents` 2.3.2 and 2.3.3 tarballs each contain `fsevents.node`,
   a `Mach-O universal binary with 2 architectures: [x86_64 ...] [arm64 ...]`
   (the `file` command's reading of both tarballs' `package/fsevents.node`).
 - Both tarballs' `package.json` list `"files": ["fsevents.d.ts","fsevents.js","fsevents.node"]`
@@ -568,8 +536,7 @@ Primary evidence:
   (`"prepublishOnly": "npm run build"`,
   which runs `node-gyp`),
   not on the user's machine.
-- `fsevents.js:9-11` throws `Module 'fsevents' is not compatible with platform ...`
-  on any platform other than darwin,
+- `fsevents.js:9-11` throws `Module 'fsevents' is not compatible with platform ...` on any platform other than darwin,
   so the module is inert elsewhere even if present.
 - Chokidar guards the module's use:
   `lib/fsevents-handler.js:197` `const canUse = () => fsevents && FSEventsWatchers.size < 128;`,
@@ -580,8 +547,7 @@ Access date:
 2026-11-25.
 Counterevidence,
 recorded because it is unresolved:
-the registry's version document for `fsevents` 2.3.2 and 2.3.3 lists
-`"install": "node-gyp rebuild"` among the scripts,
+the registry's version document for `fsevents` 2.3.2 and 2.3.3 lists `"install": "node-gyp rebuild"` among the scripts,
 while the tarballs' own `package.json` (the manifest npm actually executes) has no `install`
 script and the tarball contains no `binding.gyp`.
 This run did not resolve which document governs;
@@ -590,8 +556,7 @@ Outcome:
 pass.
 The macOS artifact is a prebuilt,
 source-available,
-universal binary from a
-separate project with its own archive,
+universal binary from a separate project with its own archive,
 and the candidate's own install carries no native code.
 
 ### Watching backends in source for the three target systems
@@ -634,8 +599,7 @@ Primary evidence:
   section `fs.watch`,
   subsection "Availability").
 - onchange exposes polling as a fallback:
-  `src/index.ts:168-169` `const usePolling = options.poll !== undefined;` with
-  `--poll`/`-p` from `src/bin.ts:40,62`,
+  `src/index.ts:168-169` `const usePolling = options.poll !== undefined;` with `--poll`/`-p` from `src/bin.ts:40,62`,
   documented at `README.md:107-113`.
 
 Access date:
@@ -651,8 +615,7 @@ Candidate and version:
 onchange 7.1.0 with Chokidar 3.6.0 and `fsevents` 2.3.3.
 Claim:
 on macOS with the optional addon installed,
-the watcher is an FSEvents stream per watched
-path;
+the watcher is an FSEvents stream per watched path;
 without the addon it falls back to polling through `fs.watchFile`.
 Gate:
 hard constraint "runs on macOS arm64".
@@ -686,8 +649,7 @@ Candidate and version:
 onchange 7.1.0 with Chokidar 3.6.0.
 Claim:
 on Windows the same Node handler is used,
-and Node's `fs.watch` maps to
-`ReadDirectoryChangesW`.
+and Node's `fs.watch` maps to `ReadDirectoryChangesW`.
 Gate:
 hard constraint "runs on Windows x64".
 Status:
@@ -696,15 +658,12 @@ Primary evidence:
 
 - The handler choice at `index.js:389-393` is `useFsEvents`,
   which `index.js:326` forces to false when `fsevents` cannot load,
-  and `fsevents` cannot load
-  off darwin (`fsevents.js:9-11` throws).
+  and `fsevents` cannot load off darwin (`fsevents.js:9-11` throws).
 - `index.js:328-331` sets polling on macOS only,
   so Windows uses event-driven `fs.watch`.
 - `lib/nodefs-handler.js:119` `fs.watch(path, options, handleEvent)`,
-  and Node's manual states
-  "On Windows systems,
-  this feature depends on ReadDirectoryChangesW"
-  (`https://nodejs.org/docs/latest-v22.x/api/fs.html`,
+  and Node's manual states "On Windows systems,
+  this feature depends on ReadDirectoryChangesW" (`https://nodejs.org/docs/latest-v22.x/api/fs.html`,
   `fs.watch`,
   "Availability").
 - Spawning is portable too:
@@ -741,8 +700,7 @@ Candidate and version:
 onchange 7.1.0 with Chokidar 3.6.0.
 Claim:
 every directory under the watched root is watched,
-and a directory created later is
-watched as soon as its parent's watch reports it.
+and a directory created later is watched as soon as its parent's watch reports it.
 Gate:
 hard constraint "watches every folder under the root recursively,
 including folders created after it starts".
@@ -762,8 +720,7 @@ in order:
   listener at `:553-555`).
 - `lib/nodefs-handler.js:456-472` is `_handleRead`.
   It reads one level
-  (`:468-472` `let stream = this.fsw._readdirp(directory, { fileFilter: ..., directoryFilter: ..., depth: 0 })`)
-  and,
+  (`:468-472` `let stream = this.fsw._readdirp(directory, { fileFilter: ..., directoryFilter: ..., depth: 0 })`) and,
   for each entry not seen before,
   recurses:
   `:492-498` `if (item === target || !target && !previous.has(item)) { ... this._addToNodeFs(path, initialAdd, wh, depth + 1); }`
@@ -811,8 +768,7 @@ Access date:
 2026-11-25.
 Outcome:
 pass.
-The mechanism that adds watches for newly created folders is present and is the
-same one used for Windows;
+The mechanism that adds watches for newly created folders is present and is the same one used for Windows;
 the miss window is recorded as a limit,
 not a failure.
 
@@ -823,8 +779,7 @@ onchange 7.1.0 with Chokidar 3.6.0 and `fsevents` 2.3.3.
 Claim:
 on macOS the watched tree is scanned once at start and then covered by an FSEvents stream,
 which reports events from the whole subtree,
-including directories created after the stream
-starts.
+including directories created after the stream starts.
 Gate:
 hard constraint "watches every folder under the root recursively,
 including folders created after it starts",
@@ -845,8 +800,7 @@ Primary evidence:
   which creates the stream at `:93-96`
   `const createFSEventsInstance = (path, callback) => { const stop = fsevents.watch(path, callback); ... }`.
 - The event's own path decides what happened,
-  through the switch at
-  `lib/fsevents-handler.js:341-350` on `FSEVENT_CREATED`,
+  through the switch at `lib/fsevents-handler.js:341-350` on `FSEVENT_CREATED`,
   `FSEVENT_MODIFIED`,
   `FSEVENT_DELETED` and `FSEVENT_MOVED`,
   so a directory created under the root arrives as an event carrying a path,
@@ -854,19 +808,15 @@ Primary evidence:
 - Chokidar consolidates sibling watch paths onto a higher-level stream once ten or more of them
   share a prefix (`couldConsolidate` at `lib/fsevents-handler.js:182-194`,
   threshold 10 at `:81`).
-- The addon's own description is "changes to a given directory tree"
-  (`dep-fsevents-2.3.2/package/README.md:6`).
-- The module-level cap of 128 live streams (`lib/fsevents-handler.js:197`) is not reached by a
-  single watch root.
+- The addon's own description is "changes to a given directory tree" (`dep-fsevents-2.3.2/package/README.md:6`).
+- The module-level cap of 128 live streams (`lib/fsevents-handler.js:197`) is not reached by a single watch root.
 
 Access date:
 2026-11-25.
 Counterevidence:
 this run did not read the native addon's C source,
-which is outside the
-npm tarball,
-so the recursive coverage is recorded from the module's README and Chokidar's
-reliance on it,
+which is outside the npm tarball,
+so the recursive coverage is recorded from the module's README and Chokidar's reliance on it,
 not from the kernel API's specification.
 Outcome:
 pass with that caveat.
@@ -893,11 +843,9 @@ Primary evidence:
   `src/bin.ts:151-155` `const index = args.indexOf("--"); if (index) return [args.slice(0, index), args.slice(index + 1)]; return [args, []];`.
 - The command vector is templated once per argument and spawned directly:
   `src/index.ts:144-146` `const command = options.command ? options.command.map((arg) => template<State>(arg)) : [];`
-  then `src/index.ts:70-74`
-  `this.childCommand = spawn(this.command[0], this.command.slice(1), { cwd, env, stdio, });`.
+  then `src/index.ts:70-74` `this.childCommand = spawn(this.command[0], this.command.slice(1), { cwd, env, stdio, });`.
 - `spawn` there is cross-spawn's (`src/index.ts:3`),
-  which calls Node's `spawn` with
-  `shell: false` semantics and only resolves the executable through `PATH`
+  which calls Node's `spawn` with `shell: false` semantics and only resolves the executable through `PATH`
   (and,
   on Windows,
   through command shims).
@@ -905,22 +853,19 @@ Primary evidence:
   `const cwd = options.cwd ? resolve(options.cwd) : process.cwd();`,
   settable with `-c`/`--cwd`,
   `src/bin.ts:31,52`),
-  its environment is onchange's environment unchanged (`src/index.ts:140`
-  `const env = options.env || process.env;`),
+  its environment is onchange's environment unchanged (`src/index.ts:140` `const env = options.env || process.env;`),
   and its stdio is onchange's own stdin,
   stdout and stderr
   (`src/index.ts:62-67`),
   so the child can be interactive and its output is not captured.
 - The exit is observed,
   not judged:
-  `src/index.ts:76-81`
-  `this.childCommand.on("exit", (code, signal) => { this.log(\`command ${exitMessage(code,
+  `src/index.ts:76-81` `this.childCommand.on("exit", (code, signal) => { this.log(\`command ${exitMessage(code,
   signal)}\`);
   ... });` where `exitMessage` (`src/index.ts:286-288`) merely formats the code.
   Nothing compares the code to zero,
   so a failing command does not stop,
-  restart or exit the
-  watcher.
+  restart or exit the watcher.
   The fact is recorded,
   not scored.
 
@@ -949,11 +894,9 @@ pass.
 Candidate and version:
 onchange 7.1.0.
 Claim:
-the changed path reaches the command only where the user writes a `{{...}}` placeholder in
-an argument,
+the changed path reaches the command only where the user writes a `{{...}}` placeholder in an argument,
 it is substituted literally into that argument,
-and because there is no shell
-there is no quoting step at all.
+and because there is no shell there is no quoting step at all.
 Gate:
 capability "how changed paths are put into the command line,
 the environment or stdin,
@@ -996,8 +939,7 @@ Primary evidence:
 - Because no shell parses the argument vector,
   a path with spaces,
   parentheses,
-  brackets or quotes
-  is one argv element wherever the user puts `{{file}}` in its own argument,
+  brackets or quotes is one argv element wherever the user puts `{{file}}` in its own argument,
   which is what a path-safe invocation needs.
   This is a reading of the code,
   not a measurement.
@@ -1020,8 +962,7 @@ Access date:
 2026-11-25.
 Outcome:
 pass for the command path this design needs,
-with `--outpipe` recorded as the one
-shell-string surface.
+with `--outpipe` recorded as the one shell-string surface.
 
 ### Busy behaviour and the queue
 
@@ -1034,8 +975,7 @@ with no options,
 a change that arrives while the command runs is queued,
 and the next run starts when the running command exits.
 Gate:
-hard constraint "queues one more run of its command natively when events arrive while the
-command runs";
+hard constraint "queues one more run of its command natively when events arrive while the command runs";
 capability "runs the command to completion and never kills a run in progress".
 Status:
 pass.
@@ -1076,8 +1016,7 @@ Two properties of that queue matter here and are recorded without scoring:
   so N changes during a run leave N pending runs,
   not one.
   For `~/Plain` that means a large batch,
-  a branch switch or an rclone pull can queue
-  hundreds or thousands of `systemctl --user start` invocations,
+  a branch switch or an rclone pull can queue hundreds or thousands of `systemctl --user start` invocations,
   each a separate child process.
   `--delay` inserts a wait between them
   (`src/index.ts:208-209`),
@@ -1133,19 +1072,15 @@ Primary evidence:
   `pgrep -P` on macOS (`:31-37`) and `taskkill /pid <pid> /T /F` on Windows (`:28-30`),
   then signals every pid it found (`:80-87` `process.kill(parseInt(pid, 10), signal)`).
 - The permitted signals are narrowed to two:
-  `src/bin.ts:82-89` rejects anything but
-  `SIGINT` and `SIGKILL`,
-  and the default is `SIGTERM` (`src/index.ts:143`)
-  only for library callers who never use the CLI.
+  `src/bin.ts:82-89` rejects anything but `SIGINT` and `SIGKILL`,
+  and the default is `SIGTERM` (`src/index.ts:143`) only for library callers who never use the CLI.
 - Nothing else kills:
   there is no timeout,
-  no memory cap and no restart path anywhere in
-  `src/index.ts`;
+  no memory cap and no restart path anywhere in `src/index.ts`;
   the child is never `detached`,
   and onchange installs no signal handler
   (the shipped `dist/bin.js` has none;
-  the only `process.exit` calls are argument validation at
-  `dist/bin.js:52,58,65,108`).
+  the only `process.exit` calls are argument validation at `dist/bin.js:52,58,65,108`).
   `src/bin.ts:92-109` discards the close function `onchange(...)` returns,
   so the CLI's only shutdown is the default one for SIGINT and SIGTERM.
 
@@ -1205,8 +1140,7 @@ Primary evidence:
 
 - `src/index.ts:141` `const delay = Math.max(options.delay || 0, 0);`,
   documented as "set the amount of delay (in ms) between process changes" (`README.md:91-97`),
-  and applied only after a job finishes (`src/index.ts:208-209`
-  `if (delay > 0) return setTimeout(dequeue, delay);`).
+  and applied only after a job finishes (`src/index.ts:208-209` `if (delay > 0) return setTimeout(dequeue, delay);`).
   It therefore spaces queued runs,
   and does not merge events into one run.
 - `src/index.ts:170-172`
@@ -1224,12 +1158,10 @@ Primary evidence:
 - Chokidar's own coalescing is small and fixed:
   `index.js:616-619` throttles repeat `change` events for the same path to one per 50 ms;
   `index.js:359` enables `atomic` by default when not polling and not using fsevents,
-  and `index.js:576-592` folds an `unlink` followed by an `add` of the same path within 100 ms
-  into a single `change`.
+  and `index.js:576-592` folds an `unlink` followed by an `add` of the same path within 100 ms into a single `change`.
 - Nothing in `src/index.ts` counts events,
   waits for silence,
-  or deduplicates jobs
-  in the queue:
+  or deduplicates jobs in the queue:
   the queue is drained one job per event (`src/index.ts:238-246`).
 
 Access date:
@@ -1262,8 +1194,7 @@ pass.
 Primary evidence:
 
 - Repeatable glob option:
-  `src/bin.ts:19` `"--exclude": [String]` with
-  `src/bin.ts:33` `"-e": "--exclude"`;
+  `src/bin.ts:19` `"--exclude": [String]` with `src/bin.ts:33` `"-e": "--exclude"`;
   documented at `README.md:51-57`.
 - Gitignore-spec file:
   `src/bin.ts:18` `"--exclude-path": String`,
@@ -1290,8 +1221,7 @@ Primary evidence:
   and `DOT_RE` covers editor swap,
   backup and Sublime temp names only.
   That last point is a correction of the vet report's ledger entry,
-  which says only that
-  "hidden files are matched unless excluded" and does not mention these editor names.
+  which says only that "hidden files are matched unless excluded" and does not mention these editor names.
 
 Access date:
 2026-11-25.
@@ -1310,8 +1240,7 @@ Chokidar emits an `error` event,
 onchange's handler writes it only when `--verbose` was passed,
 and the watcher keeps running with that directory's own events unwatched.
 Gate:
-capability "what it does when the inotify watch limit or the macOS and Windows
-equivalents run out".
+capability "what it does when the inotify watch limit or the macOS and Windows equivalents run out".
 Status:
 fail,
 meaning the behaviour is silent loss,
@@ -1332,12 +1261,10 @@ in the order the failure travels:
   `ENOSPC` is not in the suppressed list,
   so it is emitted.
   Chokidar's README documents the same failure from the user's side:
-  `README.md:281-285` `Error: watch /home/ ENOSPC` with the advice to raise
-  `fs.inotify.max_user_watches`.
+  `README.md:281-285` `Error: watch /home/ ENOSPC` with the advice to raise `fs.inotify.max_user_watches`.
 - Onchange's whole error policy is one line:
   `src/index.ts:268` `watcher.on("error", (error: Error) => log(\`watcher error:
-  ${error}\`));` and `log` is a no-op unless `--verbose` (`src/index.ts:155-159`
-  `const log = options.verbose ?
+  ${error}\`));` and `log` is a no-op unless `--verbose` (`src/index.ts:155-159` `const log = options.verbose ?
   function log(message) { stdout.write(...) } :
   function () {};`).
 
@@ -1350,8 +1277,7 @@ and the affected directory is simply not watched while its parent and children m
 The directory's scan still ran (`lib/nodefs-handler.js:563` precedes the watch at `:567`),
 so files and subdirectories already inside it are registered and watched individually,
 which makes the loss partial rather than total:
-events that only the failing directory's own
-watch would have reported are the ones lost.
+events that only the failing directory's own watch would have reported are the ones lost.
 A reader who wants a diagnostic must pass `--verbose`,
 and even then onchange continues.
 
@@ -1360,13 +1286,11 @@ How likely this is here:
 (`doc/planning/garage-bisync-run-on-file-change.md`,
 "Facts measured"),
 one watch per folder (`OC-E10`),
-against `fs.inotify.max_user_watches = 524288` and `fs.inotify.max_user_instances = 1024`
-on this PC (same section).
+against `fs.inotify.max_user_watches = 524288` and `fs.inotify.max_user_instances = 1024` on this PC (same section).
 The ratio is roughly one watch per folder used out of 524288 available,
 so exhaustion is not a realistic risk for this tree as measured.
 One qualification read from source:
-Chokidar briefly takes a second watch on a file whose inode
-changed,
+Chokidar briefly takes a second watch on a file whose inode changed,
 via `lib/nodefs-handler.js:372-375` `this.fsw._addPathCloser(path, this._watchWithNodeFs(file, listener))`,
 so the count can exceed the directory count transiently.
 
@@ -1381,8 +1305,7 @@ Outcome:
 fail on the capability as a silent-loss behaviour.
 Recorded as evidence for later scoring,
 not as an exit,
-because exhaustion is not plausible
-at the measured watch count.
+because exhaustion is not plausible at the measured watch count.
 
 ### Errors, exit codes and lifecycle
 
@@ -1412,8 +1335,7 @@ recorded.
 A supervisor,
 not this candidate,
 has to notice that the sync is failing.
-In this design the unit itself already reports failure through its own
-`rclone-bisync-garage-alert@.service` drop-in
+In this design the unit itself already reports failure through its own `rclone-bisync-garage-alert@.service` drop-in
 (`doc/planning/garage-bisync-run-on-file-change.md`,
 "Purpose").
 
@@ -1537,14 +1459,12 @@ Primary evidence:
   `dgram`,
   `tls`,
   `dns`,
-  `child_process.exec` or `eval` appears in
-  either shipped file,
+  `child_process.exec` or `eval` appears in either shipped file,
   and no `new Function` appears.
 - Child processes:
   exactly two spawn sites,
   `src/index.ts:52` (`--outpipe`,
-  with `shell: true`)
-  and `src/index.ts:70-74` (the command,
+  with `shell: true`) and `src/index.ts:70-74` (the command,
   argv).
 - Kill path:
   `src/index.ts:91,96` call tree-kill,
@@ -1557,8 +1477,7 @@ Primary evidence:
   and the optional `--exclude-path` file
   (`src/bin.ts:122-129`).
   No write of any kind:
-  `grep -n -E "writeFile|mkdir|unlink|rename|rmdir|appendFile"`
-  over `src/*.ts` returns no match at all,
+  `grep -n -E "writeFile|mkdir|unlink|rename|rmdir|appendFile"` over `src/*.ts` returns no match at all,
   and the only stream writes are to stdout
   (`src/index.ts:157`,
   `src/echo.ts:3`).
@@ -1582,8 +1501,7 @@ Primary evidence:
   `test/scripts/slow.js:1` `require("net").createServer().listen();`,
   and the published tarball does not contain `test/` (`package.json:17-19` `"files": ["dist/"]`).
 - Stdin and stdout are inherited by the child (`src/index.ts:62-67`),
-  so anything on the
-  watcher's stdin reaches the child;
+  so anything on the watcher's stdin reaches the child;
   in a user unit stdin is not a terminal and stays empty.
 - Shell-metacharacter risk from file names exists only through `--outpipe`
   (`src/index.ts:52` plus templating at `:275-283`),
@@ -1595,13 +1513,11 @@ Access date:
 2026-11-25.
 Outcome:
 pass,
-with `--outpipe` and `--kill` named as the only opt-in process-execution
-surfaces and neither needed by this design.
+with `--outpipe` and `--kill` named as the only opt-in process-execution surfaces and neither needed by this design.
 
 ## Maintenance audit
 
-The skill's "Maintenance audit" section asks for issues and pull requests updated in the last 12
-months,
+The skill's "Maintenance audit" section asks for issues and pull requests updated in the last 12 months,
 release cadence,
 maintainer concentration,
 and whether maintenance reaches a release.
@@ -1615,8 +1531,7 @@ Candidate and version:
 onchange 7.1.0.
 Claim:
 the repository is neither archived nor disabled,
-and its whole tracker holds five open
-items,
+and its whole tracker holds five open items,
 all untouched since 2024-09-04.
 Gate:
 maintenance audit,
@@ -1625,8 +1540,7 @@ Status:
 no gate;
 recorded.
 Primary evidence:
-`gh api repos/Qard/onchange` reports
-`"archived":false`,
+`gh api repos/Qard/onchange` reports `"archived":false`,
 `"disabled":false`,
 `"open_issues_count":5`,
 `"stargazers_count":826`,
@@ -1656,8 +1570,7 @@ Status:
 no gate;
 recorded.
 Primary evidence:
-`gh api "repos/Qard/onchange/issues?state=all&sort=updated&direction=desc&per_page=40"`
-returns,
+`gh api "repos/Qard/onchange/issues?state=all&sort=updated&direction=desc&per_page=40"` returns,
 in update order,
 `#132` (a PR,
 see `OC-M03`),
@@ -1750,21 +1663,18 @@ Stale unanswered bugs and compatibility failures found in that sample:
   incremental initial run",
   open since 2022-01-10,
   no reply.
-- `#70` "Onchange does not detect changes when used in a directory with parenthesis"
-  (2018-10-10,
+- `#70` "Onchange does not detect changes when used in a directory with parenthesis" (2018-10-10,
   closed 2020-04-28):
   the maintainer's first reply blames Chokidar
   ("This seems like it'd be an issue with `chokidar`"),
-  and the close reads
-  "Closing and leaving it up to chokidar to resolve."
+  and the close reads "Closing and leaving it up to chokidar to resolve."
   A path-with-parentheses failure was therefore closed without a fix or a reproduction.
 - `#133` "Failed if installed path contains ampersand" (2025-10-16,
   closed 2025-10-18),
   withdrawn as an npm bug,
   not an onchange bug.
 - `#122` "Doesn't work in PowerShell" (2022-01-20,
-  closed 2023-12-20) and `#4`
-  "How do I pass multiple commands with &&" are the Windows-adjacent reports;
+  closed 2023-12-20) and `#4` "How do I pass multiple commands with &&" are the Windows-adjacent reports;
   neither records a fix shipped in a release.
 
 Access date:
@@ -1779,8 +1689,7 @@ and `#129`,
 Outcome:
 recorded.
 The tracker is a low-activity,
-low-volume one where reports are answered
-sporadically and often closed without a shipped change.
+low-volume one where reports are answered sporadically and often closed without a shipped change.
 
 ### OC-M03 The ten most recently updated pull requests
 
@@ -1788,8 +1697,7 @@ Candidate and version:
 onchange 7.1.0.
 Claim:
 one pull request was updated inside the last 12 months,
-it is a dependency security
-upgrade,
+it is a dependency security upgrade,
 it was merged the day it was touched after 586 days open,
 and it is unreleased.
 Gate:
@@ -1802,8 +1710,7 @@ Status:
 no gate;
 recorded.
 Primary evidence:
-`gh api "repos/Qard/onchange/pulls?state=all&sort=updated&direction=desc&per_page=12"`
-returns,
+`gh api "repos/Qard/onchange/pulls?state=all&sort=updated&direction=desc&per_page=12"` returns,
 in update order:
 
 - `#132` "[Snyk] Security upgrade cross-spawn from 7.0.3 to 7.0.5",
@@ -1888,8 +1795,7 @@ onchange 7.1.0.
 Claim:
 the last publish was 2020-10-22,
 five commits sit unreleased on `master`,
-and none of the
-maintenance work above reached a release.
+and none of the maintenance work above reached a release.
 Gate:
 maintenance audit,
 latest publish and whether maintenance merges reach a release.
@@ -1933,8 +1839,7 @@ Primary evidence:
   The queue,
   spawn and error handling this file cites are unchanged on `master`.
 - Consequence for an installer:
-  `npm install onchange` gets the 2020 code plus today's
-  resolution of its ranges,
+  `npm install onchange` gets the 2020 code plus today's resolution of its ranges,
   which is not the same as master.
   The two security-relevant upgrades are already covered by the ranges as resolved today
   (`cross-spawn` ^7.0.1 resolves to 7.0.6,
@@ -1968,20 +1873,16 @@ Primary evidence:
   `Qard` 21,
   `greenkeeper[bot]` 8,
   `snyk-bot` 4,
-  then 19 people with 1 or 2
-  commits each (`aegatlin` 2,
+  then 19 people with 1 or 2 commits each (`aegatlin` 2,
   `eush77` 2,
   the rest 1).
   Two accounts therefore carry 108 of the 141 listed contributions;
   `Qard` is Stephen Belanger,
   the copyright holder in `LICENSE:3`,
-  and `blakeembrey` is the
-  author of every commit that shaped the current source.
+  and `blakeembrey` is the author of every commit that shaped the current source.
 - The security policy is one screen and names an external party:
-  `SECURITY.md` on `master` reads
-  "To report a security vulnerability,
-  please use the
-  [Tidelift security contact](https://tidelift.com/security).
+  `SECURITY.md` on `master` reads "To report a security vulnerability,
+  please use the [Tidelift security contact](https://tidelift.com/security).
   Tidelift will coordinate the fix and disclosure."
   It was added 2023-12-12 and is not in any release.
 - No security report or advisory appears in the tracker sample this run read.
@@ -2006,8 +1907,7 @@ plus the round 3 requirement it folds into that list.
 
 Open source with inspectable source:
 pass,
-by `OC-E01` (MIT text at `LICENSE:1-8`) and
-`OC-E02` (source at the tag,
+by `OC-E01` (MIT text at `LICENSE:1-8`) and `OC-E02` (source at the tag,
 and the published package's inline source maps equal to it).
 
 Runs an arbitrary command,
@@ -2020,11 +1920,9 @@ with the `--` parsing constraint it records.
 Runs on Linux x86-64,
 macOS arm64 and Windows x64:
 pass,
-by `OC-E04` (one npm tarball for all
-three,
+by `OC-E04` (one npm tarball for all three,
 no native code except Chokidar's optional macOS addon),
-`OC-E07` (inotify through
-`fs.watch`),
+`OC-E07` (inotify through `fs.watch`),
 `OC-E08` (FSEvents through `fsevents`) and `OC-E09`
 (`ReadDirectoryChangesW` through `fs.watch`).
 
@@ -2032,12 +1930,10 @@ Watches every folder under the root recursively,
 including folders created after it starts:
 pass,
 by `OC-E10` for Linux and Windows (the parent's watch rescans,
-the new entry reaches
-`_addToNodeFs`,
+the new entry reaches `_addToNodeFs`,
 `_handleDir` installs a watch and scans it) and `OC-E11` for macOS (a
 recursive FSEvents stream over a one-time tree walk).
-The creation-to-watch race and the
-unread macOS addon source are recorded as limits in those records,
+The creation-to-watch race and the unread macOS addon source are recorded as limits in those records,
 and nothing here was measured at runtime.
 
 After a change that lands while a sync runs,
@@ -2048,8 +1944,7 @@ no wrapper is needed for that requirement.
 
 Never interrupts a running command;
 each run finishes:
-pass in the configuration this design
-would use,
+pass in the configuration this design would use,
 by `OC-E15` (nothing kills unless `--kill` is passed);
 the same record marks it failed for `--kill`.
 
@@ -2060,8 +1955,7 @@ with the correction that it queues one run per event rather than one pending run
 since there is no coalescing and no bound on the queue.
 
 Three further items the prompt asked to confirm or refute,
-which the vet report records as
-capabilities rather than gates:
+which the vet report records as capabilities rather than gates:
 
 Quiet period or debounce and its default:
 fail on the capability,
@@ -2069,8 +1963,7 @@ by `OC-E17`.
 There is no quiet period;
 `--delay` (default 0) only pauses between queued job starts,
 `--await-write-finish` defers individual Chokidar events (2000 ms threshold,
-100 ms poll) and
-does not merge a burst into one run,
+100 ms poll) and does not merge a burst into one run,
 and Chokidar's own folding is 50 ms per path for `change`
 and 100 ms for an `unlink` followed by `add`.
 
@@ -2078,19 +1971,16 @@ Path exclusion:
 pass,
 by `OC-E18`:
 repeatable `-e/--exclude` globs,
-`--exclude-path` for a
-gitignore-spec file,
+`--exclude-path` for a gitignore-spec file,
 `--no-exclude` to clear the built-in pair,
-and a built-in pair of exactly
-`**/node_modules/**` and `**/.git/**`.
+and a built-in pair of exactly `**/node_modules/**` and `**/.git/**`.
 `*.partial` is not among them.
 
 What happens when the Linux inotify watch limit runs out:
 fail,
 by `OC-E19`.
 Chokidar emits `ENOSPC` as an `error` event,
-onchange's single handler writes it only under
-`--verbose`,
+onchange's single handler writes it only under `--verbose`,
 and the watcher keeps running with that directory's own events unwatched:
 no diagnostic by default,
 no retry,
@@ -2130,8 +2020,7 @@ and this design needs neither.
   spaces,
   parentheses,
   brackets,
-  quotes) is context from the
-  brief,
+  quotes) is context from the brief,
   not something this run verified.
   The only recorded evidence about such names is the closed issue `#70` (parentheses in the
   run directory) and `#133` (an ampersand in the install path,
@@ -2140,14 +2029,12 @@ and this design needs neither.
   it was reported once in 2018,
   closed unfixed with the cause attributed to Chokidar,
   and a read of Chokidar's glob path (`index.js:792-797`,
-  `anymatch` over the tested string)
-  suggests names are tested as strings rather than parsed as patterns,
+  `anymatch` over the tested string) suggests names are tested as strings rather than parsed as patterns,
   but that is inference,
   not a test.
 - The candidate's own tests were read,
   not executed:
-  `test/queue.js` (asserts that with the default jobs of 1 the output holds one line per
-  completed run,
+  `test/queue.js` (asserts that with the default jobs of 1 the output holds one line per completed run,
   and later all runs) and `test/concurrent.js` (same with `jobs: 10`).
   They cover the queue and nothing else:
   no exclusion test,
@@ -2157,12 +2044,10 @@ and this design needs neither.
   and `.travis.yml` runs them on Node 10 and stable.
 - The vet report's "External execution gate",
   "Finalist validation",
-  scoring and recommendation
-  remain untouched and open.
+  scoring and recommendation remain untouched and open.
   Nothing here decides whether onchange should be used.
 - The clone at `/home/user/temp/agent/onchange-source-for-garage-watcher-vet-2026-11-25`
-  and the scratch folder
-  `/home/user/temp/agent/watcher-targeted-evidence-onchange-scratch-2026-11-25`,
+  and the scratch folder `/home/user/temp/agent/watcher-targeted-evidence-onchange-scratch-2026-11-25`,
   which holds the verified tarballs of onchange,
   Chokidar 3.3.1 and 3.6.0,
   tree-kill,
@@ -2178,8 +2063,7 @@ and this design needs neither.
 - The prompt describes the watcher's command as "`systemctl --user start` of a small trigger unit"
   and the ledger entry as command `systemctl --user start rclone-bisync-garage.service`.
   Both forms are argv-only commands with no shell metacharacters,
-  so `OC-E12`'s findings cover
-  either;
+  so `OC-E12`'s findings cover either;
   the record cites the service form because that is what the vet report names.
 - The vet report's ledger entry says "`--delay` and Chokidar's `awaitWriteFinish` shape bursts".
   That is accurate as far as it goes,
@@ -2198,17 +2082,12 @@ and this design needs neither.
   That holds,
   and `OC-E18` adds what the ledger omits:
   editor swap,
-  backup (`~`) and Sublime
-  temp names are ignored by Chokidar whenever `atomic` is on,
-  which is the default on Linux and
-  Windows and off on macOS with fsevents.
-- The vet report's ledger entry records the round 3 requirement as "met natively ... No wrapper
-  needed",
+  backup (`~`) and Sublime temp names are ignored by Chokidar whenever `atomic` is on,
+  which is the default on Linux and Windows and off on macOS with fsevents.
+- The vet report's ledger entry records the round 3 requirement as "met natively ... No wrapper needed",
   citing `src/index.ts:151-224` for the queue.
-  The behaviour is confirmed by
-  `OC-E14` and `OC-E16` on wider line ranges,
-  and two properties the ledger does not state are
-  recorded there:
+  The behaviour is confirmed by `OC-E14` and `OC-E16` on wider line ranges,
+  and two properties the ledger does not state are recorded there:
   one pending job per event with no coalescing,
   and an unbounded queue.
 - The prompt asked for "the release workflow file and lines that build each artifact from the tag,
@@ -2218,11 +2097,9 @@ and this design needs neither.
   so the record answers with the second branch (`OC-E03`):
   one registry tarball,
   its `prepare`-time build,
-  and the inline source maps that tie the
-  shipped JavaScript to the tag's TypeScript byte for byte.
+  and the inline source maps that tie the shipped JavaScript to the tag's TypeScript byte for byte.
 - The prompt asked for "busy behaviour by default and with the option that queues".
   There is no option that turns queueing on,
-  because queueing is the default and `--jobs` only
-  raises concurrency (`OC-E14`);
+  because queueing is the default and `--jobs` only raises concurrency (`OC-E14`);
   the option that changes the category is `--kill`,
   which drops pending runs and kills the running one (`OC-E15`).

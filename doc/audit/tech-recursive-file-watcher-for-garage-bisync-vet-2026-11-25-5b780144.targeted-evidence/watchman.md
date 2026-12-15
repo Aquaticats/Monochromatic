@@ -18,8 +18,7 @@ and it does not edit the vet report.
 
 ## Purpose and scope
 
-The vet report lists seven hard constraints and asks each surviving candidate for
-source-level confirmation of them,
+The vet report lists seven hard constraints and asks each surviving candidate for source-level confirmation of them,
 plus a maintenance audit.
 This file answers that for Watchman 2026.11.23.00 with primary evidence:
 the released tag's own source,
@@ -59,13 +58,11 @@ gh repo clone facebook/watchman "/home/user/temp/agent/watchman-source-for-garag
 Clone path:
 `/home/user/temp/agent/watchman-source-for-garage-watcher-vet-2026-11-25`.
 It is a shallow clone and is deleted when this run ends,
-so every path cited below is relative to that clone root and can be re-created with the
-command above.
+so every path cited below is relative to that clone root and can be re-created with the command above.
 
 What the tag points at:
 
-- `gh api repos/facebook/watchman/git/ref/tags/v2026.11.23.00` reports
-  `"ref":"refs/tags/v2026.11.23.00"` with
+- `gh api repos/facebook/watchman/git/ref/tags/v2026.11.23.00` reports `"ref":"refs/tags/v2026.11.23.00"` with
   `"object":{"sha":"389ebc81ee295451f01c0db330035416dd94b1e9","type":"commit"}`.
   The tag is lightweight,
   not annotated,
@@ -74,8 +71,7 @@ What the tag points at:
   `git rev-parse HEAD` prints `389ebc81ee295451f01c0db330035416dd94b1e9`,
   dated `2026-11-22T09:33:29-08:00`,
   subject `Updating hashes`.
-- `gh api repos/facebook/watchman/releases/tags/v2026.11.23.00` reports
-  `"published_at":"2026-11-23T16:28:51Z"`,
+- `gh api repos/facebook/watchman/releases/tags/v2026.11.23.00` reports `"published_at":"2026-11-23T16:28:51Z"`,
   `"draft":false`,
   `"prerelease":false`,
   `"immutable":false`,
@@ -100,8 +96,7 @@ and `build/` holding the Facebook build tooling and the dependency pin files.
 
 ### Sources outside the clone used for two claims
 
-- `facebookexperimental/edencommon` at revision
-  `4db211e753106e9ac9374558d4c34a4bdb504eee`
+- `facebookexperimental/edencommon` at revision `4db211e753106e9ac9374558d4c34a4bdb504eee`
   (the pin in `build/deps/github_hashes/facebookexperimental/edencommon-rev.txt`),
   file `eden/common/telemetry/StructuredLoggerFactory.h`,
   fetched with `gh api repos/facebookexperimental/edencommon/contents/...`.
@@ -229,8 +224,7 @@ So each asset below is produced from the tag's own commit by the workflow commit
   - `:46` `- uses: actions/checkout@v6` (in a `workflow_call`,
     this checks out the caller's ref,
     the tag).
-  - `:83-90` configures with
-    `-DCMAKE_PROJECT_INCLUDE="$PWD/watchman/build/package/prefer-static.cmake"`
+  - `:83-90` configures with `-DCMAKE_PROJECT_INCLUDE="$PWD/watchman/build/package/prefer-static.cmake"`
     and `-DFB_FETCH_AS_OF="$COMMIT_TIME"`.
   - `:105-108` runs `./watchman/build/package/package-linux.sh _build "$RELEASE" _packages`.
   - `watchman/build/package/package-linux.sh:27-41` names the x86-64 zip without an architecture suffix
@@ -329,8 +323,7 @@ So each asset below is produced from the tag's own commit by the workflow commit
   2026-11-25.
 - Outcome:
   pass for "Windows x64 exists and maps to the tag",
-  with a documented exception to
-  "built only from the tag":
+  with a documented exception to "built only from the tag":
   the zip embeds an official python.org embeddable runtime,
   fetched during packaging and verified against a hardcoded SHA-256.
   That runtime's provenance is python.org's,
@@ -379,8 +372,7 @@ So each asset below is produced from the tag's own commit by the workflow commit
   Verification stops at the hosting platform:
   no signature,
   no notarization,
-  no published checksum
-  file,
+  no published checksum file,
   no attestation.
   A user can pin the GitHub API digest or the release asset bytes and nothing stronger.
   The vet report's ledger entry for Watchman says "prebuilt binary boundary (weekly date releases,
@@ -402,8 +394,7 @@ So each asset below is produced from the tag's own commit by the workflow commit
 - Source:
   `watchman/build/package/package-linux.sh:65-78` builds the `.deb` from
   `deb/usr/local/bin` plus `watchman-deb/DEBIAN`,
-  and `:80-87` builds the `.rpm` from
-  `prefix /usr/local/` and the same image.
+  and `:80-87` builds the `.rpm` from `prefix /usr/local/` and the same image.
   Nothing in either path installs a unit file,
   a timer,
   or a sysctl drop-in.
@@ -427,8 +418,7 @@ So each asset below is produced from the tag's own commit by the workflow commit
 - Source:
   - `build/fbcode_builder/CMake/FBFetchFromManifest.cmake:19-25`:
     `FB_FETCH_AS_OF` "Fetch git dependencies' branches as they were at this time ... ignoring deps/github_hashes".
-  - `:49-91` `_fb_fetch_commit_as_of` clones the dependency bare and takes
-    `rev-list -1 --before=${FB_FETCH_AS_OF}`.
+  - `:49-91` `_fb_fetch_commit_as_of` clones the dependency bare and takes `rev-list -1 --before=${FB_FETCH_AS_OF}`.
   - The three release workflows set it to the checkout's own commit time
     (`linux.yml:78-90`,
     `macos.yml:75-88`,
@@ -572,11 +562,9 @@ Registrations and priorities:
     }
     ```
   - Every directory the crawler opens gets a watch before it is read:
-    `:507-518` (`osdir = watcher_->startWatchDir(root, path.c_str());`)
-    and,
+    `:507-518` (`osdir = watcher_->startWatchDir(root, path.c_str());`) and,
     on the parallel path,
-    `:621-643` (`CrawlerFileSystem::openDir` delegates to
-    `watcher_->startWatchDir(root_, path)`),
+    `:621-643` (`CrawlerFileSystem::openDir` delegates to `watcher_->startWatchDir(root_, path)`),
     used only when `enable_parallel_crawl` is set
     (`watchman/root/init.cpp:259`,
     default false).
@@ -595,13 +583,11 @@ Registrations and priorities:
   so a file written into it in the first moments is not missed by the watch itself.
   A folder moved into the tree takes the same path through `recursive = true`.
   Note for later:
-  the direct "watch the target of a move" shortcut at
-  `watchman/watcher/inotify.cpp:303` is dead code,
+  the direct "watch the target of a move" shortcut at `watchman/watcher/inotify.cpp:303` is dead code,
   because it compares `(mask & (IN_MOVED_TO | IN_ISDIR))` with `(IN_MOVED_FROM | IN_ISDIR)`,
   and `IN_MOVED_TO` (`0x80`) is not `IN_MOVED_FROM` (`0x40`).
   It is harmless because the crawl above covers the same case,
-  and an external fix for it is
-  pending as PR 1347 (see E32).
+  and an external fix for it is pending as PR 1347 (see E32).
 
 #### E13 macOS and Windows recursion, including folders created later
 
@@ -656,8 +642,7 @@ Registrations and priorities:
     `watchman/ChildProcess.cpp:326-333`,
     after building `argv` from the JSON strings at `:283-294`.
   - On Windows that same call is Watchman's own `posix_spawn` emulation,
-    and it always prefixes
-    the command line with `cmd.exe /c "`:
+    and it always prefixes the command line with `cmd.exe /c "`:
     `watchman/portability/PosixSpawn.cpp:200` `#define CMD_EXE_PREFIX "cmd.exe /c \""`,
     used at `:221`,
     with `CreateProcess(...)` at `:467-478`.
@@ -666,8 +651,7 @@ Registrations and priorities:
 - Outcome:
   pass for "runs an arbitrary command".
   On Linux and macOS the command is an argv array with no shell,
-  so a target such as
-  `systemctl --user start rclone-bisync-garage.service` is invoked exactly as given.
+  so a target such as `systemctl --user start rclone-bisync-garage.service` is invoked exactly as given.
   On Windows the command string passes through `cmd.exe`,
   so shell syntax applies there (E16).
 
@@ -683,8 +667,7 @@ Registrations and priorities:
   pass (recorded,
   not a gate for this job).
 - Source:
-  - `append_files` defaults to false (`watchman/TriggerCommand.cpp:337`)
-    and,
+  - `append_files` defaults to false (`watchman/TriggerCommand.cpp:337`) and,
     when true,
     appends the changed names to the argv array
     (`:205-230`) until the space computed from `ChildProcess::getArgMax()` runs out,
@@ -706,8 +689,7 @@ Registrations and priorities:
     overridable with `chdir`.
   - Output:
     stdout and stderr are inherited from the daemon unless redirected,
-    so they land in the
-    Watchman log (`:245-255`,
+    so they land in the Watchman log (`:245-255`,
     and `website/docs/cmd/trigger.md:12-14`).
 - Access date:
   2026-11-25.
@@ -742,8 +724,7 @@ Registrations and priorities:
     (`watchman/ChildProcess.cpp:283-294`,
     `:326-333`).
   - `NAME_PER_LINE` frames by newline and documents no quoting:
-    `website/docs/cmd/trigger.md:125-127`
-    "No quoting will be applied to the names,
+    `website/docs/cmd/trigger.md:125-127` "No quoting will be applied to the names,
     and they may contain spaces."
     A name containing a newline therefore breaks the framing for that consumer.
   - JSON stdin needs valid UTF-8;
@@ -753,22 +734,18 @@ Registrations and priorities:
   - Windows wraps the whole argv in `cmd.exe /c "` and re-quotes each argument by wrapping it in
     `"` and expanding an embedded `"` to `"""`:
     `watchman/portability/PosixSpawn.cpp:223-256`,
-    with the source's own comment
-    "Surely not complete here by any means" at `:218-219`.
+    with the source's own comment "Surely not complete here by any means" at `:218-219`.
 - Access date:
   2026-11-25.
 - Outcome:
   on Linux,
   which is the only machine in scope for this session,
-  names are passed as
-  bytes in argv or on stdin and there is no quoting stage to break them.
+  names are passed as bytes in argv or on stdin and there is no quoting stage to break them.
   Valid UTF-8 (as Japanese and Chinese names are) is fine for JSON stdin as well.
   On Windows,
-  names appended to the command line pass through `cmd.exe`'s parser with
-  a hand-rolled quoting routine;
+  names appended to the command line pass through `cmd.exe`'s parser with a hand-rolled quoting routine;
   the stdin routes avoid that parser,
-  so a later Windows
-  integration should prefer stdin over `append_files`.
+  so a later Windows integration should prefer stdin over `append_files`.
 
 ### Busy behaviour, the queue, and never interrupting a run
 
@@ -818,8 +795,7 @@ the code does the other thing.
   and it is **kill**:
   the trigger process is SIGTERM'd,
   waited for,
-  and replaced by a run whose query was evaluated
-  against the clock from the previous spawn.
+  and replaced by a run whose query was evaluated against the clock from the previous spawn.
   `wait()` after SIGTERM means a child that ignores SIGTERM stalls the trigger thread indefinitely.
 
 #### E18 The documentation claims the opposite, and an open issue confirms the kill
@@ -838,27 +814,23 @@ the code does the other thing.
     "Watchman will only run a single instance of the trigger process at a time.
     ...
     When the process terminates,
-    watchman will re-evaluate the trigger criteria based on the clock
-    at the time the process was last spawned".
+    watchman will re-evaluate the trigger criteria based on the clock at the time the process was last spawned".
   - Issue 703,
     `Race condition with triggers`,
     open since 2019-05-16,
     last comment 2019-06-17,
     filed against release 4.9.0 and `master` on macOS with FSEvents,
     by a user driving `rsync`:
-    "I see that Watchman tries to ensure that only one instance of each trigger's command is
-    running at a time,
+    "I see that Watchman tries to ensure that only one instance of each trigger's command is running at a time,
     which I like.
     As part of enforcing this,
     however,
-    it sends SIGTERM to the
-    currently running instance of a command when it's time to start the next,
+    it sends SIGTERM to the currently running instance of a command when it's time to start the next,
     which I don't like.
     I don't want any of my `rsync` invocations to be aborted mid-transfer."
   - Issue 447,
     answered by the original author in 2017:
-    "Neither `trigger` nor `watchman-make`
-    kill off the running process."
+    "Neither `trigger` nor `watchman-make` kill off the running process."
     The code at this tag does kill,
     so that answer no longer describes `trigger`.
 - Access date:
@@ -869,14 +841,12 @@ the code does the other thing.
   and issue 703 is an open report of the exact behaviour this job's owner forbids,
   with maintainer engagement in 2019 and no fix or closure since.
   For this job the consequence is concrete:
-  on macOS the later client would have its `rclone`
-  killed mid-run,
+  on macOS the later client would have its `rclone` killed mid-run,
   and on Linux the kill lands on `systemctl`,
   whose own SIGTERM handling
   (design record,
   Owner answers round 4) does not stop the unit,
-  so the observed effect differs
-  by platform even though the watcher's behaviour does not.
+  so the observed effect differs by platform even though the watcher's behaviour does not.
 
 #### E19 On Windows, the trigger thread blocks instead, which serialises without a queue
 
@@ -892,20 +862,17 @@ the code does the other thing.
   - `watchman/ChildProcess.cpp:420-431` is compiled with the `_WIN32` branch empty,
     so `kill()` is a no-op there.
   - In `watchman/TriggerCommand.cpp:274-278`,
-    the `kill()` then `wait()` pair therefore waits for
-    the running child on Windows before the new one is created.
+    the `kill()` then `wait()` pair therefore waits for the running child on Windows before the new one is created.
   - The wait blocks the trigger thread,
     which is the only consumer of settle notifications
     (`:406-429`),
     and the publisher keeps items for the slowest subscriber
     (`watchman/PubSub.cpp:57-107` walk to the subscriber's serial;
-    `:120-136` collect garbage
-    only below the minimum serial).
+    `:120-136` collect garbage only below the minimum serial).
 - Access date:
   2026-11-25.
 - Outcome:
-  on Windows a change during a run waits for the running command and then produces one more
-  run,
+  on Windows a change during a run waits for the running command and then produces one more run,
   which satisfies hard constraints 5 and 6 there and not 7 (nothing is queued by the watcher;
   the batching is a side effect of blocking).
 
@@ -954,8 +921,7 @@ the code does the other thing.
     (`new TriggerCommand(getInterface, root, tobj)` then `cmd->start(root)`).
   - `website/docs/cmd/trigger.md:30-33`:
     "Unless `no-save-state` is in use,
-    triggers are saved and
-    re-established across a Watchman process restart."
+    triggers are saved and re-established across a Watchman process restart."
   - `watchman/Options.cpp:125-131` defines `--no-save-state`,
     "Don't save state between invocations".
 - Access date:
@@ -982,8 +948,7 @@ the code does the other thing.
   - `watchman/root/init.cpp:21-23` `inline constexpr json_int_t kDefaultSettlePeriod = 20;`
     and `:260` `trigger_settle(int(config.getInt("settle", kDefaultSettlePeriod)))`.
   - `website/docs/config.md:65-70` "Specifies the settle period in milliseconds.
-    This controls how
-    long the filesystem should be idle before dispatching triggers.
+    This controls how long the filesystem should be idle before dispatching triggers.
     The default value is 20 milliseconds."
   - The settle itself fires in the iothread:
     `watchman/root/iothread.cpp:106-119` enqueues `{"settled": true}` once nothing is pending.
@@ -993,12 +958,10 @@ the code does the other thing.
   `settle` in the root's `.watchmanconfig`,
   default 20 ms.
   Inference from where the value is read (the `Root` constructor):
-  changing it takes effect when the
-  root is created again,
+  changing it takes effect when the root is created again,
   not live.
   Two platform latencies sit underneath it:
-  `fsevents_latency` 0.01 s (E10) and
-  `win32_batch_latency_ms` 30 (E11).
+  `fsevents_latency` 0.01 s (E10) and `win32_batch_latency_ms` 30 (E11).
 
 #### E23 Path exclusion: `ignore_dirs`, `ignore_vcs`, and the trigger expression
 
@@ -1015,21 +978,18 @@ the code does the other thing.
     (`w_string::pathCat({root_path, name})`) and adds it as a full ignore.
   - `watchman/IgnoreSet.cpp:11-24` records `FULL_IGNORE` for those paths,
     and `:28-89` `isIgnored` matches the path and everything below it,
-    requiring a directory separator after the
-    prefix so `build` does not match `builder`.
+    requiring a directory separator after the prefix so `build` does not match `builder`.
   - `website/docs/config.md:172-192`:
     "Dirs that match are completely ignored by watchman ...
     On Linux systems,
     `ignore_dirs` is respected at the OS level;
-    the kernel simply will not tell
-    watchman about changes to ignored dirs."
+    the kernel simply will not tell watchman about changes to ignored dirs."
   - `website/docs/config.md:163-170`:
     `ignore_vcs` defaults to `[".git", ".hg", ".svn", ".jj"]`
     and is a shallow watch,
     not a full ignore.
   - `watchman/TriggerCommand.cpp:310-320` and `:103-106` of the trigger page:
-    the trigger's own
-    `expression` (a query expression,
+    the trigger's own `expression` (a query expression,
     including `pcre`) decides which changed files can fire it.
 - Access date:
   2026-11-25.
@@ -1038,8 +998,7 @@ the code does the other thing.
   by root-relative path,
   plus a query expression that can filter files.
   There is no file-name glob exclusion inside `ignore_dirs`,
-  so a rule such as
-  "ignore `*.partial`" belongs in the trigger expression,
+  so a rule such as "ignore `*.partial`" belongs in the trigger expression,
   not in `ignore_dirs`.
 
 #### E24 Linux inotify watch limit exhaustion: a loud, global poison state
@@ -1056,18 +1015,14 @@ the code does the other thing.
   - `watchman/watcher/inotify.cpp:218-227` throws `std::system_error(err, inotify_category(), "inotify_add_watch")`
     when `inotify_add_watch` fails,
     for example with `ENOSPC`.
-  - `watchman/Errors.cpp:47-49` maps `ENOSPC` to
-    "The user limit on the total number of inotify watches was reached;
+  - `watchman/Errors.cpp:47-49` maps `ENOSPC` to "The user limit on the total number of inotify watches was reached;
     increase the fs.inotify.max_user_watches sysctl".
   - `watchman/Errors.cpp:114-123` makes `ENOSPC`,
     `ENOMEM`,
-    `EMFILE` and `ENFILE`
-    equivalent to `error_code::system_limits_exceeded`.
-  - `watchman/root/warnerr.cpp:30-35` turns that into `set_poison_state(...)` and records
-    `root.failure_reason`;
+    `EMFILE` and `ENFILE` equivalent to `error_code::system_limits_exceeded`.
+  - `watchman/root/warnerr.cpp:30-35` turns that into `set_poison_state(...)` and records `root.failure_reason`;
     `watchman/Poison.cpp:16-41` writes the reason once and refuses to overwrite it.
-  - `watchman/Client.cpp:127-131` answers every command that is not `CMD_POISON_IMMUNE` with the
-    poison text,
+  - `watchman/Client.cpp:127-131` answers every command that is not `CMD_POISON_IMMUNE` with the poison text,
     so the failure is visible to the next client.
   - The moved-in directory path also poisons directly on `ENOSPC`/`ENOMEM`
     (`watchman/watcher/inotify.cpp:310-317`).
@@ -1078,8 +1033,7 @@ the code does the other thing.
   not silent loss and not a fallback watcher.
   The daemon stays up,
   the affected root is marked failed,
-  and every later request returns the
-  poison message until the daemon is restarted with a raised limit.
+  and every later request returns the poison message until the daemon is restarted with a raised limit.
   A separate overflow path exists for the kernel's event queue:
   `IN_Q_OVERFLOW` schedules a recrawl
   (`watchman/watcher/inotify.cpp:255-259`,
@@ -1108,8 +1062,7 @@ the code does the other thing.
   2026-11-25.
 - Outcome:
   a registered trigger keeps the root from being reaped,
-  because the condition requires
-  `triggers` to be empty.
+  because the condition requires `triggers` to be empty.
   The editord handover's "leaves a watch ... until a 5-day idle window" holds only without a trigger
   or subscription;
   with one,
@@ -1127,10 +1080,8 @@ the code does the other thing.
 - Status:
   pass.
 - Source:
-  - `watchman/sockname.cpp:18-26` returns `flags.unix_sock_name` on POSIX and
-    `flags.named_pipe_path` on Windows;
-    the names are computed in
-    `watchman/main.cpp:644-651` (`\\.\pipe\watchman-<user>` on Windows,
+  - `watchman/sockname.cpp:18-26` returns `flags.unix_sock_name` on POSIX and `flags.named_pipe_path` on Windows;
+    the names are computed in `watchman/main.cpp:644-651` (`\\.\pipe\watchman-<user>` on Windows,
     a Unix socket elsewhere).
   - `watchman/listener.cpp:67-104` creates a `PF_LOCAL` `SOCK_STREAM` socket,
     binds it,
@@ -1167,12 +1118,10 @@ the code does the other thing.
   - `watchman/PathUtils.cpp:154-184` creates it with `chmod(state_dir, 0700)` when it creates it.
   - `watchman/PathUtils.cpp:32-72` `verify_dir_ownership` refuses a state directory whose owner is not
     the effective user ("the owner of ... doesn't match your euid"),
-    and forces group inheritance with
-    `S_ISGID` at `:45-48`.
+    and forces group inheritance with `S_ISGID` at `:45-48`.
   - `website/docs/install.md:106-112` and `:176-182` tell a user installing by hand to
     `chmod 2777 /usr/local/var/run/watchman`,
-    the shared parent from
-    `CMakeLists.txt:114-117`;
+    the shared parent from `CMakeLists.txt:114-117`;
     the per-user subdirectory is the 0700 one that is verified.
 - Access date:
   2026-11-25.
@@ -1197,8 +1146,7 @@ the code does the other thing.
     `std::make_shared<NullStructuredLogger>()` when the binary string is empty,
     which is the default
     (`cfg_get_string("scribe-cat", "")`),
-    and only builds a `SubprocessScribeLogger` when both
-    settings are present.
+    and only builds a `SubprocessScribeLogger` when both settings are present.
   - The Meta-internal Xplat logger is compiled only under `WATCHMAN_FACEBOOK_INTERNAL`
     (`watchman/telemetry/WatchmanStructuredLogger.cpp:17-24`,
     `:108-118`).
@@ -1240,22 +1188,19 @@ the code does the other thing.
     then runs `/bin/launchctl load -F <plist>` (`:549-553`),
     falling back to plain daemonizing (`:563`).
   - Windows elevation:
-    the client de-elevates only when
-    `should_deelevate_on_startup` is set (`watchman/main.cpp:881-891`),
+    the client de-elevates only when `should_deelevate_on_startup` is set (`watchman/main.cpp:881-891`),
     with the comment that an elevated daemon cannot be reached from a non-elevated client.
 - Access date:
   2026-11-25.
 - Outcome:
   no privileged operations on Linux;
-  a user-level LaunchAgent on macOS that restarts a
-  crashed daemon at login;
+  a user-level LaunchAgent on macOS that restarts a crashed daemon at login;
   a detached process on Windows.
 
 ## Repository precedent (counterevidence)
 
 Every verdict this repository already recorded about Watchman,
-found by searching `doc/` and package
-docs for the name,
+found by searching `doc/` and package docs for the name,
 with whether it bears on this job.
 
 - `package-paused/desktop-daemon/editord/HANDOVER.custom-dev-server-watcher.md:143-163`
@@ -1283,8 +1228,7 @@ with whether it bears on this job.
   and E25 shows a registered trigger prevents the 5-day reaping the handover describes.
   The handover's verdict is a cost judgement,
   not a hard-gate result,
-  so it is counterevidence
-  rather than a failure.
+  so it is counterevidence rather than a failure.
 - `package/watch-restart/cli/README.md:331-335` repeats it for the restart tool's watcher choice:
   "watchman (daemon designed to amortise across many tools;
   one project is the wrong scale)".
@@ -1296,23 +1240,19 @@ with whether it bears on this job.
   "no extension or plugin mechanism page exists".
   Bearing on this job:
   none.
-  The requirement that drove it (a monorepo manager's extension surface)
-  is not a requirement here.
+  The requirement that drove it (a monorepo manager's extension surface) is not a requirement here.
 - `doc/audit/tech-monorepo-manager-vet-2026-09-16.md:850-855` exits it again at a re-screen for
   a documentation confusion trigger:
-  the install page said the Linux binaries build on Ubuntu 20.04 while the release workflow used
-  `ubuntu-24.04`,
+  the install page said the Linux binaries build on Ubuntu 20.04 while the release workflow used `ubuntu-24.04`,
   and kept a macOS 10.6 section.
   Bearing on this job:
   the stale text is gone at this tag.
   `website/docs/install.md:145` now says the `.deb` works on "Ubuntu 24.04,
-  Debian 13 and newer"
-  and `:281` still has the macOS 10.6 section,
+  Debian 13 and newer" and `:281` still has the macOS 10.6 section,
   marked "Only applicable on macOS 10.6 and earlier".
 - `doc/planning/monorepo-manager-route-research/stack-node-libraries.md:237-252` measured
   "The latest Watchman release `v2026.09.14.00` has 0 assets;
-  the newest release with assets is
-  `v2026.07.27.00`" and `:744-760` ranks Watchman fifth of eight for that decision,
+  the newest release with assets is `v2026.07.27.00`" and `:744-760` ranks Watchman fifth of eight for that decision,
   disqualifying it for "an external daemon the user must install and keep running;
   no current release assets,
   the newest RPM targets Fedora 42 while the host is Fedora 44,
@@ -1320,8 +1260,7 @@ with whether it bears on this job.
   Bearing on this job:
   the asset claim has changed.
   On 2026-11-25 the newest three releases have assets,
-  and `v2026.11.23.00` is the first in the last
-  30 with macOS and Windows zips (E33).
+  and `v2026.11.23.00` is the first in the last 30 with macOS and Windows zips (E33).
   The "no `mise` entry" and "external daemon" costs remain.
 - `doc/planning/monorepo-manager-route-research/from-scratch-inputs.md:663-700` reads the trigger
   documentation as a design input and quotes `website/docs/cmd/trigger.md:23-24`
@@ -1335,8 +1274,7 @@ with whether it bears on this job.
   Bearing on this job:
   none.
   Those are toolchain requirements of another product,
-  not verdicts on
-  Watchman as a change-to-command watcher.
+  not verdicts on Watchman as a change-to-command watcher.
 - `doc/planning/monorepo-manager-from-scratch-design.md:3080` and
   `doc/planning/monorepo-manager-route-research/stack-rust.md:509` cite "Watchman clocks" as a design
   precedent for a clock model.
@@ -1424,11 +1362,9 @@ all run on 2026-11-25 against `meta/watchman`:
   - Maintainer comments exist on two:
     genevievehelsel on 1366 (cookies left in a Git worktree's CWD),
     and MichaelCuevas on 1349,
-    where he writes
-    "Thanks for flagging!
+    where he writes "Thanks for flagging!
     I've updated the licenses in source,
-    and I'll publish new NPM package
-    versions soon."
+    and I'll publish new NPM package versions soon."
   - The other eight have no maintainer comment,
     and none of the ten carries a label:
     1359 (macOS binaries unsigned,
@@ -1480,11 +1416,9 @@ all run on 2026-11-25 against `meta/watchman`:
   1362;
   plus 1347 because it fixes E12's dead branch.
 - Findings:
-  - `search/issues q='repo:meta/watchman is:pr is:merged merged:>2025-11-25'` returns exactly one
-    result:
+  - `search/issues q='repo:meta/watchman is:pr is:merged merged:>2025-11-25'` returns exactly one result:
     1376 "Re-sync with internal repository",
-    opened and merged by `meta-codesync[bot]` on
-    2026-11-24.
+    opened and merged by `meta-codesync[bot]` on 2026-11-24.
   - 1371,
     1373,
     1375,
@@ -1514,8 +1448,7 @@ all run on 2026-11-25 against `meta/watchman`:
 - Outcome:
   the public pull-request path is not how code lands.
   A fix a user wants cannot be expected to arrive through a public PR,
-  and one that fixes a watcher bug
-  in this job's area has sat unreviewed for about six months.
+  and one that fixes a watcher bug in this job's area has sat unreviewed for about six months.
 
 ### E33 Release cadence and whether assets exist
 
@@ -1531,16 +1464,13 @@ all run on 2026-11-25 against `meta/watchman`:
   - weekly tags,
     all `draft:false` and `prerelease:false`,
     named `vYYYY.MM.DD.00`,
-    and published on the Monday in the name (the target release's tag commit is dated
-    2026-11-22,
+    and published on the Monday in the name (the target release's tag commit is dated 2026-11-22,
     and it was published 2026-11-23).
   - of the 30 most recent,
     14 published no assets at all,
-    including 13 consecutive weeks from
-    2026-08-03 to 2026-10-26.
+    including 13 consecutive weeks from 2026-08-03 to 2026-10-26.
   - the target release `v2026.11.23.00` has 8 assets,
-    and is the only release in those 30 with a macOS
-    zip,
+    and is the only release in those 30 with a macOS zip,
     a Windows zip,
     and a Linux arm64 zip.
     The two before it ship only the Linux x86-64 zip,
@@ -1633,8 +1563,7 @@ all run on 2026-11-25 against `meta/watchman`:
   2026-11-25.
 - Outcome:
   active releases with weak public issue support,
-  and one core behaviour this job depends on
-  has been reported and ignored since 2019.
+  and one core behaviour this job depends on has been reported and ignored since 2019.
 
 ## What this run did not do
 
@@ -1651,8 +1580,7 @@ all run on 2026-11-25 against `meta/watchman`:
 - No runtime measurement of the kill behaviour in E17 to E19.
   It is read from source and corroborated by issue 703,
   which is a user report,
-  not a reproduction
-  performed here.
+  not a reproduction performed here.
   The skill's external execution gate and finalist validation remain for a later run.
 - No review of the C++ source beyond the paths that decide the constraints and capabilities above.
   Large parts of `watchman/` were not read:
@@ -1673,10 +1601,8 @@ all run on 2026-11-25 against `meta/watchman`:
 - The vet report's ledger entry says the prebuilt boundary comes with "checksum files".
   There are none:
   the eight assets are binaries only,
-  and the only digests are GitHub's own
-  `sha256:` fields (E06).
-- The vet report records as capability that "triggers run one process at a time and re-evaluate after
-  it exits",
+  and the only digests are GitHub's own `sha256:` fields (E06).
+- The vet report records as capability that "triggers run one process at a time and re-evaluate after it exits",
   and its round-4 screening sends Watchman on with the queue requirement "met natively".
   The released source kills the running trigger command before the next spawn (E17),
   the documentation's claim to the contrary is stale (E18),
@@ -1692,8 +1618,7 @@ all run on 2026-11-25 against `meta/watchman`:
   this file records what the tag's source and assets support and leaves the OS floor to a later run.
 - `AGENTS.md` asks for long-form options and no external `timeout`;
   both were kept.
-  The one deliberate deviation from the prompt's instruction set is that nothing in the candidate was
-  executed,
+  The one deliberate deviation from the prompt's instruction set is that nothing in the candidate was executed,
   which the prompt itself required.
 
 ## Summary: each hard constraint as pass, fail or open
@@ -1706,8 +1631,7 @@ with the record that decides each.
   pass.
   E01 (MIT,
   `LICENSE:1-3`),
-  E02 (tag `v2026.11.23.00`
-  is commit `389ebc8` and the whole tree is readable).
+  E02 (tag `v2026.11.23.00` is commit `389ebc8` and the whole tree is readable).
 - **Runs an arbitrary command,
   here `systemctl --user start rclone-bisync-garage.service`**:
   pass.
@@ -1734,8 +1658,7 @@ with the record that decides each.
 - **After a change that lands while a sync runs,
   one more sync starts after that run ends**:
   fail.
-  E17 (on Linux and macOS the running trigger command is SIGTERM'd and waited for before the
-  next spawn),
+  E17 (on Linux and macOS the running trigger command is SIGTERM'd and waited for before the next spawn),
   E18 (the documentation says otherwise;
   issue 703 reports the kill).
   On Windows E19 serialises by blocking,
@@ -1754,10 +1677,8 @@ with the record that decides each.
   fail.
   E17 (there is no queue;
   the running child is killed and replaced),
-  E19 (Windows blocks instead of
-  queueing).
+  E19 (Windows blocks instead of queueing).
 
 Result:
 three of the seven hard constraints fail on the released source,
-so this candidate does not
-reach finalist validation in this vet on the evidence in this file.
+so this candidate does not reach finalist validation in this vet on the evidence in this file.

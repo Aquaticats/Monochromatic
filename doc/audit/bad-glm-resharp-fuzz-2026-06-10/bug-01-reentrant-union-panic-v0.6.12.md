@@ -8,15 +8,13 @@
    compile time,
    inside `Regex::with_options`.
 - Severity:
-   user input can abort the host process in debug builds (where
-  the `reentrant-assert` feature is enabled by default).
+   user input can abort the host process in debug builds (where the `reentrant-assert` feature is enabled by default).
 
 ## Status
 
 The developer claimed BUG-1 was fixed.
 It is not.
-The panic still fires on
-ARM64 v0.6.12 on patterns that cause recursive union rewrite.
+The panic still fires on ARM64 v0.6.12 on patterns that cause recursive union rewrite.
 
 ## Minimal reproducer
 
@@ -63,36 +61,28 @@ with alternation and bounded repeat that the option-sweep does not).
 
 ## Root cause
 
-`attempt_rw_union_2` at `resharp-algebra/src/lib.rs:2724` calls
-`mk_union`,
+`attempt_rw_union_2` at `resharp-algebra/src/lib.rs:2724` calls `mk_union`,
 which calls `attempt_rw_union_2_inner`,
-which calls
-`attempt_rw_union_2` again (frames #31-#48 show the recursion).
-The
-`reentrant-assert` feature guard panics when `rw_union_depth > 0`,
+which calls `attempt_rw_union_2` again (frames #31-#48 show the recursion).
+The `reentrant-assert` feature guard panics when `rw_union_depth > 0`,
 detecting the recursion.
 In release builds,
-this returns `None` instead
-of panicking.
+this returns `None` instead of panicking.
 
-The developer may consider this "by design" since the release fallback is
-correct,
+The developer may consider this "by design" since the release fallback is correct,
 but:
 1.  The `reentrant-assert` feature is a **default feature**,
      so debug builds
     (which every developer and test suite uses) will panic on user input.
 2.  The panic message says "this is a bug",
-     confirming the developer's own
-    assessment that this is a bug,
+     confirming the developer's own assessment that this is a bug,
      not intended behaviour.
 
 ## Relationship to 06-04 campaign
 
 This is the exact same BUG-1 from the 2026-06-04 campaign.
-The developer
-claimed it was fixed but it was not;
-no commit between v0.6.9 and v0.6.12
-touches the `attempt_rw_union_2` re-entrancy guard.
+The developer claimed it was fixed but it was not;
+no commit between v0.6.9 and v0.6.12 touches the `attempt_rw_union_2` re-entrancy guard.
 
 ## Artifact
 

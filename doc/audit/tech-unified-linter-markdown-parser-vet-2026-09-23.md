@@ -9,8 +9,7 @@ one validated finalist,
 recommendation Sätteri's Rust crates
 (`satteri-pulldown-cmark` 0.6.3,
 `satteri-arena` 0.3.1,
-`satteri-ast` 0.5.3)
-under the condition and material risks in "Recommendation".
+`satteri-ast` 0.5.3) under the condition and material risks in "Recommendation".
 Not adopted:
 no decision record exists and no product code changed.
 
@@ -620,8 +619,7 @@ serious alternative,
 then hard-gate confirmed,
 then validated.
 The high-level `satteri` 0.2.13 wrapper
-(published from `f2eb29a`)
-and the retired `satteri-mdast` 0.1.0 and `satteri-hast` 0.1.0 add nothing a linter needs.
+(published from `f2eb29a`) and the retired `satteri-mdast` 0.1.0 and `satteri-hast` 0.1.0 add nothing a linter needs.
 
 #### `markdown` (markdown-rs) 1.0.0
 
@@ -858,8 +856,7 @@ tree-sitter.
    `topic:markdown language:rust parser` (83,
    0 new);
    code `mdxTextExpression language:rust` (156 repositories,
-   4 new)
-   and `"mdx_jsx" language:rust` (97 repositories,
+   4 new) and `"mdx_jsx" language:rust` (97 repositories,
    39 new,
    mostly vendored Next.js `turbopack-mdx`);
    0 new independent parsers.
@@ -916,8 +913,7 @@ with a full log per run in `data/logs/`.
    `cargo generate-lockfile`,
    `rustup toolchain install`,
    `npm install --global pnpm@11.10.0`,
-   `pnpm install --frozen-lockfile --ignore-scripts`)
-   and the derived image build;
+   `pnpm install --frozen-lockfile --ignore-scripts`) and the derived image build;
    `none` for every build,
    test,
    probe,
@@ -1431,8 +1427,7 @@ repository nightly.
 A first run per target stopped at its first crash;
 four 600-second runs followed in fork mode with `-ignore_crashes=1`,
 in cargo-fuzz's default mode (optimized with debug assertions and overflow checks,
-as a dev-profile build checks)
-and with `-O` (release semantics).
+as a dev-profile build checks) and with `-O` (release semantics).
 All 93 artifacts were replayed and grouped by site (`scripts/fuzz-triage.ts`,
 `data/fuzz-triage.jsonl`):
 
@@ -1697,8 +1692,7 @@ created 2026-03-22):
    `SECURITY.md` promises acknowledgement within 48 working hours.
   Issue #306 (2026-09-19) reports two private advisories
    (`GHSA-7hg6-666q-rcf7`,
-   `GHSA-hx2j-xq45-6xpw`)
-   left unacknowledged after a follow-up;
+   `GHSA-hx2j-xq45-6xpw`) left unacknowledged after a follow-up;
    the maintainer answered the same day that notifications were not reaching her.
   No advisory is published,
    so the affected component is unknown.
@@ -1915,8 +1909,7 @@ Pros:
 - About 15 to 25 times faster than markdown-rs on the corpus.
 - Upstream tests are extensive (2,082 Rust tests,
    3,114 JavaScript tests,
-   359 differential fuzz properties)
-   and green on the pinned toolchain.
+   359 differential fuzz properties) and green on the pinned toolchain.
 
 Cons:
 
@@ -2141,8 +2134,7 @@ Integration notes for the Markdown language plugin:
    (`decode_heading_data`,
    `decode_code_data`,
    `decode_reference_data`,
-   and the rest)
-   behind the plugin's own typed view over the arena.
+   and the rest) behind the plugin's own typed view over the arena.
 - Keep the parity harness as the upgrade gate:
    corpus tree parity,
    the ported unit tests,

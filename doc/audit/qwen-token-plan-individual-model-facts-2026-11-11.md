@@ -3,10 +3,8 @@
 Read-only web research record for the Qwen Token Plan (individual plan,
 international) model surface.
 The session ran from 2026-11-11T05:04:39-05:00;
-every quoted page was fetched in that
-session and its quoted text was checked against the fetched page text.
-No endpoint was called
-from this session,
+every quoted page was fetched in that session and its quoted text was checked against the fetched page text.
+No endpoint was called from this session,
 so nothing below is a live probe.
 
 The endpoints under audit are `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1` and
@@ -16,15 +14,13 @@ The endpoints under audit are `https://token-plan.maas.qwencloudapi.com/compatib
 
 - measured:
   an observation of the live endpoints,
-  supplied by the requesting session and not
-  re-measured here.
+  supplied by the requesting session and not re-measured here.
 - documented:
   stated by official documentation,
   cited inline.
 - unknown:
   no official documentation found;
-  the searches run are listed in
-  "Searches performed for question 1".
+  the searches run are listed in "Searches performed for question 1".
 
 ## Question 1: is there a documented per-model metadata API?
 
@@ -32,31 +28,25 @@ The endpoints under audit are `https://token-plan.maas.qwencloudapi.com/compatib
 
 Yes for Alibaba Cloud Model Studio (百炼,
 DashScope),
-and no for the Token Plan OpenAI-compatible
-surface itself.
+and no for the Token Plan OpenAI-compatible surface itself.
 Model Studio documents `GET /api/v1/models`,
-which returns per-model context
-windows,
+which returns per-model context windows,
 token limits,
 modalities,
 capability codes,
 and prices.
-The Token Plan
-`/compatible-mode/v1/models` listing returns bare ids only,
-and no Token Plan document describes a
-metadata endpoint on the Token Plan hosts.
+The Token Plan `/compatible-mode/v1/models` listing returns bare ids only,
+and no Token Plan document describes a metadata endpoint on the Token Plan hosts.
 
 ### Endpoint and authentication
 
 - documented:
-  `GET /api/v1/models` is documented to "Retrieve the list of available models on
-  Model Studio",
+  `GET /api/v1/models` is documented to "Retrieve the list of available models on Model Studio",
   with filtering "by model provider,
   modality type,
   model capability,
   and deployment mode",
-  returning "information such as pricing and context length"
-  [list-models-intro][] [list-models-scope][].
+  returning "information such as pricing and context length" [list-models-intro][] [list-models-scope][].
 - documented:
   the request URL is per region and carries a workspace id,
   for example `https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/models` (Singapore),
@@ -93,8 +83,7 @@ metadata endpoint on the Token Plan hosts.
   `VG` (video generation),
   `ASR`,
   `TTS`,
-  and `Realtime-Chatting` (realtime voice chat)
-  [list-models-capabilities][] [list-models-tg][].
+  and `Realtime-Chatting` (realtime voice chat) [list-models-capabilities][] [list-models-tg][].
 
 ### Request and response shape
 
@@ -146,8 +135,7 @@ metadata endpoint on the Token Plan hosts.
 ### The Alibaba Cloud OpenAPI alternative
 
 - documented:
-  the Model Studio OpenAPI action `ListModels` (version 2026-02-10) is
-  `GET /modelstudio/models`,
+  the Model Studio OpenAPI action `ListModels` (version 2026-02-10) is `GET /modelstudio/models`,
   authenticated with Alibaba Cloud signature credentials,
   filtering by `providers`,
   `capabilities`,
@@ -165,40 +153,32 @@ metadata endpoint on the Token Plan hosts.
 ### What the OpenAI-compatible surface returns
 
 - measured:
-  `GET /models` on both Token Plan `/compatible-mode/v1` endpoints returned the same 21
-  bare model ids with only `id`,
+  `GET /models` on both Token Plan `/compatible-mode/v1` endpoints returned the same 21 bare model ids with only `id`,
   `created`,
   `owned_by`,
-  `object` (observation from the requesting
-  session).
+  `object` (observation from the requesting session).
 - documented:
   the OpenAI-compatible Chat API reference documents request and response bodies for
   `/compatible-mode/v1/chat/completions`,
   including `model` in responses,
-  and documents no
-  metadata listing beyond model ids [chatref][].
+  and documents no metadata listing beyond model ids [chatref][].
 - unknown:
   no Token Plan document describes a per-model metadata endpoint on
   `token-plan.maas.qwencloudapi.com` or `token-plan.ap-southeast-1.maas.aliyuncs.com`.
   The Token Plan docs cover the OpenAI-compatible,
   Anthropic-compatible,
-  and dedicated modality endpoints
-  [tp-quickstart][] [tp-overview][].
+  and dedicated modality endpoints [tp-quickstart][] [tp-overview][].
 - unknown:
   whether a Token Plan `sk-sp-` key can call `GET /api/v1/models` is not documented.
-  The docs state that Token Plan keys and pay-as-you-go keys are separate and cannot be used
-  interchangeably,
-  so cross-surface use should be treated as unsupported until tested
-  [tp-overview][].
+  The docs state that Token Plan keys and pay-as-you-go keys are separate and cannot be used interchangeably,
+  so cross-surface use should be treated as unsupported until tested [tp-overview][].
 
 ### Searches performed for question 1
 
 - web searches:
   `token-plan.maas.qwencloudapi.com Qwen Token Plan`,
-  `Qwen Token Plan individual
-  plan models included OpenAI compatible API`,
-  `Alibaba Cloud Model Studio compatible-mode
-  GET /models endpoint metadata context window`.
+  `Qwen Token Plan individual plan models included OpenAI compatible API`,
+  `Alibaba Cloud Model Studio compatible-mode GET /models endpoint metadata context window`.
 - the full documentation index [docs-index][] (919 lines) read,
   then grepped for model listing,
   model catalog,
@@ -214,13 +194,11 @@ metadata endpoint on the Token Plan hosts.
   the whole api-reference page listing,
   "Thinking",
   "Text generation models",
-  and the per-model pages
-  cited below.
+  and the per-model pages cited below.
 - conclusion:
   the only documented per-model metadata API is Model Studio `GET /api/v1/models`
   (mirrored by the OpenAPI `ListModels` action).
-  The compatible-mode `/models` listing is bare
-  model enumeration.
+  The compatible-mode `/models` listing is bare model enumeration.
 
 ## Question 2: per-model documented facts
 
@@ -234,8 +212,7 @@ metadata endpoint on the Token Plan hosts.
 - documented:
   preview status:
   "available through Token Plan only";
-  pay-as-you-go access is not
-  supported;
+  pay-as-you-go access is not supported;
   "The preview period runs from 10:00 on November 11,
   2026 to 24:00 on November 25,
   2026 (UTC+8)" and the model is retired after the preview ends [q4mp-tp][] [q4mp-window][].
@@ -245,8 +222,7 @@ metadata endpoint on the Token Plan hosts.
   shared by thinking and the final answer" [q4mp-out][].
 - documented:
   "Thinking is enabled by default;
-  use reasoning_effort to adjust reasoning
-  intensity" [q4mp-think][];
+  use reasoning_effort to adjust reasoning intensity" [q4mp-think][];
   accepted `reasoning_effort` values are `low`,
   `medium`,
   `xhigh` with default `xhigh` [q4mp-effort][] [chatref-qwen-effort][].
@@ -273,8 +249,7 @@ metadata endpoint on the Token Plan hosts.
   `preserve_thinking` is enabled by default for this model [thinking][].
 - documented:
   the model release changelog entry is dated November 11,
-  2026 and repeats
-  "Available through Token Plan only" [releases-q4mp][].
+  2026 and repeats "Available through Token Plan only" [releases-q4mp][].
 - documented:
   the Token Plan supported-models page lists it with capabilities "Text Generation,
   Reasoning Model,
@@ -290,8 +265,7 @@ metadata endpoint on the Token Plan hosts.
 - measured:
   present in the `GET /models` output of both Token Plan endpoints.
 - documented:
-  the Token Plan supported-models page lists `auto` under brand Qwen with capabilities
-  "Reasoning Model,
+  the Token Plan supported-models page lists `auto` under brand Qwen with capabilities "Reasoning Model,
   Text Generation" and a "New" marker [tp-list][].
 - documented:
   official client integration examples use `auto` as a model id on Token Plan,
@@ -309,8 +283,7 @@ metadata endpoint on the Token Plan hosts.
   No official page describing the bare `auto` id was found.
 - caution:
   the Alibaba Cloud Model Studio "Intelligent Routing" feature is separate;
-  it issues per-workspace codes of the form `auto-model-XXXXXXXX` with documented candidate pools and
-  strategies,
+  it issues per-workspace codes of the form `auto-model-XXXXXXXX` with documented candidate pools and strategies,
   and is not documentation of the bare `auto` id [routing][].
 
 ### deepseek-v4.1-flash
@@ -329,16 +302,14 @@ metadata endpoint on the Token Plan hosts.
   context window 1000000,
   max input (thinking mode) 1000000,
   max output (thinking mode) 393216,
-  max chain-of-thought 393216
-  [ds41-limits][].
+  max chain-of-thought 393216 [ds41-limits][].
 - documented:
   input modality Text and Image;
   output modality Text;
   function calling supported;
   structured outputs JSON Object only;
   context caching supported;
-  batch inference and fine-tuning
-  unsupported [ds41][].
+  batch inference and fine-tuning unsupported [ds41][].
 - documented:
   hybrid thinking,
   thinking enabled by default [thinking][].
@@ -349,20 +320,17 @@ metadata endpoint on the Token Plan hosts.
   `low` (low-intensity inference);
   `minimal` maps to `low`,
   `medium` and `xhigh` map to `high`,
-  `ultra` maps to `max`
-  [chatref-ds-effort][] [chatref-ds-map][].
+  `ultra` maps to `max` [chatref-ds-effort][] [chatref-ds-map][].
 - documented:
   Chat Completions,
   Responses API,
-  and Anthropic API are supported for this family
-  [ds41][].
+  and Anthropic API are supported for this family [ds41][].
 
 ### deepseek-v4.1-flash-1017
 
 - documented:
   snapshot of the same family:
-  "DeepSeek-V4.1-Flash-1017 is the latest iteration of
-  V4.1-Flash",
+  "DeepSeek-V4.1-Flash-1017 is the latest iteration of V4.1-Flash",
   retaining "the same 552B-parameter MoE,
   native multimodal visual understanding,
   1M-token context window,
@@ -416,15 +384,12 @@ metadata endpoint on the Token Plan hosts.
   converting to `thinking_budget` 4096,
   16384,
   262144,
-  with default `thinking_budget` 131072
-  [chatref-qwen-effort][].
+  with default `thinking_budget` 131072 [chatref-qwen-effort][].
 - documented:
-  `reasoning_effort` and `thinking_budget` cannot be set together for this model
-  family;
+  `reasoning_effort` and `thinking_budget` cannot be set together for this model family;
   setting both is an error [chatref-qwen-effort][].
 - documented:
-  snapshot `qwen3.8-max-0902` (alias `qwen3.8-max-2026-09-02`) has the same context
-  limits [q38max][].
+  snapshot `qwen3.8-max-0902` (alias `qwen3.8-max-2026-09-02`) has the same context limits [q38max][].
 
 ### qwen3.8-flash
 
@@ -444,8 +409,7 @@ metadata endpoint on the Token Plan hosts.
   `reasoning_effort` options `low`,
   `medium`,
   `xhigh` with default `xhigh`,
-  same mapping as `qwen3.8-max`
-  [thinking][] [chatref-qwen-effort][].
+  same mapping as `qwen3.8-max` [thinking][] [chatref-qwen-effort][].
 - documented:
   compatible with both OpenAI and Anthropic API protocols [q38flash][].
 
@@ -455,8 +419,7 @@ metadata endpoint on the Token Plan hosts.
   "GLM-5.3 is Z.ai's flagship large language model for coding and agentic tasks",
   supporting "a 1M-token context window,
   128K-token maximum output,
-  and three reasoning effort
-  levels" [glm53-effort][].
+  and three reasoning effort levels" [glm53-effort][].
 - documented:
   context limits:
   max input 1048576,
@@ -469,8 +432,7 @@ metadata endpoint on the Token Plan hosts.
 - documented:
   thinking-only:
   the model always performs thinking;
-  `enable_thinking` supports only
-  true and passing false fails the request [chatref-glm53-effort][] [thinking][].
+  `enable_thinking` supports only true and passing false fails the request [chatref-glm53-effort][] [thinking][].
 - documented:
   `reasoning_effort` default `max`;
   valid values `max` (deep reasoning),
@@ -478,16 +440,14 @@ metadata endpoint on the Token Plan hosts.
   `low` (light reasoning) [chatref-glm53-effort][].
 - documented:
   function calling and structured outputs supported;
-  web search unsupported in the
-  Singapore deployment scope [glm53][].
+  web search unsupported in the Singapore deployment scope [glm53][].
 - documented:
   the inference service provider for this id is QwenCloud [glm53][].
 
 ### glm-5.2
 
 - documented:
-  flagship model from Zhipu AI for long-horizon tasks with an ultra-long 1M context
-  window [glm52][].
+  flagship model from Zhipu AI for long-horizon tasks with an ultra-long 1M context window [glm52][].
 - documented:
   context limits:
   max input 1048576,
@@ -511,8 +471,7 @@ metadata endpoint on the Token Plan hosts.
   `xhigh` maps to `max` [chatref-glm-effort][].
 - documented:
   function calling and structured outputs supported;
-  web search is supported in the
-  Singapore scope and unsupported in the Beijing scope [glm52][].
+  web search is supported in the Singapore scope and unsupported in the Beijing scope [glm52][].
 
 ## Question 3: classification of the 21 ids
 
@@ -547,11 +506,9 @@ Type labels come from the Token Plan supported-models page [tp-list][] unless st
 
 - `auto`:
   documented as "Reasoning Model,
-  Text Generation" on the Token Plan page and used as a
-  model id in official client configs;
+  Text Generation" on the Token Plan page and used as a model id in official client configs;
   classified here as a router alias,
-  with routing behavior
-  unknown [tp-list][] [qwen-code-cn][].
+  with routing behavior unknown [tp-list][] [qwen-code-cn][].
 
 ### Image generation
 
@@ -589,8 +546,7 @@ Type labels come from the Token Plan supported-models page [tp-list][] unless st
 - `qwen-audio-3.0-realtime-plus`.
 - documented:
   labeled "Realtime Chatting";
-  the Token Plan docs describe a real-time voice
-  conversation integration path for it [tp-list][] [tp-overview][].
+  the Token Plan docs describe a real-time voice conversation integration path for it [tp-list][] [tp-overview][].
 
 ### Set differences between the measured and documented lists
 
@@ -601,16 +557,14 @@ Type labels come from the Token Plan supported-models page [tp-list][] unless st
   `happyhorse-1.1-t2v`,
   `happyhorse-1.1-i2v` as "Video Generation" [tp-list][].
 - unknown:
-  why the HappyHorse ids are absent from the `GET /models` output while documented as
-  Token Plan models (plan tier,
+  why the HappyHorse ids are absent from the `GET /models` output while documented as Token Plan models (plan tier,
   region,
   or listing behavior).
 
 ## Question 4: official model-listing pages for the individual plan
 
 - documented:
-  the international Token Plan model list is the "Supported Models" section of the
-  Token Plan benefits page:
+  the international Token Plan model list is the "Supported Models" section of the Token Plan benefits page:
   "Token Plan supports Qwen and other mainstream third-party models,
   covering text,
   image,
@@ -627,16 +581,13 @@ Type labels come from the Token Plan supported-models page [tp-list][] unless st
   the Token Plan Individual quickstart gives endpoints and multimodal integration
   guidance but has no model table [tp-quickstart][].
 - documented:
-  the China-side Aliyun Token Plan benefit page advertises the Qwen4-Max preview
-  launch and plan tiers;
+  the China-side Aliyun Token Plan benefit page advertises the Qwen4-Max preview launch and plan tiers;
   its fetched content on 2026-11-11 showed no model table [aliyun-benefit][].
 - documented:
-  an Aliyun developer community article dated 2026-09-22 reproduces a Token Plan
-  individual model table with brand,
+  an Aliyun developer community article dated 2026-09-22 reproduces a Token Plan individual model table with brand,
   model id,
   and capability columns;
-  treat it as secondary
-  material [aliyun-article][].
+  treat it as secondary material [aliyun-article][].
 
 ## Sources
 
@@ -703,13 +654,10 @@ Type labels come from the Token Plan supported-models page [tp-list][] unless st
 - unknown:
   whether Token Plan `sk-sp-` keys can call Model Studio `GET /api/v1/models`.
 - unknown:
-  why HappyHorse ids are documented for Token Plan but missing from the measured
-  `GET /models` output.
+  why HappyHorse ids are documented for Token Plan but missing from the measured `GET /models` output.
 - limit:
   this session made no live endpoint calls;
-  "measured" facts are the requesting session's
-  observations.
+  "measured" facts are the requesting session's observations.
 - limit:
   documentation pages are live documents;
-  the quoted text was fetched in one session
-  beginning 2026-11-11T05:04:39-05:00 and can change later.
+  the quoted text was fetched in one session beginning 2026-11-11T05:04:39-05:00 and can change later.

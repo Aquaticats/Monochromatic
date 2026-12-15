@@ -110,8 +110,7 @@ because:
 -   the opening excerpt is shown only on a cut,
     and this stream completed;
 -   and had it been shown it would have carried envelope rather than words,
-    since `partialText` is the raw event stream and every such body opens
-    `data: {"id":"`,
+    since `partialText` is the raw event stream and every such body opens `data: {"id":"`,
     with a bare hexadecimal id in production
     and `chatcmpl-tabby` in the fixture that demonstrated it.
 
@@ -137,8 +136,7 @@ and today nobody knows which.
 
 Read at 1148 completed-or-cut streams,
 four hours into the pass.
-Call counts are near enough equal across the roster that this is a RATE difference
-rather than a volume artefact:
+Call counts are near enough equal across the roster that this is a RATE difference rather than a volume artefact:
 
 ```text
 model                                              streams   cuts     rate
@@ -263,8 +261,7 @@ different stage shapes,
 provider capacity,
 routing and time of day are all unexcluded,
 and one pass over five entries is one workload.
-What it does say is that the stated reason for disabling the guard
-is not what the current traffic looks like,
+What it does say is that the stated reason for disabling the guard is not what the current traffic looks like,
 and that a first-byte window is worth re-deriving rather than assumed useless.
 
 ## Three workloads agree on the middle and disagree with any small window

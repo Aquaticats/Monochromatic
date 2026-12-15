@@ -36,8 +36,7 @@ album or track.
 - A difference smaller than the spread of the repeats is not reported as a difference.
 - The host is shared with other work.
   The one-minute load average at the start of the 85 desktop runs ranged from 4.8 to 32.8,
-  so the spread
-  includes host noise,
+  so the spread includes host noise,
   and the maximum of a cell is often a run that started under high load.
 - Debug logging and the protocol log change timing,
   so the timing runs and the instrumented runs are separate sets.
@@ -62,11 +61,9 @@ album or track.
   60 Hz frame-callback timer pacing the app (the nested window is minimized in the host session).
   Neither sway nor weston was used.
 - Binary:
-  `bin/music-player` extracted from the release tarball into
-  `/home/user/temp/agent/relmeasure/app/`,
+  `bin/music-player` extracted from the release tarball into `/home/user/temp/agent/relmeasure/app/`,
   run from there;
-  no interpreter or build tool ran inside the download
-  directory.
+  no interpreter or build tool ran inside the download directory.
 - Audio:
   a private PipeWire null sink (`relmeasure_sink`,
   `PIPEWIRE_NODE`),
@@ -130,13 +127,11 @@ for each size every kind).
   Reads the refresh cost with one file added and removed.
 - `wl-cold` and `wl-warm`:
   as `cold` and `warm`,
-  but the app runs under `WAYLAND_DEBUG=client` and
-  `SLINT_DEBUG_PERFORMANCE=refresh_lazy,console`.
+  but the app runs under `WAYLAND_DEBUG=client` and `SLINT_DEBUG_PERFORMANCE=refresh_lazy,console`.
   They read the first frame and the commit cadence while scrolling.
   The protocol log was kept out of the timing runs because it prints every message.
 - `wl-fd`:
-  `wl-warm` limited to the folder panel scroll in the middle of the 10,000 library (see the folder scroll
-  section).
+  `wl-warm` limited to the folder panel scroll in the middle of the 10,000 library (see the folder scroll section).
 - `cold-emptyhome`:
   as `cold` with an empty `HOME`,
   1,000 tracks only.
@@ -167,14 +162,12 @@ for each size every kind).
   about 9.5 seconds.
   The `wl_surface.commit` intervals inside a window come from the protocol log.
   Because the compositor's timer sends frame callbacks every 16.7 ms,
-  a commit interval is
-  16.7 ms when the app keeps up and a multiple of it when the app misses a frame.
+  a commit interval is 16.7 ms when the app keeps up and a multiple of it when the app misses a frame.
 - Callback to commit:
   the time from the `wl_callback.done` of the app's own frame callback
   (the one requested on the default queue,
   not Mesa's) to the next toplevel commit,
-  if that commit follows within
-  100 ms.
+  if that commit follows within 100 ms.
   It is the app's work for one frame (event handling,
   layout,
   drawing calls,
@@ -244,8 +237,7 @@ The first strace run (rep 99) used the same argv without `--summary-wall`.
 Scroll commands sent through the compositor control socket:
 `scroll 750 400 0 1200 steps=60 step-ms=16` (track list,
 flick down,
-then `-1200` up) and
-`scroll 250 300 0 300 steps=60 step-ms=16` (folder panel).
+then `-1200` up) and `scroll 250 300 0 300 steps=60 step-ms=16` (folder panel).
 The deep track position is reached with `scroll 750 400 0 DY steps=N step-ms=5` in chunks of 50 logical pixels per
 event.
 
@@ -332,15 +324,13 @@ so the medians differ and the difference is not separated;
 the instrumented first launches at 10,000 tracks also ran while the first analysis started.
 
 With an empty `HOME` (1,000 tracks,
-five runs) `queue projected` took 736 to 1,179 ms (median 745 ms)
-against 150 ms with the real home;
+five runs) `queue projected` took 736 to 1,179 ms (median 745 ms) against 150 ms with the real home;
 two single exploratory runs gave 2.6 s and 1.3 s (the latter under `strace`).
 A `strace` of the empty-home start shows fontconfig opening font files under `/usr/local/share/fonts`
 (for example `monaspace`) because its per-user cache was empty.
 This is an effect of the host's font set and cache,
 not of the library,
-and is recorded in the notes after the
-findings as a method warning.
+and is recorded in the notes after the findings as a method warning.
 
 ### Memory
 
@@ -415,20 +405,17 @@ then nothing is logged until a second sweep starts:
 3.5,
 20.7,
 34.2,
-71.4 and 90.1 s after the first sweep ended in the
-five runs (79.7 and 114.3 s in two extra runs with more logging),
+71.4 and 90.1 s after the first sweep ended in the five runs (79.7 and 114.3 s in two extra runs with more logging),
 and that second sweep finishes in 9 to 15 ms
 because every track is already exact.
 The wait is not CPU bound:
 the two slowest runs were the two with the lowest host load at their start (7.4 and 5.1).
 Two quantities are kept apart here:
-the gap (first sweep end to second sweep start) and the settle wait (first queue to
-the app being quiet for 3 seconds).
+the gap (first sweep end to second sweep start) and the settle wait (first queue to the app being quiet for 3 seconds).
 The second sweep ended 22.3,
 4.4,
 36.1,
-72.9 and 93.6 s after process start in the five runs (in run order) and the
-app was quiet 28.6,
+72.9 and 93.6 s after process start in the five runs (in run order) and the app was quiet 28.6,
 27.1,
 39.7,
 97.3 and 98.8 s after the first queue.
@@ -464,8 +451,7 @@ per-thread `utime` plus `stime` from `/proc/<pid>/task` and the process `/proc/<
   `wchar` 8.9 to 12.2 MB.
   `write_bytes` is 7.1 to 9.1 times `wchar` in every window.
 - Threads:
-  in three runs two threads each used 37 to 47 ticks (3.7 to 4.7 percent of one core) and
-  a third used 4 to 5 ticks;
+  in three runs two threads each used 37 to 47 ticks (3.7 to 4.7 percent of one core) and a third used 4 to 5 ticks;
   in the other two runs one thread used 30 and 37 ticks.
   These runs were not timed to the end of the drain,
   so which part of the drain each window fell in is not known.
@@ -479,8 +465,7 @@ tracing only `fsync`,
 `sync_file_range`,
 `fallocate`,
 `rename` and `unlink`;
-the exact command is in the
-section on exact commands) counted the same calls both times:
+the exact command is in the section on exact commands) counted the same calls both times:
 10,073 `fsync` calls,
 10,259 and 10,268 `write` calls,
 725 and 822 `pwrite64` calls and 42 `rename` calls.
@@ -494,8 +479,7 @@ settle wait 97.3 s) shows the time inside each call as system time:
 The second run (record rep 98,
 with `--summary-wall`,
 second sweep ended 77.1 s after start,
-settle wait 97.4 s) shows
-wall time inside each call:
+settle wait 97.4 s) shows wall time inside each call:
 91.7 s for all `fsync` calls,
 9.1 ms per call,
 which is 99 percent of the traced time.
@@ -506,8 +490,7 @@ So the drain is the time the disk takes to acknowledge about ten thousand flushe
 not CPU work.
 `strace` slows every call,
 so the absolute times are indicative;
-the same start without `strace` took 27 to 99 s in
-the five timed runs.
+the same start without `strace` took 27 to 99 s in the five timed runs.
 The scratch directory is on `btrfs` (`compress=zstd:3`,
 `ssd`) on an encrypted volume.
 
@@ -625,8 +608,7 @@ and the 500-row list was checked only by the changed-pixel count of 5,234 to 9,2
   32.9 percent.
 
 Missed frames:
-intervals over 20 ms numbered 0 to 4 per window in every cell except one run at the top of the
-100-track list,
+intervals over 20 ms numbered 0 to 4 per window in every cell except one run at the top of the 100-track list,
 which had 52 of them (its longest interval was 28 ms and none exceeded 34 ms).
 An interval over 34 ms appeared in at most one window per cell,
 in the 10,000-track cells only
@@ -635,17 +617,14 @@ and 68 ms deep in another).
 The verification screenshots changed 5,200 to 10,600 pixels in every cell that scrolls.
 
 Reading:
-the app commits at the compositor's 60 Hz pace with a 99th-percentile frame interval of 18 to 19 ms
-at all three sizes,
+the app commits at the compositor's 60 Hz pace with a 99th-percentile frame interval of 18 to 19 ms at all three sizes,
 so the list never fell behind 60 Hz in the median or the 99th percentile run.
 The app's work per frame grows with the list:
-the median callback to commit rose from 1.7 ms (50 rows) to
-2.1 ms (500 rows) to 3.2 ms (5,000 rows),
+the median callback to commit rose from 1.7 ms (50 rows) to 2.1 ms (500 rows) to 3.2 ms (5,000 rows),
 and the CPU use in the window rose from 18 to 21 to 28 percent of a core
 (2.6,
 3.5 and 4.6 ms of CPU per committed frame in the timing set,
-taken as CPU percent divided by 60 frames per
-second).
+taken as CPU percent divided by 60 frames per second).
 All of it stays far under the 16.7 ms budget,
 so the growth costs power,
 not smoothness,
@@ -688,8 +667,7 @@ in this setup.
   middle of the panel (reached with 10 down flicks,
   five `wl-fd` repeats;
   the verification flick changed 15,716 to 15,757 pixels,
-  so the panel
-  was scrolling and not at its end):
+  so the panel was scrolling and not at its end):
   interval 99th percentile 18.2,
   19.0,
   22.1 ms;
@@ -702,8 +680,7 @@ in this setup.
   0 to 9 intervals over 20 ms and 0 to 2 over 34 ms.
 
 The folder panel costs the app 2.5 to 3 ms per frame at 10,000 tracks against 1.4 ms at 1,000,
-in the same way as the
-track list.
+in the same way as the track list.
 In the timing set (`warm`) the same window read 15.2,
 18.3,
 23.2 percent at the top of the 10,000 panel;
@@ -721,8 +698,7 @@ shown folder and hidden folder),
 medians over the five runs:
 
 - The settle wait from the file's creation to the app's `the named paths are planned` line:
-  500 to 502 ms at
-  every size.
+  500 to 502 ms at every size.
   It is a fixed design delay,
   not work.
 - In-process cost from the app's own line (`planned_us`,
@@ -750,13 +726,11 @@ medians over the five runs:
   A hidden folder reads the same within the spread.
 - From the planned line to `warming sweep finished` for the new track:
   2 to 4 ms at 100 and 1,000 tracks,
-  5 to 8 ms at
-  10,000
+  5 to 8 ms at 10,000
   (millisecond resolution of the log lines).
 - CPU of the whole process around one added file (10 ms ticks,
   including a 700 ms observation tail):
-  10 to 30 ms (100
-  tracks),
+  10 to 30 ms (100 tracks),
   30 to 40 ms (1,000),
   160 to 240 ms (10,000) for the shown folder,
   and 0 to 10,
@@ -764,21 +738,18 @@ medians over the five runs:
 
 One added file therefore costs the process 180 ms of CPU at 10,000 tracks (median,
 shown folder),
-about five times the
-cost at 1,000 tracks,
+about five times the cost at 1,000 tracks,
 although the in-process list edit is under 4 ms.
 The remainder is outside the `controller_refresh` timers:
 the `search_feed` lines
 (`library feed started ... installed from the side`) bracket it in the log,
-and nothing here separates them from the
-projection.
+and nothing here separates them from the projection.
 
 ### Projection cost
 
 The app's debug line for the library screen reports `view_ms` and `total_ms`:
 the largest value in a second-launch run was 0 to 1 ms at 100 and 1,000 tracks and 8 to 13 ms (view) and 8 to 14 ms
-(total)
-at 10,000 tracks (debug set,
+(total) at 10,000 tracks (debug set,
 five repeats per size).
 
 ## Android method
@@ -800,8 +771,7 @@ five repeats per size).
 - Launch form from the section "Working agent launch:
   headful,
   host GPU,
-  no container" of
-  `doc/troubleshooting/android-emulator-37-software-renderer-sigsegv.md`:
+  no container" of `doc/troubleshooting/android-emulator-37-software-renderer-sigsegv.md`:
   headful,
   `-gpu host`,
   its own `systemd-run --user` unit with `MemoryMax=12G`,
@@ -823,11 +793,9 @@ five repeats per size).
   stay-on,
   three animation scales,
   font scale,
-  IME hint)
-  and restored in the last session.
+  IME hint) and restored in the last session.
   The restore step has a defect of this audit's driver:
-  it wrote the recorded stay-on value (1) and then ran
-  `svc power stayon false`,
+  it wrote the recorded stay-on value (1) and then ran `svc power stayon false`,
   so the final value read 0.
   Only the private copy,
   which was then discarded,
@@ -843,14 +811,12 @@ five repeats per size).
 
 The emulator process died twice with `SIGSEGV` in `qemu-system-x86_64` (`coredumpctl` entries 2569769 and 302782),
 the first after 1 h 3 min 54 s and the second after 19 min 49 s of the unit's life,
-both during the 10,000-track
-scroll runs,
+both during the 10,000-track scroll runs,
 with `glestranslator ... error null ctx` lines in the journal before each.
 This is the known gfxstream crash recorded in the troubleshooting document.
 Each was followed by a relaunch from a fresh copy (two relaunches,
 the allowed maximum),
-and the third emulator ran
-to a graceful shutdown.
+and the third emulator ran to a graceful shutdown.
 The driver was changed between sessions only to add counters (provider exceptions and garbage collections per scroll
 window,
 and a scroll-only mode);
@@ -863,14 +829,12 @@ and both crashes began with a `no scrollable node found` failure of the driver w
 
 - `make-library.ts --shape flat` writes one folder `00 Anthology` with 1,000 or 10,000 tones of 0.5 s into
   `/sdcard/Music/` with `adb push` (11 s and 185 to 194 s),
-  then
-  `content call --uri content://media/ --method scan_volume --arg external_primary`.
+  then `content call --uri content://media/ --method scan_volume --arg external_primary`.
   The media store held 1,000 and 10,000 audio rows before each run.
 - The debug build on the owned AVD copy was removed with `pm uninstall`;
   the release APK was installed fresh
   (`adb install`,
-  signed with the release key) and `READ_MEDIA_AUDIO` and `POST_NOTIFICATIONS` were granted with
-  `pm grant`.
+  signed with the release key) and `READ_MEDIA_AUDIO` and `POST_NOTIFICATIONS` were granted with `pm grant`.
   The first-launch rows in the results follow a fresh install.
 
 ### Run kinds
@@ -896,8 +860,7 @@ All driven by `tools/android.ts` (phases `setup`,
   4 s,
   `am start -W`;
   the process is new (`LaunchState: COLD`),
-  while
-  the sweep ledger and peak cache hold every track.
+  while the sweep ledger and peak cache hold every track.
   `TotalTime` is the time to the first frame of the activity,
   not to a loaded library.
 - Scroll:
@@ -908,13 +871,11 @@ All driven by `tools/android.ts` (phases `setup`,
   ([1038,253][2076,2152],
   the track list on the right),
   `dumpsys gfxinfo <package> reset`,
-  then 8 times
-  `input swipe X 1772 X 633 250`,
+  then 8 times `input swipe X 1772 X 633 250`,
   0.6 s,
   `input swipe X 633 X 1772 250`,
   0.6 s (X is the node's centre),
-  then
-  `dumpsys gfxinfo`.
+  then `dumpsys gfxinfo`.
   "Top" starts at the list head;
   "deep" first runs 20 swipes down.
   The window is about 17 s and each repeat starts from a fresh process.
@@ -922,8 +883,7 @@ All driven by `tools/android.ts` (phases `setup`,
   so a percentile reads as a whole number of milliseconds.
 - Idle foreground:
   the app in the foreground with no input for 15 s,
-  counting the media provider's
-  `Invalid column last_modified` log lines (see the findings).
+  counting the media provider's `Invalid column last_modified` log lines (see the findings).
 
 ### Exact commands
 
@@ -975,8 +935,7 @@ The same `strings` command on `classes.dex` and `classes2.dex` printed nothing,
 and on `classes3.dex` it printed 1.
 The disassembly shows three `const-string` uses,
 in `SafTreeSource` (`<clinit>`,
-`signatureOfRow`) and
-`TrackFingerprint.queryLastModifiedMs`.
+`signatureOfRow`) and `TrackFingerprint.queryLastModifiedMs`.
 
 The driver runs these with `spawnSync`,
 not through a shell,
@@ -1025,8 +984,7 @@ not an estimate for a real library.
 
 - Sampled peak PSS (`TOTAL PSS` of `dumpsys meminfo`,
   maximum over the samples of a cold sweep,
-  6 to 11 samples per
-  run):
+  6 to 11 samples per run):
   1,000 tracks 79.9,
   80.6,
   83.5 MiB (5 runs);
@@ -1044,15 +1002,13 @@ not an estimate for a real library.
 - `VmHWM` from `/proc/<pid>/status` (a true peak) at the end of the cold window:
   213.5,
   216.2,
-  223.2 MiB (1,000) and
-  227.5,
+  223.2 MiB (1,000) and 227.5,
   235.3,
   240.8 MiB (10,000).
 - `VmHWM` at the end of a scroll window (all work since process start):
   229 to 254 MiB (1,000,
   20 runs,
-  median 241)
-  and 264 to 291 MiB (10,000,
+  median 241) and 264 to 291 MiB (10,000,
   17 runs,
   medians 284 and 286 for top and deep).
 - PSS read once after a scroll window:
@@ -1071,8 +1027,7 @@ maximum:
   237 (5 runs);
   10,000 tracks 169,
   202,
-  260 (10
-  runs).
+  260 (10 runs).
 - First launch after a fresh install:
   229 ms (1,000 tracks);
   287 and 197 ms (10,000 tracks,
@@ -1124,11 +1079,9 @@ janky 1,
 1,
 9,
 118;
-99th percentile 16 ms in nine runs and
-31 ms in the run with 118 janky frames,
+99th percentile 16 ms in nine runs and 31 ms in the run with 118 janky frames,
 the last run of the last session,
-whose 99th percentile of GPU time was 4,950
-ms.
+whose 99th percentile of GPU time was 4,950 ms.
 One rule is applied to both sizes:
 a window is slow when it has more than 100 janky frames.
 Every slow window also rendered fewer frames (706 to 741 against 787 to 838),
@@ -1136,11 +1089,9 @@ because a window lasts a fixed time.
 
 - 1,000 tracks:
   2 of 20 windows are slow (128 and 118 janky frames);
-  the other 18 have 1 to 16 janky frames (0.1 to 1.9
-  percent).
+  the other 18 have 1 to 16 janky frames (0.1 to 1.9 percent).
   Both slow windows came in the third emulator session,
-  one on its first run at host load 23.4 and one with a 99th
-  percentile of GPU time of 4,950 ms.
+  one on its first run at host load 23.4 and one with a 99th percentile of GPU time of 4,950 ms.
 - 10,000 tracks,
   the 17 recorded windows:
   8 slow (115 to 143 janky frames of 706 to 741,
@@ -1158,8 +1109,7 @@ because a window lasts a fixed time.
   17 of 821 and 127 of 716 frames,
   5 slow of 6.
   These six are not in `results/android.jsonl`;
-  they are written down in `results/android-diag.txt` from the console
-  output of the diagnostic script.
+  they are written down in `results/android-diag.txt` from the console output of the diagnostic script.
   Counting them,
   13 of 23 windows at 10,000 tracks are slow.
 
@@ -1168,28 +1118,23 @@ because most janky frames miss
 the deadline by a small margin (`Number Slow issue draw commands` was 56 to 143 in those windows).
 
 The data shows the larger library with more slow windows (13 of 23 against 2 of 20),
-but two facts keep this from
-being attributed to library size alone.
+but two facts keep this from being attributed to library size alone.
 First,
 every 10,000-track window ran in one of the two emulator sessions that later died of the `SIGSEGV` in the
 section on emulator crashes,
-and the last recorded 10,000-track window before each crash was slow (143 janky frames
-of 706,
+and the last recorded 10,000-track window before each crash was slow (143 janky frames of 706,
 and 115 of 741);
 no 10,000-track window ran in a session without a crash,
 so session state and library size are not separated.
 Second,
 no 1,000-track window ran after 10,000-track work in the same session,
-so a slow state caused by the earlier
-work cannot be excluded either;
+so a slow state caused by the earlier work cannot be excluded either;
 the 10 windows at 1,000 tracks in the first session,
-which ran before that
-session's 10,000-track windows,
+which ran before that session's 10,000-track windows,
 all have 1 to 15 janky frames.
 The provider exceptions in the next section do not separate the groups:
 in the six diagnostic windows,
-which carried 48,240 to
-117,420 provider log lines each,
+which carried 48,240 to 117,420 provider log lines each,
 the window with 65,300 lines was the normal one.
 The cause was not established.
 
@@ -1210,17 +1155,14 @@ During one 10,000-track scroll window of about 17 s the count was 1,232.
 Each exception is logged by the media provider process with a stack of about forty lines
 (`Writing exception to parcel`,
 `IllegalArgumentException: Invalid column last_modified`),
-which is how a 17-second
-window
-carries 48,000 to 117,000 `DatabaseUtils` log lines.
+which is how a 17-second window carries 48,000 to 117,000 `DatabaseUtils` log lines.
 The column name `last_modified` is a constant string (`DocumentsContract.Document.COLUMN_LAST_MODIFIED`) that occurs
 in two classes of the release dex (`dexdump -d` of `classes3.dex`,
 the only dex file holding the string):
 `SafTreeSource` (a tree-document listing,
 `<clinit>` and `signatureOfRow`) and `TrackFingerprint.queryLastModifiedMs`
 in `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/TrackFingerprint.kt`,
-whose own
-comment says the media store lacks that column and that the query is expected to throw.
+whose own comment says the media store lacks that column and that the query is expected to throw.
 No trace tied the logged exceptions to that call,
 so the link is by elimination and by the log text;
 `TrackFingerprint.of` is called from `TrackMeasures.kt` (line 169),
@@ -1232,13 +1174,10 @@ App CPU time during this idle state was not measured.
 ### Comparison with the handover's debug numbers
 
 The handover records frame percentiles of the Fold emulator with 10,000 invented tracks (99th percentile 400,
-450 and
-109 ms before
-a fix and 69,
+450 and 109 ms before a fix and 69,
 53 and 48 ms after) taken in windows with the sweep,
 refresh and playback work active,
-and a sweep wait
-to the first supporting line
+and a sweep wait to the first supporting line
 (3.5 to 4.5 s).
 The release windows here are scripted scrolls on a finished library with no playback.
 The setups do not match,
@@ -1255,28 +1194,23 @@ which was not repeated.
     39.7,
     97.3,
     98.8 s;
-    four extra runs with `strace` or more logging read
-    97.3,
+    four extra runs with `strace` or more logging read 97.3,
     97.4,
     100.1 and 116.7 s) and 8.1 to 15.5 s of CPU,
-    although the measuring sweep itself
-    finishes in 0.2 to 2.8 s.
+    although the measuring sweep itself finishes in 0.2 to 2.8 s.
     The strace counts show 10,073 `fsync` calls for 10,000 rows,
     9.1 ms each in the wall-time run,
-    99 percent of the
-    traced syscall time,
+    99 percent of the traced syscall time,
     and the code issues one autocommit upsert per row (`DecisionCache::put`).
     So the drain is one disk flush per stored row,
     bound by the disk;
     the upsert binds nine numbers,
-    so its cost has
-    no term in track length.
+    so its cost has no term in track length.
     Cause in the write path beyond that (journal mode,
     sync level,
     batching) was not established.
     The slowest runs were the quietest hosts,
-    and in two of five runs the app stayed busy 23 to 25 s after the second
-    sweep's log line.
+    and in two of five runs the app stayed busy 23 to 25 s after the second sweep's log line.
     The window's behaviour during the drain was not measured.
 2.  The Android app queries the media store for a column it lacks,
     over and over,
@@ -1292,14 +1226,11 @@ which was not repeated.
     against 2 of 20 at 1,000 tracks (both with a recorded confound,
     host load 23 and a GPU stall).
     The 10,000-track windows ran only in the two emulator sessions that later crashed,
-    so this is measured but not
-    shown to be an effect of library size.
+    so this is measured but not shown to be an effect of library size.
     The next step is a trace (`perfetto` or `simpleperf`) of a slow window against a normal one,
-    and a 10,000-track
-    run on a session that has not crashed.
+    and a 10,000-track run on a session that has not crashed.
 4.  One added file costs the desktop process 180 ms of CPU at 10,000 tracks (median,
-    shown folder) against 35 ms at
-    1,000,
+    shown folder) against 35 ms at 1,000,
     while the app's own list edit is under 4 ms;
     the difference is outside the timed edit (search feed install,
     projection).
@@ -1342,8 +1273,7 @@ or in memory (145 MiB peak at 10,000 tracks on the desktop).
   and no playback at all on Android.
 - Android on a real device:
   the emulator's host GPU path is the only renderer measured,
-  and its two crashes cost
-  windows.
+  and its two crashes cost windows.
 - Android app CPU at idle with 10,000 tracks (the repeated media store queries),
   and a trace of a slow scroll window.
 - Android first-frame time of the library list (`TotalTime` ends at the activity's first frame),

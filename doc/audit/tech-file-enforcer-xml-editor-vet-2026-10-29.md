@@ -8,8 +8,7 @@ recorded in `doc/decision/file-enforcer-rust-rewrite.md`,
 "Consequences".
 This halted draft is kept whole as knowledge ("Even if work is superseded,
 it should still become knowledge.",
-user)
-and as input to that crate:
+user) and as input to that crate:
 the incumbent's exact edits and synthetic fixture shapes,
 the screened alternatives for comparison,
 and the open question whether LSP4IJ and Harper accept trailing commas in the embedded JSON,
@@ -48,16 +47,14 @@ and no candidate is a hard-gate-confirmed finalist.
 - Compatibility fingerprint,
    RFC 8785 canonical form,
   schema version 1,
-  built by
-   `/var/home/user/temp/agent/xmlvet/scripts/fingerprint.ts`:
+  built by `/var/home/user/temp/agent/xmlvet/scripts/fingerprint.ts`:
    `19b5e6d4d87bf1d5b2d3c67b35e089db81625f1624164fe208c1c1255ac15eac`.
 - Prior compatible report:
    none.
   `rg --files` over `doc/audit` for `file-enforcer` found only `file-enforcer.md` (unrelated) and,
    written concurrently by another session,
   a TOML editor vet;
-   the September research (`doc/planning/monorepo-manager-route-research/rust-structured-edits.md`)
-   is design research,
+   the September research (`doc/planning/monorepo-manager-route-research/rust-structured-edits.md`) is design research,
   not a vet report.
 - Report lock:
    `/var/home/user/temp/agent/technology-vet-locks/var-home-user-Monochromatic-doc-audit-tech-file-enforcer-xml-editor-vet-2026-10-29.md.lock`
@@ -67,8 +64,7 @@ and no candidate is a hard-gate-confirmed finalist.
 ## Context (measured, not asked)
 
 - Decision gate:
-   `doc/decision/file-enforcer-rust-rewrite.md` (accepted 2026-10-29) lists
-   "choosing-technology vets for `toml_edit`,
+   `doc/decision/file-enforcer-rust-rewrite.md` (accepted 2026-10-29) lists "choosing-technology vets for `toml_edit`,
   `browserslist-rs`,
   `schemars`,
   and an XML editor" before implementation.
@@ -92,8 +88,7 @@ and no candidate is a hard-gate-confirmed finalist.
 - Exact edits the incumbent makes (read from the sources above):
   - Locate the base server in `UserDefinedLanguageServerSettings.xml`:
      first `entry` whose `templateId` option equals `harper-ls`,
-    or `serverName` option equals
-     `Harper Language Server`,
+    or `serverName` option equals `Harper Language Server`,
     or `commandLine` option contains `harper-ls`,
     skipping the managed scoped ids.
   - In `LanguageServersSettings.xml` replace the base entry (same key) with a rebuilt block whose
@@ -132,8 +127,7 @@ and no candidate is a hard-gate-confirmed finalist.
 - Verified troubleshooting evidence:
    `doc/troubleshooting/xml-attribute-whitespace-serialization.md` (xot 0.31.2,
   xml-rs 1.4.0,
-  xmltree 0.12.0
-   write a literal tab or newline into attribute values,
+  xmltree 0.12.0 write a literal tab or newline into attribute values,
   which reparses as a space).
 - Requirement tension to carry forward:
    the task brief says formatting outside the edited elements must be preserved;
@@ -206,8 +200,7 @@ and no candidate is a hard-gate-confirmed finalist.
   a Node subprocess for one rule contradicts it.
   Record this once more when scoring.
 - Custom implementation:
-  a repository-owned XML scanner is eligible only if every existing crate fails a named
-   hard constraint;
+  a repository-owned XML scanner is eligible only if every existing crate fails a named hard constraint;
   the `jsonc-edit` no-dependency decision is not precedent here.
 
 ## Frozen criteria and weights (not yet rated)
@@ -271,8 +264,7 @@ Provider:
 accessed 2026-10-29.
 Screening heuristic (records what it can hide):
 a crate is a survivor when name,
-description or keywords contain
-"xml" and one of:
+description or keywords contain "xml" and one of:
 pars,
 dom,
 tree,
@@ -295,23 +287,20 @@ splice,
 rewrite,
 serial.
 It hides crates whose metadata omits those words and it over-admits (372 of 3568 candidates passed),
-so every
-survivor list needs manual review,
+so every survivor list needs manual review,
 which is partly done below.
 
 Initial schedule,
 relevance sort unless noted,
 stop rule:
 provider exhausted,
-or two consecutive pages without a new
-survivor,
+or two consecutive pages without a new survivor,
 or provider cap:
 
 - `xml`:
   total 5395;
   pages 1 to 10 read (1000 candidates);
-  page 11 refused with HTTP 400
-   "Cannot page beyond the first 1000 results when sorting by relevance".
+  page 11 refused with HTTP 400 "Cannot page beyond the first 1000 results when sorting by relevance".
   The cap blocked the relevance enumeration;
   the replacement enumeration `sort=recent-downloads` has no cap:
    pages 1 and 2 added no candidate and no survivor,
@@ -499,8 +488,7 @@ releases and organization-project searches remain.
   `xhtml_parser`,
   `oxml`,
   `aloe-xml`,
-  `use-xml`
-   appeared;
+  `use-xml` appeared;
   the first four exist in the crates.io ledger;
   `aloe-xml` and `use-xml` are new and unscreened).
 - `mcp__linkup__linkup-search` returned "Unauthorized action" twice;
@@ -509,8 +497,7 @@ releases and organization-project searches remain.
   WebSearch worked.
 - Remaining:
   `lib.rs` category browse (`https://lib.rs/parser-implementations`,
-  `https://lib.rs/keywords/xml`) and
-   a search for editors outside crates.io (for example Zed or Helix XML tooling,
+  `https://lib.rs/keywords/xml`) and a search for editors outside crates.io (for example Zed or Helix XML tooling,
   dprint XML plugins).
 
 ### Source class 4: this repository
@@ -530,14 +517,12 @@ Not yet done:
 `rg` over `doc/audit` and `doc/decision` for other XML vets (a quick listing showed none named for XML);
 check `package/test-fixture` for XML corpora.
 The September research states that no tracked crate depends directly on `quick-xml` or `roxmltree`,
-and that
-`package/music-player/desktop-app/Cargo.lock` locks both transitively.
+and that `package/music-player/desktop-app/Cargo.lock` locks both transitively.
 
 ## Candidate ledger (screening, metadata only)
 
 Metadata fetched 2026-10-29 from the crates.io API by `scripts/meta.ts`,
-output in
-`/var/home/user/temp/agent/xmlvet/meta-1.json`.
+output in `/var/home/user/temp/agent/xmlvet/meta-1.json`.
 "Past year" counts non-yanked releases since 2025-10-29.
 Every row below is metadata evidence only;
 no source has been read in this session and no clone exists yet.
@@ -556,8 +541,7 @@ no source has been read in this session and no clone exists yet.
   rust-version 1.60;
   edition 2021;
   one dependency (`memchr`);
-  published
-   2026-10-24 by `adamreichold`;
+  published 2026-10-24 by `adamreichold`;
   33.5 million recent downloads;
   35 releases in total,
   one in the past year;
@@ -577,8 +561,7 @@ no source has been read in this session and no clone exists yet.
   or more than `u8::MAX` spaces around `=`
    (`roxmltree-0.21.1/src/lib.rs:620-621`);
   well-formedness,
-  entities and DTD are the parser's job with line and
-   column errors;
+  entities and DTD are the parser's job with line and column errors;
   `allow_dtd` must be on to accept a DOCTYPE.
 
 ### `quick-xml` 0.42.0
@@ -592,8 +575,7 @@ no source has been read in this session and no clone exists yet.
   rust-version 1.86;
   edition 2024;
   one non-optional dependency (`memchr`);
-  published 2026-08-22 by
-   `dralley`;
+  published 2026-08-22 by `dralley`;
   154.7 million recent downloads;
   ten releases in the past year;
   repository `tafia/quick-xml`.
@@ -605,11 +587,9 @@ no source has been read in this session and no clone exists yet.
   single-root,
   text-outside-root,
    unknown-entity (`Event::GeneralRef`) and DOCTYPE entity checks;
-  attribute error positions are relative to the
-   attribute value;
+  attribute error positions are relative to the attribute value;
   the attribute API changed between 0.41 and 0.42;
-  value byte offsets rely on borrowed slices from
-   `Reader::from_str`.
+  value byte offsets rely on borrowed slices from `Reader::from_str`.
 
 ### `xmlparser` 0.13.6
 
@@ -630,8 +610,7 @@ no source has been read in this session and no clone exists yet.
   `local`,
   `value`,
   `span` as `StrSpan`,
-  per the docs
-   search result) but does not check well-formedness across tokens (a repository checker would own that);
+  per the docs search result) but does not check well-formedness across tokens (a repository checker would own that);
    needs targeted evidence on the span offsets,
   entity handling and error positions.
   No release in the past year is low-signal for a stable tokenizer,
@@ -649,14 +628,12 @@ no source has been read in this session and no clone exists yet.
   depends on `xml`,
   published 2025-11-10.
 - `xml` 1.4.0 (published 2026-08-06) and `xml-rs` 0.8.29 (same repository `kornelski/xml-rs`,
-  published the same day)
-   are the renamed crate and its legacy name.
+  published the same day) are the renamed crate and its legacy name.
 - Screening evidence so far:
    `doc/troubleshooting/xml-attribute-whitespace-serialization.md` (verified 2026-09-17 in the newest releases then)
    records literal tab or newline written into attribute values,
   whole-document rewriting (quote style,
-  empty-element
-   spelling,
+  empty-element spelling,
   dropped whitespace text,
   attribute order),
   and for `xot` DOCTYPE rejection.
@@ -667,8 +644,7 @@ no source has been read in this session and no clone exists yet.
    (`xot` has no newer release;
   `xml` and `xml-rs` released 2026-08-06,
   after the September probe,
-  and need a diff of
-   the writer's attribute escaping;
+  and need a diff of the writer's attribute escaping;
   `xmltree` 0.12.0 predates the troubleshooting doc).
   Do not finalize the exit until that re-check is recorded.
 
@@ -691,8 +667,7 @@ no source has been read in this session and no clone exists yet.
 - Screening result:
   category mismatch pending confirmation.
   Each is a parser or tree that reserializes;
-  none is known
-   to give attribute byte ranges.
+  none is known to give attribute byte ranges.
   Check whether `rxml` exposes positions suited to splicing before exiting it.
 
 ### `uppsala` 0.12.0, `twig-doc` 7.0.1, `xmloxide` 0.5.0
@@ -701,8 +676,7 @@ no source has been read in this session and no clone exists yet.
   not probed,
   Unverified";
   Unverified is not a hard-gate failure,
-  so these need targeted
-   evidence before exit.
+  so these need targeted evidence before exit.
 - `uppsala`:
   BSD-2-Clause,
   no dependencies,
@@ -717,8 +691,7 @@ no source has been read in this session and no clone exists yet.
   rust-version 1.88,
   46 releases in the past year,
   depends on `twig-kit`;
-  claims lossless
-   round trips of documents in registered languages;
+  claims lossless round trips of documents in registered languages;
   whether an XML language exists is unknown.
 - `xmloxide`:
   MIT,
@@ -738,8 +711,7 @@ no source has been read in this session and no clone exists yet.
   native overlay applies
    (source-to-artifact mapping,
   build scripts);
-  contradicts the strict-rejection requirement unless error nodes are
-   checked by repository code;
+  contradicts the strict-rejection requirement unless error nodes are checked by repository code;
   not yet targeted.
 - `xml-doc` 0.2.0 (2021),
   `edit-xml` 0.1.0 (2024,
@@ -755,30 +727,25 @@ no source has been read in this session and no clone exists yet.
 - `docxtpl-xml` 1.3.2:
   LGPL-2.1-only;
   "editable XML fragment layer with lenient parsing,
-  preserving serialization and
-   position tracking" per its description;
+  preserving serialization and position tracking" per its description;
   the license is not "or later",
-  so the combination with an
-   LGPL-3.0-or-later work needs a license-compatibility check before any exit or promotion;
+  so the combination with an LGPL-3.0-or-later work needs a license-compatibility check before any exit or promotion;
   seven releases,
   one author.
 - `position_preserving_moodle_question_xml_edit` 0.1.2:
   MIT,
   built on `roxmltree`,
-  domain-specific (Moodle question
-   files),
+  domain-specific (Moodle question files),
   37 recent downloads;
   useful as a prior-art reference for roxmltree-based splicing,
   not a general candidate.
 - `oak-xml` 0.0.11 (MPL-2.0,
   pre-1.0 incremental parser in a language-framework workspace),
-  `xmltok` 0.14.0 (fork of
-   `xmlparser`,
+  `xmltok` 0.14.0 (fork of `xmlparser`,
   390 recent downloads),
   `xtoken` 0.1.1 (2023),
   `xml-syntax-reader` 0.2.0 (callback tokenizer,
-  8 recent
-   downloads):
+  8 recent downloads):
   tokenizers with tiny adoption;
   screen after the main finalists,
   no gate evidence yet.
@@ -787,8 +754,7 @@ no source has been read in this session and no clone exists yet.
   `tidier`,
   `xmlformat`,
   `xml_magic`):
-  category mismatch (they reformat whole
-   documents),
+  category mismatch (they reformat whole documents),
   pending a one-line confirmation each.
 - Domain crates from the survivor list (`openbim-*`,
   `docxml`,
@@ -800,8 +766,7 @@ no source has been read in this session and no clone exists yet.
 - C-backed `libxml` and `expat-sys`:
   native overlay;
   contradict the pure-Rust,
-  no-C-toolchain preference recorded in
-   the September research ("pure Rust and built statically without a C compiler");
+  no-C-toolchain preference recorded in the September research ("pure Rust and built statically without a C compiler");
   pending a formal gate record.
 
 ## Findings so far that affect the report body
@@ -810,8 +775,7 @@ no source has been read in this session and no clone exists yet.
   `package/jsonc-edit/core-rust/src/emit.rs` pushes a trailing comma after every array element
    (`out.push(',')` in the array branch of `emit_bare`);
   the record branch was only partly read,
-  and the September
-   research records that the TypeScript sibling emits trailing commas for records
+  and the September research records that the TypeScript sibling emits trailing commas for records
    (`JE/stringify.unit.test.ts:100`,
   as cited in `rust-structured-edits.md`).
   The crate README describes the output as canonical rather than byte-preserving JSONC,
@@ -821,19 +785,15 @@ no source has been read in this session and no clone exists yet.
   Whether LSP4IJ's configuration reader and Harper accept trailing commas inside `configurationContent` is unverified.
   Next step:
   read the reader in `redhat-developer/lsp4ij` with `gh api` (EXT rule),
-  and run `emit_jsonc_value` on a
-   probe object to confirm the record branch.
+  and run `emit_jsonc_value` on a probe object to confirm the record branch.
   If trailing commas are rejected,
   the JSON leg needs a strict emit path (a mode on the crate,
   or `serde_json`
    which is in `rust-catalog.toml`),
-  which does not change the XML ranking but is material for "edit the embedded
-   JSON correctly".
+  which does not change the XML ranking but is material for "edit the embedded JSON correctly".
 - An embedded JSON string never contains a raw tab or newline (JSON requires escapes),
-  so attribute-value
-   normalization only affects whitespace between tokens in `configurationContent`;
-  it does matter for
-   `commandLine`,
+  so attribute-value normalization only affects whitespace between tokens in `configurationContent`;
+  it does matter for `commandLine`,
   `serverName` and other copied options,
   and the `&#10;`,
   `&#13;`,
@@ -851,8 +811,7 @@ no source has been read in this session and no clone exists yet.
   `quick-xml` 0.42.0 needs rust-version 1.86 and `twig-doc` 1.88,
   both below 1.97.
   The repository's BXD rule prefers a CachyOS base;
-  `localhost/file-enforcer-perf:latest` and
-   `docker.io/cachyos/cachyos:latest` lack Rust,
+  `localhost/file-enforcer-perf:latest` and `docker.io/cachyos/cachyos:latest` lack Rust,
   so any probe image deviation (Debian) must be recorded.
 
 ## Execution manifests and validation
@@ -888,12 +847,10 @@ X1 `roxmltree` > X2 `quick-xml` > X3 > `twig-doc`
       `lib.rs` keyword and category browse.
     - Manually review the 372 heuristic survivors (list:
       `node scripts/survivor-list.ts`,
-      `node scripts/top-xml.ts <regex> <n>`
-       in `/var/home/user/temp/agent/xmlvet`) and the unscreened GitHub names;
+      `node scripts/top-xml.ts <regex> <n>` in `/var/home/user/temp/agent/xmlvet`) and the unscreened GitHub names;
       record terminal discovery result.
 3.  Screening hard gates for every survivor with evidence:
-    license (record the `docxtpl-xml` LGPL-2.1-only and
-    `draviavemal-xml_rs` AGPL reasoning),
+    license (record the `docxtpl-xml` LGPL-2.1-only and `draviavemal-xml_rs` AGPL reasoning),
     category fit,
     pure-Rust and provenance,
     platform support,
@@ -908,8 +865,7 @@ X1 `roxmltree` > X2 `quick-xml` > X3 > `twig-doc`
     `roxmltree`,
     `quick-xml`,
     `xmlparser`,
-    plus whichever of
-    `uppsala`,
+    plus whichever of `uppsala`,
     `twig-doc`,
     `xmloxide`,
     `rxml`,
@@ -920,18 +876,15 @@ X1 `roxmltree` > X2 `quick-xml` > X3 > `twig-doc`
     transitive tree,
     `build.rs`,
     `unsafe`,
-    range and position
-    API,
+    range and position API,
     entity and DTD handling,
     error types,
     tests,
     CI matrix,
     fuzz and mutation search,
-    maintenance sample (issues and
-    pull requests updated in the last 12 months,
+    maintenance sample (issues and pull requests updated in the last 12 months,
     all if 20 or fewer else the ten most recent;
-    maintainer comments versus
-    actions;
+    maintainer comments versus actions;
     merge latency;
     release cadence;
     maintainer concentration),
@@ -940,8 +893,7 @@ X1 `roxmltree` > X2 `quick-xml` > X3 > `twig-doc`
     then run each finalist's upstream default `cargo test` and relevant non-default suites in
     `podman run --memory=2g --cpus=2 --rm` (fetch phase with network,
     then `--network=none --offline`),
-    reading-only repository
-    mount,
+    reading-only repository mount,
     private scratch volume;
     record image digest,
     commands,
@@ -960,8 +912,7 @@ X1 `roxmltree` > X2 `quick-xml` > X3 > `twig-doc`
     attribute order swap,
     CRLF,
     a DOCTYPE with an internal entity,
-    an unknown
-    entity,
+    an unknown entity,
     an unclosed `</entry>`,
     and multi-line `configurationContent`.
     Cases:
@@ -980,26 +931,22 @@ X1 `roxmltree` > X2 `quick-xml` > X3 > `twig-doc`
     Linux x64 locally;
     try `cargo check --target aarch64-apple-darwin` and `x86_64-pc-windows-msvc` in the
     container after a separately inspected `rustup target add`;
-    record the macOS and Windows runtime omission with upstream
-    CI matrix evidence if not run.
+    record the macOS and Windows runtime omission with upstream CI matrix evidence if not run.
 8.  Verify the JSON boundary (trailing commas,
     LSP4IJ reader) as described in the findings.
 9.  Score the validated finalists on the frozen criteria,
     run the full one-at-a-time sensitivity matrix,
-    write pros and
-    cons per finalist,
+    write pros and cons per finalist,
     the fully sorted ranking with adjacent reasons,
     evidence limits,
-    and the recommendation or the
-    terminal outcome;
+    and the recommendation or the terminal outcome;
     end with an open question only if a tie or the JSON boundary needs an owner decision.
 10. Update this file atomically after each phase (lock,
     temp sibling,
     hash re-check,
     rename),
     release the lock,
-    and do not
-    commit until the owner reviews.
+    and do not commit until the owner reviews.
 
 ## Open question
 
@@ -1026,8 +973,7 @@ whether to add a strict-JSON emit mode to
   `meta-1.json`,
   and 112 `crates-raw-*.json` page dumps.
 - `/var/home/user/temp/agent/technology-vet-locks/` (created by this session;
-  holds a sibling TOML vet lock owned by
-  another session,
+  holds a sibling TOML vet lock owned by another session,
   which must be left alone).
    (scratch,
   deleted on 2026-11-27;

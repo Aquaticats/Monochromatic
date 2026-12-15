@@ -10,8 +10,7 @@ required narrow axiom estimates with deterministic actions,
 and settled hosted-data eligibility,
 trust representation,
 and the interactive budget.
-Current selection work is in the
-[axiom migration audit](tech-pi-auto-mode-axiom-migration-vet-2026-09-26.md).
+Current selection work is in the [axiom migration audit](tech-pi-auto-mode-axiom-migration-vet-2026-09-26.md).
 The original compatibility fingerprint is retained rather than reassigned to a different scope.
 
 ## Metadata

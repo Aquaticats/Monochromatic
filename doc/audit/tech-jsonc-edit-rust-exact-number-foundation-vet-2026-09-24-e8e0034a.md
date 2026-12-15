@@ -394,8 +394,7 @@ a record becomes a lead when its name or description matches a numeric term
 `lossless`,
 `fixed point`,
 `num`/`number`,
-`numeric`)
-**and** a JSON or token term
+`numeric`) **and** a JSON or token term
 (`json`,
 `jsonc`,
 `token`,
@@ -532,8 +531,7 @@ without pinned source confirmation:
    ([documented unsized-layout gap](../troubleshooting/json-number-unsized-layout.md)).
 
 After this screen the numeric registry class has one **validated** representation
-(the repository-owned token plus identity prototype)
-and one unvalidated composition
+(the repository-owned token plus identity prototype) and one unvalidated composition
 (`serde_json` `arbitrary_precision` behind a custom mathematical-equality adapter).
 That is a screening outcome over the frozen queries,
 not proof that no other crate could satisfy the constraints.
@@ -933,8 +931,7 @@ Its raw-token retention comes from `serde_json`'s `arbitrary_precision` `String`
 (`serde_json-1.0.151/src/number.rs:20-25,72-73`),
 whose derived equality is lexical,
 so mathematical identity still has to be supplied by the owned normalizer.
-The composition therefore adds a dependency and a foreign parse boundary
-without removing any owned code,
+The composition therefore adds a dependency and a foreign parse boundary without removing any owned code,
 and it inherits `serde_json`'s own string and number admission rules.
 Pros:
 a widely used parser and token store.

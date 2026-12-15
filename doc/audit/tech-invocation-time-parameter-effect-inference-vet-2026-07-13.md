@@ -232,8 +232,7 @@ Lifecycle:
 category mismatch and performance hard-gate exit.
 
 The inference implementation operates on React Compiler's own HIR and is coupled to React-specific compiler semantics.
-The current source file
-`compiler/packages/babel-plugin-react-compiler/src/Inference/InferMutationAliasingEffects.ts`
+The current source file `compiler/packages/babel-plugin-react-compiler/src/Inference/InferMutationAliasingEffects.ts`
 is 2,975 lines before its supporting HIR,
 range,
 and validation modules.

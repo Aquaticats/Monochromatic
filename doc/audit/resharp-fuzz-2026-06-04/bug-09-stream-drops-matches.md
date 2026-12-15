@@ -54,30 +54,25 @@ but `stream` returns an empty list.
 ## Expected behaviour
 
 `stream(h)` must be non-empty whenever `is_match(h)` is true.
-The stream path is
-just a different traversal of the same language.
+The stream path is just a different traversal of the same language.
 
 ## Root cause
 
 `resharp-engine/src/stream.rs`,
 the `stream_with_inner` path.
-The triggers are
-all zero-width or anchor matches at a boundary:
+The triggers are all zero-width or anchor matches at a boundary:
 a leading `^` or `\A`,
-a
-trailing `\z`,
+a trailing `\z`,
 a non-word-boundary `\B`,
 or a zero-width negative lookbehind.
 The stream traversal advances past or never emits the zero-width match that the
 forward and reverse passes used by `find_all` do emit.
-This is the stream
-analogue of the already-tracked hardened find_all zero-width drop.
+This is the stream analogue of the already-tracked hardened find_all zero-width drop.
 
 ## Distinct triggers
 
 707 distinct patterns hit `STREAMINCONSIST` in the 159k-pattern sweep.
-The
-shortest forms cluster on anchors and boundaries:
+The shortest forms cluster on anchors and boundaries:
 `\Bb`,
 `\B\W`,
 `^\D*`,

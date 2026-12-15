@@ -602,8 +602,7 @@ and [pnpm Python documentation][pnpm-python].
 ### Current repository version
 
 The current checkout resolves pnpm 12.3.4,
-while the assessed feature release is 12.4.1 at commit
-`19eb39448649c926bc63b0e9fa16f0e340701460`.
+while the assessed feature release is 12.4.1 at commit `19eb39448649c926bc63b0e9fa16f0e340701460`.
 No pnpm 12.4 executable was run against this repository.
 The existing source audit records the relevant 12.4.1 implementation paths.
 
@@ -1013,8 +1012,7 @@ Cargo support installs dependencies but not the Rust toolchain;
 Python support requires an interpreter.
 
 Files and excerpts:
-recorded in
-[`pnpm-12-4-polyglot-workspace.md`](../troubleshooting/pnpm-12-4-polyglot-workspace.md).
+recorded in [`pnpm-12-4-polyglot-workspace.md`](../troubleshooting/pnpm-12-4-polyglot-workspace.md).
 
 Status:
 serious component,

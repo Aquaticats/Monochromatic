@@ -223,8 +223,7 @@ Examples (from spot-check of 6 representative files):
    `pathScope`,
    `secretGroup`,
    `skipReport`,
-   `hasRequired`)
-  inside a TOML rule parser;
+   `hasRequired`) inside a TOML rule parser;
    the seven names remain in scope
   for the rest of the enclosing function after the scan completes.
 - `judge.ts:343-345` declares `depth`,
@@ -382,8 +381,7 @@ out.push({ id, description, regex, },);
 Alternatives:
 
 - **Extract to function** (preferred):
-   the scanner becomes
-  `function parseRuleBody(lines, startIndex): { rule: RawRule; nextIndex: number; }`.
+   the scanner becomes `function parseRuleBody(lines, startIndex): { rule: RawRule; nextIndex: number; }`.
   All seven mutable variables live inside;
    the call site gets `const rule = ...`.
   Bonus:
@@ -404,8 +402,7 @@ length-prefixed strings,
 ZIP central-directory scans.
 Each `let` is genuinely a state register;
 the algorithm IS mutation.
-Extraction to helper functions is possible but produces dozens of tiny helpers
-each holding one cursor.
+Extraction to helper functions is possible but produces dozens of tiny helpers each holding one cursor.
 
 The JSON scanner (`judge.ts:343-345`) is similar but smaller (3 state variables).
 Extracting to `function findBalancedClose(text, start): number | undefined { ... }` is clean.
@@ -422,8 +419,7 @@ or early returns).
 Spot-checked from earlier analysis:
 
 - `seed.ts:349` (clean ternary):
-   `let bytes = 0; if/else if/else if/else` cascade
-  with all branches assigning.
+   `let bytes = 0; if/else if/else if/else` cascade with all branches assigning.
    Trivially replaces with a nested ternary expression.
 - `mise.port-betterleaks.ts:380` (retract):
   conditional branch also calls `lines.push(...)`;
@@ -441,8 +437,7 @@ Spot-checked from earlier analysis:
 `cachedApiKey`,
 `pagefindApi`,
 etc.).
-The `memoize` utility from `module-es` exists and would replace many of these
-with a one-liner:
+The `memoize` utility from `module-es` exists and would replace many of these with a one-liner:
 
 ```typescript
 // Before
@@ -477,8 +472,7 @@ AST selector:
 - Adds an estimated 600 to 700 disable comments to the codebase
   (785 lets minus the for-loop counters that mechanically migrate to `for-of`).
 - Per-disable-comment overhead:
-   at minimum one line above each `let` saying
-  `// oxlint-disable-next-line no-let -- loop accumulator` or similar.
+   at minimum one line above each `let` saying `// oxlint-disable-next-line no-let -- loop accumulator` or similar.
 - Maximum strictness;
    corresponds to "no mutable function-local state,
    ever.
@@ -529,13 +523,11 @@ AST selector:
 Multiple narrower rules:
 
 - `no-typed-undefined-let`:
-   catch `let X: T | undefined = undefined`
-  to push toward extract-function or IIFE.
+   catch `let X: T | undefined = undefined` to push toward extract-function or IIFE.
 - `no-module-level-let`:
    equivalent of Option C.
 - `no-let-then-conditional-reassign`:
-   catch `let X = a; if (cond) X = b`
-  to push toward ternary.
+   catch `let X = a; if (cond) X = b` to push toward ternary.
 
 The codebase has 19 custom no-restricted-syntax rules already
 (`no-arrow-function`,
@@ -569,8 +561,7 @@ verifying tests pass):
 
 - Option A blanket ban:
    8 to 16 hours.
-  Many trivial changes (disable comment per for-loop counter)
-  plus ~50 real refactors hidden in the noise.
+  Many trivial changes (disable comment per for-loop counter) plus ~50 real refactors hidden in the noise.
   Significant noise added to the codebase.
 - Option B function-body-root:
    4 to 8 hours.
@@ -595,13 +586,11 @@ they have not been calibrated against actually doing a sample slice.
 Reasoning:
 
 1.  The current `prefer-const: 'warn'` already enforces "don't mutate what you don't have to.
-    "
-    The remaining 785 lets are genuinely reassigned;
+    " The remaining 785 lets are genuinely reassigned;
     none are accidentally mutable.
 2.  The user's IIFE point identifies the actual concern:
     not mutability per se,
-     but mutable variables leaking past their useful lifetime
-    into the rest of a function's scope.
+     but mutable variables leaking past their useful lifetime into the rest of a function's scope.
     Option B's AST selector directly targets that.
 3.  Option C (module-level) is a separate cleanup
     that benefits from a dedicated audit and migration to `memoize` independent of any new lint rule.
@@ -609,8 +598,7 @@ Reasoning:
     migrating them to `memoize` simultaneously documents intent and removes the `let`.
 4.  Option A (blanket ban) generates hundreds of low-value disable comments
     for cases (loop counters,
-     intentional state machine state)
-    that have no better alternative.
+     intentional state machine state) that have no better alternative.
     The noise floor argues against it.
 5.  Option D rules are useful as a follow-up to refine specific catch sets
     once Option B reveals which scope-leak shapes recur in practice.
@@ -618,8 +606,7 @@ Reasoning:
 A one-shot audit-and-refactor pass for the ~50 to 150 highest-value cases
 (module-level caches,
 typed-undefined conditional inits in long functions,
-late-binding ternary candidates)
-captures most of the value with or without enacting Option B.
+late-binding ternary candidates) captures most of the value with or without enacting Option B.
 That pass should be done first;
 deciding on the permanent rule is easier with the refactored codebase as the starting point.
 
@@ -859,7 +846,6 @@ regenerable from this document's queries):
 - `/tmp/forloops.txt`:
    all `for (let X = ...)` declarations
 
-The queries are all `ripgrep` invocations against TypeScript sources
-excluding `**/dist/**` and `**/node_modules/**`.
+The queries are all `ripgrep` invocations against TypeScript sources excluding `**/dist/**` and `**/node_modules/**`.
 None of the data required parsing the TypeScript AST;
 a more precise scope-leak audit would benefit from doing so.

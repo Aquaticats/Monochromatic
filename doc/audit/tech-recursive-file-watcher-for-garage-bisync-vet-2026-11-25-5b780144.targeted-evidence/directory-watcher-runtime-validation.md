@@ -11,8 +11,7 @@ not a ranking and not a recommendation.
 
 ## What this file is
 
-The vet report
-`doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md`
+The vet report `doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md`
 carries directory-watcher 3.2.1 as its only hard-gate-confirmed candidate
 and its only finalist (section "Owner decisions on the results").
 Its source-reading record,
@@ -20,8 +19,7 @@ Its source-reading record,
 records GW-01 to GW-24 and ran nothing of the candidate.
 This file is the run the vet report's "Finalist validation" step needs:
 the upstream CI-equivalent path,
-the Linux consumer boundary in the shape
-`doc/planning/garage-bisync-run-on-file-change.md`
+the Linux consumer boundary in the shape `doc/planning/garage-bisync-run-on-file-change.md`
 settled in its "Owner answers,
 round 4" section,
 and a record of the platforms this host cannot exercise.
@@ -106,8 +104,7 @@ Deviation from the skill's default,
 recorded as it asks:
 the candidate source is mounted read-write in tree 2,
 because the CI job's own smoke step creates `test/dir1` and `test/dir2` in the clone
-(`Makefile` target `example-watch-dirs`)
-and the Go build writes its module and build caches.
+(`Makefile` target `example-watch-dirs`) and the Go build writes its module and build caches.
 The mount is the disposable clone in the scratch folder,
 not any repository.
 
@@ -129,10 +126,8 @@ on the host:
   `curl -sSL --output <scratch>/directory-watcher_Linux_x86_64.tar.gz`,
   both from the release download URL above;
 - `sha256sum` over both files,
-  compared with each other and with
-  `gh api repos/seungyeop-lee/directory-watcher/releases/tags/v3.2.1`;
-- `podman pull docker.io/library/golang:1.27` and
-  `podman pull docker.io/cachyos/cachyos:latest`;
+  compared with each other and with `gh api repos/seungyeop-lee/directory-watcher/releases/tags/v3.2.1`;
+- `podman pull docker.io/library/golang:1.27` and `podman pull docker.io/cachyos/cachyos:latest`;
 - `podman image inspect` on both,
   to record digest and image ID.
 
@@ -194,8 +189,7 @@ because the rest would validate a different artifact.
 ## Execution manifest, tree 2: upstream CI-equivalent
 
 Purpose:
-run the Linux steps of the `test` job of `.github/workflows/ci.yml`
-at tag `v3.2.1`,
+run the Linux steps of the `test` job of `.github/workflows/ci.yml` at tag `v3.2.1`,
 without network,
 in an image whose Go matches `go.mod`'s `go 1.27` line.
 
@@ -247,8 +241,7 @@ Statically discovered commands the tree reaches:
   `go test`,
   and the `go` toolchain's own linker and compiler;
 - `make`,
-  which expands to `mkdir -p test/dir1 test/dir2` and
-  `sh scripts/smoke-example.sh test/dir1 test/dir2`;
+  which expands to `mkdir -p test/dir1 test/dir2` and `sh scripts/smoke-example.sh test/dir1 test/dir2`;
 - `scripts/smoke-example.sh`:
   `mktemp -d`,
   `go build -o <tmp>/directory-watcher .`,
@@ -274,8 +267,7 @@ Statically discovered commands the tree reaches:
   `sleep`,
   and the scenario's own files;
 - no `git` call from any Linux test:
-  `e2e/worktree` is reached only by `e2e/linux` and
-  `e2e/windows`,
+  `e2e/worktree` is reached only by `e2e/linux` and `e2e/windows`,
   and the latter is `//go:build darwin`;
 - no network call from the shipped program (GW-22),
   so `--network=none` costs nothing.
@@ -310,8 +302,7 @@ and only then the tree continues.
 ## Execution manifest, tree 3: consumer boundary under systemd
 
 Purpose:
-run the shipped release binary on Linux
-in the design's shape:
+run the shipped release binary on Linux in the design's shape:
 a hook that starts a trigger oneshot,
 which starts a sync oneshot ordered after itself.
 
@@ -336,8 +327,7 @@ from the share mount:
   re-checked inside the container with `sha256sum` against the release checksum file.
 - `/srv/Plain`:
   the tree under test,
-  holding nested folders and names with
-  Japanese characters,
+  holding nested folders and names with Japanese characters,
   Chinese characters,
   spaces,
   parentheses,
@@ -376,8 +366,7 @@ Statically discovered commands the tree reaches:
 status,
 show,
 stop,
-list-units) talking to the container's own systemd over
-`/run/systemd/private`;
+list-units) talking to the container's own systemd over `/run/systemd/private`;
 `systemd` itself starting two oneshots;
 `/bin/sh -c` for each `ExecStart=` and for each hook command;
 `date`,
@@ -461,8 +450,7 @@ Ceilings for tree 3:
 block weight 10 (the defaults above);
 whole-container life under 60 minutes;
 each measurement step's wait has its own deadline,
-at most 90 seconds beyond the
-expected 16-second sync;
+at most 90 seconds beyond the expected 16-second sync;
 logs expected to stay under 1 MiB.
 The file-descriptor ceiling is the image default,
 measured inside the container and recorded,
@@ -503,8 +491,7 @@ and the share folder is deleted with the rest of the scratch folder.
 - Network:
   tree 1 only,
   plus the two image pulls;
-  trees 2 and 3 run with `--network=none`
-  except the single declared module-fetch step of tree 2.
+  trees 2 and 3 run with `--network=none` except the single declared module-fetch step of tree 2.
 - Success:
   every manifest section's success condition.
 - Failure:
@@ -710,28 +697,23 @@ each with the line that fired first in that test:
   `process_test.go:117 timeout: watcher exit` for `interrupt=none`,
   and `process_test.go:106 timeout: replacement tree ready` for `interrupt=oldest`.
 - `TestOverlappingTargets`:
-  `overlapping_targets_test.go:165 timeout: watcher exit` in
-  `slow_parent_hook_does_not_block_child`.
+  `overlapping_targets_test.go:165 timeout: watcher exit` in `slow_parent_hook_does_not_block_child`.
 - `TestRunInterrupt`:
   `process_test.go:180 timeout: second a.txt tree ready`,
   `process_test.go:220 timeout: second b.txt tree ready`,
   and `process_test.go:272 timeout: watcher exit`.
 - `TestEventLossNotificationCLI`:
-  `error_notification_test.go:174 timeout: all slow hook processes disappear`
-  in its `missing-command`,
+  `error_notification_test.go:174 timeout: all slow hook processes disappear` in its `missing-command`,
   `success-tree`,
   `timeout`,
   `failure` and `absent` cases.
 - `TestInjectedLossNotificationCLI`:
-  `error_notification_test.go:286 timeout: injected fatal error exits the CLI`
-  in three cases,
+  `error_notification_test.go:286 timeout: injected fatal error exits the CLI` in three cases,
   `error_notification_test.go:292` in one,
   and `timeout: a hook process tree running uncanceled with records unchanged for 200ms` in two.
 - `TestFastInflowSlowHook`:
-  `reliability_test.go:65 timeout: received inflow completes and settles`
-  in `deliver=each/interrupt=oldest`,
-  while its sibling case logged
-  `inflow settled after 8.077709283s: received=92 records=184`
+  `reliability_test.go:65 timeout: received inflow completes and settles` in `deliver=each/interrupt=oldest`,
+  while its sibling case logged `inflow settled after 8.077709283s: received=92 records=184`
   for an inflow its own instrumentation recorded as `duration=323.934991ms` of writes.
 - `TestCanceledHookPrintsAllOutputUntilPipeCloses` (15.07 s) in `internal/app/domain/command`:
   `cmd_manager_test.go:124 canceled hook did not finish`,
@@ -760,8 +742,7 @@ the section after this one measured what the cause was.
 ### Diagnosing the two failing packages
 
 The first run kept no test diagnostics (amendment 3),
-so the diagnosis started by reproducing
-the failure with the diagnostics folder mounted out of the container.
+so the diagnosis started by reproducing the failure with the diagnostics folder mounted out of the container.
 
 1. The eight failing scenario tests alone,
    same image,
@@ -986,8 +967,7 @@ as the manifest describes it:
   `/srv/Plain` plus `日本語 フォルダ 1`,
   `中文目录 二`,
   `落合's フォルダ`,
-  and the four folders of
-  `深い/階層/の/フォルダ`.
+  and the four folders of `深い/階層/の/フォルダ`.
 - The fixture tree holds 19 entries:
   eight folders and eleven files.
   The eleven files are the odd names step 9 lists,
@@ -995,8 +975,7 @@ as the manifest describes it:
 - Watcher started 2026-11-25T19:09:16-05:00;
   the ten steps ran from 19:09:27 to 19:21:07.
   Steps 4 to 7 overlapped a tree 2 diagnostic rerun,
-  so a second container of this run's own
-  was using the same two-CPU share during them;
+  so a second container of this run's own was using the same two-CPU share during them;
   every sync in those steps still took 16.05 to 16.16 seconds,
   the same as the rest.
 - Deviations from the design's real hook,
@@ -1006,8 +985,7 @@ as the manifest describes it:
   The middle command is the one the design runs,
   `systemctl start` of the trigger.
   The three commands run in order inside one hook run,
-  so `HOOK-BEGIN` to `HOOK-END` is the
-  length of one run,
+  so `HOOK-BEGIN` to `HOOK-END` is the length of one run,
   and the trigger call's blocking is inside it.
 - Across all ten steps:
   24 hook runs,
@@ -1213,8 +1191,7 @@ One hook run and one sync per name,
 eleven in all,
 and no error line.
 The `DW_*` values each run received,
-as the hook logged them
-inside angle brackets so a split argument or a stripped character would show:
+as the hook logged them inside angle brackets so a split argument or a stripped character would show:
 
 - `memo メモ 2026.txt`:
   path and abs path `/srv/Plain/memo メモ 2026.txt`,
@@ -1270,8 +1247,7 @@ The folder event of step 5 shows the other shape:
 The SIGTERM went to the watcher 2.14 seconds into the sync's first pass.
 Within the next poll,
 90 milliseconds later,
-the blocking `systemctl start` client of the trigger
-was gone:
+the blocking `systemctl start` client of the trigger was gone:
 the watcher signalled the hook's process group,
 as the source record's GW-17 describes.
 The watcher itself exited within 1.15 seconds,
@@ -1377,8 +1353,7 @@ a ranking or a recommendation.
   Linux x86-64 is exercised twice,
   by tree 2 and tree 3;
   macOS arm64 and Windows x64 are not run,
-  and "Platforms this run could not exercise" lists
-  what a run there has to show.
+  and "Platforms this run could not exercise" lists what a run there has to show.
 - Watches every folder under the root recursively,
   including folders created after start:
   pass.
@@ -1395,8 +1370,7 @@ a ranking or a recommendation.
   each run finishes:
   pass.
   All 25 sync runs of tree 3 completed both passes,
-  including the run a SIGTERM interrupted
-  in step 10.
+  including the run a SIGTERM interrupted in step 10.
 - Queues one more run of its command natively when events arrive while the command runs:
   pass.
   Step 2's second run started when the first run's hook ended,
@@ -1461,8 +1435,7 @@ a ranking or a recommendation.
 
 Pass,
 on the corrected run:
-`go test -count=1 -race -v ./...` exited 0 in 162.7 seconds
-with 240 top-level tests and 421 subtests passed,
+`go test -count=1 -race -v ./...` exited 0 in 162.7 seconds with 240 top-level tests and 421 subtests passed,
 2 kqueue-only skips,
 and every package green,
 after `go build ./...`,
@@ -1503,8 +1476,7 @@ Each line is something this run did not expect from the source record or the des
   `waitMillisecond` up to 2000 ms and each window delivers only its last path (step 4).
 - A folder created with files inside produced one hook run and no file events for its contents:
   the source record's GW-12 limit is visible in the log and costs nothing,
-  because the folder event
-  alone starts the sync (step 5).
+  because the folder event alone starts the sync (step 5).
 - An atomic save is one run,
   reported as `U` against the final name,
   not a delete plus a create (step 6).
@@ -1578,7 +1550,6 @@ what this record uses from it is stated here):
   `tree3-config.yml`,
   `tree3-fixture-listing.txt` and `tree3-snapshot.txt`.
 
-Retained test diagnostics from the diagnostic reruns are in the scratch folder's
-`e2e-diag-scenarios/`,
+Retained test diagnostics from the diagnostic reruns are in the scratch folder's `e2e-diag-scenarios/`,
 `e2e-diag-init/` and `e2e-diag-initfull/` while they exist;
 they are not part of the kept set.

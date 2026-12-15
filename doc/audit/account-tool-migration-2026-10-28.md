@@ -18,12 +18,10 @@ the machine-global toolchain migration landed
  (`GH_PATH` repointed at the farm),
  the `_.path` farm entry,
  and `[settings]`.
-- `mise run toolchain:sync:global` provisions the machine-local stack in
- `~/.config/monochromatic-dev/toolchain/`
+- `mise run toolchain:sync:global` provisions the machine-local stack in `~/.config/monochromatic-dev/toolchain/`
  (plan,
  lock,
- mpm manifests)
- into `~/.local/share/monochromatic-dev/toolchain-global/`,
+ mpm manifests) into `~/.local/share/monochromatic-dev/toolchain-global/`,
  exposed through `exposure/`
  (142 links).
 - `toolchain:status:global` reports `59 of 59` in sync.
@@ -36,19 +34,16 @@ the machine-global toolchain migration landed
 
 ## Open items
 
-- `npm:typeslayer` was removed from the global plan at the maintainer's
- decision ("Remove it entirely",
+- `npm:typeslayer` was removed from the global plan at the maintainer's decision ("Remove it entirely",
  2026-10-28):
  the pinned build `0.1.32-aquaticat.0319832` is unpublished
  (33 registry versions,
  none of them `aquaticat`),
  so nothing under the lock can install it.
- Its retired Mise install stays under the standing
- "leave the old installs" decision;
+ Its retired Mise install stays under the standing "leave the old installs" decision;
  deleting it would be unrecoverable,
  which the maintainer may still order.
-- The VM-builder and Containerfiles still seed a global Mise config with
- `[tools]`
+- The VM-builder and Containerfiles still seed a global Mise config with `[tools]`
  (`doc/planning/mise-removal-coverage.md`,
  `Editors, VM images, and containers`);
  they should seed the machine-local plan shape instead.

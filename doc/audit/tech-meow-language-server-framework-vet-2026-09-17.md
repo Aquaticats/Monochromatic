@@ -386,8 +386,7 @@ Source class 1 completed through the keyword enumeration after the free-text que
 
 Identical to the front-end vet:
 `scripts/run-box.ts`,
-image `localhost/hashvet-rusttest:2`
-digest `sha256:efe5b287e1875e44129878945b0a2cbc630bec17eec0b9b063fbf5e37822c3bf`,
+image `localhost/hashvet-rusttest:2` digest `sha256:efe5b287e1875e44129878945b0a2cbc630bec17eec0b9b063fbf5e37822c3bf`,
 bounds `--memory=2g --cpus=2 --pids-limit=512 --ulimit nofile=4096:4096 --network=none`,
 no credentials,
 no repository mount,
@@ -438,8 +437,7 @@ Result:
 44 passed,
 0 failed with `runtime-tokio`;
 44 passed,
-0 failed with
-`runtime-agnostic`.
+0 failed with `runtime-agnostic`.
 `async-lsp` `e3d479d`:
 4 passed with `--all-features --all-targets`,
 2 doc tests passed,
@@ -768,8 +766,7 @@ depends on it
 (`lsp-types = { version = "0.11.0", package = "gen-lsp-types", features = ["url"] }`),
 because it is regenerated against the specification 12 times in the past year
 while `lsp-types` has not been released since 2024-06-04,
-and because the 65536-byte difference against `lsp-types` is small next to the recommendation's
-274544-byte transport.
+and because the 65536-byte difference against `lsp-types` is small next to the recommendation's 274544-byte transport.
 `ls-types` is the second choice,
 and would be first if meow ever moved to `tower-lsp-server`,
 which depends on it.

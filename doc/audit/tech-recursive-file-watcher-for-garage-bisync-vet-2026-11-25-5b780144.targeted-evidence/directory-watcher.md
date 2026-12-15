@@ -13,9 +13,7 @@ not a ranking and not a recommendation.
 
 The vet report asks targeted evidence for the candidates it sends on,
 against the hard constraints in its "Hard constraints" section
-and the design decisions in
-`doc/planning/garage-bisync-run-on-file-change.md`
-sections "Owner answers,
+and the design decisions in `doc/planning/garage-bisync-run-on-file-change.md` sections "Owner answers,
 round 1" to "Owner answers,
 round 4".
 This file answers that for directory-watcher 3.2.1 only.
@@ -125,8 +123,7 @@ gh repo clone seungyeop-lee/directory-watcher \
   (SHA-256 `171b222a3a4c2da1660a5980a4c5c037f4661403341a38dd44e42a49bacb3fb7`).
   `gh api repos/seungyeop-lee/directory-watcher` reports `"license":"MIT"`,
   `"archived":false`.
-  `README.md:184` reads
-  `Versions before 3.0.0 were released under GPL-3.0.`,
+  `README.md:184` reads `Versions before 3.0.0 were released under GPL-3.0.`,
   so the MIT grant covers 3.2.1 and nothing here depends on the older GPL terms.
 - Access date:
   2026-11-25.
@@ -171,8 +168,7 @@ gh repo clone seungyeop-lee/directory-watcher \
 - Version:
   3.2.1.
 - Claim:
-  each release asset is built by the project's own workflow
-  from the commit the tag points to,
+  each release asset is built by the project's own workflow from the commit the tag points to,
   and not uploaded by hand from an unknown build.
 - Gate:
   prebuilt overlay,
@@ -192,8 +188,7 @@ gh repo clone seungyeop-lee/directory-watcher \
   - `.github/workflows/goreleaser.yml:92-120` creates the annotated tag in the release job itself:
     `git tag -a "v$VERSION" -m "v$VERSION" "$HEAD_SHA"` then `git push origin "$push_ref"`,
     with `HEAD_SHA: ${{ github.sha }}` at `:76`.
-  - `.github/workflows/goreleaser.yml:132-140` runs
-    `goreleaser/goreleaser-action@v7` with `version: 'v2.19.0'`,
+  - `.github/workflows/goreleaser.yml:132-140` runs `goreleaser/goreleaser-action@v7` with `version: 'v2.19.0'`,
     `args: release --clean --release-notes ...` and `GORELEASER_CURRENT_TAG: v${{ env.VERSION }}`.
   - `.goreleaser.yaml:9-17` builds `goos: linux, windows, darwin` with `CGO_ENABLED=0`
     and `ldflags: -s -w -X .../cmd.version=v{{.Version}}`;
@@ -232,8 +227,7 @@ gh repo clone seungyeop-lee/directory-watcher \
 - Version:
   3.2.1.
 - Claim:
-  what a user gets from Homebrew or Scoop on each platform
-  is the artifact named by this release,
+  what a user gets from Homebrew or Scoop on each platform is the artifact named by this release,
   pinned by version and SHA-256.
 - Gate:
   prebuilt overlay,
@@ -253,8 +247,7 @@ gh repo clone seungyeop-lee/directory-watcher \
     `:11-16` 64bit URL `.../download/v3.2.1/directory-watcher_Windows_x86_64.zip`
     with `"hash": "6fd9c034cdcc4c30d85deb1d39d5f0cd9452c2947ecd4e5bd32b3fc96b94ff26"`.
   - The release asset list
-    (`gh api repos/seungyeop-lee/directory-watcher/releases/tags/v3.2.1`)
-    holds nine files for version 3.2.1:
+    (`gh api repos/seungyeop-lee/directory-watcher/releases/tags/v3.2.1`) holds nine files for version 3.2.1:
     `checksums.txt` and one archive per platform
     (`Darwin_arm64`,
     `Darwin_x86_64`,
@@ -273,8 +266,7 @@ gh repo clone seungyeop-lee/directory-watcher \
   2026-11-25.
 - Outcome:
   each of the three required targets has a published artifact,
-  and every package manifest that names an artifact pins the same SHA-256
-  the release checksum file lists.
+  and every package manifest that names an artifact pins the same SHA-256 the release checksum file lists.
 
 ### GW-05 Integrity artifacts, and what is missing from them
 
@@ -379,14 +371,12 @@ gh repo clone seungyeop-lee/directory-watcher \
 - Evidence:
   `internal/app/service/runner_watch_target.go:26` `var inotifyOS = runtime.GOOS == "linux"`;
   `:60` `watcher, err := fsnotify.NewWatcher()`;
-  `internal/app/service/runner_watch_target_tree.go:210`
-  `if err := addWatch(t.watcher.Add, p); err != nil {`.
+  `internal/app/service/runner_watch_target_tree.go:210` `if err := addWatch(t.watcher.Add, p); err != nil {`.
   The library is `github.com/fsnotify/fsnotify v1.10.1` (`go.mod:7`),
   whose README at that tag lists `inotify` for Linux (`README.md:13`),
   and whose Linux backend calls `unix.InotifyAddWatch` (`backend_inotify.go:275`).
   Linux-specific event handling in the project confirms the backend:
-  `internal/app/service/runner_watch_target.go:279`
-  `if isDir && inotifyOS && ev.Op.Has(fsnotify.Rename) {`.
+  `internal/app/service/runner_watch_target.go:279` `if isDir && inotifyOS && ev.Op.Has(fsnotify.Rename) {`.
 - Access date:
   2026-11-25.
 - Outcome:
@@ -471,16 +461,14 @@ gh repo clone seungyeop-lee/directory-watcher \
 - Status:
   pass.
 - Evidence:
-  `internal/app/service/runner_watch_target_tree.go:110-135`
-  `add()` resolves a folder link,
+  `internal/app/service/runner_watch_target_tree.go:110-135` `add()` resolves a folder link,
   then `return t.addDirTree(t.root)` when `subDir` is on;
   `:177-226` `addDirTree` uses `filepath.WalkDir(root, ...)`,
   records each entry (`:195` `t.addEntry(p, d.IsDir())`),
   returns `filepath.SkipDir` for an excluded folder (`:200-202`),
   and calls `Add` for every folder (`:210`).
   `subDir` defaults to true:
-  `internal/config/converter/sub_dir.go:3`
-  `const defaultSubDirValue bool = true`,
+  `internal/config/converter/sub_dir.go:3` `const defaultSubDirValue bool = true`,
   documented at `docs/guide/configuration.md:58`.
   The plan record measured the target tree at 1454 folders and 10332 files
   (`doc/planning/garage-bisync-run-on-file-change.md`,
@@ -545,18 +533,15 @@ gh repo clone seungyeop-lee/directory-watcher \
 - Status:
   pass with a stated limit.
 - Evidence:
-  `addDirTree` records existing entries with `t.addEntry` (`runner_watch_target_tree.go:195`)
-  and adds watches,
+  `addDirTree` records existing entries with `t.addEntry` (`runner_watch_target_tree.go:195`) and adds watches,
   but emits no event for them;
   the only event produced for such a folder is the `Create` of the folder itself.
   `docs/guide/events.md:45-46` states the resulting contract:
   `A folder C means that the folder appeared together with everything in it.`
   and `The watcher sends no file events for the files a folder brings with it, even when the folder is moved in.`
   Folder events are delivered by default:
-  `internal/config/converter/watch_event.go:35`
-  sets the folder-event fallback to `CD`,
-  and `docs/guide/configuration.md:62` documents `dirEvent`
-  defaulting to `C` and `D`.
+  `internal/config/converter/watch_event.go:35` sets the folder-event fallback to `CD`,
+  and `docs/guide/configuration.md:62` documents `dirEvent` defaulting to `C` and `D`.
 - Access date:
   2026-11-25.
 - Outcome:
@@ -616,8 +601,7 @@ gh repo clone seungyeop-lee/directory-watcher \
 - Version:
   3.2.1.
 - Claim:
-  changed paths are available as template variables that the watcher replaces
-  with references to environment variables,
+  changed paths are available as template variables that the watcher replaces with references to environment variables,
   so a file name never enters the command string and never becomes shell syntax;
   paths are not passed on standard input,
   and a command that names no variable receives no path at all.
@@ -705,8 +689,7 @@ gh repo clone seungyeop-lee/directory-watcher \
     calls the hook,
     then `d.queue.pop()`.
   - The only kills are opt-in:
-    `hook_runner.go:122-138` `toCancel` returns runs only for
-    `domain.InterruptSamePath` or `domain.InterruptOldest`;
+    `hook_runner.go:122-138` `toCancel` returns runs only for `domain.InterruptSamePath` or `domain.InterruptOldest`;
     `:161-169` `cancel` cancels every run and is reached through `stopAccepting`
     (`internal/app/service/runner_watch_target.go:353-356`),
     which `Stop` and a fatal error call.
@@ -714,8 +697,7 @@ gh repo clone seungyeop-lee/directory-watcher \
     `docs/guide/running.md:137-152` (concurrency default one run at a time,
     `interrupt` default `none`,
     `oldest` cancels the run that started first,
-    `samePath` cancels the run of the same path)
-    and `:48-52` (collecting goes on while a hook runs,
+    `samePath` cancels the run of the same path) and `:48-52` (collecting goes on while a hook runs,
     and each finished wait adds its runs to the queue).
   - `interrupt: oldest` is what `README.md:41` and `USAGE.md:26` describe
     (`Each save stops the running server and the processes it started in the hook's process group`),
@@ -933,12 +915,10 @@ gh repo clone seungyeop-lee/directory-watcher \
   `Reaching the limit will result in a "no space left on device" or "too many open files" error.`
   `rg -n 'ENOSPC|EMFILE|ENFILE|Rlimit|RLIMIT'` over the non-test tree returns nothing,
   and `rg -ni 'poll'` over `cmd/`,
-  `internal/` and `main.go` returns only the Windows
-  Job Object cleanup interval,
+  `internal/` and `main.go` returns only the Windows Job Object cleanup interval,
   so there is no polling fallback.
   Scale for this host:
-  the plan record measured 1454 folders and
-  `fs.inotify.max_user_watches = 524288`,
+  the plan record measured 1454 folders and `fs.inotify.max_user_watches = 524288`,
   `fs.inotify.max_user_instances = 1024`;
   one target creates one fsnotify watcher (`runner_watch_target.go:60`)
   and temporarily a second during a rebuild (`runner_watch_target_tree.go:515-516`).
@@ -947,8 +927,7 @@ gh repo clone seungyeop-lee/directory-watcher \
 - Outcome:
   watch-limit exhaustion is fail-stop with a log line and exit code 1,
   and no notification hook runs,
-  because only event overflow and a full dispatch queue are
-  treated as `event_loss`.
+  because only event overflow and a full dispatch queue are treated as `event_loss`.
   The arithmetic of 1454 watches against 524288 leaves a wide margin on this PC,
   and the same margin covers the single instance against 1024.
   The vet report ledger entry,
@@ -977,8 +956,7 @@ gh repo clone seungyeop-lee/directory-watcher \
   `kqueue requires opening a file descriptor for every file that's being watched;`
   `so if you're watching a directory with five files then that's six file descriptors.`
   `You will run in to your system's "max open files" limit faster on these platforms.`
-  Its macOS backend opens the added path with `unix.Open` (`backend_kqueue.go:397-403`)
-  and,
+  Its macOS backend opens the added path with `unix.Open` (`backend_kqueue.go:397-403`) and,
   for a directory,
   watches every entry inside it with `watchDirectoryFiles` (`:582-616`),
   each entry going through `internalWatch` and its own descriptor.
@@ -1087,8 +1065,7 @@ gh repo clone seungyeop-lee/directory-watcher \
 - Version:
   3.2.1.
 - Claim:
-  the behaviour above is exercised by unit tests and by end-to-end scenarios
-  on all three operating systems,
+  the behaviour above is exercised by unit tests and by end-to-end scenarios on all three operating systems,
   with no fuzzing and no published coverage.
 - Gate:
   skill gate "tests and CI",
@@ -1102,15 +1079,13 @@ gh repo clone seungyeop-lee/directory-watcher \
   and a count of `^func Test` lines in those files);
   scenario tests under `e2e/scenarios/` with per-scenario documents in `e2e/docs/scenarios/`;
   `.github/workflows/ci.yml:20-39` runs `go build ./...`,
-  `go vet ./...` and
-  `go test -count=1 -race ./...` on `ubuntu-latest`,
+  `go vet ./...` and `go test -count=1 -race ./...` on `ubuntu-latest`,
   `windows-latest` and `macos-latest`,
   plus a Linux `make smoke-example` and Windows-only lifecycle and diagnostic checks (`:43-113`).
   `docs/release.md:31-33` requires `make e2e-linux` and `make e2e-windows-all` before a release,
   the latter in a UTM Windows VM.
   `rg -n 'func Fuzz'` returns nothing,
-  and no coverage profile or coverage gate appears
-  in `Makefile` or the workflows.
+  and no coverage profile or coverage gate appears in `Makefile` or the workflows.
 - Access date:
   2026-11-25.
 - Outcome:
@@ -1140,8 +1115,7 @@ inspect all.
   so the query shape does work.
   Repository metadata also reports `open_issues_count: 0`.
 - Why there are no pull requests:
-  `CONTRIBUTING.md:3` reads
-  `Bug reports and feature ideas are welcome as GitHub issues.`
+  `CONTRIBUTING.md:3` reads `Bug reports and feature ideas are welcome as GitHub issues.`
   then `Pull requests are not accepted: the repository settings allow only collaborators to open them.`
   and `README.md:178` repeats it.
   Zero pull requests is therefore a policy,
@@ -1222,8 +1196,7 @@ inspect all.
   but gives no defaults.
   The defaults are `1` and `none` (GW-15),
   and they are what makes the "never interrupts" and "queues natively" constraints hold without configuration.
-- The ledger entry's gate 2 record quotes the README line about `interrupt: oldest`
-  stopping a running server,
+- The ledger entry's gate 2 record quotes the README line about `interrupt: oldest` stopping a running server,
   which is one opt-in mode,
   rather than the mechanism that actually runs the command.
   The deciding evidence is `configuration.md:105-115` with `shell.go:27-34` and `single_cmd.go:31-40` (GW-13).
@@ -1238,8 +1211,7 @@ inspect all.
   On kqueue the backend opens one descriptor per watched file as well as per folder,
   which for this tree is about 11786 descriptors (GW-21).
   That is a runtime limit the ledger does not record,
-  and it can block the macOS client
-  without any missing platform support.
+  and it can block the macOS client without any missing platform support.
 - The vet report's "Hard constraints" section lists seven constraints and no provenance or security gate,
   while this run's instructions ask for license,
   provenance and security records.
@@ -1263,8 +1235,7 @@ inspect all.
   a start on `~/Plain` with its Japanese and Chinese names,
   spaces,
   parentheses,
-  brackets and quotes
-  was not run,
+  brackets and quotes was not run,
   so GW-14's quoting conclusion is from source and the project's own guide,
   not from an end-to-end execution.
 - Not attempted:
@@ -1287,8 +1258,7 @@ inspect all.
 - The account of `directory-watcher`'s own docs in the vet report was written from documentation only.
   This record confirms the doc-derived claims about queueing,
   exclusion,
-  notification and duplication
-  against source,
+  notification and duplication against source,
   and adds the limits GW-12,
   GW-20 and GW-21.
 

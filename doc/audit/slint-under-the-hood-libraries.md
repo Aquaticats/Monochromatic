@@ -1,10 +1,8 @@
 # Slint under-the-hood libraries
 
-This audit lists notable libraries Slint uses internally beyond `taffy` for layout and `winit` for
-window creation.
+This audit lists notable libraries Slint uses internally beyond `taffy` for layout and `winit` for window creation.
 It reflects the `slint-ui/slint` repository snapshot cloned on 2026-06-29,
-whose workspace version was
-`1.17.1`.
+whose workspace version was `1.17.1`.
 Most entries are conditional on Cargo features,
 target platform,
 or selected backend.

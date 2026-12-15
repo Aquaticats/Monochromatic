@@ -26,8 +26,7 @@ Screened 2026-09-16.
   You have triggered an abuse detection mechanism."
   A later probe of a repository root page (`https://github.com/Natoandro/park`) returned `200`.
   Under G3 rule 2 this block would exit any candidate whose only docs are rendered GitHub blob pages;
-  no candidate in
-  this chunk reached that point without an earlier exit,
+  no candidate in this chunk reached that point without an earlier exit,
   so it changes no verdict here.
 - No candidate tool was installed or executed.
   One published crate tarball (`haz-cli-0.2.0.crate`) was listed with
@@ -187,8 +186,7 @@ Screened 2026-09-16.
     <https://cuenv.dev/how-to/run-tasks/> (HTTP 200) has no cross-project
   - section.
     The only description of cross-project dependencies (`externalInputs`) found is ADR-0007,
-    which also says "Generated
-    JSON schema has been regenerated from Rust types;
+    which also says "Generated JSON schema has been regenerated from Rust types;
     future iteration will align serde renames."
   - <https://cuenv.dev/explanation/cuenv-workspaces/> (HTTP 200) mixes test-implementation notes into user docs,
     for
@@ -197,8 +195,7 @@ Screened 2026-09-16.
     The "Explanation" navigation mixes crate internals (`cuenv-codeowners`,
     `cuenv-events`),
     "Cuetty gap analysis",
-    and
-    "Roadmap".
+    and "Roadmap".
 - G4:
   none (not a survivor)
 - Final:
@@ -270,8 +267,7 @@ Screened 2026-09-16.
   README "Plugin Architecture" only lists "Current built-in plugins:
   Cargo plugin,
   JS plugin,
-  uv plugin" and what each
-  owns;
+  uv plugin" and what each owns;
   it documents no way to write,
   register,
   or load a plugin.
@@ -436,8 +432,7 @@ Screened 2026-09-16.
   The crate README says "The normative specification
 - lives at /docs/spec" in the forge repository.
   `curl` of <https://forge.cloudsling.dev/andreu/haz-cli> returned HTTP 200 with an Anubis challenge:
-  "Making sure you're
-  not a bot!
+  "Making sure you're not a bot!
   ... Sadly,
   you must enable JavaScript to get past this challenge."
 - G4:
@@ -526,8 +521,7 @@ Screened 2026-09-16.
   Output formats,
   Practical workflow.
   The only mention of the manifests is "The graph is built from `repo.yaml` and every discovered `project.yaml`";
-  no
-  field reference exists,
+  no field reference exists,
   and no plugin or extension mechanism is documented.
 - G4:
   none (not a survivor)

@@ -7,8 +7,7 @@ not approved;
 no existing crate recommended;
 the owner chose a binding of this repository
 (section "Result and the owner's decision").
-The remaining list under "Targeted evidence still to gather" is kept as
-it stood when the decision made it moot.
+The remaining list under "Targeted evidence still to gather" is kept as it stood when the decision made it moot.
 Checked so far by the coordinating session:
 the delegated discovery's ledger against its saved provider responses
 (spot checks under "Query records"),
@@ -36,8 +35,7 @@ which leaves `zfsdev` as the one survivor (section "Owner's route decision").
   **Last updated**:
   2026-11-18T18:34:01-05:00.
 - **Governing skill**:
-  `.agents/skills/choosing-technology/SKILL.md` at commit
-  `45d42d9b23d2f2752f9c512683b45905e13afe99`,
+  `.agents/skills/choosing-technology/SKILL.md` at commit `45d42d9b23d2f2752f9c512683b45905e13afe99`,
   SHA-256 `f4cfa6bc5d1d71f4b136f92ff9fbdab68575c920bd334f824d253336c8782e1b`.
 - **Compatibility fingerprint**:
   `407e8ac931da8102b402d2356e322daaef1a0bdf224b8caf612c2c64d1d3ae2e`
@@ -48,16 +46,14 @@ which leaves `zfsdev` as the one survivor (section "Owner's route decision").
   not kept).
 - **Active audit owner**:
   the coordinating Claude Code session;
-  the discovery phase is run by a Pi run on
-  DeepSeek V4.1 Flash,
+  the discovery phase is run by a Pi run on DeepSeek V4.1 Flash,
   by the owner's answer of 2026-11-18:
   "Use pi with deepseek to run it."
 - **Prior compatible report**:
   none;
   no file under `doc/audit/` names ZFS.
 - **Discovery run**:
-  Pi on `synthetic` `hf:deepseek-ai/DeepSeek-V4.1-Flash-1017` through
-  `package/pi-shared/subagent-driver`,
+  Pi on `synthetic` `hf:deepseek-ai/DeepSeek-V4.1-Flash-1017` through `package/pi-shared/subagent-driver`,
   run folder `~/temp/agent/pi-runs/rust-crate-for-openzfs-discovery-1`;
   its queries ran 2026-11-18T17:26:59-05:00 to 17:38:00-05:00 by the saved responses' times;
   81 turns,
@@ -117,8 +113,7 @@ which leaves `zfsdev` as the one survivor (section "Owner's route decision").
 - **Not applicable,
   with reasons**:
   replacement parity (the wrapper has no ZFS code;
-  the planning page recommended
-  the `zfs` program,
+  the planning page recommended the `zfs` program,
   which the owner declined,
   so nothing is being replaced);
   managed service (none is a service);
@@ -128,43 +123,35 @@ which leaves `zfsdev` as the one survivor (section "Owner's route decision").
 ## Context
 
 The owner chose a crate on 2026-11-18 ("A Rust crate"),
-against the recommendation of the `zfs` program in
-`doc/planning/cli-git-zfs-worktree.md`,
+against the recommendation of the `zfs` program in `doc/planning/cli-git-zfs-worktree.md`,
 section "Owner's answers of 2026-11-18".
 The two options as the owner saw them:
 "Run `zfs` with `-H` for machine-readable output ... Cons:
-a new process for every call ... errors come back as text
-to parse",
+a new process for every call ... errors come back as text to parse",
 and "A Rust crate:
 libzetta 0.5.0,
-razor-libzfscore 0.13.1 and others call ZFS's C libraries from inside
-the program.
+razor-libzfscore 0.13.1 and others call ZFS's C libraries from inside the program.
 Pros:
 typed calls,
 no new process."
 The design there:
 worktrees are ZFS clones of a fresh snapshot of the checkout's dataset,
-made by the user under
-delegated permissions (`create,clone,snapshot,destroy,mount,promote,userprop`);
-a ZED handler mounts and unmounts
-them as root,
+made by the user under delegated permissions (`create,clone,snapshot,destroy,mount,promote,userprop`);
+a ZED handler mounts and unmounts them as root,
 prompted by user properties named `org.monochromatic:*`;
 the crate never mounts.
 So the crate needs:
 create a snapshot,
 clone a snapshot,
 destroy a dataset (and its snapshots),
-get and set user
-properties,
+get and set user properties,
 list datasets under a parent with chosen properties,
 and report errors with their cause.
 
 Flagged for the hard gates:
-OpenZFS's userland libraries are said to be under CDDL-1.0 (to be read from the
-OpenZFS source at tag `zfs-2.4.4`),
+OpenZFS's userland libraries are said to be under CDDL-1.0 (to be read from the OpenZFS source at tag `zfs-2.4.4`),
 and the wrapper is under `LGPL-3.0-or-later`;
-whether linking them is compatible
-is decided from the license texts,
+whether linking them is compatible is decided from the license texts,
 not assumed.
 A crate that speaks the `/dev/zfs` ioctl interface itself,
 without linking the C libraries,
@@ -248,8 +235,7 @@ and the record says so.
   `zfs_prop_set`,
   `ZFS_IOC_`.
 - `gh repo list openzfs --limit 200 --json name,primaryLanguage,description`,
-  for any Rust project of the OpenZFS
-  organization itself.
+  for any Rust project of the OpenZFS organization itself.
 
 ### Source class 3: the wider web
 
@@ -272,8 +258,7 @@ and the record says so.
 
 Every new term found while running the schedule (a crate family,
 a library name,
-a synonym) gets one more run of
-the same queries in each class with that term;
+a synonym) gets one more run of the same queries in each class with that term;
 the schedule is then frozen and later terms are only recorded.
 
 Run once,
@@ -306,8 +291,7 @@ are in the discovery records file.
   repository archived,
   last push 2023-07-11.
 - Binds `libzfs` through checked-in bindgen output generated for libzfs 0.7.13 (its README:
-  "they should only be used
-  against this version"),
+  "they should only be used against this version"),
   and `libnvpair` through `nvpair-sys`.
 - License:
   MIT.
@@ -339,8 +323,7 @@ are in the discovery records file.
   last push 2023-08-27.
 - Binds `libzfs`,
   `libzfs_core` and `libnvpair` through bindgen at build time,
-  so a build needs libclang and the
-  OpenZFS development files.
+  so a build needs libclang and the OpenZFS development files.
 - License:
   `MIT OR Apache-2.0`.
   Screening:
@@ -354,14 +337,12 @@ are in the discovery records file.
   last push 2026-02-23.
 - Binds `libzfs_core`,
   uses FreeBSD's `libnv` through `libnv ^0.4.2`,
-  and by its README "resorts to `zfs(8)` and
-  `zpool(8)` where `lzc` falls shorts".
+  and by its README "resorts to `zfs(8)` and `zpool(8)` where `lzc` falls shorts".
 - License:
   BSD-2-Clause.
   Screening:
   pass,
-  pending targeted evidence on which of the six needed operations it performs
-  by running `zfs(8)`;
+  pending targeted evidence on which of the six needed operations it performs by running `zfs(8)`;
   any that it does fails the category for that operation (see the judgements section).
 
 ### zfsdev, `Ukko-Ylijumala/zfsdev-rs` (enters targeted evidence, on a reading open to veto)
@@ -373,8 +354,7 @@ are in the discovery records file.
 - Speaks `/dev/zfs` directly in Rust ("No libzfs,
   no FFI,
   no zfs/zpool output scraping"),
-  with its own packed-nvlist
-  codec;
+  with its own packed-nvlist codec;
   mutating operations behind a `write` feature;
   `edition = "2024"`.
 - License:
@@ -383,8 +363,7 @@ are in the discovery records file.
   pass on the gates.
   Two open points:
   it is reachable only as a git dependency,
-  which the wrapper cannot publish with (judgements
-  section),
+  which the wrapper cannot publish with (judgements section),
   and it must follow the 2.4.4 ioctl interface itself.
 
 ### clinta/zfs-rs (enters targeted evidence, weak fit)
@@ -417,8 +396,7 @@ are in the discovery records file.
 - 0.1.0 (2017-11-05),
   no repository declared;
   checked-in bindings over `libzfs_core`,
-  depends on FreeBSD's
-  `libnv-sys`;
+  depends on FreeBSD's `libnv-sys`;
   a raw binding layer with no API above it.
 - License:
   BSD-2-Clause.
@@ -432,8 +410,7 @@ are in the discovery records file.
   Its README:
   "CLI-only,
   no FFI";
-  it runs `zfs(8)` and `zpool(8)` and
-  parses their JSON output.
+  it runs `zfs(8)` and `zpool(8)` and parses their JSON output.
 - Exits on category:
   it is the option the owner declined,
   run through a crate (judgements section).
@@ -443,8 +420,7 @@ are in the discovery records file.
 - 0.4.4 (2026-11-03),
   `MIT OR Apache-2.0`;
   runs `zfs`,
-  `zpool` and `exportfs` behind a `CommandRunner` seam as a
-  storage backend for another daemon.
+  `zpool` and `exportfs` behind a `CommandRunner` seam as a storage backend for another daemon.
 - Exits on category for the same reason as `zfskit`;
   its API is also a storage-backend trait,
   not a ZFS one.
@@ -473,8 +449,7 @@ are in the discovery records file.
 - **Empty or placeholder publishes** (no inspectable source):
   `rzfs_lib`,
   `rzfs_userspace`,
-  the four `zfs-rs*` 0.0.0
-  crates,
+  the four `zfs-rs*` 0.0.0 crates,
   `abgleich-lib`.
 - **FreeBSD only** (platform):
   the four `freqlabs/rs-*-sys` repositories.
@@ -516,24 +491,19 @@ stated so it can be overturned.
 
 1.  **A crate that runs the `zfs` program is the declined option.**
     The owner chose between running `zfs` ("a new process for every call",
-    "errors come back as text to parse") and a
-    crate that calls ZFS "from inside the program" ("typed calls,
+    "errors come back as text to parse") and a crate that calls ZFS "from inside the program" ("typed calls,
     no new process").
     `zfskit` and `nessie-backend-zfs` run the program,
-    so they carry exactly the costs the owner declined and exit on
-    category.
+    so they carry exactly the costs the owner declined and exit on category.
     `libzetta` runs it for part of its surface;
-    it stays in only for operations it performs without the
-    program,
+    it stays in only for operations it performs without the program,
     which targeted evidence checks per operation.
 2.  **A crate in-process without the C libraries fits the owner's choice.**
     The option's text named the C libraries as how existing crates do it;
-    the stated reasons were typed calls and no
-    new process,
+    the stated reasons were typed calls and no new process,
     which `zfsdev` and `clinta/zfs-rs` give through `/dev/zfs`.
     They stay in;
-    the owner can strike them at
-    the ranking.
+    the owner can strike them at the ranking.
 3.  **No license stated is no grant.**
     Five repositories state none;
     with no grant there is nothing to link under,
@@ -555,8 +525,7 @@ stated so it can be overturned.
     `clinta/zfs-rs` and `moretea/rust-zfs` would each need their code vendored into the wrapper or
     published under a name of ours,
     which their permissive licenses allow;
-    that cost is scored under maintenance and
-    build cost,
+    that cost is scored under maintenance and build cost,
     not treated as an exit.
 
 ## Query records
@@ -566,19 +535,16 @@ per query and page,
 with filters,
 sort order,
 counts and new candidates,
-are in the discovery
-records file.
+are in the discovery records file.
 The class results:
 
 - **crates.io**:
   saturated.
   The ten searches took 13 pages (`zfs` 222 results over three pages,
-  `zfs clone` 103 over
-  two,
+  `zfs clone` 103 over two,
   the rest one page each),
   plus the `zfs` keyword listing,
-  the category lookup and the `filesystem` category
-  search,
+  the category lookup and the `filesystem` category search,
   and 21 reverse-dependency queries,
   none over one page.
   The delegate read every page to each provider total instead of stopping after two pages without a survivor,
@@ -591,8 +557,7 @@ The class results:
   100 of 155;
   `zfs --topic=zfs`,
   100 of 761);
-  the delegate ran those two again at
-  `--limit 1000`,
+  the delegate ran those two again at `--limit 1000`,
   recorded both runs,
   and screened every repository,
   listed in the records file's appendix.
@@ -650,8 +615,7 @@ Asked through the question tool with the facts under "Targeted evidence gathered
 
 What this does to the ledger,
 as a category exit under the owner's decision (links an OpenZFS library,
-so it is not
-a kernel-interface crate):
+so it is not a kernel-interface crate):
 
 - `libzfs` (whamcloud),
   `zfs-core`,
@@ -671,8 +635,7 @@ one survivor,
 `zfsdev`.
 The skill's rule for that case applies ("If saturated discovery finds one survivor,
 record every exhausted source and continue with that survivor"):
-every source class is recorded as saturated under
-"Query records",
+every source class is recorded as saturated under "Query records",
 and `zfsdev` goes through the full open-source gates and validation alone.
 A binding written for this repository stays eligible only if `zfsdev` fails a named hard constraint.
 
@@ -687,8 +650,7 @@ deleted on 2026-11-27;
 not kept).
 Installed here:
 `zfs-utils 2.4.4-3` owns `/usr/lib/libzfs_core.so`;
-`pkg-config` reports `libzfs_core` and `libzfs`
-2.4.4 with `-lzfs -lzfs_core -lnvpair`;
+`pkg-config` reports `libzfs_core` and `libzfs` 2.4.4 with `-lzfs -lzfs_core -lnvpair`;
 headers are under `/usr/include/libzfs`;
 there is no `libnvpair.pc`.
 
@@ -696,15 +658,12 @@ there is no `libnvpair.pc`.
 
 - Of the 25 `.c` and `.h` files under `lib/libzfs_core`,
   `lib/libzfs` and `lib/libnvpair`,
-  23 carry the
-  "CDDL HEADER START" block;
-  `lib/libnvpair/libnvpair_json.c` carries `SPDX-License-Identifier: CDDL-1.0` and the
-  illumos CDDL notice instead;
+  23 carry the "CDDL HEADER START" block;
+  `lib/libnvpair/libnvpair_json.c` carries `SPDX-License-Identifier: CDDL-1.0` and the illumos CDDL notice instead;
   `lib/libzfs/os/freebsd/libzfs_zmount.c` is FreeBSD-only and not built here.
 - `COPYRIGHT`:
   "Unless otherwise noted,
-  all files in this distribution are released under the Common Development and
-  Distribution License (CDDL)";
+  all files in this distribution are released under the Common Development and Distribution License (CDDL)";
   the one noted exception in these libraries is `lib/libzfs/THIRDPARTYLICENSE.openssl`
   (PBKDF2).
 - CDDL-1.0 section 3.6 (`LICENSE` line 216):
@@ -718,42 +677,33 @@ there is no `libnvpair.pc`.
 
 The wrapper is `LGPL-3.0-or-later`,
 which incorporates GPL-3.0.
-Its additional permissions are about a
-"Combined Work",
+Its additional permissions are about a "Combined Work",
 "a work produced by combining or linking an Application with the Library",
 where an "Application"
 "makes use of an interface provided by the Library" (`LICENSES/LGPL-3.0-or-later.txt` lines 19 to 30,
-section 4 from
-line 79).
+section 4 from line 79).
 The wrapper calling `libzfs_core` is the wrapper using another library's interface,
-not an application
-using the wrapper,
+not an application using the wrapper,
 so those permissions do not reach it and GPL-3.0's terms decide.
 
 - GPL-3.0 section 1 (`LICENSES/GPL-3.0-or-later.txt` lines 134 to 145):
-  Corresponding Source "does not include the
-  work's System Libraries",
+  Corresponding Source "does not include the work's System Libraries",
   and "includes ... the source code for shared libraries and dynamically linked subprograms
   that the work is specifically designed to require".
 - GPL-3.0 section 1,
   lines 123 to 132:
-  System Libraries are what "is included in the normal form of packaging a Major
-  Component,
+  System Libraries are what "is included in the normal form of packaging a Major Component,
   but which is not part of that Major Component,
-  and ... serves only to enable use of the work with that
-  Major Component",
+  and ... serves only to enable use of the work with that Major Component",
   a Major Component being "a major essential component (kernel,
   window system,
-  and so on) of the
-  specific operating system".
+  and so on) of the specific operating system".
 - The FSF's own reading ([Interpreting, enforcing and changing the GNU GPL, as applied to combining Linux and ZFS](https://www.fsf.org/licensing/zfs-and-linux),
   read 2026-11-18 through the search tool):
-  "dynamic vs. static linking never makes any difference on the outcome of
-  the analysis",
+  "dynamic vs. static linking never makes any difference on the outcome of the analysis",
   and,
   under "Copyright Holders Can Explicitly Authorize Additional Uses",
-  the copyright holders "are
-  legally free to give additional permission for use of their work".
+  the copyright holders "are legally free to give additional permission for use of their work".
 - Counter-reading,
   low weight (a mailing-list opinion,
   not a ruling):
@@ -767,22 +717,19 @@ Result:
 a wrapper binary that links `libzfs_core`,
 `libzfs` or `libnvpair` is compatible with its license only on
 the System Libraries reading (the libraries ship with the ZFS kernel module,
-arguably a Major Component on a ZFS root)
-or with an additional permission from the wrapper's copyright holders.
+arguably a Major Component on a ZFS root) or with an additional permission from the wrapper's copyright holders.
 Choosing between those,
 or refusing both,
 is a licensor's decision,
 so it goes to the owner.
 It applies to every survivor except `zfsdev`,
-which links no OpenZFS
-library;
+which links no OpenZFS library;
 `clinta/zfs-rs` links `libnvpair`.
 
 Who could grant an additional permission,
 read 2026-11-18:
 `git log --format='%an' -- package/git-policy/cli` counts 7,144 commits by the owner's account,
-94 by
-`github-actions[bot]`,
+94 by `github-actions[bot]`,
 and one by an author named `T` (8ed5daa61b,
 2026-09-25,
 "refactor(git-policy-cli):
@@ -797,11 +744,9 @@ the only `LGPL` ones are six crates of this repository
 `monochromatic-lint`),
 and the one other copyleft mention,
 `r-efi`,
-is
-`MIT OR Apache-2.0 OR LGPL-2.1-or-later`,
+is `MIT OR Apache-2.0 OR LGPL-2.1-or-later`,
 so a permissive choice.
-No third-party copyleft code would stand in the way
-of an exception;
+No third-party copyleft code would stand in the way of an exception;
 the `T` commit is the one authorship to settle if one is written.
 
 ### Where the wrapper ships and what it links today
@@ -818,10 +763,8 @@ the `T` commit is the one authorship to settle if one is written.
   `libc` and the loader.
 
 So a crate that links `libzfs_core`,
-`libzfs` or `libnvpair` at build time would make those libraries a load-time
-requirement of every released archive:
-the wrapper would stop starting on any machine or container without OpenZFS's
-user-space libraries,
+`libzfs` or `libnvpair` at build time would make those libraries a load-time requirement of every released archive:
+the wrapper would stop starting on any machine or container without OpenZFS's user-space libraries,
 and the release runners would need OpenZFS development files installed.
 Avoiding that takes a
 cargo feature left out of the released archives (which would leave the installed wrapper without ZFS support) or
@@ -841,8 +784,7 @@ Line 55 to 57:
 it is "a thin layer,
 marshaling arguments to/from the kernel ioctls ... generally a 1:1 correspondence
 between libzfs_core functions and ioctls".
-So a crate on `libzfs_core` and a crate on the ioctls carry much the same
-interface risk.
+So a crate on `libzfs_core` and a crate on the ioctls carry much the same interface risk.
 What OpenZFS promises for `libzfs` itself was not read;
 no claim is made about it here.
 
@@ -866,31 +808,25 @@ read from `lib/libzfs_core/libzfs_core.c`:
   `lzc_clone` and `lzc_snapshot` take a `props` nvlist (lines 303,
   328,
   407),
-  so user properties can be
-  set when a dataset or snapshot is made;
+  so user properties can be set when a dataset or snapshot is made;
   whether delegation accepts user properties there is to be tested.
 - `lzc_ioctl_fd(int, unsigned long, struct zfs_cmd *)` is exported (header line 46;
-  source line 183) and passes any
-  ioctl through,
+  source line 183) and passes any ioctl through,
   so set and list are reachable by building `zfs_cmd_t` by hand,
   which is the work an ioctl crate does.
 - Channel programs cannot stand in:
   `man/man8/zfs-program.8` line 40,
-  "Channel programs may only be run with root
-  privileges."
+  "Channel programs may only be run with root privileges."
 
 The design needs a set after creation (a worktree asks the ZED handler to unmount it before it is destroyed,
 through a user property) and a listing (`doctor` and sweeps over the worktrees parent),
-so a crate that offers only
-`libzfs_core`'s typed calls covers those two only through `libzfs` or hand-built ioctls.
-This is read from headers and
-sources,
+so a crate that offers only `libzfs_core`'s typed calls covers those two only through `libzfs` or hand-built ioctls.
+This is read from headers and sources,
 not yet run.
 To confirm per crate from its source:
 `zfs-core` (lzc and nvpair only by its metadata),
 `razor-libzfscore` and `razor-safe-lzc` (the razor family also binds `libzfs`),
-and `libzetta` (which reaches
-`zfs(8)` for the rest).
+and `libzetta` (which reaches `zfs(8)` for the rest).
 
 ## zfsdev at 4559ffc711 (2026-11-10T00:21:12+02:00): gates read so far
 
@@ -909,8 +845,7 @@ not kept).
   `rust-version = "1.88"`;
   runtime dependencies `strum` 0.28 and `thiserror` 2,
   `libc` 0.2 on Linux only,
-  and `sha1` and `pbkdf2` behind the
-  off-by-default `wrapkey` feature.
+  and `sha1` and `pbkdf2` behind the off-by-default `wrapkey` feature.
   Mutating requests sit behind the `write` feature.
   No `build.rs`.
 - `doc/` holds vendored OpenZFS reference files under the CDDL and is excluded from packaging (`exclude = ["doc/", "fuzz/"]`);
@@ -939,16 +874,13 @@ not kept).
 - Checked independently on the running module (`/sys/module/zfs/version` `2.4.4-1`) with
   `pahole --btf_base /sys/kernel/btf/vmlinux -C zfs_cmd /sys/kernel/btf/zfs`:
   size 13,744;
-  `zc_inject_record` at
-  13,296 with size 368;
+  `zc_inject_record` at 13,296 with size 368;
   `zc_defer_destroy` at 13,648,
   `zc_flags` at 13,652,
   `zc_action_handle` at 13,656,
   which is 352 bytes into the record,
-  as zfsdev lays them out (output kept as
-  `keep/running-kernel-zfs-cmd-layout-from-btf.txt`).
-  A field-by-field comparison with zfsdev's compiled offsets is
-  still to run.
+  as zfsdev lays them out (output kept as `keep/running-kernel-zfs-cmd-layout-from-btf.txt`).
+  A field-by-field comparison with zfsdev's compiled offsets is still to run.
 - Request numbers:
   the 90 entries of `zfs_ioc_t` before the platform block sit at the same positions in zfsdev's
   vendored 2.2.2 `zfs.h` and in 2.4.4;
@@ -982,8 +914,7 @@ not kept).
   `lzc_clone` (`lib/libzfs_core/libzfs_core.c` lines 328 to 341) sends
   `ZFS_IOC_CLONE` with the new name in `zc_name` and an nvlist holding `origin` and optional `props`;
   the kernel's `zfs_ioc_clone` (`module/zfs/zfs_ioctl.c` line 3844) reads the same two keys.
-  zfsdev already sends
-  requests of this shape (`snapshot`,
+  zfsdev already sends requests of this shape (`snapshot`,
   `destroy_snaps`),
   so the missing piece is one request number and one method.
 
@@ -999,8 +930,7 @@ that makes a binding written for this repository eligible too.
 
 - 106 commits from 2026-06-12 to 2026-11-10 by one maintainer (104 commits;
   2 authored as "Claude");
-  45 commits carry
-  `Co-authored-by` trailers naming Claude models.
+  45 commits carry `Co-authored-by` trailers naming Claude models.
 - GitHub repository created 2026-10-07,
   last push 2026-11-09;
   0 stars,
@@ -1012,20 +942,17 @@ that makes a binding written for this repository eligible too.
 ## Result and the owner's decision (2026-11-18, after 18:31:39-05:00)
 
 No existing crate meets every hard constraint on the route the owner chose:
-every C-library crate links an OpenZFS
-library,
+every C-library crate links an OpenZFS library,
 the two crates that run `zfs` are the declined option,
 and `zfsdev`,
 the one kernel-interface crate,
-has no
-clone.
+has no clone.
 So no crate is recommended,
 and by this report's context a binding written for this repository became eligible.
 Asked how to close the gap,
 the owner chose "Our own small binding (Recommended)" over copying `zfsdev` whole with
 clone added and over asking upstream and waiting.
-The binding speaks only the requests the wrapper uses and may reuse
-`zfsdev`'s MIT/Apache nvlist codec,
+The binding speaks only the requests the wrapper uses and may reuse `zfsdev`'s MIT/Apache nvlist codec,
 layout analysis and fuzz targets with attribution.
 No scoring or sensitivity pass was run:
 with no survivor that meets every hard constraint there is nothing to rank,
@@ -1052,15 +979,12 @@ What carries over to that binding from this vet:
   never `zpcachyos`.
 
 The `zfsdev` container build begun at 18:27 was stopped before it built anything:
-the container's package download
-went through rootless podman's `pasta` helper,
+the container's package download went through rootless podman's `pasta` helper,
 which the host firewall prompts for,
-and the owner's decision made
-the build unnecessary for the choice.
+and the owner's decision made the build unnecessary for the choice.
 A build of copied `zfsdev` code,
 if any,
-should run with `--network none` and
-crate sources fetched on the host.
+should run with `--network none` and crate sources fetched on the host.
 
 ## Targeted evidence still to gather
 
@@ -1069,14 +993,12 @@ at equal depth.
 
 - **License gate and route**:
   the owner's decision on linking the CDDL libraries,
-  put together with the load-time
-  finding under "Where the wrapper ships and what it links today".
+  put together with the load-time finding under "Where the wrapper ships and what it links today".
 - **Safety of validation**:
   read each survivor's `build.rs` before building;
   build in a container with no home mount;
   regenerate checked-in bindings against the 2.4.4 headers and diff them before calling anything;
-  run old bindings and
-  raw ioctls only against a file-backed pool inside a throwaway VM,
+  run old bindings and raw ioctls only against a file-backed pool inside a throwaway VM,
   never against `zpcachyos`.
 - **libzetta per operation**:
   which of the six needed operations go through `zfs(8)`.

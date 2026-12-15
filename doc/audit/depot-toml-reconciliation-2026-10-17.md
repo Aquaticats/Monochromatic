@@ -101,8 +101,7 @@ freezes harness `640a576ade81c4edfee6a603543a7fbd18faa46b`
 (current prepared route as of 2026-10-17:
 `0f1ef041a0de2ff6d2db6dd55210b1160c592648`).
 Its workflow is `.depot/workflows/depot-complete-toml-bounded.yml`,
-with required inputs
-`cohort_id`,
+with required inputs `cohort_id`,
 `manifest_sha256`,
 `requested_at`,
 and `scope`.
@@ -140,8 +139,7 @@ their original results remain in the evidence alongside the successful control.
 Scoped dprint and `git diff --check` pass.
 
 Issues [#1111](https://github.com/Aquaticats/Monochromatic/issues/1111)
-and [#1112](https://github.com/Aquaticats/Monochromatic/issues/1112)
-retain the two actual lint diagnostic boundaries.
+and [#1112](https://github.com/Aquaticats/Monochromatic/issues/1112) retain the two actual lint diagnostic boundaries.
 Issue [#1113](https://github.com/Aquaticats/Monochromatic/issues/1113)
 tracks the missing-terminal scheduling and artifact-retention boundary.
 All three bodies,
@@ -224,8 +222,7 @@ Matching clean before/after source records and every check-log hash are retained
 The combined provider allocation interval is `2834043` milliseconds at `16x64`,
 or `45344688` allocated vCPU-milliseconds.
 
-The full native report is retained byte-for-byte as
-`depot-toml-mutation-native-2026-10-17.evidence.json.gz`.
+The full native report is retained byte-for-byte as `depot-toml-mutation-native-2026-10-17.evidence.json.gz`.
 Its uncompressed SHA-256 is `e3b1023242fb838e30ad22ce1aa0c593f412401be141901594af34c484177bce`.
 All `3062` distinct mutant identities reconcile with `9037` shard manifests and attempts.
 All final statuses are `runtimeError`,
@@ -464,8 +461,7 @@ the development manifest digest is `4b18266890cb521dfc87256ecd13f8869f39ee35b747
 The clean pushed branch is `trial/depot-toml-continuation-20261017`,
 harness `0f1ef041a0de2ff6d2db6dd55210b1160c592648`,
 workflow `.depot/workflows/depot-complete-toml-full-mutation.yml`.
-Its 4931 authenticated provider bytes match SHA-256
-`ce2c907be8b7e2bc449a866964869ea87e3ee0a5140c4453faf07ed0c110e954`.
+Its 4931 authenticated provider bytes match SHA-256 `ce2c907be8b7e2bc449a866964869ea87e3ee0a5140c4453faf07ed0c110e954`.
 
 The original source command and defaults remain unchanged:
 two containers,
@@ -511,8 +507,7 @@ A status label alone does not prove that a test assertion executed.
 Complete cloud logs must also be checked for spawn diagnostics.
 No such cloud spawn failure is claimed from reading this path.
 
-A separate development control is being prepared on
-`trial/depot-toml-spawn-control-20261017`.
+A separate development control is being prepared on `trial/depot-toml-spawn-control-20261017`.
 It will exercise the unchanged baked source runner with a disposable typed fixture,
 an actual compiler and positive assertion control,
 then remove only the disposable Node launcher after a successful typecheck.
@@ -520,8 +515,7 @@ The active full retry and accepted final route refs remain unchanged.
 
 The independent classification control is dispatched as `m018vgrtcv`,
 using clean harness `b78123c7bd8e20d4319cddd63c34c70fa7638d72`.
-Its exact development request and authenticated provider workflow/helper bytes
-are retained in the machine evidence.
+Its exact development request and authenticated provider workflow/helper bytes are retained in the machine evidence.
 
 The first control finished failed before mutation assertions:
 its fixture typecheck returned `clean: false`,
@@ -549,8 +543,7 @@ The original full campaign retains its file-based source dispatcher and unchange
 ## Full mutation terminal reconciliation
 
 Development run `23dk3nr90f` completed successfully at unchanged source
-`525d2e09f8168a3bdd7e513e26d4c80b363123e5` and harness
-`0f1ef041a0de2ff6d2db6dd55210b1160c592648`.
+`525d2e09f8168a3bdd7e513e26d4c80b363123e5` and harness `0f1ef041a0de2ff6d2db6dd55210b1160c592648`.
 The historical wait session `96306` has been reaped with exit zero.
 All `3062` selected identities have native terminal outcomes:
 `921 killed`,
@@ -580,8 +573,7 @@ This independently requested development job is not complete-cohort latency.
 Its result envelope names the broader case inventory,
 but its actual check overlay and result execute only TOML mutation.
 
-The source log is `41142330` bytes with SHA-256
-`cb31ec5955c4d97ba6ce6f0b97a461dba37a8cc16536273f4a471f8c45b667c3`.
+The source log is `41142330` bytes with SHA-256 `cb31ec5955c4d97ba6ce6f0b97a461dba37a8cc16536273f4a471f8c45b667c3`.
 It has no matching Node-spawn diagnostics.
 That observation is limited to `runOneTest`'s caught-spawn-error branch and `rl.error` emitter;
 the actual-source emitter control subsequently passed in `rsbr0wrdt0`.
@@ -609,13 +601,10 @@ Owned metadata was byte-identical and read-only;
 source image identity remained unchanged.
 Final scoped containers and process groups were empty.
 
-The complete provider artifact is retained in
-the primary ZIP (`depot-toml-full-mutation-2026-10-17.evidence.zip`),
-`12057855` bytes with SHA-256
-`31e45cf2ad99de72d9253c70e1057f050f985c617c1d69a2ee3402f5ec1fa5e3`.
+The complete provider artifact is retained in the primary ZIP (`depot-toml-full-mutation-2026-10-17.evidence.zip`),
+`12057855` bytes with SHA-256 `31e45cf2ad99de72d9253c70e1057f050f985c617c1d69a2ee3402f5ec1fa5e3`.
 Its `2337` member hashes are retained in the structured audit.
-The compressed reconciliation (`depot-toml-full-reconciliation-2026-10-17.evidence.json.gz`)
-retains every identity,
+The compressed reconciliation (`depot-toml-full-reconciliation-2026-10-17.evidence.json.gz`) retains every identity,
 assignment,
 report mapping,
 source span,
@@ -638,24 +627,21 @@ before/after identity,
 cleanup,
 and provider usage are retained.
 No source classifier result is claimed from that failure.
-Repeat `rsbr0wrdt0` uses actual package resolution at harness
-`f650e3e2f923bea21a7baf9565bb1ec3efb4fbde`,
+Repeat `rsbr0wrdt0` uses actual package resolution at harness `f650e3e2f923bea21a7baf9565bb1ec3efb4fbde`,
 with historical terminal wait session `43521`,
 now reaped with exit zero.
 The final common cohort remains held.
 
 ## Actual source spawn classification control
 
-Development control `rsbr0wrdt0` completed successfully at harness
-`f650e3e2f923bea21a7baf9565bb1ec3efb4fbde`.
+Development control `rsbr0wrdt0` completed successfully at harness `f650e3e2f923bea21a7baf9565bb1ec3efb4fbde`.
 The unchanged source modules match frozen `525d2e09f8168a3bdd7e513e26d4c80b363123e5` byte-for-byte.
 The real compiler passed before and after the disposable PATH Node launcher was removed.
 The genuine assertion control executed the fixture with value `2` and returned `killed`.
 After Node removal,
 the unchanged mutant loop again returned `killed` with no anomaly,
 but its test-entry marker did not change.
-Direct `runTests` returned `kind: failed` and
-`spawn error: Error: spawn node ENOENT`.
+Direct `runTests` returned `kind: failed` and `spawn error: Error: spawn node ENOENT`.
 This demonstrates false mutation kill credit in the source classifier.
 It is independent of whether the completed cloud campaign encountered that failure.
 

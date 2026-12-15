@@ -8,8 +8,7 @@ and compare configured metadata bytes directly with committed `HEAD` blobs.
 This extends the boundary already recorded in issue `#1114` to these separate trial helpers.
 No provider source mutation was observed,
 and application source was not changed.
-The [control evidence](depot-route-source-guards-2026-10-17.evidence.json)
-retains actual task output,
+The [control evidence](depot-route-source-guards-2026-10-17.evidence.json) retains actual task output,
 complete source identities,
 hashes,
 rejected fixtures,
@@ -24,8 +23,7 @@ and TOML source `525d2e09f8168a3bdd7e513e26d4c80b363123e5`.
 Each case uses a complete disposable exact-source clone.
 There are `20` accepted invocations and `40` rejected invocations.
 
-Every case rejects unchanged and modified ordinary source hidden by each of
-`assume-unchanged` and `skip-worktree`.
+Every case rejects unchanged and modified ordinary source hidden by each of `assume-unchanged` and `skip-worktree`.
 Git status is empty for those controls.
 NUL-delimited `git ls-files -v -z` enumeration rejects exclusions across all tracked paths.
 

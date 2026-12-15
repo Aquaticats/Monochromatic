@@ -64,8 +64,7 @@ and `README.md`.
 
 ### Anomalous name prefix
 
-Every package under `test-fixture/` uses the `@monochromatic-dev/test-fixture-*` name pattern
-except one:
+Every package under `test-fixture/` uses the `@monochromatic-dev/test-fixture-*` name pattern except one:
 
 - `test-fixture/file-enforcer-perf` is named `@monochromatic-dev/fixture-file-enforcer-perf`
   (uses `fixture-` instead of `test-fixture-`)
@@ -81,29 +80,25 @@ No other multi-word category has this singular/plural mismatch.
 README `# heading` lines use at least four different conventions for the same kind of thing:
 
 **Full scoped package name:
-**
-`# @monochromatic-dev/module-es`,
+** `# @monochromatic-dev/module-es`,
 `# @monochromatic-dev/config-oxlint`,
 etc.
 
 **Bare package slug (no scope):
-**
-`# config-dprint`,
+** `# config-dprint`,
 `# module-dom`,
 `# file-enforcer`,
 etc.
 
 **Human-readable title:
-**
-`# Done`,
+** `# Done`,
 `# RSS Reader`,
 `# Hall Monitor`,
 `# Exa Search Interface`,
 `# Islands Black`
 
 **Mixed / unique:
-**
-`# Tsconfig-monochromatic` (title-case with slug),
+** `# Tsconfig-monochromatic` (title-case with slug),
 `# @monochromatic-dev/build-css` (scope + different slug than directory `build-tool/css`),
 `# cli-vm (mvm)` (parenthetical alias),
 `# clauce-code-plugins-terminal-title` (typo:
@@ -344,8 +339,7 @@ but one file breaks the pattern:
 
 ### TODO subtopic separator
 
-Uses dots for hierarchy (`TODO.performance.build.md`)
-and hyphens within slugs (`TODO.ai-auto-commit.md`),
+Uses dots for hierarchy (`TODO.performance.build.md`) and hyphens within slugs (`TODO.ai-auto-commit.md`),
 consistent with TROUBLESHOOTING,
 except `TODO.package-structure.md` vs `TODO.packages.md` (inconsistent plural/singular).
 

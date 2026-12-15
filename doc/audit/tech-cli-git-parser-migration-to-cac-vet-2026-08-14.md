@@ -17,16 +17,14 @@ Lifecycle phase stopped at discovered.
 Started and last updated on 2026-08-14.
 
 The user narrowed the assessment to CAC only.
-The active report is
-`doc/audit/tech-cli-git-parser-migration-to-cac-vet-2026-08-14-a48b54e2.md`.
+The active report is `doc/audit/tech-cli-git-parser-migration-to-cac-vet-2026-08-14-a48b54e2.md`.
 This broader-scope report is retained because its compatibility fingerprint includes external alternative discovery.
 
 Subject:
 cli-git parser migration to CAC.
 
 Decision scope:
-assess whether CAC should replace any or all repository-owned parsers in
-`@monochromatic-dev/git-policy-cli`,
+assess whether CAC should replace any or all repository-owned parsers in `@monochromatic-dev/git-policy-cli`,
 including management-only and Git-region integration shapes.
 
 Governing skill:
@@ -57,11 +55,9 @@ lockfiles,
 and decision records remain unchanged.
 
 The target no longer uses a third-party CLI framework.
-Repository history shows that Optique was removed on 2026-07-15 by commits
-`1e53f52e02989b152576c0683f6f228b24c40140`,
+Repository history shows that Optique was removed on 2026-07-15 by commits `1e53f52e02989b152576c0683f6f228b24c40140`,
 `4879a44e6a2460ab3c2531744e24a1f2aef27aeb`,
-and
-`be3c522375d9c2652f44921c7396233c93c2397d`.
+and `be3c522375d9c2652f44921c7396233c93c2397d`.
 The incumbent is therefore the repository-owned parser set.
 
 The current parsing surface has separate roles:
@@ -76,8 +72,7 @@ The current parsing surface has separate roles:
   pathspecs,
   and implicit branch creation.
 
-The detailed incumbent inventory and live execution state are in
-`doc/handover/cli-git-cac-migration.md`.
+The detailed incumbent inventory and live execution state are in `doc/handover/cli-git-cac-migration.md`.
 
 ## Classification
 
@@ -297,8 +292,7 @@ and runtime evidence.
 ### Incumbent repository checkpoint
 
 Candidate and revision:
-repository-owned parsers at
-`54ad78083e8baf95c62d3b0682843967722c563d` before assessment documentation commits.
+repository-owned parsers at `54ad78083e8baf95c62d3b0682843967722c563d` before assessment documentation commits.
 
 Claim and relevance:
 the incumbent is not one generic parser boundary.

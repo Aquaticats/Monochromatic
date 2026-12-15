@@ -95,8 +95,7 @@ Provider behavior common to every query:
   devenv,
   Hermit,
   Develocity,
-  an unnamed remote execution platform and an unnamed Nix environment manager (tool.news
-  listing),
+  an unnamed remote execution platform and an unnamed Nix environment manager (tool.news listing),
   `monorepo-watch`,
   RepoOps,
   `concurrently`,
@@ -430,8 +429,7 @@ Provider behavior common to every query:
   and `nx sync`,
   which keeps TypeScript project references synchronized and checks them before `build`,
   `serve`,
-  or
-  `dev`.
+  or `dev`.
   Nx Cloud is a separate hosted layer and is excluded.
 - Taxonomy terms:
   sync generators (`nx sync`),
@@ -634,8 +632,7 @@ Provider behavior common to every query:
 - Category guess:
   monorepo manager (package-manager workspace runner)
 - Screening note:
-  survivor already under assessment in
-  `doc/audit/tech-mpm-and-pnpm-as-a-mise-replacement-vet-2026-09-12.md`;
+  survivor already under assessment in `doc/audit/tech-mpm-and-pnpm-as-a-mise-replacement-vet-2026-09-12.md`;
   no watch or inspection feature observed.
 - Taxonomy terms:
   recursive run,
@@ -692,8 +689,7 @@ Provider behavior common to every query:
   stopped,
   or failed state.
   Same author as mise,
-  which matters given the documentation-quality motivation in
-  `doc/planning/mise-removal-coverage.md`.
+  which matters given the documentation-quality motivation in `doc/planning/mise-removal-coverage.md`.
   No file-watch rebuild behavior observed.
 - Taxonomy terms:
   daemon supervisor,
@@ -1086,8 +1082,7 @@ Taskfile,
 `process-compose`,
 Tiltfile,
 Buck,
-or Mill
-configuration exists;
+or Mill configuration exists;
 only `package/linter/kotlin/settings.gradle.kts` and `package/music-player/android-app/settings.gradle.kts` matched a
 config-file search.
 
@@ -1098,12 +1093,10 @@ config-file search.
   Used in `package/linter/kotlin/` (`build.gradle.kts`,
   `gradlew`,
   wrapper properties,
-  `mise.toml` publication tasks)
-  and `package/music-player/android-app/` (`build.gradle.kts`,
+  `mise.toml` publication tasks) and `package/music-player/android-app/` (`build.gradle.kts`,
   `gradlew`,
   `gradle.properties`,
-  `mise.toml` that shells
-  to the committed wrapper).
+  `mise.toml` that shells to the committed wrapper).
   Root `mise.toml` and `mise.no-env.toml` only mention Gradle in JDK and Android SDK comments.
   The remaining matches are documentation:
   Kotlin and Android decision and vet reports under `doc/decision/`,
@@ -1120,8 +1113,7 @@ config-file search.
   registry-present but never surfaced),
   `doc/audit/tech-monorepo-manager-vet-2026-09-16.md` (query schedule),
   `doc/decision/workspace-ts-source-imports.md`
-  and
-  `doc/planning/issue-486-workspace-ts-source-imports.md` (just-in-time internal packages precedent),
+  and `doc/planning/issue-486-workspace-ts-source-imports.md` (just-in-time internal packages precedent),
   `doc/research/typescript-monorepo-cross-package-imports.md` (docs pinned at a commit),
   `doc/troubleshooting/oxlint.md`.
   False positives:
@@ -1158,8 +1150,7 @@ config-file search.
 - Tilt (6 files):
   one real mention in the vet report;
   the rest are false positives (camera tilt in `deps-cube`,
-  "platform-tilt" in
-  `doc/decision/ios-iphone-x-vet-report/vet-onsen.md`,
+  "platform-tilt" in `doc/decision/ios-iphone-x-vet-report/vet-onsen.md`,
   glyph tilt in `package/webapp-productivity/wc/src/favicon.ts`).
 - Outside the regex:
   `doc/audit/file-enforcer.md` also names `moon`,
@@ -1193,8 +1184,7 @@ config-file search.
   `rolldown --watch`,
   `tsc --watch`,
   `node --watch` per test file,
-  and `watch:sync:files` running file-enforcer
-  `--watch`.
+  and `watch:sync:files` running file-enforcer `--watch`.
 - Parallel system:
   `package/dev-script/watch-restart/` replaces `watchexec` in editord's dev loop
   after documented SIGINT-hang and signal-propagation failures through `watchexec`,

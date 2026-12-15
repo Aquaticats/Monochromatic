@@ -50,8 +50,7 @@ A standalone `openSemanticFile` probe completed project opening in 181.7 millise
 That isolates whole-project effect-summary construction,
 rather than semantic-project startup,
 as the demonstrated cold path.
-The canonical measurements are in
-`doc/troubleshooting/oxlint-prefer-readonly-incremental-cache.md`.
+The canonical measurements are in `doc/troubleshooting/oxlint-prefer-readonly-incremental-cache.md`.
 
 The requested architecture must not recover speed by trusting handwritten external-effect catalogs.
 An unresolved effect must be derived,
@@ -309,8 +308,7 @@ NAPI-RS documentation says an ordinary synchronous `#[napi] fn` runs on the Java
 Its asynchronous forms return promises or complete later on the JavaScript thread.
 
 That matters because Oxlint's JavaScript `lintFile` callback is synchronous.
-Oxc
-`apps/oxlint/src/js_plugins/external_linter.rs:151-198`
+Oxc `apps/oxlint/src/js_plugins/external_linter.rs:151-198`
 routes the callback through a `ThreadsafeFunction` to the main JavaScript thread,
 then blocks the originating Rust worker on `rx.recv()`.
 A synchronous native addon can make work inside that callback faster,
@@ -337,8 +335,7 @@ At revision `90b8fd143c0085f3fb2d47344c578e23ccc33da7`,
 
 The crate is unpublished,
 and its visitor performs an empty walk.
-Oxc's official JavaScript-plugin documentation also lists
-"Lint rules that rely on TypeScript type-awareness"
+Oxc's official JavaScript-plugin documentation also lists "Lint rules that rely on TypeScript type-awareness"
 as unsupported.
 
 Outcome:

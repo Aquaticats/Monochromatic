@@ -46,8 +46,7 @@ Last updated:
 Revision:
 the aarch64 criterion S5 is measured rather than borrowed.
 The user powered `ssh m1` on and asked for the five finalists to be measured on it,
-so S5's ratings now come from five-run medians on one Apple M1 core
-instead of from upstream tables and source reading,
+so S5's ratings now come from five-run medians on one Apple M1 core instead of from upstream tables and source reading,
 and the aarch64 correctness gates were re-run on that silicon
 ("The `ssh m1` run").
 The superseded inputs stay visible where they were used
@@ -137,8 +136,7 @@ Measured or read on 2026-09-17:
      `~/temp/agent/hashvet-2026-09-17/data/files.bin`),
      whose distribution matches within a few bytes at every percentile.
   - Outputs up to 3,966,238,720 bytes
-     (`package/dev-script/vm-builder/output/qcow2/disk.qcow2`)
-     and music player debug binaries of 520 to 663 MB.
+     (`package/dev-script/vm-builder/output/qcow2/disk.qcow2`) and music player debug binaries of 520 to 663 MB.
   - Short-string key composition carries weight 1 (user,
     2026-09-17).
 - Hashing premises,
@@ -156,8 +154,7 @@ Measured or read on 2026-09-17:
     `avx512bw`,
     `avx512cd`,
     `avx512dq`,
-    `avx512vl`
-     on top of `avx2`,
+    `avx512vl` on top of `avx2`,
     `bmi1`,
     `bmi2`,
     `fma`,
@@ -241,8 +238,7 @@ and recorded in the design doc ("Hashing",
     `x86-64-v2`,
     and `x86-64-v3` builds ship without blocking.
     aarch64 glibc and static musl
-     (the musl build a static-pie binary from a custom target)
-     stay release-blocking.
+     (the musl build a static-pie binary from a custom target) stay release-blocking.
     Every build raised above its target baseline gets meow's own startup check for its compiled target features
      (design doc,
     "Missing CPU capabilities"),
@@ -306,8 +302,7 @@ against the prior report:
   - Multi-platform claim:
      identical output on x86_64 and aarch64 and across dispatch paths.
 - Not applicable:
-   SaaS gates (no hosted component)
-   and the sensitive-data overlay (inputs are repository files already on the machine,
+   SaaS gates (no hosted component) and the sensitive-data overlay (inputs are repository files already on the machine,
   and nothing leaves it).
 
 ## Frozen hard constraints
@@ -316,8 +311,7 @@ A candidate must satisfy every constraint.
 Hard gates stay outside score arithmetic.
 Candidates are library and function pairs:
 one library exposing two functions with different speed or quality
-(for example SHA-256 and SHA-512)
-gives two candidates that share library-level evidence.
+(for example SHA-256 and SHA-512) gives two candidates that share library-level evidence.
 
 - HC1 hardware acceleration:
    a hardware-accelerated code path on both x86_64 and aarch64,
@@ -341,8 +335,7 @@ gives two candidates that share library-level evidence.
    builds for `x86_64-unknown-linux-gnu`,
    `x86_64-unknown-linux-musl`,
    `aarch64-unknown-linux-gnu`,
-   and the aarch64 musl static-pie target
-   with the repository's nightly toolchain,
+   and the aarch64 musl static-pie target with the repository's nightly toolchain,
    the accelerated paths compiled by rustc alone
    and linked by `rust-lld` on aarch64 musl,
    without a C or assembly toolchain.
@@ -397,8 +390,7 @@ low-signal ratings carry a range.
 - S1 key-composition speed,
   weight 1:
    `x86-64-v4` build,
-   workloads `fp` (70 to 242 byte fingerprint material)
-   and `keymat` (per-package key material of 50 bytes to 50 KiB).
+   workloads `fp` (70 to 242 byte fingerprint material) and `keymat` (per-package key material of 50 bytes to 50 KiB).
 - S2 whole-file throughput,
   KiB to tens of MiB,
   weight 5:
@@ -899,8 +891,7 @@ which never builds or runs an archive):
   `aws-lc-rs`,
   `openssl`,
    `graviola`,
-  and others)
-   is marked as delegating,
+  and others) is marked as delegating,
    because the prior scan could not see acceleration held by a dependency.
 - Totals:
    5,092 distinct crates scanned,
@@ -1365,8 +1356,7 @@ Libraries found only here were checked against the crates.io API.
 
 - GK01 `topic:cryptographic-hash-functions language:Rust`:
    2 results;
-   `RustCrypto/hashes` (its crates are in class 1)
-   and `ohsayan/rcrypt` (password hashing,
+   `RustCrypto/hashes` (its crates are in class 1) and `ohsayan/rcrypt` (password hashing,
   category mismatch).
 - GK02 `topic:sha256 language:Rust`:
    119 results over 2 pages;
@@ -1404,8 +1394,7 @@ Libraries found only here were checked against the crates.io API.
 - GK05 `topic:message-authentication-code language:Rust`:
    2 results;
    `itzmeanjan/multimixer-128` (keyed universal hash,
-  category mismatch)
-   and `KizzyCode/crypto_api` (traits only).
+  category mismatch) and `KizzyCode/crypto_api` (traits only).
 - GK06 `sha256 simd neon language:Rust`:
    1 result,
    `tachyon-rs` (HC7).
@@ -1429,8 +1418,7 @@ Libraries found only here were checked against the crates.io API.
   `loadingalias/rscrypto`,
   `KarpelesLab/purecrypto`,
    `valkyoth/brynja` (`brynja-crypto-cpu`),
-  `sergii-ziborov/blindplane` (`blindplane-crypto`)
-   (class 1 or checked there),
+  `sergii-ziborov/blindplane` (`blindplane-crypto`) (class 1 or checked there),
    `tachyon-rs` and `openhitls-rs` (HC7).
 - GKC3 code `vrax1q_u64 language:Rust`:
    69 results;
@@ -1478,8 +1466,7 @@ Hash-family indexes:
    the AES-based non-cryptographic entries
    (`aesnihash-peterrk` with 41 failures,
   `aesnihash-majek` with 64,
-  `t1ha0.aesA` and `t1ha0.aesB` with 5)
-   are in the "Failing hashes" table,
+  `t1ha0.aesA` and `t1ha0.aesB` with 5) are in the "Failing hashes" table,
    which is the reason the vet treats an AES-round universal hash as needing its own quality evidence
    rather than inheriting AES's.
   The index reports quality and speed,
@@ -1490,8 +1477,7 @@ Hash-family indexes:
   172 primitives,
   1,115 implementations,
    `data/web/ebacs-hash-impls.txt`):
-   primitives with both an x86 vector or AES implementation and an Arm NEON or ARMv8 implementation are
-   `blake3`,
+   primitives with both an x86 vector or AES implementation and an Arm NEON or ARMv8 implementation are `blake3`,
   `blake256`,
   `blake512`,
   `blake2b`,
@@ -1633,12 +1619,10 @@ Gates that need a build or a measurement
 (HC4 build,
 HC5 diagnostics,
 HC8 collisions,
-HC10 chunking independence)
-are settled in "Hard-gate outcomes",
+HC10 chunking independence) are settled in "Hard-gate outcomes",
 so a crate can leave screening as a serious alternative and still exit at a gate later.
 
-Every crate reviewed by hand carries its outcome in
-`~/temp/agent/hashvet2-2026-09-17/scripts/review.json`
+Every crate reviewed by hand carries its outcome in `~/temp/agent/hashvet2-2026-09-17/scripts/review.json`
 (118 entries).
 The per-crate outcome for all 5,092 scanned crates is published beside this report as
 [`tech-meow-cache-key-hash-vet-2026-09-17-600031ed/screening-crates.md`](tech-meow-cache-key-hash-vet-2026-09-17-600031ed/screening-crates.md).
@@ -1728,8 +1712,7 @@ and it helps cryptographic candidates rather than non-cryptographic ones:
 an accelerated path that the compiler selects from raised target features
 (AVX-512 under `-Ctarget-cpu=x86-64-v4`,
 `+aes`,
-or a `--cfg` backend)
-now satisfies HC1 on the release-blocking `x86-64-v4` build,
+or a `--cfg` backend) now satisfies HC1 on the release-blocking `x86-64-v4` build,
 because meow owns the startup check for a raised build.
 That is what keeps `k12` in,
 whose x86 vector backend exists only under `--cfg keccak_backend="simd128|simd256|simd512"`.
@@ -1782,8 +1765,7 @@ named here by their lab wrapper
 - Controls,
   not candidates:
    `museair_128` (`museair` 0.6.0,
-  scalar non-cryptographic reference)
-   and `gxhash_128` (`gxhash` 3.5.0,
+  scalar non-cryptographic reference) and `gxhash_128` (`gxhash` 3.5.0,
   HC8 positive control,
   built only in the `v4-gxref` variant).
 
@@ -1966,8 +1948,7 @@ MIT OR Apache-2.0,
 Apache-2.0 OR ISC OR MIT-0,
 BSD-2-Clause,
 CC0-1.0,
-and for `blake3`
-CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception.
+and for `blake3` CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception.
 The one AGPL crate found in discovery,
 `keccak-batch`,
 exited at screening.
@@ -2379,8 +2360,7 @@ from a scan for architecture intrinsics and for dedicated-instruction mnemonics 
 - BLAKE3:
    `rscrypto` has Rust AVX2,
   AVX-512,
-  and SSE4.1 kernels plus NEON intrinsics in
-   `src/hashes/crypto/blake3/{x86_64/{avx2,avx512,sse41}.rs,aarch64.rs}`,
+  and SSE4.1 kernels plus NEON intrinsics in `src/hashes/crypto/blake3/{x86_64/{avx2,avx512,sse41}.rs,aarch64.rs}`,
    with assembly variants in the same tree assembled by rustc.
   Pass.
   `blake3` 1.8.7 has Rust SSE2,
@@ -2432,8 +2412,7 @@ from a scan for architecture intrinsics and for dedicated-instruction mnemonics 
   Pass.
 - KangarooTwelve through `keccak` 0.2.2:
    the Armv8.2 SHA-3 extension on aarch64 (`src/backends/aarch64_sha3.rs`,
-  run-time detected)
-   and,
+  run-time detected) and,
   on x86_64,
   `portable_simd` lanes selected by `--cfg keccak_backend="simd128|simd256|simd512"`.
   Pass on the release-blocking build,
@@ -2497,8 +2476,7 @@ Every candidate function is a published specification or has a documented freeze
 
 `rscrypto` states the rule its accelerated kernels follow explicitly:
 "Portable Rust implementations are the reference path;
-SIMD and ASM are accelerators tested against that path"
-(`README.md`).
+SIMD and ASM are accelerators tested against that path" (`README.md`).
 All pass.
 
 ### HC4 build
@@ -2520,8 +2498,7 @@ no C toolchain in the container
   The failure is `blake3`'s build script:
    "Compiler family detection failed due to error:
   ToolNotFound:
-  failed to find tool `aarch64-linux-gnu-gcc`"
-   (`data/logs/hc4-aarch64-gnu-default.log`).
+  failed to find tool `aarch64-linux-gnu-gcc`" (`data/logs/hc4-aarch64-gnu-default.log`).
 - `aarch64-unknown-linux-musl` with `rust-lld`,
   default features:
   status 101,
@@ -2622,8 +2599,7 @@ together with the `gxhash` positive control from the `v4-gxref` build
 Harness:
 `lab/src/bin/streamcheck.rs`,
 which compares the streaming result with the one-shot result
-for 607 input lengths from 0 to 5,000,011 bytes
-under 14 chunk plans each
+for 607 input lengths from 0 to 5,000,011 bytes under 14 chunk plans each
 (1,
 7,
 16,
@@ -2732,12 +2708,10 @@ Shared by every execution in this vet:
   image digest,
   bounds,
   exit status,
-  and log path to
-   `data/logs/executions.jsonl`.
+  and log path to `data/logs/executions.jsonl`.
 - The one exception to the standing bounds is the multi-core scaling test,
    which raises `--cpus` to at most 8
-   (half of the host's 16 logical cores)
-   with `--memory=8g`;
+   (half of the host's 16 logical cores) with `--memory=8g`;
    each of those records states the raised bounds
    ("S4 multi-core hashing of one large input (weight 1)").
 - Toolchains:
@@ -2790,8 +2764,7 @@ Shared by every execution in this vet:
   `bitcoin_hashes`,
   `scytale`,
   `graviola`,
-  `rscrypto`)
-   still reach those instructions;
+  `rscrypto`) still reach those instructions;
    crates that select at compile time (`cryptoxide`) do not,
    which their numbers show.
 - Measurement discipline:
@@ -2831,8 +2804,7 @@ Added on 2026-09-17 when the user powered the machine on for the S5 measurement
    and the workloads that could breach either are the ones this host does not run.
 - Storage,
    per `AGENTS.md` rule `HRM`:
-   everything the measurement writes lives under
-   `/Volumes/MacData/agent/hashvet2-m1-2026-09-17`
+   everything the measurement writes lives under `/Volumes/MacData/agent/hashvet2-m1-2026-09-17`
    (external volume,
   216 GiB free at the start,
   215 GiB at the end),
@@ -2959,8 +2931,7 @@ Applying the frozen rating rule to the three S2 cells:
   every other confirmed candidate,
    from `aes_pmac` 0.113 and `rscrypto` BLAKE3 0.097 down to `xoodyak` 0.006.
 
-A candidate rated 0 on S2 scores at most
-0 + 5·(its S3 rating) + 5·(its S5 rating) + 8·4 points.
+A candidate rated 0 on S2 scores at most 0 + 5·(its S3 rating) + 5·(its S5 rating) + 8·4 points.
 Its measured S5 evidence caps it further:
 on the one aarch64 core with published numbers,
 SHA-256 through the SHA extensions runs at 1.69 GiB/s and single-threaded BLAKE3 at 1.61,
@@ -2981,8 +2952,7 @@ the four XXH3-128 implementations and `highway`.
 Every other confirmed candidate is rated from the evidence collected for all candidates alike
 (the same benchmark runs,
 the same gates,
-the same source and maintenance audits)
-and carries the bound shown here;
+the same source and maintenance audits) and carries the bound shown here;
 no rating for them is left unstated,
 and none of them can change the recommendation.
 Four of the five validated candidates were validated to this depth in the prior vet earlier the same day,
@@ -3066,8 +3036,7 @@ Its runners are AWS instances declared in `.github/runs-on.yml`.
 
 Equivalents run here,
 offline,
-in `localhost/hashvet-rusttest:2`
-with the clone at `/src`
+in `localhost/hashvet-rusttest:2` with the clone at `/src`
 and `CARGO_TARGET_DIR` inside the scratch tree
 (`scripts/suites.ts`,
 results in `data/suites.txt`):
@@ -3209,8 +3178,7 @@ plus 8,191 to 8,193,
 100,003,
 1,048,583,
 and 16,777,219 bytes of random data,
-it compares each finalist's one-shot output and its streaming output over random chunks of
-1 to 70,000 bytes with C,
+it compares each finalist's one-shot output and its streaming output over random chunks of 1 to 70,000 bytes with C,
 under seeds 0 and `0x9E3779B97F4A7C15` for XXH3
 and the all-zero key and a byte-sequence key for HighwayHash:
 
@@ -3263,8 +3231,7 @@ Run on the `x86-64-v4` build in the usual bounded container and on the `m1-gener
 This is HC3's cross-architecture half measured on silicon for the corpus meow would actually hash,
 rather than inferred from emulation.
 The release-blocking aarch64 Linux targets are still covered by the QEMU suites
-("Upstream suites")
-and by the prior vet's aarch64 and musl probes for the four reused finalists.
+("Upstream suites") and by the prior vet's aarch64 and musl probes for the four reused finalists.
 
 ## Additional validation
 
@@ -3275,8 +3242,7 @@ Reused from the prior vet for the four crates it validated:
 only a random-input comparison with the C library in `tests/assert_correctness.rs`;
 `twox-hash` has `proptest` comparisons with C in `comparison/`;
 `hashcrew` has seeded random partitions in `tests-integration`;
-`highway` has a `quickcheck` property suite and a libFuzzer target that compares
-its portable,
+`highway` has a `quickcheck` property suite and a libFuzzer target that compares its portable,
 SSE4.1,
 and AVX2 hashers with the C implementation,
 which the prior vet built and ran for 600 seconds with AddressSanitizer,
@@ -3284,8 +3250,7 @@ against a control build with an injected defect.
 No finalist has mutation testing.
 
 `rscrypto` is the one finalist with a fuzz target for XXH3 itself.
-`fuzz-packages/fast-xxh3/fuzz_targets/fast_xxh3.rs` runs
-`fuzz/target_impls/fast_xxh3.rs`,
+`fuzz-packages/fast-xxh3/fuzz_targets/fast_xxh3.rs` runs `fuzz/target_impls/fast_xxh3.rs`,
 which for arbitrary input and seed asserts:
 
 - `Xxh3::hash_with_seed` equals `xxhash_rust::xxh3::xxh3_64_with_seed`;
@@ -3323,8 +3288,7 @@ This vet repeats that sweep with `rscrypto` added and `gxhash` again as the posi
 
 ### Extra keyset results
 
-The sweep ran on the `v4-gxref` build for the five finalists and `gxhash`
-at lengths 8,
+The sweep ran on the `v4-gxref` build for the five finalists and `gxhash` at lengths 8,
 16,
 64,
 128,
@@ -3420,8 +3384,7 @@ the median cell spans 1.9% between its slowest and fastest run,
 the 90th percentile 5.4%,
 the widest 18.6%
 (`aes_pmac_128` on `files`).
-Among the finalists the widest bands are `hashcrew` on `files-stream64k` (8.7%)
-and `twox-hash` on `keymat` (8.5%).
+Among the finalists the widest bands are `hashcrew` on `files-stream64k` (8.7%) and `twox-hash` on `keymat` (8.5%).
 So a difference under about 5% between two finalists in one cell is not resolved by this harness,
 which is what the frozen overlap rule encodes.
 
@@ -3587,8 +3550,7 @@ so the baseline and `x86-64-v2` builds run its SSE2 kernel.
 `hashcrew` is the interesting case.
 The `backend` probe
 (`lab/src/bin/backend.rs`,
-run in each build)
-reports `selected_backend=Avx2` in every build,
+run in each build) reports `selected_backend=Avx2` in every build,
 baseline included,
 so its deficit is not backend choice.
 What changes is the code around the annotated kernel:
@@ -3776,8 +3738,7 @@ five runs of two rounds each per build and workload,
    `-Ctarget-cpu=generic`,
    which compiles `neon` and nothing above the aarch64 baseline.
   This is the build the S5 rating uses,
-   because the release-blocking aarch64 Linux targets enable `neon` only and leave
-   `aes`,
+   because the release-blocking aarch64 Linux targets enable `neon` only and leave `aes`,
   `pmull`,
   `sha2`,
   `sha3`,
@@ -3880,12 +3841,10 @@ the three in-memory cells S2 defines,
 `files`,
 `files-stream64k`,
 and `hot16k`,
-because S5 rates "in-memory whole-file and large-stream speed"
-and S2 is where this report operationalizes that phrase
+because S5 rates "in-memory whole-file and large-stream speed" and S2 is where this report operationalizes that phrase
 ("Frozen soft criteria").
 One rating is sensitive to that choice and is disclosed rather than tuned:
-dropping `hot16k` and rating from the two file-shaped cells alone gives
-`hashcrew` 1.000,
+dropping `hot16k` and rating from the two file-shaped cells alone gives `hashcrew` 1.000,
 `twox-hash` 0.984,
 `rscrypto` 0.900,
 `xxhash-rust` 0.853,
@@ -3915,8 +3874,7 @@ Two things this measurement settles that no published number did:
 `xxhash-rust` is fastest of the five on `files-stream64k` on the `x86-64-v4` build
 (44.38 GiB/s,
 "S2 whole files,
-KiB to tens of MiB (weight 5)")
-and slowest of the five on the same workload on the Apple M1
+KiB to tens of MiB (weight 5)") and slowest of the five on the same workload on the Apple M1
 (21.273 against `hashcrew`'s 28.220).
 Its one-shot `files` number on the M1 is 29.859,
 so its streaming path there runs at 0.71 of its own one-shot,
@@ -4091,8 +4049,7 @@ Single-message throughput on aarch64,
    the `blake3` crate 1.613,
    `rscrypto` 13.31.
   These two rows are not comparable as kernels:
-   the benchmark binary for the BLAKE3 group is built with the features
-   `["std", "blake3", "parallel"]`
+   the benchmark binary for the BLAKE3 group is built with the features `["std", "blake3", "parallel"]`
    (`.config/benchmark-matrix.json` at `main`),
    so `rscrypto::Blake3::digest` runs its rayon tree mode across the runner's 8 vCPUs
    while `blake3::hash` is single-threaded.
@@ -4226,8 +4183,7 @@ and the raw result files it saved for the two non-cryptographic finalist familie
   `blake2b`,
   `MD5`,
   `SHA-3`,
-  and the Ascon CXOFs
-   are all in the passing table.
+  and the Ascon CXOFs are all in the passing table.
   The AES-based non-cryptographic entries fail
    (`aesnihash-peterrk` 41,
   `aesnihash-majek` 64,
@@ -4262,13 +4218,11 @@ which the changed premises make a scored question rather than a gate:
   SHA-1,
   and SHA-512 of `"abc"`,
    the BLAKE3 hash of the empty input,
-   and XXH3-128 of the empty input)
-   and cross-implementation equality inside each family
+   and XXH3-128 of the empty input) and cross-implementation equality inside each family
    (four XXH3-128 crates,
   seven SHA-256 crates,
   three SHA-512 crates,
-  two BLAKE3 crates)
-   over 266 input lengths from 0 to 1 MiB,
+  two BLAKE3 crates) over 266 input lengths from 0 to 1 MiB,
    with a positive control that flips one input byte and must fail every check.
 - Cross-architecture equality:
    the prior vet's QEMU aarch64 runs and its `x86-64-v3` musl probe showed the NEON and x86 paths agreeing
@@ -4420,8 +4374,7 @@ while its repository still receives commits.
 ## C toolchain branch
 
 The branch asks whether allowing a C compiler and assembler in meow's build
-(HC4-C in "Frozen hard constraints")
-could change the ranking.
+(HC4-C in "Frozen hard constraints") could change the ranking.
 Only one candidate is affected:
 `blake3` 1.8.7,
 whose AVX-512 and NEON kernels are C and assembly compiled by `cc`.
@@ -4752,15 +4705,13 @@ Reason for each adjacent pair:
    now including a measured aarch64 rating of 4 each,
    so the pair is decided by the weight-1 criteria,
    where `twox-hash` leads on auditability
-   (1,533 lines on the used path against 7,496 inside a 177,154-line crate)
-   and on maintenance
+   (1,533 lines on the used path against 7,496 inside a 177,154-line crate) and on maintenance
    (eleven years and 53.4M recent downloads against four months and 1,108),
    while `rscrypto` ties it on every other criterion and leads on none.
   The margin is 1.5 points of 92.
   No test in the frozen matrix reverses it;
    the extra transfer test does,
-   if `twox-hash`'s true aarch64 ratio on a release-blocking core is a full rating step below what was
-   measured here
+   if `twox-hash`'s true aarch64 ratio on a release-blocking core is a full rating step below what was measured here
    ("Sensitivity",
   extra defined test).
 - `rscrypto` over `hashcrew`:
@@ -4997,8 +4948,7 @@ Usage rules:
 - Every raised build (`x86-64-v2`,
   `v3`,
   `v4`,
-  or any `-Ctarget-feature`)
-   needs meow's startup capability check before any hashing,
+  or any `-Ctarget-feature`) needs meow's startup capability check before any hashing,
    because a raised build may contain instructions the running CPU lacks.
   This is independent of the crate:
    `x86-64-v4` enables `avx512f`,

@@ -4,13 +4,11 @@
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
 
-This inventories every construct resharp-rust rejects at compile time that a user
-might reasonably expect to work,
+This inventories every construct resharp-rust rejects at compile time that a user might reasonably expect to work,
 with a recommendation for each.
 The user asked
 for this so the limits can be discussed with ieviev,
-on the premise that some
-"intentional" limits are really just features that have not been implemented yet.
+on the premise that some "intentional" limits are really just features that have not been implemented yet.
 
 ## Method and reference
 
@@ -25,25 +23,20 @@ the `RE` inductive type) is exactly:
 Negation (~), Lookahead (?=), Lookbehind (?<=), NegLookahead (?!), NegLookbehind (?<!)
 ```
 
-A construct that is expressible in this algebra is semantically well-defined in
-the reference,
-so a resharp-rust limit on it is an implementation or architecture
-gap,
+A construct that is expressible in this algebra is semantically well-defined in the reference,
+so a resharp-rust limit on it is an implementation or architecture gap,
 not a semantic impossibility.
 A construct outside the algebra (anything that
 needs backtracking or non-regular power) is fundamental to the leftmost-longest
 automaton model and the limit is correct.
 
 The dotnet engine (`ieviev/resharp-dotnet`) is not a reference.
-It is another
-implementation to look at,
+It is another implementation to look at,
 and it has its own defects,
-so its behaviour is
-reported below only as a secondary data point,
+so its behaviour is reported below only as a secondary data point,
 never as the standard.
 
-Each limit was reproduced on the pristine engine `/tmp/agent/repro` and traced to
-its source.
+Each limit was reproduced on the pristine engine `/tmp/agent/repro` and traced to its source.
 `REJECT` means `Regex::with_options` returns an error.
 
 ## Group A: fundamental to the leftmost-longest model (keep rejected)
@@ -64,8 +57,7 @@ Rejecting them is correct.
 - Reference:
    not expressible.
    The reference matches leftmost-longest,
-   so there is
-  no greedy-versus-lazy choice to make;
+   so there is no greedy-versus-lazy choice to make;
    a lazy marker has no meaning.
 - dotnet:
    accepts the syntax but ignores the marker,
@@ -75,15 +67,11 @@ Rejecting them is correct.
 - Recommendation:
    keep rejecting,
    and keep the specific error.
-   Rejecting is more
-  honest than dotnet's silent-ignore,
-   which would hand a user who wrote `a+?`
-  expecting the shortest match the longest match instead.
-   If PCRE-port ergonomics
-  matter later,
+   Rejecting is more honest than dotnet's silent-ignore,
+   which would hand a user who wrote `a+?` expecting the shortest match the longest match instead.
+   If PCRE-port ergonomics matter later,
    accept-and-treat-as-greedy is possible,
-   but only with a loud
-  diagnostic that the laziness is dropped.
+   but only with a loud diagnostic that the laziness is dropped.
 
 ### Backreferences
 
@@ -95,13 +83,11 @@ Rejecting them is correct.
 - Reference:
    not expressible.
    Backreferences make the language non-regular,
-   which
-  is outside any derivative or automaton model.
+   which is outside any derivative or automaton model.
 - Recommendation:
    keep rejecting.
    This is a hard boundary of the approach,
-   not a
-  gap.
+   not a gap.
    The specific error is good;
    keep it.
 
@@ -110,31 +96,26 @@ Rejecting them is correct.
 - Trigger:
    `(?U)a+` REJECT.
 - Source:
-   `resharp-parser/src/lib.rs:1872` (`Flag::SwapGreed` to
-  `UnsupportedResharpRegex`).
+   `resharp-parser/src/lib.rs:1872` (`Flag::SwapGreed` to `UnsupportedResharpRegex`).
 - Reference:
    not expressible,
    same reason as lazy quantifiers (no greedy notion).
 - Recommendation:
    keep rejecting.
-   Consider a more specific error than the generic
-  `UnsupportedResharpRegex` so the message names the swap-greed flag.
+   Consider a more specific error than the generic `UnsupportedResharpRegex` so the message names the swap-greed flag.
 
 ## Group B: expressible in the reference, limited by the engine (candidates to implement)
 
 These constructs are first-class in the reference algebra,
-so the limits are
-implementation or architecture gaps.
-These are the ones most likely to be "not
-done yet" rather than "cannot be done.
+so the limits are implementation or architecture gaps.
+These are the ones most likely to be "not done yet" rather than "cannot be done.
 "
 
 ### Lookbehind anywhere except the start of a concatenation
 
 - Trigger:
    a lookbehind that is not leftmost in its concatenation REJECTs,
-   while a
-  leading one is accepted.
+   while a leading one is accepted.
 
   ```text
   (?<=a)b      ok     (?<!b)a    ok      (lookbehind at start)
@@ -143,62 +124,45 @@ done yet" rather than "cannot be done.
   ```
 
   Lookahead has no such restriction:
-   `a$b` and `a\bc` (a trailing or mid lookahead)
-  compile.
+   `a$b` and `a\bc` (a trailing or mid lookahead) compile.
    The asymmetry is the tell.
 - Source:
    `resharp-parser/src/lib.rs:479` `ensure_lookbehind_at_start`,
-   which
-  returns `Err(g.span)` for any lookbehind reached with `at_start == false` (a
-  preceding factor may consume).
-   Variable-length lookbehind bodies are fine at the
-  start:
+   which returns `Err(g.span)` for any lookbehind reached with `at_start == false` (a preceding factor may consume).
+   Variable-length lookbehind bodies are fine at the start:
    `(?<=a+)b`,
    `(?<=a|bb)c`,
    `(?<=a*)b` all compile,
-   so the restriction is
-  purely positional.
+   so the restriction is purely positional.
 - Reference:
-   `Lookbehind` and `NegLookbehind` are first-class constructors usable
-  in any position,
+   `Lookbehind` and `NegLookbehind` are first-class constructors usable in any position,
    so trailing lookbehind is well-defined.
 - Architecture note:
-   the engine takes forward derivatives and resolves a lookbehind
-  with a reverse scan anchored at the match start,
-   which makes a leading lookbehind
-  natural and a trailing one hard,
-   since a trailing lookbehind would need the
-  consumed prefix tracked through the forward pass.
-   This is the reason the limit
-  exists,
+   the engine takes forward derivatives and resolves a lookbehind with a reverse scan anchored at the match start,
+   which makes a leading lookbehind natural and a trailing one hard,
+   since a trailing lookbehind would need the consumed prefix tracked through the forward pass.
+   This is the reason the limit exists,
    and it is an architecture constraint,
    not a semantic one.
 - Recommendation:
    this is the highest-value limit to lift.
-   It is expressible in
-  the reference and dotnet handles it,
-   so users porting real patterns will hit it
-  constantly (`\w+(?<!ing)`,
+   It is expressible in the reference and dotnet handles it,
+   so users porting real patterns will hit it constantly (`\w+(?<!ing)`,
    `foo(?<!bar)`).
    Two paths:
-   implement trailing
-  lookbehind by carrying the consumed-prefix automaton state through the forward
-  pass,
+   implement trailing lookbehind by carrying the consumed-prefix automaton state through the forward pass,
    or,
    if that is too costly,
    at minimum replace the generic error with one
-  that says "lookbehind is only supported at the start of an expression" so users
-  are not left guessing.
-   The lookahead-anywhere versus lookbehind-start-only
-  asymmetry should be documented either way.
+  that says "lookbehind is only supported at the start of an expression" so users are not left guessing.
+   The lookahead-anywhere versus lookbehind-start-only asymmetry should be documented either way.
 
 ### Lookaround or anchor inside a complement or a star
 
 - Trigger:
    complementing or starring a sub-expression that is,
    or ends in,
-   a
-  zero-width lookaround.
+   a zero-width lookaround.
 
   ```text
   ~((?=a))   REJECT  ~((?!a))  REJECT  ~((?<=a)) REJECT  ~((?<!a)) REJECT
@@ -209,11 +173,9 @@ done yet" rather than "cannot be done.
   ```
 
   The implemented rule is more nuanced than a blanket ban:
-   a lookaround inside a
-  complement or star is accepted when a consuming factor follows it (so the
+   a lookaround inside a complement or star is accepted when a consuming factor follows it (so the
   expression does not end in an assertion),
-   and rejected when the lookaround is
-  standalone or trailing.
+   and rejected when the lookaround is standalone or trailing.
 - Source:
    `resharp-algebra/src/lib.rs:39`,
    error text "unsupported pattern:
@@ -223,29 +185,21 @@ done yet" rather than "cannot be done.
 - Reference:
    `Negation`,
    `Star`,
-   and the lookaround constructors are all in the
-  algebra,
+   and the lookaround constructors are all in the algebra,
    so every one of these terms is well-defined.
-   The reference even proves
-  the relevant rewrite:
+   The reference even proves the relevant rewrite:
    `Regex/EliminationNegLookarounds.lean` shows negative
   lookarounds are unnecessary once start and end anchors are primitive.
 - Recommendation:
    expressible and partly implemented already,
-   so this is a
-  completion task,
+   so this is a completion task,
    not a fundamental wall.
-   `EliminationNegLookarounds.lean` is a
-  ready-made roadmap for the rejected cases:
-   eliminate the trailing or standalone
-  lookaround via the proven rewrite,
+   `EliminationNegLookarounds.lean` is a ready-made roadmap for the rejected cases:
+   eliminate the trailing or standalone lookaround via the proven rewrite,
    then complement or star the result.
-   If full
-  support is deferred,
-   sharpen the error to state the actual rule (a lookaround
-  may not be the last factor inside a complement or star),
-   since the current
-  message implies a stricter ban than the code enforces.
+   If full support is deferred,
+   sharpen the error to state the actual rule (a lookaround may not be the last factor inside a complement or star),
+   since the current message implies a stricter ban than the code enforces.
 
 ### Special word boundary assertions
 
@@ -256,26 +210,20 @@ done yet" rather than "cannot be done.
 - Source:
    `resharp-parser/src/lib.rs:1942` to `:1958`
   (`AssertionKind::WordBoundaryStart` and siblings to `UnsupportedResharpRegex`),
-  while plain `\b` and `\B` are implemented via
-  `rewrite_word_boundary_in_concat`.
+  while plain `\b` and `\B` are implemented via `rewrite_word_boundary_in_concat`.
 - Reference:
    expressible.
-   A start-of-word boundary is `(?<!\w)(?=\w)` and an
-  end-of-word boundary is `(?<=\w)(?!\w)`,
-   both lookaround combinations in the
-  algebra.
+   A start-of-word boundary is `(?<!\w)(?=\w)` and an end-of-word boundary is `(?<=\w)(?!\w)`,
+   both lookaround combinations in the algebra.
    resharp already encodes plain `\b` as exactly this kind of combination.
 - dotnet:
    accepts the syntax.
 - Recommendation:
-   implement by desugaring each special word boundary to its
-  lookaround pair,
+   implement by desugaring each special word boundary to its lookaround pair,
    reusing the existing `\b` machinery,
-   or document them as
-  unsupported sugar with the one-line lookaround equivalent.
+   or document them as unsupported sugar with the one-line lookaround equivalent.
    Low risk,
-   since the
-  plain `\b` path already proves the encoding works.
+   since the plain `\b` path already proves the encoding works.
 
 ## Group C: pragmatic and parsing choices (tune or align)
 
@@ -295,17 +243,14 @@ done yet" rather than "cannot be done.
   so the cap is a resource guard,
    not a semantic limit.
 - Relevance:
-   BUG-11 in this audit is a super-linear compile blowup on small
-  intersection-plus-class-repeat patterns,
-   so caps like these are defensively
-  important;
+   BUG-11 in this audit is a super-linear compile blowup on small intersection-plus-class-repeat patterns,
+   so caps like these are defensively important;
    lifting them naively would widen that blowup surface.
 - Recommendation:
    keep the caps,
    but two improvements.
    First,
-   `max_repeat = 500`
-  is low for real patterns (timestamps,
+   `max_repeat = 500` is low for real patterns (timestamps,
    fixed-width fields);
    consider raising it
   or,
@@ -313,8 +258,7 @@ done yet" rather than "cannot be done.
    compiling large bounded repeats without fully expanding the AST so
   the limit is on real cost rather than on the literal bound.
    Second,
-   surface the
-  specific cap that was hit in the error so a user can raise the right knob.
+   surface the specific cap that was hit in the error so a user can raise the right knob.
 
 ### Character-class range with a class endpoint
 
@@ -322,26 +266,21 @@ done yet" rather than "cannot be done.
    `[\d-a]` REJECT.
 - Source:
    `resharp-parser/src/lib.rs:305` (`ErrorKind::ClassRangeLiteral`):
-   a range
-  boundary must be a single literal codepoint,
+   a range boundary must be a single literal codepoint,
    and `\d` is a class.
 - Reference:
    the intended class is expressible (`Pred`);
-   this is purely a parsing
-  decision about an ambiguous form.
+   this is purely a parsing decision about an ambiguous form.
 - dotnet:
    reads the `-` literally,
    matching `\d`,
    `-`,
    or `a`.
-   PCRE and the Rust
-  `regex` crate also treat `-` as a literal when an endpoint is a class.
+   PCRE and the Rust `regex` crate also treat `-` as a literal when an endpoint is a class.
 - Recommendation:
    low priority.
-   Either align with the common convention (treat the
-  `-` literally when an endpoint is a class) for portability,
-   or keep rejecting but
-  make the error name the offending `-` and suggest escaping it as `\-`.
+   Either align with the common convention (treat the `-` literally when an endpoint is a class) for portability,
+   or keep rejecting but make the error name the offending `-` and suggest escaping it as `\-`.
 
 ## Summary
 
@@ -353,16 +292,13 @@ done yet" rather than "cannot be done.
 - Implement or complete (expressible in the reference,
    gated by the engine):
   trailing and mid-pattern lookbehind (highest value),
-   lookaround or anchor as the
-  last factor inside a complement or star (a roadmap exists in
+   lookaround or anchor as the last factor inside a complement or star (a roadmap exists in
   `EliminationNegLookarounds.lean`),
    special word boundary assertions.
 - Tune or align (pragmatic or parsing):
-   counted-repeat and size caps (raise or
-  expand lazily,
+   counted-repeat and size caps (raise or expand lazily,
    and name the cap hit),
-   class-endpoint ranges (align with the
-  literal-hyphen convention or improve the error).
+   class-endpoint ranges (align with the literal-hyphen convention or improve the error).
 - Cross-cutting:
    several limits share the generic `UnsupportedResharpRegex` error.
   Giving each a specific message would tell users which limit they hit and whether

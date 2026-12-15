@@ -35,8 +35,7 @@ which is the ordinary Chinese-to-English expansion rather than a truncated readi
 
 ## Where the screen stands, measured
 
-`readingMakesSense` refuses a reading sharing fewer than two anchors
-with the transcript the archive already carries.
+`readingMakesSense` refuses a reading sharing fewer than two anchors with the transcript the archive already carries.
 Over the four corpus slices that carry both a protected target-only run and a source-side photo reference,
 five assets,
 two readers,
@@ -70,8 +69,7 @@ The ceiling is set by how many Latin-script and digit tokens the picture itself 
 since those are the only tokens that survive into both a Chinese reading and an English transcript.
 The source side of these five slices carries 3 to 11 anchors in total.
 A picture of pure Chinese prose carrying no names,
-handles or dates
-cannot clear a floor of two however correctly it is read.
+handles or dates cannot clear a floor of two however correctly it is read.
 
 ## Cross-model corroboration is far stronger
 
@@ -197,8 +195,7 @@ and no slice names a picture on the target side without naming it on the source,
 so the source's own references are the whole attachment surface.
 
 They do not reach `Zha_Ke/1`,
-whose 3652 characters transcribe a letter
-named one slice later,
+whose 3652 characters transcribe a letter named one slice later,
 in `Zha_Ke/2`.
 That is the same adjacency the fidelity window was built for,
 measured on 2026-08-18 as every relocation pair in the corpus being adjacent,
@@ -219,8 +216,7 @@ Feeding it into the key would evict every slice on a reason string
 that no model ever read.
 
 The consequence is worth naming so nobody rediscovers it as a defect.
-A slice settled on a run where nobody gathered a picture's bytes
-records `picture Word1.webp: not read`.
+A slice settled on a run where nobody gathered a picture's bytes records `picture Word1.webp: not read`.
 A later run that DOES gather those bytes,
 but whose two readers disagree,
 computes the same empty picture context,
@@ -287,8 +283,7 @@ The slice that actually needs covering cannot be reached by any quote rule.
 `shihai4h/3` is 70 source characters against 284 of target,
 ratio 4.1,
 and it carries NO BLOCKQUOTE ON EITHER SIDE.
-A guard that fires on paired blockquotes over five times their source
-misses it twice over:
+A guard that fires on paired blockquotes over five times their source misses it twice over:
 wrong shape,
 and under the threshold anyway.
 

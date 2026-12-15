@@ -348,8 +348,7 @@ Executed commands and their exit status are in "Evidence records" section "Provi
 
 - Literal query:
   fetch `registry.yaml` from `aquaproj/aqua-registry` `main`,
-  then filter package name and description
-  on `watch|inotify|fsevent|notify|change` in Python.
+  then filter package name and description on `watch|inotify|fsevent|notify|change` in Python.
 - Provider or registry:
   aqua registry,
   3,609,579 bytes,
@@ -1014,8 +1013,7 @@ Executed commands and their exit status are in "Evidence records" section "Provi
   none;
   the one external hit is a blog post
   (`nawashiro/nawashiro.github.io`,
-  "Syncing Google Drive on Linux")
-  whose unit is named `Rclone Bisync Watch Service`,
+  "Syncing Google Drive on Linux") whose unit is named `Rclone Bisync Watch Service`,
   not a tool.
 - New screening survivors:
   none.
@@ -1027,8 +1025,7 @@ Executed commands and their exit status are in "Evidence records" section "Provi
 
 Provider for every class-3 query:
 the `web_search` tool,
-which resolved to its DeepSeek-backed search and returned ranked result objects
-with title,
+which resolved to its DeepSeek-backed search and returned ranked result objects with title,
 site,
 URL,
 date and extracted page text.
@@ -1223,8 +1220,7 @@ each returned its full result set in one page.
 #### Q37. Homebrew formulae, name and description regex
 
 - Literal query:
-  local filter of the formula dump on name or description matching
-  `watch|notify|reload`,
+  local filter of the formula dump on name or description matching `watch|notify|reload`,
   or description containing `watched files change` or `runs commands`.
 - Provider or registry:
   Homebrew formula API dump.
@@ -1506,8 +1502,7 @@ whether one more run starts after a busy run ends (the owner's mid-run requireme
   hidden files are not filtered by default.
 - Round-3 mid-run change:
   needs a wrapper.
-  The source's own comment says "commands might be still run concurrently"
-  (`index.js:163`),
+  The source's own comment says "commands might be still run concurrently" (`index.js:163`),
   so nothing queues a second run.
 
 #### onchange 7.1.0
@@ -1606,8 +1601,7 @@ whether one more run starts after a busy run ends (the owner's mid-run requireme
 - Round-3 mid-run change:
   met natively.
   The runner handles one batch at a time from a buffered channel (`modd.go:202-225`),
-  so a change during a run
-  is handled as a further run after the current block returns.
+  so a change during a run is handled as a further run after the current block returns.
 
 #### iwatcher 0.1.1
 
@@ -2131,16 +2125,14 @@ but no program around them is eligible in this phase.
   confirmed in Node's `fs` documentation.
 - Screening:
   passes as a platform API.
-  Node's own docs record recursive support added for Linux
-  in v19.1.0,
+  Node's own docs record recursive support added for Linux in v19.1.0,
   and existing support on macOS and Windows.
 - Capabilities:
   raw events only;
   debounce,
   exclusions,
   command execution,
-  queueing and watch-limit
-  reporting would all be written in the program.
+  queueing and watch-limit reporting would all be written in the program.
   This is the largest custom-code surface of the library options.
 
 #### Smaller libraries surfaced by the same queries
@@ -2164,8 +2156,7 @@ each passing the gates as a library and each needing the same custom program:
 `jetbrains-fswatcher` 1.2.0 (Rust),
 `watcher` 0.0.1 (crates),
 and `fsevents` 2.3.3,
-which is macOS only and therefore exits gate 3 while
-the rest pass as libraries.
+which is macOS only and therefore exits gate 3 while the rest pass as libraries.
 
 ### Candidates that exit screening
 
@@ -2273,8 +2264,7 @@ unsupported required platform.
 - Exits:
   hard constraint 3 and category mismatch.
   AUR description:
-  "File live sync daemon based on
-  inotify/fanotify/kqueue (Linux,
+  "File live sync daemon based on inotify/fanotify/kqueue (Linux,
   FreeBSD)".
 
 #### spook (0.9.x git, crates 0.1.2)
@@ -2303,8 +2293,7 @@ unsupported required platform.
   AUR `inotify` (Q7).
 - Exits:
   hard constraint 3.
-  Both are inotify-based Linux daemons ("Daemon to run scripts based on changes
-  in files monitored by inotify",
+  Both are inotify-based Linux daemons ("Daemon to run scripts based on changes in files monitored by inotify",
   "realtime filesystem monitoring program using inotify").
 
 #### inotify-win (thekid)
@@ -2440,8 +2429,7 @@ unsupported required platform.
   aqua (Q2).
 - Exits:
   category mismatch.
-  "Synchronize your working directory efficiently to a remote place without
-  committing the changes":
+  "Synchronize your working directory efficiently to a remote place without committing the changes":
   a transport tool,
   not a command runner.
 
@@ -2451,8 +2439,7 @@ unsupported required platform.
   GitHub topic `file-watcher` page 1 (Q19).
 - Exits:
   category mismatch.
-  A C# desktop file and folder monitor that sends notifications and performs actions
-  in its own UI,
+  A C# desktop file and folder monitor that sends notifications and performs actions in its own UI,
   not a headless command runner.
 
 #### fsevent_watch 0.2 and fsevents-tools 1.0.0
@@ -2617,8 +2604,7 @@ it missed the verdicts:
 
 - `package-paused/desktop-daemon/editord/HANDOVER.custom-dev-server-watcher.md:502-507`
   (commit `eb40277d13`,
-  2026-05-11T17:38:01-04:00) rates `watchexec` for the editord dev loop
-  "Fit:
+  2026-05-11T17:38:01-04:00) rates `watchexec` for the editord dev loop "Fit:
   rejected",
   citing the `-j` SIGINT hang and process-tree signal loss
   (`doc/troubleshooting/mise-watch.md`,
@@ -2626,8 +2612,7 @@ it missed the verdicts:
   measured on watchexec 2.5.0 and 2.5.1).
 - The same handover,
   `:718-723`,
-  states the constraint
-  "We cannot adopt a tool whose async runtime we cannot inspect."
+  states the constraint "We cannot adopt a tool whose async runtime we cannot inspect."
 - The same handover,
   `:143-160` and "Can we just use watchman?",
   rates Watchman "would work,
@@ -2637,8 +2622,7 @@ it missed the verdicts:
 - `doc/audit/pitchfork-jdx.md` (2026-06-21) ranks watch-restart over watchexec for one watched long-running child,
   and keeps watchexec for "portable,
   stateless command running with rich event/filter modes".
-- `package/watch-restart/cli` is the repository's own owner of "watch files and run a command"
-  (Chokidar,
+- `package/watch-restart/cli` is the repository's own owner of "watch files and run a command" (Chokidar,
   a content-hash filter that skips byte-identical writes by default,
   process-group signalling);
   it exited screening here because it restarts its child,
@@ -2662,8 +2646,7 @@ extending `watch-restart` is the fallback only if every remaining candidate fail
 Whether these verdicts transfer to this job
 (no `-j` filter,
 queue mode,
-a one-level `systemctl` child on Linux)
-is unverified;
+a one-level `systemctl` child on Linux) is unverified;
 the owner decides how to proceed (design record,
 "Owner answers").
 
@@ -3037,8 +3020,7 @@ Each command ran once from the working directory above unless noted.
   pass.
 - quay 0.2.0:
   MIT in `watcher/Cargo.toml`;
-  no `LICENSE` file at the repository root (probe returned 404 for
-  `LICENSE`,
+  no `LICENSE` file at the repository root (probe returned 404 for `LICENSE`,
   `LICENSE.md` and `COPYING`);
   pass on the manifest field,
   carried as a caveat.
@@ -3064,13 +3046,11 @@ Each command ran once from the working directory above unless noted.
 - Watchman:
   `https://meta.github.io/watchman/docs/cmd/trigger.html`
   "When files change that match the query expression,
-  Watchman will spawn a process and pass information
-  about the change";
+  Watchman will spawn a process and pass information about the change";
   pass.
 - chokidar-cli:
   README `--command` option runs a shell command;
-  `index.js` line 163 passes the command
-  through `utils.run`;
+  `index.js` line 163 passes the command through `utils.run`;
   pass.
 - onchange:
   README "Use glob patterns to watch file sets and run a command when anything is added,
@@ -3089,8 +3069,7 @@ Each command ran once from the working directory above unless noted.
   README "A file system monitor that executes a specified command when monitored files change";
   pass.
 - directory-watcher:
-  README "Each save stops the running server and the processes it started in the hook's
-  process group";
+  README "Each save stops the running server and the processes it started in the hook's process group";
   hooks run arbitrary commands;
   pass.
 - wgo:
@@ -3142,14 +3121,12 @@ Each command ran once from the working directory above unless noted.
   README line 19 "Runs on OS X,
   Linux,
   and Windows";
-  release assets include
-  `watchexec-2.8.0-x86_64-pc-windows-msvc.zip`,
+  release assets include `watchexec-2.8.0-x86_64-pc-windows-msvc.zip`,
   `...-aarch64-apple-darwin.tar.xz`,
   `...-x86_64-unknown-linux-gnu.deb`;
   pass.
 - Watchman:
-  `https://meta.github.io/watchman/docs/install.html` "Watchman is known to compile and pass its
-  test suite on:
+  `https://meta.github.io/watchman/docs/install.html` "Watchman is known to compile and pass its test suite on:
   Linux systems with `inotify`;
   macOS (uses `FSEvents`...);
   Windows 10 (64-bit) and up";
@@ -3221,8 +3198,7 @@ Each command ran once from the working directory above unless noted.
   status pending targeted evidence.
 - watchexec-simple:
   no release assets and no platform statement;
-  built on `notify` whose backends cover
-  the three platforms;
+  built on `notify` whose backends cover the three platforms;
   status pending targeted evidence.
 - godemon:
   README "has been tested on Mac and Linux.
@@ -3239,13 +3215,11 @@ Each command ran once from the working directory above unless noted.
   status pending targeted evidence.
 - Rushabh5000/watch-run:
   README badge "Windows | macOS | Linux";
-  recursive watching relies on Node's
-  `fs.watch({recursive})`;
+  recursive watching relies on Node's `fs.watch({recursive})`;
   status pending targeted evidence.
 - prem-the-dev/watch-run:
   README "Recursive watching on Windows & macOS,
-  per-directory watchers elsewhere"
-  (matching Node's documented recursive support);
+  per-directory watchers elsewhere" (matching Node's documented recursive support);
   status pending targeted evidence.
 - fsevents 2.3.3,
   fsevent_watch,
@@ -3283,15 +3257,13 @@ Each command ran once from the working directory above unless noted.
   Chokidar README line 15 "Recursive watching everywhere,
   with an optional depth limit";
   glob patterns are matched against the tree;
-  new directories are picked up by Chokidar's per-directory
-  watching and `fs.watch({recursive})`;
+  new directories are picked up by Chokidar's per-directory watching and `fs.watch({recursive})`;
   pass.
 - onchange:
   Chokidar with glob patterns;
   pass.
 - watchfiles:
-  `https://watchfiles.helpmanual.io/cli/` "By default the CLI will watch the current directory and
-  all subdirectories";
+  `https://watchfiles.helpmanual.io/cli/` "By default the CLI will watch the current directory and all subdirectories";
   the Rust backend recurses with `recursive: true` by default in `run_process`;
   pass.
 - modd:
@@ -3333,8 +3305,7 @@ Each command ran once from the working directory above unless noted.
 - `fsnotify` (Go) exits this gate as a library:
   "Are subdirectories watched?
   No,
-  you must add watches for
-  any directory you want to watch";
+  you must add watches for any directory you want to watch";
   recorded,
   not deleted.
 
@@ -3349,8 +3320,7 @@ Each command ran once from the working directory above unless noted.
 - Watchman:
   `https://meta.github.io/watchman/docs/cmd/trigger.html` "Watchman will only run a single instance
   of the trigger process at a time... When the process terminates,
-  watchman will re-evaluate the trigger criteria
-  based on the clock at the time the process was last spawned";
+  watchman will re-evaluate the trigger criteria based on the clock at the time the process was last spawned";
   native.
 - onchange:
   `src/index.ts:151-224`,
@@ -3360,21 +3330,18 @@ Each command ran once from the working directory above unless noted.
   FIFO.
 - modd:
   `modd.go:202` `for mod := range modchan` consumed one batch at a time,
-  with the channel created at
-  `modd.go:225` as `make(chan *moddwatch.Mod, 1024)`;
+  with the channel created at `modd.go:225` as `make(chan *moddwatch.Mod, 1024)`;
   native,
   buffered.
 - directory-watcher:
   `docs/guide/running.md:50-52` "Collecting goes on while a hook runs.
-  Each wait that ends
-  puts its runs in the target's queue",
+  Each wait that ends puts its runs in the target's queue",
   with `option.queue.size` default 2048 at lines 93-94;
   native.
 - iwatcher:
   README line 16 "Skip-if-running:
   if the previous command is still executing,
-  the new trigger is
-  silently dropped" and line 133 the atomic flag;
+  the new trigger is silently dropped" and line 133 the atomic flag;
   not native,
   needs a wrapper.
 - chokidar-cli:
@@ -3517,8 +3484,7 @@ Every required source class is saturated under the skill's page rule:
   npm) stopped after pages 3 and 4 added no screening survivor,
   the GitHub topics after pages 3 and 4,
   and the single-page providers reported exhaustion.
-  winget was enumerated in full by git tree
-  rather than through its unusable code search.
+  winget was enumerated in full by git tree rather than through its unusable code search.
 - Class 2 (repository host):
   five topics and five code searches completed under the same page rule.
 - Class 3 (web):
@@ -3571,8 +3537,7 @@ Platform evidence is pending for funzzy,
 watchexec-simple,
 godemon,
 watchngo,
-quay and the two
-zero-adoption `watch-run` projects;
+quay and the two zero-adoption `watch-run` projects;
 for the rest,
 the target platforms are shown by release assets
 or by a documented platform list.

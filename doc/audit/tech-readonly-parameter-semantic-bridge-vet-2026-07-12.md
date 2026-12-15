@@ -208,8 +208,7 @@ Discovery source:
 repository root TypeScript 7.0.2 package,
 its installed declarations,
 TypeScript's 7.0 announcement,
-and `microsoft/typescript-go` source at
-`168e7015edf98244febc8f4ae450b673b5d195d7`.
+and `microsoft/typescript-go` source at `168e7015edf98244febc8f4ae450b673b5d195d7`.
 
 Lifecycle:
 selected with explicit unstable-API acceptance gates.
@@ -266,8 +265,7 @@ Discovery source:
 user correction,
 `yuku.fyi`,
 npm,
-and `yuku-toolchain/yuku` source at
-`d41e37c9eeac42ba72f1f7d5ef3c76a09975adc9`.
+and `yuku-toolchain/yuku` source at `d41e37c9eeac42ba72f1f7d5ef3c76a09975adc9`.
 
 Lifecycle:
 hard-gate exit.
@@ -304,8 +302,7 @@ not the lint semantic bridge.
 Discovery source:
 user correction,
 repository lockfile and docs,
-and `sxzz/rolldown-plugin-dts` source at
-`e7de7e9210b94ddae88f6a7eae36e5ffd4d82d42`.
+and `sxzz/rolldown-plugin-dts` source at `e7de7e9210b94ddae88f6a7eae36e5ffd4d82d42`.
 
 Lifecycle:
 hard-gate exit for semantic bridging.

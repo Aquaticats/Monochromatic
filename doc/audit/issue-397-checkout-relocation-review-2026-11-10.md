@@ -66,10 +66,8 @@ the value was not read into this record.
 
 Of the 220 entries under `.claude/worktrees`,
 214 hold a `.git` file naming this repository's common directory,
-188 of them spelling it
-`/var/mnt/encrypted/repository/Monochromatic/.git/worktrees/<name>`
-and 26 spelling it
-`/var/home/user/Monochromatic/.git/worktrees/<name>`,
+188 of them spelling it `/var/mnt/encrypted/repository/Monochromatic/.git/worktrees/<name>`
+and 26 spelling it `/var/home/user/Monochromatic/.git/worktrees/<name>`,
 which is the same directory reached through a symlink.
 The remaining 6 entries hold no `.git` file.
 A copied tree therefore keeps writing to the source repository's administration.
@@ -92,8 +90,7 @@ install with exact existing-entry checks and rollback,
 journals,
 recovery and publication,
 recorded in `doc/handover/cli-git-native-worktree-copy.md`.
-`AGENTS.md` rule `RCI` says to extend an owner that already holds a responsibility
-rather than adding a second one,
+`AGENTS.md` rule `RCI` says to extend an owner that already holds a responsibility rather than adding a second one,
 so the shape of `checkout:copy` is the owner's call.
 
 ## Decisions the work needs
@@ -106,8 +103,7 @@ so the shape of `checkout:copy` is the owner's call.
 - Choose the contents of the `--state=developer` ignored-state profile.
 - Authorize rewriting user-global integration files
   (`~/.pi/agent/settings.json`,
-  `~/.claude/settings.json`)
-  and the desktop or systemd entries,
+  `~/.claude/settings.json`) and the desktop or systemd entries,
   or keep those manual.
 - Approve the `.idea`,
   Hall Monitor and Kiwi remediations,
@@ -116,8 +112,7 @@ so the shape of `checkout:copy` is the owner's call.
 ## Verification
 
 Package checks on merged `main` (`6e2333edc7`),
-each through `mise run //package/async-time/core:<task>`
-in a `systemd-run --user --scope` with `CPUQuota=300%`,
+each through `mise run //package/async-time/core:<task>` in a `systemd-run --user --scope` with `CPUQuota=300%`,
 `MemoryMax=8G`,
 `TasksMax=512`:
 

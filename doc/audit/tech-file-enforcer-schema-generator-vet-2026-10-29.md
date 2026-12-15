@@ -38,8 +38,7 @@ no candidate is rated,
 and the key requirement
 (`JsonSchema` derive on types with no serde `Deserialize`,
 tagged enums,
-tagged value objects)
-has not yet been proved or refuted by any build.
+tagged value objects) has not yet been proved or refuted by any build.
 Nothing in this report is a verdict.
 
 Lifecycle phase:
@@ -102,8 +101,7 @@ Prior compatible report:
 none.
 `rg --files doc/audit` for the slug `tech-file-enforcer-schema-generator` found nothing.
 A sibling session held a lock for `tech-file-enforcer-toml-editor-vet-2026-10-29.md` (different subject,
-different
-fingerprint),
+different fingerprint),
 which does not conflict.
 
 ## Hard constraints (frozen before candidate evidence was read)
@@ -175,22 +173,18 @@ which does not conflict.
 - Accepted design:
   committed `file-enforcer.schema.json`,
   derived with `schemars`,
-  cargo golden test that also checks the hand-written
-  decoder against a coverage-complete sample corpus,
+  cargo golden test that also checks the hand-written decoder against a coverage-complete sample corpus,
   mapped in `.idea/jsonSchemas.xml`,
   `"$schema"` kept for VS Code
   (`doc/decision/file-enforcer-rust-rewrite.md`,
   lines 149 to 155).
 - The user chose "Generated,
-  self-enforced" and then "Golden test + IDE mapping"
-  (`doc/planning/file-enforcer-rust-rewrite.md`,
+  self-enforced" and then "Golden test + IDE mapping" (`doc/planning/file-enforcer-rust-rewrite.md`,
   lines 647 to 661 and 852 to 862).
   Whether to have a schema at all is therefore decided and out of scope here.
 - An outside review (`doc/research/file-enforcer-rust-rewrite-review-sol.md`,
-  lines 385 to 413) warns that
-  hand-written decoding and schemars derivation are independent implementations,
-  and that derivation alone does not
-  establish agreement about tagged values,
+  lines 385 to 413) warns that hand-written decoding and schemars derivation are independent implementations,
+  and that derivation alone does not establish agreement about tagged values,
   unknown fields,
   or the config's `$schema` member.
   It asks for paired acceptance and rejection cases against the decoder and the generated schema.
@@ -342,8 +336,7 @@ The fetcher is `scripts/crates-query.ts`.
   client,
   validator,
   MCP,
-  or LLM words) plus 75 crates matched only through
-  their readme text;
+  or LLM words) plus 75 crates matched only through their readme text;
   the output is `discovery/dump-screen.out`.
   This pass ran once,
   by eye,
@@ -388,8 +381,7 @@ The fetcher is `scripts/crates-query.ts`.
   it is a lead.
 - `facet-json-schema OR utoipa ToSchema standalone JSON Schema 2020-12 rust crate compare schemars`:
   surfaced `facet-json-schema` and `facet-jsonschema` (derive from facet reflection,
-  not serde) and confirmed
-  `schemars` 1.2.2 shows a 2020-12 `$schema` URI in example output while 0.8.5 emits draft-07.
+  not serde) and confirmed `schemars` 1.2.2 shows a 2020-12 `$schema` URI in example output while 0.8.5 emits draft-07.
   It did not return `utoipa` results.
 
 ### Source class 4: this repository
@@ -427,8 +419,7 @@ Not reached.
 Four capped queries (q01,
 q06,
 q07,
-q09) and one capped GitHub query (g03) are replaced for enumeration purposes by the
-database dump,
+q09) and one capped GitHub query (g03) are replaced for enumeration purposes by the database dump,
 but the dump filter was applied once and the two-page no-new-survivor rule has not been run over q03,
 q04,
 q05,
@@ -454,8 +445,7 @@ All are inspectable open-source local technology unless noted.
   593,835,289 total and 224,582,601 recent downloads,
   last published 2026-10-12,
   repository `https://github.com/GREsau/schemars`.
-  Shallow clone `/var/home/user/temp/agent/schemars-2026-10-29` at commit
-  `4791bb7352555d339e45658ca09c092ed9fa1f5d`;
+  Shallow clone `/var/home/user/temp/agent/schemars-2026-10-29` at commit `4791bb7352555d339e45658ca09c092ed9fa1f5d`;
   `git rev-parse v1.2.3` returns the same commit,
   so the tag equals the clone head.
   The crates.io package has not yet been compared with that tag (`.cargo_vcs_info.json` check pending).
@@ -480,16 +470,14 @@ All are inspectable open-source local technology unless noted.
   111 recent,
   MIT OR Apache-2.0,
   MSRV 1.90,
-  repository
-  `facet-rs/facet-jsonschema`).
+  repository `facet-rs/facet-jsonschema`).
   Derives from facet reflection (`#[derive(Facet)]`),
   so no serde is involved.
   Clones:
   `facet-format-2026-10-29` at `4279debff780ae1cd5b028201f446c26594b1120`,
   `facet-jsonschema-2026-10-29` at `b6a4203b1634d59c5bbb8077bf4117e18e9e7f7c`.
   Open:
-  whether crates.io offers a non-release-candidate of `facet-json-schema` (the API `max_version` includes
-  pre-releases;
+  whether crates.io offers a non-release-candidate of `facet-json-schema` (the API `max_version` includes pre-releases;
   this was not checked),
   which bears on H10 and the repository's catalog policy.
   Gate status:
@@ -514,8 +502,7 @@ All are inspectable open-source local technology unless noted.
   updated 2026-10-21,
   402 downloads,
   MIT;
-  part of
-  `specta-rs/specta`,
+  part of `specta-rs/specta`,
   which publishes `specta` 2.0.0-rc.27).
   Readme mentions drafts `2019-09`,
   `2020-12`,
@@ -550,8 +537,7 @@ so the owner may reopen it if upstream `schemars` fails a gate.
 
 - `rschema` 0.6.1 (last release 2022-04-23,
   last commit 2022-04-24;
-  clone `rschema-2026-10-29`
-  at `a431ddbd9ece89b4f50dd5919b81933c89d0f964`):
+  clone `rschema-2026-10-29` at `a431ddbd9ece89b4f50dd5919b81933c89d0f964`):
   fails H03 and H04.
   `rg -i "untagged|tag"` over `rschema-derive/src` and `rschema-core/src` finds only its own internal
   `#[serde(untagged)]` uses for schema keyword types,
@@ -559,8 +545,7 @@ so the owner may reopen it if upstream `schemars` fails a gate.
   It does implement a `Draft` enum up to `Draft202012` (`rschema-core/src/draft.rs`).
 - `json-schema-derive` 0.0.2 (two releases,
   2025-04-07;
-  clone `json-schema-derive-2026-10-29`
-  at `a71bd19905002d6a2b2b67624e3dc67cf6176aa0`):
+  clone `json-schema-derive-2026-10-29` at `a71bd19905002d6a2b2b67624e3dc67cf6176aa0`):
   fails H04.
   Its docs support `#[serde(tag = "...")]` internally tagged enums only behind the `serde-compat` feature
   (`src/lib.rs`,
@@ -588,13 +573,11 @@ so the owner may reopen it if upstream `schemars` fails a gate.
   untagged,
   or `$ref` hits in source);
   it converts an `ix-schema` manifest,
-  not arbitrary
-  Rust types.
+  not arbitrary Rust types.
 - `omni-schema` 0.1.1 and `omni-schema-derive` 0.1.1 (71 downloads):
   fails H09 provisionally.
   `gh repo clone ddoemonn/omni-schema` returns "Could not resolve to a Repository",
-  so the published crate has no
-  reachable tag.
+  so the published crate has no reachable tag.
   Crate source is in `crates/omni-schema-0.1.1` and `crates/omni-schema-derive-0.1.1` if the owner wants to
   confirm that no other repository exists.
 - `mongo_json_schema` 0.2.0:
@@ -604,8 +587,7 @@ so the owner may reopen it if upstream `schemars` fails a gate.
   fails H07 and category fit;
   it emits JSON Type Definition (RFC 8927),
   not JSON Schema,
-  and the crate source has no
-  `$ref` or `$defs`.
+  and the crate source has no `$ref` or `$defs`.
 - `eure-macros` 0.3.2:
   category mismatch;
   its description is "Derive macros for Eure schema generation",
@@ -629,8 +611,7 @@ so the owner may reopen it if upstream `schemars` fails a gate.
   `jsonschema-valid`.
   Note that `jsonschema` is relevant elsewhere:
   the golden test's corpus check needs a validator,
-  see
-  "Open questions".
+  see "Open questions".
 - Inference from sample data,
   not from types:
   `schema2000`,
@@ -658,8 +639,7 @@ Ledgered as a candidate.
 Under the skill's "Existing tools before custom implementation" invariant it is eligible only if every existing tool
 fails a named hard constraint.
 Because `schemars` has not failed any hard constraint,
-it cannot win and stays in the ledger only so the skill's
-question is answered:
+it cannot win and stays in the ledger only so the skill's question is answered:
 alternatives need screening,
 and the custom option is screened out by the invariant until a failure is proven.
 
@@ -678,8 +658,7 @@ not code),
 shallow `gh repo clone` calls (no build,
 no scripts),
 `python3 -I` over extracted CSV,
-and
-`node` over local TypeScript fetch scripts.
+and `node` over local TypeScript fetch scripts.
 No container was started and no cargo command was run.
 
 Planned manifest for the first probe (to be completed and approved by the next agent before running):
@@ -688,13 +667,11 @@ Planned manifest for the first probe (to be completed and approved by the next a
   `localhost/git-policy-native-mutation:w53` (Debian 13 trixie,
   cargo 1.97.0,
   rustc 1.97.0),
-  image id
-  `85ed7feb86d0`.
+  image id `85ed7feb86d0`.
   Recorded deviations:
   it is not the repository's CachyOS base (`BXD`),
   not `nightly-2026-10-29`,
-  and it was
-  created by another session,
+  and it was created by another session,
   so the image id must be re-read and its full digest recorded before use.
   Schemars MSRV 1.74 is lower than 1.97,
   so the toolchain satisfies it.
@@ -702,12 +679,10 @@ Planned manifest for the first probe (to be completed and approved by the next a
   `podman run --memory=2g --cpus=2 --rm`;
   no home mount;
   no repository mount;
-  a private scratch volume with
-  `CARGO_HOME` inside it.
+  a private scratch volume with `CARGO_HOME` inside it.
 - Phase one (network on):
   `cargo fetch` only,
-  then `cargo tree --edges normal,build` and `Cargo.lock` checksums
-  recorded;
+  then `cargo tree --edges normal,build` and `Cargo.lock` checksums recorded;
   build scripts and proc-macros in the tree must be inspected before phase two.
 - Phase two:
   `cargo test` and `cargo run` with `--network=none` and `--offline`.
@@ -716,13 +691,11 @@ Planned manifest for the first probe (to be completed and approved by the next a
 ## Probe design (agreed in advance, not run)
 
 A minimal crate pinned to `schemars = "=1.2.3"`,
-with `serde_json` only for printing and no direct `serde`
-dependency,
+with `serde_json` only for printing and no direct `serde` dependency,
 containing:
 
 - a `Config` struct with a `$schema` string field (renamed through schemars' own attribute namespace),
-  a `rules`
-  list,
+  a `rules` list,
   and unknown keys rejected;
 - a `Rule` enum internally tagged with `kind`,
   using `#[schemars(tag = "kind")]` rather than `#[serde]`;
@@ -731,12 +704,10 @@ containing:
   and `Concat(Vec<Value>)` (recursion,
   to test `$ref` and `$defs`);
 - a `schema` cargo feature gating the derive (`cfg_attr(feature = "schema", derive(JsonSchema))`),
-  so the shipped
-  crate does not depend on schemars or serde;
+  so the shipped crate does not depend on schemars or serde;
 - the printed schema run twice in separate processes and diffed for determinism;
 - a corpus of accepted and rejected configs run through a JSON Schema validator,
-  to list every convention a
-  hand-written decoder must mirror:
+  to list every convention a hand-written decoder must mirror:
   `Option` null versus absent,
   integer `format` and bounds,
   unknown keys,
@@ -744,8 +715,7 @@ containing:
   literal versus tagged object in the untagged union.
 
 The same types are to be re-expressed with each other surviving candidate's attribute system,
-so every finalist
-gets equal-depth validation.
+so every finalist gets equal-depth validation.
 
 ## Steps remaining, in the skill's order
 
@@ -757,11 +727,9 @@ gets equal-depth validation.
     g01,
     g02,
     g03;
-    append and freeze one expansion round from the
-    recorded taxonomy terms;
+    append and freeze one expansion round from the recorded taxonomy terms;
     apply the two-consecutive-page no-new-survivor rule;
-    record the terminal discovery
-    result (saturated with N survivors,
+    record the terminal discovery result (saturated with N survivors,
     or blocked with `recommend none`).
 2.  Finish screening hard gates for `facet-json-schema`,
     `facet-jsonschema`,
@@ -799,8 +767,7 @@ gets equal-depth validation.
     and the equivalent probe for each other survivor.
 6.  Finalist validation:
     inventory upstream tasks and CI jobs,
-    run the default CI-equivalent path in a bounded
-    container,
+    run the default CI-equivalent path in a bounded container,
     run relevant non-default suites,
     exercise platform claims,
     then the consumer boundary.
@@ -809,14 +776,12 @@ gets equal-depth validation.
     instance (still unverified in prior research).
 8.  Scoring,
     arithmetic,
-    and the full one-at-a-time sensitivity matrix (a single finalist makes sensitivity
-    trivially stable;
+    and the full one-at-a-time sensitivity matrix (a single finalist makes sensitivity trivially stable;
     state that instead of skipping it).
 9.  Pros and cons for every finalist,
     fully sorted ranking with adjacent reasons,
     evidence limits,
-    and the
-    recommendation or terminal result.
+    and the recommendation or terminal result.
 10. Completion checklist;
     final report update;
     no product,
@@ -834,13 +799,11 @@ Two judgement calls were noticed and left open:
   `browserslist-rs`,
   `schemars`,
   and an XML editor,
-  but the
-  accepted golden test needs a validator to check the decoder against the schema.
+  but the accepted golden test needs a validator to check the decoder against the schema.
   Options:
   vet it in the same pass (ranked first,
   because the golden test depends on it),
-  vet it in a separate
-  report,
+  vet it in a separate report,
   or compare schema-versus-decoder agreement with a hand-rolled check in the test.
 - Should schemars forks and the two facet crates count as separate candidates?
   Proposed:

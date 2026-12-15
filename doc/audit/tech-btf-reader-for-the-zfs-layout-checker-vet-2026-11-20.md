@@ -8,8 +8,7 @@ Status:
 complete as a report,
 at lifecycle phase 7,
 Scored.
-The skill's terminal outcome is
-[sensitivity unresolved](#terminal-result-sensitivity-unresolved),
+The skill's terminal outcome is [sensitivity unresolved](#terminal-result-sensitivity-unresolved),
 so the report gives conditional rankings and recommends none,
 for as long as `pahole` is a finalist.
 Whether it is one is question 4:
@@ -46,14 +45,11 @@ The lead is bounded and not absolute:
 `btf-rs` rates one point below `pahole` on C5,
 so a maintenance weight of 10 with the rest at 1 ties at 54.5 each,
 and a weight of 11 puts `pahole` first at 58.5 against 57.5.
-The choices the project has to make are in
-[Open questions for the project](#open-questions-for-the-project),
+The choices the project has to make are in [Open questions for the project](#open-questions-for-the-project),
 each with what it changes.
 The project then adopted `btf-rs` 2.0.1 on 2026-11-20T20:18:04-05:00,
-and the adoption is recorded in the decision record's section
-"The reader adopted:
-`btf-rs` 2.0.1"
-([`doc/decision/cli-git-zfs-runtime-layout-checker.md`][record]);
+and the adoption is recorded in the decision record's section "The reader adopted:
+`btf-rs` 2.0.1" ([`doc/decision/cli-git-zfs-runtime-layout-checker.md`][record]);
 nothing in this report's outcome changes with that adoption.
 
 Checked by the third revision:
@@ -61,8 +57,7 @@ the three-finalist and four-candidate matrices recomputed from the published rat
 with the script and its output kept;
 both libraries' crate archives downloaded again and measured,
 with the output kept;
-the programs' provenance read from the distribution's package recipes at the release and tag that
-built them,
+the programs' provenance read from the distribution's package recipes at the release and tag that built them,
 and from the kernel tree at `v7.3.4` that `bpf 7.3.4-1` builds from;
 `pahole`'s upstream suite run in a capped container with no home mount,
 built at the packaged tag with the packaged patches,
@@ -83,8 +78,7 @@ which no machine here can do.
 
 The fourth revision checked nothing by running it.
 It read the gate final check whole,
-kept at
-`~/temp/agent/gate-final-check-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md` (scratch,
+kept at `~/temp/agent/gate-final-check-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md` (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
 with the source excerpts,
@@ -102,8 +96,7 @@ It ran no candidate's code,
 took no measurement,
 re-rated nothing,
 and changed no score:
-every figure it prints is the kept evidence's own or arithmetic over the ratings this report already
-prints.
+every figure it prints is the kept evidence's own or arithmetic over the ratings this report already prints.
 Its edits are unapproved and non-final,
 and no independent read has reviewed them.
 
@@ -129,18 +122,15 @@ and no independent read has reviewed them.
   The first wrote the report;
   the second answered an independent gate review by a different vendor,
   Claude Sonnet 5.5,
-  kept at
-  `~/temp/agent/gate-review-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md` (scratch,
+  kept at `~/temp/agent/gate-review-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md` (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here);
   the third answered that reviewer's gate re-check of the second revision,
-  kept at
-  `~/temp/agent/gate-recheck-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md` (scratch,
+  kept at `~/temp/agent/gate-recheck-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md` (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here);
   the fourth answered that reviewer's final gate check of the third,
-  kept at
-  `~/temp/agent/gate-final-check-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md` (scratch,
+  kept at `~/temp/agent/gate-final-check-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md` (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here);
   and the fifth,
@@ -155,8 +145,7 @@ and no independent read has reviewed them.
   what the fourth changed is listed in section "Changes in the fourth revision";
   what the fifth changed is listed in section "Changes in the fifth revision".
   The sixth revision answers the integration pass on ZFS plan step 6 with the `btf-rs` reader,
-  kept at
-  `~/temp/agent/integration-pass-zfs-step-6-with-the-btf-rs-reader-2026-11-20/keep/review.md` (scratch,
+  kept at `~/temp/agent/integration-pass-zfs-step-6-with-the-btf-rs-reader-2026-11-20/keep/review.md` (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here),
   which measured one sentence of this report false against the binding's own pre-scan;
@@ -165,8 +154,7 @@ and no independent read has reviewed them.
   report tells the project:
   a maintenance-first priority described as making a program "the rational pick" though the library
   stays first by at least 5 in every test,
-  and the two programs kept as finalists through two departures from the skill that decided the
-  result.
+  and the two programs kept as finalists through two departures from the skill that decided the result.
   The gate final check found the matrix,
   the first place and the suite result reproducing,
   and the report's words outrunning them:
@@ -175,8 +163,7 @@ and no independent read has reviewed them.
   a matrix that used a C2 label other than the one printed,
   and a suite count stated twice differently.
 - Governing skill:
-  [`.agents/skills/choosing-technology/SKILL.md`][skill] at commit
-  `45d42d9b23d2f2752f9c512683b45905e13afe99`,
+  [`.agents/skills/choosing-technology/SKILL.md`][skill] at commit `45d42d9b23d2f2752f9c512683b45905e13afe99`,
   dated 2026-10-29T20:16:36-04:00,
   SHA-256 `f4cfa6bc5d1d71f4b136f92ff9fbdab68575c920bd334f824d253336c8782e1b`.
   The `.claude/skills/choosing-technology/SKILL.md` copy this session read is byte-identical:
@@ -234,8 +221,7 @@ and no independent read has reviewed them.
   deleted on 2026-11-27;
   what this record uses from it is stated here).
   That file began as a copy of the first revision's file,
-  which still sits at
-  `~/temp/agent/zfs-layout-checker-reader-vet-report-2026-11-20/keep/lock-record.json` (scratch,
+  which still sits at `~/temp/agent/zfs-layout-checker-reader-vet-report-2026-11-20/keep/lock-record.json` (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here),
   and the second revision's writer appended to it as the first one's did.
@@ -271,8 +257,7 @@ and no independent read has reviewed them.
   `2026-11-21T01:27:04-05:00`,
   a UTC date carrying a local offset;
   record 24 replaced that reading with the write's own local time;
-  record 25 corrected the paragraph that reports these writes and mended five sentences it had left
-  loose;
+  record 25 corrected the paragraph that reports these writes and mended five sentences it had left loose;
   record 26 recorded the digest of the image the gate final check's rerun built;
   and record 27 corrected one sentence about `bpftool`'s two program tests,
   which rests on the report's reading and not on a read of the files.
@@ -285,8 +270,7 @@ and no independent read has reviewed them.
   a UTC date carrying a local offset;
   record 29 replaced that reading with the write's own local time;
   record 30 carried the pair count fix and this paragraph's account of the writes;
-  and record 31 named question 8's section as the record prints it and corrected one sentence's
-  attribution.
+  and record 31 named question 8's section as the record prints it and corrected one sentence's attribution.
   The chain runs unbroken from record 22 through record 31,
   and record 31's `postEditSha256` is the report the fifth revision committed,
   from a copy at
@@ -299,8 +283,7 @@ and no independent read has reviewed them.
   so its lock key is the SHA-256 of that worktree's report path:
   record 32's `preEditSha256` `668ae41a...` is record 31's `postEditSha256`,
   so the chain crosses from the fifth revision into this one with no break.
-  Record 32 installed the corrected text with a clock reading this session's own arithmetic got
-  wrong,
+  Record 32 installed the corrected text with a clock reading this session's own arithmetic got wrong,
   `2026-11-21T04:26:05-05:00`,
   a UTC date carrying a local offset;
   record 33 replaced that reading with the write's own local time;
@@ -317,18 +300,15 @@ and no independent read has reviewed them.
   so the report was rewritten outside the lock between those writes.
   Where the content survives,
   the break is identified:
-  record 12's `preEditSha256` `2135c1de...` equals the byte hash of the kept
-  `staged-report.md`,
-  so a staged copy was written over the report between the locked writes that records 11 and 12
-  name.
+  record 12's `preEditSha256` `2135c1de...` equals the byte hash of the kept `staged-report.md`,
+  so a staged copy was written over the report between the locked writes that records 11 and 12 name.
   The kept `report-before-lint-fix.md` hashes `0bb6e8bc...`,
   which is none of the recorded values.
   What can still be checked is checked here:
   record 7's `postEditSha256` `9600ac9ba4...` is the report at `6ed02591cf`,
   record 8's `37efb1caae...` is the report at `e83c0de1c3`,
   record 11's `2c64862183...` is the report at `c00b8adef2`,
-  and record 12's `965b95ecb0...` is the report at `d870b1786e` and at `main...HEAD` before this
-  revision.
+  and record 12's `965b95ecb0...` is the report at `d870b1786e` and at `main...HEAD` before this revision.
   The repair is forward,
   not retrospective:
   every write that produced the committed report read the report's hash under the lock,
@@ -485,8 +465,7 @@ no crate was added to a manifest and no candidate's code ran.
   fixed.
   The run kept `--network host` throughout and bounded the fetch with the proxy variables,
   the image digest is recorded,
-  and the gate final check's two-phase `--network none` rerun at the pinned libbpf gives the same
-  result.
+  and the gate final check's two-phase `--network none` rerun at the pinned libbpf gives the same result.
 - M5,
   the questions were less separable than the report said and one sentence contradicted another:
   fixed.
@@ -528,8 +507,7 @@ Nothing was adopted and no crate was added to a manifest.
   The status block,
   [Open questions for the project](#open-questions-for-the-project),
   [Conditional rankings](#conditional-rankings),
-  [Terminal result](#terminal-result-sensitivity-unresolved)
-  and the design's Q1 now say what each question changes,
+  [Terminal result](#terminal-result-sensitivity-unresolved) and the design's Q1 now say what each question changes,
   the maintenance weight is stated as reordering places 2 and 3 for the finalists,
   and places 2 to 4 in the arm that keeps both programs.
 - H2,
@@ -546,25 +524,20 @@ Nothing was adopted and no crate was added to a manifest.
   so it fails.
   The matrix is rerun over the three finalists,
   and the outcome is unchanged:
-  the maintenance weight still ties and reverses the second and third
-  places,
-  so the skill's result is still "sensitivity unresolved"
-  ([The two programs' suites](#the-two-programs-suites)).
+  the maintenance weight still ties and reverses the second and third places,
+  so the skill's result is still "sensitivity unresolved" ([The two programs' suites](#the-two-programs-suites)).
 - The two wrong `bpftool` statements:
   fixed.
-  The version string comes from the numeric defaults in `main.c` that carry the bundled libbpf's
-  version,
+  The version string comes from the numeric defaults in `main.c` that carry the bundled libbpf's version,
   not from a `BPFTOOL_VERSION` the build sets;
   and the audited tree is the kernel's `tools/bpf/bpftool` at `v7.3.4`,
-  not the standalone
-  repository
+  not the standalone repository
   ([Provenance of the two programs](#provenance-of-the-two-programs)).
 - M1,
   C8's role unsaid:
   fixed with the seven-criteria arm,
   the anchors its ratings used,
-  and the corrected sentence about
-  why it is rated 4
+  and the corrected sentence about why it is rated 4
   ([C8](#c8-human-auditability-of-the-reader-surface-weight-1-higher-is-leaner)).
 - M2,
   the design's Q1 and ranking carried the first revision's text beside the new numbers:
@@ -573,8 +546,7 @@ Nothing was adopted and no crate was added to a manifest.
   no `root-spawned` wording,
   the C1,
   C5 and C6 steps named,
-  and the rank labelled
-  conditional.
+  and the rank labelled conditional.
 - M3,
   the programs' C5 confidence:
   fixed by recording their release dates,
@@ -595,8 +567,7 @@ Nothing was adopted and no crate was added to a manifest.
   fixed.
   Both are questions now,
   C8's weight is stated as changing the library pair's stability and not the order,
-  and the program-pair ties are moot because `bpftool` failed and no pair between it and `pahole` is
-  published
+  and the program-pair ties are moot because `bpftool` failed and no pair between it and `pahole` is published
   ([Open questions for the project](#open-questions-for-the-project)).
 - M6,
   saying the kept evidence was more than it is,
@@ -617,8 +588,7 @@ Nothing was adopted and no crate was added to a manifest.
   L7 in the file count,
   L8 in the normalized gap
   and L9 in the process-spawn count are all fixed where the sentence stands.
-  Lows the reviewer did not raise but that follow from the corrected source are named where they
-  belong,
+  Lows the reviewer did not raise but that follow from the corrected source are named where they belong,
   including the suite description that cited two scripts the repository does not carry.
 
 ## Changes in the second revision
@@ -660,8 +630,7 @@ Each finding is listed with what became of it and the section that carries the c
   partly fixed.
   Their package provenance and its signature record are added,
   C3's root-child premise is corrected,
-  and the one omission that cannot be closed here is stated as a depth gap
-  rather than hidden under "equal depth"
+  and the one omission that cannot be closed here is stated as a depth gap rather than hidden under "equal depth"
   ([The two programs' suites](#the-two-programs-suites)).
 - M4,
   `btf-rs` C1's confidence label:
@@ -693,8 +662,7 @@ Each finding is listed with what became of it and the section that carries the c
 Every field the skill names,
 with its value.
 The script sorts the three set-valued arrays (the hard constraints,
-the base categories and the overlays)
-and the deployment keys by raw UTF-16 code-unit order,
+the base categories and the overlays) and the deployment keys by raw UTF-16 code-unit order,
 and the block below already shows that order;
 it serializes the value as RFC 8785 canonical JSON and hashes the UTF-8 bytes with SHA-256.
 
@@ -921,8 +889,7 @@ while stating that the project had set no priority among the criteria.
 The skill's rule for that case is weight 1 for every criterion whose priority is unspecified,
 and the first revision never ran the one-input matrix at those weights,
 so its baseline was outside the skill and its matrix described another rubric.
-The gate review re-ran it at those weights and found
-a program passing a library.
+The gate review re-ran it at those weights and found a program passing a library.
 
 The second revision refroze the rubric before rerunning anything,
 and made three changes,
@@ -965,8 +932,7 @@ C5 and C6 up),
 and that seven-criteria family flags more of its tests than the eight-criteria one does
 (section [C8](#c8-human-auditability-of-the-reader-surface-weight-1-higher-is-leaner)).
 What cannot be confirmed from anything kept is the order of the two events in the second revision:
-its claim that all three changes were recorded "before the rerun below was run" is a claim about its own
-sequence,
+its claim that all three changes were recorded "before the rerun below was run" is a claim about its own sequence,
 not a measurement a reader can check.
 The claim that C8 cannot have changed the winner is right and does not settle the pair:
 it favours the leader,
@@ -1063,8 +1029,7 @@ and question 9 changes no order.
     the complete default CI-equivalent path,
     and evidence for every omitted suite.
     `pahole` has the suite and not the path,
-    and the evidence it offers for the one omitted case that reaches the consumed surface is a check
-    of another layer
+    and the evidence it offers for the one omitted case that reaches the consumed surface is a check of another layer
     ([The upstream CI of `pahole` at `v1.32`](#the-upstream-ci-of-pahole-at-v132)).
     What it changes:
     everything below the first place,
@@ -1087,8 +1052,7 @@ and question 9 changes no order.
     which this is not.
 5.  The trust boundary and the child's privilege.
     The first check-in did not put this fork,
-    although the skill lists a trust boundary among the
-    context inputs that can change the weights.
+    although the skill lists a trust boundary among the context inputs that can change the weights.
     It is a question now,
     not a settled fact:
     whether the gate's program arm may run its child unprivileged and bounded,
@@ -1150,8 +1114,7 @@ and question 9 changes no order.
     the per-process cache ships either way.
 
 Two forks are recorded as unasked rather than settled,
-where the second revision's check-in section said they were recorded in this section and they were
-not:
+where the second revision's check-in section said they were recorded in this section and they were not:
 question 5,
 the trust boundary,
 question 6,
@@ -1465,8 +1428,7 @@ eight further crates.io queries the frozen schedule never used
 `type format kernel`,
 `btf split module`,
 `dwarves`,
-`bpf debug info types`)
-found no BTF reader with a split base that the ledger lacks
+`bpf debug info types`) found no BTF reader with a split base that the ledger lacks
 (`~/temp/agent/gate-review-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/probe-crates-io-extra-queries-output.txt`).
 (scratch,
 deleted on 2026-11-27;
@@ -1551,8 +1513,7 @@ so every candidate the listing names is either a row here or inside the screened
   The product's build also runs a second archive,
   `btf-rs-derive` 2.0.1,
   a proc-macro the same authors publish from the same commit with `path_in_vcs` `btf-rs-derive`;
-  its SHA-256 is
-  `95d548bd1301bf327418190bbe8d63bc34b5671cc01f3ecf04aceb8ac47a7c60`,
+  its SHA-256 is `95d548bd1301bf327418190bbe8d63bc34b5671cc01f3ecf04aceb8ac47a7c60`,
   its `src/lib.rs` is 114 lines,
   and it is byte-identical to the tag's `btf-rs-derive/src/lib.rs`.
   It is the same-author dependency the audit surface has to carry.
@@ -1730,8 +1691,7 @@ so every candidate the listing names is either a row here or inside the screened
   and the recipe sets nothing.
   So the self-reported version carries the bundled libbpf's version and is not meaningless;
   it just does not name the distribution package.
-  The binary's SHA-256 is
-  `475a53182f50231c40e40ce002f2e032dc418489d56a2f8f902aa317aed03d20`.
+  The binary's SHA-256 is `475a53182f50231c40e40ce002f2e032dc418489d56a2f8f902aa317aed03d20`.
 - Screening:
   pass on H1,
   H2 for a separate process,
@@ -1761,8 +1721,7 @@ so every candidate the listing names is either a row here or inside the screened
   not a package named `dwarves`,
   built 2026-11-02,
   installed 2026-11-16 with `Validated By : Signature`;
-  the binary's SHA-256 is
-  `00acbd859cd0cca6e71dca93d885ed2483c5a52a78d3df1a9bcc9da82881503c`.
+  the binary's SHA-256 is `00acbd859cd0cca6e71dca93d885ed2483c5a52a78d3df1a9bcc9da82881503c`.
   CachyOS's `pahole` PKGBUILD has `pkgver=1.32` and `pkgrel=2`,
   which is the installed release,
   and builds the signed git tag `v1.32` with three patches:
@@ -1781,12 +1740,10 @@ so every candidate the listing names is either a row here or inside the screened
   dated 2026-04-09,
   so the package builds libbpf 1.8.0.
   What the tag records is not what the kept suite run built,
-  and that run is a separate fact recorded
-  under [The two programs' suites](#the-two-programs-suites).
+  and that run is a separate fact recorded under [The two programs' suites](#the-two-programs-suites).
   `pacman --query --check --check pahole bpf` reports 0 altered files for each;
   the manual describes the doubled flag as checking permissions,
-  file sizes and modification times
-  against the package's mtree,
+  file sizes and modification times against the package's mtree,
   and this report does not claim it compares content digests.
   Its BTF parser is libbpf's,
   built into the package rather than loaded from the distribution at run time:
@@ -1809,8 +1766,7 @@ so every candidate the listing names is either a row here or inside the screened
   and the skill's existing-tools rule,
   which counts parallel systems and hand-rolled alternatives as its fourth source class.
   It is not hypothetical code:
-  `feat/git-policy-cli-zfs-start-time-compatibility-gate` at `ac59add52c`
-  carries a working decoder under
+  `feat/git-policy-cli-zfs-start-time-compatibility-gate` at `ac59add52c` carries a working decoder under
   `package/zfs/request-to-openzfs-kernel-device/src/compatibility_check/`:
   `btf_header.rs` 354 lines,
   `btf_types.rs` 242,
@@ -1973,8 +1929,7 @@ No candidate passed a hard gate on metadata alone:
 every finalist's gate rests on a source path and,
 for the two libraries,
 on a run.
-For the two programs the provenance gate now rests on the packaging recipe that built the installed
-binary,
+For the two programs the provenance gate now rests on the packaging recipe that built the installed binary,
 which maps each binary to a named source archive or tag:
 `bpftool` to the kernel tarball `7.3.4` with its own sha256 and signature,
 and `pahole` to the signed tag `v1.32` with three recorded patches.
@@ -2259,8 +2214,7 @@ and ran no candidate:
   none needed.
   No candidate was executed,
   nothing was built,
-  and the network reads are a few hundred API responses and three
-  crate archives.
+  and the network reads are a few hundred API responses and three crate archives.
 - Everything under
   `~/temp/agent/zfs-layout-checker-reader-vet-report-gate-review-findings-fixed-2026-11-20/scratch/` (scratch,
   deleted on 2026-11-27;
@@ -2288,8 +2242,7 @@ and executed one candidate's suite in a container:
   `tools/bpf/bpftool/btf.c`,
   `tools/bpf/bpftool/main.c`,
   `tools/bpf/bpftool/Makefile`,
-  `tools/lib/bpf/btf.c` and
-  `tools/lib/bpf/libbpf_version.h`.
+  `tools/lib/bpf/btf.c` and `tools/lib/bpf/libbpf_version.h`.
 - Four read-only `gh repo clone ... -- --depth 1` clones:
   `acmel/dwarves` at its default branch,
   `acmel/dwarves` at tag `v1.32`,
@@ -2314,12 +2267,10 @@ and executed one candidate's suite in a container:
   and the suite's perf-tarball fetch bounded by pointing the proxy variables at a closed port,
   so that it failed instead of downloading.
   Records and build ran in the same container,
-  so the run is not the skill's default of a fetch phase
-  followed by a network-free one;
+  so the run is not the skill's default of a fetch phase followed by a network-free one;
   the gate final check ran that form at the pinned libbpf and got the same cases.
   Ceilings are the container's;
-  the driver is
-  `keep/build-and-run-the-pahole-suite-in-a-container-5.ts`
+  the driver is `keep/build-and-run-the-pahole-suite-in-a-container-5.ts`
   and the log is its `-output-5.txt`,
   both under the third revision's `keep/`.
   The one undeclared network endpoint the run revealed,
@@ -2447,8 +2398,7 @@ and the consumer boundary that the product would use.
   to load BPF programs and maps through the BPF syscall;
   each one's name carries its own requirement,
   and every one of the 22 needs root or `CAP_BPF` and a kernel feature,
-  for example
-  `opens_kernel_module_split_btf` ("requires root or CAP_BPF and a loaded kernel module exposing BTF")
+  for example `opens_kernel_module_split_btf` ("requires root or CAP_BPF and a loaded kernel module exposing BTF")
   and `reads_program_output_streams` ("requires root or CAP_BPF and a kernel with BPF program streams"),
   as the log prints them (`archive-cargo-test-default-with-clang.log:122-143`).
   The run had neither root nor a capability set,
@@ -2477,11 +2427,9 @@ and the consumer boundary that the product would use.
   and the build is closed separately:
   the image's Rust ships no `aarch64` standard library,
   and the `rustup` route failed,
-  with
-  `error sending request for url`,
+  with `error sending request for url`,
   the URL being `https://static.rust-lang.org/dist/channel-rust-stable.toml.sha256`,
-  and `client error (Connect): tcp connect error: Connection timed out (os error 110)`
-  exit 1,
+  and `client error (Connect): tcp connect error: Connection timed out (os error 110)` exit 1,
   32,633 ms (`fetch-rustup-toolchain-and-aarch64-target.log:1-28`).
   In the same container `curl` reached the rustup installer host,
   so this is the distribution host's connect path and not the container's network policy.
@@ -2525,13 +2473,11 @@ and the third revision read those recipes again and records them here.
   `/usr/bin/bpftool` is Arch's `bpf 7.3.4-1` split package,
   built 2026-11-12 by the `linux-tools` PKGBUILD at its tag `7.3.4-1`
   (`pkgver=7.3.4`,
-  `pkgrel=1`)
-  from `linux-7.3.4.tar.xz`,
+  `pkgrel=1`) from `linux-7.3.4.tar.xz`,
   sha256 `b11b6df8295e8e991ff040b71aaa4994a8b55caa23b6b092907f195b5840fd1f`,
   beside a PGP signature in the recipe's source list.
   The package's `build()` enters `tools/bpf` and runs `make -C bpftool all doc`,
-  so the binary comes from the kernel tree at `7.3.4` and not from the standalone
-  `libbpf/bpftool` repository.
+  so the binary comes from the kernel tree at `7.3.4` and not from the standalone `libbpf/bpftool` repository.
   Its installed SHA-256 is `475a5318...aed03d20`,
   and `pacman --query --check --check bpf` reports 0 altered files.
 - `pahole`:
@@ -2558,18 +2504,15 @@ and the third revision read those recipes again and records them here.
   libbpf's commit message `Makefile: bump to v1.8.0`,
   dated 2026-04-09,
   which is libbpf 1.8.0;
-  the gate final check proved the mechanism on a throwaway pair of repositories and read the entry from
-  the tag,
+  the gate final check proved the mechanism on a throwaway pair of repositories and read the entry from the tag,
   and both records are kept beside its review.
   What the report previously called an unpinned branch was the recipe's source line,
-  not the checkout
-  it produces.
+  not the checkout it produces.
 
 The version string the second revision explained wrongly:
 
 - It said the string "comes from `BPFTOOL_VERSION`,
-  which the build sets from the kernel tree it
-  was built in (`src/Makefile:80-81`)".
+  which the build sets from the kernel tree it was built in (`src/Makefile:80-81`)".
   The Makefile only passes `-DBPFTOOL_VERSION` through when the variable is already set
   (`tools/bpf/bpftool/Makefile:82-83` at `v7.3.4`,
   the same at `v7.3`),
@@ -2593,8 +2536,7 @@ The source the second revision audited is not the source the package builds:
 - It printed `bpftool`'s `src/btf.c` at 1,895 lines and libbpf's at 6,780.
   Those are the standalone `libbpf/bpftool` mirror and the `dwarves` submodule.
   The package builds the kernel tree's copies,
-  which at `v7.3.4` are `tools/bpf/bpftool/btf.c` at 1,562 lines and
-  `tools/lib/bpf/btf.c` at 6,376 lines,
+  which at `v7.3.4` are `tools/bpf/bpftool/btf.c` at 1,562 lines and `tools/lib/bpf/btf.c` at 6,376 lines,
   read from the stable tag and kept beside this report's measurements.
   None of the scores moves on the correction,
   and the C8 figure the report prints is now the packaged tree's.
@@ -2626,8 +2568,7 @@ The third revision took each program in turn.
   74 scripts at the tag plus the two the recipe patches add,
   with one shared `test_lib.sh` beside them,
   driven by `tests/tests`,
-  which needs the build directory at the front of `PATH` and writes under `/tmp/pahole-tests` inside
-  the container.
+  which needs the build directory at the front of `PATH` and writes under `/tmp/pahole-tests` inside the container.
   The recipe's own `check()` runs `ctest`,
   and the build registers no tests:
   the third revision ran it and it printed "No tests were found!!!"
@@ -2673,8 +2614,7 @@ The third revision took each program in turn.
   - 15,
     22,
     52 and 72 need a `vmlinux` with DWARF,
-    which this host does not have and this container
-    does not build.
+    which this host does not have and this container does not build.
     That is a choice and not an impossibility:
     `pahole`'s own CI builds the kernel that supplies one,
     and [The upstream CI of `pahole` at `v1.32`](#the-upstream-ci-of-pahole-at-v132) records that path
@@ -2695,21 +2635,17 @@ The third revision took each program in turn.
     and `tests/gcc_true_signatures.sh:48` compiles that fixture with `-O2` itself,
     so the skip is the fixture's and not the container's build type;
   - 55,
-    69 and 70 try to download a perf tarball from
-    `https://mirrors.edge.kernel.org/pub/linux/kernel/tools/perf/`.
+    69 and 70 try to download a perf tarball from `https://mirrors.edge.kernel.org/pub/linux/kernel/tools/perf/`.
     That fetch is the suite's own undeclared network endpoint:
-    the run kept `--network host` throughout and the driver pointed the proxy variables at a closed
-    port,
-    which bounded the fetch rather than isolating the run and left the three cases skipping on the
-    failed download.
+    the run kept `--network host` throughout and the driver pointed the proxy variables at a closed port,
+    which bounded the fetch rather than isolating the run and left the three cases skipping on the failed download.
     The gate final check's rerun above is the offline form of the same run,
     and it skips the same three.
   - What the cases that ran cover on the consumed route:
     cases 9,
     11 and 14 read one BTF file back through `pahole`;
     case 12 encodes with a base (`pahole -J --btf_base=...` at
-    `tests/btf_distilled_base.sh:98` and `:124`) and checks the result as ELF sections and through
-    `bpftool btf dump`,
+    `tests/btf_distilled_base.sh:98` and `:124`) and checks the result as ELF sections and through `bpftool btf dump`,
     so it exercises the encoder's base handling and not the printer's split read;
     17,
     19,
@@ -2762,8 +2698,7 @@ The third revision took each program in turn.
   and duration or a mirror's convenience does not justify omission.
   This report therefore fails `bpftool`
   and continues with the other survivors,
-  which is what the skill's "relevant execution unavailable" terminal rule says to do when others
-  remain.
+  which is what the skill's "relevant execution unavailable" terminal rule says to do when others remain.
 
 What that leaves:
 
@@ -2798,8 +2733,7 @@ What that leaves:
   Nothing in the product's design requires the child to be privileged;
   the root handler can drop to an unprivileged user for the child.
   That is why the confidence is medium now and the rating prices the unshrunken shape only,
-  and it is what question 5 of [Open questions for the project](#open-questions-for-the-project)
-  puts to the project.
+  and it is what question 5 of [Open questions for the project](#open-questions-for-the-project) puts to the project.
 
 ### The upstream CI of `pahole` at `v1.32`
 
@@ -2892,8 +2826,7 @@ Two facts stand where a coverage sentence used to:
   and would still leave case 18 open.
 - Case 18 was not executed either,
   and the CI path would not execute it either.
-  `tests/btf_split.sh` requires `debuginfod-find` and debuginfo for a kernel module loaded on the
-  running host (`:22`,
+  `tests/btf_split.sh` requires `debuginfod-find` and debuginfo for a kernel module loaded on the running host (`:22`,
   `:33`,
   `:65`),
   which the container does not have and a CI kernel build does not supply.
@@ -3039,8 +2972,7 @@ otherwise the 10 most recently updated.
   with PR 38's widened masks the known exception,
   which is still open as PR 37.
 - Hardening record:
-  the window's commits include
-  `obj: fix offset overflows` (2026-02-04,
+  the window's commits include `obj: fix offset overflows` (2026-02-04,
   `381a38d8f1`),
   `obj: cap Vec len estimates` (2026-02-05,
   `bb8c673e01`),
@@ -3049,8 +2981,7 @@ otherwise the 10 most recently updated.
   `obj: mmap: fix strings section validation` (2026-02-16,
   `529c3faa92`),
   `tests: add more invalid cases` (2026-02-05,
-  `1a01ae7fd9`)
-  and `section: mmap: fix oob access in resolve_name_by_offset` (2026-10-23,
+  `1a01ae7fd9`) and `section: mmap: fix oob access in resolve_name_by_offset` (2026-10-23,
   `64e2bdfa42`,
   merged as PR 42 on 2026-10-29).
   That record is maintenance evidence and also the reason C1 is not rated high:
@@ -3133,8 +3064,7 @@ otherwise the 10 most recently updated.
   ten sampled of eleven in the window,
   and all ten are open with no review.
   Several carry maintainer comments (`acmel` on 41 and 29,
-  `alan-maguire` on 46)
-  but none was merged,
+  `alan-maguire` on 46) but none was merged,
   labelled or assigned through the host.
   That is what a mirror looks like:
   patches are reviewed and merged on the project's mailing list,
@@ -3145,8 +3075,7 @@ otherwise the 10 most recently updated.
   and the package here is `1:1.32-2`.
   The host's tags date the releases the audit could not take from a releases endpoint:
   `v1.32` on 2026-09-13,
-  `v1.31` on 2025-11-07 and
-  `v1.30` on 2025-04-09.
+  `v1.31` on 2025-11-07 and `v1.30` on 2025-04-09.
 - Classification:
   active development in a single very experienced maintainer,
   with weak issue triage on the host and no merge path there;
@@ -3304,8 +3233,7 @@ so the numbers below are the third revision's own reads and not citations only.
 - `pahole` 1.32:
   the packaged binary's parse path is libbpf 1.8.0 at `dd92bef7f6c7`,
   the submodule commit the `v1.32` tag records,
-  whose
-  `src/btf.c` is 6,360 lines,
+  whose `src/btf.c` is 6,360 lines,
   plus the project's `btf_loader.c` at 863 lines at `v1.32`;
   there is no `unsafe` count to take,
   because all of it is unchecked by construction;
@@ -3315,8 +3243,7 @@ so the numbers below are the third revision's own reads and not citations only.
   so its lines are the child's and not the handler's.
 - `bpftool` 7.8.0:
   the 6,376 lines of the kernel tree's libbpf C at `v7.3.4` plus the project's
-  `tools/bpf/bpftool/btf.c` at 1,562 lines at
-  `v7.3.4`,
+  `tools/bpf/bpftool/btf.c` at 1,562 lines at `v7.3.4`,
   which is the tree the package builds;
   the 1,895-line and 6,780-line figures the second revision printed describe the standalone mirror
   and a `dwarves` submodule,
@@ -3360,8 +3287,7 @@ Each entry names its criterion,
 weight,
 rating,
 confidence and score effect,
-and a range's endpoints
-appear where a range exists.
+and a range's endpoints appear where a range exists.
 The design's own evidence records stand in its "Scored comparison";
 these are the records this report checked,
 with the run or path beside each claim.
@@ -3492,13 +3418,11 @@ Every claim here is now backed by the sample recorded in section "Maintenance au
   and the audit shows a real merge path for `bpftool` and a single very active maintainer for `pahole`.
   The release dates the audit's own responses carry,
   and the second revision did not cite,
-  are
-  `pahole`'s tags `v1.32` on 2026-09-13,
+  are `pahole`'s tags `v1.32` on 2026-09-13,
   `v1.31` on 2025-11-07 and `v1.30` on 2025-04-09,
   and `bpftool`'s releases `v7.8.1` on 2026-10-20 and `v7.7.0` on 2026-03-21.
   Two facts keep this out of the high-confidence set the second revision used:
-  the audit read GitHub mirrors while `pahole` develops on a mailing list and releases from the
-  project site,
+  the audit read GitHub mirrors while `pahole` develops on a mailing list and releases from the project site,
   and `bpftool` develops in the kernel tree,
   whose releases are kernel releases;
   and the project's own queue on the host is not the venue the packaged code comes from.
@@ -3569,8 +3493,7 @@ Every claim here is now backed by the sample recorded in section "Maintenance au
   under 3,000 lines,
   with no `unsafe` on the route and a small,
   single-author-visible dependency set;
-  3 is that shape with an `unsafe` block or a wider dependency surface between the caller and the
-  parse;
+  3 is that shape with an `unsafe` block or a wider dependency surface between the caller and the parse;
   2 is a reader that is either not memory-safe,
   or carries ten times the code the route uses,
   or both;
@@ -3580,8 +3503,7 @@ Every claim here is now backed by the sample recorded in section "Maintenance au
   no `unsafe` on the route,
   five dependencies including the 114-line proc-macro,
   and no process or network site.
-  The five dependencies are the one thing that would have made this a 3 rather than a 4 on a stricter
-  reading;
+  The five dependencies are the one thing that would have made this a 3 rather than a 4 on a stricter reading;
   the rating records that they are not none.
   Effect:
   4.
@@ -3614,13 +3536,11 @@ and six one-input steps tie them
 (`btf-rs` C1,
 C5 and C6 down by one;
 `ebeepf` C1,
-C5 and C6 up by one)
-in a smaller family that flags more of its tests than the eight-criteria one does.
+C5 and C6 up by one) in a smaller family that flags more of its tests than the eight-criteria one does.
 That arm is a sensitivity and not a second baseline:
 the criterion is derivable from the skill's high-trust overlay,
 and the second revision added it after rating,
-which is the departure
-[Refreeze of the second revision](#refreeze-of-the-second-revision) records.
+which is the departure [Refreeze of the second revision](#refreeze-of-the-second-revision) records.
 
 The numbers behind every entry are section "Human auditability".
 
@@ -3793,8 +3713,7 @@ Two families are run and the difference matters:
   this is the set the report's result rests on;
 - over all four candidates as a recorded arm,
   81 tests,
-  because the project may restore `bpftool` and then the earlier conditional rankings are what it
-  gets
+  because the project may restore `bpftool` and then the earlier conditional rankings are what it gets
   ([The two programs' eligibility](#the-two-programs-suites)).
 
 The two families' counts are the gate final check's,
@@ -4289,8 +4208,7 @@ gathered here so nothing is buried:
   its release lags its own main on the BTF masks,
   and the lag is the reader's own:
   2.0.1 reads a type entry's kind in five bits and its member count in sixteen,
-  so a kernel that widened either field is read as the narrower one where only a kind's high bits
-  are set,
+  so a kernel that widened either field is read as the narrower one where only a kind's high bits are set,
   and refused only when the spilling bytes stop its own parse,
   because the binding's pre-scan reads the header and the section list and no type entry.
   The integration pass measured both directions on fixtures the crate's own writer built:
@@ -4321,8 +4239,7 @@ gathered here so nothing is buried:
   not the product on every kernel.
 - The 32-byte BTF header shape is what these files carry;
   the 24-byte shape a 6.8 guest's tools emit is owed measurement item 6 and no run here covers it.
-- The gate re-check the third revision answered was written by a different vendor from the authoring
-  session,
+- The gate re-check the third revision answered was written by a different vendor from the authoring session,
   so it counts under rule `IRW` as an independent read,
   and so did the gate review before it.
   The suite run,
@@ -4350,8 +4267,7 @@ and the terminal outcome becomes a recommendation of `btf-rs` over `ebeepf`,
 The report therefore states both:
 the result it reaches on the evidence it has,
 and the one the project's answer to question 4 produces.
-It is the same outcome as the second revision's for a different finalist set and a different
-reason,
+It is the same outcome as the second revision's for a different finalist set and a different reason,
 which the report states rather than implying.
 
 Why the recommendation the first revision made is withdrawn:
@@ -4366,8 +4282,7 @@ Why the recommendation the first revision made is withdrawn:
 - The first revision's grounds do not survive the refreeze.
   Its refusal of one reversal left that rating's confidence untouched,
   so the matrix never changed;
-  two of the four ties it explained away as maintenance ties are C6 steps that no maintenance
-  evidence touches;
+  two of the four ties it explained away as maintenance ties are C6 steps that no maintenance evidence touches;
   and its separation of the libraries rested on evidence it had not recorded.
 - The evidence the skill's loop asks for was gathered and applied,
   and the rerun still moves.
@@ -4386,8 +4301,7 @@ What the report therefore carries:
 - the questions that bear on an order below the first place:
   question 1 (the maintenance weight),
   question 3 (`bpftool`'s eligibility),
-  question 4 (`pahole`'s eligibility)
-  and question 5 (where question 1's threshold sits);
+  question 4 (`pahole`'s eligibility) and question 5 (where question 1's threshold sits);
   question 2 changes no order here,
   being the choice between a library and a program.
 
@@ -4428,20 +4342,17 @@ in the same breath:
   Nothing it ran could reach this machine's home directory.
   That run kept `--network host` throughout,
   because the same container installed the packages,
-  and the proxy variables pointed at a closed port bounded the suite's own fetch rather than
-  isolating the run;
+  and the proxy variables pointed at a closed port bounded the suite's own fetch rather than isolating the run;
   the fetch failed and the three cases skipped on it.
   The offline form of the same run is the gate final check's,
   two phases with `--network none` for the build and the suite,
   and it gives the same cases.
-  Every other execution record above is a kept log of a round run earlier in this worktree or by a
-  reviewer.
+  Every other execution record above is a kept log of a round run earlier in this worktree or by a reviewer.
 - The fourth revision ran no code at all,
   measured nothing and re-rated nothing.
   It read the gate final check and the records kept beside it,
   counted the tests that the report's printed labels imply,
-  using a script over the ratings the
-  report already prints,
+  using a script over the ratings the report already prints,
   and changed text.
 - It ran nothing on `aarch64` and took no timing,
   and its `aarch64` build evidence is the gate review's,
@@ -4484,8 +4395,7 @@ Kept evidence:
 
 - `/home/user/temp/agent/zfs-layout-checker-reader-vet-report-final-check-wording-fixed-2026-11-20/scratch/keep/`,
   this revision's own records:
-  the count script that recomputes every family and arm the report prints under the C2 label the
-  report prints,
+  the count script that recomputes every family and arm the report prints under the C2 label the report prints,
   its output,
   the lock record copy,
   and the staged text this revision wrote into place.
@@ -4509,8 +4419,7 @@ Kept evidence:
   the edit scripts the third revision used,
   and the lint mapping script.
   The scratch folders that held the extracted archives,
-  the clones and the container's build are
-  not kept,
+  the clones and the container's build are not kept,
   because they are reproducible from the kept records;
   the archives' hashes and line counts are the kept output.
   (scratch,
@@ -4596,19 +4505,16 @@ all read 2026-11-20:
   `q=btf kernel` and `q=libbpf` search endpoints,
   and the three archives both revisions downloaded and hashed.
 - the kernel's stable tree at tag `v7.3.4`,
-  read through
-  `raw.githubusercontent.com/gregkh/linux/v7.3.4/` for the four files named under
+  read through `raw.githubusercontent.com/gregkh/linux/v7.3.4/` for the four files named under
   [Provenance of the two programs](#provenance-of-the-two-programs).
 - the distribution packaging repositories:
   Arch's `linux-tools` PKGBUILD at tag `7.3.4-1`,
   and CachyOS's `pahole` PKGBUILD with its three patches.
 - [docs.rs][docs-rs] for both library crates.
-- the repository hosts' records for
-  [`retis-org/btf-rs`](https://github.com/retis-org/btf-rs),
+- the repository hosts' records for [`retis-org/btf-rs`](https://github.com/retis-org/btf-rs),
   [`kxxt/ebeepf`](https://github.com/kxxt/ebeepf),
   [acmel/dwarves][pahole-repo],
-  [`libbpf/bpftool`](https://github.com/libbpf/bpftool) and
-  [`libbpf/libbpf`](https://github.com/libbpf/libbpf),
+  [`libbpf/bpftool`](https://github.com/libbpf/bpftool) and [`libbpf/libbpf`](https://github.com/libbpf/libbpf),
   through their API,
   and four read-only clones at depth 1.
 - the distribution's package database through `pacman`,

@@ -12,8 +12,7 @@ so none of them could say whether a picture producing no reading was a miss
 or the correct answer.
 
 Tesseract 5.5.3 with `chi_sim` and `eng`,
-over all 191 distinct
-source-referenced assets,
+over all 191 distinct source-referenced assets,
 no model involved and no quota spent:
 
 ```text
@@ -30,13 +29,11 @@ So 119 of 191 pictures,
 close to two thirds,
 are photographs with nothing to transcribe.
 A reader declining those is RIGHT,
-and every earlier reading of "no usable reading"
-as a shortfall was reading a correct answer as a failure.
+and every earlier reading of "no usable reading" as a shortfall was reading a correct answer as a failure.
 
 The `min 1` matters as much as the maximum.
 Tesseract on a photograph returns a few characters of noise rather than a clean zero,
-so "carries no text" needs a floor taken from this distribution
-rather than a strict comparison against zero.
+so "carries no text" needs a floor taken from this distribution rather than a strict comparison against zero.
 
 ### Deterministic OCR agrees with the models, in both directions
 
@@ -105,8 +102,7 @@ Uekawakuyuurei/IMG_1308.webp           24    NO QUALITY FITS DOWN TO q30
 ```
 
 Sixteen of seventeen fit,
-and on every asset carrying substantial text
-the re-encode preserves it:
+and on every asset carrying substantial text the re-encode preserves it:
 `Zha_Ke/letter.webp` reads 1585 characters before
 and 1588 after,
 `zhangyubaka/photo1.webp` exactly 298 both times.
@@ -121,10 +117,8 @@ which was not.
 The one that never fits,
 `Uekawakuyuurei/IMG_1308.webp` at 5737 by 3970,
 carries 24 characters,
-and the sweep's own read-back shows why that number
-is noise rather than text:
-the low-yield assets swing wildly across the
-re-encode,
+and the sweep's own read-back shows why that number is noise rather than text:
+the low-yield assets swing wildly across the re-encode,
 45 to 25,
 18 to 43,
 1 to 11,
@@ -134,11 +128,9 @@ Nothing is lost by leaving it unread.
 ## The store, proven on the real thing
 
 A settled entry RETIRES its own caches,
-so the settled path can never show a
-resumed reading:
+so the settled path can never show a resumed reading:
 after `wangzihao980` settled,
-its `slice-cache/wangzihao980/`
-directory was gone and only the artifact remained.
+its `slice-cache/wangzihao980/` directory was gone and only the artifact remained.
 The case the store exists for is therefore an entry CUT OFF mid-run,
 which is what a deadline,
 a crash,
@@ -165,8 +157,7 @@ SECOND RUN
 Zero `readImageAsset` lines in the second run,
 against two in the first.
 The resume lands one millisecond after the gather,
-where the first run spent
-eight seconds and then fifteen.
+where the first run spent eight seconds and then fifteen.
 
 Two things worth keeping beyond the resume itself.
 
@@ -181,25 +172,20 @@ The entry that used to die now settles.
 `corpus-pass --only wangzihao980` finished `status=SETTLED slices=6`,
 `processed=1 of pending=1`,
 `artifacts=1/92`,
-where the same command before the
-containment fix finished `status=ERROR` with `processed=0`.
+where the same command before the containment fix finished `status=ERROR` with `processed=0`.
 STATED PRECISELY:
 no reader threw during that run,
-so it does not re-exercise the
-containment.
-What it shows is that the wiring runs end to end and an entry with
-six pictures settles.
+so it does not re-exercise the containment.
+What it shows is that the wiring runs end to end and an entry with six pictures settles.
 The containment itself is held by the unit guards,
-which
-were shown to fail with it stripped.
+which were shown to fail with it stripped.
 
 ## OCR is a gate, not a third reader, and the measurement is why
 
 The obvious design was to let the deterministic reading join the corroboration
 as a third party:
 it cannot hallucinate,
-so anchoring the comparison to it
-looked strictly better.
+so anchoring the comparison to it looked strictly better.
 
 Measured against the model readings already on record,
 it does not work.
@@ -211,33 +197,25 @@ dogesir_/intro.webp           0.096             0.111              0.785
 wangzihao980/Word1.webp       0.019             0.023              0.643
 ```
 
-On two of three pictures the OCR reading fails the 0.30 threshold against BOTH
-models,
+On two of three pictures the OCR reading fails the 0.30 threshold against BOTH models,
 while those same two models agree with each other comfortably.
 Wiring OCR into the comparison would therefore refuse readings that are fine.
 
 The reason is visible in the lengths rather than the scores.
-On `Word1.webp` the OCR returns 405 characters where the models return 390 and
-394,
+On `Word1.webp` the OCR returns 405 characters where the models return 390 and 394,
 so it is not missing the text:
-it is reading the same text and getting the
-GLYPHS wrong.
-Tesseract on handwritten Chinese recovers the layout and the
-character count and substitutes lookalike characters,
-which destroys trigram
-overlap while leaving length untouched.
-`photo3.webp` scores 0.62 because it is
-cleanly printed,
+it is reading the same text and getting the GLYPHS wrong.
+Tesseract on handwritten Chinese recovers the layout and the character count and substitutes lookalike characters,
+which destroys trigram overlap while leaving length untouched.
+`photo3.webp` scores 0.62 because it is cleanly printed,
 and that is the exception.
 
 ### What it is reliable at
 
 Presence.
-Six of six agreement with the models on whether a picture has text at
-all,
+Six of six agreement with the models on whether a picture has text at all,
 in both directions,
-which is exactly the question the ruling asked it to
-answer:
+which is exactly the question the ruling asked it to answer:
 "if something has no text,
 we can ignore it."
 
@@ -247,13 +225,11 @@ So the deterministic reading is a GATE in front of the model calls:
     which is 119 of 191 assets:
     the picture is settled as `no-text` and NO MODEL IS ASKED.
 -   OCR finds text:
-    the two models are asked and corroborated against each
-    other exactly as before.
+    the two models are asked and corroborated against each other exactly as before.
     The OCR reading does not enter that comparison.
 
 That keeps corroboration as strong as it was,
-spends nothing on two thirds of
-the corpus,
+spends nothing on two thirds of the corpus,
 and does not rest on a glyph-level agreement that OCR cannot supply.
 
 ### Where the AVIF re-encode fits, now that this is settled
@@ -265,21 +241,16 @@ Nothing in this subsection was built.
 
 `Zha_Ke/letter.webp` is 628180 bytes,
 past both readers' allowances,
-so no model
-can be sent it at all.
+so no model can be sent it at all.
 The deterministic reading gets 1718 characters out of it,
 which is not usable on its own,
 since nothing corroborates it.
 
 Re-encoded at q40 it becomes 285611 bytes,
 inside both allowances,
-with its
-text intact at 1588 characters and its 1080 by 5645 pixels untouched.
-Then the
-models can be asked and can corroborate each other in the ordinary way.
+with its text intact at 1588 characters and its 1080 by 5645 pixels untouched.
+Then the models can be asked and can corroborate each other in the ordinary way.
 
 So the two pieces are not alternatives.
-The deterministic reading says whether a
-picture is worth any calls at all,
-and the re-encode is what lets the calls
-happen on the pictures too large to send.
+The deterministic reading says whether a picture is worth any calls at all,
+and the re-encode is what lets the calls happen on the pictures too large to send.

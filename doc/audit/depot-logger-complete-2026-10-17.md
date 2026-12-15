@@ -7,8 +7,7 @@
 
 ## Purpose and source identity
 
-Execute the complete reviewed logger change surface at
-`ef01490f5e960f8ca0b424c12242caeb3c5a2b5e`,
+Execute the complete reviewed logger change surface at `ef01490f5e960f8ca0b424c12242caeb3c5a2b5e`,
 including its affected consumers and external host boundaries.
 The development `.depot/manifests/logger.json` has SHA-256
 `f4cbd47f210f5b031d76c5fc1c28fa704b349621f91eefa3f4f3ad575acfedc3`.
@@ -42,20 +41,17 @@ harness commit `0095ae37c7` corrects the Vmsync external specification
 to the authored `//package/cli/vmsync:test:e2e` task with empty arguments,
 package scope and the declared `package.cli.vmsync.build` prerequisite.
 The source task is retained in `package/cli/vmsync/mise.toml`.
-That candidate manifest SHA-256 became
-`4f9bcf0a94e09ecda8eae84c8e5ff9d89f15f0bd398df8136f0771011d3931f7`.
+That candidate manifest SHA-256 became `4f9bcf0a94e09ecda8eae84c8e5ff9d89f15f0bd398df8136f0771011d3931f7`.
 The development requests retain their original digest and alternate unit-file route provenance.
 Runtime equivalence of that alternate route has not been verified.
 A comparison of the parsed manifests proves all 719 package checks
 and the other 18 external specifications are unchanged.
-The serialized package-check array has SHA-256
-`c7c7aca4f7a2d3865bcaf9abc32ae8a7f546d7170be20c90f782402ffa6200b8`.
+The serialized package-check array has SHA-256 `c7c7aca4f7a2d3865bcaf9abc32ae8a7f546d7170be20c90f782402ffa6200b8`.
 
 Harness commit `09941541e8` adds the missing `package.module.dom.build` prerequisite to `root.e2e`
 and `package.webapp-productivity.wc.build` to `root.browser`.
 Their immutable consumers read the corresponding built artifacts.
-The current candidate digest is
-`d8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9`.
+The current candidate digest is `d8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9`.
 All 719 package specifications remain unchanged.
 Relative to the original development manifest,
 only those external rows and the Vmsync row differ.
@@ -215,8 +211,7 @@ the different workflow ID is not a stale environment defect.
 
 An invalid dispatch attempt,
 `tf9ddwgbw3`,
-used revision
-`ac6b8f5cde945b4a3ce9ea9974744369547bbdba` instead of the intended trial revision.
+used revision `ac6b8f5cde945b4a3ce9ea9974744369547bbdba` instead of the intended trial revision.
 Its four failed jobs receive no historical source-check credit.
 The non-login command environment selected the repository Git shim;
 Depot could not detect the repository or ref.
@@ -225,8 +220,7 @@ The corrected login-shell dispatch resolved `/usr/bin/git` and printed the inten
 Continuation request `1wzr86fssk` selects the 34 unresolved checks
 and three checks with retained `rsync` ownership infrastructure failures.
 Each continuation receives an unchanged leaf task and its prerequisite closure in a separate job.
-It started at `2026-10-17T05:41:08Z` from clean pushed revision
-`09941541e8ba43d59b03969248f8484a2d2c4269`.
+It started at `2026-10-17T05:41:08Z` from clean pushed revision `09941541e8ba43d59b03969248f8484a2d2c4269`.
 The provider independently reports that revision in its `ref`,
 `sha` and `head_sha` fields.
 All 37 attempts failed before source execution with Podman's diagnostic
@@ -241,8 +235,7 @@ Owned-tmpfs-volume pilot `85fv28fjkl` used clean pushed revision
 Its cloud preflight passed the private-manifest denial and source-owner positive control,
 with verified volume cleanup and no added capabilities or user-namespace mapping.
 The unchanged mutation CLI integration then reached 49 shards.
-Its `rsync` sender could not read `/baked/node_modules/.pnpm-workspace-state-v1.json`
-under the adapter's nonroot UID.
+Its `rsync` sender could not read `/baked/node_modules/.pnpm-workspace-state-v1.json` under the adapter's nonroot UID.
 The log proves `Permission denied (13)` but does not record the file's UID,
 GID or mode;
 the next control must measure them before attributing the permission cause.
@@ -262,8 +255,7 @@ The authored integration assertions passed with 11 killed mutants,
 six survivors,
 two compile errors and no runtime errors.
 This new measurement does not retroactively establish the unrecorded mode in `85fv28fjkl`.
-Distinct incidents [#1116][mapping-incident] and [#1117][metadata-incident]
-were duplicate-searched,
+Distinct incidents [#1116][mapping-incident] and [#1117][metadata-incident] were duplicate-searched,
 filed,
 and closed with the actual source-consumer proof on the trial branch.
 The troubleshooting record preserves every rejected boundary and the measured repair.
@@ -291,8 +283,7 @@ It verifies 4,966 unchanged upstream inputs,
 the installed real ELF,
 all three linked-library hashes,
 an actual Git commit and `/proc/PID/exe` equal to `/usr/bin/git`.
-The installation and original host tasks run only in a private full worker-rootfs overlay
-with two CPUs,
+The installation and original host tasks run only in a private full worker-rootfs overlay with two CPUs,
 two GiB,
 512 PIDs and no network.
 Its ELF SHA-256 is `8c7b36571efa3e7daa5230ec86ab3c2f681d76e09f00eda3261424621cbe45c8`.
@@ -483,8 +474,7 @@ Recovery `q10910cxfm` uses clean pushed harness `c789a14548fec9df1cee01facb9577d
 independently matched to both provider revisions.
 The original immutable-source linter build uses `cargo build --offline --locked --bin monochromatic-lint`.
 Every retained source input matches its `ef01490f5e960f8ca0b424c12242caeb3c5a2b5e` Git object.
-The retained ELF has 110,474,544 bytes and SHA-256
-`63fee7f02a04ad493115b8f1494042d602f8541cf7dedd0aa88d3c88368f30de`.
+The retained ELF has 110,474,544 bytes and SHA-256 `63fee7f02a04ad493115b8f1494042d602f8541cf7dedd0aa88d3c88368f30de`.
 Its real stdin Markdown rewrite produces the expected LFS URL and leaves already-fixed input unchanged.
 Both original Markdown host assertions now pass.
 The unchanged binary suite reports 137 passed,
@@ -495,8 +485,7 @@ Those six names exactly match
 [the independently searched incident mapping](depot-git-host-failure-mapping-2026-10-17.md).
 Their causes remain unproved;
 the related lock ownership cases remain separate incidents.
-The emitted boundaries are filed separately as
-[#1135](https://github.com/Aquaticats/Monochromatic/issues/1135),
+The emitted boundaries are filed separately as [#1135](https://github.com/Aquaticats/Monochromatic/issues/1135),
 [#1136](https://github.com/Aquaticats/Monochromatic/issues/1136),
 [#1137](https://github.com/Aquaticats/Monochromatic/issues/1137),
 [#1138](https://github.com/Aquaticats/Monochromatic/issues/1138),
@@ -613,8 +602,7 @@ five rejected scopes,
 an invalid selector accepted only with its guard removed,
 and both prerequisite-gating outcomes.
 Bounded recovery `62nbb3srhk` is requested at `2026-10-17T09:12:10Z`,
-with both provider revisions equal to clean explicitly pushed
-`6a17c8fc61cf7613432c9f481416fa9ef7cc7bfe`.
+with both provider revisions equal to clean explicitly pushed `6a17c8fc61cf7613432c9f481416fa9ef7cc7bfe`.
 Its original corpus consumer passes with `corpus: kept 439, dropped 61`,
 exit zero and no tracked or untracked generated drift.
 All 13,715 frozen inputs and the strict authoritative after guard match;
@@ -658,8 +646,7 @@ Neither cleanup control repeats an original generator or gives source-check cred
 
 ## Native reports and final adapter handoff
 
-Authentic source control `knsghczl71` passes at clean-pushed
-`392a3ea04128547d9b452dd3bea7a4df1235acd1`.
+Authentic source control `knsghczl71` passes at clean-pushed `392a3ea04128547d9b452dd3bea7a4df1235acd1`.
 Both frozen build prerequisites pass.
 The original TOML mutation task runs one explicitly selected source file with one container and shard size one,
 retaining its authored full-suite context.
@@ -669,8 +656,7 @@ status `compileError`,
 and zero unrun IDs.
 This gives zero mutant assertion or whole frozen mutation-check credit.
 The fresh native report is 650 bytes,
-SHA-256
-`692e5dd934f799518de76762ee34a0f22558a66a2832188cf5b074dfc37d7825`.
+SHA-256 `692e5dd934f799518de76762ee34a0f22558a66a2832188cf5b074dfc37d7825`.
 Its ID and bytes are independently read from this `ef014` consumer,
 not inferred from another source revision.
 
@@ -707,8 +693,7 @@ Scoped trial repairs `#1157`,
 `#1158`,
 `#1159`,
 `#1161`,
-`#1162` and `#1163`
-are closed only after their actual consumer/control evidence is posted and remotely verified.
+`#1162` and `#1163` are closed only after their actual consumer/control evidence is posted and remotely verified.
 Native report incident `#1160` remains open for final common per-ID artifact reconciliation.
 Existing PATH drift `#335` and rootless GID mismatch `#1047` receive additive immutable-source consumer proofs.
 Every new title/body/label and posted comment is re-fetched and checked against its retained rendered draft.

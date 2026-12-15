@@ -55,8 +55,7 @@ and `mvm` gains an OVHcloud backend whose billed tests are authorised
   Two same-vendor second passes started after 02:01:51:
   one on the merges that change what a person meets,
   one on the merges that claim no change.
-  Their reviews land in
-  `~/temp/agent/git-policy-cli-alpha-52-release-review-behaviour-2026-11-28/keep/review.md` and
+  Their reviews land in `~/temp/agent/git-policy-cli-alpha-52-release-review-behaviour-2026-11-28/keep/review.md` and
   `~/temp/agent/git-policy-cli-alpha-52-release-review-no-change-merges-2026-11-28/keep/review.md`.
 - `cargo-shadow` `0.1.5-alpha.18`:
   the two rounds on the alpha.17 read were joined in one tree,
@@ -344,8 +343,7 @@ and the removal's own entries in the folder of unanswered requests.
   two on the linter's alpha.24 read
   (the allow-list reader's cost and sentences;
   the line-break fix's passes,
-  its line limit and its README)
-  and two on `mpm-shadow`'s alpha.19 read
+  its line limit and its README) and two on `mpm-shadow`'s alpha.19 read
   (two installs at once and what the removal keeps;
   four sentences and a name too long to link).
   Every finding of both reads is routed to one of them,
@@ -355,8 +353,7 @@ and the removal's own entries in the folder of unanswered requests.
   the crate split's five changed signatures of round 4,
   and what GitHub's hosted runners should carry.
 - `cargo-shadow` `0.1.5-alpha.18` is locked
-  (merge `4cf7cc74b8`)
-  and installed
+  (merge `4cf7cc74b8`) and installed
   (02:38:02),
   the session's wrapper link was restored after the install,
   and a same-vendor second pass reads the release.
@@ -511,8 +508,7 @@ and no gate has read `main` since `05cf4c8820`.
   `YSC`:
   a yes covers only what the option's text stated;
   commit `87c10d6f9d`),
-  and the answers are in
-  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`
+  and the answers are in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`
   (commit `352967bddf`).
 - The gate on `05cf4c8820` ended red at 03:55:53:
   `12475 tests run: 12471 passed (10 slow), 4 failed, 51 skipped`.
@@ -549,8 +545,7 @@ and no gate has read `main` since `05cf4c8820`.
   on the tip that holds `2d5f167ae9`:
   three readings a minute apart with `MemAvailable` over 6,000,000 kB and `full avg60` under 10,
   then `native:gate:main-tip`.
-  Its steps and verdict go to
-  `~/temp/agent/wrapper-gate-on-main-after-the-lock-refusal-merge-2026-11-28/keep/`.
+  Its steps and verdict go to `~/temp/agent/wrapper-gate-on-main-after-the-lock-refusal-merge-2026-11-28/keep/`.
   The wrapper's next alpha follows its verdict.
 - The four fix rounds on the alpha.52 reads are on `main`:
   the surface control and three guards (`039e39b885`),
@@ -598,8 +593,7 @@ and no gate has read `main` since `05cf4c8820`.
 - `mvm` gained an `ovh` backend
   (`3ab6ae05c9`),
   a fix to its default regions
-  (`6ce12fab98`)
-  and a fix to its image choice
+  (`6ce12fab98`) and a fix to its image choice
   (`8200df4622`).
   Two billed runs were made and neither gave a machine that answered;
   no instance is left.
@@ -843,8 +837,7 @@ Unapproved and non-final.
   and unpacked under `.cache/wrapper-release-0.6.1-alpha.53/`.
   It does not hold the owner's force answers of 06:01 to 06:05.
   Two second passes by Claude Sonnet started at about 06:57;
-  their reviews go to
-  `~/temp/agent/git-policy-cli-alpha-53-release-review-behaviour-2026-11-28/keep/review.md` and
+  their reviews go to `~/temp/agent/git-policy-cli-alpha-53-release-review-behaviour-2026-11-28/keep/review.md` and
   `~/temp/agent/git-policy-cli-alpha-53-release-review-no-change-merges-2026-11-28/keep/review.md`.
 - Merge `471d462ccf` holds the development-profile proposal's revision;
   its second gate read started at about 06:57 and writes to
@@ -893,8 +886,7 @@ Unapproved and non-final.
   "what "normal here,
   never an excuse" asks for").
 - Merged after their reports were read whole:
-  the `mvm` sizes proposal's revision (`4217d02664`)
-  and the crate split round 4 proposal's revision (`39d9ec0b51`).
+  the `mvm` sizes proposal's revision (`4217d02664`) and the crate split round 4 proposal's revision (`39d9ec0b51`).
   Each has a second gate read by Claude Sonnet running since about 07:13,
   writing to `~/temp/agent/second-gate-review-of-the-mvm-sizes-proposal-2026-11-28/keep/review.md`
   and `~/temp/agent/second-gate-review-of-the-crate-split-round-4-signatures-proposal-2026-11-28/keep/review.md`.
@@ -913,8 +905,7 @@ Unapproved and non-final.
   (a notice a stream refuses no longer ends the command),
   step 22's two guest measurements (`b30ef786e0`),
   and the revisions of the hosted-runners (`60064b0024`),
-  Dylint (`e63bf58c19`)
-  and line-break (`dc42566e69`) proposals.
+  Dylint (`e63bf58c19`) and line-break (`dc42566e69`) proposals.
 - `mpm-shadow` `0.2.7-alpha.21` is releasing (run 46143657292);
   its lock and its second pass follow.
 - Eight readers on Claude Sonnet run:
@@ -1245,8 +1236,7 @@ Unapproved and non-final.
   its note said two forces pass every refusal,
   and four refusals are not loosened.
 - An OVHcloud size listed with 4 holds 4000 MiB,
-  measured by a second billed run and recorded in
-  `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`.
+  measured by a second billed run and recorded in `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`.
   A floor typed in GiB and compared number to number is met by a size 2.3 percent smaller,
   which makes the sizes proposal's sixth decision a choice for the owner.
 - The round that built the wrapper's test binaries outside the guest is merged (`708f41d524`):
@@ -1635,8 +1625,7 @@ Written 2026-11-28T18:50:08-05:00.
   `c7f2eda61b` (the fixer's round),
   `e151e12464` (the forced act's three waits),
   `6ab3fe6976` (the hosted-runner trial's record),
-  and the seven line-break clearing merges listed in
-  `doc/planning/repository-linter-stays-at-zero.md`,
+  and the seven line-break clearing merges listed in `doc/planning/repository-linter-stays-at-zero.md`,
   "What the rounds of 2026-11-28 cleared".
 - Three files of the packages' Markdown round stood modified and uncommitted in the main checkout since 2026-11-10 and
   2026-11-27.
@@ -1832,8 +1821,7 @@ Written 2026-11-28T19:28:41-05:00.
   so its fix refuses an inherited snapshot and an origin-side hit and nothing else;
   if the two readings cannot be made once the proof has failed,
   it builds nothing and returns the question.
-- The reader of `cargo-shadow` `0.1.5-alpha.20` was asked how `lean` judges a tree the 24-hour rule has partly
-  emptied.
+- The reader of `cargo-shadow` `0.1.5-alpha.20` was asked how `lean` judges a tree the 24-hour rule has partly emptied.
 
 Owed at the next wake,
 in this order:
@@ -1953,8 +1941,7 @@ Each is recorded with its text in
 
 Also merged in this stretch,
 each after its report was read whole:
-`b4bd24d3d3` (the measurement behind the third answer)
-and `1225c5fd97` (issue 6693,
+`b4bd24d3d3` (the measurement behind the third answer) and `1225c5fd97` (issue 6693,
 closed:
 the linter's closure control read a record its stand-in never wrote;
 the released linter is not affected).
@@ -2122,8 +2109,7 @@ Written 2026-11-28T21:19:45-05:00.
   `mpm-shadow` `0.2.7-alpha.25`,
   published at 21:07:17,
   so that the daily update installs it and `0.2.7-alpha.24` never runs as the installer.
-- The whole gate on `main` at `c5e631b502` ended with
-  `12858 tests run: 12852 passed (7 slow), 6 failed, 52 skipped`
+- The whole gate on `main` at `c5e631b502` ended with `12858 tests run: 12852 passed (7 slow), 6 failed, 52 skipped`
   and `gate-exit-status=1`.
   The six are issue 6697's and no other test failed,
   so the batch since the gate of 17:10 added no failure of its own.
@@ -2217,8 +2203,7 @@ Written 2026-11-28T21:34:05-05:00.
   twelve Low;
   its first Medium is why the cleanup service stays off.
 - The fuzz sidecar round opened issue 6692
-  (the daily update bounds a Rust crate's compile as a TypeScript check)
-  and issue 6694
+  (the daily update bounds a Rust crate's compile as a TypeScript check) and issue 6694
   (both fuzz sidecars pin a base image that is gone),
   and a round on each runs.
   The second follows `doc/decision/container-base-distro.md`,
@@ -2557,8 +2542,7 @@ At about 2026-11-28T22:57-05:00 the owner typed:
 "Let everything already in flight finish and shutdown the system whenever it's a good time for you.
 I'm going to sleep."
 The session's reading,
-recorded with those words in
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
+recorded with those words in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
 nothing new is started;
 each round that ends is read,
 merged and recorded;
@@ -2967,8 +2951,7 @@ each after its report was read whole:
 `6ca683b1f9` (issue 6703),
 `deb135bf18` (the guest arms' record),
 `a6002716c3` (the read of `mpm-shadow` `0.2.7-alpha.25`),
-`10ee7911bd` (the read of `cargo-shadow` `0.1.5-alpha.22`)
-and `2164f6ce21` (the measured route for a guest round).
+`10ee7911bd` (the read of `cargo-shadow` `0.1.5-alpha.22`) and `2164f6ce21` (the measured route for a guest round).
 The daily update landed `da86c68ade` and `e1e04c611a` between them.
 
 Held on purpose:
@@ -3264,8 +3247,7 @@ OpenSnitch's troubleshooting record (`71e311ef24`),
 the gate image's download (`510a50cfbd`),
 the hardware watcher's screen rule (`1d933464f2`),
 the forced act's pin control (`cdda34f89f`),
-the `cargo-shadow` read's answers (`70037b38d1`)
-and the IPv6 repair unit (`67b1f002f5`).
+the `cargo-shadow` read's answers (`70037b38d1`) and the IPv6 repair unit (`67b1f002f5`).
 
 A waiter reports the next round to end
 (the rounds already read are listed in `~/temp/agent/rounds-read-by-the-coordinator-2026-11-29.txt`).
@@ -3274,8 +3256,7 @@ A waiter reports the next round to end
 
 Written 2026-11-29T19:07:12-05:00,
 from the forks' reports.
-The rounds running at any moment are listed by
-`systemctl --user list-units 'pi-*' --state=running`,
+The rounds running at any moment are listed by `systemctl --user list-units 'pi-*' --state=running`,
 and every brief's script is under `~/temp/agent/briefs-script-of-2026-11-29/`.
 
 - The wrapper's follow-ups:
@@ -3664,8 +3645,7 @@ and what was found beside it:
   `zfs-space-guard` deletes home's oldest hourly snapshots above 85%.
   The round
   `troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space`
-  (its name carries the first reading)
-  measures which dataset grew,
+  (its name carries the first reading) measures which dataset grew,
   and a command waits on the pool reaching 75%.
 
 What was started between 01:57 and 02:05:
@@ -3745,8 +3725,7 @@ read after the next run's start that the built file changed,
 and until that has been seen once keep the hand command in mind.
 
 The fix in the driver for the same refusal
-(a run goes on after Pi's compaction)
-had not merged at this writing;
+(a run goes on after Pi's compaction) had not merged at this writing;
 the driver runs from source,
 so its merge needs no build.
 
@@ -3842,8 +3821,7 @@ the session wrote it.
   merge it ahead of other work when it ends.
 - **The polkit proposal is not ready for the owner.**
   Its gate read
-  (`~/temp/agent/gate-read-of-the-polkit-rule-proposal-2026-11-30/keep/review.md`)
-  has sixteen findings,
+  (`~/temp/agent/gate-read-of-the-polkit-rule-proposal-2026-11-30/keep/review.md`) has sixteen findings,
   five of which block:
   the helper's test would not have matched the requester of the 2026-11-29 incident,
   the helper cannot start under polkitd's AppArmor profile as read,
@@ -5244,8 +5222,7 @@ Three picks inside the router the owner chose for the writer's list
 wait in `doc/handover/questions-for-the-owner.md` with the veto open.
 Three things the round on the driver's watch cases chose
 wait for the owner in `doc/handover/questions-for-the-owner.md`.
-The rounds run
-under the owner's "Up to 64 rounds at once."
+The rounds run under the owner's "Up to 64 rounds at once."
 (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`).
 All were started through the driver package,
 with the brief at `~/temp/agent/pi-runs/<round>-prompt.md`,
@@ -5603,8 +5580,7 @@ and the whole report at `~/temp/agent/<round>-scratch/keep/report.md`:
   writing `~/temp/agent/git-policy-cli-alpha-50-release-review-reach-and-guards-2026-11-27/keep/review.md`.
   A merge that lands after that commit and changes only the package's TypeScript,
 - the linter:
-  The choices the alpha.22 fix round's brief did not decide
-  wait in `doc/handover/questions-for-the-owner.md`.
+  The choices the alpha.22 fix round's brief did not decide wait in `doc/handover/questions-for-the-owner.md`.
   Four picks of the linter round on `file-uses` lines and characters a reader cannot see
   wait in `doc/handover/questions-for-the-owner.md` with the veto open.
 - rounds for the wrapper's `0.6.1-alpha.50` reads:
@@ -5612,8 +5588,7 @@ and the whole report at `~/temp/agent/<round>-scratch/keep/report.md`:
   The next gate on `main` is the first to run issue 6625's controls in the container.
   The hunk round's and the surface-control round's picks
   wait in `doc/handover/questions-for-the-owner.md` with the veto open.
-  The two-unwired-sentences round's picks
-  wait in `doc/handover/questions-for-the-owner.md` with the veto open.
+  The two-unwired-sentences round's picks wait in `doc/handover/questions-for-the-owner.md` with the veto open.
   A merge that lands after the gated commit and changes only the package's TypeScript,
   its guide or test code leaves the gate standing,
   as one did for alpha.49 ("Releases of 2026-11-27"),
@@ -5958,8 +5933,7 @@ both older than the merge that brought the two High points.
   Parts A and C of this file's history changed three files the wrapper's tests read
   (three lines added to the README,
   a module doc comment,
-  and the comment header of the list of published names)
-  and no wrapper test ran on them before their merge,
+  and the comment header of the list of published names) and no wrapper test ran on them before their merge,
   because the machine had no memory for the build:
   the next gate is their first run.
 
@@ -6336,8 +6310,7 @@ release run 46093112468 and publish run 46093197842;
 the follower's log holds `PUBLISHED`),
 locked (`7f21ae4ef9`,
 which reached `main` without a merge commit:
-"How work is run side by side")
-and installed here,
+"How work is run side by side") and installed here,
 where `.cache/toolchain-bin/cargo-shadow --version` says `0.1.5-alpha.17`;
 the install named no unresolved bin and no removed link,
 and the session's `git` link was put back at 2026-11-27T20:35:23-05:00.
@@ -6538,8 +6511,7 @@ and the two `truepeak` files wait on their branch.
   the coordinator reads that log.
 - The reload proof's control arm cannot pass:
   it needs a release from before the remedy of 2026-11-12,
-  and its choices are
-  `doc/planning/git-wrapper-reload-proofs-control-arm-without-a-pre-remedy-release.md`,
+  and its choices are `doc/planning/git-wrapper-reload-proofs-control-arm-without-a-pre-remedy-release.md`,
   ranked C > A > B there.
 - Two proposals wait for the owner:
   `doc/planning/cli-git-notice-of-a-stopped-step-keeps-promising-a-stop.md`
@@ -6753,8 +6725,7 @@ and the two `truepeak` files wait on their branch.
   and is the package's one `rust/max-lines` finding.
   Its round is merged (`60ecd08eef`),
   under the owner's "Keep 300,
-  split everything"
-  (`doc/decision/rust-files-keep-the-300-line-budget-after-the-vertical-reformat.md`):
+  split everything" (`doc/decision/rust-files-keep-the-300-line-budget-after-the-vertical-reformat.md`):
   the file holds 201 code lines,
   because 52 test files are declared by the module they test,
   as the crate's newest modules already were,
@@ -7373,16 +7344,14 @@ one gate on `main` per batch of merges is the check the batch rest on afterwards
 and a control that fails once in a gate for no fault of the product costs a round each time.
 
 State:
-the gate's known causes are lettered in
-`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
+the gate's known causes are lettered in `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
 with what each fixes and the runs each appeared in.
 Cause H,
 the two standing failures,
 is diagnosed and fixed in its controls
 (issues 6466 and 6468).
 AppArmor enforcement costs `main` no test now,
-and every rule the work needed is in
-`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+and every rule the work needed is in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
 with the owner's "Always widen apparmor."
 A denial the work meets is answered by a rule in the profile's `local/` file,
 never by moving the work aside and never by naming the profile.
@@ -7397,8 +7366,7 @@ and start a fix round for any failure outside the recorded baseline.
 `monochromatic-lint`'s `markdown/semantic-line-breaks` still reports in the files the whitespace-only
 sweep of 2026-11-23 left out,
 because the branches that were changing them could not take the diff:
-`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md` alone reports 683 findings on
-`main`,
+`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md` alone reports 683 findings on `main`,
 and everything under `package/git-policy/cli` was the same.
 Both are fixed (`beb61ec46b`):
 4,062 findings in 480 files,
@@ -7695,8 +7663,7 @@ and a copy that ended always leaves its record.
   The release waits for five rounds
   (the two alpha.58 rounds resumed at 18:01:19,
   the six-test round,
-  the mount-point round and the TypeScript round)
-  and then one whole gate on `main`,
+  the mount-point round and the TypeScript round) and then one whole gate on `main`,
   green.
 - **The shadow tools' next alphas.**
   The three alphas published on the evening of 2026-11-30 each had a Sonnet second pass,
@@ -8680,8 +8647,7 @@ and a copy that ended always leaves its record.
     the old agent `adf56361bc98e29fc` wrote its brief and ended with nothing in hand
     (its last merge was `b93ecb2a58`),
     and the new one is agent `aa4b7d19300ac98c0`,
-    started from
-    `~/temp/agent/merge-owner-digest-2026-11-29/brief-for-the-next-merge-owner-2026-12-01.md`.
+    started from `~/temp/agent/merge-owner-digest-2026-11-29/brief-for-the-next-merge-owner-2026-12-01.md`.
     Two bars the old brief lacked were given to the successors:
     the holders-in-place round is held for the session's acceptance,
     and the round on issue 6865 is the shadow tools' merge owner's.
@@ -11201,11 +11167,9 @@ and a copy that ended always leaves its record.
   unapproved and non-final;
   the owner answered on 2026-12-07 that root scans at every removal,
   `doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`).
-  The unmount turn asks the read with the request's own nonce and whether the
-  clone's force property names it,
+  The unmount turn asks the read with the request's own nonce and whether the clone's force property names it,
   files the scan under that nonce at both counts,
-  and an ordinary removal that met a holder stops before its first mount call
-  with the new receipt step `holder-held`,
+  and an ordinary removal that met a holder stops before its first mount call with the new receipt step `holder-held`,
   whose sentence names every namespace,
   mount point,
   mount and task the scan saw,
@@ -11222,18 +11186,15 @@ and a copy that ended always leaves its record.
   for that comparison,
   one-way (the kernel folder's release code uses nothing there);
   and the round's own added lines carry the same
-  `markdown/semantic-line-breaks-at-no-boundary` warns the merge of `2d53522769`
-  named,
+  `markdown/semantic-line-breaks-at-no-boundary` warns the merge of `2d53522769` named,
   with no linter error on any touched file.
 - **A `mise run //package/git-policy/cli:test:unit` left a stand-in `mvm` child running**
   (2026-12-11T02:38-05:00):
   pid 585875,
   a `node .../bin-native-rented-machine-log-names-unit-test-ts/home/.../path/mvm --backend libvirt push zh-r1`
   under `target/a-check-that-reaches-a-stand-in-mvm-writes-under-no-watched-home/`,
-  re-parented to `systemd --user` and alive about seventy minutes after the
-  task exited 0.
+  re-parented to `systemd --user` and alive about seventy minutes after the task exited 0.
   The round stopped it with `kill --signal TERM`.
   The fixture is `bin/native-rented-machine-log-names.unit.test.ts`'s,
   and no round has yet said why its child outlives it;
-  what a suite that leaves a process behind costs is one more machine named
-  `zh-r1` in a later listing.
+  what a suite that leaves a process behind costs is one more machine named `zh-r1` in a later listing.

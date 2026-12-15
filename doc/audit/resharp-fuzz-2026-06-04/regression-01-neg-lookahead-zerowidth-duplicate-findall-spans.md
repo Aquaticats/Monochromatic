@@ -9,24 +9,19 @@
 - Type:
    correctness regression.
    `find_all` returns the same zero-width match
-  twice (and three or more times for longer inputs) for a negative lookahead of a
-  zero-width assertion,
+  twice (and three or more times for longer inputs) for a negative lookahead of a zero-width assertion,
    such as `(?!\A)`.
 - Introduced by:
-   commit `4ffe1cc` "cleaning up and simplifying edge cases" (on
-  `main` as `264e85b` "bump version",
+   commit `4ffe1cc` "cleaning up and simplifying edge cases" (on `main` as `264e85b` "bump version",
    tag `v0.6.9`).
-   Parent `a7ab016` (the
-  campaign baseline) does not have the defect.
+   Parent `a7ab016` (the campaign baseline) does not have the defect.
 - Phase:
    compile (negative-lookahead lowering) feeding match-time null collection.
 - Severity:
    low-to-moderate.
-   The trigger family is narrow (a zero-width negative
-  lookahead,
+   The trigger family is narrow (a zero-width negative lookahead,
    blocked only at position 0),
-   but it regresses a pattern that the
-  parent compiled correctly,
+   but it regresses a pattern that the parent compiled correctly,
    and it produces a `find_all` result that violates the
   non-overlapping leftmost-longest contract (the same span appears more than once).
   `is_match` and `find_anchored` are unaffected.
@@ -63,14 +58,10 @@ hay     parent a7ab016            v0.6.9 (regressed)
 ```
 
 The duplicated positions are the interior nullable positions;
-which positions
-double depends on where the byte-class transitions fall (so `"aaaa"` doubles 2 and
-3,
+which positions double depends on where the byte-class transitions fall (so `"aaaa"` doubles 2 and 3,
 while `"abc"` doubles 1 and 2),
-but the contract violation (a repeated identical
-span) holds for every input of length two or more.
-The defect surfaces in the
-internal null vector that drives `find_all`.
+but the contract violation (a repeated identical span) holds for every input of length two or more.
+The defect surfaces in the internal null vector that drives `find_all`.
 With the engine `debug` feature:
 
 ```text
@@ -91,22 +82,18 @@ The whole `(?!<begin-anchor>)` zero-width family regresses the same way:
 `(?!\A)(?!$)`,
 `(?!\z)(?!\A)`,
 `(?!$)(?!\A)`.
-Of
-these,
+Of these,
 `(?!\A)`,
 `(?!\A)|a`,
 and `a|(?!\A)` compiled correctly on the parent,
-so
-they are true regressions,
+so they are true regressions,
 not warts on newly accepted patterns.
 
 ## Expected behaviour
 
 `find_all` must return each match once.
-`(?!\A)` is the empty match at every
-position except 0,
-so on an n-byte input it must return exactly the zero-width
-spans `1:1, 2:2, ..., n:n`,
+`(?!\A)` is the empty match at every position except 0,
+so on an n-byte input it must return exactly the zero-width spans `1:1, 2:2, ..., n:n`,
 each once.
 
 ## Root cause
@@ -136,17 +123,13 @@ true for `\A`,
 `$`,
 `\b`,
 `\B`),
-`(?!body)` is now lowered to `EPS & ~body` (the engine prints this as
-`(&~(\A))`,
+`(?!body)` is now lowered to `EPS & ~body` (the engine prints this as `(&~(\A))`,
 matching the commit's own `not-begins?` normalize test:
 `(?!\A)(?=[A-Z])` becomes `(&~(\A))(?=[A-Z]_*)`).
-That structure registers the
-interior nullable position under two distinct null states that both satisfy the
+That structure registers the interior nullable position under two distinct null states that both satisfy the
 `END` mask,
 so the reverse null collector (`collect_rev`,
-the `nulls.push(pos)`
-sites at `resharp-engine/src/engine.rs:1544` onward) pushes the same position
-twice,
+the `nulls.push(pos)` sites at `resharp-engine/src/engine.rs:1544` onward) pushes the same position twice,
 and `find_all` emits one zero-width span per null entry.
 
 Bisection proof (single-hunk revert on a fork copy):
@@ -162,20 +145,15 @@ The defect is the negative-lookahead lowering,
 not the null-set algebra.
 
 The same new branch is also a net improvement on the rest of the family:
-it makes
-`(?!\A)a`,
+it makes `(?!\A)a`,
 `(?!\A)*`,
 `(?!\A)\w`,
-`(?!\A)b+` compile (the parent rejected them with
-`UnsupportedPattern`),
+`(?!\A)b+` compile (the parent rejected them with `UnsupportedPattern`),
 and it makes `(?!\A)(?=[A-Z])`,
 `(?!\A){2}`,
-`(?!\A)(?!\A)`
-match where the parent wrongly returned no match.
-The duplicate-span defect is the
-single regression riding along with that fix,
-and a dedup of `nulls` after
-collection (or a lowering that registers each nullable position once) would keep
+`(?!\A)(?!\A)` match where the parent wrongly returned no match.
+The duplicate-span defect is the single regression riding along with that fix,
+and a dedup of `nulls` after collection (or a lowering that registers each nullable position once) would keep
 the fix without the duplicate.
 
 ## Affected configurations
@@ -185,26 +163,19 @@ ascii,
 full,
 js,
 hardened).
-The duplication is in the shared reverse
-null collection,
+The duplication is in the shared reverse null collection,
 not in any one scan driver,
-so it is config-independent and the
-limits-disabling config is irrelevant (this is a correctness defect,
-not a timing
-one).
+so it is config-independent and the limits-disabling config is irrelevant (this is a correctness defect,
+not a timing one).
 
 ## Scope of the commit (for the campaign record)
 
-Verified by a before/after `find_all` differential over the 6426-pattern hard
-corpus (96390 pattern-by-haystack pairs,
+Verified by a before/after `find_all` differential over the 6426-pattern hard corpus (96390 pattern-by-haystack pairs,
 default config):
 zero differences.
-The
-commit's entire behavioural footprint is the zero-width negative-lookahead and
-`\b\B`-anchor-composition family.
+The commit's entire behavioural footprint is the zero-width negative-lookahead and `\b\B`-anchor-composition family.
 Outside that family nothing changed,
-so this
-regression is the only behavioural risk the commit carries on the fuzzed surface.
+so this regression is the only behavioural risk the commit carries on the fuzzed surface.
 
 Alongside the regression,
 the commit also:
@@ -216,55 +187,43 @@ the commit also:
    `^\b\B`,
    `(?!\A)^`,
    `(?!\z)^` at compile,
-   where the
-  parent compiled them to an inconsistent `is_match=false` with a spurious
+   where the parent compiled them to an inconsistent `is_match=false` with a spurious
   `find_anchored` zero-width match (a BUG-20-shaped contradiction);
-   the rejection
-  removes that contradiction,
+   the rejection removes that contradiction,
 - removes three `\z(?<!,)` end-anchor-with-negative-lookbehind tests from
   `resharp-engine/tests/lookaround.toml` and marks the two cross-checking tests
   (`is_match_agrees_with_find_all`,
-   `hardened_cross_feature`) `#[ignore]` for
-  release-only runs.
+   `hardened_cross_feature`) `#[ignore]` for release-only runs.
 
 ## Relationship to the filed bugs
 
 - None of the 23 filed bugs (BUG-1 through BUG-27,
-   no BUG-24) are fixed by this
-  commit.
-   Every filed reproducer returns byte-identical results on the parent and
-  on v0.6.9,
+   no BUG-24) are fixed by this commit.
+   Every filed reproducer returns byte-identical results on the parent and on v0.6.9,
    verified by the full reproducer harness.
    This regression is a new,
   separate defect,
    not a reopened bug.
 - Closest in theme to BUG-13 (a zero-width lookahead leaking into the match span)
   and BUG-4 (find_all emitting a wrong zero-width-related span),
-   both zero-width
-  `find_all` defects,
+   both zero-width `find_all` defects,
    but distinct:
    those are span-value errors,
-   this is a
-  duplicate-emission count error in a different code path (negative-lookahead
+   this is a duplicate-emission count error in a different code path (negative-lookahead
   lowering plus reverse null collection).
 
 ## Oracle gap
 
 The campaign's internal-consistency oracle does not catch this.
-Two identical
-zero-width spans `1:1` then `1:1` do not trip `OVERLAP` (which fires only on
-`start < prev_end`,
+Two identical zero-width spans `1:1` then `1:1` do not trip `OVERLAP` (which fires only on `start < prev_end`,
 and `1 < 1` is false),
-nor `INCONSIST` (`is_match` is true and
-`find_all` is non-empty,
+nor `INCONSIST` (`is_match` is true and `find_all` is non-empty,
 so they agree),
 nor `BOUNDS`.
-The duplicate was found by a
-direct before/after `find_all` differential with an explicit duplicate-span check,
+The duplicate was found by a direct before/after `find_all` differential with an explicit duplicate-span check,
 not by the internal oracle.
 A `DUPSPAN` check (any two emitted matches with equal
-`start` and equal `end`) should be added to the oracle so a future zero-width
-duplication regresses loudly.
+`start` and equal `end`) should be added to the oracle so a future zero-width duplication regresses loudly.
 
 ## Verification tooling
 
@@ -275,11 +234,9 @@ duplication regresses loudly.
    `/tmp/agent/resharp-fuzz-20260604` (`a7ab016`,
    campaign baseline).
 - Bisection fork:
-   `/tmp/agent/resharp-bisect` (copy of after with only the
-  `mk_neg_lookahead` zero-width branch reverted;
+   `/tmp/agent/resharp-bisect` (copy of after with only the `mk_neg_lookahead` zero-width branch reverted;
    rebuild restores correct output).
 - Differential harnesses:
    `/tmp/agent/recheck.ts` (23 reproducers),
-   `dup.ts` and
-  `classify.ts` plus `genpairs.ts` (before/after `find_all` differential),
+   `dup.ts` and `classify.ts` plus `genpairs.ts` (before/after `find_all` differential),
   `dbg-after` / `dbg-before` / `dbg-bisect` (engine `debug`-feature null dumps).

@@ -176,8 +176,7 @@ and none of the recorded verdicts on other tools names it.
   which for each `b.Preps` entry calls `RunProc(cmd, sh, b.InDir, ...)` at `prep.go:71`,
   and `prep.go:24-41`,
   `RunProc`,
-  whose doc comment at `prep.go:24` reads
-  "runs a process to completion,
+  whose doc comment at `prep.go:24` reads "runs a process to completion,
   sending output to log".
   Commands come from `modd.conf` blocks parsed by `conf.Parse` (`modd.go:79-84`).
 - Access date:
@@ -239,8 +238,7 @@ and none of the recorded verdicts on other tools names it.
   (`godist` `gobuild:15`,
   see "Installed-artifact provenance" below),
   so it is an Intel build.
-  `README.md:25-26` states release coverage as
-  "released for OSX,
+  `README.md:25-26` states release coverage as "released for OSX,
   Windows,
   Linux,
   FreeBSD,
@@ -249,8 +247,7 @@ and none of the recorded verdicts on other tools names it.
   "modd immediately killed on macOS ARM64 (Apple Silicon) with no useful error message",
   created `2025-05-16T15:38:13Z`,
   updated `2025-05-18T02:43:12Z`,
-  reports `modd` built with
-  `go install github.com/cortesi/modd/cmd/modd@latest` being killed on Sonoma arm64.
+  reports `modd` built with `go install github.com/cortesi/modd/cmd/modd@latest` being killed on Sonoma arm64.
   The reporter's follow-up,
   `2025-05-18T02:43:11Z`,
   quotes the crash report:
@@ -265,8 +262,7 @@ and none of the recorded verdicts on other tools names it.
   since the release carries no signature of any kind.
   Issue #119,
   comment `2022-12-28T13:55:12Z`,
-  records that a macOS source build needs
-  `CGO_ENABLED=1` because of the FSEvents binding.
+  records that a macOS source build needs `CGO_ENABLED=1` because of the FSEvents binding.
 - Outcome:
   open.
   Source supports all three systems,
@@ -295,10 +291,8 @@ and none of the recorded verdicts on other tools names it.
     include patterns from the config are handed to the watcher,
     `watcher, err := moddwatch.Watch(currentDir, ipatts, []string{}, lullTime, modchan)`.
   - `vendor/github.com/cortesi/moddwatch/watch.go:411-418`:
-    for each base directory the package calls
-    `notify.Watch(filepath.Join(p, "..."), evtch, notify.All)`,
-    where the trailing `...` is the recursive watch form
-    documented at `watch.go:376-402`.
+    for each base directory the package calls `notify.Watch(filepath.Join(p, "..."), evtch, notify.All)`,
+    where the trailing `...` is the recursive watch form documented at `watch.go:376-402`.
   - `vendor/github.com/rjeczalik/notify/tree.go:15-21`:
     a backend that is not natively recursive is wrapped in a nonrecursive tree.
   - `vendor/github.com/rjeczalik/notify/tree_nonrecursive.go:206-233`,
@@ -349,8 +343,7 @@ and none of the recorded verdicts on other tools names it.
   > so we don't get notified of events within that directory.
 
   The issue was written against the tree as vendored in November 2017;
-  the vendored copy at `v0.8` pins
-  `github.com/rjeczalik/notify` revision `629144ba06a1c6af28c1e42c228e3d42594ce081`
+  the vendored copy at `v0.8` pins `github.com/rjeczalik/notify` revision `629144ba06a1c6af28c1e42c228e3d42594ce081`
   (`Gopkg.lock:74-80`) and does contain the `internal` watch-adder above,
   so the statement is stale for this revision,
   but the issue was never closed and no record confirms it.
@@ -481,8 +474,7 @@ and none of the recorded verdicts on other tools names it.
     The default shell is modd's own interpreter:
     `shell/shell.go:24`,
     `var Default = "modd"`,
-    and `shell/shell.go:201-218` builds argv as
-    `exec.Command(shcmd, "--exec", command)` for that shell,
+    and `shell/shell.go:201-218` builds argv as `exec.Command(shcmd, "--exec", command)` for that shell,
     `exec.Command(shcmd, "-c", command)` for `bash` and `sh`,
     `exec.Command(shcmd, "-Command", command)` for `powershell`.
   - For the default shell,
@@ -493,8 +485,7 @@ and none of the recorded verdicts on other tools names it.
     which parses the string with `mvdan.cc/sh/syntax` and interprets it in process
     (`cmd/modd/main.go:60-85`).
     `cmd/modd/main.go:69-72` sets `r.KillTimeout = -1`;
-    the interpreter documents that negative value at
-    `vendor/mvdan.cc/sh/interp/interp.go:390-401`
+    the interpreter documents that negative value at `vendor/mvdan.cc/sh/interp/interp.go:390-401`
     as "a kill signal will be sent immediately" when the interpreter's context is cancelled,
     and nothing cancels that context during a command.
   - Changed paths are substituted into the command string and nowhere else.
@@ -502,8 +493,7 @@ and none of the recorded verdicts on other tools names it.
     (`mkArgs`,
     `:52-58`) and substitutes them by textual replacement (`:94-124`).
     No environment variable is set and nothing is written to stdin.
-    `moddwatch.Mod.All()` (`vendor/github.com/cortesi/moddwatch/watch.go:84-93`)
-    includes changed and added paths,
+    `moddwatch.Mod.All()` (`vendor/github.com/cortesi/moddwatch/watch.go:84-93`) includes changed and added paths,
     not deleted ones.
   - Quoting:
     `varcmd/varcmd.go:28-34`:
@@ -601,8 +591,7 @@ and none of the recorded verdicts on other tools names it.
   `vendor/github.com/rjeczalik/notify/debug_nodebug.go:9`),
   so that loss is silent in a normal build.
   The kernel side is equally silent:
-  `vendor/github.com/rjeczalik/notify/watcher_inotify.go:272-275` discards
-  `IN_IGNORED` and `IN_Q_OVERFLOW` events.
+  `vendor/github.com/rjeczalik/notify/watcher_inotify.go:272-275` discards `IN_IGNORED` and `IN_Q_OVERFLOW` events.
 - Outcome:
   recorded.
   Queue,
@@ -614,8 +603,7 @@ and none of the recorded verdicts on other tools names it.
 - Claim recorded:
   the quiet-period option and its default.
 - Gate:
-  vet report "Capabilities recorded for every candidate"
-  ("merges a burst of events into one run").
+  vet report "Capabilities recorded for every candidate" ("merges a burst of events into one run").
 - Status:
   capability record,
   not a gate.
@@ -663,8 +651,7 @@ and none of the recorded verdicts on other tools names it.
     "Negation",
     where a pattern prefixed with `!` removes matches,
     with the example `** !**/*.html !"docs/**"`.
-  - Matching is applied by
-    `vendor/github.com/cortesi/moddwatch/filter/filter.go:23-41`,
+  - Matching is applied by `vendor/github.com/cortesi/moddwatch/filter/filter.go:23-41`,
     `File`,
     "At least one include pattern and no exclude patterns must match",
     over the batch's changed,
@@ -711,8 +698,7 @@ and none of the recorded verdicts on other tools names it.
     `iwd, err := unix.InotifyAddWatch(...)`,
     then `if err != nil { return }`,
     so `ENOSPC` from the kernel comes back as an error.
-  - It propagates through `watchrec` at
-    `vendor/github.com/rjeczalik/notify/tree_nonrecursive.go:228-230`
+  - It propagates through `watchrec` at `vendor/github.com/rjeczalik/notify/tree_nonrecursive.go:228-230`
     ("account every path that failed to be (re)watched and retry" is a `TODO` at `:226-227`),
     through `moddwatch.Watch` at `vendor/github.com/cortesi/moddwatch/watch.go:413-417`
     ("could not watch path '%s'"),
@@ -722,8 +708,7 @@ and none of the recorded verdicts on other tools names it.
     so the process ends with exit status 0 after printing the error.
 - Primary source,
   folders created after start:
-  the watch is added in `internal` at
-  `vendor/github.com/rjeczalik/notify/tree_nonrecursive.go:96-100`,
+  the watch is added in `internal` at `vendor/github.com/rjeczalik/notify/tree_nonrecursive.go:96-100`,
   and the only reporting is `dbgprintf("internal(%p) error: %v", rec, err)`.
   That is a no-op in a normal build,
   so a limit hit there costs that folder's events with no message.
@@ -755,8 +740,7 @@ and none of the recorded verdicts on other tools names it.
   update checks,
   telemetry.
 - Gate:
-  vet report "Base components and overlays"
-  (the high-trust overlay is not applicable;
+  vet report "Base components and overlays" (the high-trust overlay is not applicable;
   the sensitive-data overlay is not applicable),
   and the skill's "Production source" security boundary.
 - Status:
@@ -782,8 +766,7 @@ and none of the recorded verdicts on other tools names it.
     (`cmd/modd/main.go:40-42` and `:100-108`),
     and then modd spawns `growlnotify` or `notify-send`
     (`notify/notify.go:36-53`),
-    picked by `PlatformNotifier` at `:56-63`
-    through `exec.LookPath` at `:10-16`.
+    picked by `PlatformNotifier` at `:56-63` through `exec.LookPath` at `:10-16`.
   - No privileged operation:
     modd runs as the invoking user,
     changes directory for an `indir` block and changes back
@@ -815,8 +798,7 @@ and none of the recorded verdicts on other tools names it.
   what a user installs on each target can be traced to the tagged source,
   with a workflow or registry mapping plus a checksum or signature.
 - Gate:
-  skill "Screening hard gates"
-  ("native,
+  skill "Screening hard gates" ("native,
   Wasm,
   or prebuilt provenance cannot be mapped to source";
   "build provenance is unknown"),
@@ -843,8 +825,7 @@ and none of the recorded verdicts on other tools names it.
   and the release has no checksum file
   (the ten assets are the platform archives only).
 - The build definition is outside the repository:
-  `README.md:458-460` says
-  "The scripts used to build this package for distribution can be found"
+  `README.md:458-460` says "The scripts used to build this package for distribution can be found"
   at `https://github.com/cortesi/godist`,
   and "External packages are vendored using dep".
   In `cortesi/godist`,
@@ -856,8 +837,7 @@ and none of the recorded verdicts on other tools names it.
   and its own last push is `2016-12-11T19:09:48Z`.
 - The repository at the tag has no release workflow:
   `.travis.yml:1-19` runs `go get`,
-  `go install ./cmd/modd` and `go test -v -race ./...` on
-  linux,
+  `go install ./cmd/modd` and `go test -v -race ./...` on linux,
   osx and windows with Go 1.11,
   and there is no `.github/` directory in the `v0.8` tree.
   CI was added only on `master` at `2026-06-21`
@@ -874,8 +854,7 @@ and none of the recorded verdicts on other tools names it.
   It is a checksum of the artifact,
   not evidence of how it was built,
   and the package is orphaned (`Maintainer` null),
-  flagged out of date since
-  `1688831953` (2023-07-08),
+  flagged out of date since `1688831953` (2023-07-08),
   `x86_64` only,
   and installs the prebuilt binary
   (`PKGBUILD:13-17`).
@@ -884,8 +863,7 @@ and none of the recorded verdicts on other tools names it.
   (`mise registry | grep -iE '\bmodd\b'` printed nothing),
   aqua's registry package is restricted to `darwin`/`amd64` (below),
   and the AUR snapshot above is the only packaged route found.
-  A source build via
-  `go install github.com/cortesi/modd/cmd/modd@v0.8` would be inspectable
+  A source build via `go install github.com/cortesi/modd/cmd/modd@v0.8` would be inspectable
   but is not what any package manager installs.
 
 ### macOS arm64
@@ -901,8 +879,7 @@ and none of the recorded verdicts on other tools names it.
   and limits the package with `supported_envs: [darwin, amd64]`,
   while `pkgs/cortesi/modd/pkg.yaml` pins `cortesi/modd@v0.8`.
 - Homebrew no longer offers it:
-  `https://formulae.brew.sh/api/formula.json` fetched 2026-11-25 holds 8,740 formulae and
-  no formula named `modd`,
+  `https://formulae.brew.sh/api/formula.json` fetched 2026-11-25 holds 8,740 formulae and no formula named `modd`,
   and `https://formulae.brew.sh/api/formula/modd.json` returns a 404 page,
   so the `brew install modd` line at `README.md:34-36` is stale.
   Issue #119,
@@ -910,8 +887,7 @@ and none of the recorded verdicts on other tools names it.
   modd has been disabled because it is not maintained upstream!",
   created `2022-10-07T15:15:03Z`,
   records the removal,
-  and a comment at `2022-12-31T01:41:24Z` dates the disable
-  to 2022-09-14 in `homebrew-core`.
+  and a comment at `2022-12-31T01:41:24Z` dates the disable to 2022-09-14 in `homebrew-core`.
 - A source build is possible but needs cgo for FSEvents
   (issue #119,
   comment `2022-12-28T13:55:12Z`:
@@ -981,8 +957,7 @@ and none of the recorded verdicts on other tools names it.
 - On `master`,
   since `2026-06-21`,
   the same tests run on ubuntu,
-  macos and windows
-  with Go 1.26 (`.github/workflows/ci.yml:13-42`),
+  macos and windows with Go 1.26 (`.github/workflows/ci.yml:13-42`),
   with `gofmt`/`go vet` on ubuntu only.
 - None of this was run in this session.
 
@@ -1007,8 +982,7 @@ so all of it was inspected.
   one comment.
   The comment,
   `2026-02-20T09:19:06Z`,
-  is from `wader` and answers the question with
-  `"**/*.{c,h}" { prep: make test }`.
+  is from `wader` and answers the question with `"**/*.{c,h}" { prep: make test }`.
   No maintainer label,
   assignment,
   milestone or closure accompanies it,
@@ -1020,8 +994,7 @@ so all were inspected.
 
 - #137,
   "go get -u && go mod tidy",
-  opened and merged `2026-06-21T09:23:46Z`/`09:26:43Z`
-  by `wader`,
+  opened and merged `2026-06-21T09:23:46Z`/`09:26:43Z` by `wader`,
   `merged_by` `wader`,
   0 reviews,
   0 comments,
@@ -1029,8 +1002,7 @@ so all were inspected.
   45 deletions.
 - #136,
   "Add CI via github actions",
-  opened and merged `2026-06-21T09:16:42Z`/`09:19:27Z`
-  by `wader`,
+  opened and merged `2026-06-21T09:16:42Z`/`09:19:27Z` by `wader`,
   `merged_by` `wader`,
   0 reviews,
   0 comments,
@@ -1069,8 +1041,7 @@ Release cadence:
 - Tag `v0.8.1` exists at commit `41d9ef6a250494eb2139c0b1331369d78eff1ec3`
   (`gh api repos/cortesi/modd/tags`),
   dated `2023-05-03T00:30:26Z`,
-  with the message
-  "Updated the version of moddwatch to one that uses a newer version of github.com/rjeczalik/notify.
+  with the message "Updated the version of moddwatch to one that uses a newer version of github.com/rjeczalik/notify.
   This should fix #126,
   but I havent tested that since I am not on the proper OS version."
   There is no GitHub release and no artifact for it,
@@ -1179,8 +1150,7 @@ so low-signal activity is not the reading either.
 - After a change during a run,
   one more run starts after it ends:
   pass.
-  Decided by `modd.go:202` and `modd.go:225` with
-  `vendor/github.com/cortesi/moddwatch/watch.go:296-302`,
+  Decided by `modd.go:202` and `modd.go:225` with `vendor/github.com/cortesi/moddwatch/watch.go:296-302`,
   with the qualification that one queued entry exists per lull-closed batch.
 - Never interrupts a running command:
   pass for a `prep:` command.

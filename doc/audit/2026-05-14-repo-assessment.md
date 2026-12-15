@@ -95,8 +95,7 @@ The workflows I read cover forbidden-string scanning,
 publishing,
 OpenSSF Scorecard,
 and Claude-assisted workflows,
-but I found no general workflow that runs the normal
-build,
+but I found no general workflow that runs the normal build,
 lint,
 and test tasks on pull requests.
 That means local quality gates are stronger than remote enforcement.
@@ -119,8 +118,7 @@ Strengths:
    and explicit overrides.
 - `file-enforcer.config.ts` generates `mise.toml`,
    mirrors skills,
-   and keeps
-  derived files in sync.
+   and keeps derived files in sync.
 - Root tasks route through `mise run`,
    which gives contributors one command surface.
 
@@ -128,8 +126,7 @@ Risks:
 
 - The root toolchain uses several `latest` entries in `mise.toml`.
   This favors freshness,
-   but it reduces reproducibility and can change behavior
-  between checkouts without a repository change.
+   but it reduces reproducibility and can change behavior between checkouts without a repository change.
 - The `enter` hook runs `mise install` and `mise upgrade`.
   That keeps tools current,
    but it can add latency and surprise at directory entry time.
@@ -168,10 +165,8 @@ Strengths:
 
 Risks:
 
-- `package/build-tool/css/src/index.ts` clears a shared `mixins` registry in both
-  public APIs.
-   Concurrent in-process calls can interfere if two builds or string
-  expansions run at the same time.
+- `package/build-tool/css/src/index.ts` clears a shared `mixins` registry in both public APIs.
+   Concurrent in-process calls can interfere if two builds or string expansions run at the same time.
 - `package/webapp-forge/server/src/server/runtime.ts` stores process-wide storage,
   write-buffer,
    and event cursor state.
@@ -184,12 +179,10 @@ Risks:
 - `package/module/es/package.json` exposes deep taxonomy paths such as `./ts/*`
   and selected concrete implementation paths.
    That gives callers access,
-   but it
-  also makes the interface close to the implementation.
+   but it also makes the interface close to the implementation.
 - `package/module/es/README.md` carries a stale-warning dated 2026-05-13.
   That warning is useful honesty,
-   but it means the package's public overview is
-  not a dependable guide to the current export taxonomy.
+   but it means the package's public overview is not a dependable guide to the current export taxonomy.
   `package/module/es` moved to `package-paused/module/es` on 2026-06-10,
    in `73997634ea`,
    so both cited files are under the paused tree.
@@ -218,8 +211,7 @@ not automatic defects.
 
 Strengths:
 
-- `package/module/test/README.md` documents a custom runtime-neutral test harness
-  with `describe`,
+- `package/module/test/README.md` documents a custom runtime-neutral test harness with `describe`,
    `it`,
    `expect`,
    concurrent execution,
@@ -244,14 +236,12 @@ Strengths:
 Risks:
 
 - 38 packages with source files have no colocated tests by my scan.
-- The largest package without colocated tests by non-test source-file count is
-  `package/dev-script/inference-canary`,
+- The largest package without colocated tests by non-test source-file count is `package/dev-script/inference-canary`,
    with 1,303 non-test TypeScript files.
   This count includes generated or artifact-like source files under the package.
   That package moved to `package-paused/dev-script/inference-canary` on 2026-06-06,
    in `db317e8506`.
-- Other notable source packages without colocated tests include
-  `package/desktop-daemon/editord`,
+- Other notable source packages without colocated tests include `package/desktop-daemon/editord`,
    which moved to `package-paused/desktop-daemon/editord` on 2026-05-25,
    in `e26035dbb2`;
    `package/webapp-productivity/done`,
@@ -274,16 +264,14 @@ Strengths:
   unlicensed packages,
    obfuscation,
    high-entropy strings,
-   or unstable ownership
-  in that scan.
+   or unstable ownership in that scan.
   `AUDIT.md` was deleted on 2026-05-24,
    in `0a16d0fed4`;
    the scan record now lives under the Socket CLI scan heading of `doc/audit/README.md`.
 - `pnpm-workspace.yaml` contains 117 catalog entries.
 - The workspace has 17 removal overrides,
    3 link-shim overrides,
-   and comments
-  tying specific overrides to CVE or GHSA identifiers.
+   and comments tying specific overrides to CVE or GHSA identifiers.
 - The dependency blocklist mechanism is documented in `doc/dependency-blocklist.md`.
 - `.github/workflows/forbidden-strings.yml` runs a baseline deny-list scan on pull requests,
   merge groups,
@@ -297,8 +285,7 @@ Risks:
   Secret scanning and Scorecard can pass while normal code validation is absent.
 - The publish workflow filters a subset of publishable packages.
   My scan found 15 publishable packages,
-   while `.github/workflows/publish.yml`
-  filters 10 unique package names.
+   while `.github/workflows/publish.yml` filters 10 unique package names.
   `.github/workflows/publish.yml` was deleted on 2026-09-06,
    in `77ba3948a4`,
    which added `.github/workflows/npm-release.yml`;
@@ -310,8 +297,7 @@ Risks:
   `@monochromatic-dev/dev-script-watch-restart`,
   `@monochromatic-dev/module-test`,
   `@monochromatic-dev/module-toml-edit`,
-   and
-  `@monochromatic-dev/stylesheet-monochromatic`.
+   and `@monochromatic-dev/stylesheet-monochromatic`.
 
 ## Documentation and onboarding
 
@@ -340,10 +326,8 @@ Risks and remediations applied:
   but `pnpm-workspace.yaml`,
    `mise.toml`,
    `AGENTS.md`,
-   and `bunfig.toml`
-  show pnpm as the dependency manager.
-   I updated the technical stack entry
-  in commit `fdea6d18`.
+   and `bunfig.toml` show pnpm as the dependency manager.
+   I updated the technical stack entry in commit `fdea6d18`.
 - `README.md` omitted several current package categories.
   I updated the project structure list in commit `fdea6d18`.
 - `README.md` linked the license as Apache-2.0,
@@ -377,6 +361,5 @@ Risks and remediations applied:
      excluding generated files
     and fixtures,
      so intentional exceptions remain visible.
-5.  Remove shared mutable state from `build-tool/css` if concurrent in-process
-    CSS builds are a supported use case.
+5.  Remove shared mutable state from `build-tool/css` if concurrent in-process CSS builds are a supported use case.
 6.  Continue refreshing stale top-level documentation when measured facts change.

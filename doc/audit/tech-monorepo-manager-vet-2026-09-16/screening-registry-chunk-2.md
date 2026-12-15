@@ -53,8 +53,7 @@ Interpretation notes applied to every candidate:
 - G2 follows chunk 1:
   a license file must exist in an accessible source repository.
   A license declared only in the npm manifest or README counts as missing;
-  each such exit lists its G3 outcome as
-  incidental,
+  each such exit lists its G3 outcome as incidental,
   so no final outcome depends on this reading.
 - G3 official docs exclude source files,
   issues,
@@ -67,8 +66,7 @@ Interpretation notes applied to every candidate:
   applied to all candidates):
   a bot block,
   403/429/202,
-  or JS shell without docs text is
-  an immediate G3 exit.
+  or JS shell without docs text is an immediate G3 exit.
 - Once a gate fails,
   later gates are not evaluated;
   G4 lists only evidence already gathered,
@@ -100,8 +98,7 @@ Interpretation notes applied to every candidate:
   not evaluated.
   Incidental:
   even under a looser G1 it would exit on coverage,
-  with no configuration reference and no extension
-  mechanism in the README (its only doc).
+  with no configuration reference and no extension mechanism in the README (its only doc).
 - G4:
   not evaluated.
 - Final:
@@ -228,8 +225,7 @@ Interpretation notes applied to every candidate:
   Incidental:
   kodrdriv's designated docs site <https://grunnverk.github.io/kodrdriv/> returned HTTP 200 with 619 bytes
   whose only visible text is "🚀 KodrDriv - Intelligent Git Release Notes" (JS shell),
-  so screening kodrdriv itself
-  would exit at G3 no-JS.
+  so screening kodrdriv itself would exit at G3 no-JS.
 - G4:
   not evaluated.
 - Final:
@@ -388,8 +384,7 @@ Interpretation notes applied to every candidate:
   not evaluated.
   Incidental:
   the README exists only on npmjs.com,
-  which returned HTTP 403 "Just a moment... Enable JavaScript and
-  cookies to continue" to plain curl (no-JS exit);
+  which returned HTTP 403 "Just a moment... Enable JavaScript and cookies to continue" to plain curl (no-JS exit);
   it also links `./RELEASING.md`,
   which has no target on npm.
 - G4 (incidental,
@@ -648,8 +643,7 @@ Interpretation notes applied to every candidate:
 - G3:
   not evaluated.
   Incidental:
-  the README (<https://github.com/remirobichet/rumos#readme>) documents nothing beyond install and
-  `pnpm rumos`,
+  the README (<https://github.com/remirobichet/rumos#readme>) documents nothing beyond install and `pnpm rumos`,
   so it would also exit at G3.
 - G4:
   not evaluated.
@@ -1258,8 +1252,7 @@ Interpretation notes applied to every candidate:
   not evaluated.
   Incidental:
   README-only docs with no configuration reference or extension mechanism,
-  so it would also exit at G3
-  coverage.
+  so it would also exit at G3 coverage.
 - G4:
   not evaluated.
 - Final:
@@ -1358,11 +1351,9 @@ Interpretation notes applied to every candidate:
 - G3:
   not evaluated.
   Incidental confusion triggers (<https://github.com/fasunle/orca#readme>):
-  the tagline reads "A Orca-inspired task
-  orchestrator" and the FAQ asks "How is this different from Orca?",
+  the tagline reads "A Orca-inspired task orchestrator" and the FAQ asks "How is this different from Orca?",
   answering "Orca is a general monorepo tool.
-  orca
-  is specifically optimized for Bun";
+  orca is specifically optimized for Bun";
   examples use `persistent: true`,
   which the "Configuration Reference" list omits.
 - G4:
@@ -1431,11 +1422,9 @@ Interpretation notes applied to every candidate:
 - G3:
   not evaluated.
   Incidental confusion triggers (<https://github.com/nirikshan/spinx#readme>):
-  the config interface documents a `watch`
-  block,
+  the config interface documents a `watch` block,
   while "Contributing" lists "Watch mode with hot reload" as a future enhancement;
-  `spinx run` refers to
-  "command key from spinup.config.js" instead of `spinx.config.js`;
+  `spinx run` refers to "command key from spinup.config.js" instead of `spinx.config.js`;
   `spinx init` is used but not in the command list.
 - G4:
   not evaluated.
@@ -1689,8 +1678,7 @@ Interpretation notes applied to every candidate:
   not evaluated.
   Incidental:
   the npm README installs `monorun` (`npm install --save-dev monorun`),
-  a different package name from
-  `monorunyg`.
+  a different package name from `monorunyg`.
 - G4:
   not evaluated.
 - Final:
@@ -2003,8 +1991,7 @@ Interpretation notes applied to every candidate:
   not evaluated.
   Incidental confusion trigger:
   <https://github.com/amurdock/ystage> README reads "determine what needs to be ???
-  based
-  on from/to COMMIT SHA".
+  based on from/to COMMIT SHA".
 - G4:
   not evaluated.
 - Final:
@@ -2381,8 +2368,7 @@ Interpretation notes applied to every candidate:
   not evaluated.
   Incidental:
   the README installs `reckon` (`npm install --save-dev reckon`),
-  not the published name
-  `@andrew24601/reckon`.
+  not the published name `@andrew24601/reckon`.
 - Final:
   exit at G1 (build-graph library).
 
@@ -2410,8 +2396,7 @@ Interpretation notes applied to every candidate:
   G4:
   not evaluated.
   Incidental:
-  <https://www.nalthjs.com/> returned HTTP 200 with visible text only "nalth — Real Estate Commission
-  Reconciliation",
+  <https://www.nalthjs.com/> returned HTTP 200 with visible text only "nalth — Real Estate Commission Reconciliation",
   which is not the project's docs.
 - Final:
   exit at G1 (single-app web toolchain).
@@ -2440,8 +2425,7 @@ Interpretation notes applied to every candidate:
   - Projects are independent repositories with no inter-project relationships.
     The controller has a local HTTP API (`/api/*`,
     `http://127.0.0.1:4178`) but watches nothing:
-    jobs start from the
-    CLI,
+    jobs start from the CLI,
     dashboard,
     or Git push hooks.
     So it is neither a monorepo manager nor a watch component.

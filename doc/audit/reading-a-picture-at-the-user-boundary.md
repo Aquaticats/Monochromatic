@@ -1,8 +1,7 @@
 # Reading a picture at the user boundary
 
 First real vision traffic for `#111`,
-run 2026-08-19 against the production provider
-from a clean worktree at `778cda3ad`,
+run 2026-08-19 against the production provider from a clean worktree at `778cda3ad`,
 built and exercised through `dist/final/node/index.mjs` rather than through source.
 
 Everything before this was verified against invented fixtures.

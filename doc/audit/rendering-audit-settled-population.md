@@ -41,14 +41,11 @@ IT DOES ANSWER several things worth having:
 -   The instrument runs on real lane output at all,
     over 40 subjects,
     at zero cost to the producing path.
--   Both `#107` relocation candidates found in the first run anchor against
-    their shared slice boundary,
+-   Both `#107` relocation candidates found in the first run anchor against their shared slice boundary,
     which is the geometry `#107` predicts,
-    so the mechanism is corroborated even though neither pair is proved to be
-    one move,
+    so the mechanism is corroborated even though neither pair is proved to be one move,
     and the second run found no candidates at all.
--   The order-of-magnitude gap `#68` measured over the introduced-defect probe
-    appears in NEITHER run here,
+-   The order-of-magnitude gap `#68` measured over the introduced-defect probe appears in NEITHER run here,
     so that finding still looks specific to the probe task rather than to a model.
     The SIZE of the gap at this task is not measurable from these runs:
     two runs disagree about it.
@@ -183,8 +180,7 @@ for two things that live only in the preparation:
     218 for `zheermao101`,
     declaring name,
     alias and location on both sides.
-    An auditor shown a rendering WITHOUT that block sees a name
-    it cannot derive from the source
+    An auditor shown a rendering WITHOUT that block sees a name it cannot derive from the source
     and has every reason to call it a fabrication.
     That is the defect `#36` was opened for,
     and rediscovering it as findings would poison every name-bearing slice.
@@ -216,22 +212,19 @@ Nothing about a particular entry can be settled from two of them.
 
 The instrument's own production error rate is still unmeasured:
 `#66` is the false-negative half and is open,
-`#68` records that one of the three checkers raises claims
-at a tenth the rate of the others.
+`#68` records that one of the three checkers raises claims at a tenth the rate of the others.
 So nothing this run says may gate what ships.
 It is telemetry,
 and the producing path does not change.
 
 Read `corroborated` and `agreed` apart.
-Four runs of `audit-sensitivity` now show the strict tier
-reporting a unanimous defect as nothing.
+Four runs of `audit-sensitivity` now show the strict tier reporting a unanimous defect as nothing.
 
 ## Decided before the run, so the result cannot move the goalposts
 
 `#107` is open:
 per-slice judging cannot tell a RELOCATION from a fabrication.
-A passage the archive carried across a slice boundary
-reads as an omission on one slice
+A passage the archive carried across a slice boundary reads as an omission on one slice
 and as an unsupported addition on its neighbour.
 
 So:
@@ -266,10 +259,8 @@ hf:Qwen/Qwen3.6-27B                    asked 38   spoke on 11   claims 14   drop
 
 Relocation candidates under the `#107` rule:
 two.
-`grace-remeasure-2026-08-17/Aniloviraw` pairs an omission at slice 1
-with an addition at slice 2,
-and `grace-remeasure-2026-08-17/zheermao101` pairs an omission at slice 1
-with an addition at slice 0.
+`grace-remeasure-2026-08-17/Aniloviraw` pairs an omission at slice 1 with an addition at slice 2,
+and `grace-remeasure-2026-08-17/zheermao101` pairs an omission at slice 1 with an addition at slice 0.
 Both are named rather than subtracted:
 this reading can say which pairs a human should look at,
 and cannot say whether either is really one move.
@@ -298,8 +289,7 @@ that `zheermao101` draws more corroborated defects than `Aniloviraw`,
 which would say nothing about archive text at all.
 Two entries cannot separate those,
 and no number of subjects inside two entries can either:
-adding slices makes each cell tighter
-without adding a single degree of freedom to the comparison.
+adding slices makes each cell tighter without adding a single degree of freedom to the comparison.
 
 The denominators make it worse rather than better.
 The archive half's 16 subjects are 3 from one entry and 13 from the other,
@@ -359,8 +349,7 @@ which is at least a sign the instrument is not simply louder about one half.
 seven on archive text against two on fresh.
 That is the category `#107` says per-slice judging cannot tell from a relocation,
 and both relocation candidates are archive-side omissions.
-So the one categorical difference between the halves
-sits precisely on the failure mode that is known to be unresolved.
+So the one categorical difference between the halves sits precisely on the failure mode that is known to be unresolved.
 
 ### Both relocation candidates have the geometry `#107` predicts
 
@@ -396,8 +385,7 @@ which is what `#107` asks for and what this reading deliberately does not do.
 ### One voice can claim one region twice, and the claim count adds them up
 
 On `zheermao101` slice 0,
-Qwen anchored BOTH an `altered-actor` and an `unsupported-addition`
-to the identical candidate span,
+Qwen anchored BOTH an `altered-actor` and an `unsupported-addition` to the identical candidate span,
 characters 176 to 218.
 One voice,
 one region,
@@ -405,16 +393,13 @@ two claims.
 
 So `claimed` counts CLAIMS and not distinct problems,
 and the two are not the same number.
-Anything that ever reads a threshold over this figure
-has to decide whether one voice describing one region twice
+Anything that ever reads a threshold over this figure has to decide whether one voice describing one region twice
 should count once or twice,
 and the honest answer is not obvious:
-a passage that both invents material and misattributes it
-arguably is two defects.
+a passage that both invents material and misattributes it arguably is two defects.
 
 Recorded here because it is invisible in the tally
-and only exists to be found because the whole report is persisted
-rather than a count.
+and only exists to be found because the whole report is persisted rather than a count.
 
 ### The one thing this run cannot support is the comparison it was bought for
 
@@ -424,8 +409,7 @@ That is the headline shape,
 and it is NOT QUOTABLE from this run,
 because this run measured no band.
 
-`QNB` says a comparison resolves nothing narrower than the spread
-the instrument moves through on unchanged input,
+`QNB` says a comparison resolves nothing narrower than the spread the instrument moves through on unchanged input,
 and that spread is known to be wide here without being known to be how wide.
 It was seen directly during this task:
 `grace-remeasure/Aniloviraw#0` read `claimed=1 corroborated=0` on a capped buy
@@ -440,27 +424,23 @@ so the six character-identical subjects cannot be paired inside it
 and the report says so instead of printing zeroes.
 A second full run over the same 40 supplies the pairing at full width.
 Until that lands,
-the two halves are two single readings and the difference between them
-has no scale to be read against.
+the two halves are two single readings and the difference between them has no scale to be read against.
 
 ### What is already worth saying
 
 The per-voice rates do not reproduce `#68`.
 Over the introduced-defect probe,
 Qwen raised claims at about a tenth the rate of the other two.
-Here the three voices are within a factor of two of each other
-on both subjects-spoken-on and total claims,
+Here the three voices are within a factor of two of each other on both subjects-spoken-on and total claims,
 and Qwen is not the quietest on subjects spoken on.
 That is one run of 40 subjects against 857 probed regions,
 so it does not overturn `#68`;
-it says the quiet-voice finding is specific to that stage or that population
-rather than a fixed property of the model,
+it says the quiet-voice finding is specific to that stage or that population rather than a fixed property of the model,
 and `#68` should be re-read on the stage it is going to gate.
 
 Nemotron dropped 9 claims at the screen against 3 and 4 for the others,
 and answered 37 of 40 against Qwen's 38 and gpt-oss's 40.
-A voice that answers less often and anchors less well
-contributes less than its seat suggests,
+A voice that answers less often and anchors less well contributes less than its seat suggests,
 which is the same shape as `#68` in a different quantity.
 
 ## What the second full run said, and it settles the headline
@@ -489,8 +469,7 @@ ARCHIVE near               8       13
 relocation candidates      2        0
 ```
 
-THE ARCHIVE CORROBORATED COUNT MOVED FROM FIVE TO THREE
-with nothing changed but the hour.
+THE ARCHIVE CORROBORATED COUNT MOVED FROM FIVE TO THREE with nothing changed but the hour.
 The relocation candidates went from two to none:
 the `#107` pairing found nothing at all the second time,
 on the same forty subjects.
@@ -552,8 +531,7 @@ claims 8 against 8, corroborated 1 against 1
 Read alone,
 that looks reassuring:
 the corroborated totals do not move at all,
-and by the rule fixed in advance
-a corroborated total that moves by nought means the tier is stable.
+and by the rule fixed in advance a corroborated total that moves by nought means the tier is stable.
 
 Read against the population figures above,
 it is misleading,
@@ -564,8 +542,7 @@ They are the subjects two independent productions agreed about.
 The corroborated tier moved by two on the full population
 while moving by nought on them.
 
-So a narrow band measured on a convenience sample of a population
-is not a band for that population.
+So a narrow band measured on a convenience sample of a population is not a band for that population.
 The six pairs were free,
 and worth having,
 and they would have licensed exactly the wrong conclusion on their own.
@@ -586,13 +563,11 @@ and so do not reproduce the order-of-magnitude gap seen over the probe.
 Run 2 does not support the "factor of two" part.
 Nemotron claims 24 against Qwen's 8,
 which is three to one,
-and Qwen's own claim count nearly halves between the two runs
-on identical input.
+and Qwen's own claim count nearly halves between the two runs on identical input.
 
 What survives,
 and it is the part that mattered:
-the ORDER-OF-MAGNITUDE gap from the introduced-defect probe does not appear
-in either run,
+the ORDER-OF-MAGNITUDE gap from the introduced-defect probe does not appear in either run,
 so that finding still looks specific to the probe task.
 What does not survive is any claim about the size of the gap here.
 Two runs disagree about it,
@@ -644,8 +619,7 @@ and nothing at all in the other,
 on the same characters.
 
 That is the number any future gate should be shown first.
-A threshold reading "at least one claim" would have flipped
-on a quarter of these subjects for no reason in the text,
+A threshold reading "at least one claim" would have flipped on a quarter of these subjects for no reason in the text,
 and a quiet subject is indistinguishable from a clean one.
 
 ### Three readings of one population
@@ -658,8 +632,7 @@ gap                         4       2       4
 relocation candidates       2       0       0
 ```
 
-The archive figure ranges from three to seven across three readings of one
-unchanged population.
+The archive figure ranges from three to seven across three readings of one unchanged population.
 The gap that the whole audit was bought to measure ranges from two to four
 while the quantity it is computed from swings by four.
 
@@ -668,8 +641,7 @@ which is worth stating plainly:
 the two candidates whose geometry corroborates `#107` so neatly
 were not reproduced by either later audit of the same text.
 The GEOMETRY finding stands,
-because it is a fact about where those two claims
-anchored.
+because it is a fact about where those two claims anchored.
 The RATE finding does not exist:
 two,
 nought and nought is not a rate.
@@ -705,8 +677,7 @@ Small,
 and free.
 
 AND IT IS NOT A GENERAL SAMPLE,
-re-derived from the artifacts before the run landed
-by digesting both texts of every slice in both run sets:
+re-derived from the artifacts before the run landed by digesting both texts of every slice in both run sets:
 
 ```text
 Aniloviraw    0 identical of  5
@@ -724,8 +695,7 @@ so they are archive text.
 Only slice 9 is a fresh rendering,
 and it qualifies because two productions happened to converge on the same characters.
 
-So the within-run band is measured
-almost entirely on ARCHIVE text,
+So the within-run band is measured almost entirely on ARCHIVE text,
 entirely within ONE entry.
 It can say how stable the instrument is when re-reading the archive's own English.
 It cannot say anything about its stability on fresh renderings,
@@ -734,8 +704,7 @@ Only the across-run band reaches those.
 
 A CHECK ON THE PAIRING ITSELF,
 recorded before the run lands:
-the population section says those six are
-`zheermao101` slices 0,
+the population section says those six are `zheermao101` slices 0,
 2,
 7,
 8,
@@ -743,10 +712,8 @@ the population section says those six are
 measured from the artifacts back when the population was counted.
 `auditRepeatsWithin` should find exactly those six and no others.
 It reaches that answer by a completely different route,
-from digests of the text each audit was actually shown
-rather than from the artifacts' own delivery rows,
-so agreement is real corroboration and a different count is a defect
-in one of the two readings.
+from digests of the text each audit was actually shown rather than from the artifacts' own delivery rows,
+so agreement is real corroboration and a different count is a defect in one of the two readings.
 
 ACROSS two runs,
 every subject in both.
@@ -762,8 +729,7 @@ kept apart from the sentence about the archive having moved.
 
 THE HEADLINE GAP IS A CORROBORATED GAP,
 five over 16 archive subjects against one over 24 fresh ones,
-so the band that decides whether it is readable
-is the band on CORROBORATED counts,
+so the band that decides whether it is readable is the band on CORROBORATED counts,
 not on raw claims.
 `AuditRepeatBand` carries both sides' corroborated totals for that reason.
 If two runs of identical input move the corroborated total by about four,
@@ -790,15 +756,13 @@ and `auditRepeatsWithin` on run 3 must again give six.
 Any other numbers are a finding rather than a result.
 A non-zero `textMoved` would mean the archive changed under the two runs,
 which nothing should have done and which would invalidate the band.
-A non-zero `unverifiable` would mean one of the two runs did not record
-what it was shown,
+A non-zero `unverifiable` would mean one of the two runs did not record what it was shown,
 which both builds do.
 Fewer than 40 paired would mean the two runs bought different populations.
 
 Writing this down turns 40,
 0,
-0 into a confirmation
-instead of a description of whatever turns up.
+0 into a confirmation instead of a description of whatever turns up.
 
 ### What "the same build" can and cannot mean here
 

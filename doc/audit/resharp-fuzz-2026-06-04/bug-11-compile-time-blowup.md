@@ -11,8 +11,7 @@
 - Severity:
    a roughly 20 character pattern takes multiple seconds to compile,
   and the cost grows steeply with pattern size,
-   so a modestly larger pattern can
-  hang the engine.
+   so a modestly larger pattern can hang the engine.
    The dotnet reference compiles the same patterns instantly.
 
 ## Minimal reproducers
@@ -46,20 +45,16 @@ so this is pure `Regex::new`):
    about 6.6 seconds.
 
 Adding a haystack does not change the time,
-confirming the cost is in
-compilation,
+confirming the cost is in compilation,
 not matching.
 The dotnet reference returns immediately for both.
 
 ## Expected behaviour
 
 Compilation of a small pattern completes in well under a second.
-The paper
-advertises input-linear matching;
-that claim is about match time on the
-compiled automaton,
-but the compile-time derivative or state construction here
-is super-linear in the pattern,
+The paper advertises input-linear matching;
+that claim is about match time on the compiled automaton,
+but the compile-time derivative or state construction here is super-linear in the pattern,
 which is a separate and exploitable cost.
 
 ## Root cause
@@ -68,20 +63,16 @@ The patterns combine bounded repeats of character classes with intersection
 (`&`) and small alternations.
 The derivative or minterm construction appears to
 enumerate a state space that grows steeply with the class and repeat structure.
-This is the same effect that made a directed compile sweep stall on a handful of
-inputs:
+This is the same effect that made a directed compile sweep stall on a handful of inputs:
 most patterns compile in milliseconds,
 a few take many seconds.
 
 ## Notes
 
 - This surfaced as the `RUST_TIMEOUT` class in the dotnet differential (rust
-  exceeds a 2 second per pattern watchdog while dotnet is fast) and as the
-  hang that stalled the directed oracle sweep.
+  exceeds a 2 second per pattern watchdog while dotnet is fast) and as the hang that stalled the directed oracle sweep.
 - Distinct triggers seen include `(([^a]&.{0,2})|[\w]{2,2})`,
   `[\w]{3,5}[\w]([^a]&a+)`,
    `(?-i:(?m:([^\w]{3,5})))`,
-   and
-  `.[\w]{3,5}([^a]{1,3})(\w?|\w?)`.
-   The common factor is bounded class repeats
-  combined with intersection or nested optional groups.
+   and `.[\w]{3,5}([^a]{1,3})(\w?|\w?)`.
+   The common factor is bounded class repeats combined with intersection or nested optional groups.

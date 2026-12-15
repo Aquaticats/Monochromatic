@@ -31,8 +31,7 @@
 - Active audit owner:
   `lead` (this session).
 - Hard constraints:
-  1.  Installs and activates on the runtime in service without a version
-   exemption.
+  1.  Installs and activates on the runtime in service without a version exemption.
   2.  Public inspectable source under an OSI license.
   3.  No runtime network endpoints.
   4.  No runtime credential or secret access.
@@ -64,8 +63,7 @@ The capability record
 establishes that `dsh` itself offers no edit action on sent messages and
 names community plugins as the only edit-and-rerun path.
 The workspace owner chose "vet its source first",
-so this report audits `SiriLee/dsh-rewind` before anything of it runs in
-the harness profile.
+so this report audits `SiriLee/dsh-rewind` before anything of it runs in the harness profile.
 
 Measured deployment facts:
 
@@ -80,8 +78,7 @@ Measured deployment facts:
   Linux 7.2.9-ogc3.1.fc44.x86_64,
   x86_64;
 - trust boundary:
-  a third-party plugin would execute inside the harness host and web
-  client,
+  a third-party plugin would execute inside the harness host and web client,
   read workspace files the agent's tools modify,
   write a snapshot store under the dsh data directory,
   and append markers to session logs;
@@ -89,28 +86,23 @@ Measured deployment facts:
   none
   (first-party queue edit,
   steer,
-  and fork cover only part of the wanted
-  behavior and are not a rewind capability).
+  and fork cover only part of the wanted behavior and are not a rewind capability).
 
 ## Decision scope and deviations
 
 The authorizing request is a single-candidate pre-install vet,
 not a selection across the plugin field.
 The field was discovered and screened,
-and every candidate the discovery found is listed with its screening
-outcome,
+and every candidate the discovery found is listed with its screening outcome,
 but equal-depth validation was applied to the named subject only.
 Consequences recorded here so nothing is silently skipped:
 
-- No field-wide winner is claimed and unvetted alternatives are not
-  ranked.
-  Choosing among the field would need a separate request and equal-depth
-  validation of each finalist.
+- No field-wide winner is claimed and unvetted alternatives are not ranked.
+  Choosing among the field would need a separate request and equal-depth validation of each finalist.
 - The report was committed once at synthesis,
   not after every audit phase;
   the audit ran in one pass in one session.
-- The consumer-boundary step that installs the plugin into a real dsh
-  profile was not run,
+- The consumer-boundary step that installs the plugin into a real dsh profile was not run,
   because the workspace owner deferred all execution in their harness.
   Its substitutes are recorded in "Validation results".
 
@@ -166,10 +158,8 @@ full result pages read.
   (`search(type: DISCUSSION)`,
   `edit message` in `deepseek-ai/deepseek-harness`,
   10 results):
-  candidates and community reports already recorded in the
-  troubleshooting record,
-  including `SiriLee/dsh-rewind` announced by its author and the
-  `Myoontyee/deepseek-harness` fork prototype.
+  candidates and community reports already recorded in the troubleshooting record,
+  including `SiriLee/dsh-rewind` announced by its author and the `Myoontyee/deepseek-harness` fork prototype.
 - This repository's incumbent and prior records
   (`doc/audit/`,
   `doc/decision/`,
@@ -249,8 +239,7 @@ screening result.
   sensitive data.
 - Screening:
   survives on metadata,
-  but the native overlay requires source-to-artifact mapping for its Rust
-  core,
+  but the native overlay requires source-to-artifact mapping for its Rust core,
   which was not inspected in this scope.
   Left unranked with that gate pending.
 
@@ -344,8 +333,7 @@ screening result.
   git state boundary.
 - Screening:
   exit on the deployment shape.
-  Both require a git-managed workspace and restore through git or linked
-  worktrees,
+  Both require a git-managed workspace and restore through git or linked worktrees,
   while the wanted behavior must also cover non-git workspaces
   (the subject's file store is git-independent).
 
@@ -377,8 +365,7 @@ screening result.
 
 Pass.
 The subject is a dsh plugin package
-(`package.json` `dsh.bundle.patch` and `dsh.client` declarations)
-built to mount in a harness profile.
+(`package.json` `dsh.bundle.patch` and `dsh.client` declarations) built to mount in a harness profile.
 
 ### Open-source precedence
 
@@ -397,13 +384,10 @@ npm metadata `licenseInfo.key` is `mit`.
 
 Pass.
 npm Trusted Publishing via GitHub OIDC
-(`publish.yml` sets `id-token: write` and publishes with no
-`NODE_AUTH_TOKEN`),
+(`publish.yml` sets `id-token: write` and publishes with no `NODE_AUTH_TOKEN`),
 the published artifact carries SLSA provenance
-(`dist.attestations.provenance.predicateType`
-`https://slsa.dev/provenance/v1`) and two npm signatures,
-and a local rebuild of tag `v0.17.1` reproduces the published tarball
-byte-identically
+(`dist.attestations.provenance.predicateType` `https://slsa.dev/provenance/v1`) and two npm signatures,
+and a local rebuild of tag `v0.17.1` reproduces the published tarball byte-identically
 (see "Validation results").
 
 ### Security boundary
@@ -413,8 +397,7 @@ with the inherent feature risk named in "Pros and cons".
 Runtime code has no network calls and no credential reads;
 the only network use in the repository is a CI badge script
 (`scripts/update-badge.mjs`,
-GitHub gist update with `GIST_TOKEN`) that is not part of
-`npm run check` and is not shipped
+GitHub gist update with `GIST_TOKEN`) that is not part of `npm run check` and is not shipped
 (`package.json` `files` ships `lib`,
 `cordis.patch.yml`,
 `README*`,
@@ -451,23 +434,20 @@ pass after the named prerequisite.
   (npm `time`:
   `0.2.1-alpha.4` at 2026-10-15T13:08:08Z,
   `0.2.1-rc.1` at 2026-10-17T03:17:24Z).
-  The built client half requires `@deepseek-ai/dsh-client-ui-primitives`
-  at runtime,
+  The built client half requires `@deepseek-ai/dsh-client-ui-primitives` at runtime,
   and no such package exists in the installed alpha.4 tree.
 - Prerequisite:
   upgrade the harness to `>= 0.2.1-rc.1`
   (npm `latest` is `0.2.1-rc.2`,
   which is also the exact version line the plugin's dev dependencies pin),
-  then the engine range matches and the module graph contains the
-  required client package.
+  then the engine range matches and the module graph contains the required client package.
 
 ## Evidence records
 
 ### E1 engine range excludes the runtime in service
 
 - Claim:
-  `dsh-rewind-plugin@0.17.1` cannot satisfy `engines.dsh` on
-  `dsh` 0.2.1-alpha.4.
+  `dsh-rewind-plugin@0.17.1` cannot satisfy `engines.dsh` on `dsh` 0.2.1-alpha.4.
 - Relevance:
   hard constraint 1.
 - Status:
@@ -475,8 +455,7 @@ pass after the named prerequisite.
 - Primary source:
   `SiriLee/dsh-rewind` `package.json` at `6e627cc`,
   `engines.dsh`;
-  npm registry `dsh-rewind-plugin` metadata and
-  `@deepseek-ai/dsh` `time`,
+  npm registry `dsh-rewind-plugin` metadata and `@deepseek-ai/dsh` `time`,
   accessed 2026-10-20.
 
 ```json
@@ -496,8 +475,7 @@ pass after the named prerequisite.
 ### E2 the client half requires a module the runtime tree lacks
 
 - Claim:
-  the built client bundle calls
-  `require("@deepseek-ai/dsh-client-ui-primitives")`,
+  the built client bundle calls `require("@deepseek-ai/dsh-client-ui-primitives")`,
   and that package is absent from the installed alpha.4 tree.
 - Relevance:
   hard constraint 1,
@@ -520,8 +498,7 @@ require("react/jsx-runtime")
 ```
 
 - Counter-evidence weighed:
-  `@deepseek-ai/dsh-client-ui-primitives` does publish `0.2.1-alpha.4`
-  on npm,
+  `@deepseek-ai/dsh-client-ui-primitives` does publish `0.2.1-alpha.4` on npm,
   so the absence is a packaging choice of the alpha.4 app graph,
   not a missing upstream package.
   Either way the web profile cannot resolve the module id on alpha.4.
@@ -547,8 +524,7 @@ require("react/jsx-runtime")
   `ConfigForm`,
   `SettingsFormModel`,
   `Volatile`,
-  and the rest)
-  all resolve in the installed alpha.4 type and runtime sources.
+  and the rest) all resolve in the installed alpha.4 type and runtime sources.
 - Relevance:
   scopes E1 and E2 to the one real gap.
 - Status:
@@ -556,16 +532,14 @@ require("react/jsx-runtime")
 - Command:
   `node ${HOME}/temp/agent/compat-probe.mjs`
   (extracts `@deepseek-ai/*` imports from `src/` and `src/client/`,
-  greps each symbol against the installed `lib/types` and `lib` of the
-  matching pnpm package).
+  greps each symbol against the installed `lib/types` and `lib` of the matching pnpm package).
 - Output excerpt:
   `--- symbols NOT found in installed alpha.4 dist --- (none)`.
 - Note:
   `@deepseek-ai/dsh-client-ui-slots` is imported type-only
   (`import type` plus `declare module`),
   so its absence from the alpha.4 tree is not a runtime defect,
-  only a typecheck-time dependency satisfied by the plugin's own dev
-  dependencies.
+  only a typecheck-time dependency satisfied by the plugin's own dev dependencies.
 
 ### E4 no runtime network, no credentials, no process execution
 
@@ -592,8 +566,7 @@ require("react/jsx-runtime")
 ### E5 session history is appended, never rewritten
 
 - Claim:
-  the rewind works by appending producer-marked events and cutting the
-  visible surface,
+  the rewind works by appending producer-marked events and cutting the visible surface,
   not by editing the log.
 - Relevance:
   hard constraint 5.
@@ -623,8 +596,7 @@ declare module '@deepseek-ai/dsh-llm' {
 ### E6 file effects are bounded and git-independent
 
 - Claim:
-  the snapshot store backs up the before-state of tracked writes under the
-  dsh data directory,
+  the snapshot store backs up the before-state of tracked writes under the dsh data directory,
   keeps the newest 100 anchor groups per session,
   restores the earliest recorded before-state per path,
   and never writes through symlinks or hard links.
@@ -646,8 +618,7 @@ declare module '@deepseek-ai/dsh-llm' {
 ### E7 the plugin manager reproduces the incompatibility
 
 - Claim:
-  `dsh plugin add` refuses `dsh-rewind-plugin@0.17.1` on
-  `dsh` 0.2.1-alpha.4 and accepts it on `dsh` 0.2.1-rc.2.
+  `dsh plugin add` refuses `dsh-rewind-plugin@0.17.1` on `dsh` 0.2.1-alpha.4 and accepts it on `dsh` 0.2.1-rc.2.
 - Relevance:
   hard constraint 1;
   turns E1 from static range arithmetic into observed behavior.
@@ -655,12 +626,9 @@ declare module '@deepseek-ai/dsh-llm' {
   fail on the runtime in service,
   pass on the prerequisite runtime.
 - Commands:
-  `DSH_HOME=/work/dsh-home-alpha dsh plugin --profile vet add dsh-rewind-plugin`
-  under `dsh` 0.2.1-alpha.4,
-  and the same call under `dsh` 0.2.1-rc.2 with
-  `DSH_HOME=/work/dsh-home-rc`,
-  both in the manifested container image with `pnpm` added per the
-  manifest update below.
+  `DSH_HOME=/work/dsh-home-alpha dsh plugin --profile vet add dsh-rewind-plugin` under `dsh` 0.2.1-alpha.4,
+  and the same call under `dsh` 0.2.1-rc.2 with `DSH_HOME=/work/dsh-home-rc`,
+  both in the manifested container image with `pnpm` added per the manifest update below.
 - Output excerpt:
 
 ```text
@@ -678,8 +646,7 @@ Done in 1.1s using pnpm v12.14.0
   0.2.1-alpha.4 exit 1,
   0.2.1-rc.2 exit 0.
 - Logs:
-  `${HOME}/temp/agent/dsh-rewind-run/add-alpha2.log` and
-  `add-rc2.log`.
+  `${HOME}/temp/agent/dsh-rewind-run/add-alpha2.log` and `add-rc2.log`.
 
 ## Execution manifest
 
@@ -688,8 +655,7 @@ Recorded before running third-party code.
 - Candidate and revision:
   `SiriLee/dsh-rewind` at `6e627cc0fa4e9a0991db8398ca1967bc361e98f8`
   (tag `v0.17.1`),
-  cloned with
-  `gh repo clone SiriLee/dsh-rewind ${HOME}/temp/agent/dsh-rewind-2026-10-20 -- --depth 50`.
+  cloned with `gh repo clone SiriLee/dsh-rewind ${HOME}/temp/agent/dsh-rewind-2026-10-20 -- --depth 50`.
 - Artifact checksums:
   npm `dsh-rewind-plugin@0.17.1`
   `integrity sha512-Cq0VuqkITUUWQ7WEQsD26370twbwiwn/A5EycE9CrHu9QPe5ewmNXkZLq9OQVept5X/d6y4LFcmqIL8D7Ijkng==`,
@@ -703,13 +669,11 @@ Recorded before running third-party code.
   `node scripts/verify-host.mjs`,
   `npm pack --dry-run`).
 - Statically discovered command tree:
-  `scripts/build.mjs` runs `npx tsc -p tsconfig.build.json` and
-  `npx tsc -p tsconfig.client.json` via `execSync`
+  `scripts/build.mjs` runs `npx tsc -p tsconfig.build.json` and `npx tsc -p tsconfig.client.json` via `execSync`
   (lines 60 to 61);
   `vitest run` executes 38 test files under jsdom and node environments;
   `scripts/verify-host.mjs` boots the built plugin on a real cordis
-  context with real `@deepseek-ai/dsh-*` packages and writes only under
-  `mkdtemp(join(tmpdir(), 'dsh-rewind-verify-'))`
+  context with real `@deepseek-ai/dsh-*` packages and writes only under `mkdtemp(join(tmpdir(), 'dsh-rewind-verify-'))`
   (line 75);
   `scripts/update-badge.mjs` is outside `npm run check` and was not run.
 - Files inspected to establish the tree:
@@ -735,11 +699,9 @@ Recorded before running third-party code.
 - Container and limits:
   `podman run --rm --memory=2g --cpus=2`,
   image `docker.io/library/node:24`,
-  repo digest
-  `sha256:14078204b6bb268c107ceff6d3c43f45a888105e5c2b18b14c32b3409d93a1b0`,
+  repo digest `sha256:14078204b6bb268c107ceff6d3c43f45a888105e5c2b18b14c32b3409d93a1b0`,
   host Linux x86_64;
-  work directory bind-mounted from
-  `${HOME}/temp/agent/dsh-rewind-run`
+  work directory bind-mounted from `${HOME}/temp/agent/dsh-rewind-run`
   (a copy of the clone with `.git` removed).
 - Credential,
   environment,
@@ -761,16 +723,14 @@ Recorded before running third-party code.
   the scratch copy is disposable and separate from the audit clone.
 
 Execution-protocol deviation to note:
-the dependency fetch and the validation ran as two container
-invocations in one background shell,
+the dependency fetch and the validation ran as two container invocations in one background shell,
 not as two separately manifested sessions.
 The install-gate demo also revealed an undeclared subprocess:
 `dsh plugin add` invokes `pnpm`,
 which the first demo image lacked
 (exit 127,
 `dsh: pnpm was not found`).
-The manifest was updated with `npm install -g pnpm` inside the same
-bounded image,
+The manifest was updated with `npm install -g pnpm` inside the same bounded image,
 and the demo was rerun to completion as recorded in E7.
 
 ## Validation results
@@ -790,8 +750,7 @@ All on the pinned revision in the manifested container.
 - `npm run build`:
   pass;
   host half bundles to ESM with `@deepseek-ai/*` external,
-  client half to CJS wrapped in
-  `window.__ModuleLoader__.load`.
+  client half to CJS wrapped in `window.__ModuleLoader__.load`.
 - `npm test`:
   pass,
   38 of 38 test files,
@@ -829,8 +788,7 @@ All on the pinned revision in the manifested container.
   per the owner's deferral.
   Substitutes used:
   `verify-host.mjs` boots the plugin against real harness packages,
-  and the built artifacts' external-module graph was checked against the
-  installed alpha.4 tree
+  and the built artifacts' external-module graph was checked against the installed alpha.4 tree
   (E2,
   E3).
 
@@ -860,8 +818,7 @@ All on the pinned revision in the manifested container.
   vitest,
   jsdom,
   react,
-  plus the harness packages
-  pinned at 0.2.1-rc.2).
+  plus the harness packages pinned at 0.2.1-rc.2).
 - Boundaries:
   one bundle-patch row
   (`cordis.patch.yml` inserts the single id `dsh-rewind-plugin`),
@@ -937,8 +894,7 @@ after upgrading dsh to 0.2.1-rc.2):
   append-only history,
   bounded store,
   symlink guards;
-  the restore path is destructive by design and only statically and
-  unit-tested here.
+  the restore path is destructive by design and only statically and unit-tested here.
 - Feature fit:
   4,
   confidence high.
@@ -978,29 +934,24 @@ score    = 20 / 24 * 100 = 83.3
 
 Context A
 (the runtime as it stands,
-dsh 0.2.1-alpha.4)
-has no scored candidate,
+dsh 0.2.1-alpha.4) has no scored candidate,
 because hard constraint 1 fails before arithmetic
 and hard gates cannot be offset by points.
 
 ## Sensitivity
 
-With one validated subject there is no adjacent order to defend against a
-peer,
+With one validated subject there is no adjacent order to defend against a peer,
 so the sensitivity matrix tests whether any single input flips the
 recommendation between the subject and the no-plugin baseline.
 
 - Weights raised one at a time from 1 to 5:
   the subject stays above the baseline in context B,
-  because the baseline scores 0 on feature fit and the subject scores at
-  least 3 on every criterion.
+  because the baseline scores 0 on feature fit and the subject scores at least 3 on every criterion.
 - Medium-confidence ratings
   (compatibility,
   safety,
-  maintenance)
-  moved one step down and up within 0 to 4:
-  the one-step-down case for all three still leaves the subject above the
-  baseline;
+  maintenance) moved one step down and up within 0 to 4:
+  the one-step-down case for all three still leaves the subject above the baseline;
   the only conclusion that changes is the strength of the recommendation,
   not its direction.
 - Low-signal ranges:
@@ -1020,12 +971,10 @@ because the gate is hard.
 Pros:
 
 - Delivers the wanted behavior in one window:
-  withdraw a sent user message and its tail from the model context and the
-  view,
+  withdraw a sent user message and its tail from the model context and the view,
   refill the composer,
   regenerate.
-- Optional file restore covers the side effects first-party tooling leaves
-  behind,
+- Optional file restore covers the side effects first-party tooling leaves behind,
   without requiring git.
 - Append-only history:
   rewind markers,
@@ -1048,11 +997,9 @@ Cons:
   engines range and the missing `dsh-client-ui-primitives` module both
   require a harness upgrade to `>= 0.2.1-rc.1` first.
 - The restore path deletes files created after the rewind target,
-  which is inherent to the feature and still destructive when a rewind is
-  chosen carelessly.
+  which is inherent to the feature and still destructive when a rewind is chosen carelessly.
 - It chases a fast-moving harness API,
-  and its issue history shows import-time and enablement breakage across
-  harness prereleases.
+  and its issue history shows import-time and enablement breakage across harness prereleases.
 - Community-maintained:
   one main maintainer,
   no vendor support,
@@ -1083,8 +1030,7 @@ Ranking in context B:
 no plugin.
 
 - Reason for the order:
-  the subject supplies the capability the owner asked for with verified
-  provenance and an append-only history model,
+  the subject supplies the capability the owner asked for with verified provenance and an append-only history model,
   while the baseline supplies none of it;
   the subject's residual risks are named,
   bounded,
@@ -1095,8 +1041,7 @@ no plugin
   >
 anything installable today,
 because every candidate that needs the newer module graph is
-un-installable without a version exemption that the harness itself
-flags as crash and data-loss risk.
+un-installable without a version exemption that the harness itself flags as crash and data-loss risk.
 
 The plugin field is unranked by design
 (see "Decision scope and deviations").
@@ -1104,23 +1049,18 @@ The plugin field is unranked by design
 ## Confidence and evidence limits
 
 - The engine-range finding
-  (E1)
-  is static range arithmetic corroborated by npm publish times,
+  (E1) is static range arithmetic corroborated by npm publish times,
   and its user-visible consequence is reproduced
   (E7),
   while the module-graph finding
-  (E2)
-  stays static:
+  (E2) stays static:
   the client bundle's `require` was read from the built artifact,
   not executed in a browser.
-- The compatibility rating in context B rests on the plugin's own CI
-  matrix and pinned dev dependencies at 0.2.1-rc.2,
+- The compatibility rating in context B rests on the plugin's own CI matrix and pinned dev dependencies at 0.2.1-rc.2,
   not on a live profile load.
-- Runtime safety is evidenced by source reading and the plugin's test
-  suite,
+- Runtime safety is evidenced by source reading and the plugin's test suite,
   not by a monitored production run.
-- Maintenance evidence covers the last month of issues and pull
-  requests
+- Maintenance evidence covers the last month of issues and pull requests
   (the tracker holds a small total),
   so long-term stewardship is a judgment,
   not a measurement.
@@ -1135,18 +1075,15 @@ nothing else.
   (`dsh` 0.2.1-alpha.4):
   do not install.
   Hard constraint 1 fails,
-  and a version exemption would be papering over a real module-graph gap
-  the harness warns about.
+  and a version exemption would be papering over a real module-graph gap the harness warns about.
 2.  If the owner upgrades the harness to `>= 0.2.1-rc.1`
   (npm `latest` is `0.2.1-rc.2`):
   `dsh-rewind-plugin@0.17.1` is recommendable,
   scoring 83.3 with the recorded medium-confidence areas.
   A post-install smoke in the real profile
   (rewind one disposable message,
-  confirm the composer refill and the impact list)
-  closes the one unexercised validation step.
+  confirm the composer refill and the impact list) closes the one unexercised validation step.
 
 Adoption is not authorized by this report.
-Installing the plugin or upgrading the harness is a separate action
-request,
+Installing the plugin or upgrading the harness is a separate action request,
 and no decision record is written until then.

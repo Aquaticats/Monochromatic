@@ -24,8 +24,7 @@ This document asks two questions and answers both with cited evidence:
 
 The conclusion is keep and extend.
 No tool replaces file-enforcer,
-for a reason that survives a much wider candidate sweep than the first version of
-this audit ran.
+for a reason that survives a much wider candidate sweep than the first version of this audit ran.
 Two capabilities are worth absorbing,
 with cited reference implementations for each.
 
@@ -33,8 +32,7 @@ This revision supersedes an earlier draft whose method had two defects.
 Both are corrected and documented below so future audits do not repeat them:
 
 - it screened only `mise registry`,
-   a binary-installer registry that structurally excludes the npm ecosystem where
-  file-enforcer's closest peers live;
+   a binary-installer registry that structurally excludes the npm ecosystem where file-enforcer's closest peers live;
 - it admitted configuration languages (`pkl`,
    `cue`,
    and similar) as candidates,
@@ -52,8 +50,7 @@ however well it manages that domain.
 This gate is the organizing principle of the audit because it decides most cases on its own.
 It is what file-enforcer's root config actually exercises:
 in one run,
-the same tool generates
-`CLAUDE.md` from `AGENTS.md`,
+the same tool generates `CLAUDE.md` from `AGENTS.md`,
 regenerates `mise.toml` from a base plus computed workspace bin paths,
 seeds and concatenates a forbidden-string deny list,
 resolves Browserslist targets through the installed package,
@@ -93,22 +90,18 @@ the axes where a real general-target peer scores and file-enforcer does not are 
    a persisted manifest that skips unchanged work across separate runs.
 - A6 watch with managed-destination protection:
    re-run on a source change,
-   and react when a generated file is edited
-  by hand.
+   and react when a generated file is edited by hand.
 - A7 check or verify mode:
    report drift and exit nonzero without writing,
    for continuous-integration gating.
 - A8 marker-region management in unstructured text:
-   sync a marked slice of an otherwise hand-edited file that has no
-  parseable structure to scope the edit,
+   sync a marked slice of an otherwise hand-edited file that has no parseable structure to scope the edit,
    so an explicit text marker delimits the region;
-   structured partial edits are
-  A4,
+   structured partial edits are A4,
    not this.
 - A9 in-repo native integration:
    config is repo TypeScript calling functions directly,
-   with no separate language and no
-  shell glue.
+   with no separate language and no shell glue.
 
 ### How file-enforcer scores
 
@@ -143,8 +136,7 @@ Implementation evidence for the passing axes:
    structured transforms for JSON,
    TOML,
    and XML beyond byte concatenation,
-   with comment-preserving TOML splice mode
-  through `@monochromatic-dev/module-toml-edit`.
+   with comment-preserving TOML splice mode through `@monochromatic-dev/module-toml-edit`.
   Evidence:
    `src/pipeline/json.ts`,
    `src/pipeline/toml.ts`,
@@ -168,8 +160,7 @@ Implementation evidence for the passing axes:
    protected,
    and ignore,
    re-runs on source changes,
-   and fires a desktop
-  notification when a managed destination is edited externally.
+   and fires a desktop notification when a managed destination is edited externally.
   Evidence:
    `src/watch/watch.ts`,
    `src/watch/watch-filter.ts`,
@@ -184,8 +175,7 @@ The two gaps,
 with the package's own acknowledgement:
 
 - A7 check or verify mode:
-   `package/dev-script/file-enforcer/TODO.md` records "No dry-run mode" and frames it as
-  needing a descriptor pattern.
+   `package/dev-script/file-enforcer/TODO.md` records "No dry-run mode" and frames it as needing a descriptor pattern.
   The roadmap section below shows why that framing overstates the cost.
 - A8 marker-region management:
    file-enforcer already does partial,
@@ -264,8 +254,7 @@ verified by search:
 and `onchange`.
 Even the registry-present build tools `turbo` and `ninja` were never surfaced as candidates by the first screen.
 A registry of installable binaries skews toward compiled,
-standalone CLIs and away from the npm-resident tools that
-actually solve adjacent problems,
+standalone CLIs and away from the npm-resident tools that actually solve adjacent problems,
 so registry-only screening cannot find them.
 
 SaaS vendor vetting does not apply.
@@ -277,8 +266,7 @@ No closed-source or hosted tool is recommended.
 These tools fail general-target reconciliation.
 Each entry names the single structural reason.
 None was a replacement finalist,
-so the evidence tier is README or documentation unless the tool also carried a
-capability worth citing later.
+so the evidence tier is README or documentation unless the tool also carried a capability worth citing later.
 
 ### Configuration evaluation languages
 
@@ -287,8 +275,7 @@ They have no concept of reading arbitrary repo sources,
 choosing destinations,
 skipping unchanged writes,
 watching,
-or
-protecting outputs.
+or protecting outputs.
 The earlier draft listed them as serious candidates;
 that was the category error this revision corrects.
 They are not replacements.
@@ -433,8 +420,7 @@ This cluster is the direct evidence for the project rule that a tool managing on
    `src/disk.rs`.
   It does carry a capability file-enforcer lacks:
    a `lint` check mode distinct from `fix`,
-   where `lint` reports and
-  returns a nonzero exit without writing,
+   where `lint` reports and returns a nonzero exit without writing,
    and `fix` mutates with a `--dry-run` no-write variant.
   Evidence:
    `src/commands/lint.rs`,
@@ -480,14 +466,12 @@ This cluster is the direct evidence for the project rule that a tool managing on
   `package/plugin-constraints/sources/commands/constraints.ts`,
   and <https://yarnpkg.com/features/constraints>.
   The lesson here is the load-bearing one for the whole audit:
-   programmable rules are not the same as general file
-  management.
+   programmable rules are not the same as general file management.
   A programmable rules engine bolted to a fixed output schema is still narrow.
 - `knip` (`webpro-nl/knip`):
    TypeScript.
   Listed because it is often grouped with the above,
-   but it fails for a different reason and is better called a
-  complement.
+   but it fails for a different reason and is better called a complement.
   It edits many file types,
    but every fix is removal only:
    it deletes unused files,
@@ -567,8 +551,7 @@ so they cover only part of A6.
 These edit one structured file at a time.
 They cannot express the whole sync graph and provide no tracked sources,
 protected destinations,
-or programmable
-monorepo API.
+or programmable monorepo API.
 
 - `yq` (`mikefarah/yq`):
    YAML and JSON evaluation with in-place writes.
@@ -665,21 +648,18 @@ and because two of them are the reference implementations for the absorption roa
 `redo`,
 `tup`,
 `wireit`,
-and `turbo` derive output files from inputs and skip work when inputs and
-outputs are unchanged.
+and `turbo` derive output files from inputs and skip work when inputs and outputs are unchanged.
 That overlaps file-enforcer on A5.
 The decisive separation is content generation.
 Every tool in this cluster runs a user-supplied shell command to produce content;
 none has a general native transform.
 The single exception is `tup`'s built-in `varsed`,
 a narrow `@VARIABLE@` substitution subprogram,
-and even it runs as a
-command inside a build rule.
+and even it runs as a command inside a build rule.
 So adopting any of them would require writing the generators as shell glue and would still leave A2,
 A4,
 A6,
-and A8 to
-build by hand.
+and A8 to build by hand.
 That is the opposite of file-enforcer's design,
 where generation is TypeScript with native transforms.
 
@@ -687,21 +667,18 @@ Where this cluster is genuinely ahead,
 and feeds the roadmap,
 is in two places:
 a real check mode,
-and a per-target
-incremental graph.
+and a per-target incremental graph.
 
 - `make` (GNU make):
    mtime-based derivation,
    shell recipes.
   It owns the canonical check mode:
-   `-q` or `--question` silently checks whether targets are up to date and runs no
-  recipe,
+   `-q` or `--question` silently checks whether targets are up to date and runs no recipe,
    exiting zero when current and nonzero when an update is needed.
   This is precisely the A7 shape file-enforcer lacks.
   Its mtime model has no managed-destination protection:
    a hand-edited output looks newer than its inputs,
-   so make
-  treats it as current and skips it.
+   so make treats it as current and skips it.
   Evidence tier documentation:
    <https://www.gnu.org/software/make/manual/>.
 - `ninja` (`ninja-build/ninja`):
@@ -738,8 +715,7 @@ incremental graph.
 - `tup` (`gittup/tup`):
    the closest design relative in this cluster.
   It has the one native transform (`varsed`),
-   real managed-destination detection that warns and overwrites on an
-  externally modified generated file,
+   real managed-destination detection that warns and overwrites on an externally modified generated file,
    a config-drift check in `tup refactor`,
    filesystem-monitored freshness,
   and a `tup monitor` watch mode.
@@ -776,8 +752,7 @@ incremental graph.
   freshness comes from input hashes only,
    so a hand-edited output does not trigger a rerun.
   Its per-task input and output declaration and DAG are the incremental model file-enforcer,
-   which re-runs its whole
-  config,
+   which re-runs its whole config,
    could borrow.
   Evidence:
    `/tmp/agent/fe-buildgraph-turbo-20260615` at `a562e78a4ee598670675d5b5cd72219ce0e3cfd0` (2026-06-15),
@@ -800,8 +775,7 @@ against file-enforcer's checklist:
 - A3 content-stable writes:
    no native transform writes,
    so not comparable;
-   `redo`'s opt-in checksum stamp is the nearest
-  parallel.
+   `redo`'s opt-in checksum stamp is the nearest parallel.
 - A4 structured transforms:
    none.
 - A5 incremental fingerprinting:
@@ -835,8 +809,7 @@ the others are markdown-bound.
 None is a file-enforcer replacement,
 because none owns A2,
 A5,
-or the structured-transform and programmable monorepo
-model;
+or the structured-transform and programmable monorepo model;
 their value to this audit is as reference implementations for the roadmap.
 
 - `cog`,
@@ -855,8 +828,7 @@ their value to this audit is as reference implementations for the roadmap.
   and exits with code five,
    with `--diff` to show the drift.
   It adds an opt-in `-c` output checksum that refuses to overwrite a hand-edited region,
-   a tamper-evidence model
-  stronger than file-enforcer's notify-after-the-fact.
+   a tamper-evidence model stronger than file-enforcer's notify-after-the-fact.
   Evidence:
    `/tmp/agent/fe-region-cog-20260615` at `c0419cf618b46af4224994a0a82759c04e27531b` (2026-06-15),
   `cogapp/cogapp.py`,
@@ -877,8 +849,7 @@ their value to this audit is as reference implementations for the roadmap.
    a single-purpose markdown table-of-contents generator.
   It earns a place because its `--dryrun` is a clean,
    well-tested A7 reference:
-   on an out-of-date file it sets a nonzero
-  exit code and writes nothing,
+   on an out-of-date file it sets a nonzero exit code and writes nothing,
    and its region markers with skip-if-unchanged are exactly the A8 shape.
   Evidence:
    `/tmp/agent/fe-region-doctoc-20260615` at `eef394097f85ef41c43a5910b5f8f3e19da7da06` (2026-06-16),
@@ -902,8 +873,7 @@ their value to this audit is as reference implementations for the roadmap.
   It is markdown-fence bound and a fixed transform,
    and it is stale,
    last pushed in 2024,
-   with a known
-  false-negative idempotency bug,
+   with a known false-negative idempotency bug,
    issue 109.
   Evidence:
    `/tmp/agent/fe-region-embedme-20260615` at `3cd8692de2c905cf3c9cbc6d87c1b4220f2e6eeb` (2024-10-07),
@@ -921,13 +891,11 @@ their value to this audit is as reference implementations for the roadmap.
    and A9;
    the gate is markdown only.
 - `markdown-magic` (`DavidWells/markdown-magic`):
-   transforms content between comment markers across several comment
-  syntaxes,
+   transforms content between comment markers across several comment syntaxes,
    with pluggable transforms.
   It is the weakest of the four on the axes that matter here:
    it has no drift-failing check mode,
-   and at the cloned
-  head its file-write path is commented out,
+   and at the cloned head its file-write path is commented out,
    so write behavior could not be verified.
   Evidence:
    `/tmp/agent/fe-region-mdmagic-20260615` at `62b616e573882208412538bb62ded4e122af1673` (2026-06-15),
@@ -967,14 +935,12 @@ since they remain complements rather than replacement finalists.
    commit,
    and push.
   It is stronger than file-enforcer for dependency-update pull requests and source-control actions,
-   and weaker for root
-  generation because its config is manifest data,
+   and weaker for root generation because its config is manifest data,
    not arbitrary TypeScript with local imports.
   It has no equivalent for tracked reads,
    lazy staleness manifests,
    watch-mode destination protection,
-   JetBrains
-  settings patching,
+   JetBrains settings patching,
    or package-index helpers.
   Evidence:
    `updatecli/updatecli` at `8deb2563286f8c0388fc594e0528e2fa2523060c` (2026-06-14),
@@ -984,8 +950,7 @@ since they remain complements rather than replacement finalists.
    passes the gate,
    A3,
    and a dry-run diff adjacent to A7,
-   with remote sources and source-control actions
-  beyond the axes;
+   with remote sources and source-control actions beyond the axes;
    lacks A1,
    A4,
    A5,
@@ -994,8 +959,7 @@ since they remain complements rather than replacement finalists.
    and A9.
 - `vendir` (`carvel-dev/vendir`):
    syncs vendored external directories into a tree,
-   with a lock file and per-source
-  checksums.
+   with a lock file and per-source checksums.
   It should be considered only if a future file-enforcer job is actually vendoring an external tree.
   It is not a general file generator.
   Evidence:
@@ -1046,8 +1010,7 @@ since they remain complements rather than replacement finalists.
 ## Audit finding
 
 No screened candidate replaces file-enforcer for repo-local derived-file synchronization,
-and the wider sweep makes the
-reason sharper than before.
+and the wider sweep makes the reason sharper than before.
 
 - The gate eliminates every narrow-domain tool.
   Workspace-consistency enforcers manage `package.json` only;
@@ -1057,14 +1020,12 @@ reason sharper than before.
   A tool that manages only its own workspace cannot manage `CLAUDE.md`,
    `mise.toml`,
    JetBrains XML,
-   Browserslist
-  output,
+   Browserslist output,
    and skill mirrors in one run.
 - The general-target build tools clear the gate but fail the model.
   They generate content only through shell commands,
    with no native structured transforms,
-   no tracked-read API in the
-  generator,
+   no tracked-read API in the generator,
    no managed-destination protection by default,
    and no in-repo TypeScript integration.
   Replacing file-enforcer with any of them means rebuilding A1,
@@ -1080,8 +1041,7 @@ So the incumbent stays.
 This is not a defensive conclusion.
 file-enforcer already holds seven of the nine axes plus the gate,
 in one TypeScript surface,
-with property and mutation
-testing behind it.
+with property and mutation testing behind it.
 The right move is to grow it into the two axes it lacks,
 using the cited reference implementations,
 so it becomes the single tool for repo-local derived-file work rather than one tool among several.
@@ -1091,13 +1051,11 @@ so it becomes the single tool for repo-local derived-file work rather than one t
 Ordered by value.
 Each item names the capability,
 the cited reference implementations,
-and the concrete fit against file-enforcer's
-existing source and `TODO.md`.
+and the concrete fit against file-enforcer's existing source and `TODO.md`.
 The list is deliberately short.
 Because the config is arbitrary TypeScript,
 axis A9,
-many capabilities other tools ship as engine features are already
-expressible by writing code in the config,
+many capabilities other tools ship as engine features are already expressible by writing code in the config,
 so they are not engine work.
 Those are catalogued after the roadmap,
 not in it.
@@ -1111,14 +1069,12 @@ not in it.
      it is cheap:
      `overwrite()`,
      `overwriteEach()`,
-     and the
-    lazy builders all route through `writeFileAtomically`,
+     and the lazy builders all route through `writeFileAtomically`,
      and `overwrite()` already reads the destination through
     `readExisting()` and logs `skip (unchanged)` when content matches.
     So for that case a check mode is that comparison with the write suppressed,
      a nonzero exit on any mismatch,
-     and an
-    optional diff,
+     and an optional diff,
      reusing the destination hashes already in the staleness manifest.
     Evidence:
      `src/io/write.ts`,
@@ -1126,11 +1082,9 @@ not in it.
      `src/io/staleness-hash.ts`.
     The catch,
      and the reason `TODO.md` calls this descriptor-pattern work,
-     is that the public API also has side
-    effects a write-wrapper cannot neutralize:
+     is that the public API also has side effects a write-wrapper cannot neutralize:
      `exec()` runs commands,
-     `ensurePackage()` installs system packages under
-    `sudo`,
+     `ensurePackage()` installs system packages under `sudo`,
      and `notify` sends desktop notifications.
     A config that calls those cannot be checked safely by suppressing writes alone.
     Evidence:
@@ -1138,18 +1092,15 @@ not in it.
      `src/package/ensure-package.ts`.
     So the honest scope is a check mode for write-only configs,
      cheap and high-value,
-     with configs that use the
-    side-effecting API out of scope unless a descriptor layer is added later.
+     with configs that use the side-effecting API out of scope unless a descriptor layer is added later.
     This item is hard for the same reason axis A9 is powerful:
-     the engine cannot reason about an opaque arbitrary-code
-    rule without running its effects.
+     the engine cannot reason about an opaque arbitrary-code rule without running its effects.
     Reference implementations:
      `make` `-q` with its zero-or-nonzero exit,
      `cog` `--check` with `--diff`,
     and `doctoc` `--dryrun`.
     Payoff:
-     continuous integration can assert that every write-only derived file is in sync and fail the build on
-    drift,
+     continuous integration can assert that every write-only derived file is in sync and fail the build on drift,
      which the repo cannot do today.
 
 2.  Polling watch fallback for unreliable filesystem backends.
@@ -1157,14 +1108,11 @@ not in it.
      not a niche item.
     `fs.watch` misses events on some backends,
      notably NFS and FUSE mounts,
-     so watch mode can silently stop
-    reconciling without any error.
+     so watch mode can silently stop reconciling without any error.
     `TODO.md` already lists this under watch-mode reliability,
-     and `watchexec` demonstrates a cross-platform polling
-    fallback.
+     and `watchexec` demonstrates a cross-platform polling fallback.
     Fit:
-     a poll-based watcher selected when the native backend is known-unreliable or when expected events stop
-    arriving,
+     a poll-based watcher selected when the native backend is known-unreliable or when expected events stop arriving,
      behind the existing watch supervisor.
     Evidence:
      `package/dev-script/file-enforcer/TODO.md`,
@@ -1174,8 +1122,7 @@ not in it.
      axis A8.
     The blunt version of this gap does not exist:
      file-enforcer already does partial,
-     key-scoped replacement for
-    structured formats,
+     key-scoped replacement for structured formats,
      the TOML splice that keeps unmutated regions byte-identical (`overwriteTomlKey`,
     `editTomlKey`),
      the XML entry replace-or-insert (`replaceOrInsertXmlEntry`),
@@ -1188,19 +1135,16 @@ not in it.
      `src/pipeline/xml.ts`,
      `src/pipeline/json.ts`.
     The residual gap is the unstructured case:
-     a generated slice inside a hand-written file with no key path to scope
-    the edit,
+     a generated slice inside a hand-written file with no key path to scope the edit,
      such as a section of a prose or markdown document,
      which only an explicit text marker can delimit.
     This generalizes the `appendTo` and `prependTo` operations `TODO.md` lists as missing.
     The current root config needs none of this,
      since its generated files are whole-file,
-     so this is worth building
-    only when a real job must place a generated slice inside a hand-edited file.
+     so this is worth building only when a real job must place a generated slice inside a hand-edited file.
     Mechanically this is a small string splice,
      not a new engine:
-     scan for the begin and end markers and replace the
-    slice between them,
+     scan for the begin and end markers and replace the slice between them,
      the way the package's existing partial-edit primitives use a parser or string `indexOf` and
     `slice` rather than a regex,
      which the repo's `no-restricted-syntax/no-regex` policy disfavors anyway
@@ -1208,8 +1152,7 @@ not in it.
     The matching is the easy part.
     The substance is the syntax boundary:
      the generated payload can itself contain the end marker,
-     so a naive regex and
-    a naive `indexOf` both corrupt the region on the next run.
+     so a naive regex and a naive `indexOf` both corrupt the region on the next run.
     Handling that,
      by choosing markers the payload cannot contain,
      encoding the payload,
@@ -1228,14 +1171,11 @@ not in it.
 4.  Per-rule incremental rerun,
      an enhancement of axis A5.
     `TODO.md` already proposes tagging rules with their source paths so only affected rules rerun,
-     and notes that warm
-    full reruns are fast enough that this is low priority.
+     and notes that warm full reruns are fast enough that this is low priority.
     The build-graph cluster shows the mature form:
-     `wireit`'s per-target content-hash fingerprint and `turbo`'s
-    per-task input and output globs.
+     `wireit`'s per-target content-hash fingerprint and `turbo`'s per-task input and output globs.
     file-enforcer already hashes source sets and destinations in its manifest,
-     so this is an enhancement of existing
-    machinery,
+     so this is an enhancement of existing machinery,
      not new infrastructure.
     Evidence:
      `src/io/staleness-hash.ts`,
@@ -1250,8 +1190,7 @@ not an oversight.
 
 - Remote sources.
   A generator can call `fetch()` in the config directly,
-   and the content-stable write path already detects when the
-  fetched content changed,
+   and the content-stable write path already detects when the fetched content changed,
    so there is nothing for the engine to add.
   This is `updatecli`'s remote-source feature,
    made unnecessary by axis A9.
@@ -1264,25 +1203,21 @@ not an oversight.
 - Vendoring external trees.
   `mise` vendors tools and `pnpm` vendors packages,
    both with lock files and integrity hashes,
-   so `vendir`'s job is
-  already done for the dependency shapes this repo has.
+   so `vendir`'s job is already done for the dependency shapes this repo has.
   Its one unique niche,
    vendoring an arbitrary non-package directory,
    is not a need here;
    if it arose,
-   a `fetch()` and
-  a checksum in the config would cover it.
+   a `fetch()` and a checksum in the config would cover it.
 - Dependency-update pull requests.
   `updatecli`'s source-control automation checks out a branch,
    commits the computed file change,
    pushes,
-   and opens a
-  pull request,
+   and opens a pull request,
    the way Renovate or Dependabot do.
   That is an autonomous update-bot problem,
    not derived-file reconciliation,
-   so it stays `updatecli`'s domain as a
-  complement.
+   so it stays `updatecli`'s domain as a complement.
 - Git-hook installation.
   Git hooks are being deprecated in this repo,
    so the check mode runs in continuous integration,
@@ -1317,8 +1252,7 @@ Evidence:
 
 The gate cuts both ways.
 file-enforcer's moat is general-target reconciliation in native TypeScript,
-and chasing capabilities that betray that
-focus would weaken it.
+and chasing capabilities that betray that focus would weaken it.
 
 - Not home-directory dotfile deployment.
   That is `chezmoi`'s target and a different problem;
@@ -1412,20 +1346,17 @@ Tier-three and feature-donor tools:
    maintainer-active,
    no broad fuzz,
    property,
-   or mutation
-  harness found.
+   or mutation harness found.
 - `vendir`:
    373 stars,
    release v0.46.0 on 2026-06-10,
    maintainer-active on sampled pull requests,
-   no fuzz or mutation
-  harness.
+   no fuzz or mutation harness.
 - `go-task`:
    maintainer comments and reviews on sampled issues and pull requests,
    no Go fuzz,
    property,
-   or mutation
-  harness found.
+   or mutation harness found.
 
 Narrow-domain cluster,
 recorded so the dismissal is not mistaken for staleness:
@@ -1436,8 +1367,7 @@ recorded so the dismissal is not mistaken for staleness:
    highly responsive owner,
    no fuzz,
    property,
-   or mutation
-  harness.
+   or mutation harness.
 - `manypkg`:
    1,036 stars,
    `@manypkg/cli` 0.25.1,
@@ -1516,8 +1446,7 @@ and data-editor clones cited inline above.
 
 Documentation-tier verification,
 no clone,
-was used for the Tier-one and Tier-two structural dismissals and for GNU
-make,
+was used for the Tier-one and Tier-two structural dismissals and for GNU make,
 each checked against the tool's README or official documentation and cited inline.
 
 This document is an audit,
@@ -1525,5 +1454,4 @@ not a migration decision.
 If a future task adopts a specific tool or absorbs a specific capability,
 record that under `doc/decision/`,
 and for any absorbed capability,
-vet the reference implementation's integration boundary in a disposable fixture before
-landing it.
+vet the reference implementation's integration boundary in a disposable fixture before landing it.

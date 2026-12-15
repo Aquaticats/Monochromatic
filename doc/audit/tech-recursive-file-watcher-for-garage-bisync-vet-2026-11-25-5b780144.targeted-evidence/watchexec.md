@@ -28,8 +28,7 @@ and it does not edit the vet report.
 
 ## Purpose and scope
 
-The vet report lists seven hard constraints and asks each surviving candidate for
-source-level confirmation of them,
+The vet report lists seven hard constraints and asks each surviving candidate for source-level confirmation of them,
 plus a maintenance audit.
 This file answers that for watchexec 2.8.0 with primary evidence:
 the released tag's own source,
@@ -70,8 +69,7 @@ gh repo clone watchexec/watchexec "/home/user/temp/agent/watchexec-source-for-ga
 Clone path:
 `/home/user/temp/agent/watchexec-source-for-garage-watcher-vet-2026-11-25`.
 It is a shallow clone and is deleted when this run ends,
-so every path cited below is given relative to that clone root and can be re-created with the
-command above.
+so every path cited below is given relative to that clone root and can be re-created with the command above.
 
 What the tag points at
 (`git rev-parse`,
@@ -87,10 +85,8 @@ and `gh api repos/watchexec/watchexec/git/tags/<sha>`):
 - The release commit on `main` is `a5be9f092e44a68d199bd103a059e5e3130252c4`
   (`release (#1143)`,
   dated `2026-10-06T17:01:51Z`),
-  whose second parent is `07e2b99` and whose tree is the same
-  `5c557c9d485d3d2fc746b969000cfbf649f3039b`.
-- `gh api repos/watchexec/watchexec/releases/tags/v2.8.0` reports
-  `"published":"2026-10-06T17:04:04Z"`,
+  whose second parent is `07e2b99` and whose tree is the same `5c557c9d485d3d2fc746b969000cfbf649f3039b`.
+- `gh api repos/watchexec/watchexec/releases/tags/v2.8.0` reports `"published":"2026-10-06T17:04:04Z"`,
   `"draft":false`,
   `"prerelease":false`.
 
@@ -155,8 +151,7 @@ a status,
 the primary evidence with an excerpt and access date,
 corroboration or counterevidence where material,
 and an outcome.
-Records E01 to E23 decide hard constraints or the capabilities the vet report records for every
-candidate;
+Records E01 to E23 decide hard constraints or the capabilities the vet report records for every candidate;
 records E24 to E29 are the maintenance audit.
 
 Status words are the skill's:
@@ -197,8 +192,7 @@ the crates.io record for `watchexec-cli` 2.8.0 reports `"license":"Apache-2.0"`.
 Outcome:
 pass.
 No compatibility question arises for a tool that is run,
-not linked into this
-repository's code.
+not linked into this repository's code.
 
 #### E02 Released version has inspectable source at the tag
 
@@ -241,13 +235,11 @@ Candidate and version:
 watchexec 2.8.0,
 `x86_64-unknown-linux-gnu`.
 Claim:
-the archive a Linux x86-64 user installs is built from the `v2.8.0` tag by a workflow file
-committed at that tag,
+the archive a Linux x86-64 user installs is built from the `v2.8.0` tag by a workflow file committed at that tag,
 and its bytes are identified by a published checksum.
 Gate:
 prebuilt overlay,
-"Unknown build provenance is a hard failure"
-(skill section "Native,
+"Unknown build provenance is a hard failure" (skill section "Native,
 Wasm,
 and prebuilt overlay").
 Status:
@@ -257,8 +249,7 @@ all read at the tag:
 
 - `.github/workflows/release-cli.yml:5-8` triggers on `push: tags: v*.*.*`,
   so the workflow that runs is the copy committed at the pushed tag.
-- `.github/workflows/release-cli.yml:40-44` declares the matrix row
-  `- name: linux-amd64-gnu`,
+- `.github/workflows/release-cli.yml:40-44` declares the matrix row `- name: linux-amd64-gnu`,
   `os: ubuntu-22.04`,
   `target: x86_64-unknown-linux-gnu`,
   `cross: false`,
@@ -266,8 +257,7 @@ all read at the tag:
 - `.github/workflows/release-cli.yml:200-207` builds it with
   `cargo build -p watchexec-cli --release --locked --target x86_64-unknown-linux-gnu`
   (the `${{ matrix.cross && 'cross' || 'cargo' }}` form resolves to `cargo`).
-- `.github/workflows/release-cli.yml:225-227` archives it with
-  `tar cavf "$dst.tar.xz" "$dst"`,
+- `.github/workflows/release-cli.yml:225-227` archives it with `tar cavf "$dst.tar.xz" "$dst"`,
   and `.github/workflows/release-cli.yml:228-237`
   adds the `.deb` and `.rpm` packages via `cargo-deb 3.7.0` and `cargo-generate-rpm`.
 - `.github/workflows/release-cli.yml:280-291` computes `B3SUMS`,
@@ -281,8 +271,7 @@ Corroboration,
 three independent sources agreeing on one hash:
 
 - `gh api repos/watchexec/watchexec/releases/tags/v2.8.0` lists the asset
-  `watchexec-2.8.0-x86_64-unknown-linux-gnu.tar.xz` (2940160 bytes) plus its
-  `.b3`,
+  `watchexec-2.8.0-x86_64-unknown-linux-gnu.tar.xz` (2940160 bytes) plus its `.b3`,
   `.sha256` and `.sha512` files and the bulk `SHA256SUMS` file.
 - The published `SHA256SUMS` line is
   `21839e9840ef592b4d571885ccbd692f54ae5bd4231f3caf29fcf31fa7723afe  watchexec-2.8.0-x86_64-unknown-linux-gnu.tar.xz`,
@@ -300,8 +289,7 @@ pass.
 The chain tag,
 workflow,
 asset,
-checksum and this repository's installed binary
-all agree.
+checksum and this repository's installed binary all agree.
 
 #### E04 macOS arm64 artifact: built from the tag by the committed workflow
 
@@ -318,14 +306,12 @@ pass,
 with one provenance caveat recorded in E06.
 Primary evidence at the tag:
 
-- `.github/workflows/release-cli.yml:118-121` declares
-  `- name: mac-arm64`,
+- `.github/workflows/release-cli.yml:118-121` declares `- name: mac-arm64`,
   `os: macos-15`,
   `target: aarch64-apple-darwin`,
   `cross: false`.
 - `.github/workflows/release-cli.yml:200-207` builds it with
-  `cargo build -p watchexec-cli --release --locked --target aarch64-apple-darwin`
-  on that runner (a native build,
+  `cargo build -p watchexec-cli --release --locked --target aarch64-apple-darwin` on that runner (a native build,
   not a cross build).
 - `.github/workflows/release-cli.yml:225-227` archives it as `.tar.xz`.
 
@@ -358,15 +344,13 @@ pass,
 with the caveat in E06.
 Primary evidence at the tag:
 
-- `.github/workflows/release-cli.yml:124-127` declares
-  `- name: windows-x86-64`,
+- `.github/workflows/release-cli.yml:124-127` declares `- name: windows-x86-64`,
   `os: windows-latest`,
   `target: x86_64-pc-windows-msvc`,
   `cross: false`.
 - `.github/workflows/release-cli.yml:200-207` builds it with
   `cargo build -p watchexec-cli --release --locked --target x86_64-pc-windows-msvc`.
-- `.github/workflows/release-cli.yml:239-241` archives it with
-  `7z a "$dst.zip" "$dst"`.
+- `.github/workflows/release-cli.yml:239-241` archives it with `7z a "$dst.zip" "$dst"`.
 
 Corroboration:
 the release lists `watchexec-2.8.0-x86_64-pc-windows-msvc.zip`
@@ -394,8 +378,7 @@ prebuilt overlay ("checksum or signature",
 "reproducible verification").
 Status:
 pass on the gate as written (a checksum exists),
-recorded as a caveat rather than a
-failure.
+recorded as a caveat rather than a failure.
 Primary evidence:
 
 - `rg -n -i 'sign|cosign|sigstore|attest|notariz|codesign' .github/` returns no workflow match
@@ -413,8 +396,7 @@ Primary evidence:
   `Swatinem/rust-cache@v2` is used at `:191`.
   These are moving major-version refs.
   By contrast `taiki-e/install-action@v2.87.20` is pinned by version (`:196`,
-  `:265`) and `softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64`
-  is pinned by commit (`:294`).
+  `:265`) and `softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64` is pinned by commit (`:294`).
 - `crates/cli/build.rs:5` calls `bosion::gather()`,
   which records build-time git information;
   `Cargo.toml:23-27` sets release profile `lto = true`,
@@ -447,18 +429,15 @@ Status:
 pass.
 Primary evidence:
 
-- `https://crates.io/api/v1/crates/watchexec-cli/2.8.0` reports
-  `"checksum":"a9e73398..."` and
+- `https://crates.io/api/v1/crates/watchexec-cli/2.8.0` reports `"checksum":"a9e73398..."` and
   `"trustpub_data":{"provider":"github","repository":"watchexec/watchexec","run_id":"37500360873","sha":"a5be9f092e44a68d199bd103a059e5e3130252c4"}`.
-- `gh api repos/watchexec/watchexec/commits/a5be9f0` reports tree
-  `5c557c9d485d3d2fc746b969000cfbf649f3039b`,
+- `gh api repos/watchexec/watchexec/commits/a5be9f0` reports tree `5c557c9d485d3d2fc746b969000cfbf649f3039b`,
   equal to the tag commit's tree.
 - `release-plz.toml:1-14` shows the release route:
   `git_release_enable = true`,
   `git_tag_enable = true`,
   `git_tag_name = "v{{ version }}"` for `watchexec-cli`.
-- `README.md:52` documents `cargo install --locked watchexec-cli` and
-  `cargo binstall watchexec-cli`.
+- `README.md:52` documents `cargo install --locked watchexec-cli` and `cargo binstall watchexec-cli`.
 
 Access date:
 2026-11-25.
@@ -484,8 +463,7 @@ Primary evidence:
 - `crates/lib/src/sources/fs/backend.rs:104-118`:
   `create_notify` calls `notify::RecommendedWatcher::new(handler, config)` for the native kind.
 - `crates/lib/src/sources/fs.rs:63-69`:
-  the default `Watcher` variant is
-  `#[default] Native`,
+  the default `Watcher` variant is `#[default] Native`,
   documented as "The Notify-recommended watcher on the platform".
 - `notify-8.2.0/src/lib.rs:403-404`:
   `/// The recommended Watcher implementation for the current platform`
@@ -514,10 +492,8 @@ pass.
 Primary evidence:
 
 - `notify-8.2.0/src/lib.rs:405-407`:
-  `#[cfg(all(target_os = "macos", not(feature = "macos_kqueue")))]`
-  `pub type RecommendedWatcher = FsEventWatcher;`,
-  and `notify-8.2.0/Cargo.toml:68-70` has `default = ["macos_fsevent"]`
-  with `macos_fsevent = ["fsevent-sys"]`,
+  `#[cfg(all(target_os = "macos", not(feature = "macos_kqueue")))]` `pub type RecommendedWatcher = FsEventWatcher;`,
+  and `notify-8.2.0/Cargo.toml:68-70` has `default = ["macos_fsevent"]` with `macos_fsevent = ["fsevent-sys"]`,
   while watchexec's `crates/lib/Cargo.toml:20` declares `notify = "8.2.0"` with no feature changes,
   so the default feature set (FSEvents,
   not kqueue) is what ships.
@@ -546,8 +522,7 @@ pass.
 Primary evidence:
 
 - `notify-8.2.0/src/lib.rs:409-411`:
-  `#[cfg(target_os = "windows")]`
-  `pub type RecommendedWatcher = ReadDirectoryChangesWatcher;`.
+  `#[cfg(target_os = "windows")]` `pub type RecommendedWatcher = ReadDirectoryChangesWatcher;`.
 - `notify-8.2.0/src/windows.rs` is the backend module,
   exported at `notify-8.2.0/src/lib.rs:217-218`.
 - `crates/lib/src/sources/fs.rs:125-133` maps
@@ -567,10 +542,8 @@ Candidate and version:
 watchexec 2.8.0.
 Claim:
 with inotify,
-watchexec walks the tree itself and adds one non-recursive watch per
-directory,
-and when a directory is created later it registers a watch for it and then walks into
-it,
+watchexec walks the tree itself and adds one non-recursive watch per directory,
+and when a directory is created later it registers a watch for it and then walks into it,
 so nested new folders are covered too.
 Gate:
 hard constraints "watches every folder under the root recursively,
@@ -583,16 +556,13 @@ Primary evidence,
 the chain from a create event to a new watch:
 
 - `crates/lib/src/sources/fs.rs:125-133`:
-  inotify maps to
-  `RecursionStrategy::PerDirectory`;
-  `crates/lib/src/sources/fs.rs:113-121` shows
-  `PerDirectory` "owns" the logical tree,
+  inotify maps to `RecursionStrategy::PerDirectory`;
+  `crates/lib/src/sources/fs.rs:113-121` shows `PerDirectory` "owns" the logical tree,
   so watchexec,
   not notify,
   owns recursion.
 - `crates/lib/src/sources/fs.rs:794-801`:
-  `topology_messages` turns every
-  `EventKind::Create(_)` path into `Topology::Create(path)`.
+  `topology_messages` turns every `EventKind::Create(_)` path into `Topology::Create(path)`.
 - `crates/lib/src/sources/fs.rs:511`:
   `Topology::Create(path) => recursor.topology_create(path)`.
 - `crates/lib/src/sources/fs/recursor.rs:511-519` `topology_create`,
@@ -603,29 +573,22 @@ the chain from a create event to a new watch:
   then queues `Work::Scan` for the same path (`:1941-1947`).
 - `crates/lib/src/sources/fs/recursor.rs:2151`:
   `match self.backend.watch(&path, mode)`,
-  which reaches `notify::Watcher::watch` in
-  `crates/lib/src/sources/fs/backend.rs:64-70`.
+  which reaches `notify::Watcher::watch` in `crates/lib/src/sources/fs/backend.rs:64-70`.
 - `crates/lib/src/sources/fs/recursor.rs:1993-2004`:
-  `step_scan` pushes a
-  `Work::Candidate` for every entry found inside a directory,
-  so a folder created with
-  contents gets watches for its subfolders as well,
+  `step_scan` pushes a `Work::Candidate` for every entry found inside a directory,
+  so a folder created with contents gets watches for its subfolders as well,
   recursively.
 
 Ordering and pruning:
 
-- `crates/lib/src/sources/fs/recursor.rs:2902` is the unit test
-  `watches_each_directory_before_scanning_it`,
-  which pins the order that makes the
-  create-then-scan sequence lossless.
+- `crates/lib/src/sources/fs/recursor.rs:2902` is the unit test `watches_each_directory_before_scanning_it`,
+  which pins the order that makes the create-then-scan sequence lossless.
 - `crates/lib/src/sources/fs/recursor.rs:2070-2084` `candidate_allowed` consults
   `self.filter.check_dir(&candidate)` for each path component,
-  so an ignored folder is
-  never registered at all.
+  so an ignored folder is never registered at all.
 - `crates/lib/tests/fs_worker_real.rs:484` is the integration test
   `directories_created_or_moved_in_after_readiness_are_covered`,
-  run against the native
-  backend and the poll backend (`managed_watcher_cases` at `:38-60`),
+  run against the native backend and the poll backend (`managed_watcher_cases` at `:38-60`),
   which writes into a directory created after readiness and asserts the event arrives.
 - `crates/lib/tests/fs_worker_real.rs:1045-1086` `assert_linux_inotify_registration`
   reads `/proc` inotify fdinfo for the running process and asserts that a given directory is
@@ -636,8 +599,7 @@ Access date:
 2026-11-25.
 Outcome:
 pass.
-On Linux the watch count for the target tree is one watch per directory plus one
-inotify instance,
+On Linux the watch count for the target tree is one watch per directory plus one inotify instance,
 both read from source,
 not measured here.
 
@@ -647,27 +609,21 @@ Candidate and version:
 watchexec 2.8.0.
 Claim:
 on Windows the same per-directory recursion applies;
-on macOS watchexec registers one
-recursive FSEvents stream per root and tracks the logical tree itself,
-so new subfolders are
-reported by the stream without any additional registration.
+on macOS watchexec registers one recursive FSEvents stream per root and tracks the logical tree itself,
+so new subfolders are reported by the stream without any additional registration.
 Gate:
 hard constraint "watches every folder,
 including folders created later",
-on the other two
-platforms.
+on the other two platforms.
 Status:
 pass for Windows by E11's shared code path;
-pass for macOS on a reading of notify's
-FSEvents backend,
+pass for macOS on a reading of notify's FSEvents backend,
 with the caveat that FSEvents behaviour was not measured here.
 Primary evidence:
 
 - Windows:
-  `crates/lib/src/sources/fs.rs:125-133` maps
-  `ReadDirectoryChangesWatcher` to `PerDirectory`,
-  the same strategy and the same recursor
-  code as Linux (E11).
+  `crates/lib/src/sources/fs.rs:125-133` maps `ReadDirectoryChangesWatcher` to `PerDirectory`,
+  the same strategy and the same recursor code as Linux (E11).
 - macOS:
   `crates/lib/src/sources/fs.rs:125-133` maps `Fsevent` to `RecursiveRoots`;
   `crates/lib/src/sources/fs/recursor.rs:2221-2248` `add_virtual_logical` records the
@@ -679,10 +635,8 @@ Primary evidence:
   `CFArray` and records only whether the request was recursive
   (`self.recursive_info.insert(canonical_path, recursive_mode.is_recursive())`);
   there is no per-directory registration,
-  and the stream carries
-  `kFSEventStreamCreateFlagFileEvents` (`:301`),
-  which reports events for files in the
-  whole subtree.
+  and the stream carries `kFSEventStreamCreateFlagFileEvents` (`:301`),
+  which reports events for files in the whole subtree.
 
 Access date:
 2026-11-25.
@@ -702,12 +656,10 @@ Claim:
 watchexec joins the trailing command words with single spaces and hands the result to a
 shell with `-c` (or `/C` for CMD.EXE),
 unless `--shell=none` is given,
-in which case it execs the
-first word with the rest as arguments.
+in which case it execs the first word with the rest as arguments.
 Gate:
 hard constraint "runs an arbitrary command,
-here `systemctl --user start
-rclone-bisync-garage.service`".
+here `systemctl --user start rclone-bisync-garage.service`".
 Status:
 pass.
 That command contains no shell metacharacters,
@@ -716,11 +668,9 @@ Primary evidence:
 
 - `crates/cli/src/args.rs:95-107`:
   the help text for the trailing command says
-  "every part of the command is joined together into one string with a single ascii space
-  character,
+  "every part of the command is joined together into one string with a single ascii space character,
   and given to the shell";
-  the field is `pub program: Vec<String>` with
-  `trailing_var_arg = true`.
+  the field is `pub program: Vec<String>` with `trailing_var_arg = true`.
 - `crates/cli/src/config.rs:1111` `interpret_command_args` clones `args.program`;
   `crates/cli/src/config.rs:1113-1148` picks the shell
   (`--shell`,
@@ -732,20 +682,16 @@ Primary evidence:
 - `crates/cli/src/config.rs:1169-1178`:
   `Program::Shell { shell, command: cmd.join(" "), args: Vec::new() }`,
   else `Program::Exec { prog: cmd.remove(0).into(), args: cmd }`.
-- `crates/supervisor/src/command/conversions.rs:16-49` turns that into a
-  `tokio::process::Command`:
+- `crates/supervisor/src/command/conversions.rs:16-49` turns that into a `tokio::process::Command`:
   `Program::Shell` runs the shell program with the command string
   as an argument,
   `Program::Exec` runs the program directly with an argument vector.
 - `crates/supervisor/src/command/conversions.rs:126-128`:
   on Unix,
-  when the string is a single
-  simple command,
+  when the string is a single simple command,
   the shell is given `exec <command>`,
-  so the shell replaces itself and the
-  spawned child is the real command.
-  `shell_command_is_execable` (`:150-190`) refuses that
-  rewriting for `;`,
+  so the shell replaces itself and the spawned child is the real command.
+  `shell_command_is_execable` (`:150-190`) refuses that rewriting for `;`,
   `&`,
   `|`,
   newlines,
@@ -753,15 +699,13 @@ Primary evidence:
   reserved words and subshells.
   For `systemctl --user start rclone-bisync-garage.service` the rewrite applies.
 - Process wrapping (`crates/cli/src/config.rs:1182-1196`):
-  default `WrapMode::Auto` means a new
-  process group on Unix (a session on macOS) and a Job Object on Windows.
+  default `WrapMode::Auto` means a new process group on Unix (a session on macOS) and a Job Object on Windows.
 
 Access date:
 2026-11-25.
 Outcome:
 pass.
-`systemctl --user start ...` arrives at `sh -c "exec systemctl --user start
-rclone-bisync-garage.service"`.
+`systemctl --user start ...` arrives at `sh -c "exec systemctl --user start rclone-bisync-garage.service"`.
 
 #### E14 Changed paths never reach the command line
 
@@ -774,15 +718,12 @@ if at all,
 into environment variables,
 into the command's stdin,
 or into a temporary file,
-and the default at
-2.8.0 is not to emit them at all.
+and the default at 2.8.0 is not to emit them at all.
 Gate:
 capability record ("whether changed paths are put into the command line,
-the environment or
-stdin,
+the environment or stdin,
 and how they are quoted"),
-plus the robustness question for names containing Japanese and
-Chinese characters,
+plus the robustness question for names containing Japanese and Chinese characters,
 spaces,
 parentheses,
 brackets and quotes.
@@ -799,8 +740,7 @@ Primary evidence:
   and the manual documents no such feature.
 - `crates/cli/src/args/events.rs:303-308`:
   `--emit-events-to` has `default_value = "none"`,
-  and `doc/watchexec.1.md:420-425` says
-  "It defaults to 'none',
+  and `doc/watchexec.1.md:420-425` says "It defaults to 'none',
   which doesn't emit event information at all."
 - Modes that do emit:
   `crates/cli/src/config.rs:1637-1690` `emit_events_to_command`
@@ -810,8 +750,7 @@ Primary evidence:
   (`$WATCHEXEC_EVENTS_FILE` pointing at a temporary file),
   and `None` (nothing).
 - Environment mode:
-  `crates/cli/src/emits.rs:12-18` builds `WATCHEXEC_<KIND>_PATH`
-  variables from `summarise_events_to_env`,
+  `crates/cli/src/emits.rs:12-18` builds `WATCHEXEC_<KIND>_PATH` variables from `summarise_events_to_env`,
   which (`crates/lib/src/paths.rs:144-166`) sorts paths and joins them with `PATH_SEPARATOR`
   (`:` on Unix,
   `;` elsewhere,
@@ -819,19 +758,16 @@ Primary evidence:
   Values are not shell-parsed,
   so spaces,
   quotes,
-  brackets and non-ASCII names survive
-  unchanged;
+  brackets and non-ASCII names survive unchanged;
   a file name containing the separator character would be ambiguous,
   which the manual itself calls out as a limitation of this mode
   (`doc/watchexec.1.md:481-492`).
 - Stdin and file text modes go through `crates/cli/src/emits.rs:23-57`,
   which formats `kind:path` lines and uses `path.to_string_lossy()` (`:35`,
   `:51`),
-  so those two modes are
-  lossy for paths that are not valid UTF-8 (the target tree's names are UTF-8).
+  so those two modes are lossy for paths that are not valid UTF-8 (the target tree's names are UTF-8).
 - The manual's warning on the environment mode:
-  `doc/watchexec.1.md:455-462` calls it
-  "the legacy mode,
+  `doc/watchexec.1.md:455-462` calls it "the legacy mode,
   is deprecated",
   limited and truncation-prone for large bursts.
 
@@ -851,27 +787,23 @@ watchexec 2.8.0.
 Claim:
 with no flag,
 events that arrive while the command runs are ignored;
-the default is
-`do-nothing`,
+the default is `do-nothing`,
 which is the drop behaviour.
 Gate:
 capability record ("busy behaviour by default"),
-and the hard constraints "queues one more
-run" and "never interrupts a running command",
+and the hard constraints "queues one more run" and "never interrupts a running command",
 which the default does not meet.
 Status:
 pass as a record of behaviour;
 the default fails the queue requirement,
-which is why
-`--on-busy-update=queue` exists (E16).
+which is why `--on-busy-update=queue` exists (E16).
 Primary evidence:
 
 - `crates/cli/src/args/events.rs:29-36`:
   `--on-busy-update` with `default_value = "do-nothing"`,
   documented as "Default is to 'do-nothing',
   which ignores events while the command is running".
-  The `OnBusyUpdate` enum at `crates/cli/src/args/events.rs:370-377` derives
-  `#[default] Queue`,
+  The `OnBusyUpdate` enum at `crates/cli/src/args/events.rs:370-377` derives `#[default] Queue`,
   but the clap attribute at `:31` overrides it for the CLI.
   A library user constructing `OnBusyUpdate::default()` would get `Queue`;
   the shipped binary's default is `do-nothing`.
@@ -891,8 +823,7 @@ Candidate and version:
 watchexec 2.8.0.
 Claim:
 with `--on-busy-update=queue`,
-a change that lands while the command runs causes one more
-run after that run ends,
+a change that lands while the command runs causes one more run after that run ends,
 and multiple changes during one run coalesce into that single run.
 Gate:
 hard constraints "after a change that lands while a sync runs,
@@ -905,23 +836,19 @@ with no wrapper.
 Primary evidence:
 
 - `crates/cli/src/args/events.rs:29-36` documents `queue` as
-  "run the command once again when the current run has finished if any events occur while
-  it's running";
+  "run the command once again when the current run has finished if any events occur while it's running";
   `doc/watchexec.1.md:539-547` says the same.
 - `crates/cli/src/config.rs:289`:
   `let queued = Arc::new(AtomicBool::new(false));`,
   one flag per process.
 - `crates/cli/src/config.rs:618-624`:
-  at action time the handler reads
-  `let is_running = matches!(context.current, CommandState::Running { .. });`.
+  at action time the handler reads `let is_running = matches!(context.current, CommandState::Running { .. });`.
 - `crates/cli/src/config.rs:680-716` is the whole queue arm:
   `let already_queued = queued.fetch_or(true, Ordering::SeqCst);` and,
-  when it was not
-  already queued,
+  when it was not already queued,
   a spawned task that does `job.to_wait().await;` (`:694`),
   `job.start();` (`:696`),
-  `job.run(...)` (`:697-712`) and then
-  `queued.store(false, Ordering::SeqCst);` (`:715`).
+  `job.run(...)` (`:697-712`) and then `queued.store(false, Ordering::SeqCst);` (`:715`).
 - The waiting meaning of those calls:
   `crates/supervisor/src/job/job.rs:231-233`
   (`to_wait` sends `Control::NextEnding`,
@@ -937,17 +864,14 @@ stated precisely:
 
 - At most one run is pending at any time;
   there is no growing queue,
-  because the pending state is
-  a single boolean and the second,
+  because the pending state is a single boolean and the second,
   third and later events during the same run hit
   `if already_queued { debug!("next start is already queued, do nothing"); }` (`:683-685`).
 - The flag clears as soon as the queued run has been spawned and its run callback has executed,
   not when that run finishes (`:715` runs right after the non-blocking `job.run` ticket).
   A change that lands during the queued run therefore queues a further run,
-  so a long
-  back-to-back sequence is handled,
-  but two changes inside the short window between
-  `job.start()` and `queued.store(false)` would collapse to one.
+  so a long back-to-back sequence is handled,
+  but two changes inside the short window between `job.start()` and `queued.store(false)` would collapse to one.
   No runtime measurement of that window was taken in this run.
 
 Access date:
@@ -974,25 +898,21 @@ pass for queue mode,
 with the stop paths enumerated below.
 Primary evidence:
 
-- `crates/cli/src/config.rs:631-632` (`DoNothing`) and `:680-716` (`Queue`) contain no
-  `job.signal`,
+- `crates/cli/src/config.rs:631-632` (`DoNothing`) and `:680-716` (`Queue`) contain no `job.signal`,
   `job.stop`,
   `stop_with_signal`,
   `restart` or `restart_with_signal` call.
-  The kill and signal behaviours live only in the `Signal` arm (`:632-639`) and the two
-  `Restart` arms (`:639-679`),
+  The kill and signal behaviours live only in the `Signal` arm (`:632-639`) and the two `Restart` arms (`:639-679`),
   which are the modes the design would not use.
 - Remaining stop paths,
   all outside the busy-update decision:
   - quitting watchexec:
-    `crates/cli/src/config.rs:381-397` (`quit_gracefully` with
-    `--stop-signal` then `--stop-timeout`),
+    `crates/cli/src/config.rs:381-397` (`quit_gracefully` with `--stop-signal` then `--stop-timeout`),
     reached from SIGINT/SIGTERM,
     from `--stdin-quit` EOF,
     and from `--interactive` keys (`:461-520`);
   - `--timeout`:
-    `crates/cli/src/config.rs:1422-1450` selects between the child ending and a
-    timer,
+    `crates/cli/src/config.rs:1422-1450` selects between the child ending and a timer,
     and on the timer stops the child with `--stop-signal`/`--stop-timeout`;
   - `--once`:
     `crates/cli/src/config.rs:418-456`,
@@ -1023,8 +943,7 @@ Claim:
 events are coalesced into one action per window;
 the option is `--debounce` (short `-d`),
 default 50 ms;
-the window starts at the first event of a batch and does not wait for a trailing
-quiet period.
+the window starts at the first event of a batch and does not wait for a trailing quiet period.
 Gate:
 capability record ("merges a burst of events into one run (a quiet period)").
 Status:
@@ -1035,17 +954,14 @@ Primary evidence:
 
 - `crates/cli/src/args/events.rs:117-118`:
   `default_value = "50ms"`,
-  documented at `:105-125` as "Time to wait for new events before taking action" and
-  "The default is 50 milliseconds".
+  documented at `:105-125` as "Time to wait for new events before taking action" and "The default is 50 milliseconds".
 - `crates/cli/src/config.rs:178` `config.throttle(args.events.debounce.0);`.
 - `crates/lib/src/action/worker.rs:113-207` `throttle_collect`:
-  when the set is empty it waits
-  indefinitely (`:126-131`),
+  when the set is empty it waits indefinitely (`:126-131`),
   and on the first accepted event it resets the window
   (`:180-183`,
   `last = Instant::now()`),
-  then keeps collecting until
-  `last.elapsed() >= throttle` (`:192-197`).
+  then keeps collecting until `last.elapsed() >= throttle` (`:192-197`).
   Events after that point go into the next batch.
   An `Urgent` priority event bypasses the wait (`:158-159`,
   `:188-196`).
@@ -1074,8 +990,7 @@ Primary evidence:
 
 - `crates/cli/src/args/filtering.rs:329-335`:
   `--ignore` / `-i`,
-  "Filename patterns to filter
-  out ... events for files matching the pattern will be excluded".
+  "Filename patterns to filter out ... events for files matching the pattern will be excluded".
 - `crates/cli/src/args/filtering.rs:344-353`:
   `--ignore-file`,
   one pattern per line,
@@ -1093,13 +1008,11 @@ Primary evidence:
   `--no-discover-ignore` (`:171`),
   `--ignore-nothing` (`:184`).
 - `crates/cli/src/filterer.rs:81-86` loads project ignore files unless discovery is off;
-  `crates/cli/src/filterer.rs:90-108` adds a default ignore list that includes
-  `.DS_Store`,
+  `crates/cli/src/filterer.rs:90-108` adds a default ignore list that includes `.DS_Store`,
   `watchexec.*.log`,
   `*.py[co]`,
   editor swap names,
-  and every VCS directory name
-  from `ignore_files::VCS_DIR_NAMES` (`.git`,
+  and every VCS directory name from `ignore_files::VCS_DIR_NAMES` (`.git`,
   `.hg`,
   and so on) with its contents.
 - Registration pruning:
@@ -1110,8 +1023,7 @@ Primary evidence:
   (`ignored_descendant_is_pruned_but_explicit_root_is_not`) pins that behaviour.
 - Patterns are matched relative to the working directory or the pattern file's directory
   (`crates/cli/src/filterer.rs:127-131`),
-  so an exclusion for rclone's `*.partial` names is a
-  one-line pattern.
+  so an exclusion for rclone's `*.partial` names is a one-line pattern.
 
 Access date:
 2026-11-25.
@@ -1124,8 +1036,7 @@ Candidate and version:
 watchexec 2.8.0 with `notify` 8.2.0.
 Claim:
 the failure is reported once as a non-fatal diagnostic naming `inotify.max_user_watches`,
-further watch registrations are skipped until something frees a watch or a new scan epoch
-starts,
+further watch registrations are skipped until something frees a watch or a new scan epoch starts,
 and there is no automatic fallback to the poll watcher.
 Gate:
 capability record ("what it does when the inotify watch limit runs out").
@@ -1138,28 +1049,23 @@ Primary evidence:
 - The kernel error:
   `notify-8.2.0/src/inotify.rs:449-452` maps
   `e.raw_os_error() == Some(libc::ENOSPC)` to `Error::new(ErrorKind::MaxFilesWatch)`,
-  and `notify-8.2.0/src/inotify.rs:381-392` stops adding watches and reports once the limit is
-  hit.
+  and `notify-8.2.0/src/inotify.rs:381-392` stops adding watches and reports once the limit is hit.
 - The classification:
-  `crates/lib/src/sources/fs/backend.rs:137-152` treats
-  `notify::ErrorKind::MaxFilesWatch`,
+  `crates/lib/src/sources/fs/backend.rs:137-152` treats `notify::ErrorKind::MaxFilesWatch`,
   and on Linux also `raw_os_error() == Some(28)`,
   as `ResourceError::Watches`,
   which becomes `FsWatcherError::TooManyWatches` (`:128-133`).
 - The message:
   `crates/lib/src/error/specialised.rs:17-26` reads "failed to instantiate:
-  too many watches" with the Linux help
-  "you will want to increase your inotify.max_user_watches,
+  too many watches" with the Linux help "you will want to increase your inotify.max_user_watches,
   see inotify(7) and
   <https://watchexec.github.io/docs/inotify-limits.html>".
 - The latch:
   `crates/lib/src/sources/fs/recursor.rs:2186-2201` sets `self.resource_latched = true` and pushes that error once
   (`if !self.resource_reported`),
   returning `AddResult::Skipped` for the path;
-  `crates/lib/src/sources/fs/recursor.rs:2147` then short-circuits every later
-  registration while the latch is set.
-  The latch clears in
-  `crates/lib/src/sources/fs/recursor.rs:817-819` (`schedule_retries`,
+  `crates/lib/src/sources/fs/recursor.rs:2147` then short-circuits every later registration while the latch is set.
+  The latch clears in `crates/lib/src/sources/fs/recursor.rs:817-819` (`schedule_retries`,
   called from `:1669` when a watch is removed and a handle is freed) and in
   `crates/lib/src/sources/fs/recursor.rs:746-753` (`begin_epoch`).
 - What the user sees:
@@ -1171,10 +1077,8 @@ Primary evidence:
   identical messages within a one second window (`RUNTIME_ERROR_SAMPLER`,
   `crates/cli/src/config.rs:66-77`).
 - No automatic poll fallback:
-  `crates/lib/src/sources/fs/backend.rs:104-118` only builds a
-  `PollWatcher` when the caller asked for `Watcher::Poll`,
-  which the CLI sets only from
-  `--poll` (`crates/cli/src/config.rs:180-182`).
+  `crates/lib/src/sources/fs/backend.rs:104-118` only builds a `PollWatcher` when the caller asked for `Watcher::Poll`,
+  which the CLI sets only from `--poll` (`crates/cli/src/config.rs:180-182`).
   The error's own help text
   (`crates/lib/src/error/specialised.rs:16`) suggests "perhaps retry with the poll watcher",
   which is a manual remedy.
@@ -1195,8 +1099,7 @@ that the error for exhaustion is ENOSPC (errno 28),
 and that reaching `max_queued_events` drops the whole inotify instance.
 Outcome:
 pass.
-For the target tree the relevant limit is `fs.inotify.max_user_watches = 524288`
-against one watch per directory;
+For the target tree the relevant limit is `fs.inotify.max_user_watches = 524288` against one watch per directory;
 the design record measures 1454 folders.
 
 #### E21 A run starts at startup unless `--postpone`
@@ -1207,18 +1110,15 @@ Claim:
 the command runs once immediately when watchexec starts.
 Gate:
 capability record;
-it matters because a watcher service restarted for any reason would
-start a sync.
+it matters because a watcher service restarted for any reason would start a sync.
 Status:
 pass as a record.
 Primary evidence:
 `crates/cli/src/lib.rs:45-50`
 (`if !args.events.postpone { wx.send_event(Event::default(), Priority::Urgent).await?; }`),
 the `--postpone` flag at `crates/cli/src/args/events.rs:170-179`,
-and the manual sentence at
-`doc/watchexec.1.md:116-119`:
-"It's run when events pass filters and the debounce period (and
-once at startup unless '--postpone' is given)".
+and the manual sentence at `doc/watchexec.1.md:116-119`:
+"It's run when events pass filters and the debounce period (and once at startup unless '--postpone' is given)".
 Access date:
 2026-11-25.
 Outcome:
@@ -1260,14 +1160,12 @@ watchexec 2.8.0.
 Claim:
 with the flags the design would use,
 the process opens no sockets,
-makes no network
-connections,
+makes no network connections,
 performs no privileged operation,
 and has no update check or telemetry;
 the security-relevant surfaces are the command it runs,
 an opt-in socket mode,
-an opt-in interactive
-stdin mode,
+an opt-in interactive stdin mode,
 and its log and temporary files.
 Gate:
 security boundary per the skill's "Screening hard gates" and "Production source";
@@ -1279,54 +1177,43 @@ Primary evidence:
 
 - No network client:
   `rg -n 'reqwest|ureq|curl::|isahc' crates` returns nothing;
-  `rg -n -i 'telemetry|analytics|update check|update-check|phone home' crates doc README.md`
-  returns nothing.
+  `rg -n -i 'telemetry|analytics|update check|update-check|phone home' crates doc README.md` returns nothing.
   The only hyper/tonic crates in `Cargo.lock` (for example `:1561-1578`,
   `:3442-3470`) come in through `console-subscriber`,
   which is `optional = true` and gated behind the `dev-console` feature
   (`crates/cli/Cargo.toml:65-67`,
   `:169-171`),
-  and the release workflow builds with default
-  features only (`--release --locked`,
+  and the release workflow builds with default features only (`--release --locked`,
   `.github/workflows/release-cli.yml:200-207`).
 - Listeners are opt-in only:
-  `crates/cli/src/state.rs:22-30` creates a socket set only when
-  `args.command.socket` is non-empty,
+  `crates/cli/src/state.rs:22-30` creates a socket set only when `args.command.socket` is non-empty,
   which is the `--socket` option
   (`crates/cli/src/args/command.rs:263-306`).
   With it,
-  Unix binds the requested TCP or UDP
-  address and passes file descriptors plus `LISTEN_FDS`
+  Unix binds the requested TCP or UDP address and passes file descriptors plus `LISTEN_FDS`
   (`crates/cli/src/socket/unix.rs:45-78`,
   `:31-43`),
-  and Windows binds a loopback
-  handoff listener at `127.0.0.1:0` (`crates/cli/src/socket/windows.rs:40-48`).
+  and Windows binds a loopback handoff listener at `127.0.0.1:0` (`crates/cli/src/socket/windows.rs:40-48`).
   A user-requested `HOST:PORT` can be a wildcard address,
-  so this mode is a real listener when
-  enabled,
+  so this mode is a real listener when enabled,
   which is the user's choice,
-  and `rg -l 'TcpListener|UdpSocket|UnixListener' crates`
-  finds only `crates/cli/src/socket/windows.rs`.
+  and `rg -l 'TcpListener|UdpSocket|UnixListener' crates` finds only `crates/cli/src/socket/windows.rs`.
 - Privileged operations:
   none.
   There is no `setuid`,
   capability or namespace call.
   `crates/cli/src/main.rs:15-19` starts the `pid1` crate (default feature `pid1`,
   `crates/cli/Cargo.toml:161-164`),
-  and `pid1-0.1.6/src/lib.rs:92-105` shows that
-  `launch()` is a no-op unless the process id is 1;
+  and `pid1-0.1.6/src/lib.rs:92-105` shows that `launch()` is a no-op unless the process id is 1;
   when it is 1,
-  it relaunches the process as a
-  child and reaps orphans.
+  it relaunches the process as a child and reaps orphans.
   `pid1` 0.1.6 is pinned at `Cargo.lock:2470-2473`.
 - stdin is only read for events when `--interactive`/`-I` or `--stdin-quit` is given
   (`crates/cli/src/config.rs:179`,
   `crates/cli/src/args/events.rs:140-160`);
-  `-I` puts the
-  terminal into raw mode,
+  `-I` puts the terminal into raw mode,
   which the manual warns about (`doc/watchexec.1.md:495-503`).
-- Temporary files are written only in the `--emit-events-to=file|json-file|stdio|json-stdio`
-  modes,
+- Temporary files are written only in the `--emit-events-to=file|json-file|stdio|json-stdio` modes,
   through `tempfile::NamedTempFile` in the system temp directory or
   `$WATCHEXEC_TMPDIR` (`crates/cli/src/state.rs:49-71`);
   the default mode creates none.
@@ -1349,18 +1236,15 @@ The design's use (no `--socket`,
 no `-I`,
 no `--emit-events-to`,
 no `--log-file`) touches none of the opt-in surfaces;
-the security boundary that remains is `systemctl --user
-start` and whatever that unit runs.
+the security boundary that remains is `systemctl --user start` and whatever that unit runs.
 
 ## Maintenance audit
 
 Method:
 the skill's "Maintenance audit" section,
-applied on 2026-11-25 against
-`watchexec/watchexec`.
+applied on 2026-11-25 against `watchexec/watchexec`.
 Issue counts come from `gh api -X GET search/issues`;
-the twelve month
-window starts 2025-11-25.
+the twelve month window starts 2025-11-25.
 
 ### E24 Tracker volume and repository state
 
@@ -1377,8 +1261,7 @@ Status:
 pass.
 Primary evidence:
 
-- `gh api repos/watchexec/watchexec` returns
-  `"archived":false`,
+- `gh api repos/watchexec/watchexec` returns `"archived":false`,
   `"disabled":false`,
   `"pushed_at":"2026-11-21T05:24:53Z"`,
   `"stars":7339`,
@@ -1414,14 +1297,12 @@ Candidate and version:
 repository tracker.
 Claim:
 recent issues get maintainer attention;
-the ten most recently updated were all answered or
-closed,
+the ten most recently updated were all answered or closed,
 with a single maintainer doing the answering.
 Gate:
 maintenance audit ("if at most 20 exist,
 inspect all;
-otherwise inspect the 10 most
-recently updated without cherry-picking";
+otherwise inspect the 10 most recently updated without cherry-picking";
 maintainer comments counted separately from actions).
 Status:
 pass.
@@ -1435,8 +1316,7 @@ in order of update
   `bug`,
   macOS pathset can miss an event):
   opened 2026-11-24,
-  one maintainer comment
-  by `passcod` on 2026-11-25.
+  one maintainer comment by `passcod` on 2026-11-25.
   The label was applied by the reporter,
   not by a maintainer
   (`gh api repos/.../issues/1185/timeline` shows `labeled Jac0b-Shi bug`).
@@ -1456,8 +1336,7 @@ in order of update
 - #655 (open since 2023,
   PTY support):
   seventeen comments,
-  maintainer replies through
-  2026-10-06,
+  maintainer replies through 2026-10-06,
   the most recent comment on the issue.
 - #874 (closed),
   #1112 (closed),
@@ -1472,11 +1351,9 @@ in order of update
 Maintainer comments,
 counted separately from actions:
 of the sampled issues,
-eleven comments are
-by `passcod`,
+eleven comments are by `passcod`,
 none by any other maintainer account;
-`injust` commented three times on #1152 and
-is not otherwise identified as a maintainer by these queries.
+`injust` commented three times on #1152 and is not otherwise identified as a maintainer by these queries.
 Actions (labels,
 closures,
 references) that the timeline shows are all `passcod`'s,
@@ -1506,8 +1383,7 @@ Primary evidence:
 the ten most recently updated pull requests
 (`gh api -X GET search/issues -f q='repo:watchexec/watchexec is:pr updated:>=2025-11-25'
 -f sort=updated -f order=desc -f per_page=10`),
-with reviews from
-`gh api repos/watchexec/watchexec/pulls/<n>/reviews`:
+with reviews from `gh api repos/watchexec/watchexec/pulls/<n>/reviews`:
 
 - #1183 "Fix allowlist gitignores at any level",
   external (`noc7c9`),
@@ -1515,8 +1391,7 @@ with reviews from
   +189/-8,
   opened 2026-11-19,
   approved by `passcod` 2026-11-21T04:57Z,
-  merged by `passcod`
-  2026-11-21T05:14Z,
+  merged by `passcod` 2026-11-21T05:14Z,
   so about two days.
 - #1180 "fix(cli):
   trim the extensions given to --exts",
@@ -1556,24 +1431,20 @@ with reviews from
   #1184,
   #1177,
   #1179:
-  `dependabot[bot]` bumps of `taiki-e/install-action` and
-  `softprops/action-gh-release`;
+  `dependabot[bot]` bumps of `taiki-e/install-action` and `softprops/action-gh-release`;
   the older ones were closed as superseded rather than merged.
 
 Unreviewed external fixes:
 none among the sampled set;
-every external code pull request carries a
-`passcod` review before merge.
-The two open external pull requests carry an approval and a
-changes request respectively,
+every external code pull request carries a `passcod` review before merge.
+The two open external pull requests carry an approval and a changes request respectively,
 so the queue is being used.
 Access date:
 2026-11-25.
 Outcome:
 reviewed merges,
 merge latency from days to a week,
-no unreviewed external merge in the
-sample.
+no unreviewed external merge in the sample.
 
 ### E27 Release cadence, and how far `main` runs ahead of the tag
 
@@ -1610,19 +1481,15 @@ Primary evidence:
   v2.4.0 (2026-02-22),
   v2.3.3 (2026-01-20).
   No prerelease flags are set on any of them.
-- `gh api repos/watchexec/watchexec/compare/v2.8.0...main` reports
-  `"status":"ahead"`,
+- `gh api repos/watchexec/watchexec/compare/v2.8.0...main` reports `"status":"ahead"`,
   `"ahead_by":29`,
-  so 29 commits are merged and unreleased as of the
-  access date.
+  so 29 commits are merged and unreleased as of the access date.
   Those include the reviewed external fixes above (#1183,
   #1182,
   #1180).
 - Changelog route:
-  `release-plz.toml:12-17` sets `changelog_update = false` for
-  `watchexec-cli` and `git_release_enable = true`,
-  so the CLI's changelog is the generated
-  release body.
+  `release-plz.toml:12-17` sets `changelog_update = false` for `watchexec-cli` and `git_release_enable = true`,
+  so the CLI's changelog is the generated release body.
   The v2.8.0 body lists the fixes it contains (#1140,
   #1138,
   #1139),
@@ -1635,8 +1502,7 @@ Access date:
 2026-11-25.
 Outcome:
 monthly-ish cadence with bursts (four releases in February,
-four in late August and
-September),
+four in late August and September),
 and a seven-week gap between the tag and `main` at the access date.
 
 ### E28 Maintainer concentration
@@ -1701,10 +1567,8 @@ Primary evidence:
   #1159 (2026-10-25,
   replied 2026-10-27).
 - Two open macOS reports touch the parts this design cares about:
-  #1152 (shutdown hangs on
-  macOS since 8.4.3 with keyboard events,
-  open) and #1185 (a `pathset` change can miss an event
-  on macOS,
+  #1152 (shutdown hangs on macOS since 8.4.3 with keyboard events,
+  open) and #1185 (a `pathset` change can miss an event on macOS,
   open as of the access date).
 - Oldest open issues,
   least recently updated first:
@@ -1719,13 +1583,11 @@ Primary evidence:
   five comments),
   #456 (2022,
   five comments).
-  These are unaddressed feature
-  requests,
+  These are unaddressed feature requests,
   not unanswered bug reports.
 - Security:
   `gh api repos/watchexec/watchexec/contents/SECURITY.md` returns 404,
-  so there is no
-  security policy file at the repository root;
+  so there is no security policy file at the repository root;
   there is no `security` label
   (`gh api repos/watchexec/watchexec/labels`) and no advisory-driven release in the window.
   Dependency updates arrive weekly per ecosystem from `.github/dependabot.yml:3-44`.
@@ -1739,13 +1601,11 @@ no formal security disclosure route was found.
 ## Summary: each hard constraint as pass, fail or open
 
 The hard constraints are the vet report's "Hard constraints" list,
-plus the two round 4
-requirements it folds into that list.
+plus the two round 4 requirements it folds into that list.
 
 Open source with inspectable source:
 pass,
-by E01 (licence text at `LICENSE`) and
-E02 (source at the tag,
+by E01 (licence text at `LICENSE`) and E02 (source at the tag,
 crates.io tree equal to the tag's).
 
 Runs an arbitrary command,
@@ -1758,8 +1618,7 @@ Runs on Linux x86-64,
 macOS arm64 and Windows x64:
 pass,
 by E03,
-E04 and E05 for the artifacts and
-their provenance,
+E04 and E05 for the artifacts and their provenance,
 and E08,
 E09 and E10 for the watching backend on each system.
 
@@ -1769,12 +1628,10 @@ pass,
 by E11 for Linux (create event,
 candidate work,
 per-directory `NonRecursive` watch,
-then a scan that registers nested folders) and E12 for Windows (same code) and macOS (one recursive
-FSEvents stream,
+then a scan that registers nested folders) and E12 for Windows (same code) and macOS (one recursive FSEvents stream,
 reconciled logically).
 Not measured at runtime in this run;
-the repository's own tests at
-`crates/lib/tests/fs_worker_real.rs:484` and `:1045` corroborate the Linux mechanism.
+the repository's own tests at `crates/lib/tests/fs_worker_real.rs:484` and `:1045` corroborate the Linux mechanism.
 
 After a change that lands while a sync runs,
 one more sync starts after that run ends:
@@ -1796,14 +1653,12 @@ by E16,
 with the correction that the pending run is a single coalescing slot rather than a FIFO.
 
 Two further items the vet report asks to be recorded for every candidate,
-which the prompt also
-asked for:
+which the prompt also asked for:
 
 The quiet-period option and its default:
 `--debounce`,
 50 ms,
-a fixed window from the first event
-of a batch,
+a fixed window from the first event of a batch,
 not a trailing quiet period (E18).
 
 Path exclusion:
@@ -1813,14 +1668,12 @@ Path exclusion:
 `--exts`,
 `--filter-prog`,
 plus a default ignore list and ignore-file discovery;
-excluded directories are pruned before
-registration (E19).
+excluded directories are pruned before registration (E19).
 
 inotify watch-limit exhaustion:
 one non-fatal diagnostic naming `max_user_watches`,
 then further registrations are skipped until a watch is freed or a new epoch starts;
-no automatic poll
-fallback (E20).
+no automatic poll fallback (E20).
 
 Security-relevant surfaces:
 none active by default,
@@ -1837,8 +1690,7 @@ sockets and interactive stdin opt-in only (E23).
   as instructed.
   Consequently no behaviour in this file is measured:
   the watch count for the 1454-folder tree,
-  the queue timing
-  window in E16,
+  the queue timing window in E16,
   and every macOS and Windows claim are source readings.
 - The candidate's own test suites were read,
   not executed (`crates/lib/tests/fs_worker_real.rs`,
@@ -1847,8 +1699,7 @@ sockets and interactive stdin opt-in only (E23).
   `crates/cli/integration/*.sh`).
 - The vet report's "External execution gate",
   "Finalist validation",
-  scoring and recommendation
-  remain untouched and open.
+  scoring and recommendation remain untouched and open.
 - The clone at `/home/user/temp/agent/watchexec-source-for-garage-watcher-vet-2026-11-25` and the
   scratch folder `/home/user/temp/agent/watcher-targeted-evidence-watchexec-scratch-2026-11-25`
   are deleted when this run ends,
@@ -1862,18 +1713,14 @@ sockets and interactive stdin opt-in only (E23).
   That is the README feature bullet,
   but at 2.8.0 the default
   for `--emit-events-to` is `none` (`crates/cli/src/args/events.rs:303-308`),
-  so paths reach
-  neither the environment nor stdin unless asked for (E14).
-- The vet report's ledger entry says watch-limit exhaustion "is not documented in the manual page
-  read".
+  so paths reach neither the environment nor stdin unless asked for (E14).
+- The vet report's ledger entry says watch-limit exhaustion "is not documented in the manual page read".
   That holds for the man page,
-  but the source carries a dedicated diagnostic with a link
-  to a project documentation page,
+  but the source carries a dedicated diagnostic with a link to a project documentation page,
   and the behaviour is report-and-degrade (E20),
   which is more
   than "not documented".
-- The vet report quotes `--on-busy-update=queue` as "run the command once again when the current
-  run has finished".
+- The vet report quotes `--on-busy-update=queue` as "run the command once again when the current run has finished".
   The code adds a detail the sentence hides:
   at most one run is pending,
   and several changes during one run collapse into that single run (E16).
@@ -1894,7 +1741,5 @@ sockets and interactive stdin opt-in only (E23).
   debounce,
   exclusion,
   inotify limits and security.
-  It did not ask for the
-  startup run (E21) or the error-reporting behaviour (E22);
-  both are recorded because they change
-  what a service wrapper has to do.
+  It did not ask for the startup run (E21) or the error-reporting behaviour (E22);
+  both are recorded because they change what a service wrapper has to do.

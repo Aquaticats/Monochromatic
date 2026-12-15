@@ -18,8 +18,7 @@ Generated 2026-06-15.
 
 This audit compares [`alexpasmantier/television`](https://github.com/alexpasmantier/television)
 with keeping [`sharkdp/fd`](https://github.com/sharkdp/fd)
-plus [`BurntSushi/ripgrep`](https://github.com/BurntSushi/ripgrep)
-as the repo's file and text search primitives.
+plus [`BurntSushi/ripgrep`](https://github.com/BurntSushi/ripgrep) as the repo's file and text search primitives.
 It also checks serious adjacent fuzzy-picker alternatives,
 because a recommendation that only compares the named tool against incumbents can miss the better third option.
 
@@ -33,8 +32,7 @@ not as a replacement for either one.
 
 The decisive fact is that Television's own built-in Unix `files` channel runs `fd -t f`,
 and its built-in Unix `text` channel runs `rg . --no-heading --line-number ...`.
-Those source definitions live in the audited clone at
-`/tmp/agent/television-20260615/cable/unix/files.toml` and
+Those source definitions live in the audited clone at `/tmp/agent/television-20260615/cable/unix/files.toml` and
 `/tmp/agent/television-20260615/cable/unix/text.toml`.
 So adopting Television for file and text search does not remove `fd` or `rg`.
 It adds a picker,
@@ -93,20 +91,17 @@ Audited clone commits:
 Serious alternatives surveyed:
 
 - `junegunn/fzf`,
-   cloned to `/tmp/agent/fzf-20260615` from
-  [`junegunn/fzf`](https://github.com/junegunn/fzf).
+   cloned to `/tmp/agent/fzf-20260615` from [`junegunn/fzf`](https://github.com/junegunn/fzf).
   Rejected as an `fd` plus `rg` replacement because it is a fuzzy picker.
   It can consume command output and has a built-in file walker,
   but it does not provide ripgrep's text-search engine or fd's exact filesystem filtering surface.
   It is a strong alternative to Television when the only requirement is a mature picker.
 - `skim-rs/skim`,
-   cloned to `/tmp/agent/skim-20260615` from
-  [`skim-rs/skim`](https://github.com/skim-rs/skim).
+   cloned to `/tmp/agent/skim-20260615` from [`skim-rs/skim`](https://github.com/skim-rs/skim).
   Rejected as an `fd` plus `rg` replacement for the same boundary reason,
   and because local validation found interactive ANSI tests failing in this environment.
 - `jhawthorn/fzy`,
-   cloned to `/tmp/agent/fzy-20260615` from
-  [`jhawthorn/fzy`](https://github.com/jhawthorn/fzy).
+   cloned to `/tmp/agent/fzy-20260615` from [`jhawthorn/fzy`](https://github.com/jhawthorn/fzy).
   Rejected because it is a focused 4,721-line C fuzzy selector without Television's channel system,
   preview/action surface,
    or fd/ripgrep replacement semantics.
@@ -115,8 +110,7 @@ Serious alternatives surveyed:
   It is a content grep alternative,
    not a fuzzy picker and not a direct `fd` replacement,
   so it was not a finalist for this comparison.
-- `npm search 'fuzzy finder cli terminal'` returned JavaScript fuzzy libraries and wrappers
-  such as `fuzzy`,
+- `npm search 'fuzzy finder cli terminal'` returned JavaScript fuzzy libraries and wrappers such as `fuzzy`,
    `fast-fuzzy`,
    `@ff-labs/fff-node`,
    `@ff-labs/fff-bun`,
@@ -131,8 +125,7 @@ The repo already treats `fd` and `rg` as baseline tools:
   `aqua:sharkdp/fd broken as of 2026-03-07, falling back to cargo`.
 - Root `mise.toml` configures `ripgrep = "latest"`.
 - `mise.lock` pins ripgrep `15.1.0` artifacts by platform with SHA-256 checksums.
-- `package/dev-script/file-enforcer/data/packages.overrides.ts` maps the `rg` binary
-  to the `ripgrep` package name.
+- `package/dev-script/file-enforcer/data/packages.overrides.ts` maps the `rg` binary to the `ripgrep` package name.
 - `package/dev-script/watch-restart/src/filters/hidden.ts` explicitly cites `fd` and `rg`
   ergonomics for default hidden-file exclusion.
 
@@ -176,8 +169,7 @@ Production paths inspected:
   caches preview text when configured,
    and aborts jobs that exceed the default timeout.
 - `television/utils/command.rs` formats and executes external actions.
-- `cable/unix/files.toml` and `cable/unix/text.toml` show the built-in file and text channels
-  depending on `fd`,
+- `cable/unix/files.toml` and `cable/unix/text.toml` show the built-in file and text channels depending on `fd`,
    `rg`,
    and `bat`.
 
@@ -204,8 +196,7 @@ which is not a safe POSIX shell token.
 
 I reproduced this through the release `tv` binary,
 not only through a reimplementation of the quoting rule.
-The probe created a temporary cable channel whose source emitted
-`x'; printf TV_INJECTION_MARKER; echo z #`,
+The probe created a temporary cable channel whose source emitted `x'; printf TV_INJECTION_MARKER; echo z #`,
 bound `enter` to an action with `command = "printf '<%s>\\n' {}"`,
 ran `tv --cable-dir <tmp>/cable files` under a Python pseudo-terminal,
 and sent Enter after the candidate was rendered.
@@ -228,8 +219,7 @@ it is a command-injection class boundary bug.
 `/tmp/agent/fd-20260615/src/exec/mod.rs` builds `std::process::Command` argv values,
 adds path arguments directly,
 and does not shell-interpolate filenames for `--exec` or `--exec-batch`.
-`fzf` also has a correct POSIX quoting primitive in
-`/tmp/agent/fzf-20260615/src/util/util_unix.go`,
+`fzf` also has a correct POSIX quoting primitive in `/tmp/agent/fzf-20260615/src/util/util_unix.go`,
 where `QuoteEntry` replaces `'` with `'\''`.
 
 ### Television tests and validation
@@ -411,8 +401,7 @@ Tests and CI:
 
 Local validation:
 
-- `CARGO_BUILD_JOBS=2 cargo test --locked --workspace --features pcre2` passed
-  in `/tmp/agent/ripgrep-20260615`.
+- `CARGO_BUILD_JOBS=2 cargo test --locked --workspace --features pcre2` passed in `/tmp/agent/ripgrep-20260615`.
 - `/tmp/agent/ripgrep-20260615/target/debug/rg needle <fixture>` returned the expected file matches.
 
 Interpretation:
@@ -595,8 +584,7 @@ those events are not counted as maintainer-authored actions.
 
 - 194 non-PR issues updated since 2025-06-15.
 - In the 20 sampled issues,
-   6 had owner comments and 16 had generic timeline events
-  such as labels,
+   6 had owner comments and 16 had generic timeline events such as labels,
    closes,
    references,
    or cross-references.
