@@ -486,8 +486,10 @@ The highest chiplet reading was 92.5 °C.
 
 This matches the prediction and supports the cause given under "Causes in the code",
 on one episode.
-With one degree of slack `Tctl` can pass the number for an instant:
+With one degree of slack `Tctl` can reach the number:
 in the captures it rose as much as 10.5 °C in 500 ms.
+In the first 13 minutes after the change the watcher recorded one sample at 90.0 °C among 81 and none over it.
+The capture at 100 ms held no reading at 90 °C or more among 6,002.
 The comparison of the ten-second samples under load is still owed:
 in the first eleven minutes after the change the watcher recorded no sample under load.
 
