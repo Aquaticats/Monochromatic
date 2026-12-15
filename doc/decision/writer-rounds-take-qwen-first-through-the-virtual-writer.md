@@ -545,9 +545,8 @@ Read that day:
   `429 "Your token-plan 1-month quota has been exhausted. The quota will reset at 12-18 16:00:00 UTC."`,
   so until then the router moves each request on to Synthetic's member.
 - The listing no longer holds `qwen4-max-preview`,
-  which the driver's `qwen-token-plan` pool names.
-  Nothing was changed there:
-  the owner's words name the DeepSeek member alone.
+  which the driver's `qwen-token-plan` pool named.
+  "The review pool runs qwen4-max" in this record is what the owner then decided.
 
 ### The pool list is written in one place
 
@@ -580,3 +579,36 @@ and stays there.
 not a pool list,
 and no package writes it.
 The records of past days in this file keep the ids they were written with.
+
+### The review pool runs qwen4-max
+
+Asked in the question tool on 2026-12-15 which model the qwen plan's review pool should use,
+the owner chose "Use qwen4-max (Recommended)".
+Not chosen:
+"Keep the preview",
+and "Close the pool".
+
+What was read before asking,
+at 2026-12-15T08:50:46-05:00:
+the plan's listing holds `qwen4-max` and not `qwen4-max-preview`,
+yet the plan still knows the preview,
+since a request for it answered the spent-quota `429` that `qwen4-max` answered,
+where a made-up id answered `404 "Model not exist."`.
+No answer of `qwen4-max` has been seen on this plan:
+its quota is spent until 2026-12-18 16:00 UTC by its own words.
+
+So the pool `qwen-token-plan` runs `qwen4-max` at its same limit of 5,
+reviews of a change run on it,
+and the Qwen plugins' facts table takes Pi's `qwen4-max` row.
+
+### The thinking cap also covers models Pi's catalog does not name
+
+Asked the same day,
+after "Accept 1.10" had given three Qwen rows Pi's `thinking_budget`,
+whether models with no known effort levels that Pi's catalog does not name,
+such as `auto`,
+keep that cap too,
+the owner chose "Keep it for all (Recommended)".
+Not chosen:
+"Only the three Pi names".
+No request has shown that `auto` accepts the field.

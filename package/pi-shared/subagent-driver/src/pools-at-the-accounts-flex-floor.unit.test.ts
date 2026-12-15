@@ -18,7 +18,7 @@ import {
   NEURALWATT_KIMI_FLEX,
   OPENCODE_GO,
   PROVIDER_POOLS,
-  QWEN_PLAN_QWEN4_MAX_PREVIEW,
+  QWEN_PLAN_QWEN4_MAX,
   VIRTUAL_WRITER,
   type FlexFloorReading,
   type PoolMembership,
@@ -161,7 +161,7 @@ await describe({
             expect(isAFlexLane({ pool: NEURALWATT_DEEPSEEK_FLEX, },),).toBe(true,);
             expect(isAFlexLane({ pool: NEURALWATT_KIMI_FLEX, },),).toBe(true,);
             expect(isAFlexLane({ pool: OPENCODE_GO, },),).toBe(false,);
-            expect(isAFlexLane({ pool: QWEN_PLAN_QWEN4_MAX_PREVIEW, },),).toBe(false,);
+            expect(isAFlexLane({ pool: QWEN_PLAN_QWEN4_MAX, },),).toBe(false,);
           },
         },),
       ],

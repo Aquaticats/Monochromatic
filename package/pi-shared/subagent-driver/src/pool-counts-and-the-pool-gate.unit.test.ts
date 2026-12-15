@@ -18,7 +18,7 @@ import {
   OPENCODE_GO_DEEPSEEK_MODEL,
   type PooledModel,
   QWEN_PLAN_DEEPSEEK_MODEL,
-  QWEN_PLAN_QWEN4_MAX_PREVIEW_MODEL,
+  QWEN_PLAN_QWEN4_MAX_MODEL,
 } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import {
   ALREADY_RUNNING_EXIT_STATUS,
@@ -46,7 +46,7 @@ import {
   PoolLimitsError,
   type ProviderPool,
   QWEN_PLAN_DEEPSEEK,
-  QWEN_PLAN_QWEN4_MAX_PREVIEW,
+  QWEN_PLAN_QWEN4_MAX,
   firstDefaultPoolWithRoom,
   freeSpaceFloorTextOf,
   freeSpaceTextOf,
@@ -395,9 +395,9 @@ await describe({
               model: NEURALWATT_KIMI_FLEX.model,
             },),).toEqual(inPool(NEURALWATT_KIMI_FLEX,),);
             expect(poolNamed({
-              provider: QWEN_PLAN_QWEN4_MAX_PREVIEW.provider,
-              model: QWEN_PLAN_QWEN4_MAX_PREVIEW.model,
-            },),).toEqual(inPool(QWEN_PLAN_QWEN4_MAX_PREVIEW,),);
+              provider: QWEN_PLAN_QWEN4_MAX.provider,
+              model: QWEN_PLAN_QWEN4_MAX.model,
+            },),).toEqual(inPool(QWEN_PLAN_QWEN4_MAX,),);
             expect(poolNamed({
               provider: 'synthetic',
               model: 'moonshotai/Kimi-K3.1-Pro',
@@ -417,7 +417,7 @@ await describe({
               [NEURALWATT_DEEPSEEK_FLEX_MODEL, NEURALWATT_DEEPSEEK_FLEX],
               [OPENCODE_GO_DEEPSEEK_MODEL, OPENCODE_GO],
               [NEURALWATT_KIMI_FLEX_MODEL, NEURALWATT_KIMI_FLEX],
-              [QWEN_PLAN_QWEN4_MAX_PREVIEW_MODEL, QWEN_PLAN_QWEN4_MAX_PREVIEW],
+              [QWEN_PLAN_QWEN4_MAX_MODEL, QWEN_PLAN_QWEN4_MAX],
             ];
             expect(wordsOfAUnit.length,).toBe(PROVIDER_POOLS.length,);
             for (const [model, pool,] of wordsOfAUnit) {
@@ -472,7 +472,7 @@ await describe({
             expect(poolTakesNoNewRun({ pool: NEURALWATT_KIMI_FLEX, },),).toBe(true,);
             expect(poolTakesNoNewRun({ pool: OPENCODE_GO, },),).toBe(false,);
             expect(poolTakesNoNewRun({ pool: NEURALWATT_DEEPSEEK_FLEX, },),).toBe(false,);
-            expect(poolTakesNoNewRun({ pool: QWEN_PLAN_QWEN4_MAX_PREVIEW, },),).toBe(false,);
+            expect(poolTakesNoNewRun({ pool: QWEN_PLAN_QWEN4_MAX, },),).toBe(false,);
           },
         },),
       ],
@@ -618,7 +618,7 @@ await describe({
             // (Recommended)" (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`).
             expect(openDefaultPools(),).toContain(QWEN_PLAN_DEEPSEEK,);
             // The pools one model alone takes are never a default run's.
-            expect(openDefaultPools(),).not.toContain(QWEN_PLAN_QWEN4_MAX_PREVIEW,);
+            expect(openDefaultPools(),).not.toContain(QWEN_PLAN_QWEN4_MAX,);
             expect(openDefaultPools(),).not.toContain(NEURALWATT_KIMI_FLEX,);
             // The first pool is taken until it is full, and only then the next one.
             expect(firstDefaultPoolWithRoom({
@@ -752,14 +752,14 @@ await describe({
              The pools with the qwen 4 pool closed by a caller, as a coordinator closes a pool whose week is spent.
              */
             const pools = poolsWithTheseLimits({
-              limits: limitsIn({ listed: `${QWEN_PLAN_QWEN4_MAX_PREVIEW.name}=0`, },),
+              limits: limitsIn({ listed: `${QWEN_PLAN_QWEN4_MAX.name}=0`, },),
             },);
             /**
              The pool the run's own words name, which is the pool the caller closed.
              */
             const requested = poolNamed({
-              provider: QWEN_PLAN_QWEN4_MAX_PREVIEW.provider,
-              model: QWEN_PLAN_QWEN4_MAX_PREVIEW.model,
+              provider: QWEN_PLAN_QWEN4_MAX.provider,
+              model: QWEN_PLAN_QWEN4_MAX.model,
             },);
             expect(poolChoiceFor({
               requested,

@@ -301,7 +301,7 @@ await describe({
          A row the table does not carry, said here as a stand-in: the decision
          under test is that it is left out, not what its numbers are.
          */
-        const addedId = 'qwen4-max';
+        const addedId = 'a-row-the-table-does-not-name';
         /**
          What the step read out of a catalog carrying that row.
          */
@@ -430,7 +430,7 @@ await describe({
   name: qwenTokenPlanIndividualFactsFrom.name,
   children: [
     it({
-      name: 'assembles the twelve catalog rows, the documented row and the seven media rows',
+      name: 'assembles the catalog rows, the documented row and the seven media rows',
       fn: async () => {
         /**
          The table assembled from one stand-in read.
@@ -506,7 +506,7 @@ await describe({
         /**
          The row the table does not carry.
          */
-        const addedId = 'qwen4-max';
+        const addedId = 'a-row-the-table-does-not-name';
         /**
          The table assembled from a catalog carrying that row.
          */
@@ -670,13 +670,13 @@ await describe({
         expect(writtenLine({
           write: {
             rowIds: ['a', 'b',],
-            ignoredIds: ['qwen4-max',],
+            ignoredIds: ['a-left-out-id',],
             installedPiVersion: '1.7.0',
           },
           targetFile: pathToFileURL('/package/src/generated/facts.generated.ts',),
           fromDirectory: pathToFileURL('/package/',),
         },),).toBe(
-          'wrote src/generated/facts.generated.ts with 2 rows from @earendil-works/pi-ai 1.7.0; left out qwen4-max',
+          'wrote src/generated/facts.generated.ts with 2 rows from @earendil-works/pi-ai 1.7.0; left out a-left-out-id',
         );
       },
     },),
@@ -988,16 +988,9 @@ await describe({
   name: 'the generated facts this build wrote',
   children: [
     it({
-      name: 'carry the twelve ids the table names, in the table order',
+      name: 'carry the ids the table names, in the table order',
       fn: async () => {
         expect(Object.keys(qwenTokenPlanCatalogFactsFromPi,),).toEqual(TABLE_IDS,);
-      },
-    },),
-    it({
-      name: 'carry no row for the catalog id the table leaves out',
-      fn: async () => {
-        expect(Object.hasOwn(qwenTokenPlanCatalogFactsFromPi, 'qwen4-max',),)
-          .toBe(false,);
       },
     },),
     it({

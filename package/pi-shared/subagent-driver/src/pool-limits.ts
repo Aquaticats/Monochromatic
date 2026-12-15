@@ -22,7 +22,7 @@ import {
   OPENCODE_GO_DEEPSEEK_MODEL,
   type PooledModel,
   QWEN_PLAN_DEEPSEEK_MODEL,
-  QWEN_PLAN_QWEN4_MAX_PREVIEW_MODEL,
+  QWEN_PLAN_QWEN4_MAX_MODEL,
   VIRTUAL_REVIEWER_ID,
   VIRTUAL_SELECTION_PROVIDER,
   VIRTUAL_WRITER_ID,
@@ -95,7 +95,7 @@ export const CLOSED_POOL_LIMIT = 0;
  The model is the 1214 checkpoint since 2026-12-15, when the owner wrote "Change Qwen's to deepseek-v4.1-flash-1214 too."
  (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`, "Qwen's member is its 1214 checkpoint too").
 
- The limit is 5, taken from {@link QWEN_PLAN_QWEN4_MAX_PREVIEW} on the same plan rather than measured on this model: that comment
+ The limit is 5, taken from {@link QWEN_PLAN_QWEN4_MAX} on the same plan rather than measured on this model: that comment
  reads the plan's answer "429 ... Allocated quota exceeded" as its limit on tokens a second or a minute, its own advice of six to
  eight agents on its largest personal tier, and a retry after about a minute as what lets a run live through the answer. Nothing
  has measured this model, so nothing argues for a different number.
@@ -271,7 +271,12 @@ export const NEURALWATT_KIMI_FLEX: ProviderPool = {
 };
 
 /**
- The qwen plan's `qwen4-max-preview` pool, which only a run naming that model takes.
+ The qwen plan's Qwen 4 Max pool, which only a run naming that model takes, and which every review of a change runs on.
+
+ It ran the model's preview until 2026-12-15. The plan's listing no longer held the preview that day, and the owner, asked which model
+ the pool should use, chose "Use qwen4-max (Recommended)"
+ (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`, "The review pool runs qwen4-max"). Everything measured
+ below was measured on the preview.
 
  The owner, 2026-11-11T16:3x-05:00: "qwen-token-plan-individual  qwen4-max-preview is now available in Pi. Check if it can
  replace Kimi or Sonnet." Then, 2026-11-11T19:27-05:00: "Make the Qwen 4 pool 18, and use it for reviews INSTEAD of Kimi."
@@ -306,10 +311,10 @@ export const NEURALWATT_KIMI_FLEX: ProviderPool = {
  lower the number by one at each such ending; that rule is withdrawn, because the answer comes at any count and the rule would
  only walk the pool down to nothing.
  */
-export const QWEN_PLAN_QWEN4_MAX_PREVIEW: ProviderPool = {
+export const QWEN_PLAN_QWEN4_MAX: ProviderPool = {
   name: 'qwen-token-plan',
-  provider: QWEN_PLAN_QWEN4_MAX_PREVIEW_MODEL.provider,
-  model: QWEN_PLAN_QWEN4_MAX_PREVIEW_MODEL.id,
+  provider: QWEN_PLAN_QWEN4_MAX_MODEL.provider,
+  model: QWEN_PLAN_QWEN4_MAX_MODEL.id,
   limit: 5,
   wallFactor: 1,
   takesDefaultRuns: false,
@@ -324,7 +329,7 @@ const EVERY_POOL: readonly ProviderPool[] = [
   NEURALWATT_DEEPSEEK_FLEX,
   NEURALWATT_STANDARD,
   NEURALWATT_KIMI_FLEX,
-  QWEN_PLAN_QWEN4_MAX_PREVIEW,
+  QWEN_PLAN_QWEN4_MAX,
 ];
 
 /**
@@ -761,7 +766,7 @@ export function poolNamed({
 
  @example
  ```ts
- const counted = poolOfThatNameIn({ pool: QWEN_PLAN_QWEN4_MAX_PREVIEW, pools: tallies.pools, },);
+ const counted = poolOfThatNameIn({ pool: QWEN_PLAN_QWEN4_MAX, pools: tallies.pools, },);
  ```
  */
 export function poolOfThatNameIn({

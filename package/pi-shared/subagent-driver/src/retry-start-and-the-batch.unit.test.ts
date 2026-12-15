@@ -31,7 +31,7 @@ import {
   type FreeSpace,
   type GoingRun,
   GATE_OUTPUT_TAIL_CHARACTERS,
-  QWEN_PLAN_QWEN4_MAX_PREVIEW,
+  QWEN_PLAN_QWEN4_MAX,
   type ProviderPool,
   gateOutcomeOf,
   talliesOf,
@@ -257,7 +257,7 @@ function roomToSpare(): FreeSpace {
 
  @example
  ```ts
- const run = aRunIn(QWEN_PLAN_QWEN4_MAX_PREVIEW, 'review-a');
+ const run = aRunIn(QWEN_PLAN_QWEN4_MAX, 'review-a');
  ```
  */
 function aRunIn(pool: ProviderPool, name: string,): GoingRun {
@@ -422,8 +422,8 @@ await describe({
               periodMilliseconds: 10,
               words: [
                 '--name=a-review',
-                '--provider=qwen-token-plan-individual',
-                '--model=qwen4-max-preview',
+                `--provider=${QWEN_PLAN_QWEN4_MAX.provider}`,
+                `--model=${QWEN_PLAN_QWEN4_MAX.model}`,
               ],
               report: function report(line,) {
                 reported.push(line,);
@@ -485,7 +485,7 @@ await describe({
             /**
              The pool every review of this batch asks for, whose limit is read from the table rather than written here.
              */
-            const pool = QWEN_PLAN_QWEN4_MAX_PREVIEW;
+            const pool = QWEN_PLAN_QWEN4_MAX;
             /**
              The batch list: one review more than the pool holds, so the last one has to wait for a slot.
              */

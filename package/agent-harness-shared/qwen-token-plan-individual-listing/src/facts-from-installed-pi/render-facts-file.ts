@@ -440,7 +440,7 @@ export function renderPiOwnedFactsFile({
     ' and ignored by Git.',
     '',
     ' Every fact here is a limit or a capability Pi owns, so `OLR` has it read',
-    ' from Pi at build time instead of typed in this package: the twelve catalog',
+    ' from Pi at build time instead of typed in this package: the catalog',
     ' rows of the Qwen Token Plan facts table, and the window and output cap Pi',
     ' gives a model that declares none. A Pi release that changes a number',
     ' changes this file at the next build, with no edit by a person.',
@@ -465,7 +465,7 @@ export function renderPiOwnedFactsFile({
     '',
     ...exportedLines({
       doc: [
-        'The exported module the twelve rows were read through: pi-ai\'s',
+        'The exported module the rows were read through: pi-ai\'s',
         '`./providers/*` subpath, whose generated `.models` module carries the',
         'route\'s catalog rows.',
       ],
@@ -496,7 +496,7 @@ export function renderPiOwnedFactsFile({
     },),
     '',
     '/**',
-    ' The twelve catalog rows of the Qwen Token Plan facts table, keyed by the',
+    ' The catalog rows of the Qwen Token Plan facts table, keyed by the',
     ' table\'s own id and in the table\'s order: name, window, output cap, input',
     ' kinds, reasoning flag and image-input limits, exactly as',
     ` \`${catalogSpecifier}\` states them.`,

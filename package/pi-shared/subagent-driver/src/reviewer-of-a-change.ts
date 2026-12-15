@@ -2,27 +2,28 @@
  Who reviews a change, and what a review of one is called: the provider and model every review runs on, the names of its run,
  branch and folder, and the files a review writes.
 
- The provider and model are named here alone, so a review of another model is one edit, and no command, option, run, branch or
- folder carries a model's name: a review of the change `x` is the run `review-x`, on branch `test/review-x`, in the folder
+ The provider and model are read from the one record of the pools' models, so a review of another model is one edit there, and no
+ command, option, run, branch or folder carries a model's name: a review of the change `x` is the run `review-x`, on branch `test/review-x`, in the folder
  `<reviews folder>/x`.
 
  @module
  */
 
+import { QWEN_PLAN_QWEN4_MAX_MODEL, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import { join, } from 'node:path';
 
 /**
  The provider every review of a change runs on.
 
  The owner, 2026-11-11T19:27-05:00: "Make the Qwen 4 pool 18, and use it for reviews INSTEAD of Kimi." So reviews go to the
- qwen plan's `qwen4-max-preview` pool, whose provider and model are this pair.
+ qwen plan's Qwen 4 Max pool, whose provider and model are this pair.
  */
-export const REVIEWING_PROVIDER = 'qwen-token-plan-individual';
+export const REVIEWING_PROVIDER: string = QWEN_PLAN_QWEN4_MAX_MODEL.provider;
 
 /**
  The model every review of a change runs on, which only the qwen plan's `qwen-token-plan` pool takes.
  */
-export const REVIEWING_MODEL = 'qwen4-max-preview';
+export const REVIEWING_MODEL: string = QWEN_PLAN_QWEN4_MAX_MODEL.id;
 
 /**
  The start of the run name of a review, so a review of the change `x` is the run `review-x`.

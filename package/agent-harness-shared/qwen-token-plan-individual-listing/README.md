@@ -33,7 +33,7 @@ and zero DSH peers.
 It does read Pi when it builds,
 which is the one thing that trust note costs.
 Rule `OLR` of `AGENTS.md` forbids typing a limit someone else owns:
- the twelve catalog rows of the facts table,
+ the catalog rows of the facts table,
  the image-input limits every image row carries,
  and the window and output cap Pi gives a model that declares neither.
 All three come from the installed Pi,
@@ -64,7 +64,7 @@ workspace consumers use `/ts` for their source
  efforts dict,
  image-input limits,
  wire-compat pins).
- The twelve catalog rows take every limit and capability from the generated
+ The catalog rows take every limit and capability from the generated
  file this package's build step writes out of the installed Pi.
  The ids,
  their order,

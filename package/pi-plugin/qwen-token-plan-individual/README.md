@@ -177,22 +177,18 @@ The service's own page for client tools gives the same host for the individual p
 
 [qwencloud-more-tools]: https://docs.qwencloud.com/developer-guides/clients-and-developer-tools/other-tools#:~:text=token%2Dplan.maas.qwencloudapi.com
 
-### What stays different on purpose
+### What stayed different until 2026-12-15
 
-`qwen4-max` is served here and by the DSH plugin neither:
-the facts table names no id for it,
-on the owner's answer that keeps it out.
-The answer's text:
-"`qwen4-max` is not picked up unless the owner says so."
-The record:
-`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"The Qwen facts table of thirteen rows".
-The same answer chose the build step that reads twelve rows out of the installed Pi,
-and the option it picked was "Generate twelve rows (Recommended)".
-
-So the golden suite compares the twelve rows this plugin projects,
-and it names `qwen4-max` as the one builtin id it leaves unserved.
-That is what makes a row pi-ai adds still fail here.
+`qwen4-max` was left out of the facts table,
+on the owner's answer of 2026-11-30 that it "is not picked up unless the owner says so"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The Qwen facts table of thirteen rows").
+The owner said so on 2026-12-15
+(`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
+"The review pool runs qwen4-max"),
+so the table takes every row of Pi's catalog,
+and the golden suite names no builtin id as left unserved.
+A row pi-ai adds still fails there until a person decides on it.
 
 ## The pi-ai 1.10.0 catalog move
 
@@ -256,7 +252,7 @@ offers `off` as `deepseek-v4.1-flash-1017` does.
  so a row pi-ai adds fails the suite until a person reviews it.
 - Every limit the route serves is Pi's own.
  It is read at build time (`OLR`):
- the shared listing core's build step writes the twelve catalog rows,
+ the shared listing core's build step writes the catalog rows,
  and Pi's default window and output cap,
  into a file it imports,
  and this package supplies the read.

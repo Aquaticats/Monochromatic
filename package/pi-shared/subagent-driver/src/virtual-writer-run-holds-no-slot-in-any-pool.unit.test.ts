@@ -31,7 +31,7 @@ import {
   OPENCODE_GO,
   PROVIDER_POOLS,
   QWEN_PLAN_DEEPSEEK,
-  QWEN_PLAN_QWEN4_MAX_PREVIEW,
+  QWEN_PLAN_QWEN4_MAX,
   type PoolGateOptions,
   type PoolMembership,
   type ProviderPool,
@@ -674,7 +674,7 @@ await describe({
             /**
              Every slot of a pool only its own model takes, held by runs pinned to it.
              */
-            const runs = runsIn(QWEN_PLAN_QWEN4_MAX_PREVIEW, QWEN_PLAN_QWEN4_MAX_PREVIEW.limit,);
+            const runs = runsIn(QWEN_PLAN_QWEN4_MAX, QWEN_PLAN_QWEN4_MAX.limit,);
             /**
              What the gate answered for a run that names that pool.
              */
@@ -683,8 +683,8 @@ await describe({
                 runsFolder: A_RUNS_FOLDER,
                 countsOnly: false,
                 name: 'another',
-                provider: QWEN_PLAN_QWEN4_MAX_PREVIEW.provider,
-                model: QWEN_PLAN_QWEN4_MAX_PREVIEW.model,
+                provider: QWEN_PLAN_QWEN4_MAX.provider,
+                model: QWEN_PLAN_QWEN4_MAX.model,
                 wallSeconds: 600,
                 commandLine: ['--name=another',],
               },
@@ -695,7 +695,7 @@ await describe({
             },);
             expect(outcome.action,).toBe('no-room',);
             expect((outcome.action === 'no-room') ? outcome.status : 0,).toBe(NO_SLOT_EXIT_STATUS,);
-            expect(outcome.lines[0],).toContain(`${QWEN_PLAN_QWEN4_MAX_PREVIEW.name} ${String(QWEN_PLAN_QWEN4_MAX_PREVIEW.limit,)}/${String(roomIn(QWEN_PLAN_QWEN4_MAX_PREVIEW,),)}`,);
+            expect(outcome.lines[0],).toContain(`${QWEN_PLAN_QWEN4_MAX.name} ${String(QWEN_PLAN_QWEN4_MAX.limit,)}/${String(roomIn(QWEN_PLAN_QWEN4_MAX,),)}`,);
           },
         },),
       ],

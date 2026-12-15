@@ -23,7 +23,7 @@ import {
   type PoolMembership,
   type ProviderPool,
   QWEN_PLAN_DEEPSEEK,
-  QWEN_PLAN_QWEN4_MAX_PREVIEW,
+  QWEN_PLAN_QWEN4_MAX,
   poolNamed,
   poolOfARunNamingNoProvider,
   poolTakesNoNewRun,
@@ -182,7 +182,7 @@ await describe({
         expect(taken.took === 'a-pool' ? taken.pool.name : '',).toBe(QWEN_PLAN_DEEPSEEK.name,);
         expect(taken.took === 'a-pool' ? taken.movesTheRun : false,).toBe(true,);
         // The pool one model alone takes is never a default run's.
-        expect(taken.took === 'a-pool' ? taken.pool.name : '',).not.toBe(QWEN_PLAN_QWEN4_MAX_PREVIEW.name,);
+        expect(taken.took === 'a-pool' ? taken.pool.name : '',).not.toBe(QWEN_PLAN_QWEN4_MAX.name,);
         expect(QWEN_PLAN_DEEPSEEK.limit,).toBeGreaterThan(0,);
       },
     },),
@@ -277,7 +277,7 @@ await describe({
         expect(taken.refusal,).toContain(`  ${OPENCODE_GO.name}: takes no new run: ${POOL_LIMITS_VARIABLE} set its limit to zero`,);
         expect(taken.refusal,).toContain(`  ${NEURALWATT_DEEPSEEK_FLEX.name}: takes no new run: ${POOL_LIMITS_VARIABLE} set its limit to zero`,);
         // A pool a run naming no provider may not take is not named: the qwen plan's preview pool is open here and is not the run's.
-        expect(taken.refusal,).not.toContain(QWEN_PLAN_QWEN4_MAX_PREVIEW.name,);
+        expect(taken.refusal,).not.toContain(QWEN_PLAN_QWEN4_MAX.name,);
         expect(taken.refusal,).toContain(POOL_LIMITS_VARIABLE,);
       },
     },),

@@ -92,18 +92,16 @@ const REASONING_WITHOUT_EFFORTS_ID = 'qwen3.7-max';
 const REASONING_WITH_EFFORTS_ID = 'qwen3.8-max';
 
 /**
- Builtin catalog ids this package's facts table deliberately leaves unserved.
- Pi's catalog carries `qwen4-max` and the facts table names no id for it, on the
- owner's answer that keeps it out
- (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
- "The Qwen facts table of thirteen rows": "`qwen4-max` is not picked up unless
- the owner says so").
+ Builtin catalog ids this package's facts table deliberately leaves unserved:
+ none since 2026-12-15, when the owner let `qwen4-max` in
+ (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
+ "The review pool runs qwen4-max").
 
  A builtin id that appears unserved without this list naming it fails the
  suite below, which is the same tripwire the pinned fixture is: a pi-ai release
  that adds a row reaches a person here before it reaches a session.
  */
-const BUILTIN_IDS_THE_FACTS_TABLE_LEAVES_UNSERVED: readonly string[] = ['qwen4-max'];
+const BUILTIN_IDS_THE_FACTS_TABLE_LEAVES_UNSERVED: readonly string[] = [];
 
 //endregion Constants
 

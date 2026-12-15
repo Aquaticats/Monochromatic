@@ -133,11 +133,12 @@ export const NEURALWATT_KIMI_FLEX_MODEL: PooledModel = {
 };
 
 /**
- Qwen 4 Max's preview on the owner's individual Qwen token plan.
+ Qwen 4 Max on the owner's individual Qwen token plan, which every review of a change runs on. It was the model's preview until
+ 2026-12-15, when the plan's listing held the release and no longer the preview.
  */
-export const QWEN_PLAN_QWEN4_MAX_PREVIEW_MODEL: PooledModel = {
+export const QWEN_PLAN_QWEN4_MAX_MODEL: PooledModel = {
   provider: 'qwen-token-plan-individual',
-  id: 'qwen4-max-preview',
+  id: 'qwen4-max',
 };
 
 //endregion The models only the driver's pools run

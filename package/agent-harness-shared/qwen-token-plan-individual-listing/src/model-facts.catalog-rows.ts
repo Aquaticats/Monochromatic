@@ -1,5 +1,5 @@
 /**
- The table's own twelve catalog ids, in the order the table lists them, each
+ The table's own catalog ids, in the order the table lists them, each
  with the effort selector it offers.
 
  Membership and effort maps are the table's, not Pi's: the ids decide which
@@ -40,15 +40,15 @@ export type QwenTokenPlanCatalogRow = {
 };
 
 /**
- The twelve catalog ids the facts table carries, in table order: the ten rows
- pi-ai 1.5.2 shipped when the table was written, then the two sibling-catalog
- rows. `qwen4-max-preview` is not here: the table carries it as one typed row
+ The catalog ids the facts table carries, in table order: the ten rows pi-ai
+ 1.5.2 shipped when the table was written, then the two sibling-catalog rows,
+ then `qwen4-max`. `qwen4-max-preview` is not here: the table carries it as one typed row
  that cites its audit, because no catalog row names it.
 
- Pi's catalog also carries `qwen4-max`, which no id here names, so the table
- does not pick it up
- (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
- "The Qwen facts table of thirteen rows").
+ `qwen4-max` was kept out until the owner said otherwise, and the owner did on
+ 2026-12-15, choosing "Use qwen4-max (Recommended)" for the review pool
+ (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
+ "The review pool runs qwen4-max").
  */
 export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = [
   {
@@ -135,6 +135,15 @@ export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = 
       low: 'low',
       high: 'high',
       max: 'max',
+    },
+  },
+  {
+    id: 'qwen4-max',
+    efforts: {
+      off: 'none',
+      low: 'low',
+      high: 'high',
+      xhigh: 'xhigh',
     },
   },
 ];

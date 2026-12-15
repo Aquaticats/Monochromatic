@@ -1,5 +1,5 @@
 /**
- The twelve catalog rows, read out of what the installed Pi says and shaped the
+ The catalog rows, read out of what the installed Pi says and shaped the
  way the facts table serves them.
 
  This module decides nothing about membership: the caller hands in the ids the
@@ -55,7 +55,7 @@ export class QwenCatalogRowDroppedError extends Error {
    */
   constructor(id: string,) {
     super(
-      `the installed Pi's Qwen catalog carries no row for ${id}; the table takes its twelve rows from that catalog, and a dropped row needs the owner's decision before the table can lose it`,
+      `the installed Pi's Qwen catalog carries no row for ${id}; the table takes its rows from that catalog, and a dropped row needs the owner's decision before the table can lose it`,
     );
     this.name = 'QwenCatalogRowDroppedError';
   }
@@ -499,7 +499,7 @@ function catalogFactsOf({
 
  @param rows - the ids the table carries, with their effort maps
 
- @returns the twelve rows' facts in table order and the ids left out
+ @returns the rows' facts in table order and the ids left out
 
  @throws QwenCatalogRowDroppedError when Pi carries no row for an id the table names
 

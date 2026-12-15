@@ -1544,9 +1544,11 @@ and the order a run that names no model of its own takes the pools that accept o
   `PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20` reopens it for one command,
   and a lane a caller set that way keeps the caller's number rather than a reading.
 - `qwen-token-plan`:
-  5 runs of `qwen4-max-preview`,
+  5 runs of Qwen 4 Max,
   taken only by a run that names that model.
   Reviews of a change run here.
+  It ran the model's preview until 2026-12-15,
+  and everything measured on this pool was measured on the preview.
   It took 18,
   the owner's number of 2026-11-11,
   until 2026-11-13.
@@ -1669,7 +1671,7 @@ while a run whose provider and model belong to no pool is left alone.
 PI_RUNS_POOL_LIMITS=opencode-go=0 start-pi-run-when-a-pool-has-room --counts-only
 # reopen Neuralwatt's Kimi flex pool, which the owner closed on 2026-11-15, for one command
 PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20 start-pi-run-when-a-pool-has-room --counts-only
-# close the qwen plan's `qwen4-max-preview` pool for the day
+# close the qwen plan's Qwen 4 Max pool for the day
 PI_RUNS_POOL_LIMITS=qwen-token-plan=0 start-pi-run-when-a-pool-has-room --counts-only
 ```
 
@@ -4253,10 +4255,9 @@ and its findings (`review.md`).
 The reviews folder is `$HOME/temp/agent/change-reviews` unless a command is given another,
 and that name says what the folder holds and no model's name.
 
-The reviewer's provider and model are named once,
-in `src/reviewer-of-a-change.ts`:
-`qwen-token-plan-individual` and `qwen4-max-preview`,
-the qwen plan's review pool.
+The reviewer's provider and model are the qwen plan's review pool's,
+read by `src/reviewer-of-a-change.ts` from the one record of the pools' models,
+`package/pi-shared/model-pool`.
 No command,
 option,
 run,

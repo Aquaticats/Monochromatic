@@ -2,7 +2,7 @@
  Curated facts table for the Qwen Token Plan individual route: one row per id
  the table knows, grouped by provenance. Membership comes from the live
  listing (`doc/planning/qwen-token-plan-individual-provider.md` section "Model
- facts table"). The twelve catalog rows take their name, window, output cap,
+ facts table"). The catalog rows take their name, window, output cap,
  input kinds, reasoning flag and image-input limits from the file this package's
  build step writes out of the installed Pi; the id list, the effort maps and the
  compat pins stay typed here, and so does the one row no catalog carries.
@@ -181,7 +181,7 @@ const MEDIA_FACTS: readonly QwenTokenPlanModelFacts[] = [
 //region Public API
 
 /**
- The facts table assembled from one read of the installed catalog: the twelve
+ The facts table assembled from one read of the installed catalog: the
  catalog rows in the order the table names them, then the documented row, then
  the seven media kind rows.
 

@@ -3097,6 +3097,9 @@ and carries the image-input limits the Qwen plugin types by hand.
   Its text named what it gives up:
   the table follows Pi's catalog and not Alibaba's page,
   and `qwen4-max` is not picked up unless the owner says so.
+  (The owner said so on 2026-12-15:
+  `doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
+  "The review pool runs qwen4-max".)
 - "Keep typed,
   test against Pi":
   a unit test compares the twelve rows.
