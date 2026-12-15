@@ -322,9 +322,16 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
         Check::ParentIdentity,
         check_parent_identity(&facts.parent_identity),
     ));
+    let mut give_missing_slot_advice = true;
     for slot in &facts.slots {
-        let outcome = recorded_slot_explanation(slot, &facts.store, &facts.mounts, &facts.datasets)
-            .unwrap_or_else(|| return check_slot_identity(slot));
+        let outcome = recorded_slot_explanation(
+            slot,
+            &facts.store,
+            &facts.mounts,
+            &facts.datasets,
+            &mut give_missing_slot_advice,
+        )
+        .unwrap_or_else(|| return check_slot_identity(slot));
         reports.push(CheckReport::new(Check::SlotIdentity, outcome));
     }
     reports.push(CheckReport::new(

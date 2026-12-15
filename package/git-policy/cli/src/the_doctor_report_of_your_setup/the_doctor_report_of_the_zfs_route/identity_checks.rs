@@ -273,16 +273,18 @@ pub fn check_slot_identity(facts: &SlotIdentityFacts) -> CheckOutcome {
 ///  A live mount hides the identity of that folder.
 ///  A parent boundary,
 ///  extra mount or unproved clone keeps the walk's original finding.
+///  Only a missing folder with a matching store record uses the advice for this report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const advice = recordedSlotExplanation(slot, store, mounts, datasets);
+/// const advice = recordedSlotExplanation(slot, store, mounts, datasets, report);
 /// ```
 pub(super) fn recorded_slot_explanation(
     slot: &SlotIdentityFacts,
     store: &StoreListingFacts,
     mounts: &MountCheckFacts,
     datasets: &[DatasetFacts],
+    give_missing_slot_advice: &mut bool,
 ) -> Option<CheckOutcome> {
     let Some(CloneSlotRefusal::Walk(walk)) = &slot.refusal else {
         return None;
@@ -306,6 +308,13 @@ pub(super) fn recorded_slot_explanation(
         return None;
     }
     if walk.reason == WalkRefusalReason::Missing {
+        // The field already names this path. Give the full instructions on the first such finding.
+        if !std::mem::take(give_missing_slot_advice) {
+            return Some(finding(
+                walk.component.clone(),
+                "The recorded folder is missing. Keep the record. See the first missing recorded folder above.",
+            ));
+        }
         return Some(finding(
             walk.component.clone(),
             format!(
