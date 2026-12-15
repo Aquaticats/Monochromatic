@@ -60,6 +60,14 @@ one radio option per page-control style and a `Back to library` button.
 `BackHandler` at line 2148 returns on system Back,
 and line 2220 swaps it with the track pager while the surrounding chrome stays.
 Desktop `app.slint:1786` renders the same page-control chooser.
+Note 2026-12-15T18:17:15-05:00:
+`MainActivity.kt` holds 1981 lines and declares no `settingsPage`;
+Android's Settings page is `settingsPageContent` in `SettingsPage.kt`,
+called from `PlayerHost.kt`.
+The Android page-control chain was deleted under D120 (2026-10-12,
+commit `1635237e73`),
+desktop has had no page-control styles since the `AppWindow` replacement of 2026-10-10,
+and desktop Settings is `settings.slint`.
 
 A scoped search of Android production source,
 desktop source and Slint UI found none of D11's three row labels.
@@ -459,6 +467,14 @@ It was left alone at first on the ground that its review verification bound the 
 D88 (2026-10-05) rules that out:
 nothing is locked by hash.
 The rebuild is tracked in `package/music-player/design/HANDOFF.md`.
+Note 2026-12-15T18:17:15-05:00:
+the rebuild is done:
+`doc/planning/music-player-first-run-access.md` records under "Rebuild after D84 (2026-10-05)"
+that prototype `61e2cf7764f627d40a77bdf6039143e229ad36ea` changed that paragraph,
+published as commit `085f372863`,
+and `package/music-player/design/questions/first-run-access.html` now says
+`True-peak analysis is automatic and not optional (D84)` instead of the contradicted sentence.
+`package/music-player/design/HANDOFF.md` still carries the old not-done text.
 
 The viewer builder now expects two rows,
 reads the column end from the last row and the measured divider between the rows,

@@ -30,6 +30,18 @@ tracked in issue #545.
    Miri probe `scratchpad/gxhash/miri-probe/`;
    runtime-detection probe `scratchpad/gxhash/nofeat-probe/`.
   `scratchpad` means `/tmp/claude-1000/-var-home-user-Monochromatic/e28ad59c-f3f5-46e9-8c8c-59a61c331610/scratchpad`.
+  Note 2026-12-15T18:17:15-05:00:
+  the scratchpad was a session-scoped folder under `/tmp` outside this repository,
+  and it no longer exists;
+  every `scratchpad/gxhash/...` path this document cites,
+  which means the issue and pull request dumps,
+  the lab crate,
+  the Miri and runtime-detection probes,
+  the benchmark scripts and results,
+  and the sysroot fetch,
+  is unreachable from a checkout,
+  so the code and raw outputs behind them are not in this tree.
+  The findings and measurements recorded here remain the record of that work.
 - Nothing inside the repository was modified,
    built,
    or installed.
@@ -1314,6 +1326,9 @@ so these matter only if the owned crate also offers `HashMap` support.
 
 All numbers are Verified outputs of `scratchpad/gxhash/analyze.ts` over `results.tsv` (first series)
 and `results-r2.tsv` (second series).
+Note 2026-12-15T18:17:15-05:00:
+those tables and `analyze.ts` lived in the deleted session scratchpad and are not in this tree;
+the measurements below stay as recorded.
 x86_64 only:
 QEMU user mode translates aarch64 instructions on the x86_64 host,
 so its timings would describe the emulator,
@@ -1748,6 +1763,9 @@ answering one does not settle another.
    with binaries and data mounted read-only from the scratchpad.
   `label=disable` avoided relabeling host directories.
 - Commands a future session can rerun:
+  Note 2026-12-15T18:17:15-05:00:
+  none of these commands can be rerun from a checkout,
+  because every `scratchpad/gxhash/...` path they name is gone.
   - `RUSTFLAGS='-C target-feature=+aes,+sse2' cargo build --release --bin difftest` in `scratchpad/gxhash/lab`,
      then `./target/release/difftest`.
   - `node scratchpad/gxhash/run-bench-r2.ts`,
