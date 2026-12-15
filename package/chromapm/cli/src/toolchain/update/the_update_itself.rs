@@ -159,7 +159,10 @@ pub fn update_loaded(
         host,
         tools: &old_tools,
     };
-    let mut results: Vec<Resolved> = first_pass(&context, &loaded.plan.tools, only);
+    // A named update or an install cannot write the lock after one page read fails.
+    // Plain updates can hold a row. Checks can still report other tools that would move.
+    let share_failed_lists = !check && failed_lookups == WhatAFailedLookupMeans::Fails;
+    let mut results = first_pass(&context, &loaded.plan.tools, only, share_failed_lists);
     let mut synced: Vec<String> = Vec::new();
     if !check {
         retry_after_sync(&context, &loaded.plan.tools, &mut results, &mut synced);
@@ -327,15 +330,13 @@ fn hold_what_the_lock_can_keep(results: &mut [Resolved]) {
 
 /// What:
 /// The auto-sync-and-retry rule:
-/// for each failed npm or PyPI lookup of a tool that is in the lock and not
-///           installed,
+/// for each failed npm or PyPI lookup of a tool that is in the lock and not installed,
 /// install just those tools (with what they need),
 /// then look each one up again once.
 /// Why:
 /// Written to the user's answer "Require sync first,
 /// and auto-sync on such failures and retry."
-/// A tool that is
-///           installed,
+/// A tool that is installed,
 /// or not in the lock,
 /// is never synced,
 /// and a second failure is final.

@@ -2,8 +2,7 @@
 //! Resolves an update's first pass in plan order while independent registries can answer together.
 //! Why:
 //! The repository lock selected fourteen crates,
-//! twelve npm packages and two PyPI packages at
-//! the 2026-12-13T13:04:22+00:00 inspection.
+//! twelve npm packages and two PyPI packages at the 2026-12-13T13:04:22+00:00 inspection.
 //! One worker per represented registry overlaps those hosts without
 //! increasing the number of in-flight reads to any of them.
 //! A worker has only the shared HTTP client,
@@ -166,11 +165,12 @@ pub(super) fn first_pass(
     ctx: &Context,
     plan: &[Declaration],
     only: Option<&BTreeSet<String>>,
+    share_failed_lists: bool,
 ) -> Vec<Resolved> {
     let selected = plan
         .iter()
         .filter(|tool| return !is_left_out(only, &tool.id));
-    let mut lists = ReleaseLists::for_tools(selected);
+    let mut lists = ReleaseLists::for_tools(selected, share_failed_lists);
     let mut slots: Vec<Option<Resolved>> = plan.iter().map(|_| return None).collect();
     let mut groups: BTreeMap<Registry, Vec<(String, Lookup)>> = BTreeMap::new();
     let mut ordinary: Vec<Lookup> = Vec::new();
