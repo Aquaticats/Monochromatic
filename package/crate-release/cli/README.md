@@ -858,7 +858,9 @@ the hash is never placed in a `gh --jq` program.
   and `aarch64` Linux tarballs,
   `{crate}-{version}-<target>.tar.gz`).
   Templates must hold `{version}`.
-  Add `--asset-template '{crate}-{version}-sha256sums.txt'` to require the checksums file as well.
+  Giving any `--asset-template` replaces the default list;
+  to require the checksums file as well,
+  repeat both default templates and add `--asset-template '{crate}-{version}-sha256sums.txt'`.
 - `--user-agent <text>` (default `crate-release-check`) and `--max-time <seconds>` (default 30) shape the crates.io
   request.
 - `--root <dir>` as for the release command.
