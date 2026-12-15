@@ -14,6 +14,13 @@ It proposes one launch shape and ranks the alternatives.
 Nothing under `package/` was changed.
 The proposal is not adopted until the coordinator accepts it.
 
+Note added 2026-12-15T18:25:01-05:00:
+the coordinating session adopted the bubblewrap launch shape on 2026-10-05,
+as recorded under `Adopted on 2026-10-05` in this document,
+and confined language-server launches became the default on `main` in commit `efce8567df` (2026-10-05);
+`package/ide/app/src/language/confine.rs` builds that launch.
+The status sentences about a proposal not yet adopted describe the state before that adoption.
+
 What to inspect:
 "Ranking",
 "Recommended launch shape",

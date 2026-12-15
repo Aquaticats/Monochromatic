@@ -14,7 +14,7 @@ so the task-slice contract question can be asked with every candidate measured.
 
 Status:
 all eight pilots complete 2026-10-29
-(pnpm 12.16,
+(pnpm 12.16.1,
 Nadle 0.6.1,
 Poe the Poet 0.49.0,
 Buck2 2026-10-14,
@@ -28,6 +28,14 @@ assume unlimited refactors),
 with migration and shape cost excluded from score;
 contract choice still open,
 no adoption performed.
+
+Note added 2026-12-15T18:25:01-05:00:
+the contract question was answered on 2026-10-29,
+and the adoption answer came the same day,
+as recorded under `Next action` in this document:
+the user chose Pants 2.33.1 as interim owner with `meow` as the endpoint.
+The migration plan is still the proposal in `task-slice-pants-migration.md`;
+no `pants.toml` or Pants task file exists in the tree.
 
 ## Candidates and evidence
 
@@ -152,6 +160,14 @@ and Please each need a name-mangling compiler over 1,811 task names,
 603 `depends` edges,
 `CM5` addressing,
 and every call site.
+
+Note added 2026-12-15T18:25:01-05:00:
+the 1,811 task names are the catalog count recorded in `mise-removal-coverage.md` on 2026-09-11 from 169 source files;
+`mise-task-usage.md` measured 1,836 tasks from 171 source files on 2026-09-17,
+which is the figure in `task-slice-pants-migration.md`.
+The two figures count the same catalog on different dates,
+not different units.
+
 Buck2,
 Pants,
 and Please preserve more of the shape than Nadle
@@ -858,7 +874,7 @@ then the total.
    Exact `resource_deps` and the best optional-task behavior measured,
   no caching,
   and batch mode abandons unstarted work.
-- pnpm 12.16:
+- pnpm 12.16.1:
   1 1 2 4 0 2 2 4 3,
   total 19.
    Proven at 222 packages with pass-through missing scripts,
@@ -910,7 +926,7 @@ and is reported beside each total.
 4.  Nadle 0.6.1
 5.  Keep Mise
 6.  Tilt 0.37.8
-7.  pnpm 12.16
+7.  pnpm 12.16.1
 8.  projen 0.104.19
 9.  Poe the Poet 0.49.0
 10. meow as designed,
@@ -1291,6 +1307,12 @@ a label mapping,
 or a generation layer over 1,811 names,
 603 edges,
 and the `//package/<path>:<task>` call sites.
+
+Note added 2026-12-15T18:25:01-05:00:
+this 1,811 names figure is the 2026-09-11 `mise-removal-coverage.md` count;
+the later `mise-task-usage.md` measurement of 2026-09-17 gives 1,836 tasks
+(see the `Consequences` paragraph under `Naming grammar`).
+
 - Buck2,
   Pants,
   and Please are build systems,

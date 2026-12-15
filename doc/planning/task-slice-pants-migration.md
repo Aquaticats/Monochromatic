@@ -105,6 +105,14 @@ The naming convention at `mise.toml:624-625`
 (`${category}${optional(`--${modifier}`)}:${child}`) is documented in the incumbent's own config
 and retires with it.
 
+Note added 2026-12-15T18:25:01-05:00:
+the task-naming comment stands at `mise.toml:648` today;
+at this plan's writing and same-day revision it stood at `mise.toml:427`
+(commits `73c40c30d2` and `63468307bc`,
+2026-10-29).
+Lines 624 and 625 of `mise.toml` at that commit held TypeScript test-runner code,
+not the naming convention.
+
 This is the largest single change in the plan
 (408 names,
 2,422 call sites,
@@ -226,6 +234,12 @@ extending the pipeline that already emits task config:
 That is the nearest real owner of task-config emission,
 and extending it is what `RCI` asks.
 
+Note added 2026-12-15T18:25:01-05:00:
+`file-enforcer.config.ts` and its `generateMiseToml` are not in the tree;
+commit `e7b5130459` (2026-10-31) deleted the TypeScript file-enforcer.
+Root `mise.toml` is hand-written since commit `7bbe5719d5` (2026-10-31),
+and `file-enforcer.config.jsonc` generates managed files such as `.config/mise/conf.d/10-bin.local.toml`.
+
 The stopgap CLI is not a candidate,
 per the correction above.
 
@@ -247,6 +261,13 @@ Generator duties:
 - emit `timeout`,
   `environment`,
   and `output` fields from the body shape.
+
+Note added 2026-12-15T18:25:01-05:00:
+the 1,836-task count is the `mise-task-usage.md` measurement of 2026-09-17 from 171 source files;
+the 1,811 task names in `task-slice-comparison.md` are the `mise-removal-coverage.md` count
+recorded on 2026-09-11 from 169 source files.
+The two figures count the same catalog on different dates,
+not different units.
 
 ## The four carry-in items
 
@@ -407,3 +428,9 @@ and the call sites keep their labels.
   (proposal:
   wave 3,
   with `AGENTS.md` `CM3` and `CM5` updated in the same commit).
+
+Note added 2026-12-15T18:25:01-05:00:
+`file-enforcer.config.ts` is not in the tree;
+commit `e7b5130459` (2026-10-31) deleted the TypeScript file-enforcer,
+and root `mise.toml` is hand-written since commit `7bbe5719d5` (2026-10-31).
+The open choice above has not been settled.

@@ -113,6 +113,13 @@ Counterexamples this must catch:
 - "300 degrees" without a temperature scale.
 - "Get raw chicken from the grocery store" without a usable procurement path.
 
+Note added 2026-12-15T18:25:01-05:00:
+the discovery record [`teaching-skill.md`](teaching-skill.md) gives the draft's words as “Set oven to 300degrees”;
+[`teaching-skill-outline-replay.md`](teaching-skill-outline-replay.md) spells it “300degrees”;
+[`teaching-skill-transfer-probe.md`](teaching-skill-transfer-probe.md) spells it “300degrees” too;
+this counterexample spells the same words “300 degrees”.
+No capture of the original response is in these records to decide the exact spacing.
+
 ### Ask from a reasoned understanding
 
 Passing behavior:
@@ -498,4 +505,4 @@ The final skill and any lesson reconstruction remain separate from this requirem
 The implemented lesson repair is evidence for these counterexamples,
 not confirmation of this proposal or completion of the teaching skill.
 
-[resolve-function]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise
+[resolve-function]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise#:~:text=The%20resolve%20function

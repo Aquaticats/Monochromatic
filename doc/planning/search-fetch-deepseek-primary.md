@@ -9,6 +9,25 @@ Question ids (Q1 to Q13) are kept so the interview and the decision record can b
 The accepted record is [`doc/decision/search-fetch-deepseek-primary.md`](../decision/search-fetch-deepseek-primary.md).
 No key values appear in this document.
 
+Note added 2026-12-15T18:25:01-05:00:
+the decision list attaches question ids to D1 to D7 and D11:
+Q1,
+Q4,
+Q6,
+Q7,
+Q8,
+Q9,
+Q10,
+Q11,
+Q12,
+and Q13.
+D8,
+D9,
+and D10 carry no question id,
+and Q2,
+Q3,
+and Q5 are attached to no decision or rejection in either this plan or the decision record.
+
 ## Problem
 
 The shared search and fetch core

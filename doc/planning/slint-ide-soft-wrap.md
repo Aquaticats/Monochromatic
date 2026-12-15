@@ -432,6 +432,20 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
     it is the recorder's capture model and winit's redraw gate,
     not the application (`doc/troubleshooting/nested-wayland-recording-previous-resize-step.md`).
 
+Note added 2026-12-15T18:25:01-05:00:
+the guards are in `package/ide/app/bin/inspect-source-guards.ts`,
+`package/ide/app/bin/inspect-find-guards.ts`,
+and `package/ide/app/bin/inspect-annotation-guards.ts`.
+`caret-room` keeps its name and now guards the wrapped-row caret room
+(`CARET_ROOM` in `package/ide/app/src/native/viewport.rs`);
+the earlier `caret-room` assertion in `src/native/render.rs` is gone.
+`find-match-visual-rows` and `underline-visual-row` replace `horizontal-tile` and `scroll-extent`,
+which are retired
+(commit `790d1779f6`,
+2026-10-11).
+`horizontal-resets-column` guards horizontal keys clearing the remembered column
+in `src/native/caret_keys.rs` and stays.
+
 ## Not decided here
 
 - Whether a "soft wrap" toggle exists.

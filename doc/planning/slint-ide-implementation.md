@@ -1,5 +1,20 @@
 # Slint IDE implementation proposal
 
+Note added 2026-12-15T18:25:01-05:00:
+the implementation work this plan queues is in `package/ide/app` and was released as 0.1.3
+(`ide-v0.1.3`,
+commit `d1477a13ba`,
+2026-10-29);
+`package/ide/app/README.md` and `doc/handover/slint-ide-0x.md` describe the built reader and its verification,
+including the inotify tree watch (`src/change_watch.rs`),
+the language module (`src/language.rs`),
+hints and diagnostics,
+and bubblewrap confinement (`src/language/confine.rs`).
+The status,
+implementation queue,
+and `Next action` of this plan are the record of 2026-10-05;
+the package README still states the package is not yet a completed application.
+
 ## Status and purpose
 
 The [0.x scope][scope] is accepted.

@@ -54,6 +54,12 @@ merely naming a historical failure does not prove the outline would catch it.
   equipment,
   or a fabricated thermometer prompt.
 
+Note added 2026-12-15T18:25:01-05:00:
+the discovery record [`teaching-skill.md`](teaching-skill.md) quotes the draft as “Set oven to 300degrees”,
+matching the “300degrees” here;
+[`teaching-skill-acceptance.md`](teaching-skill-acceptance.md) spells the counterexample “300 degrees”.
+No capture of the original response is in these records to decide the exact spacing.
+
 ## Apples used as decoration after the multiplication table
 
 - **Input:**
