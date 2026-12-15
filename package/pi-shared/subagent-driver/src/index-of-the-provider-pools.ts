@@ -110,7 +110,6 @@ export {
   FLEX_FLOOR_READ_MILLISECONDS,
   FLEX_FLOOR_READ_MILLISECONDS_VARIABLE,
   FLEX_LANE_MARGIN,
-  FLEX_LANE_MODEL_SUFFIX,
   type FlexFloorReading,
   FlexFloorReadBoundError,
   flexFloorEndpointOf,

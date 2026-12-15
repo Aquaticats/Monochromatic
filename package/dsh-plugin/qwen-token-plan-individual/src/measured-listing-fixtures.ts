@@ -13,6 +13,9 @@
  membership comparisons need no endpoint order. Recorded with the media
  classification in
  `doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md`.
+
+ `deepseek-v4.1-flash-1214` is newer than that measurement: the snapshot gained it on
+ 2026-12-15, read from the same endpoint, because a Pi pool runs it.
  */
 export const MEASURED_SERVICEABLE_IDS = [
   'auto',
@@ -21,6 +24,7 @@ export const MEASURED_SERVICEABLE_IDS = [
   'deepseek-v4-pro-0813',
   'deepseek-v4.1-flash',
   'deepseek-v4.1-flash-1017',
+  'deepseek-v4.1-flash-1214',
   'glm-5.2',
   'glm-5.3',
   'qwen3.6-flash',

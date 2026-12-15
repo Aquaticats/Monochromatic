@@ -8,6 +8,13 @@ import type {
   Model,
 } from '@earendil-works/pi-ai';
 import {
+  type PooledModel,
+  VIRTUAL_REVIEWER_ID,
+  VIRTUAL_SELECTION_PROVIDER,
+  VIRTUAL_WRITER_ID,
+  WRITER_AND_REVIEWER_MODELS,
+} from '@monochromatic-dev/pi-shared-model-pool/ts';
+import {
   PI_FALLBACK_CONTEXT_WINDOW,
   PI_FALLBACK_MAX_TOKENS,
 } from './pi-fallback-limits.generated.ts';
@@ -17,7 +24,7 @@ import {
 /**
  Provider selected in Pi.
  */
-export const PROVIDER_ID = 'rate-limit-fallback';
+export const PROVIDER_ID: typeof VIRTUAL_SELECTION_PROVIDER = VIRTUAL_SELECTION_PROVIDER;
 
 /**
  Dedicated API identifier; no external protocol speaks it.
@@ -25,52 +32,9 @@ export const PROVIDER_ID = 'rate-limit-fallback';
 const ROUTING_API = 'rate-limit-fallback';
 
 /**
- Members both pools ask, in the order the reviewer has asked them.
-
- The writer asks these members from 2026-11-27: the owner typed "Change writer's list to match the reviewer's list."
- (`main:doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`, "The writer's members become the
- reviewer's"), which supersedes for the writer the order of 2026-11-26, "Qwen, opencode-go, flex (Recommended)".
-
- One list, named by both pools, rather than two equal ones, so that a match with the reviewer's list cannot drift
- apart from it.
-
- NeuralWatt's standard DeepSeek lane is a member again since 2026-12-04, placed just before the flex lane: the owner
- typed "Re-open the Neuralwatt standard pool, placed just before the flex pool. Retire it whenever flex-10 goes live."
- (the same record, "Neuralwatt's standard pool is open again, just before the flex pool"). It closed on 2026-11-11 with
- "Please replace the neuralwatt standard deepseek pool with qwen-token-plan-individual deepseek-v4.1-flash-1017", and
- it left this list on 2026-11-26; it is retired again on the day `flex-10` is live, and `README.md` says in one passage
- which member that removes. The provider named `deepseek` is never a member of either pool (the same record).
- */
-const BOTH_POOLS_MEMBERS = [
-  {
-    provider: 'qwen-token-plan-individual',
-    id: 'deepseek-v4.1-flash-1017',
-  },
-  {
-    provider: 'synthetic',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1017',
-  },
-  {
-    provider: 'opencode-go',
-    id: 'deepseek-v4.1-flash',
-  },
-  {
-    provider: 'neuralwatt',
-    id: 'deepseek-v4.1-flash',
-  },
-  {
-    provider: 'neuralwatt',
-    id: 'deepseek-v4.1-flash-flex',
-  },
-] as const;
-
-/**
  Physical model being considered for a request.
  */
-export type Member = Readonly<{
-  provider: string;
-  id: string
-}>;
+export type Member = PooledModel;
 
 /**
  One pool: the public name Pi's selections carry, the physical model the router dispatches through,
@@ -82,27 +46,28 @@ export type Member = Readonly<{
  (`@earendil-works/pi-coding-agent` dist/core/model-runtime.js, `registerVirtualModel`).
  */
 export type PoolDefinition = Readonly<{
-  name: 'writer' | 'reviewer';
+  name: typeof VIRTUAL_WRITER_ID | typeof VIRTUAL_REVIEWER_ID;
   displayName: string;
   modelId: string;
   members: readonly Member[];
 }>;
 
 /**
- The two pools the package offers, in the order Pi lists them. Both ask {@link BOTH_POOLS_MEMBERS}.
+ The two pools the package offers, in the order Pi lists them. Both ask `WRITER_AND_REVIEWER_MODELS` of
+ `@monochromatic-dev/pi-shared-model-pool`, the one record of which models the pools run and in what order.
  */
 export const POOL_DEFINITIONS: readonly PoolDefinition[] = [
   {
-    name: 'writer',
+    name: VIRTUAL_WRITER_ID,
     displayName: 'Writer',
     modelId: 'writer-pool',
-    members: BOTH_POOLS_MEMBERS,
+    members: WRITER_AND_REVIEWER_MODELS,
   },
   {
-    name: 'reviewer',
+    name: VIRTUAL_REVIEWER_ID,
     displayName: 'Reviewer',
     modelId: 'reviewer-pool',
-    members: BOTH_POOLS_MEMBERS,
+    members: WRITER_AND_REVIEWER_MODELS,
   },
 ];
 

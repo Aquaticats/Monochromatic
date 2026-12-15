@@ -222,12 +222,8 @@ await describe({
           play({ model, }) {
             return immediate({
               model,
-              // Both Neuralwatt lanes share a provider, so the last member is named by its label rather
-              // than by its provider: a case that matched the provider alone would let the standard lane
-              // answer in place of the flex lane.
-              ...(labelOf(model,) === labelOf(WRITER_TARGETS.at(-1,) ?? model,)
-                ? {}
-                : { errorMessage: rateLimitRefusal({ model, },), }),
+              ...(model.provider === WRITER_TARGETS.at(-1,)
+                ?.provider ? {} : { errorMessage: rateLimitRefusal({ model, },), }),
             },);
           },
         },);

@@ -12,6 +12,15 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  NEURALWATT_DEEPSEEK_FLEX_MODEL,
+  NEURALWATT_DEEPSEEK_STANDARD_MODEL,
+  NEURALWATT_KIMI_FLEX_MODEL,
+  OPENCODE_GO_DEEPSEEK_MODEL,
+  type PooledModel,
+  QWEN_PLAN_DEEPSEEK_MODEL,
+  QWEN_PLAN_QWEN4_MAX_PREVIEW_MODEL,
+} from '@monochromatic-dev/pi-shared-model-pool/ts';
+import {
   ALREADY_RUNNING_EXIT_STATUS,
   BYTES_IN_A_GIBIBYTE,
   type FreeSpace,
@@ -396,39 +405,37 @@ await describe({
           },
         },),
         it({
-          name: 'reads the provider and model a unit of each pool carries on its own command line as that pool, which is the accounts\' own wording rather than a copy of the table',
+          name: 'reads the provider and model the one record of the pools\' models gives for each pool as that pool',
           fn: async () => {
             /**
-             The `--provider` and `--model` words each pool's units and launchers carry, as the provider accounts name them, so
-             a typo in one changes both this list and the pool it names.
+             The `--provider` and `--model` words each pool's units and launchers carry, from the record every reader of them
+             shares, so no id is written here again.
              */
-            const wordsOfAUnit: readonly (readonly [string, string, ProviderPool])[] = [
-              ['qwen-token-plan-individual', 'deepseek-v4.1-flash-1017', QWEN_PLAN_DEEPSEEK],
-              ['neuralwatt', 'deepseek-v4.1-flash', NEURALWATT_STANDARD],
-              ['neuralwatt', 'deepseek-v4.1-flash-flex', NEURALWATT_DEEPSEEK_FLEX],
-              ['opencode-go', 'deepseek-v4.1-flash', OPENCODE_GO],
-              ['neuralwatt', 'kimi-k3.1-pro-flex', NEURALWATT_KIMI_FLEX],
-              ['qwen-token-plan-individual', 'qwen4-max-preview', QWEN_PLAN_QWEN4_MAX_PREVIEW],
+            const wordsOfAUnit: readonly (readonly [PooledModel, ProviderPool])[] = [
+              [QWEN_PLAN_DEEPSEEK_MODEL, QWEN_PLAN_DEEPSEEK],
+              [NEURALWATT_DEEPSEEK_STANDARD_MODEL, NEURALWATT_STANDARD],
+              [NEURALWATT_DEEPSEEK_FLEX_MODEL, NEURALWATT_DEEPSEEK_FLEX],
+              [OPENCODE_GO_DEEPSEEK_MODEL, OPENCODE_GO],
+              [NEURALWATT_KIMI_FLEX_MODEL, NEURALWATT_KIMI_FLEX],
+              [QWEN_PLAN_QWEN4_MAX_PREVIEW_MODEL, QWEN_PLAN_QWEN4_MAX_PREVIEW],
             ];
             expect(wordsOfAUnit.length,).toBe(PROVIDER_POOLS.length,);
-            for (const [provider, model, pool,] of wordsOfAUnit) {
+            for (const [model, pool,] of wordsOfAUnit) {
               expect(poolNamed({
-                provider,
-                model,
+                provider: model.provider,
+                model: model.id,
               },),).toEqual(inPool(pool,),);
             }
           },
         },),
         it({
-          name: 'reads the provider and model a run names nothing of as standard Neuralwatt, the pool the owner re-opened just before the flex lane on 2026-12-04, so the run takes it once every pool before it is full or closed',
+          name: 'reads the provider and model a run names nothing of as standard Neuralwatt, the pool the owner closed on 2026-12-15, so the run is placed on the first pool with room',
           fn: async () => {
             expect(poolNamed({
               provider: PROVIDER_OF_A_RUN_NAMING_NONE,
               model: MODEL_OF_A_RUN_NAMING_NONE,
             },),).toEqual(inPool(NEURALWATT_STANDARD,),);
-            // A run naming this pair holds a slot in that pool rather than in the pool the first free slot belongs to, and the
-            // pool takes new runs.
-            expect(poolTakesNoNewRun({ pool: NEURALWATT_STANDARD, },),).toBe(false,);
+            expect(poolTakesNoNewRun({ pool: NEURALWATT_STANDARD, },),).toBe(true,);
           },
         },),
       ],
@@ -458,12 +465,12 @@ await describe({
           },
         },),
         it({
-          name: 'says the Kimi pool the owner closed takes no new run, and the pools that were given room do, the qwen plan pool the owner reopened, the two Neuralwatt lanes and the one whose week has reset among them',
+          name: 'says the standard Neuralwatt and Kimi pools the owner closed take no new run, and the pools that were given room do, the qwen plan pool the owner reopened and the one whose week has reset among them',
           fn: async () => {
-            expect(poolTakesNoNewRun({ pool: NEURALWATT_KIMI_FLEX, },),).toBe(true,);
+            expect(poolTakesNoNewRun({ pool: NEURALWATT_STANDARD, },),).toBe(true,);
             expect(poolTakesNoNewRun({ pool: QWEN_PLAN_DEEPSEEK, },),).toBe(false,);
+            expect(poolTakesNoNewRun({ pool: NEURALWATT_KIMI_FLEX, },),).toBe(true,);
             expect(poolTakesNoNewRun({ pool: OPENCODE_GO, },),).toBe(false,);
-            expect(poolTakesNoNewRun({ pool: NEURALWATT_STANDARD, },),).toBe(false,);
             expect(poolTakesNoNewRun({ pool: NEURALWATT_DEEPSEEK_FLEX, },),).toBe(false,);
             expect(poolTakesNoNewRun({ pool: QWEN_PLAN_QWEN4_MAX_PREVIEW, },),).toBe(false,);
           },
@@ -604,7 +611,7 @@ await describe({
       name: firstDefaultPoolWithRoom.name,
       children: [
         it({
-          name: 'takes the owner order, which reaches the qwen plan\'s DeepSeek pool first since the owner put it there for writers on 2026-11-26, goes on to opencode-go once it is full, to Neuralwatt\'s standard pool once both are, and to its flex pool after that, and skips a pool that takes only its own model',
+          name: 'takes the owner order, which reaches the qwen plan\'s DeepSeek pool first since the owner put it there for writers on 2026-11-26, goes on to opencode-go once it is full and to Neuralwatt flex once both are, and skips a pool that takes only its own model',
           fn: async () => {
             expect(firstDefaultPoolWithRoom({ tallies: talliesOf({ runs: [], },), },),).toEqual(QWEN_PLAN_DEEPSEEK,);
             // The qwen plan's DeepSeek pool takes default runs since 2026-11-26, when the owner answered "Qwen, opencode-go, flex
@@ -625,17 +632,6 @@ await describe({
                 runs: [
                   ...runsIn(QWEN_PLAN_DEEPSEEK, QWEN_PLAN_DEEPSEEK.limit,),
                   ...runsIn(OPENCODE_GO, OPENCODE_GO.limit,),
-                ],
-              },),
-            },),).toEqual(NEURALWATT_STANDARD,);
-            // Neuralwatt's standard pool stands just before its flex pool, which the owner placed it at on 2026-12-04, so the
-            // flex pool is what takes the run once the standard one is full too.
-            expect(firstDefaultPoolWithRoom({
-              tallies: talliesOf({
-                runs: [
-                  ...runsIn(QWEN_PLAN_DEEPSEEK, QWEN_PLAN_DEEPSEEK.limit,),
-                  ...runsIn(OPENCODE_GO, OPENCODE_GO.limit,),
-                  ...runsIn(NEURALWATT_STANDARD, NEURALWATT_STANDARD.limit,),
                 ],
               },),
             },),).toEqual(NEURALWATT_DEEPSEEK_FLEX,);
@@ -807,29 +803,23 @@ await describe({
           name: 'moves a resume whose own pool is closed to the first pool with room, because staying on it would refuse the run for ever',
           fn: async () => {
             /**
-             The table with Neuralwatt's standard pool closed by a caller, which is how a pool a run may name and a resumed run
-             must leave is closed for one command.
+             Every pool the owner closed, which a resumed run may name.
              */
-            const closed = poolsWithTheseLimits({ limits: new Map([[NEURALWATT_STANDARD.name, 0],]), },);
-            /**
-             The standard pool as that table holds it.
-             */
-            const closedPool = closed.find(function isStandard(pool,) {
-              return pool.name === NEURALWATT_STANDARD.name;
-            },) ?? NEURALWATT_STANDARD;
-            expect(poolTakesNoNewRun({ pool: closedPool, },),).toBe(true,);
-            expect(poolChoiceFor({
-              requested: inPool(NEURALWATT_STANDARD,),
-              tallies: talliesOf({
-                runs: [],
-                pools: closed,
-              },),
-              resumes: true,
-            },),).toEqual({
-              destination: 'a-pool',
-              pool: theFirstDefaultPool(),
-              movesTheRun: true,
+            const closed = PROVIDER_POOLS.filter(function isClosed(pool,) {
+              return pool.takesDefaultRuns && poolTakesNoNewRun({ pool, },);
             },);
+            expect(closed.length,).toBeGreaterThan(0,);
+            for (const pool of closed) {
+              expect(poolChoiceFor({
+                requested: inPool(pool,),
+                tallies: talliesOf({ runs: [], },),
+                resumes: true,
+              },),).toEqual({
+                destination: 'a-pool',
+                pool: theFirstDefaultPool(),
+                movesTheRun: true,
+              },);
+            }
           },
         },),
         it({
@@ -1274,15 +1264,7 @@ await describe({
         it({
           name: 'starts a resume on the first pool with room when the pool the run resumes on is closed, naming that pool in the launcher words',
           fn: async () => {
-            /**
-             The table with Neuralwatt's standard pool closed by a caller, which is the pool this run resumes on.
-             */
-            const closed = poolsWithTheseLimits({ limits: new Map([[NEURALWATT_STANDARD.name, 0],]), },);
-            expect(poolTakesNoNewRun({
-              pool: closed.find(function isStandard(pool,) {
-                return pool.name === NEURALWATT_STANDARD.name;
-              },) ?? NEURALWATT_STANDARD,
-            },),).toBe(true,);
+            expect(poolTakesNoNewRun({ pool: NEURALWATT_STANDARD, },),).toBe(true,);
             /**
              What the gate answered for a run that resumes a run on the closed pool.
              */
@@ -1300,10 +1282,7 @@ await describe({
                 ],
               },),
               runs: [],
-              tallies: talliesOf({
-                runs: [],
-                pools: closed,
-              },),
+              tallies: talliesOf({ runs: [], },),
               sessionFileOf: aSessionFile,
               freeSpace: roomToSpare(),
             },);

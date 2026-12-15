@@ -31,7 +31,8 @@
     "@earendil-works/pi-coding-agent": "*"
   },
   "dependencies": {
-    "@monochromatic-dev/logger-core": "workspace:*"
+    "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/pi-shared-model-pool": "workspace:*"
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "catalog:",

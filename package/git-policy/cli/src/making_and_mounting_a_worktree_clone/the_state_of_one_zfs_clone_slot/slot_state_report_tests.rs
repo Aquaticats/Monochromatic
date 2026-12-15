@@ -250,9 +250,15 @@ fn a_known_unmounted_clone_reports_its_files_and_each_intent() {
         ..readings_at(Phase::Filled)
     };
     let waited: String = report_of(&mounting).next_safe_action;
-    assert!(waited.contains("no sweep has attached it yet"), "{waited}");
+    // A pending request proves the current state but cannot say what earlier sweeps did.
+    assert!(waited.contains("the clone is still unmounted"), "{waited}");
+    // A running handler and the startup sweep leave evidence in different journal entries.
     assert!(
-        waited.contains("reconcile-git-worktree-clone-mounts.service"),
+        waited.contains("journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0"),
+        "{waited}"
+    );
+    assert!(
+        waited.contains("journalctl --boot --unit=reconcile-git-worktree-clone-mounts.service"),
         "{waited}"
     );
     let unmounting: SlotReadings = SlotReadings {

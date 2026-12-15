@@ -10,6 +10,10 @@ import type {
 } from '@earendil-works/pi-ai';
 import type { ModelRegistry, } from '@earendil-works/pi-coding-agent';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import {
+  plainFlexIdOf,
+  runsOnAFlexLane,
+} from '@monochromatic-dev/pi-shared-model-pool/ts';
 import { describeCaught, } from './error-class-name.ts';
 import {
   field,
@@ -131,18 +135,13 @@ async function requestQuota({
 }
 
 /**
- Suffix that names NeuralWatt's flex lane in the model id the pool asks for.
- */
-const FLEX_LANE_SUFFIX = '-flex';
-
-/**
  Interpret only the requested lane: NeuralWatt documents a separate flex ceiling, `flex_floor` for
  low-priority flex-lane requests and `effective_concurrency` as the resolved cap for the model
  (https://docs.neuralwatt.com/guides/rate-limits.md, "Checking your current limit"). The row names
  the canonical model, so the lane comes from the id the pool asked for, not from the row.
 
- Exported for the built-artifact suites: both lanes are asked by a shipped pool since 2026-12-04, and
- the reading is also checked directly against the endpoint's row.
+ Exported for the built-artifact suites: no shipped pool asks the standard lane since 2026-12-15, so no
+ dispatch names an id of that lane and its reading is checked directly instead.
 
  @internal
 
@@ -177,7 +176,7 @@ export function neuralWattEvidence({
   /**
    Whether the pool asked for the low-priority lane, whose ceiling the endpoint reports separately.
    */
-  const flexLane = memberId.endsWith(FLEX_LANE_SUFFIX,);
+  const flexLane = runsOnAFlexLane(memberId,);
   /**
    Provider-reported ceiling for the lane this member runs in.
    */
@@ -322,13 +321,13 @@ export async function probeQuota({
       return quota === undefined ? QUOTA_UNAVAILABLE : { retryAt: syntheticReset(quota,), };
     }
     /**
-     Rate-limit lookup scoped to the exact model and lane.
+     Rate-limit lookup scoped to the model and lane, under the id the endpoint knows the lane by.
      */
     const limitsUrl = new URL(url,);
     limitsUrl.searchParams
       .set(
       'model',
-      model.id,
+      plainFlexIdOf(model.id,),
       );
     /**
      Independently read model ceiling and account renewal information.

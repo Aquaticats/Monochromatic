@@ -24,6 +24,7 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import type builtExtension from '../dist/final/node/index.mjs';
 import type { RetryWaitSettings, } from '../dist/final/node/index.mjs';
+import { TARGETS, } from './models-the-stand-in-registry-holds-fixture.ts';
 
 /**
  Only the host capabilities requested by the built extension.
@@ -46,52 +47,6 @@ export const MEMBER_KEY = 'stand-in-member-key';
  HTTP status used in both adapter and response-hook fixtures.
  */
 export const RATE_LIMIT_STATUS = 429;
-
-/**
- Independently pin each expected setup, including authenticated quota origins.
- The OpenAI entry serves the installed-adapter fixtures only: no pool has an OpenAI member.
- The Qwen origin is a stand-in, not the provider's endpoint; the real value is the builtin's
- (`package/pi-plugin/qwen-token-plan-individual/src/constants.ts:46`), and the quota tests never
- reach it because that provider has no quota endpoint.
- */
-export const TARGETS = [
-  {
-    provider: 'openai',
-    api: 'openai-responses',
-    id: 'gpt-6.2-sol',
-    baseUrl: 'https://api.openai.com/v1',
-  },
-  {
-    provider: 'qwen-token-plan-individual',
-    api: 'openai-completions',
-    id: 'deepseek-v4.1-flash-1017',
-    baseUrl: 'https://qwen.example/v1',
-  },
-  {
-    provider: 'synthetic',
-    api: 'openai-completions',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1017',
-    baseUrl: 'https://api.synthetic.new/v2',
-  },
-  {
-    provider: 'opencode-go',
-    api: 'openai-completions',
-    id: 'deepseek-v4.1-flash',
-    baseUrl: 'https://opencode.ai/inference/go/v1',
-  },
-  {
-    provider: 'neuralwatt',
-    api: 'openai-completions',
-    id: 'deepseek-v4.1-flash',
-    baseUrl: 'https://api.neuralwatt.com/v1',
-  },
-  {
-    provider: 'neuralwatt',
-    api: 'openai-completions',
-    id: 'deepseek-v4.1-flash-flex',
-    baseUrl: 'https://api.neuralwatt.com/v1',
-  },
-] as const;
 
 /**
  Transcript that must survive fallback unchanged.

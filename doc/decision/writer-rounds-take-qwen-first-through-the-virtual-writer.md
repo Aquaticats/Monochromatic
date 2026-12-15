@@ -450,7 +450,133 @@ What this changes:
 - It is retired again when the owner says `flex-10` is live.
   On that day the flex pool's model name changes as the owner first asked,
   and the standard pool closes.
+  That day was 2026-12-15:
+  "Synthetic's member is its 1214 checkpoint,
+  and Neuralwatt's flex pool is flex-10" in this record.
 
 By the owner's instruction of the same morning the session determines values itself and prefers none:
 the pool's limit is read from Neuralwatt's own rate-limit answer where the code can read it,
 and a typed number cites the reading it came from.
+
+## Synthetic's member is its 1214 checkpoint, and Neuralwatt's flex pool is flex-10 (owner, 2026-12-15)
+
+The owner wrote,
+in a Claude Code session before 2026-12-15T08:20:26-05:00:
+
+> Change Synthetic's deepseek to point to the 1214 checkpoint.
+> Change Neuralwatt's flex to flex 10,
+> closing the standard Neuralwatt pool.
+
+What this changes:
+
+- Both virtual pools ask `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214` where they asked the 1017 checkpoint,
+  in the same second place.
+- Neuralwatt's DeepSeek flex pool runs `deepseek-v4.1-flash-flex-10`,
+  in the driver's pool table and in the list both virtual pools ask.
+  It keeps its name there,
+  `neuralwatt-flex`,
+  because `PI_RUNS_POOL_LIMITS` names pools by it.
+- Neuralwatt's standard DeepSeek pool takes no new run,
+  and leaves the list both virtual pools ask.
+
+What was read that day,
+before anything was changed:
+
+- Synthetic's listing (`GET https://api.synthetic.new/openai/v1/models`) holds both checkpoints,
+  each with a window of 524,288 tokens and an output limit of 65,536.
+  With both listed,
+  the rule of Pi's `model-retirement` plugin retires the 1017 one
+  (its `decideRetirements` was run over the two ids),
+  and a retired id is one a session no longer resolves,
+  so the router would skip a member that names it.
+- This account is enrolled in Neuralwatt's preview of named flex tiers:
+  a request for `deepseek-v4.1-flash-flex-10` answered 200 with `X-NW-Flex-Tier: flex-10`.
+  An account that is not enrolled is served plain flex instead,
+  and that header is what tells the two apart
+  (`https://docs.neuralwatt.com/guides/flex-tier.md`,
+  "Named tiers (limited preview)").
+- The tier waits 60 seconds at most for capacity and costs 0.90 of the standard price,
+  where plain flex waits five minutes at most and costs 0.65
+  (the same page,
+  "Pricing").
+- No listing names the tier's id,
+  with or without the account's key,
+  and `GET https://api.neuralwatt.com/v1/rate_limits?model=deepseek-v4.1-flash-flex-10` answers
+  `400 "Unknown model(s): deepseek-v4.1-flash-flex-10"`.
+  So the Neuralwatt plugin adds the id to Pi's catalog itself,
+  and the driver and the router ask for the lane's `flex_floor` under the plain flex id.
+  Neuralwatt documents one low-priority concurrency pool for flex requests
+  and names no separate one for a tier
+  (the same page,
+  "Rate limits and concurrency"),
+  so that the floor covers `flex-10` too is read from that page and not measured.
+
+What stays open:
+the tier is a preview,
+and while Neuralwatt has its preview runtime off,
+"tier-suffixed model names are not valid model IDs" (the same page).
+The pool's id goes back to plain flex if that happens.
+
+Not changed,
+because the owner's words name neither:
+the Kimi flex pool,
+which stays closed under its plain flex id,
+and the translation-repair package's own Neuralwatt seats.
+
+### Qwen's member is its 1214 checkpoint too
+
+The owner added,
+in the same session about six minutes later:
+
+> Change Qwen's to deepseek-v4.1-flash-1214 too.
+
+So both virtual pools ask `qwen-token-plan-individual/deepseek-v4.1-flash-1214` first,
+and the driver's `qwen-plan-deepseek` pool runs that model at its same limit of 5.
+
+Read that day:
+
+- The plan's live listing holds the id,
+  beside `deepseek-v4.1-flash-1017` and `deepseek-v4.1-flash`.
+  It publishes no limits,
+  so the Qwen plugin gives the 1214 checkpoint the facts of its older sibling,
+  the 1017 one.
+- No answer of the 1214 checkpoint has been seen on this plan.
+  At 2026-12-15T08:26-05:00 a request for either checkpoint answered
+  `429 "Your token-plan 1-month quota has been exhausted. The quota will reset at 12-18 16:00:00 UTC."`,
+  so until then the router moves each request on to Synthetic's member.
+- The listing no longer holds `qwen4-max-preview`,
+  which the driver's `qwen-token-plan` pool names.
+  Nothing was changed there:
+  the owner's words name the DeepSeek member alone.
+
+### The pool list is written in one place
+
+The owner added,
+in the same session:
+
+> Make sure we only record the model/pool list in one place for driver,
+> virtual model,
+> and whatever.
+
+That place is `package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`,
+a package with no dependency.
+It holds the provider and model of each pool,
+the order both virtual selections ask them in,
+and the names of those selections.
+The router plugin,
+the subagent driver,
+the Neuralwatt plugin and their test fixtures read it,
+and the packages' pages and the `pi-as-subagent` skill name that file instead of repeating its ids.
+The router's `BOTH_POOLS_MEMBERS` and the driver's typed `memberPools` are gone:
+the driver's copy had existed because its round could not regenerate the lockfile,
+and nothing held the two to each other.
+
+How many runs a pool takes,
+and why one is closed,
+was already written once,
+in the driver's `src/pool-limits.ts`,
+and stays there.
+`enabledModels` in Pi's own settings file is a choice of what the model picker shows,
+not a pool list,
+and no package writes it.
+The records of past days in this file keep the ids they were written with.

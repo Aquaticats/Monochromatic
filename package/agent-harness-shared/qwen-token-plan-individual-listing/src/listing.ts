@@ -13,6 +13,7 @@ import {
   QWEN_TOKEN_PLAN_DEFAULT_MAX_TOKENS,
 } from './generated/pi-owned-model-facts.generated.ts';
 import {
+  QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS,
   QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS,
   QWEN_TOKEN_PLAN_MEDIA_NAME_MARKERS,
   type QwenTokenPlanModelFacts,
@@ -321,10 +322,9 @@ function resolvedFromSiblings({
     reasoning,
     ...(efforts === undefined ? {} : { efforts, }),
     ...(imageInputLimits === undefined ? {} : { imageInputLimits, }),
-    compat: {
-      ...QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS,
-      supportsReasoningEffort: efforts !== undefined,
-    },
+    compat: efforts === undefined
+      ? QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS
+      : QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS,
   };
 }
 

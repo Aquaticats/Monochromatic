@@ -1,15 +1,12 @@
 /**
- The writer's members, the reviewer's list the owner asked for on 2026-11-27 with Neuralwatt's standard
- DeepSeek lane re-opened just before its flex lane on 2026-12-04, read from the built package's own pool
- table.
+ The members both virtual pools ask, read from the built package's own pool table and held to the one record of
+ them, `@monochromatic-dev/pi-shared-model-pool`.
  @module
 
- `doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
- "The writer's members become the reviewer's": the owner typed "Change writer's list to match the reviewer's list."
- The same record, "Neuralwatt's standard pool is open again, just before the flex pool": the owner typed
- "Re-open the Neuralwatt standard pool, placed just before the flex pool." The provider named `deepseek` is
- never a member of either pool. The cases below fail if it comes back, or if the two pools stop asking the
- same members in the same order, so a later edit to `src/model-pools.ts` cannot quietly change either.
+ `doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md` holds the owner's decisions on the
+ members and their order. The cases below fail if the built router asks anything but that record, if the two
+ pools stop asking the same members in the same order, if Neuralwatt's closed standard lane comes back, or if
+ the provider named `deepseek`, which is never used, becomes a member.
  */
 
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
@@ -17,6 +14,10 @@ import {
   POOL_DEFINITIONS,
   poolMembers,
 } from '../dist/final/node/index.mjs';
+import {
+  NEURALWATT_DEEPSEEK_STANDARD_MODEL,
+  WRITER_AND_REVIEWER_MODELS,
+} from '@monochromatic-dev/pi-shared-model-pool/ts';
 import { labelOf, REVIEWER_TARGETS, WRITER_TARGETS, } from './member-order-fixture.ts';
 
 /**
@@ -28,21 +29,6 @@ const WRITER_POOL_ID = 'writer-pool';
  Public model id of the reviewer pool's physical model.
  */
 const REVIEWER_POOL_ID = 'reviewer-pool';
-
-/**
- Provider whose DeepSeek models both Neuralwatt lanes run.
- */
-const NEURALWATT_PROVIDER = 'neuralwatt';
-
-/**
- Model id Neuralwatt's standard DeepSeek lane runs, which takes no `-flex` suffix.
- */
-const STANDARD_LANE_MODEL = 'deepseek-v4.1-flash';
-
-/**
- Model id Neuralwatt's DeepSeek flex lane runs.
- */
-const FLEX_LANE_MODEL = 'deepseek-v4.1-flash-flex';
 
 /**
  Provider no pool may ever ask, for any run.
@@ -111,28 +97,17 @@ await describe({
       },
     },),
     it({
-      name: 'asks Neuralwatt\'s standard DeepSeek lane just before its flex lane, as the owner placed it on 2026-12-04',
-      fn: async function standardLaneBeforeFlex() {
-        /**
-         The labels the writer pool asks, in the pool's own order.
-         */
-        const asked = membersOfEachPool().flat();
-        /**
-         Where each Neuralwatt lane stands among them.
-         */
-        const standardAt = asked.findIndex(function isTheStandardLane(member,) {
-          return (member.provider === NEURALWATT_PROVIDER) && (member.id === STANDARD_LANE_MODEL);
-        },);
-        const flexAt = asked.findIndex(function isTheFlexLane(member,) {
-          return (member.provider === NEURALWATT_PROVIDER) && (member.id === FLEX_LANE_MODEL);
-        },);
-        // Both lanes are asked at all: a list that dropped either fails here instead of passing on a missing position.
-        expect(standardAt,).toBeGreaterThanOrEqual(0,);
-        expect(flexAt,).toBeGreaterThanOrEqual(0,);
-        // "placed just before the flex pool": no member stands between the two Neuralwatt lanes.
-        expect(flexAt - standardAt,).toBe(1,);
-        expect(labelsOf(WRITER_POOL_ID,).at(-1,),).toBe(`${NEURALWATT_PROVIDER}/${FLEX_LANE_MODEL}`,);
-        expect(labelsOf(WRITER_POOL_ID,).at(-2,),).toBe(`${NEURALWATT_PROVIDER}/${STANDARD_LANE_MODEL}`,);
+      name: 'asks the members of the one record of them, in that record\'s order',
+      fn: async function asksTheRecord() {
+        expect(labelsOf(WRITER_POOL_ID,),).toEqual(WRITER_AND_REVIEWER_MODELS.map(function labelOfModel(model,) {
+          return labelOf(model,);
+        },),);
+      },
+    },),
+    it({
+      name: 'asks no member on Neuralwatt\'s standard lane, which the owner closed on 2026-12-15',
+      fn: async function noStandardLane() {
+        expect(labelsOf(WRITER_POOL_ID,),).not.toContain(labelOf(NEURALWATT_DEEPSEEK_STANDARD_MODEL,),);
       },
     },),
     it({

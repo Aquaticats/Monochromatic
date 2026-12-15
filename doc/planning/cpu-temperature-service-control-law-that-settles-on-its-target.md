@@ -1,7 +1,8 @@
 # A control law for the CPU temperature service that settles on its target
 
 Unapproved proposal recorded 2026-12-15T07:48:00-05:00 and revised 2026-12-15T07:58:00-05:00 by a Claude Code session (Fable 5.2).
-A Claude Sonnet subagent began a second pass at the first recording and had not reported by the revision;
+A Claude Sonnet subagent's second pass reported at 2026-12-15T08:12:34-05:00,
+and its findings are folded in here and in the research record;
 no other model vendor and no person has reviewed it.
 The owner answered its three decisions at 2026-12-15T08:00:18-05:00,
 choosing the first option of each;
@@ -24,7 +25,7 @@ With the target at 85 °C and the machine under load,
 `Tctl` sat at a median of 79.3 °C and was within one degree of the target in 0.1% of samples.
 Chiplet readings passed the target in 6.0% of those samples and reached 93.5 °C,
 against 95.4 °C with the service off,
-so the service lowers `Tctl` by nine degrees and the chiplet peaks by about two.
+so the service lowers `Tctl` by four to nine degrees and the chiplet peaks by about two.
 The ceiling moves in a sawtooth and its first cuts constrain nothing.
 The kernel does honour the ceiling,
 so the actuator is sound and the law that drives it is what needs to change.
@@ -134,8 +135,9 @@ The period drops from 500 ms to a value between 100 and 250 ms.
 The service also logs each target change and each change between regulating and released.
 
 With `setMaxCpuTemp 85` under sustained load the ceiling keeps rising while `Tctl` is under the aimed temperature
-and settles at the frequency that holds it,
-with no sawtooth.
+and is predicted to settle at the frequency that holds it,
+with no sawtooth;
+no run has shown that yet.
 It keeps nothing new on disk;
 in memory it keeps the previous reading and the ceiling.
 The `--margin` option changes meaning,
@@ -148,9 +150,12 @@ The temperature law outputs a package power budget in watts instead of a ceiling
 Each period the service reads the package energy counter from powercap,
 converts it to watts,
 and moves the ceiling to bring the measured power onto the budget.
-This is the split the kernel power allocator and `thermald` use.
-Power follows the ceiling within one period while temperature lags,
-so this reacts to arriving work before `Tctl` has moved.
+The kernel power allocator and `thermald` also budget power,
+though they enforce it through power models and RAPL limits,
+not through a loop on measured power.
+Power is expected to follow the ceiling sooner than temperature does,
+which no measurement here has shown,
+so this would react to arriving work before `Tctl` has moved.
 It needs the powercap package counter,
 which this host has for root;
 a host without it runs the plain law.

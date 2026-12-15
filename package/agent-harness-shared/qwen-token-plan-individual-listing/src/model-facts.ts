@@ -76,7 +76,7 @@ export type QwenTokenPlanModelInputLimits = {
 
 /**
  Wire-compat pins copied verbatim by both harness projections: the pins all 13
- rows of the installed `@earendil-works/pi-ai` 1.8.0 catalog carry
+ rows of the installed `@earendil-works/pi-ai` 1.10.0 catalog carry
  (`dist/providers/data/qwen-token-plan-individual.json`), so an overlapping
  model dispatches identically to the builtin. `supportsReasoningEffort` is true
  exactly when the model offers efforts. The key order matches the builtin rows'
@@ -85,17 +85,22 @@ export type QwenTokenPlanModelInputLimits = {
  No `supportsDeveloperRole` pin is here. The rows the plugin's first pinned
  table recorded (`package/pi-plugin/qwen-token-plan-individual/src/`
  `builtin-catalog.fixture.json`, pi-ai 1.5.2) carried one set to `false`, and
- every row of 1.8.0's carries none, so
+ every row since 1.8.0's carries none, so
  `dist/api/openai-completions.js:1284` resolves the role from
  `detectCompat`'s answer for the route (`:1232`: false for a host that is not
  OpenAI's). A pin Pi has withdrawn would be this table's own decision, not a
  copy of Pi's.
+
+ `thinkingTokenBudgetField` names the request field Pi caps reasoning tokens
+ with. Since 1.10.0 Pi pins it on exactly the rows that offer no efforts, whose
+ thinking has no other dial.
  */
 export type QwenTokenPlanCompatPins = {
   readonly thinkingFormat: 'qwen';
   readonly supportsStore: false;
   readonly supportsStrictMode: true;
   readonly supportsReasoningEffort: boolean;
+  readonly thinkingTokenBudgetField?: 'thinking_budget';
 };
 
 /**
@@ -111,14 +116,15 @@ export const QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS: QwenTokenPlanCompatPins =
 
 /**
  Wire-compat pins for a model with no selectable efforts: identical to the
- builtin's pins for `qwen3.6-flash`, `qwen3.7-max`, and `qwen3.7-plus`, and the
- base every sibling-walked or default-served id derives its own pins from.
+ builtin's pins for `qwen3.6-flash`, `qwen3.7-max`, and `qwen3.7-plus`, and what
+ a sibling-walked or default-served id that inherits no efforts is served with.
  */
 export const QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS: QwenTokenPlanCompatPins = {
   supportsStrictMode: true,
   thinkingFormat: 'qwen',
   supportsStore: false,
   supportsReasoningEffort: false,
+  thinkingTokenBudgetField: 'thinking_budget',
 };
 
 /**

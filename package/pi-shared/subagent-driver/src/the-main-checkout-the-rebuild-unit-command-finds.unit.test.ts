@@ -422,10 +422,10 @@ async function isAWorktree({ folder, }: { readonly folder: string },): Promise<b
     ],
     cwd: folder,
   },);
-  return realpath(own,) !== realpath(resolve(
+  return (await realpath(own,)) !== (await realpath(resolve(
     folder,
     common,
-  ),);
+  ),));
 }
 
 //endregion The checkout this file runs in

@@ -173,6 +173,25 @@ await describe({
           },
         },),
         it({
+          name: 'asks about a lane at its flex-10 tier under the plain flex id, because the endpoint refuses the tier\'s own',
+          fn: async () => {
+            /**
+             The address the read asked.
+             */
+            const seen: { url?: string }[] = [];
+            expect(await readFlexFloorOfAModel({
+              model: `${A_FLEX_MODEL}-10`,
+              apiKey: A_STAND_IN_KEY,
+              endpoint: FLEX_FLOOR_ENDPOINT,
+              fetchQuota: answering({
+                body: { models: [{ flex_floor: 22, },], },
+                seen,
+              },),
+            },),).toEqual({ floor: 22, },);
+            expect(seen[0]?.url,).toBe(`${FLEX_FLOOR_ENDPOINT}?model=${A_FLEX_MODEL}`,);
+          },
+        },),
+        it({
           name: 'answers a failed read when the endpoint answers with a status that is not 200',
           fn: async () => {
             expect(await readFlexFloorOfAModel({

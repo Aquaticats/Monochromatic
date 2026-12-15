@@ -94,7 +94,7 @@ export type Admission = {
 
  @example
  ```ts
- admissionOf({ capacity, now: Date.now(), id: 'writer-pool', label: 'neuralwatt/deepseek-v4.1-flash-flex', askHeld: false, memberWindow: 1_048_560, requestTokens: 600_000 });
+ admissionOf({ capacity, now: Date.now(), id: 'writer-pool', label: 'neuralwatt/deepseek-v4.1-flash-flex-10', askHeld: false, memberWindow: 1_048_560, requestTokens: 600_000 });
  ```
  */
 export function admissionOf({

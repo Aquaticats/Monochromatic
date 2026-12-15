@@ -255,7 +255,8 @@ The service barely moves those peaks.
 With the target `off` the highest reading peaked at 95.4 and 95.3 °C in the two control windows,
 against 93.5 °C at a target of 85:
 about two degrees,
-while the median of `Tctl` under load moved nine.
+while the median of `Tctl` under load moved nine against the 53-minute window
+and four against the window of 35 hours.
 
 `Tccd1` changed by as much as 31.9 °C between consecutive 100 ms samples.
 `Tctl` changed by at most 3.25 °C in 100 ms and 10.5 °C in 500 ms.
@@ -272,7 +273,7 @@ Under sustained work the ceiling repeated one cut followed by two restores about
 From 58 s to 66 s of the second capture it kept repeating one cut from 80 to 70 percent of the range
 and two restores back to 80 by way of 75.
 In frequency that is 5.31 GHz down to 5.02 and back by way of 5.17,
-while `Tctl` stayed between 82.8 and 85.9 °C against the 90 °C target.
+while `Tctl` stayed between 82.8 and 85.8 °C against the 90 °C target.
 In the first capture a similar stretch of 15 s moved between 60 and 80 percent with `Tctl` at a mean of 84.0 °C.
 
 #### The first cuts change nothing
@@ -334,7 +335,7 @@ two reads half a second apart gave 96 W.
   and 0.57 GHz,
   so the ceiling cannot rest at the frequency that holds the target.
 - `Watcher::step` in `package/cpu-temperature/cli/src/service.rs` releases at the full range,
-  so every cut starts from the hardware maximum instead of from the running frequency.
+  so the first cut after a release starts from the hardware maximum instead of from the running frequency.
 - `read_target` in `package/cpu-temperature/cli/src/target.rs` reads a missing file as `off`.
 - `run` in `package/cpu-temperature/cli/src/service.rs` logs errors and recovery only.
 
@@ -472,6 +473,99 @@ By `adjust_ceiling` the service now cuts from one degree under the target and re
 so `Tctl` is predicted to rest one to two degrees under the target.
 That law was replaced on 2026-12-15 by `Law::next_ceiling` in the same file, commit `42d462c22b`;
 the configuration this section records is unchanged.
+
+### First capture after the change
+
+A capture of 600 s at 100 ms from 2026-12-15T08:01:48-05:00 held one episode of regulation.
+The service cut when `Tctl` read 89.25 °C,
+`Tctl` peaked at 89.4 °C,
+and the ceiling was back at the hardware maximum three seconds later.
+While the ceiling was lowered `Tctl` had a mean of 88.1 °C over 30 samples,
+against 83.7 °C over 446 samples in the two captures before the change.
+The ceiling was lowered in 0.5% of the samples,
+against 12.0% and 7.7% before,
+during work that was not the same.
+`Tctl` never read 90 °C or more.
+The highest chiplet reading was 92.5 °C.
+
+This matches the prediction and supports the cause given under "Causes in the code",
+on one episode.
+With one degree of slack `Tctl` can reach the number:
+in the captures it rose as much as 10.5 °C in 500 ms.
+In the first 13 minutes after the change the watcher recorded one sample at 90.0 °C among 81 and none over it.
+The capture at 100 ms held no reading at 90 °C or more among 6,002.
+The comparison of the ten-second samples under load is still owed:
+in the first eleven minutes after the change the watcher recorded no sample under load.
+
+### Second capture after the change
+
+A capture of 1,800 s at 100 ms from 2026-12-15T08:15:05-05:00 spans the move of the target from 90 to 85 °C,
+and the five seconds either side of that move are left out.
+
+At 90 °C,
+over 1,063 s,
+`Tctl` never read 90 °C or more and peaked at 89.75 °C.
+The ceiling was lowered in 2.8% of the samples,
+in four episodes,
+the longest 14.9 s.
+While it was lowered `Tctl` had a mean of 87.8 °C.
+
+At 85 °C,
+over 727 s that held bursts with all 32 CPUs busy,
+`Tctl` read over 85 °C in 60 of 7,273 samples,
+0.8%,
+and peaked at 86.0 °C.
+The ceiling was lowered in 23.0% of the samples,
+in nine episodes,
+the longest 57.1 s,
+and went as low as half the range.
+While it was lowered `Tctl` had a mean of 82.2 °C and a median of 82.75 °C.
+The highest chiplet reading was 96.6 °C.
+
+So with `Tctl` alone and a margin of one degree,
+`Tctl` rests two to three degrees under the number while the service regulates,
+and passed the number by at most one degree.
+Before the change it rested about six under.
+The watcher's ten-second samples in the same 44 minutes held none under load at 90 °C and 29 under load at 85 °C.
+In those 29 `Tctl` had a median of 76.5 °C and a maximum of 85.0 °C.
+That is five minutes of load,
+so the comparison by one-minute load stays open until more samples arrive.
+
+### The target moves to 85 °C
+
+At 2026-12-15T08:32:53-05:00 the session set the target to 85 °C on the owner's instruction:
+"Set max temp to 85 now and keep it there."
+The owner's reason was noise while resting.
+No session changes the target again until the owner says so.
+The session first held back any trial of the new control law while the owner rested,
+because a trial with gains that are too weak lets `Tctl` pass the target.
+The owner lifted that hold at once:
+"No,
+it's fine to install/trial the new control law.
+I trust review quality and your judgement."
+A capture of 1,800 s that began at 2026-12-15T08:15:05-05:00 spans both targets and is split at that moment.
+
+## Second pass on the proposal 2026-12-15T08:12:34-05:00
+
+A Claude Sonnet subagent read the first commits of the proposal and this record against the code and the raw samples.
+It is the same vendor as the author,
+so it is a second pass and not an independent review.
+It recomputed the figures of "Measured accuracy of the step controller" from the capture files and the watcher's samples,
+and they matched apart from the corrections this record now carries:
+the sawtooth range,
+the wording on where a cut starts,
+and the four to nine degrees by which the service lowers `Tctl`.
+Its findings on the reboot,
+on `thermald`
+and on the meaning of the number had been corrected before it reported.
+Its remaining points are predictions the build has to test:
+that the law settles with no sawtooth,
+how often it writes a ceiling,
+and which attribute tells the running frequency.
+The kernel documents `cpuinfo_avg_freq` as hardware feedback,
+and `scaling_cur_freq` as possibly the last requested state.
+It also noted that chiplet readings rise with `Tctl`,
+so instants over 95 °C on a chiplet reading become more frequent as `Tctl` rests closer to the number.
 
 [amd-7950x]: https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html
 [hwmon-temps]: https://docs.kernel.org/hwmon/sysfs-interface.html#temperatures

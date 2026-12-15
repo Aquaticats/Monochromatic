@@ -40,10 +40,10 @@ import { REFUSED_CONNECTION, } from './transport-failure-fixture.ts';
 //region The members and the requests these cases use
 
 /**
- The five writer members of the pool's order: the head, the member the large request outgrows, and the
- three members that were seconds from being asked again in the sighting.
+ The four writer members of the pool's order: the head, the member the large request outgrows, and the
+ two members that were seconds from being asked again in the sighting.
  */
-const [HEAD, SECOND, THIRD, FOURTH, LAST,] = WRITER_TARGETS;
+const [HEAD, SECOND, THIRD, LAST,] = WRITER_TARGETS;
 
 /**
  Window the second member reports, which the large request of these cases outgrows.
@@ -194,7 +194,6 @@ await describe({
         const play = holding({
           [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
           [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-          [labelOf(FOURTH,)]: HELD_WINDOW_SECONDS,
           [labelOf(LAST,)]: NEAR_WINDOW_SECONDS,
         },);
         /**
@@ -216,7 +215,6 @@ await describe({
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
           labelOf(THIRD,),
-          labelOf(FOURTH,),
           labelOf(LAST,),
         ],);
         /**
@@ -233,7 +231,6 @@ await describe({
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
           labelOf(THIRD,),
-          labelOf(FOURTH,),
           labelOf(LAST,),
           labelOf(LAST,),
         ],);
@@ -265,7 +262,6 @@ await describe({
         const play = holding({
           [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
           [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-          [labelOf(FOURTH,)]: HELD_WINDOW_SECONDS,
           [labelOf(LAST,)]: NEAR_WINDOW_SECONDS,
         },);
         const { provider, options, } = await fixture({
@@ -312,7 +308,6 @@ await describe({
         const play = holding({
           [labelOf(HEAD,)]: NEAR_WINDOW_SECONDS,
           [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-          [labelOf(FOURTH,)]: HELD_WINDOW_SECONDS,
           [labelOf(LAST,)]: HELD_WINDOW_SECONDS,
         },);
         const { provider, calls, options, } = await fixture({
@@ -332,7 +327,6 @@ await describe({
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
           labelOf(THIRD,),
-          labelOf(FOURTH,),
           labelOf(LAST,),
           labelOf(HEAD,),
         ],);
@@ -365,7 +359,6 @@ await describe({
           play: holding({
             [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
             [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-            [labelOf(FOURTH,)]: HELD_WINDOW_SECONDS,
             [labelOf(LAST,)]: HELD_WINDOW_SECONDS,
           },),
         },);
@@ -389,7 +382,6 @@ await describe({
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
           labelOf(THIRD,),
-          labelOf(FOURTH,),
           labelOf(LAST,),
         ],);
         expect(gaveUp.result.stopReason,).toBe('error',);
@@ -418,7 +410,6 @@ await describe({
           play: holding({
             [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
             [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-            [labelOf(FOURTH,)]: HELD_WINDOW_SECONDS,
             [labelOf(LAST,)]: NEAR_WINDOW_SECONDS,
           },),
         },);
@@ -428,7 +419,6 @@ await describe({
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
           labelOf(THIRD,),
-          labelOf(FOURTH,),
           labelOf(LAST,),
         ],);
         expect(gaveUp.result.errorMessage,).toContain(`the ${waitDuration(requestWaitBudget({ retry: { maxAgentDelayMs: NO_WAIT_CEILING_MS, }, },).totalMs,)} Pi's own retry would spend on one request`,);
@@ -446,7 +436,6 @@ await describe({
           play: holding({
             [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
             [labelOf(THIRD,)]: HOURS_WINDOW_SECONDS,
-            [labelOf(FOURTH,)]: HOURS_WINDOW_SECONDS,
             [labelOf(LAST,)]: HOURS_WINDOW_SECONDS,
           },),
         },);
@@ -463,7 +452,6 @@ await describe({
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
           labelOf(THIRD,),
-          labelOf(FOURTH,),
           labelOf(LAST,),
         ],);
         expect(gaveUp.result.errorMessage,).toContain(`the ${waitDuration(budget.totalMs,)} Pi's own retry would spend on one request`,);
@@ -486,7 +474,6 @@ await describe({
         const play = holding({
           [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
           [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
-          [labelOf(FOURTH,)]: HELD_WINDOW_SECONDS,
           [labelOf(LAST,)]: HELD_WINDOW_SECONDS,
         },);
         const { provider, calls, options, } = await fixture({
@@ -524,7 +511,6 @@ await describe({
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
           labelOf(THIRD,),
-          labelOf(FOURTH,),
           labelOf(LAST,),
         ],);
       },
@@ -600,7 +586,6 @@ await describe({
         const play = holding({
           [labelOf(SECOND,)]: FAR_WINDOW_SECONDS,
           [labelOf(THIRD,)]: FAR_WINDOW_SECONDS,
-          [labelOf(FOURTH,)]: FAR_WINDOW_SECONDS,
           [labelOf(LAST,)]: FAR_WINDOW_SECONDS,
         },);
         const { provider, calls, options, } = await fixture({
@@ -609,7 +594,7 @@ await describe({
           settings: { retry: { maxAgentDelayMs: NEAR_CEILING_MS, }, },
           play(call,) {
             // The head's request never reaches it, which holds the head for the pool's own minute; the
-            // four later members name a window on the same request, each far beyond any budget here.
+            // three later members name a window on the same request, each far beyond any budget here.
             return labelOf(call.model,) === labelOf(HEAD,)
               ? immediate({
                 model: call.model,
@@ -625,7 +610,6 @@ await describe({
           labelOf(HEAD,),
           labelOf(SECOND,),
           labelOf(THIRD,),
-          labelOf(FOURTH,),
           labelOf(LAST,),
         ],);
         // The next request arrives inside the pool's hold on the head, which is asked before any
@@ -645,7 +629,6 @@ await describe({
           labelOf(HEAD,),
           labelOf(SECOND,),
           labelOf(THIRD,),
-          labelOf(FOURTH,),
           labelOf(LAST,),
           labelOf(HEAD,),
         ],);

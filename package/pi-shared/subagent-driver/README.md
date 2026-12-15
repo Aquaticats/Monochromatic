@@ -1431,12 +1431,16 @@ A pool is how many runs one provider account answers at once,
 which is not the work a run does.
 Every limit sits in `src/pool-limits.ts` beside the owner's words or the measured refusal it came from,
 and the commands read them from there.
+Which model a pool runs,
+and the order the pools are taken in,
+come from [`package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`](../model-pool/src/models-the-pi-pools-run.ts),
+the one record Pi's router plugin reads too.
 In the table's order,
 which is also the order the counts print them in
 and the order a run that names no model of its own takes the pools that accept one:
 
 - `qwen-plan-deepseek`:
-  the qwen plan's DeepSeek model (`deepseek-v4.1-flash-1017`),
+  the qwen plan's DeepSeek model,
   5 runs,
   a pool that a run naming no model of its own takes first since 2026-11-26.
   The owner that day answered the writers' order as
@@ -1491,43 +1495,12 @@ and the order a run that names no model of its own takes the pools that accept o
   it stands on the owner's words about this pool's speed,
   and this pool's own timed runs are what would move it.
   `PI_RUNS_POOL_LIMITS=opencode-go=0` closes it when its week is spent again,
-  and default runs then go to `neuralwatt`.
-- `neuralwatt`:
-  standard DeepSeek,
-  20 runs,
-  open again since 2026-12-04.
-  The owner typed:
-  "Re-open the Neuralwatt standard pool,
-  placed just before the flex pool.
-  Retire it whenever flex-10 goes live."
-  (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
-  "Neuralwatt's standard pool is open again,
-  just before the flex pool").
-  It had closed on 2026-11-11,
-  when the owner replaced it with the qwen plan's DeepSeek pool,
-  and it stayed closed when that pool was itself taken out on 2026-11-13.
-  Its 20 is the account's own,
-  read from Neuralwatt's rate-limit answer for this model:
-  `GET https://api.neuralwatt.com/v1/rate_limits?model=deepseek-v4.1-flash`
-  answered an `effective_concurrency` of 20 at 2026-12-04T15:26:12.104Z,
-  with auto-renew on.
-  No start reads this row at run time:
-  only the flex lanes publish a `flex_floor`,
-  so only they are read before a start
-  (see "The two flex lanes' limits are read at a start" below).
-  It stands just before `neuralwatt-flex` in the table,
-  which is the owner's order for the pools a run that names no model of its own takes.
-  When the owner says `flex-10` is live,
-  this pool is retired in one commit:
-  its entry in `src/pool-limits.ts` takes `limit: CLOSED_POOL_LIMIT`,
-  with a `closed` reason saying the owner retired it when `flex-10` went live,
-  and `{ provider: 'neuralwatt', id: 'deepseek-v4.1-flash' }` leaves `BOTH_POOLS_MEMBERS`
-  in `package/pi-plugin/rate-limit-fallback/src/model-pools.ts`,
-  beside the same change to each virtual selection's `memberPools` here.
+  and default runs then go to `neuralwatt-flex`.
 - `neuralwatt-flex`:
-  DeepSeek flex,
-  which a run that names no model of its own takes when `qwen-plan-deepseek`,
-  `opencode-go` and `neuralwatt` are full or closed.
+  DeepSeek flex at its `flex-10` tier,
+  which waits a minute at most for capacity,
+  and which a run that names no model of its own takes when `qwen-plan-deepseek`
+  and `opencode-go` are full or closed.
   A start counts this lane at the account's own `flex_floor`,
   read from Neuralwatt's endpoint before the run starts,
   less the owner's margin of 2
@@ -1537,6 +1510,21 @@ and the order a run that names no model of its own takes the pools that accept o
   and a start never counts the lane at it.
   Flex answers about 100% slower,
   so a run moved there gets twice the wall clock it asked for.
+  No run on the `flex-10` tier has been timed.
+- `neuralwatt`:
+  standard DeepSeek,
+  closed to new runs (limit 0) since 2026-12-15.
+  The owner wrote:
+  "Change Neuralwatt's flex to flex 10,
+  closing the standard Neuralwatt pool."
+  (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
+  "Synthetic's member is its 1214 checkpoint,
+  and Neuralwatt's flex pool is flex-10").
+  Its `closed` field carries that reason,
+  and a command asked to start a run naming this pool refuses it and shows it.
+  Its runs are still counted there,
+  and a run naming the launcher's own default provider and model still reads as a default run.
+  `PI_RUNS_POOL_LIMITS=neuralwatt=<runs>` reopens it for one command.
 - `neuralwatt-kimi-flex`:
   Kimi K3.1 Pro flex,
   taken only by a run that names that model,
@@ -1731,27 +1719,16 @@ holds no slot in any member pool,
 because the router moves a refused request on by itself.
 The members each selection's router may take are read from `VIRTUAL_POOLS` in `src/pool-limits.ts`,
 in the order it tries them.
-Both selections ask Synthetic's DeepSeek model second,
-which belongs to no pool of this table and so is not listed:
+Both selections ask Synthetic's DeepSeek model too,
+which belongs to no pool of this table and so is not in `memberPools`.
 
-- `rate-limit-fallback/writer`:
-  `qwen-plan-deepseek`,
-  `opencode-go`,
-  `neuralwatt`,
-  `neuralwatt-flex`.
-  The writer asks the reviewer's members since 2026-11-27,
-  when the owner typed "Change writer's list to match the reviewer's list."
-  (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
-  "The writer's members become the reviewer's"),
-  and both selections ask Neuralwatt's standard lane just before its flex lane since 2026-12-04,
-  when the owner typed:
-  "Re-open the Neuralwatt standard pool,
-  placed just before the flex pool."
-  (the same record,
-  "Neuralwatt's standard pool is open again,
-  just before the flex pool").
-- `rate-limit-fallback/reviewer`:
-  the same four pools.
+The writer asks the reviewer's members since 2026-11-27,
+when the owner typed "Change writer's list to match the reviewer's list."
+(`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
+"The writer's members become the reviewer's").
+The members and their order are the shared record's,
+which the router asks from too,
+so the two packages cannot disagree.
 
 No pool's room decides whether a run on a virtual selection may start,
 so it starts whatever any member's own count reads,
@@ -1759,7 +1736,7 @@ and its router moves each request on when a member refuses with a `429` before a
 or passes it over when that member's own window cannot hold the request
 (`src/member-admission.ts` in the plugin).
 Since 2026-11-27 a selection advertises its head member's window,
-1,000,000 tokens over the five members both pools ask,
+1,000,000 tokens over the members both pools ask,
 where it advertised the smallest member's 524,288 before,
 so a run on a virtual selection may fill a million tokens before Pi compacts,
 and Synthetic's member is asked only for the requests its own 524,288-token window can hold
@@ -1784,13 +1761,7 @@ A refusal names each member pool a run that names no provider may take,
 with its count and the reason it takes no run now,
 and gives the setting that gives a pool room again.
 A run on the reviewer selection is counted the same way,
-from the same four pools.
-
-The member order is the plugin's,
-and this table carries a copy of it because the driver declares no dependency on that package,
-and adding one needs a lockfile regeneration this change could not run.
-Both lists are pinned to the same decision record,
-so a change to either is a change to the other.
+from the same pools.
 
 A run on a virtual selection keeps the provider and model it named,
 because that pair is what lets the plugin's router move a refused request on;
@@ -1967,14 +1938,13 @@ which is the project's decision of 2026-11-23
 (`doc/decision/pi-driver-closed-pools-and-the-worktree-launchers-default.md`):
 `qwen-plan-deepseek`,
 then `opencode-go`,
-then Neuralwatt's standard pool,
-and its flex pool when all three are closed or full.
+and Neuralwatt's flex pool when both are closed or full.
 The pools of that order are the ones that take a run naming no model of its own,
 so a pool that only a run naming its own model takes is never taken this way,
 and a closed pool is never taken.
 A command line naming no provider and no model reads as Neuralwatt's standard DeepSeek model,
-which is a pool that takes such a run again since 2026-12-04,
-so it is placed rather than refused.
+whose pool is closed,
+and it is placed on the first open pool rather than refused for that.
 
 The pools are counted the way `start-pi-run-when-a-pool-has-room` counts them,
 with the same functions and the same setting:
