@@ -103,7 +103,7 @@ function isCollapseCandidate(c: string,): boolean {
  @example
  ```ts
  collapseRepeatedChars('====================');
- // '==== (x20 repeated characters)'
+ // '=== (x20 repeated characters)'
  ```
  */
 function collapseRepeatedChars(line: string,): string {

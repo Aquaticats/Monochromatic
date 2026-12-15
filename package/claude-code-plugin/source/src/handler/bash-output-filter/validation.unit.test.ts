@@ -35,7 +35,7 @@ await describe({
       ],
     },),
     describe({
-      // hasFileRedirect: indexOf('>') walk + nested skipWs recursion
+      // commandHasOutputRedirect: parsed command redirects that write a file
       name: 'shouldSkip: hasFileRedirect',
       children: [
         it({
@@ -65,7 +65,7 @@ await describe({
       ],
     },),
     describe({
-      // hasHeredoc: indexOf('<<') walk + nested skipWs recursion
+      // analysis.hasHeredoc: heredoc flag set by analyzeShellCommand
       name: 'shouldSkip: hasHeredoc',
       children: [
         it({
@@ -95,7 +95,7 @@ await describe({
       ],
     },),
     describe({
-      // hasTtyContainerInvoke: token-index recursion
+      // commandHasTtyContainerInvoke: container exec or run with a short -i/-t flag
       name: 'shouldSkip: hasTtyContainerInvoke',
       children: [
         it({
@@ -125,7 +125,7 @@ await describe({
       ],
     },),
     describe({
-      // hasBunBuild: token-index recursion
+      // commandIsBunBuild: parsed command name bun with first argument build
       name: 'shouldSkip: hasBunBuild',
       children: [
         it({

@@ -2,7 +2,7 @@
  Sentence splitting and vocabulary matching over prose.
 
  Every helper makes one left-to-right pass over its input with O(1) stack,
- which is what unbounded thinking text needs.
+ which is what unbounded assistant text needs.
 
  @module
  */
@@ -52,7 +52,7 @@ function whitespaceAt(
  A sentence ends at sentence-ending punctuation followed by whitespace,
  or at the end of the text.
  Character iteration keeps the split O(n) with O(1) stack
- over unbounded thinking text,
+ over unbounded assistant text,
  which a regex split cannot show as clearly.
 
  @param prose - Text to split
