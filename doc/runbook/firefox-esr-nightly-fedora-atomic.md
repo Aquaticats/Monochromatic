@@ -40,7 +40,7 @@ as described by the [Firefox Profiles Service][firefox-profiles].
 [firefox-esr-downloads]: https://www.firefox.com/en-US/download/all/desktop-esr/
 [firefox-nightly-downloads]: https://www.firefox.com/en-US/channel/desktop/#nightly
 [firefox-profiles]: https://firefox-source-docs.mozilla.org/toolkit/profile/
-[mozilla-desktop-template]: https://github.com/mozilla/sumo-kb/blob/main/install-firefox-linux/firefox.desktop
+[mozilla-desktop-template]: https://github.com/mozilla/sumo-kb/blob/8afba6e8db6bcea24c5f730d539385a3a53286ad/install-firefox-linux/firefox.desktop
 [mozilla-kde-wayland]: https://bugzilla.mozilla.org/show_bug.cgi?id=1826330
 [mozilla-wayland-launcher]: https://bugzilla.mozilla.org/show_bug.cgi?id=1751153
 

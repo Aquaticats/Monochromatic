@@ -1,11 +1,11 @@
 # Translation repair: adding, removing or changing a roster model
 
 The roster is one card per model in `package/translation-repair/shared-contract/src/model-cards.ts`,
-keyed by the lists in `src/roster-id.ts`;
+keyed by the lists in `package/translation-repair/shared-contract/src/roster-id.ts`;
 every catalog,
 cap table and seat hold derives from the cards
 (`doc/decision/translation-repair-model-cards.md`).
-Run everything from the package directory `package/translation-repair`.
+Run commands from the repository root.
 
 ## Add a model
 
@@ -13,11 +13,11 @@ Run everything from the package directory `package/translation-repair`.
     print the provider side of its card off the live listing:
 
     ```sh
-    mise run roster-card -- openrouter <served id>
-    mise run roster-card -- hyper <served id>
-    mise run roster-card -- synthetic <served id>
-    mise run roster-card -- bedrock <served id>
-    mise run roster-card -- neuralwatt <served id>
+    mise run //package/translation-repair/bench:roster-card -- openrouter <served id>
+    mise run //package/translation-repair/bench:roster-card -- hyper <served id>
+    mise run //package/translation-repair/bench:roster-card -- synthetic <served id>
+    mise run //package/translation-repair/bench:roster-card -- bedrock <served id>
+    mise run //package/translation-repair/bench:roster-card -- neuralwatt <served id>
     ```
 
     The output is the fragment to paste,
@@ -26,7 +26,7 @@ Run everything from the package directory `package/translation-repair`.
     Hyper lists no price;
     the cap and the raw-chars ratio are measured off completed calls,
     never listed).
-2.  In `src/roster-id.ts`,
+2.  In `package/translation-repair/shared-contract/src/roster-id.ts`,
     add each served spelling to that provider's list
     (`SYNTHETIC_SERVED_IDS`,
     `HYPER_SERVED_IDS`,
@@ -38,7 +38,7 @@ Run everything from the package directory `package/translation-repair`.
     else Hyper,
     else Bedrock,
     else OpenRouter.
-3.  In `src/model-cards.ts`,
+3.  In `package/translation-repair/shared-contract/src/model-cards.ts`,
     write the card under that roster id:
     the pasted provider sides,
     `completionCap: 'pooled-p99'`,
@@ -47,21 +47,18 @@ Run everything from the package directory `package/translation-repair`.
     (it holds no seat until the judge fidelity probe seats it),
     `writer-unmeasured` until a producer calibration measures its writing,
     `reader-unmeasured` until a transcription is measured.
-4.  In `src/roster-fixture.ts`,
+4.  In `package/translation-repair/test-fixture/src/roster-seats.test-fixture.ts`,
     add one `SEAT_...` constant named by the model's reach,
     image input and holds,
-    and add its claim to `src/roster-fixture.unit.test.ts`.
-5.  Run the package checks:
+    and add its claim to `package/translation-repair/provider/src/roster-seats.unit.test.ts`.
+5.  Run `build`,
+    `lint:oxlint`,
+    `lint:types` and `test:unit` of every package the change touches,
+    as `mise run //package/translation-repair/<package>:<task>`;
+    `test-fixture` has no `build` task.
 
-    ```sh
-    mise run build
-    mise run lint:oxlint
-    mise run lint:types
-    mise run test:unit
-    ```
-
-    `model-cards.unit.test.ts` holds the lists to the cards and
-    `roster-fixture.unit.test.ts` holds the seat names to the cards;
+    `package/translation-repair/provider/src/model-cards.unit.test.ts` holds the lists to the cards and
+    `package/translation-repair/provider/src/roster-seats.unit.test.ts` holds the seat names to the cards;
     a type error names a list entry without a card or a card without a list entry.
 6.  Measure the model into its roles
     (`judge-fidelity-probe`,
@@ -77,28 +74,28 @@ typed answers to `choice`,
 `noul` and `score` questions over a state,
 no chat completion) gets a card with a `decisions` side instead of provider sides.
 
-1.  In `src/roster-id.ts`,
+1.  In `package/translation-repair/shared-contract/src/roster-id.ts`,
     add the served spelling to `OPENROUTER_DECISION_IDS`
     and the roster id to `ROSTER_MODEL_IDS`;
     the roster id is the decisions spelling.
     No chat catalog lists it,
     so `roster-card` prints nothing for it;
     read the context length and prices off its OpenRouter model page.
-2.  In `src/model-cards.ts`,
+2.  In `package/translation-repair/shared-contract/src/model-cards.ts`,
     write the card with `decisions: { id, contextLength, promptUsdPerMillion, completionUsdPerMillion }`,
     `completionCap: 'pooled-p90'`
     (typed answers carry no completion text) and the three holds.
-3.  In `src/roster-fixture.ts`,
+3.  In `package/translation-repair/test-fixture/src/roster-seats.test-fixture.ts`,
     add its `SEAT_...` constant with an empty reach and no image input,
-    and its claim in `src/roster-fixture.unit.test.ts`.
-4.  `DECISION_ONLY_ROSTER_IDS` (`src/model-card-derive.ts`) then lists it,
+    and its claim in `package/translation-repair/provider/src/roster-seats.unit.test.ts`.
+4.  `DECISION_ONLY_ROSTER_IDS` (`package/translation-repair/shared-contract/src/model-card-derive.ts`) then lists it,
     `RUN_ROSTER` leaves it out,
     `RUN_DECISION_JUDGES` seats it once `judge-unmeasured` is gone,
     and `RUN_SELECT_JUDGES` adds it to every candidate-select bench
-    (`src/decision-seat.unit.test.ts` holds these).
+    (`package/translation-repair/run/src/decision-seat.unit.test.ts` holds these).
     The router's `decide` refuses it while OpenRouter is dry.
 5.  Only the candidate-select stage has a typed question for it
-    (`selectDecision` in `src/candidate-select-decision.ts`);
+    (`selectDecision` in `package/translation-repair/adjudication/src/candidate-select-decision.ts`);
     every other stage a judge sits on
     (consolidation slates,
     lane contests,
@@ -116,17 +113,17 @@ no chat completion) gets a card with a `decisions` side instead of provider side
 
 ## Remove a model
 
-1.  Delete its card from `src/model-cards.ts`,
-    its spellings from the lists in `src/roster-id.ts`,
-    and its seat from `src/roster-fixture.ts`
+1.  Delete its card from `package/translation-repair/shared-contract/src/model-cards.ts`,
+    its spellings from the lists in `package/translation-repair/shared-contract/src/roster-id.ts`,
+    and its seat from `package/translation-repair/test-fixture/src/roster-seats.test-fixture.ts`
     (re-point the seat to another model only where a model with the same reach,
     image input and holds exists;
     otherwise delete the seat and its claim,
     and the type check names every test that leaned on it).
-2.  Add every spelling both providers serve it under to `src/roster-blocklist.ts` with the owner's words as the reason,
+2.  Add every spelling both providers serve it under to `package/translation-repair/stage/src/roster-blocklist.ts` with the owner's words as the reason,
     so a catalog refresh labels it BLOCKED instead of proposing it again.
 3.  If it held an editor,
-    refiner or checker seat in `src/corpus-run/run-config.ts`,
+    refiner or checker seat in `package/translation-repair/run/src/corpus-run/run-config.ts`,
     pass the seat on the evidence recorded there.
 4.  Run the package checks;
     the remaining failures are tests that assert on that model itself,
@@ -136,7 +133,7 @@ no chat completion) gets a card with a `decisions` side instead of provider side
 ## Cull a model from every role while its card stays
 
 When the owner culls a model that the unit fixture seats
-(`src/roster-fixture.ts` names one identity per reach shape,
+(`package/translation-repair/test-fixture/src/roster-seats.test-fixture.ts` names one identity per reach shape,
 and a four-provider identity has no stand-in),
 keep the card and empty the seats instead of deleting it:
 
@@ -145,12 +142,12 @@ keep the card and empty the seats instead of deleting it:
     so every derived bench loses the seat;
     pass any static seat it held (editor,
     refiner,
-    checker) in `src/corpus-run/run-config.ts` on the evidence recorded there.
+    checker) in `package/translation-repair/run/src/corpus-run/run-config.ts` on the evidence recorded there.
 3.  Leave the blocklist alone:
     it labels ids the catalogs do not carry,
     and its guard refuses a compiled catalog that seats a blocked id.
 4.  Run the package checks;
-    `src/corpus-run/owner-cull.unit.test.ts` holds the culled seat out of every bench on every reading.
+    `package/translation-repair/run/src/corpus-run/owner-cull.unit.test.ts` holds the culled seat out of every bench on every reading.
 5.  Record the cull as an addendum of the seating decision.
 
 ## Change a model's facts

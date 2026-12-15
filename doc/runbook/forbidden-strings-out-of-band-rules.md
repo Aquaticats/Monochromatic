@@ -140,7 +140,7 @@ and the engine spec in `package/forbidden-strings/core/README.md`.
 
 Rules written for the old resharp dialect (trailing `/i` flags,
 inline `(?i)` groups,
-unbounded quantifiers) do not load under the strict `0.2.0` loader and must be ported once.
+unbounded quantifiers) do not load under the strict loader and must be ported once.
 The porter that performed the committed-file port,
 `dialectport`,
 lives in the benchmark sidecar at `package/forbidden-strings/core.bench/src/bin/dialectport.rs`.
