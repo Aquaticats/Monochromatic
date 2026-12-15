@@ -1,9 +1,9 @@
 # Copilot review workaround — remote stub-branch flow
 
 This document describes a simple,
- low-friction workflow to get AI review (for example,
- GitHub Copilot’s PR review or a Copilot CLI run) over commits without changing how developers push or merge.
- Use this when you want manual control over when changes are sent for automated review.
+low-friction workflow to get AI review (for example,
+GitHub Copilot’s PR review or a Copilot CLI run) over commits without changing how developers push or merge.
+Use this when you want manual control over when changes are sent for automated review.
 
 Summary
 
@@ -46,7 +46,7 @@ Examples
      weekly batch" --body "Run Copilot review for latest commits"
 
 Appendix:
- Common troubleshooting
+Common troubleshooting
 
 - PR not updating:
    ensure the PR’s head is `main` and not a fork;
