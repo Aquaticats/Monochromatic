@@ -251,7 +251,8 @@ function runUpstreamKeyed(call: KeyedAdapterCall,): Promise<MapAdapterOutcome> {
 /**
  Adapts this package's fork to the workload surface.
  
- @returns Adapter driving the fork's `pMap` and `pMapIterable`.
+ @returns Adapter driving the fork's `pMap`, `pMapSettled`, `pMapKeyed`,
+ `pMapSettledKeyed`, and `pMapIterable`.
  
  @example
  ```ts
@@ -272,7 +273,8 @@ export function createForkAdapter(): MapAdapter {
 /**
  Adapts upstream `p-map` to the workload surface.
  
- @returns Adapter driving upstream `pMap` and `pMapIterable`.
+ @returns Adapter driving upstream `pMap`, `pMapSettled`, `pMapKeyed`,
+ `pMapSettledKeyed`, and `pMapIterable`.
  
  @example
  ```ts
