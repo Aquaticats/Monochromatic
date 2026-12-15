@@ -7,7 +7,10 @@
 import { BYTES_PER_GIB, } from '@monochromatic-dev/const-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { readConfig, } from './config.ts';
+import {
+  readConfig,
+  validateName,
+} from './config.ts';
 
 /**
  Logger root for vmsync after removing the package log shim.
@@ -40,6 +43,7 @@ export async function showStatus(name: string,): Promise<void> {
     tag: showStatus.name,
     l,
   },);
+  validateName(name,);
   rl.info(`reading status for "${name}"`,);
 
   /**
