@@ -61,6 +61,11 @@ push `main` at least at the end of every working session.
 If 71-deep backlogs are normal,
 that is the smoking gun that pushing is not part of the loop.
 
+Note added 2026-12-15T18:15:28-05:00:
+resolved;
+on 2026-12-15 `git rev-list --left-right --count origin/main...main` printed `0` and `0`,
+and `AGENTS.md` rule `APG` records that auto-push is enabled.
+
 ### 2. The branch graveyard
 
 24 refs,
@@ -122,6 +127,18 @@ scope protection to `main` only,
 or at minimum flip `allowsDeletions` to true on the `*` rule,
 then prune.
 
+Note added 2026-12-15T18:15:28-05:00:
+resolved;
+none of the refs named in this finding
+(`origin/refactor(vitest)`,
+`_reserve/91hs22`,
+`origin/claude/*`,
+`origin/copilot/*`,
+`origin/add-claude-github-actions-*`,
+`origin/before-trying-to-migrate-to-mise`,
+`origin/stub-copilot-review`,
+local `feat/module-pipe` and `feat/module-pipe-opus`) stands in `git for-each-ref` on 2026-12-15.
+
 ### 3. Commit message bodies get mangled into one line
 
 696 commits have a subject longer than 72 characters.
@@ -149,7 +166,22 @@ or `-m subject -m body`,
 never a single `-m` carrying `\n`).
 The agent recipe that produced `40d9c51` needs the same fix at the source.
 
+Note added 2026-12-15T18:15:28-05:00:
+not fully resolved after the audit:
+`git log --format=%s -5000 | grep -c '\\n'` printed `0` on 2026-12-15,
+but full history holds three matching subjects,
+and one of them,
+`0c754fc242` (2026-11-26),
+carries the same literal `\n\n` mangling in its subject as `40d9c51`.
+The other two are `40d9c51` and `463c284faf`,
+the latter quoting `\n` in prose.
+
 ### 4. `.git` is 82 MB because binaries were committed then deleted
+
+Note added 2026-12-15T18:15:28-05:00:
+the 82 MB figure is the audit date's size of `.git`;
+on 2026-12-15 `du -sh .git` in the main checkout printed `4.7G`,
+so the heading and the rewrite advice below no longer describe the repository.
 
 The largest blobs ever committed (still in history,
 still shipped on every clone):
@@ -180,12 +212,27 @@ the 21 tracked `package/claude-code-plugin/*/dist/final/...` files are intention
 That is fine;
 leave it.
 
+Note added 2026-12-15T18:15:28-05:00:
+no file under `package/claude-code-plugin/*/dist/final/` is tracked today
+(`git ls-files 'package/claude-code-plugin/*/dist/final/*'` printed `0`),
+and `.gitignore` holds no `claude-code-plugin` entry;
+lines 322-328 are CloudFront entries.
+Commit `d6a858fb79` (2026-07-12) moved the committed plugin bundles from `dist/final` to
+`package/claude-code-plugin/*/bundle/node/`,
+20 tracked files on 2026-12-15,
+and removed the `.gitignore` re-inclusion.
+
 Fix going forward:
 keep caches and generated megabyte-files out of the index (they already are now).
 The existing bloat only goes away with a history rewrite (`git filter-repo`),
 which is disruptive on a pushed repo and only worth it if clone time actually hurts.
 At 82 MB it probably is not worth it yet;
 note it and move on.
+
+Note added 2026-12-15T18:15:28-05:00:
+`.git` in the main checkout measured 4.7G on 2026-12-15,
+so this 82 MB threshold is stale;
+whether a history rewrite is worth it now is a fresh decision.
 
 ### 5. Machine-gun cadence: prescribed, but it has a bill
 
@@ -264,6 +311,11 @@ and adding pull-request ceremony for an audience of one would be pure overhead.
    documented exception,
    not sloppiness.
 
+Note added 2026-12-15T18:15:28-05:00:
+the committed plugin bundles now stand under `package/claude-code-plugin/*/bundle/node/`,
+not `dist/`,
+after commit `d6a858fb79` (2026-07-12).
+
 ## Do these four things
 
 1.  Push `main` at end of session.
@@ -275,3 +327,12 @@ and adding pull-request ceremony for an audience of one would be pure overhead.
      find and fix the agent recipe that emitted literal `\n`.
 4.  Keep treating caches and generated blobs as un-committable (already true);
      only reach for `filter-repo` if 82 MB starts to hurt.
+
+Note added 2026-12-15T18:15:28-05:00:
+items 1 and 2 are done:
+`git rev-list --left-right --count origin/main...main` printed `0` and `0` on 2026-12-15 with
+`AGENTS.md` rule `APG` recording auto-push,
+and none of the graveyard refs named in finding 2 stands;
+item 3 is still seen in one commit after the audit (commit `0c754fc242` of 2026-11-26) and its instruction stands;
+item 4's 82 MB threshold is stale,
+since `.git` measured 4.7G in the main checkout on 2026-12-15.

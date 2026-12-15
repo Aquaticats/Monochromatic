@@ -275,6 +275,16 @@ Everything reproduces from the recorded corpus without re-decoding the library.
 On the branch `truepeak-quarter-answer`,
 in `package/music-player/truepeak-core.bench`:
 
+Note added 2026-12-15T18:15:28-05:00:
+the branch `truepeak-quarter-answer` no longer stands in `git for-each-ref`;
+its commits `c60ee60f8` and `0bda0177f` were cut before the 2026-07-15 rename,
+so on that branch the bench stands at `packages/music-player/truepeak-core.bench`,
+not `package/music-player/truepeak-core.bench`.
+On `main` the bench stands at `package/music-player/truepeak-core.bench`,
+and the `--zoom`,
+`--buckets` and `--proportional` modes are in `src/main.rs`.
+The listed `analysis/` scripts are in the package on `main`.
+
 - Decided composite:
    regenerate side files with `node analysis/tags-sweep.mjs` and `node analysis/flac-bones.mjs extract`,
    then run the bench with the corpus,

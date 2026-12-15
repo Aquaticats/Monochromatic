@@ -163,6 +163,15 @@ which is a plausible blind spot rather than a sign the project is winding down.
    so any future contribution would be a PR or a Discussion,
    not an issue.
 
+Note added 2026-12-15T18:15:28-05:00:
+the reconcile task is no longer prescribed as a `mise.<action>.ts` file;
+`AGENTS.md` rule `SCR` forbids writing those.
+The reconcile landed in the chromapm toolchain parts step for its `rustup-toolchain` and `rustup-components` routes,
+which asks `rustup component list --installed` for the toolchain and runs `rustup component add` and `rustup target add` for the missing parts,
+run by `mise run chromapm:install` under the current tool manager
+(`doc/decision/chromapm-adoption.md`,
+`package/chromapm/cli/README.md`).
+
 ## When to revisit
 
 Re-open the build-versus-buy question,

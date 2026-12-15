@@ -21,6 +21,12 @@ The release APK is not minified (`isMinifyEnabled = false` in `package/music-pla
 so its `Log` calls are present,
 and it carries a baseline profile (`assets/dexopt/baseline.prof`).
 
+Note added 2026-12-15T18:15:28-05:00:
+commit `38f5c46e85` (2026-10-22) changed `isMinifyEnabled` to `true` in
+`package/music-player/android-app/app/build.gradle.kts`,
+and the release build now shrinks with R8;
+the release `0.1.3` audit measured here was not minified.
+
 Every library in this audit is invented:
 adjective and noun names,
 generated tones,
@@ -855,6 +861,11 @@ All driven by `tools/android.ts` (phases `setup`,
   so these lines are present;
   no `Log` call is stripped.
   `dumpsys meminfo` was sampled about every 2.5 s during the sweep and for 8 s after it.
+
+  Note added 2026-12-15T18:15:28-05:00:
+  the release build has used `isMinifyEnabled = true` and R8 since commit `38f5c46e85` (2026-10-22),
+  so a current release build can strip `Log` calls;
+  this method was measured on the unminified `0.1.3` release.
 - Start after a force stop:
   `am force-stop`,
   4 s,
@@ -1170,6 +1181,11 @@ so the link is by elimination and by the log text;
 With the app stopped the log carried none of these lines in 15 seconds.
 What the app does that repeats the call 50 to 70 times a second at 10,000 tracks and never at 1,000 was not established.
 App CPU time during this idle state was not measured.
+
+Note added 2026-12-15T18:20:07-05:00:
+the `RustEngine.kt` call now stands at line 862;
+the `TrackMeasures.kt` line 169 call still matches;
+the `PeakSweep.kt` call now stands at line 255.
 
 ### Comparison with the handover's debug numbers
 
