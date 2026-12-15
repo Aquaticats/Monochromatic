@@ -232,9 +232,21 @@ and merges it.
   and that the dependency report of issues 3111 and 6926 cannot run,
   which a round of its own works on.
 
-### What no round holds yet
+### The last set of rounds, planned at 2026-12-15T18:01:29-05:00
 
-- 241 issues lie in `doc/planning` and 127 in `doc/audit`.
-  Plans and audits record a past moment,
-  so there a moved name gets a dated note in place and the text stays.
-- 23 issues name no file the reading could find.
+This page said before that 241 issues lie in `doc/planning`,
+127 in `doc/audit`,
+and 23 name no file.
+The last two figures came from a fault of the sorting script:
+it had taken the records of this reading for the document an issue is about.
+Sorted again by the text of each issue:
+
+- 29 issues are about live files
+  (the music player's design pages and Android sources,
+  workflows and a few packages).
+  3 rounds hold them.
+- 362 issues are about plans and audits.
+  22 rounds hold them,
+  and these rounds add dated notes and keep the original words.
+
+By then 19 of the 20 rounds on repository-wide documents were merged.
