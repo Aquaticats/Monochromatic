@@ -76,7 +76,7 @@ use crate::value::{
 ///
 /// # Errors
 /// Returns the missing address when an intermediate step does not exist,
-///  or a shape failure when a step does not fit its target.
+///  or a shape failure when a step does not fit its target or when an empty address replaces the root with a scalar.
 pub fn jsonc_set(
     root: &JsoncValue,
     path: &[JsoncPathSegment],
@@ -116,7 +116,8 @@ pub fn jsonc_set(
 ///
 /// # Errors
 /// Returns a shape failure for an empty address or a mismatched step,
-///  and the missing address when a step names nothing.
+///  and the missing address when an intermediate step or a final array index names nothing.
+///  Deleting an absent final key returns the document unchanged.
 pub fn jsonc_delete(
     root: &JsoncValue,
     path: &[JsoncPathSegment],

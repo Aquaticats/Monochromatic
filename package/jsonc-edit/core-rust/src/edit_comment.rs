@@ -18,7 +18,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { replaceAt, setKeyComment } from './editSpine';
+/// import { setCommentAt, setKeyComment } from './editSpine';
 /// ```
 use crate::edit_spine::{
     set_comment_at,
