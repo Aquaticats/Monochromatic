@@ -57,12 +57,26 @@ Seven of ten seats lose no voice at all.
 The loss is 34 voices,
 and 21 of them are one model.
 
+Note 2026-12-15T18:13:04-05:00:
+the figures in this document disagree with each other:
+98 completed plus 21 abandoned makes 119 against the 120 asks recorded in "What was measured",
+"The finding" section says 100 completed streams for `qwen3.8-max`,
+and the deepseek anomaly section lists `104 of 106` for `qwen3.8-max`,
+and denominators 127,
+124 and 115 for other seats against the same 120 asks.
+No source log is in the repository to reconcile them,
+so every figure is kept as recorded.
+
 ## The finding
 
 `qwen3.8-max` reports content characters of 0 at the median AND at the 95th percentile,
 across all 100 of its completed streams in this run.
 Not one byte it has sent in this run was accounted to the content channel.
 Its 34,202 character maximum is entirely reasoning.
+
+Note 2026-12-15T18:13:04-05:00:
+this section says 100 completed streams while "What was measured" records
+98 completed and 21 abandoned for `qwen3.8-max`.
 
 Every other seat reports content between 303 and 619 characters at the median.
 
@@ -75,6 +89,20 @@ so the `input_json_delta` frames carrying the tool-call arguments are routed to 
 `qwen3.8-max` is the one seat on `toolChoice: 'auto'`,
 so its whole answer arrives as `input_json_delta`,
 so its whole answer is filed as reasoning.
+
+Note 2026-12-15T18:13:04-05:00:
+the bare `#` numbers in this document are items of a session's task tracker,
+not repository GitHub issues
+(`doc/handover/translation-repair-document-map.md`,
+"Task numbers in these documents");
+repository issue `#211` is unrelated.
+
+Note 2026-12-15T18:13:04-05:00:
+`src/anthropic-delta-scan.ts` is now
+`package/translation-repair/provider-stream/src/anthropic-delta-scan.ts` (moved 2026-10-18);
+`channelFor` is gone,
+replaced by one delta table and `ANSWER_DELTAS`,
+which no longer demotes `input_json_delta` to reasoning.
 
 ## Why that is worse than a telemetry error
 
@@ -98,6 +126,16 @@ that the reasoning channel is untouched.
 `#156` measured the answer bound at 32000 and declined a reasoning bound deliberately.
 `maxAnswerChars` reaches this cap as `contentCap` through `drainBody` in `src/stream-drain.ts`,
 and `producedVolumeBound` scales it per call for the translate lane.
+
+Note 2026-12-15T18:13:04-05:00:
+`#156` is a task-tracker item,
+not repository GitHub issue `#156`.
+
+Note 2026-12-15T18:13:04-05:00:
+`src/stream-runaway-watch.ts` moved on 2026-10-18.
+Its path is now `package/translation-repair/provider-stream/src/stream-runaway-watch.ts`.
+`src/stream-drain.ts` moved on 2026-10-18.
+Its path is now `package/translation-repair/provider-stream/src/stream-drain.ts`.
 
 So for `qwen3.8-max` the chain is:
 its answer is filed as reasoning,
@@ -169,6 +207,11 @@ precisely so a client that ignored an abort could not hang the stage,
 so the true cost per event is at most the grace window and may be less.
 Confirming it needs the dispatch timestamps the run does not currently record.
 
+Note 2026-12-15T18:13:04-05:00:
+`src/stage-round.ts` is now `package/translation-repair/stage/src/stage-round.ts` (moved 2026-10-18);
+the function is now `runGatherRound`,
+and its `arrived` map still assembles the round without awaiting abandoned calls.
+
 ## The logging gap this exposes
 
 The question "how concurrent was this run,
@@ -184,6 +227,9 @@ and where did its wall-clock go" cannot be answered from the run's own logs.
     unreadable frames,
     content and reasoning characters.
 
+Note 2026-12-15T18:13:04-05:00:
+`src/synthetic-client.ts` is now `package/translation-repair/provider/src/synthetic-client.ts` (moved 2026-10-18).
+
 So a stream's start time is not recoverable,
 and neither is its duration.
 Adding a duration field to the existing completion line is the cheaper of the two fixes:
@@ -191,6 +237,10 @@ it adds no line volume,
 and start time follows by subtraction.
 
 ### Closed by `#215`, with the measurement still owed
+
+Note 2026-12-15T18:13:04-05:00:
+`#215` is a task-tracker item,
+not repository GitHub issue `#215`.
 
 Both halves landed on 2026-08-25.
 
@@ -287,6 +337,11 @@ at 15 of 40 slices:
 -   `hf:zai-org/GLM-5.2`:
     0 of 115.
 
+Note 2026-12-15T18:13:04-05:00:
+these denominators and `104 of 106` disagree with the 120 asks
+and the 98 completed recorded in "What was measured";
+no log in the repository reconciles them.
+
 THE BASELINE IS EXACTLY ZERO,
 not 39 percent.
 Eight seats across roughly 1,000 streams produce not one zero-content call,
@@ -303,6 +358,10 @@ and every `hf:` seat on Synthetic is clean.
 Three other Hyper seats are also clean,
 so this is not "the Hyper path is broken":
 it is a frame pattern only some upstream models emit.
+
+Note 2026-12-15T18:13:04-05:00:
+`src/anthropic-delta-scan.ts` is now
+`package/translation-repair/provider-stream/src/anthropic-delta-scan.ts` (moved 2026-10-18).
 
 ### What is still not settled, and the prediction that settles it
 
@@ -370,6 +429,12 @@ round-winning answer is recorded as zero content characters.
 Zero content here means the counter cannot see this seat's delivery channel.
 It does not mean the seat was silent.
 
+Note 2026-12-15T18:13:04-05:00:
+`src/hyper-catalog.ts` is now `package/translation-repair/shared-contract/src/hyper-catalog.ts` (moved 2026-10-18);
+`qwen3.8-max` was removed from the roster and catalog on 2026-08-28
+(`package/translation-repair/doc/roster-changes.md`),
+so the cited lines `73` and `180` no longer state this.
+
 ### What survives the correction
 
 `deepseek-v4-pro-0813` at 36 of 356,
@@ -406,6 +471,10 @@ and will stay at roughly 281 after `#211` lands,
 because nothing about the tool-call channel is a defect.
 Any guard written against "completed with zero content" must exempt the `auto`
 seat or it will fire on every one of its calls (`#221`).
+
+Note 2026-12-15T18:13:04-05:00:
+`#221` is a task-tracker item,
+not repository GitHub issue `#221`.
 
 The instrument is `~/temp/agent/zero-content-from-log.mjs`,
 which takes one or more log paths

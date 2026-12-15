@@ -37,6 +37,12 @@ Fallow is worth adopting locally as a periodic audit tool,
   `tsdown.config.ts` files where fallow's built-in plugin does not activate.
   The bare-config category was eliminated on 2026-05-09 (every config now uses the `tsdown.<platform>.config.ts` form),
    so a re-run would surface fewer false positives in that band.
+
+Note 2026-12-15T18:13:04-05:00:
+the configs were renamed again on 2026-07-15 in `3a5fe22e6`;
+`package/` holds 237 `rolldown.<flavor>.config.ts` files and no `tsdown.*.config.ts` files at repair,
+and nine `tsdown.*.config.ts` files remain under `package-deprecated/` and `package-paused/`
+(`doc/planning/tsdown-removal.md`).
 - The unique signal is genuinely out-of-scope for oxlint by design:
   oxc maintainers explicitly declined `import/no-unresolved` as inherently
   noisy and have `import/no-unused-modules` and `import/no-extraneous-dependencies`
@@ -287,6 +293,13 @@ every per-package config now uses `tsdown.<platform>.config.ts`,
 so the false-positive class described below no longer applies.
 The historical finding is preserved for context.
 
+Note 2026-12-15T18:13:04-05:00:
+since 2026-07-15 the active packages use `rolldown.<flavor>.config.ts`;
+`package/` holds 237 such files and none named `tsdown.*.config.ts` at repair,
+while nine `tsdown.*.config.ts` files remain under `package-deprecated/` and `package-paused/`
+(`doc/planning/tsdown-removal.md`,
+commit `3a5fe22e6`).
+
 A few packages have `tsdown.config.ts` (no `.client` / `.node` infix).
 Fallow's built-in tsdown plugin should handle these natively per its source code,
 but they appear in unused-files findings,
@@ -307,6 +320,11 @@ It extends the existing `file-enforcer.config.ts` with two functions:
   resolves each declared entry relative to its package directory,
   merges the results into a static base config,
    writes `.fallowrc.json`
+
+Note 2026-12-15T18:13:04-05:00:
+the 2026-04-28 prototype globbed `package/*/*/tsdown.*.config.ts`;
+after the 2026-07-15 rename (`3a5fe22e6`) a re-runner would glob `package/*/*/rolldown.*.config.ts`.
+The static entry pattern `tsdown.*.config.{ts,js,cjs,mjs}` is now `rolldown.*.config.{ts,js,cjs,mjs}`.
 
 `generateFallowConfig()` runs alongside the existing `CLAUDE.md` / `mise.toml`
 generators when `bun file-enforcer.config.ts` or `mise run sync:files` is invoked.
@@ -424,6 +442,16 @@ Recommended shape:
   runs `bunx fallow audit --base HEAD~1`.
    Until then,
    the periodic full-snapshot task is the only available shape.
+  Note 2026-12-15T18:13:04-05:00:
+  this blocker is gone at repair:
+  none of `HEAD`,
+  `config`,
+  `hooks`,
+  `objects` or `refs` exists at the checkout root,
+  and `git ls-tree --name-only HEAD` lists none of them;
+  the `.gitignore` entries remain.
+  The parenthetical about the hook inheriting the blocker is stale for the same reason.
+  `fallow audit` itself was not run to confirm it works.
 - Optional:
    invoke `bunx fallow setup-hooks` to install the bundled Claude
   Code PreToolUse hook that gates `git commit` on `fallow audit`.
@@ -453,6 +481,19 @@ Reasoning:
   and conventions evolve,
    instead of being a hand-maintained config.
 
+Note 2026-12-15T18:13:04-05:00:
+the counts in "Reasoning" disagree with the document's own enumerations:
+"Dead dependencies" names two dead packages:
+`the-new-css-reset` and `@mitata/counters`.
+It also names four misplaced declarations:
+`rehype-parse`,
+`rehype-stringify`,
+`unified` and `p-limit`.
+And "Unlisted dependencies" says the original eighteen included removed ESLint and Vite toolchains
+that are no longer findings.
+No record reconciles the counts,
+so all figures are kept.
+
 Don't adopt as:
 
 - A blocking gate on every save;
@@ -460,6 +501,11 @@ Don't adopt as:
    not live editor feedback
 - The `fallow fix` auto-cleanup tool;
    it's too aggressive on the deeply-nested type system (verified during the prototype)
+
+Note 2026-12-15T18:13:04-05:00:
+steps 1 to 3 repeat the conflicting counts from "Reasoning":
+"Dead dependencies" names two dead packages and four misplaced declarations,
+and eighteen is the original 2026-04-28 unlisted count that included packages no longer findings.
 
 Suggested cleanup sequence after adoption:
 
@@ -484,13 +530,21 @@ which makes new findings stand out faster.
 
 ## Notes for re-running
 
+Note 2026-12-15T18:13:04-05:00:
+the commands below used `/tmp/fallow-out`,
+`BUN_TMPDIR=/tmp` and `/tmp/fallow-clone/fallow` in the 2026-04-28 run;
+they are corrected here to the scratch root and clone rule of `ATH`,
+`XTD` and `CLN`,
+which put scratch under `${HOME}/temp/agent` and clone third-party source with `gh repo clone`.
+The `/tmp` paths in "What was tested" remain as that run's record.
+
 To reproduce the bare run:
 
 ```bash
-mkdir -p /tmp/fallow-out
-BUN_TMPDIR=/tmp BUN_INSTALL="$HOME/.bun" \
+mkdir -p "${HOME}/temp/agent/fallow-out"
+BUN_TMPDIR="${HOME}/temp/agent" BUN_INSTALL="$HOME/.bun" \
   bunx fallow --quiet --format markdown \
-  > /tmp/fallow-out/all.md 2> /tmp/fallow-out/all.err
+  > "${HOME}/temp/agent/fallow-out/all.md" 2> "${HOME}/temp/agent/fallow-out/all.err"
 ```
 
 To reproduce the file-enforcer-generated config:
@@ -498,10 +552,10 @@ To reproduce the file-enforcer-generated config:
 ```bash
 git checkout fallow-wrap-prototype
 bun file-enforcer.config.ts          # regenerates .fallowrc.json
-BUN_TMPDIR=/tmp BUN_INSTALL="$HOME/.bun" bunx fallow --summary
+BUN_TMPDIR="${HOME}/temp/agent" BUN_INSTALL="$HOME/.bun" bunx fallow --summary
 ```
 
-The fallow source is at `/tmp/fallow-clone/fallow` for inspecting plugin patterns.
+The fallow source for inspecting plugin patterns is cloned with `gh repo clone` under `${HOME}/temp/agent`.
 The schema for `.fallowrc.json` is at `https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json`,
 referenced as `$schema` in the generated config.
 
