@@ -25,7 +25,7 @@ type FakeElement = {
   readonly children: FakeElement[];
   setAttribute: (name: string, value: string,) => void;
   addEventListener: () => void;
-  append: (...nodes: FakeElement[]) => void;
+  append: (first?: FakeElement, second?: FakeElement,) => void;
 };
 
 /**
@@ -52,8 +52,14 @@ function createFakeElement(tagName: string,): FakeElement {
     addEventListener: function addEventListener(): void {
       // The component only renders here; listeners are not under test.
     },
-    append: function append(...nodes: FakeElement[]): void {
-      children.push(...nodes,);
+    append: function append(
+      first?: FakeElement,
+      second?: FakeElement,
+    ): void {
+      if (first !== undefined)
+        children.push(first,);
+      if (second !== undefined)
+        children.push(second,);
     },
   };
 }
@@ -61,7 +67,7 @@ function createFakeElement(tagName: string,): FakeElement {
 /**
  Constructor stand-in for the DOM base class the custom elements extend.
  */
-class FakeHTMLElement {
+class FakeDomElement {
   /**
    Attributes set on the element, read by `connectedCallback`.
    */
@@ -91,11 +97,11 @@ class FakeHTMLElement {
 
    @param name - attribute name
 
-   @returns attribute value, or null when absent
+   @returns attribute value, or an empty string when absent
    */
-  getAttribute(name: string,): string | null {
+  getAttribute(name: string,): string {
     return this.attributes.get(name,)
-      ?? null;
+      ?? '';
   }
 
   /**
@@ -149,13 +155,13 @@ function installFakePage() {
   const originalDocument = Reflect.get(globalThis, 'document',);
   const originalHTMLElement = Reflect.get(globalThis, 'HTMLElement',);
   const originalCustomElements = Reflect.get(globalThis, 'customElements',);
-  const definitions = new Map<string, new () => FakeHTMLElement>();
+  const definitions = new Map<string, new () => FakeDomElement>();
 
-  Reflect.set(globalThis, 'HTMLElement', FakeHTMLElement,);
+  Reflect.set(globalThis, 'HTMLElement', FakeDomElement,);
   Reflect.set(globalThis, 'customElements', {
     define: function define(
       name: string,
-      constructor: new () => FakeHTMLElement,
+      constructor: new () => FakeDomElement,
     ): void {
       definitions.set(
         name,
@@ -214,7 +220,7 @@ function asFakeElement(value: unknown,): FakeElement {
 
  @returns the header's second child, the action control
  */
-function actionElementOf(element: FakeHTMLElement,): FakeElement {
+function actionElementOf(element: FakeDomElement,): FakeElement {
   const header = asFakeElement(element.shadowChildren[1],);
   return asFakeElement(header.children[1],);
 }
