@@ -2,10 +2,8 @@
 //!  The namespaces that hold a clone,
 //!  read from the all-namespace scan's result.
 //! Why:
-//!  "Unmounted" means absent in every mount namespace holding the clone's ZFS
-//!  source,
-//!  so a removal asks the root handler for the scan before each destructive
-//!  step,
+//!  "Unmounted" means absent in every mount namespace holding the clone's ZFS source,
+//!  so a removal asks the root handler for the scan before each destructive step,
 //!  and `doctor` names the holders the same result holds
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Mounts held by other namespaces";

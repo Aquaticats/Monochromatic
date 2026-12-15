@@ -5,8 +5,7 @@
 //!  and a scan that could not read everything.
 //! Why:
 //!  A removal's destructive steps rest on this answer,
-//!  so a holder must be a finding that names where it lives and an incomplete
-//!  scan must never pass for a clean one.
+//!  so a holder must be a finding that names where it lives and an incomplete scan must never pass for a clean one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

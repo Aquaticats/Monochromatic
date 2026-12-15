@@ -3159,6 +3159,13 @@ followed by each process and thread as `PID/TID`.
 A single number means the IDs match.
 For example,
 `42` and `42/47` name `/proc/42/task/42` and `/proc/42/task/47`.
+The report counts entries.
+When more links are unreadable than the scan can list,
+one summary entry gives the number listed,
+the total and how many it omitted.
+For example,
+if the scan lists 1,024 of 1,051 links,
+a single entry accounts for the 27 omitted names.
 These entries identify gaps in the check.
 If the scan finds no holder and a read failed,
 the result remains unknown.
