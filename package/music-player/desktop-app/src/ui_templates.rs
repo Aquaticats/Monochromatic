@@ -98,10 +98,10 @@ pub fn editor_library(
 
 /// What:
 /// `playing_subtitle` applies the playing template to one track;
-/// None when the template does not apply.
+/// None when the template does not apply or its trimmed line is empty.
 /// Why:
 /// the deck subtitle shows the applied line,
-/// and the caller falls back to the position text when none applies.
+/// and the caller falls back to the position text when there is no line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
