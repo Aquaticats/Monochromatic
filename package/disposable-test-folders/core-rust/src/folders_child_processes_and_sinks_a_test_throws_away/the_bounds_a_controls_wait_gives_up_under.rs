@@ -21,10 +21,8 @@
 ///  or nothing when it did not finish within five seconds.
 /// Why:
 ///   A read of a named pipe waits for a writer that never comes,
-/// and a control that called such a read
-///  directly would hold the suite for ever instead of failing;
-/// the deadline turns the wait into a failure the control
-///  can name,
+/// and a control that called such a read directly would hold the suite for ever instead of failing;
+/// the deadline turns the wait into a failure the control can name,
 /// and the thread the read holds is abandoned with the process.
 ///
 /// In TS you'd write (pseudocode):
@@ -41,14 +39,11 @@ pub fn finished_within<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'sta
 /// the thread that runs it is abandoned with the process.
 /// Why:
 ///   A control whose work waits on another job's work needs a bound that covers that work,
-/// which costs what the
-///  fixture and the host make it cost;
+/// which costs what the fixture and the host make it cost;
 /// a fixed short clock over work fails a busy host while the work itself is fine,
-/// so
-///  such a control states its own deadline and the wait it guards takes no clock.
+/// so such a control states its own deadline and the wait it guards takes no clock.
 /// A panic inside the work is the work's own failure and is raised here as itself,
-/// so this
-///  deadline cannot be blamed for it.
+/// so this deadline cannot be blamed for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

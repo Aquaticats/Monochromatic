@@ -16,8 +16,7 @@ use std::time::Duration;
 /// What:
 ///  Runs `future` on a current-thread runtime,
 /// where one thread runs both the future and the counting task,
-/// and returns the
-///  future's value with the count.
+/// and returns the future's value with the count.
 /// Why:
 ///  One thread for both is what makes a blocking wait visible:
 /// with a worker thread the counting task would run beside it.

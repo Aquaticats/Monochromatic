@@ -31,8 +31,7 @@ fn a_path_goes_and_the_words_around_it_stay() {
 ///  A word that nothing but a folder's name supplied is not in the words a control judges.
 /// Why:
 ///   This is the finding:
-///  a run whose scratch folder was named `...-removal-refuses-a-worktree-...` failed a control that
-///  forbids `refus`,
+///  a run whose scratch folder was named `...-removal-refuses-a-worktree-...` failed a control that forbids `refus`,
 ///  and the same control passed with a neutral folder.
 #[test]
 fn a_word_only_a_folder_supplied_is_not_judged() {

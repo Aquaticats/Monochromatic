@@ -2,19 +2,16 @@
 //!  Whether the unit-test run is moving:
 //! every task of this process and of the processes it started,
 //! their states,
-//! their
-//!  processor time and the bytes they moved,
+//! their processor time and the bytes they moved,
 //! and the clock that ends a run which has shown none of them for a window.
 //! Why:
 //!  A wall-clock limit cannot tell a stuck run from a slow one.
 //! The tests that copy a checkout into btrfs subvolumes spend nearly all of their time
 //!  waiting in the kernel (measured 2026-11-08 on this host,
 //! `doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`):
-//! 43 of 47 s of one
-//!  of them alone,
+//! 43 of 47 s of one of them alone,
 //! and 64 of 69 s of another while its family ran,
-//! in state `D` inside the btrfs transaction and log
-//!  commit waits,
+//! in state `D` inside the btrfs transaction and log commit waits,
 //! so the run passed a 120 s wall clock as soon as the disk
 //!  was busy and the failures followed the host's load instead of the code.
 //! What a run that is stuck looks like instead is a run that shows nothing:
@@ -34,22 +31,18 @@
 //! so a test run
 //!  and a shipped wait are judged alike.
 //! A run that keeps moving is left alone,
-//! and a run that moves for ever is
-//!  ended by the test runner's own per-test limit (`.config/nextest.toml`,
-//! `slow-timeout` 60 s times
-//!  `terminate-after` 5),
+//! and a run that moves for ever is ended by the test runner's own per-test limit (`.config/nextest.toml`,
+//! `slow-timeout` 60 s times `terminate-after` 5),
 //! so nothing waits without a bound.
 //! A look that cannot be read (a task that ended while it was read,
-//!  or a process out of file descriptors)
-//!  is neither a sign of work nor proof that the run stopped:
+//!  or a process out of file descriptors) is neither a sign of work nor proof that the run stopped:
 //! the clock keeps running through it,
 //! so a run
 //!  whose counters never come back still ends,
 //! and a later look that reads the run counts again.
 //! Every reading a look takes is counted,
 //! and the next look of that thread takes exactly them off,
-//! so a reader's
-//!  own readings cannot make the run look busy at every look.
+//! so a reader's own readings cannot make the run look busy at every look.
 //! What a reader moves that is not a reading is the run's work,
 //!  as the disk work of a wait's predicate is,
 //! so a thread that reads this run must not write while it watches.

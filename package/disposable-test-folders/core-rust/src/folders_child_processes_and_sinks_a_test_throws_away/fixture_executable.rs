@@ -27,13 +27,9 @@ use std::process::{
 /// Why:
 ///   Tests and controls run on several threads.
 ///  If this process opened the file for writing,
-///  a
-///       child forked by another test at that moment would inherit the open file until it
-///       starts its own program,
-///  and running the fixture in that window fails with
-///       "Text file busy".
-///  A file only ever opened for writing by `tee` cannot be
-///       inherited by any other child of this process.
+///  a child forked by another test at that moment would inherit the open file until it starts its own program,
+///  and running the fixture in that window fails with "Text file busy".
+///  A file only ever opened for writing by `tee` cannot be inherited by any other child of this process.
 ///  The `tee` is started through `super::test_process_owner::spawn_owned`,
 ///  so a write that fails between the start and the wait leaves no writer holding this process's output open.
 ///

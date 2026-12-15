@@ -65,8 +65,7 @@ pub fn task_number(
 /// Why:
 ///   A task able to run or waiting for the disk is at work now,
 /// and its own bytes and processor ticks only grow,
-/// so a look
-///  says whether anything moved since the one before it.
+/// so a look says whether anything moved since the one before it.
 /// The totals can fall while a task that stayed moved,
 /// so the judge reads the tasks themselves.
 ///

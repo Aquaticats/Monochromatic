@@ -23,11 +23,9 @@ use std::time::Duration;
 /// Why:
 ///   A run that showed nothing,
 /// a run whose counters stopped being readable,
-/// and a system that counts no work at all
-///  end for different reasons,
+/// and a system that counts no work at all end for different reasons,
 /// and the message has to say which,
-/// so the person can tell a stuck test from a system
-///  without the counters.
+/// so the person can tell a stuck test from a system without the counters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

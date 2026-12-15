@@ -9,8 +9,7 @@
 //!  a forced-removal fixture's child outlived its run by 45 minutes (issue 6463),
 //!  and a test binary ended by `SIGKILL` or by the watchdog's `abort` runs no guard at all.
 //!  The group kill is the guard,
-//!  and the kernel's parent-death signal is what still runs when a
-//!  process is killed outright.
+//!  and the kernel's parent-death signal is what still runs when a process is killed outright.
 //!  That signal is the second guard and never the first:
 //!  Linux clears it at an `exec` that moves the task into a security module's domain.
 //!  AppArmor does that in `apparmor_bprm_committing_creds` for the `sleep` and `git` profiles here,
@@ -160,8 +159,7 @@ impl OwnedGroups {
     ///  Kill every process group in the list.
     /// Why:
     ///  The thread's end and the type's own destructor both end the helpers here,
-    ///  and what the helpers started is in
-    ///  these groups,
+    ///  and what the helpers started is in these groups,
     ///  so one signal per group reaches all of it.
     ///
     /// In TS you'd write (pseudocode):
@@ -238,8 +236,7 @@ fn end_groups(groups: &[libc::pid_t]) {
 ///  which is what the thread's fixtures do before they remove the directories those helpers work in.
 /// Why:
 ///  A helper still running holds its fixture directory open,
-///  and a directory removed under a live process is a
-///  failure the next control reads as its own;
+///  and a directory removed under a live process is a failure the next control reads as its own;
 ///  the fixtures call this first,
 ///  so the helpers die before their directories go.
 ///
@@ -405,8 +402,7 @@ pub fn own_group_of_number(number: u32) {
 ///   A shell loop that a failing push-progress test never reached the end of ran for 87 minutes in a deleted fixture.
 ///  The helper leads a process group of its own,
 ///  so what it starts (a `sleep` of the loop) is killed with it,
-///  and the group is
-///  killed when the thread's fixtures are dropped,
+///  and the group is killed when the thread's fixtures are dropped,
 ///  the same moment the fixture directories go.
 ///   The group kill is a guard this process runs,
 ///  and a process ended by `SIGKILL` or by `run_progress`'s `abort` runs no guard,

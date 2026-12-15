@@ -77,8 +77,7 @@ use std::io::Read;
 ///  `AsRawFd` gives the number of the descriptor a pipe is.
 /// Why:
 ///  `what_the_pipe_holds` makes the pipe non-blocking through that number,
-///  so it never waits for a writer that keeps it
-///  open.
+///  so it never waits for a writer that keeps it open.
 use std::os::fd::AsRawFd;
 /// What:
 ///  `CommandExt` adds `arg0` (the name a program sees itself under) and `pre_exec` (the work between `fork` and `exec`).
@@ -285,8 +284,7 @@ pub struct ChildTest<'a> {
     ///  which is `git` in one control and its own file name otherwise.
     /// Why:
     ///  A process listing shows the name a program was started under,
-    ///  and a control proves the wrapper's children appear
-    ///  there as `git <subcommand>`.
+    ///  and a control proves the wrapper's children appear there as `git <subcommand>`.
     pub program_name: Option<&'a str>,
     /// What:
     ///  Whether the child makes a session of its own,
@@ -327,8 +325,7 @@ pub struct ChildTest<'a> {
     ///  a pipe this file reads by default.
     /// Why:
     ///  The line that says the test passed comes through this stream,
-    ///  and a control that only interacts with its child
-    ///  answers nothing there and asks for the null device instead.
+    ///  and a control that only interacts with its child answers nothing there and asks for the null device instead.
     pub standard_output: Stdio,
     /// What:
     ///  The child's standard error,

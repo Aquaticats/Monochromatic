@@ -38,19 +38,16 @@ use std::collections::HashSet;
 ///  The state letter and the processor ticks (`utime` plus `stime`) of a `/proc/<pid>/stat` line.
 /// Why:
 ///  The command name sits in parentheses and may hold spaces and parentheses,
-/// so the fields are read after the last
-///  closing parenthesis;
+/// so the fields are read after the last closing parenthesis;
 /// the state is the first of them and the two times are the twelfth and thirteenth.
 ///
 /// A look reads the kernel's own line and needs this one reading of it;
-/// the copy a program keeps is
-/// a program's own,
+/// the copy a program keeps is a program's own,
 /// and this crate may not name it.
 ///  Both read one kernel format,
 /// which has not moved
 /// since `/proc` first printed it:
-/// the state letter and the two tick fields are the same columns in
-/// every kernel this crate runs on.
+/// the state letter and the two tick fields are the same columns in every kernel this crate runs on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,8 +90,7 @@ pub fn is_working(state: char) -> bool {
 /// and the bytes the read delivered.
 /// Why:
 ///   A read counts in this reader's own counters even where its text cannot be decoded
-/// (a task name holding a byte that is not UTF-8)
-///  and even where it fails part way,
+/// (a task name holding a byte that is not UTF-8) and even where it fails part way,
 /// so a length taken from a decode or from a read that reports only whether it succeeded
 ///  would leave some of the reader's own readings in the figures judged.
 ///
@@ -120,8 +116,7 @@ fn read_a_tasks_file(path: &std::path::Path) -> (String, u64) {
 /// and whether it could read any of them.
 /// Why:
 ///   A task that ended while it was read is skipped,
-/// so a look is assembled from as many counters as could be read
-///  at that moment.
+/// so a look is assembled from as many counters as could be read at that moment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,14 +170,12 @@ impl Tally {
     /// Why:
     ///   A reader's own work is the run's work:
     /// a predicate that makes a retry or a round does real disk work on the waiting thread,
-    /// and its
-    ///  `D` state is the evidence `run_progress` treats as work.
+    /// and its `D` state is the evidence `run_progress` treats as work.
     /// Its readings of `/proc` are not,
     ///  and the kernel charges every one of them to the thread that read it.
     /// `own_readings` is the bytes its previous looks read,
     /// so the difference is the work it did of its own,
-    /// and this look's
-    ///  readings join that figure for the next one,
+    /// and this look's readings join that figure for the next one,
     /// counted or not:
     /// a read that delivered bytes whose text cannot be decoded is the reader's own reading too.
     /// The `io` file is read first,
@@ -221,8 +214,7 @@ impl Tally {
     /// Why:
     ///   Another reader's counters carry the reads its own looks make,
     /// and only that reader knows what those were worth,
-    ///  so its
-    /// bytes are left to its own looks and its disk wait is counted here,
+    ///  so its bytes are left to its own looks and its disk wait is counted here,
     /// which is work whatever reader took the look.
     ///
     /// In TS you'd write (pseudocode):
@@ -302,8 +294,7 @@ impl Tally {
 /// Why:
 ///   `rchar` and `wchar` are the counters that see pipes and files,
 /// and they only grow,
-/// so their sum says whether a
-///  thread moved anything between two looks.
+/// so their sum says whether a thread moved anything between two looks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -328,8 +319,7 @@ fn bytes_in(text: &str) -> u64 {
 /// from the `children` file of every task.
 /// Why:
 ///   A child belongs to the task that forked it,
-/// so asking only the main thread would miss the children of every
-///  other one,
+/// so asking only the main thread would miss the children of every other one,
 /// and the work a test's Git commands do is most of what it waits for.
 ///
 /// In TS you'd write (pseudocode):
@@ -363,8 +353,7 @@ fn processes_below(read: &mut u64) -> Vec<i32> {
 ///   The file names the children of one task,
 /// which is the thread that forked them,
 /// and it is a small read,
-///  where
-/// listing every process of the machine to build the tree would read one file for each of them.
+///  where listing every process of the machine to build the tree would read one file for each of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -393,22 +382,17 @@ fn children_of(
 /// What:
 ///  One look at the run,
 /// leaving out the counters of `reader` and of every other reader,
-/// or nothing where this system counts no
-///  task's work.
+/// or nothing where this system counts no task's work.
 /// Why:
 ///   The readers' own reads would otherwise be a sign of work at every look,
-/// so a run that had stopped
-///  would never be judged quiet,
+/// so a run that had stopped would never be judged quiet,
 /// and one reader would keep another alive.
 ///   The caller's own `io` is read before anything else this look reads.
 /// Every file a look reads is taken off the next look,
-///  so only the counters as they were before this look read
-///  anything hold the reader's work with none of its readings:
-/// reading its `stat` first would leave that file's
-///  length in the figures judged,
+///  so only the counters as they were before this look read anything hold the reader's work with none of its readings:
+/// reading its `stat` first would leave that file's length in the figures judged,
 /// and a reader's stat file changes length as its own counters gain digits,
-/// which made a
-///  sleeping run look like it kept moving under load.
+/// which made a sleeping run look like it kept moving under load.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

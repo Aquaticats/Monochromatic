@@ -28,13 +28,11 @@ use std::time::Duration;
 
 /// What:
 ///  The clock of the run:
-/// it compares each look with the one before it and says when the run has shown nothing for
-///  its window.
+/// it compares each look with the one before it and says when the run has shown nothing for its window.
 /// Why:
 ///   Nothing is ended here;
 /// the caller decides what an ending does,
-/// which is what lets the controls drive the
-///  judgment with made-up looks and times instead of waiting a window out.
+/// which is what lets the controls drive the judgment with made-up looks and times instead of waiting a window out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,8 +67,7 @@ impl Judge {
     /// Judge one look taken `elapsed` after the run started;
     /// `Some` is the reason the run ends.
     ///  A look that could not be read is no sign of work and no proof that the run stopped:
-    /// the clock keeps
-    ///  running through it,
+    /// the clock keeps running through it,
     /// so a run whose counters never come back ends,
     /// and a later look that reads the run counts again.
     pub fn observe(
@@ -107,11 +104,9 @@ impl Judge {
     /// Why:
     ///   Nothing was read,
     /// so the look is no sign of work and no proof that the run stopped;
-    /// the clock keeps
-    ///  running,
+    /// the clock keeps running,
     /// and a system whose counters never come back ends as unreadable rather than as quiet,
-    /// because
-    ///  quiet would claim signs this run never showed.
+    /// because quiet would claim signs this run never showed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -140,8 +135,7 @@ impl Judge {
 
     /// What:
     ///  The ending of a run that has shown nothing since `last_change`,
-    /// or nothing before its window
-    ///  has passed.
+    /// or nothing before its window has passed.
     /// Why:
     ///   Every ending of a run some look could read goes through this one comparison of the clock,
     /// so a look

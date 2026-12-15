@@ -1,11 +1,9 @@
 //! Controls for the judgment of the run:
 //! that a run which keeps moving is left alone,
 //! that one which stops moving is ended,
-//! that
-//!  a task waiting for the disk counts as work,
+//! that a task waiting for the disk counts as work,
 //! that a system which counts nothing is bounded by the wall clock,
-//! that the ending
-//!  names what it read,
+//! that the ending names what it read,
 //! that the look sees the processes the run started,
 //! that no reader's own readings are judged as the run's work,
 //! and that a stuck run ends its process.
@@ -290,9 +288,7 @@ fn a_run_whose_figures_only_fall_is_ended() {
 /// measured on 2026-11-11 through the real look,
 /// three looks over a one-second window fell from 3,093,960 to 2,374,539 and 1,655,121 bytes
 /// while a task of the run moved 65,536,
-/// 65,630 and
-///  65,632
-/// bytes of its own and no task was able to run or waiting for the disk,
+/// 65,630 and 65,632 bytes of its own and no task was able to run or waiting for the disk,
 /// and the judge answered `Quiet(1 s)`.
 #[test]
 fn a_task_that_keeps_moving_keeps_the_run_alive_though_the_totals_fall() {
@@ -361,8 +357,7 @@ const ITS_SUCCESSOR_USED_LESS_EACH_LOOK: u64 = 10;
 ///  The path this file's child test `name` has when the test binary is run directly.
 /// Why:
 ///   A test binary names its tests from the module path without the crate name,
-/// and a name that matches no test runs
-///  nothing and succeeds,
+/// and a name that matches no test runs nothing and succeeds,
 /// which the controls below rule out by reading what the child said.
 ///
 /// In TS you'd write (pseudocode):
@@ -891,21 +886,18 @@ fn the_started_process_verdict() -> Vec<String> {
 /// and aborts,
 /// so this is four times the slowest start measured (`doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`).
 /// Every control waits on its child through this deadline,
-/// so a watcher that does not end its child fails the
-///  control,
+/// so a watcher that does not end its child fails the control,
 /// where a wait without a bound would hold the whole run.
 const CHILD_DEADLINE: Duration = Duration::from_secs(45);
 
 /// What:
 ///  Run the child test `name` with its standard error on `stderr`,
 /// and give back what it said and how it ended,
-/// or nothing where it outlived
-///  `CHILD_DEADLINE`,
+/// or nothing where it outlived `CHILD_DEADLINE`,
 /// in which case it is killed first.
 /// Why:
 ///   A watcher that cannot end its process leaves a blocked child alive for ever,
-/// so a control that waits for such a child without a
-///  deadline would hang the run it is checking;
+/// so a control that waits for such a child without a deadline would hang the run it is checking;
 /// the deadline turns that into a failed control.
 ///
 /// In TS you'd write (pseudocode):
@@ -925,8 +917,7 @@ fn run_child_with_stderr_until(
 ///  `run_child_with_stderr_until` with the deadline the caller states.
 /// Why:
 ///   The control of the output collection needs a deadline it can reach in a moment,
-/// and every other control wants the slowest
-///  child start measured.
+/// and every other control wants the slowest child start measured.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -952,8 +943,7 @@ fn run_child_with_stderr_within(
 
 /// What:
 ///  Run the child test `name` in a process of its own and give back what it said and how it ended,
-///  or nothing where it outlived
-/// `CHILD_DEADLINE`,
+///  or nothing where it outlived `CHILD_DEADLINE`,
 /// in which case it is killed first.
 /// Why:
 ///   A watchdog ends its whole process,
@@ -1060,8 +1050,7 @@ const WATCHERS_UNDER_TEST: usize = 2;
 /// waiting up to `within` for `expected` of them to start.
 /// Why:
 ///   A watcher registers itself at the start of its own thread,
-/// so the count is the control's to read only once the
-///  threads have run;
+/// so the count is the control's to read only once the threads have run;
 /// a fixed sleep would make the control's meaning depend on the host's load.
 /// Every look at the count writes a newline
 ///  (a line,
@@ -1180,8 +1169,7 @@ const OWN_STAT_LINE_CHILD: &str = "DISPOSABLE_TEST_FOLDERS_RUN_PROGRESS_OWN_STAT
 ///
 /// The figures a look judges are the run's work.
 /// A change in the length of the reader's own `/proc` stat line
-///  (which grows and shrinks as its own counters gain digits)
-/// must not move them:
+///  (which grows and shrinks as its own counters gain digits) must not move them:
 /// otherwise a watcher's own record of its work keeps the run it reads alive,
 /// and two of them keep each other alive.
 ///
@@ -1274,8 +1262,7 @@ const NOT_UTF8_NAME_CHILD: &str = "DISPOSABLE_TEST_FOLDERS_RUN_PROGRESS_NOT_UTF8
 /// and neither is a stat file whose text cannot be decoded.
 ///
 /// A task name may hold a byte that is not UTF-8,
-/// and a read that delivered those bytes counts in the reader's own counters whether or not
-///  its text can be decoded:
+/// and a read that delivered those bytes counts in the reader's own counters whether or not its text can be decoded:
 /// judging the length of a decode instead of the length of the read would leave the rest of the
 ///  look's own readings in the figures.
 #[test]

@@ -1,6 +1,5 @@
 //! Runs a test body in a child process that is refused every thread it tries to start,
-//! so a site that starts threads is shown to
-//! carry on where the system gives none (`Scope::spawn` panics there;
+//! so a site that starts threads is shown to carry on where the system gives none (`Scope::spawn` panics there;
 //! a start that falls back runs the work in turn).
 //!
 //! A test hands this file the body to run,

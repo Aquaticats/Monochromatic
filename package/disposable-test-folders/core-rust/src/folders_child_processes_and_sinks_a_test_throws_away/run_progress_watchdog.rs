@@ -39,14 +39,11 @@ use std::time::{
 ///  Start the one thread that ends this process when the run has shown no sign of work for `window`.
 /// Why:
 ///   A stuck test has to end the run itself rather than wait for an outside timeout,
-/// which the mutation tool
-///  records as a timeout instead of a failed test;
+/// which the mutation tool records as a timeout instead of a failed test;
 /// the window is what a stuck run costs,
-/// where a wall clock would end
-///  every run that is merely slow.
+/// where a wall clock would end every run that is merely slow.
 /// The thread is started where a process is allowed one,
-/// and a process that is given none runs
-///  without it (a control of a site that starts threads).
+/// and a process that is given none runs without it (a control of a site that starts threads).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +93,7 @@ std::thread_local! {
 ///  How many looks the calling thread has taken at this run.
 /// Why:
 ///   A control that says a wait with nothing to wait for does not look at the run cannot measure how long the call took:
-/// a thread
-///  the scheduler holds just before the call makes a wait that returned at once look slow,
+/// a thread the scheduler holds just before the call makes a wait that returned at once look slow,
 /// and a thread it holds just
 ///  after a sleep makes one that slept look quick.
 /// The count is the event itself.
@@ -116,10 +112,8 @@ pub fn looks_taken_by_this_thread() -> u64 {
 /// and a look costs a read of every task of the process,
 ///  so this is the shortest interval the counters a look adds up are worth re-reading:
 ///  the two counters a look reads (`rchar` plus `wchar`,
-/// and the two processor times) are
-///  kernel totals that only grow,
-/// and they were measured to move within a tenth of a second
-///  of a run that is working (2026-11-08,
+/// and the two processor times) are kernel totals that only grow,
+/// and they were measured to move within a tenth of a second of a run that is working (2026-11-08,
 /// `doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`).
 ///  A shorter interval would read the same figures more often,
 /// and a longer one would let
@@ -138,8 +132,7 @@ pub const SAMPLE_INTERVAL: Duration = Duration::from_millis(500);
 ///   The loop is the whole of the watchdog:
 /// one look at each interval,
 /// one judgment,
-/// and the process ends when
-///  the judgment says the run stopped moving.
+/// and the process ends when the judgment says the run stopped moving.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,13 +161,11 @@ fn run(window: Duration) {
 /// whatever became of the report.
 /// Why:
 ///   The line is what the person sees in the test log,
-/// so it names the window that passed and the signs that were
-///  read,
+/// so it names the window that passed and the signs that were read,
 /// and there is no other way to end a stuck run from its own thread.
 /// A report that cannot be written (a full disk,
 /// a closed pipe) must not be a precondition for ending:
-/// a
-///  panicking macro would kill only this thread,
+/// a panicking macro would kill only this thread,
 /// and the test it watches would stay blocked without a watcher.
 ///
 /// In TS you'd write (pseudocode):

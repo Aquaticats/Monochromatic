@@ -132,8 +132,7 @@ pub fn child_directory() -> Option<PathBuf> {
 ///  The descriptor limit the child lowers then belongs to a process of its own,
 ///  and a child that panics,
 ///  hangs or runs no test,
-///  fails here with its own words
-///  instead of leaving the parent's other tests to fail with `EMFILE`.
+///  fails here with its own words instead of leaving the parent's other tests to fail with `EMFILE`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

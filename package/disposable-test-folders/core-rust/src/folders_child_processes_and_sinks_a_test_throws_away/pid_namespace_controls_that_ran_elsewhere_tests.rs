@@ -43,8 +43,7 @@ use super::pid_namespace_controls_that_ran_elsewhere::{
 ///  which is a name outside the four the statement covers.
 /// Why:
 ///  The control of "a fifth name is not acknowledged" needs a name that is not one of the four and is a real test,
-///  so it
-///  names itself rather than a made-up word:
+///  so it names itself rather than a made-up word:
 ///  a name that belongs to no control would prove nothing about a control.
 ///
 /// In TS you'd write (pseudocode):
@@ -110,8 +109,7 @@ fn the_four_controls_by_name() -> &'static [&'static str] {
 /// Why:
 ///  The count is the claim:
 ///  a fifth name in the array would appear here as a fifth case,
-///  and a control that was silently
-///  let pass would appear as a case that answered something other than nothing.
+///  and a control that was silently let pass would appear as a case that answered something other than nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

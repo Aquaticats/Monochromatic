@@ -7,22 +7,17 @@
 //! Why:
 //!  A traced command runs with the fixture's restricted `PATH`,
 //! which lacks the directory of `strace`,
-//! so a bare name would
-//!  fail to start there even where the tool is installed.
+//! so a bare name would fail to start there even where the tool is installed.
 //! A run without the tracer cannot make the cut,
-//! the fault or the count those controls are
-//!  about,
+//! the fault or the count those controls are about,
 //! so a control there fails with the reason instead of passing while it checks nothing.
 //! It prints one line naming itself and
 //!  passes only when the run states that the absence is known (`ABSENT_ACKNOWLEDGED_VARIABLE`),
-//! the way the btrfs and ZFS
-//!  controls state a missing fixture root
+//! the way the btrfs and ZFS controls state a missing fixture root
 //! (`src/binary/binary_support_btrfs_controls.rs`,
 //! `src/binary/binary_support_zfs_controls.rs`).
-//! Nothing in this repository sets that
-//!  acknowledgement:
-//! the gate image installs `strace` (`native-test-base.Containerfile`) and
-//!  this host installs it too,
+//! Nothing in this repository sets that acknowledgement:
+//! the gate image installs `strace` (`native-test-base.Containerfile`) and this host installs it too,
 //! so a run that loses the tracer is red rather than green with every traced control unchecked.
 //!  One copy serves both crates that need it:
 //! the unit tests reach it as `super::strace_the_controls_run_under`,
@@ -77,10 +72,8 @@ const THE_TRACER_ANSWERS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 /// or nothing when it is not installed.
 ///  A traced command runs with the fixture's restricted `PATH`,
 /// which lacks the directory of `strace`,
-/// so a bare name
-///  would fail to start there even where the tool is installed.
-/// A control that runs a command under it first asks
-///  [`strace_available_or_acknowledged`],
+/// so a bare name would fail to start there even where the tool is installed.
+/// A control that runs a command under it first asks [`strace_available_or_acknowledged`],
 /// so this read is only reached in a run that has the tracer.
 pub fn strace_program() -> Option<PathBuf> {
     let search = std::env::var_os("PATH")?;
@@ -159,12 +152,10 @@ fn the_run_acknowledges_the_absence() -> bool {
 /// Why:
 ///   A control whose cut,
 ///  fault or count cannot be made must not pass as coverage it does not have,
-/// so a run that
-///  never said it has no tracer fails the control with both ways forward.
+/// so a run that never said it has no tracer fails the control with both ways forward.
 /// A run that stated it gets the line that says
 ///  which controls did not run,
-/// and
-///  `--success-output=final` brings that line of a passing control into the log,
+/// and `--success-output=final` brings that line of a passing control into the log,
 ///  as it does the btrfs one.
 ///
 /// In TS you'd write (pseudocode):
@@ -185,8 +176,7 @@ pub fn strace_available_or_acknowledged(control: &str) -> bool {
 /// with the tracer found and the run's statement given rather than read.
 /// Why:
 ///   A control cannot change this process's environment beside the other controls of its binary,
-/// so the arms that prove
-///  this rule run it with the absence and the statement a host without the tracer has
+/// so the arms that prove this rule run it with the absence and the statement a host without the tracer has
 /// (`strace_the_controls_run_under_tests.rs` in this folder).
 /// The environment itself is proved where a child process can set it.
 ///

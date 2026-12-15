@@ -6,8 +6,7 @@
 //! a lock holder),
 //! so the test cannot kill them with a guard of its own,
 //!  and a script that waits for a release a failed test never writes would run on in a fixture that is already removed.
-//! The
-//!  script asks the condition at each turn of its wait:
+//! The script asks the condition at each turn of its wait:
 //! it holds while the fixture directory exists and the test process lives,
 //!  and the end of either,
 //! however the test ended,
@@ -56,13 +55,11 @@ pub fn while_test_lives(root: &Path) -> String {
 ///  A hook or a fake program that product code started in the fixture and that waits with one `exec sleep` cannot watch its test
 ///  without starting processes of its own,
 /// which a progress meter counts as work.
-/// Nothing else may work in a fixture once its
-///  test is over,
+/// Nothing else may work in a fixture once its test is over,
 /// so the fixture ends it as it goes,
 /// before the directory is removed.
 /// A process that is gone,
-/// or one this user may
-///  not signal,
+/// or one this user may not signal,
 /// is skipped.
 ///
 /// In TS you'd write (pseudocode):

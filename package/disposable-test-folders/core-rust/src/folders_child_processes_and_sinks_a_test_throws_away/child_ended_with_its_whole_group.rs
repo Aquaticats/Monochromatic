@@ -3,8 +3,7 @@
 //! and waits until the group is empty.
 //! Why:
 //!  `Child::kill` signals only the leader,
-//! so a background subshell it started outlives it and can write into the fixture while the
-//!  test removes it;
+//! so a background subshell it started outlives it and can write into the fixture while the test removes it;
 //! this file holds the one function that ends the whole group,
 //! apart from `test_support.rs`.
 //!
@@ -36,8 +35,7 @@ use super::the_ceiling_a_control_gives_a_child_or_a_command::{
 /// What:
 ///  Kill a child that `spawn_owned` started together with every process of its group,
 /// reap the child,
-/// and look until the group has
-///  no process left.
+/// and look until the group has no process left.
 /// Why:
 ///   `Child::kill` signals only the leader,
 /// so a background subshell it started outlives it and can write into the fixture while the

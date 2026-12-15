@@ -19,8 +19,7 @@
 /// which the look leaves out so its own reading never counts as the run's work.
 ///
 /// A sibling of this function would be a second way to ask the same thing:
-/// the number is a system
-/// call and nothing else,
+/// the number is a system call and nothing else,
 /// and the crate this one came from is a program a test library may not name.
 ///
 /// In TS you'd write (pseudocode):
@@ -60,17 +59,14 @@ pub fn current_thread_id() -> Option<i32> {
 ///  The threads that read this run,
 /// as the kernel numbers them:
 /// every watcher,
-/// and every thread inside a
-///  control's wait.
+/// and every thread inside a control's wait.
 /// Why:
 ///   A reader reads the counters of every task,
 /// and those reads are its own work,
 /// not the run's;
 /// a second reader
 ///  (a control arms a watcher beside the fixture's,
-/// or waits beside another control's wait)
-/// would otherwise count the other's
-///  reads at every look,
+/// or waits beside another control's wait) would otherwise count the other's reads at every look,
 /// so two of them would keep each other,
 /// and the run they read,
 /// alive for ever.
@@ -81,8 +77,7 @@ static READING_THREADS: std::sync::Mutex<Vec<Reader>> = std::sync::Mutex::new(Ve
 ///  and how many waits it is inside.
 /// Why:
 ///   One thread may be inside more than one wait at a time (a wait whose event another wait reports),
-/// and a second entry for it would be
-///  read as a second watcher whose readings were never counted,
+/// and a second entry for it would be read as a second watcher whose readings were never counted,
 /// so its whole counter would look like the run's work at every look.
 ///
 /// In TS you'd write (pseudocode):
@@ -123,8 +118,7 @@ thread_local! {
 /// for as long as the value lives.
 /// Why:
 ///   The reads of a waiter happen between its looks as well as inside them,
-/// and a look taken meanwhile must
-///  leave them out too,
+/// and a look taken meanwhile must leave them out too,
 /// so the registration lasts the whole wait rather than one reading.
 ///
 /// In TS you'd write (pseudocode):
@@ -140,8 +134,7 @@ impl Reading {
     /// What:
     ///  Register the calling thread as a reader of this run,
     ///  or nothing where this system numbers no thread,
-    /// in which case no look can read the run
-    ///  either.
+    /// in which case no look can read the run either.
     /// Why:
     ///   Every reader registers,
     /// so no look taken by any of them counts another's readings as the run's work.

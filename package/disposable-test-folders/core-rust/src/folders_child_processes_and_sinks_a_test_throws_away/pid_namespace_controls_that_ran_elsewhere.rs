@@ -118,12 +118,10 @@ pub const THE_COMMIT_CONTROL: &str = "a::control::that::mounts::its::own::procfs
 ///  and no fifth:
 ///  `&[&str]` is a borrowed slice of borrowed text,
 ///  whose siblings a reader might expect are `Vec<&str>` (growable,
-///  heap-allocated) and `[&str; 4]` (an array whose
-///  length is part of its type).
+///  heap-allocated) and `[&str; 4]` (an array whose length is part of its type).
 /// Why:
 ///  A list of text is a slice in this crate,
-///  because an array's length is a second place that has to be edited when an
-///  entry is added,
+///  because an array's length is a second place that has to be edited when an entry is added,
 ///  and a count nobody reads is the defect the crate's own guard refuses
 ///  (`source_guard/lists_are_slices_tests.rs`,
 ///  `no_constant_list_of_text_carries_a_hand_counted_length`).

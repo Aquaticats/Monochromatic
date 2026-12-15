@@ -2,8 +2,7 @@
 //!  Whether the running control's fixture root is on a file system that takes any byte string as a name,
 //!  and the re-execution that puts it on a tmpfs where the root it would use refuses such a name.
 //! Why:
-//!  A control that makes a file or folder whose name is not valid UTF-8 cannot run where the name is
-//!  refused,
+//!  A control that makes a file or folder whose name is not valid UTF-8 cannot run where the name is refused,
 //!  as this host's home dataset refuses it under `utf8only=on`,
 //!  answering `EILSEQ`
 //!  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
@@ -65,8 +64,7 @@ const INSIDE_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_FIXTURE_ROOT_ANY_NAME";
 ///   `false` is returned only once the inner half passed,
 ///  or after the run acknowledged that this host has no user namespaces,
 ///  because a control that silently passed without running would claim coverage it does not have;
-///  `in_a_root_namespace` fails the control when the host refuses a namespace that the run did not
-///  acknowledge,
+///  `in_a_root_namespace` fails the control when the host refuses a namespace that the run did not acknowledge,
 ///  and prints one line naming the control that did not run.
 ///  A control whose body is longer than that deadline states its own
 ///  (`in_a_root_taking_any_name_within`).

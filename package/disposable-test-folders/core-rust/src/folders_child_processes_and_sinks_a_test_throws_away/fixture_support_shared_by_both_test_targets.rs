@@ -222,11 +222,9 @@ pub fn run_fixture_root() -> PathBuf {
 /// Why:
 ///   The build output is shared by every checkout that builds into the same target directory,
 ///  so a bare `test-fixtures` itself is shared by every checkout and every test process of this host.
-///  The names under it that are not the fixtures' own (the scratch home the product keeps
-///  its per-user state in,
+///  The names under it that are not the fixtures' own (the scratch home the product keeps its per-user state in,
 ///  the marker `refused-push-ran`,
-///  the repositories a control makes beside the fixtures)
-///  were one fixed name for all of them,
+///  the repositories a control makes beside the fixtures) were one fixed name for all of them,
 ///  so two runs at once shared them:
 ///  two checkouts started at the same moment reported three subvolume controls failing in
 ///  ten to twenty seconds while the same three passed alone.
@@ -270,8 +268,7 @@ pub fn fixture_root() -> PathBuf {
 /// for the helper processes a control starts from the test binary.
 ///  A test starts the test binary,
 /// never the wrapper:
-/// the ban on `std::env::current_exe` (`clippy.toml`) is about the
-///  wrapper starting itself,
+/// the ban on `std::env::current_exe` (`clippy.toml`) is about the wrapper starting itself,
 /// so this is the one place the lint is excused for tests.
 ///
 /// In TS you'd write (pseudocode):
@@ -495,8 +492,7 @@ pub fn made_fixture_folder(
 /// How many entries of a folder the report below names before it says there are more.
 /// Why:
 ///  A gate's fixture root once held thousands of entries,
-/// and a report that listed all of them would bury its first
-///  line.
+/// and a report that listed all of them would bury its first line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -847,8 +843,7 @@ pub(crate) const REMOVAL_TRIES: usize = 50;
 /// The pause between two tries of a removal.
 /// Why:
 ///  The entries a finishing child adds arrive within milliseconds,
-/// so a pause this short spends the five seconds on
-///  tries rather than on one sleep.
+/// so a pause this short spends the five seconds on tries rather than on one sleep.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -861,12 +856,10 @@ pub(crate) const REMOVAL_PAUSE: std::time::Duration = std::time::Duration::from_
 ///  trying again while the directory is not empty.
 /// Why:
 ///   A landed commit or a command that stopped a service leaves a child finishing for a moment,
-///  and removing a directory that
-///  still gains entries fails with "not empty";
+///  and removing a directory that still gains entries fails with "not empty";
 ///  that is an event that ends by itself,
 ///  so the removal waits for it.
-///  A tree that
-///  is already gone is not a failure,
+///  A tree that is already gone is not a failure,
 ///  and any other error is returned at once.
 ///
 /// In TS you'd write (pseudocode):

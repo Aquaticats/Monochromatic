@@ -95,8 +95,7 @@ pub mod mounting_the_proc_of_this_pid_namespace;
 pub mod pid_namespace_controls_that_ran_elsewhere;
 
 /// The controls of the file above,
-/// which this crate's index declares because that file is not
-/// the one the program's folder index named them from.
+/// which this crate's index declares because that file is not the one the program's folder index named them from.
 #[cfg(all(test, target_os = "linux"))]
 #[path = "pid_namespace_controls_that_ran_elsewhere_tests.rs"]
 mod pid_namespace_controls_that_ran_elsewhere_tests;
@@ -189,8 +188,7 @@ pub mod helper_process_test_support;
 pub mod strace_the_controls_run_under;
 
 /// The controls of the tracer rule,
-/// which this crate's index declares because the file above is
-/// not the one the program's folder index named them from.
+/// which this crate's index declares because the file above is not the one the program's folder index named them from.
 #[cfg(test)]
 #[path = "strace_the_controls_run_under_tests.rs"]
 mod strace_the_controls_run_under_tests;

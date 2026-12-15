@@ -39,8 +39,7 @@ pub const LIMITED_DIRECTORY_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_LIMITED_CH
 ///  and the rest fails with `EFBIG` (`SIGXFSZ` is ignored so that the error reaches the caller instead of ending the
 ///  process).
 /// The limit is a property of the whole process,
-/// so the child runs alone and the parent's other tests
-///  never see it.
+/// so the child runs alone and the parent's other tests never see it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
