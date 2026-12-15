@@ -605,6 +605,8 @@ fn a_manifest_naming_another_trash_keeps_its_file_and_the_trash() {
             birth: manifest.trash.birth,
         },
         entries: Vec::new(),
+        kept: false,
+        copied_git: None,
     };
     let file: PathBuf = worktree
         .join(TRASH_PARENT)
@@ -1803,6 +1805,261 @@ fn btrfs_a_trash_whose_record_a_kill_prevented_is_recorded_and_emptied_by_the_ne
         !stage.join(TRASH_PARENT).exists(),
         "and nothing is left behind: {}",
         stage.display()
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A ZFS clone's kept trash stands after the service has run,
+///  loses only its copied Git administration,
+///  and goes with the worktree when the worktree is removed.
+/// Why:
+///   A ZFS clone's trash shares blocks with the source snapshot, so removing its set-aside entries frees nothing;
+///  the service still takes the small copied Git administration away, leaves the manifest and entries,
+///  and a worktree removal takes the whole folder including the trash without needing the service.
+#[test]
+fn the_trash_of_a_zfs_clone_stays_after_the_service_and_goes_with_the_worktree() {
+    struct Handler;
+    impl WorkHandlers for Handler {
+        fn push(
+            &self,
+            _items: &[WorkItem],
+        ) -> Verdict {
+            return Verdict::Done;
+        }
+        fn maintenance(
+            &self,
+            _item: &WorkItem,
+        ) -> Verdict {
+            return Verdict::Done;
+        }
+        fn review(
+            &self,
+            _item: &WorkItem,
+        ) -> Verdict {
+            return Verdict::Done;
+        }
+        fn trash(
+            &self,
+            item: &WorkItem,
+        ) -> Verdict {
+            return empty_trash(item);
+        }
+    }
+    let name: String = "7".repeat(40);
+    let (root, worktree, git_dir, mut manifest) =
+        worktree_with_planted_trash("trash-zfs-clone-kept", name.as_str(), 2);
+    let trash: PathBuf = worktree.join(TRASH_PARENT).join(&name);
+    let copied: PathBuf = trash.join(entry_name(2));
+    std::fs::create_dir_all(copied.join("worktrees")).expect("the copied administration");
+    std::fs::write(copied.join("HEAD"), b"ref: refs/heads/main\n").expect("a file in the copy");
+    let root_path: PathBuf = root.clone();
+    let worktree_path: PathBuf = worktree.clone();
+    let trash_identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId = {
+        let held: std::fs::File =
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(worktree.as_path())
+                .expect("the worktree");
+        let names = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components(Path::new(TRASH_PARENT))
+            .expect("a plain parent");
+        let parent: std::fs::File =
+            open_directory_beneath(&held, names.as_slice()).expect("the trash parent");
+        let trash_handle: std::fs::File =
+            open_directory_at(&parent, std::ffi::OsStr::new(name.as_str())).expect("the trash");
+        return_identity(&trash_handle, entry_name(2).as_str())
+    };
+    manifest.kept = true;
+    manifest.copied_git = Some(trash_identity);
+    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+        worktree.as_path(),
+        &manifest,
+    )
+    .expect("the trash says what it is");
+    let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
+    enqueue(work_directory(git_dir.as_path()).as_path(), &item).expect("the record");
+    let _round = drain(git_dir.as_path(), &Handler, &ClaimTime::read());
+    assert!(
+        !state_directory(work_directory(git_dir.as_path()).as_path(), "pending")
+            .join(item.id())
+            .exists(),
+        "the service took the record out of the queue"
+    );
+    assert!(
+        trash.join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME).is_file(),
+        "the trash's manifest stays"
+    );
+    assert!(
+        !copied.exists(),
+        "the copied Git administration is gone"
+    );
+    assert!(
+        trash.join(entry_name(0)).join("file").is_file()
+            && trash.join(entry_name(1)).join("file").is_file(),
+        "the set-aside entries stay"
+    );
+    assert_eq!(
+        empty_trash(&item),
+        Verdict::Done,
+        "a second run finds the copy already gone and does nothing"
+    );
+    let root_handle: std::fs::File =
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(root_path.as_path())
+            .expect("the fixture root");
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_below_a_held_parent_folder::remove_tree_beneath(
+        root_path.as_path(),
+        &root_handle,
+        std::ffi::OsStr::new("topic"),
+        None,
+    )
+    .expect("the worktree is removed");
+    assert!(
+        !worktree_path.join(TRASH_PARENT).exists(),
+        "a removal of the worktree takes the trash with it"
+    );
+    remove(root.as_path());
+}
+
+/// The identity of the entry `name` below `parent`.
+fn return_identity(
+    parent: &std::fs::File,
+    name: &str,
+) -> crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
+    return identity_at(parent, std::ffi::OsStr::new(name)).expect("the entry identity");
+}
+
+/// What:
+///  A kept trash whose copied Git administration is gone is silent on every later command:
+///  no record is written, no service is woken and nothing is named as a failure.
+/// Why:
+///   A worktree made as a ZFS clone keeps its trash until removal, and `doctor` and every later command must say nothing about it.
+#[test]
+fn a_kept_trash_without_its_copied_administration_is_not_named_or_recorded() {
+    let name: String = "8".repeat(40);
+    let (root, worktree, git_dir, mut manifest) =
+        worktree_with_planted_trash("trash-zfs-clone-silent", name.as_str(), 2);
+    let trash: PathBuf = worktree.join(TRASH_PARENT).join(&name);
+    let copied: PathBuf = trash.join(entry_name(2));
+    std::fs::create_dir_all(copied.as_path()).expect("a copied administration placeholder");
+    let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId = {
+        let held: std::fs::File =
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(worktree.as_path())
+                .expect("the worktree");
+        let names = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components(Path::new(TRASH_PARENT))
+            .expect("a plain parent");
+        let parent: std::fs::File =
+            open_directory_beneath(&held, names.as_slice()).expect("the trash parent");
+        let trash_handle: std::fs::File =
+            open_directory_at(&parent, std::ffi::OsStr::new(name.as_str())).expect("the trash");
+        return_identity(&trash_handle, entry_name(2).as_str())
+    };
+    manifest.kept = true;
+    manifest.copied_git = Some(identity);
+    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+        worktree.as_path(),
+        &manifest,
+    )
+    .expect("the trash says what it is");
+    std::fs::remove_dir_all(copied.as_path()).expect("the service took the copy away");
+    let woken = Woken::default();
+    let mut say: Vec<u8> = Vec::new();
+    name_unaccounted_trash(git_dir.as_path(), worktree.as_path(), &mut say, &woken);
+    assert!(
+        say.is_empty(),
+        "a kept trash says nothing after the copy is gone: {}",
+        String::from_utf8_lossy(say.as_slice())
+    );
+    assert!(
+        woken.named().is_empty(),
+        "and wakes no service"
+    );
+    assert!(
+        !state_directory(work_directory(git_dir.as_path()).as_path(), "pending")
+            .join(item_of(worktree.as_path(), git_dir.as_path(), &manifest).id())
+            .exists(),
+        "and no record is written"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A trash made by a copy or a snapshot is still emptied wholly, with its parent,
+///  as both were before a ZFS clone's trash started staying.
+/// Why:
+///   Only a ZFS clone's blocks are shared with the source it came from; a copied or snapshot worktree's removal frees space,
+///  and its manifest is not marked kept.
+#[test]
+fn a_copied_or_snapshots_trash_is_still_emptied_wholly() {
+    for label in ["copy-empty-trash", "snapshot-empty-trash"] {
+        let name: String = "5".repeat(40);
+        let (root, worktree, git_dir, manifest) =
+            worktree_with_planted_trash(label, name.as_str(), 2);
+        crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+            worktree.as_path(),
+            &manifest,
+        )
+        .expect("the trash says what it is");
+        assert!(
+            !manifest.kept,
+            "a copied or snapshot trash is not marked kept"
+        );
+        assert_eq!(
+            empty_trash(&item_of(worktree.as_path(), git_dir.as_path(), &manifest)),
+            Verdict::Done
+        );
+        assert!(
+            !worktree.join(TRASH_PARENT).exists(),
+            "the trash and its parent are gone for {label}"
+        );
+        remove(root.as_path());
+    }
+}
+
+/// What:
+///  A ZFS clone with nothing set aside keeps its trash place once the service has taken the
+///  copied Git administration away, and the removal of its worktree takes the rest.
+/// Why:
+///   Every ZFS clone's trash stands until the clone's worktree goes, whether or not a set-aside directory was in it;
+///  the service removes only the copied Git administration the add made there.
+#[test]
+fn a_clones_trash_with_only_its_copied_administration_keeps_its_place() {
+    let name: String = "6".repeat(40);
+    let (root, worktree, git_dir, mut manifest) =
+        worktree_with_planted_trash("trash-zfs-clone-empty", name.as_str(), 1);
+    let trash: PathBuf = worktree.join(TRASH_PARENT).join(&name);
+    let copied: PathBuf = trash.join(entry_name(0));
+    std::fs::remove_dir_all(copied.as_path()).expect("no set-aside entry");
+    std::fs::create_dir_all(copied.join("worktrees")).expect("the copied administration");
+    std::fs::write(copied.join("HEAD"), b"ref: refs/heads/main\n").expect("a file in the copy");
+    let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId = {
+        let held: std::fs::File =
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(worktree.as_path())
+                .expect("the worktree");
+        let names = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components(Path::new(TRASH_PARENT))
+            .expect("a plain parent");
+        let parent: std::fs::File =
+            open_directory_beneath(&held, names.as_slice()).expect("the trash parent");
+        let trash_handle: std::fs::File =
+            open_directory_at(&parent, std::ffi::OsStr::new(name.as_str())).expect("the trash");
+        return_identity(&trash_handle, entry_name(0).as_str())
+    };
+    manifest.entries.clear();
+    manifest.kept = true;
+    manifest.copied_git = Some(identity);
+    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+        worktree.as_path(),
+        &manifest,
+    )
+    .expect("the trash says what it is");
+    assert_eq!(
+        empty_trash(&item_of(worktree.as_path(), git_dir.as_path(), &manifest)),
+        Verdict::Done
+    );
+    assert!(
+        !copied.exists(),
+        "the service took the copied Git administration away"
+    );
+    assert!(
+        trash.join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME).is_file(),
+        "the trash place and its manifest stay until the worktree is removed"
     );
     remove(root.as_path());
 }

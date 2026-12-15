@@ -42,10 +42,17 @@ fn the_exchange_puts_the_pointer_in_the_slot_and_the_copy_in_the_trash() {
         std::fs::read(trash_entry.as_path()).expect("the pointer file"),
         pointer
     );
-    assert_eq!(
-        prepared.manifest.entries.len(),
-        1,
+    assert!(
+        prepared.manifest.entries.is_empty(),
+        "the set-aside entries are none and the copied administration is recorded apart from them"
+    );
+    assert!(
+        prepared.manifest.copied_git.is_some(),
         "the copied administration is recorded"
+    );
+    assert!(
+        prepared.manifest.kept,
+        "a clone's trash is kept until its worktree is removed"
     );
     exchange_the_git_entry(root.as_path(), &prepared).expect("the exchange");
     assert_eq!(

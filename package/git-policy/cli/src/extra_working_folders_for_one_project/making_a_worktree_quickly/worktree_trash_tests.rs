@@ -169,6 +169,8 @@ fn plant_trash(
         name: String::from(name),
         trash: identity_of(&trash).expect("trash identity"),
         entries,
+        kept: false,
+        copied_git: None,
     };
 }
 
@@ -706,6 +708,8 @@ fn the_handler_empties_only_the_trash_it_is_told_about() {
             birth: None,
         },
         entries: Vec::new(),
+        kept: false,
+        copied_git: None,
     };
     assert_eq!(
         empty_trash(&item_of(worktree.as_path(), git_dir.as_path(), &absent)),

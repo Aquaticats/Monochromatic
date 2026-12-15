@@ -507,6 +507,8 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
                         birth: None,
                     },
                     entries: Vec::new(),
+                    kept: false,
+                    copied_git: None,
                 },
                 taken_over: 0,
                 quiet: true,

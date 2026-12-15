@@ -93,6 +93,8 @@ fn make_a_trash(
         name: name.clone(),
         trash: identity,
         entries: Vec::new(),
+        kept: false,
+        copied_git: None,
     };
     worktree_trash_own_manifest::write(root, &manifest).expect("the manifest");
     return name;
@@ -138,5 +140,26 @@ fn a_trash_without_its_record_and_two_trashes_refuse() {
     let two: String =
         the_trash_of_a_filled_clone(root.as_path()).expect_err("two trashes are two add records");
     assert!(two.contains("more than one trash"), "{two}");
+    remove(root.as_path());
+}
+
+/// A clone's leave-out manifest is marked as kept until its worktree is removed,
+/// while no manifest stays none.
+#[test]
+fn a_clones_leave_out_marks_its_trash_kept() {
+    let root: PathBuf = a_clone_root("fill-kept-trash");
+    let name: String = make_a_trash(root.as_path(), 0xcd);
+    let manifest: TrashManifest = the_trash_of_a_filled_clone(root.as_path())
+        .expect("the record reads")
+        .expect("one trash stands");
+    assert!(
+        !manifest.kept,
+        "a manifest written by the fixture itself is not marked kept"
+    );
+    let marked: Option<TrashManifest> =
+        super::super::add_fill_leave_outs::a_clones_trash(Some(manifest));
+    assert!(marked.expect("one trash").kept);
+    assert_eq!(super::super::add_fill_leave_outs::a_clones_trash(None), None);
+    assert_eq!(name.len(), 40);
     remove(root.as_path());
 }

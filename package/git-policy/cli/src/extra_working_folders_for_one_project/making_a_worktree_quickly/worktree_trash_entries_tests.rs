@@ -5,6 +5,7 @@
 //! and the host budget bounds the overlap.
 
 use super::*;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -92,6 +93,8 @@ fn trash_with_entries(name: &str) -> (PathBuf, Arc<File>, Arc<TrashManifest>) {
             name: "a".repeat(40),
             trash,
             entries,
+            kept: false,
+            copied_git: None,
         }),
     );
 }

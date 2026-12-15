@@ -54,10 +54,28 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
     })?;
     remove_snapshot_placeholders(&root, input.source, input.plan, &mut hand_over)?;
     let manifest: Option<TrashManifest> = hand_over.finish();
+    let manifest: Option<TrashManifest> = a_clones_trash(manifest);
     if let Some(written) = manifest.as_ref() {
         worktree_trash_own_manifest::write(input.clone_root, written)?;
     }
     return Ok(manifest);
+}
+
+/// What:
+///  Mark a clone's leave-out trash as kept until its worktree is removed.
+/// Why:
+///  A ZFS clone's trash shares its blocks with the source snapshot, so removing its set-aside directories frees nothing;
+///  the copied Git administration is still taken away by the service while the rest stays until the worktree goes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kept = markKept(manifest); // manifest && { ...manifest, kept: true }
+/// ```
+pub(super) fn a_clones_trash(manifest: Option<TrashManifest>) -> Option<TrashManifest> {
+    return manifest.map(|mut kept| {
+        kept.kept = true;
+        return kept;
+    });
 }
 
 /// The trash an earlier run of this add left,

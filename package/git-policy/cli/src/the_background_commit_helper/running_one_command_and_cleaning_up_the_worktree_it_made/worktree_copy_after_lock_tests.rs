@@ -85,6 +85,8 @@ fn worktree_with_planted_trash(
         name: String::from(trash_name),
         trash: identity_of(&trash).expect("trash identity"),
         entries,
+        kept: false,
+        copied_git: None,
     };
     return (root, worktree, common, manifest);
 }
