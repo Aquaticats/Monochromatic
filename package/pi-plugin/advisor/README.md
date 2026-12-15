@@ -42,9 +42,9 @@ pi --extension ./package/pi-plugin/advisor/dist/final/node/index.mjs
 
 ## Tool usage
 
-Use empty params to start with the output-eligible scoped model with the highest expected Advisor call cost,
-excluding the current main model when another eligible scoped model is available.
-Failures can move the call to another eligible scoped model:
+Use empty params to start with the scoped model with the highest expected Advisor call cost,
+excluding the current main model when another scoped model is available.
+Failures can move the call to another scoped model:
 
 ```json
 {}
@@ -84,9 +84,8 @@ Accepted explicit forms are:
 
 Advisor throws when a slug is ambiguous,
 unknown,
-present in the global registry but outside the effective scope,
-or backed by an endpoint advertising fewer output tokens than `maxAdvisorOutputTokens`.
-The error lists allowed eligible scoped slugs.
+or present in the global registry but outside the effective scope.
+The error lists matching or allowed scoped slugs.
 
 ## Slash commands
 
@@ -97,8 +96,7 @@ The error lists allowed eligible scoped slugs.
 - `/advisor status`:
    show enablement,
    scope source,
-   scoped slugs,
-   output-eligible slugs,
+   scoped-model count,
    default model,
    config paths,
    serial recovery,
@@ -171,10 +169,10 @@ The example launch delay is a configuration value,
 not a measured latency optimum.
 
 `maxAdvisorOutputTokens` defaults to `32000`.
-Advisor requests that response budget and excludes every model endpoint whose advertised `maxTokens` is lower.
-A model advertising exactly the configured value remains eligible.
-Explicit model requests receive an eligibility diagnostic before provider dispatch.
-The provider client repeats the assertion at its final dispatch boundary.
+Advisor requests that response budget,
+clamped to each selected endpoint's advertised `maxTokens`;
+a route advertising a non-positive capacity receives the configured budget.
+Every scoped model stays selectable.
 
 `maxContextChars` is optional.
 When omitted,
@@ -199,7 +197,7 @@ The selected model's context budget includes this expanded system prompt.
 Project config overrides global scalar values.
 Preference ranking is not configurable here.
 The initial model comes from empty params or the explicit `model` tool parameter;
-default failure recovery remains constrained by the operation's eligible scoped candidates.
+default failure recovery remains constrained by the operation's scoped candidates.
 
 ## Default recovery and bounded collection
 
@@ -345,9 +343,7 @@ Advisor resolves scope in this order:
 3. Merged Pi `enabledModels` settings from global and project settings.
 4. `ctx.modelRegistry.getAvailable()` when no restricted scope exists.
 
-Advisor then keeps only entries whose endpoint advertises `model.maxTokens >= maxAdvisorOutputTokens`.
-Provider-specific entries are evaluated independently,
-so one endpoint for a model can remain eligible while another endpoint for the same model is excluded.
+Advisor keeps every scoped entry regardless of its endpoint's advertised `maxTokens`.
 
 Pi 0.74 does not expose live session-only `/scoped-models` changes in the typed extension context.
 Advisor probes for a future runtime API,
@@ -357,8 +353,7 @@ Exact live `/scoped-models` support needs a Pi API such as `ctx.getScopedModels(
 ## Default model ranking
 
 For `advisor({})`,
-Advisor first excludes endpoints below the configured output requirement.
-It then removes the current main model from default candidates when another eligible scoped model remains,
+Advisor removes the current main model from default candidates when another scoped model remains,
 estimates input tokens for the serialized request,
 and computes:
 
@@ -419,12 +414,12 @@ and provider login.
 ### Ambiguous slug
 
 A bare id or display name matched more than one scoped model.
-Use the canonical `provider/modelId` slug from `/advisor status`.
+Use a canonical `provider/modelId` slug from the error's matching scoped slugs.
 
 ### Out-of-scope slug
 
 The requested model exists globally but is not in the effective scope.
-Change the tool argument to one of the listed scoped slugs,
+Change the tool argument to one of the error's allowed scoped slugs,
 or change Pi model scope before starting the session.
 
 ### Missing auth
@@ -432,14 +427,11 @@ or change Pi model scope before starting the session.
 Auth errors come from `ctx.modelRegistry.getApiKeyAndHeaders()`.
 Log in to the provider or configure the provider's API key in Pi.
 
-### Insufficient output capacity
+### Output capacity
 
-`advisor: no scoped models advertise at least ... output tokens` means every scoped endpoint advertises a
-`maxTokens` value below `maxAdvisorOutputTokens`.
-Lower the configured budget or add an endpoint advertising enough output capacity.
-
-An explicit ineligible model reports both configured requirement and endpoint advertisement.
-Use an eligible slug from `/advisor status`.
+Advisor requests `maxAdvisorOutputTokens`,
+clamped to the selected endpoint's advertised `maxTokens`.
+Every scoped model remains selectable regardless of its advertised output capacity.
 
 ### Context truncation
 
