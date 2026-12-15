@@ -323,7 +323,6 @@ pub mod worktree_removal_hidden_edits;
 /// asked by every route at the moment it decides.
 pub mod worktree_removal_git_work_it_would_destroy;
 
-
 /// The plan of a `git worktree remove` that names one directory and no option.
 #[cfg(unix)]
 pub mod worktree_remove_plan;
