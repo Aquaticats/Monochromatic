@@ -88,8 +88,7 @@ fn a_holder_is_named_by_its_namespace_and_its_task() {
 }
 
 /// What:
-///  The reader's own mounts are kept apart from the namespaces a removal must
-///  ask to unmount,
+///  The reader's own mounts are kept apart from the namespaces a removal must ask to unmount,
 ///  and they are still named.
 #[test]
 fn the_readers_own_mounts_are_kept_apart() {

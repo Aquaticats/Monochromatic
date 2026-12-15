@@ -31,8 +31,7 @@
 //!  "What doctor checks and prints";
 //!  plan step 18,
 //!  "What it builds").
-//!  One clone's group follows the order a person reads the removal's own
-//!  refusals in:
+//!  One clone's group follows the order a person reads the removal's own refusals in:
 //!  what the slot is,
 //!  what Git and the records say about it,
 //!  what the plan did,
@@ -40,8 +39,7 @@
 //!  what it retains,
 //!  and what stops a removal.
 //!  Nothing here removes a staging form:
-//!  the report reads first and the wiring run calls the removal after the
-//!  report is written,
+//!  the report reads first and the wiring run calls the removal after the report is written,
 //!  which is why that one call is a separate function.
 //!
 //! In TS you'd write (pseudocode):
@@ -160,8 +158,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 ///  One clone's state,
 ///  records,
 ///  snapshots,
-///  origin and holders belong to one
-///  value,
+///  origin and holders belong to one value,
 ///  so no line can describe one clone's plan beside another clone's pool answer,
 ///  and a control changes one field and sees exactly one answer move.
 ///
@@ -252,8 +249,7 @@ pub struct RouteFacts {
     /// which plan step 19's protection is read from.
     pub boot_protection: BootProtectionFacts,
     /// The boot setup's plan,
-    /// the files installed from it and the datasets measured under the
-    /// checkout.
+    /// the files installed from it and the datasets measured under the checkout.
     pub boot_setup: BootSetupFacts,
     /// The checkout record the route's boot gate reads,
     /// as the gather read it at its own path.
@@ -274,8 +270,7 @@ pub struct RouteFacts {
 ///  in print order.
 /// Why:
 ///  The wiring run prints this list and nothing else decides the order,
-///  so two runs of one machine are comparable and a control can find a line
-///  by its check's name.
+///  so two runs of one machine are comparable and a control can find a line by its check's name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

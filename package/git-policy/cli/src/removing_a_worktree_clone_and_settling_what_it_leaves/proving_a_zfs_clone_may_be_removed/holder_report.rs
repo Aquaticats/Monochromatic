@@ -5,23 +5,17 @@
 //!  the mounts of the reader's own namespace,
 //!  and every read the scan could not complete.
 //! Why:
-//!  A scan's own value keeps the reader's table apart from the other
-//!  namespaces' and counts in the scan's words,
+//!  A scan's own value keeps the reader's table apart from the other namespaces' and counts in the scan's words,
 //!  and `doctor` names a holder by its namespace and a representative task
 //!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`;
 //!  plan step 18,
 //!  "the holders of a clone by namespace ID and representative PID,
 //!  read from step 9's all-namespace scan result").
-//!  The mapping lives here rather than at each report because the scan's own
-//!  types are this crate's removal-side ones:
-//!  a caller that names them would name this folder's dependence on the
-//!  namespace scan,
-//!  and the removal's own refusal and the report must name one holder in one
-//!  way.
-//!  A task that ended between the scan's listing and its table read leaves no
-//!  task to name,
-//!  so the scan's own incomplete list carries the namespace instead and no
-//!  holder is invented for it.
+//!  The mapping lives here rather than at each report because the scan's own types are this crate's removal-side ones:
+//!  a caller that names them would name this folder's dependence on the namespace scan,
+//!  and the removal's own refusal and the report must name one holder in one way.
+//!  A task that ended between the scan's listing and its table read leaves no task to name,
+//!  so the scan's own incomplete list carries the namespace instead and no holder is invented for it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -70,8 +64,7 @@ pub struct AProvenHolder {
 ///  One scan's answer,
 ///  as the lines that name holders read it.
 /// Why:
-///  The reader's own mounts are not a namespace a removal must unmount
-///  elsewhere,
+///  The reader's own mounts are not a namespace a removal must unmount elsewhere,
 ///  and they are the first thing a person acts on,
 ///  so they are kept apart from the other namespaces' holders.
 ///
@@ -89,7 +82,8 @@ pub struct TheHoldersOfOneClone {
     /// and nothing when it could not be read.
     pub own_namespace: Option<String>,
     /// Every read the scan could not complete,
-    /// in order. Consecutive task paths can share the cause and the path pattern.
+    /// in order.
+    /// Consecutive task paths can share the cause and the path pattern.
     pub incomplete: Vec<String>,
 }
 
@@ -98,8 +92,7 @@ pub struct TheHoldersOfOneClone {
 ///  as the lines that name holders read it.
 /// Why:
 ///  The report and a removal ask the same question of the same machine,
-///  so both take the scan from `TheLiveHolderScan` and only the shape the
-///  answer is printed in differs.
+///  so both take the scan from `TheLiveHolderScan` and only the shape the answer is printed in differs.
 ///
 /// # Errors
 ///
@@ -203,9 +196,11 @@ fn task_numbers(read: &IncompleteRead) -> Option<(&str, &str)> {
 }
 
 /// What:
-///  Keep one entry per failed read. Adjacent unreadable thread paths share their explanation.
+///  Keep one entry per failed read.
+///  Adjacent unreadable thread paths share their explanation.
 /// Why:
-///  The report counts the entries before joining them. One real scan had 1,023 such paths,
+///  The report counts the entries before joining them.
+///  One real scan had 1,023 such paths,
 ///  and every process and thread number matters when a person checks what the scan missed.
 ///
 /// In TS you'd write (pseudocode):
@@ -251,8 +246,7 @@ fn describe_incomplete_reads(reads: &[IncompleteRead]) -> Vec<String> {
 /// Why:
 ///  The report says which cause kept it from proving an absence,
 ///  and the reason a reader of the scan's own result reads is the same one,
-///  so the cause's own word is printed with the namespace and the task it
-///  belongs to.
+///  so the cause's own word is printed with the namespace and the task it belongs to.
 fn the_scans_own_words(read: &IncompleteRead) -> String {
     let mut words: String = String::from(read.kind());
     if let Some(namespace) = read.namespace() {

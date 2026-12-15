@@ -5,15 +5,13 @@
 //!  the mounts of the reader's own namespace,
 //!  and every read the scan could not complete.
 //! Why:
-//!  A removal is blocked by every namespace that holds the clone and by the
-//!  caller's own mount,
+//!  A removal is blocked by every namespace that holds the clone and by the caller's own mount,
 //!  and the caller's own is the one a reader must see,
 //!  so the scan's two halves travel into one fact
 //!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`;
 //!  plan step 18,
 //!  "the holders of a clone by namespace ID and representative PID").
-//!  A task number nobody can read still names the namespace that holds the
-//!  clone,
+//!  A task number nobody can read still names the namespace that holds the clone,
 //!  because a holder whose task is unreadable still stops a removal.
 //!
 //! In TS you'd write (pseudocode):
@@ -43,8 +41,7 @@ pub(crate) const THE_READERS_OWN_NAMESPACE: &str =
 ///  from one all-namespace scan,
 ///  the reader's own namespace's mounts among them.
 /// Why:
-///  A removal is blocked by every namespace that holds the clone and by the
-///  caller's own mount,
+///  A removal is blocked by every namespace that holds the clone and by the caller's own mount,
 ///  and the caller's own is the one a reader must see,
 ///  so the scan's two halves travel into one fact.
 pub(crate) fn holders_of(
