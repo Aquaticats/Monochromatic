@@ -150,6 +150,30 @@ fn a_slot_longer_than_a_record_name_is_refused() {
     );
 }
 
+/// A clone must fit the handler installed on this machine even when OpenZFS would accept a longer name.
+/// The handler shares its name check with the probe whose source includes a snapshot suffix.
+#[test]
+fn a_name_one_byte_beyond_the_handlers_budget_reports_that_budget() {
+    // Take the suffix and the kernel limit from the source of the shared check.
+    use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_source_name::{
+        DATASET_NAME_BOUND,
+        READY_SNAPSHOT_SUFFIX,
+    };
+    // The slash and the parent consume part of the budget before the first slot character.
+    let available = DATASET_NAME_BOUND - READY_SNAPSHOT_SUFFIX.len();
+    let prefix = format!("{PARENT}/");
+    let slot = "a".repeat(available - prefix.len());
+    let name = format!("{prefix}{slot}");
+    // The last supported name must reach the handler unchanged.
+    assert_eq!(slot_of(&name, PARENT).expect("the full name fits"), slot);
+    let longer = format!("{name}b");
+    // This is a valid length for OpenZFS. Its limit alone cannot explain the refusal.
+    assert!(longer.len() <= DATASET_NAME_BOUND);
+    let refused = slot_of(&longer, PARENT).expect_err("the handler reserves the probe suffix");
+    let message = refused.message();
+    assert!(message.contains(&format!("{available} bytes")), "{message}");
+}
+
 /// A dataset name longer than the kernel takes is refused.
 #[test]
 fn a_dataset_name_over_the_kernel_bound_is_refused() {
