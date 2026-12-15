@@ -249,4 +249,4 @@ Sorted again by the text of each issue:
   22 rounds hold them,
   and these rounds add dated notes and keep the original words.
 
-By then 19 of the 20 rounds on repository-wide documents were merged.
+By then 13 of the 20 rounds on repository-wide documents were merged.
