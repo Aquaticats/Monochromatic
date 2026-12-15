@@ -133,11 +133,11 @@ catalogs:
       specifier: '>=0.7.9'
       version: 0.7.9
     '@inquirer/checkbox':
-      specifier: '>=6.0.0'
-      version: 6.0.0
+      specifier: '>=7.0.0'
+      version: 7.0.0
     '@inquirer/input':
-      specifier: '>=6.0.0'
-      version: 6.0.0
+      specifier: '>=7.0.0'
+      version: 7.0.0
     '@lezer/common':
       specifier: '>=1.5.7'
       version: 1.5.7
@@ -3516,10 +3516,10 @@ importers:
     dependencies:
       '@inquirer/checkbox':
         specifier: 'catalog:'
-        version: 6.0.0(@types/node@26.6.12)
+        version: 7.0.0(@types/node@26.6.12)
       '@inquirer/input':
         specifier: 'catalog:'
-        version: 6.0.0(@types/node@26.6.12)
+        version: 7.0.0(@types/node@26.6.12)
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
@@ -10292,8 +10292,8 @@ packages:
     resolution: {integrity: sha512-8pNussqb3nGqsQsCVy88QFufzJ6rd+S0oVbyGgAEnADlUgUGK2pmZa+jTKGLKLeaklgybN9e28ADhccrT/TAgQ==, tarball: https://registry.npmjs.org/@inquirer/ansi/-/ansi-3.0.0.tgz}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  '@inquirer/checkbox@6.0.0':
-    resolution: {integrity: sha512-D9AkyqcipQsUvdGv5Lt1gGR70fIsF4N97atL93rxZPlfUHTStWgVv/DBmteUprNBYsSRH6j0LYcF5hy9WhFdww==, tarball: https://registry.npmjs.org/@inquirer/checkbox/-/checkbox-6.0.0.tgz}
+  '@inquirer/checkbox@7.0.0':
+    resolution: {integrity: sha512-IKRiU+rUwFMoKG2joZrWVsQRSqKJ5JfRWfPpRl7GMgvvcqZCn1KHswE0rGDTMYzSSp8jOsCAo4lYZTL/8MtzTg==, tarball: https://registry.npmjs.org/@inquirer/checkbox/-/checkbox-7.0.0.tgz}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@types/node': '>=18'
@@ -10301,8 +10301,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@inquirer/core@13.0.0':
-    resolution: {integrity: sha512-4c9wWVTqyCLzwf7reqClSmlnRlAxSny90b+FujztqtpICw+hrU9hDLvuflE20y/vQYuMV6e3N8xIPuQKfKw+dQ==, tarball: https://registry.npmjs.org/@inquirer/core/-/core-13.0.0.tgz}
+  '@inquirer/core@14.0.0':
+    resolution: {integrity: sha512-bEX+PO/A65rycDAUr63SNejxncGGhEpF8DaVlkGe8xovBlQp+mPYM+P+e+0Y3ikShZ38oP2IadZubmrpkjrOeA==, tarball: https://registry.npmjs.org/@inquirer/core/-/core-14.0.0.tgz}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@types/node': '>=18'
@@ -10314,8 +10314,8 @@ packages:
     resolution: {integrity: sha512-ky0IXEptzTbT/z8OhIbk2L/jl3VMHMsdROXZPgMgsrdZQrMaTumKVA9hydmSt9nJnhBTdDKY3yF5u1/0sBJQ4A==, tarball: https://registry.npmjs.org/@inquirer/figures/-/figures-3.0.0.tgz}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  '@inquirer/input@6.0.0':
-    resolution: {integrity: sha512-ZNBZwrlSFeeupSxQNubeO1bWLKWkaTk6LThCJS77EcpgmCotcaEjEr8Cf2ceGU8+WJTj4xG3Q6otwFeiF5f2Mg==, tarball: https://registry.npmjs.org/@inquirer/input/-/input-6.0.0.tgz}
+  '@inquirer/input@7.0.0':
+    resolution: {integrity: sha512-Tl6YSx4yCkkyVVM5sfjI/iH7kCPqa7XDBb5mMb8q3ND8F4Jr9CEEksbsuRPIYLkIy+I5jK6k0t8nL0SSD3gGDA==, tarball: https://registry.npmjs.org/@inquirer/input/-/input-7.0.0.tgz}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@types/node': '>=18'
@@ -10323,8 +10323,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@inquirer/type@5.0.0':
-    resolution: {integrity: sha512-hfKzrHRF+4MP/xhKEIDKw37ZiltPj8HvELkd27ejuu9u0ux7aVuilOt/kh51KgvOyrTDdP/FhpWJWcSO+xUyQw==, tarball: https://registry.npmjs.org/@inquirer/type/-/type-5.0.0.tgz}
+  '@inquirer/type@5.1.0':
+    resolution: {integrity: sha512-6GiRugio+hNwfI5Y+qWSh0zYASS1lIHk375187xFJOQO6YDWOXaJH6ZlG+tVCGeRXL0OdGVpGy1UaG+jqKhVzQ==, tarball: https://registry.npmjs.org/@inquirer/type/-/type-5.1.0.tgz}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@types/node': '>=18'
@@ -12772,8 +12772,8 @@ packages:
     resolution: {integrity: sha512-haREypq7xkM7ErfgIyA0z+Bj4AGKlMSdlQE2jvJo6huWD1EdkKYV+G/T4nq0YEF2vgTT8kqMFKo1uHn950r4SQ==, tarball: https://registry.npmjs.org/path-key/-/path-key-4.0.0.tgz}
     engines: {node: '>=12'}
 
-  path-scurry@4.1.1:
-    resolution: {integrity: sha512-OUNyapo6VSWqXnt5z4+jhcd6/f8wYPXsxSPPkZXCI6fNHj+2AQk4wmc1KzDMVTKdSMNFjUbTOQGam3WNMIQ+LQ==, tarball: https://registry.npmjs.org/path-scurry/-/path-scurry-4.1.1.tgz}
+  path-scurry@4.1.2:
+    resolution: {integrity: sha512-oq4e9nNEdqaaFQVKfx2agcXj8kQbUq0R3dHXYuI5vOUfDKgCamsNKqvpeEaCTJa2MkYSvsfH9s2RH0CSIzoBug==, tarball: https://registry.npmjs.org/path-scurry/-/path-scurry-4.1.2.tgz}
     engines: {node: 20 || >=22}
 
   pathe@2.0.3:
@@ -14768,20 +14768,20 @@ snapshots:
 
   '@inquirer/ansi@3.0.0': {}
 
-  '@inquirer/checkbox@6.0.0(@types/node@26.6.12)':
+  '@inquirer/checkbox@7.0.0(@types/node@26.6.12)':
     dependencies:
       '@inquirer/ansi': 3.0.0
-      '@inquirer/core': 13.0.0(@types/node@26.6.12)
+      '@inquirer/core': 14.0.0(@types/node@26.6.12)
       '@inquirer/figures': 3.0.0
-      '@inquirer/type': 5.0.0(@types/node@26.6.12)
+      '@inquirer/type': 5.1.0(@types/node@26.6.12)
     optionalDependencies:
       '@types/node': 26.6.12
 
-  '@inquirer/core@13.0.0(@types/node@26.6.12)':
+  '@inquirer/core@14.0.0(@types/node@26.6.12)':
     dependencies:
       '@inquirer/ansi': 3.0.0
       '@inquirer/figures': 3.0.0
-      '@inquirer/type': 5.0.0(@types/node@26.6.12)
+      '@inquirer/type': 5.1.0(@types/node@26.6.12)
       cli-width: 4.1.0
       fast-string-width: 3.0.2
       fast-wrap-ansi: 0.2.4
@@ -14792,14 +14792,14 @@ snapshots:
 
   '@inquirer/figures@3.0.0': {}
 
-  '@inquirer/input@6.0.0(@types/node@26.6.12)':
+  '@inquirer/input@7.0.0(@types/node@26.6.12)':
     dependencies:
-      '@inquirer/core': 13.0.0(@types/node@26.6.12)
-      '@inquirer/type': 5.0.0(@types/node@26.6.12)
+      '@inquirer/core': 14.0.0(@types/node@26.6.12)
+      '@inquirer/type': 5.1.0(@types/node@26.6.12)
     optionalDependencies:
       '@types/node': 26.6.12
 
-  '@inquirer/type@5.0.0(@types/node@26.6.12)':
+  '@inquirer/type@5.1.0(@types/node@26.6.12)':
     optionalDependencies:
       '@types/node': 26.6.12
 
@@ -16318,7 +16318,7 @@ snapshots:
   glob@15.0.3:
     dependencies:
       minimatch: 11.0.13
-      path-scurry: 4.1.1
+      path-scurry: 4.1.2
 
   graceful-fs@4.2.12: {}
 
@@ -17220,7 +17220,7 @@ snapshots:
 
   path-key@4.0.0: {}
 
-  path-scurry@4.1.1: {}
+  path-scurry@4.1.2: {}
 
   pathe@2.0.3: {}
 
