@@ -15,8 +15,7 @@ Shadows the tools that walk many files:
 Started under one of those names,
 the binary lowers its own disk priority to best-effort level 7
 (the same as `ionice -c2 -n7`,
-set directly with the `ioprio_set` system call)
-and replaces itself with the real tool,
+set directly with the `ioprio_set` system call) and replaces itself with the real tool,
 which keeps the priority.
 So it adds no process,
 except while it caps a stream:
@@ -51,8 +50,7 @@ See [the published versions and checks](../../../doc/decision/static-musl-releas
 
 A broad search reads hundreds of thousands of files.
 On this host's DRAM-less NVMe,
-concurrent cold readers raise everyone's read wait
-from about 1 ms to about 8 ms (median) with 100 to 200 ms tails,
+concurrent cold readers raise everyone's read wait from about 1 ms to about 8 ms (median) with 100 to 200 ms tails,
 which stalls the desktop.
 The measurements are in `doc/planning/agent-search-io-throttle.md`.
 
@@ -203,8 +201,7 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   so a ripgrep whose flags differ is a mismatch to mend in the lists,
   not a check that may be skipped.
 - Refuses a recursive `grep` / `egrep` / `fgrep`
-  (`-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`)
-  that names no path or names a wide one.
+  (`-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`) that names no path or names a wide one.
   Also refuses `find` or `bfs` that start at a wide path without `-maxdepth` of 3 or less.
   The leading options are read as the tools read them:
   `-S STRATEGY`,
@@ -443,8 +440,7 @@ every name this crate shadows is shorter.
 The owner's rule:
 "We should never invoke ourselves recursively."
 Two copies of `search-shadow` at different paths (a worktree's links and the main checkout's,
-for one)
-used to choose each other as the real `grep`
+for one) used to choose each other as the real `grep`
 and replace themselves with each other without end:
 measured 2026-11-07 at about 105 starts per second under `strace`,
 at a quarter of one CPU
@@ -477,8 +473,7 @@ so the rule has three parts that do not depend on either:
   once the scope it ran in refused another process,
   where the same `0.2.2` program alone printed the match.
   A candidate with a launcher record beside it (`<launcher>.launch`,
-  written by `chromapm`)
-  is judged by the program the record names,
+  written by `chromapm`) is judged by the program the record names,
   through further launchers (at most eight,
   a longer chain counts as a shadow);
   the adjacent record identifies the program the launcher starts.

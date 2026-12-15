@@ -47,11 +47,9 @@ fi
 
 The Node.js wrapper starts the native executable as a subprocess and forwards the arguments and standard streams.
 It uses the executable from an installed platform package when available.
-If both that executable and the cached
-download are absent,
+If both that executable and the cached download are absent,
 the wrapper tries to download the matching version into the package directory.
-The subprocess call and binary selection are in `pnpm/npm/pnpm/bin/pnpm.mjs:50` and
-`pnpm/npm/pnpm/bin/pnpm.mjs:59`.
+The subprocess call and binary selection are in `pnpm/npm/pnpm/bin/pnpm.mjs:50` and `pnpm/npm/pnpm/bin/pnpm.mjs:59`.
 [Subprocess][spawn] · [Binary selection][select]
 
 ```js
@@ -72,10 +70,8 @@ await downloadPnpmExecutable({ version, destPath: DOWNLOADED_BINARY, ...options 
 ## Verification
 
 The installed package reported pnpm `12.21.0`,
-matching upstream tag `v12.21.0` at commit
-`b8d388835f9a40ee1ac53fbc2d4b58c3ebfa5600`.
-The GitHub contents API confirmed the linked source against
-the tag checkout.
+matching upstream tag `v12.21.0` at commit `b8d388835f9a40ee1ac53fbc2d4b58c3ebfa5600`.
+The GitHub contents API confirmed the linked source against the tag checkout.
 This session lacked `agent-browser` for rendering the selections.
 
 Run these probes from the directory of the npm-installed pnpm package while the launcher is in place.
@@ -101,8 +97,7 @@ env PATH=/nonexistent ./node_modules/@pnpm/exe.linux-x64/pnpm --version
 In eight alternating pairs,
 the wrapper took 5.79 times as long as direct invocation for `--version`
 (4.94 to 6.69 times across pairs).
-Each pair used the same native executable under Bash and checked output and
-exit status.
+Each pair used the same native executable under Bash and checked output and exit status.
 Direct calls took 5.60 to 6.39 ms,
 and wrapped calls took 30.44 to 40.57 ms.
 The measurement covers startup.
@@ -112,30 +107,24 @@ The Node.js subprocess parent also stays alive while the native command runs.
 
 Running `node ./install.js` in a disposable copy of the npm package with its platform dependency already installed
 replaced the launcher with a hard link to the native executable.
-The resulting command returned `12.21.0` in a
-terminal with no warning and no Node.js on `PATH`.
-Allowing pnpm's own lifecycle scripts during installation
-lets it perform this replacement.
-A setting that broadly enables dependency scripts also permits other packages
-to execute their hooks.
+The resulting command returned `12.21.0` in a terminal with no warning and no Node.js on `PATH`.
+Allowing pnpm's own lifecycle scripts during installation lets it perform this replacement.
+A setting that broadly enables dependency scripts also permits other packages to execute their hooks.
 The [project lock](../../chromapm.lock.json) selects the standalone pnpm release archive.
 The lock moved to `chromapm.lock.json` on 2026-12-14.
 
 ## Launch failures
 
 Removing Node.js from `PATH` makes the placeholder abort,
-and launching it with Python without a shell produces
-`ENOEXEC`.
+and launching it with Python without a shell produces `ENOEXEC`.
 Redirecting stderr makes the warning disappear while the shell still starts Node.js.
 
 ## Upstream filing decision
 
 The fallback is intentional and covered by a test for installation with scripts disabled.
-Changing its startup
-behavior would be an upstream design change.
+Changing its startup behavior would be an upstream design change.
 This report assessed the observed effects.
-It leaves contribution
-policy,
+It leaves contribution policy,
 maintainer interest,
 and a patch outside the investigation.
 [Upstream test][test]

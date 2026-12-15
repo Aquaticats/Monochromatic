@@ -1,7 +1,6 @@
 # Monochromatic
 
-A TypeScript and Rust monorepo (148 workspace packages plus 18 standalone Rust crates)
-for developer tooling,
+A TypeScript and Rust monorepo (148 workspace packages plus 18 standalone Rust crates) for developer tooling,
 coding-agent infrastructure,
 custom linters,
 desktop applications,
@@ -11,14 +10,12 @@ and infrastructure automation.
 ## Highlights
 
 **Minimal MCP server**:
-[`mcp-stdio`](package/mcp/stdio/) implements Model Context Protocol
-revision 2026-07-28 over stdio,
+[`mcp-stdio`](package/mcp/stdio/) implements Model Context Protocol revision 2026-07-28 over stdio,
 with three runtime dependencies:
 one workspace module,
 `valibot`,
 and `@valibot/to-json-schema`.
-The official `@modelcontextprotocol/sdk` pulled 5.8 MB and 17 dependencies
-at audit time (Express,
+The official `@modelcontextprotocol/sdk` pulled 5.8 MB and 17 dependencies at audit time (Express,
 Hono,
 jose,
 OAuth,
@@ -43,8 +40,7 @@ model selection).
 Harness-agnostic logic (session discovery,
 usage projection,
 shell-command analysis,
-terminal titles) lives in
-[`agent-harness-shared`](package/agent-harness-shared/).
+terminal titles) lives in [`agent-harness-shared`](package/agent-harness-shared/).
 
 **Unified linter**:
 [`linter/monochromatic-lint`](package/linter/monochromatic-lint/) is one Rust executable
@@ -57,8 +53,7 @@ rustdoc coverage (`rust/require-rustdoc`),
 and the Markdown rules across the whole tree,
 under the root `monochromatic-lint.config.jsonc`,
 from `mise run lint` and `mise run format`.
-A sibling Gradle-based Kotlin linter lives in
-[`linter/kotlin`](package/linter/kotlin/).
+A sibling Gradle-based Kotlin linter lives in [`linter/kotlin`](package/linter/kotlin/).
 
 **Policy-aware git tooling**:
 [`git-policy-cli`](package/git-policy/cli/) wraps git with policy guards
@@ -70,8 +65,7 @@ for banned tokens and leaked credentials,
 with a coverage-guided [`cargo-fuzz` harness](package/forbidden-strings/cli.fuzz/).
 
 **Custom Oxlint plugins**:
-[`oxlint-tsdoc`](package/oxlint-plugin/tsdoc/) enforces TSDoc correctness
-across 20+ rules with fixture-based tests,
+[`oxlint-tsdoc`](package/oxlint-plugin/tsdoc/) enforces TSDoc correctness across 20+ rules with fixture-based tests,
 replacing the slow eslint-plugin-jsdoc integration that previously required ESLint.
 [`oxlint-no-restricted-syntax`](package/oxlint-plugin/no-restricted-syntax/)
 encodes monorepo-specific AST rules (no arrow functions,
@@ -86,19 +80,16 @@ and [`test-import`](package/oxlint-plugin/test-import/) plugins.
 [`file-manager/app`](package/file-manager/app/) is a native file manager
 presenting a Niri-like horizontal strip of columns on GTK4,
 with native Wayland drag-and-drop.
-[`terminal/app`](package/terminal/app/) is a Slint terminal
-backed by Ghostty's libghostty-vt core.
+[`terminal/app`](package/terminal/app/) is a Slint terminal backed by Ghostty's libghostty-vt core.
 [`nested-wayland-session/cli`](package/nested-wayland-session/cli/) hosts one Wayland client
 fullscreen on the GPU (dmabuf) path for GUI testing,
-screenshotting the framebuffer and injecting synthetic input
-over a Unix-socket control API.
+screenshotting the framebuffer and injecting synthetic input over a Unix-socket control API.
 
 **True-peak music player**:
 [`music-player`](package/music-player/) normalizes playback to -1 dBTP
 with an attenuate-only gain derived from Catmull-Rom inter-sample peak estimation.
 The meter and policy identity live in a shared Rust core
-([`truepeak-core`](package/music-player/truepeak-core/))
-consumed by a Slint desktop app and a Kotlin Android app.
+([`truepeak-core`](package/music-player/truepeak-core/)) consumed by a Slint desktop app and a Kotlin Android app.
 
 **Security-audited dependency selection**:
 [`AUDIT.md`](doc/audit/README.md) documents source-code audits with dates and verdicts
@@ -106,21 +97,17 @@ for every non-trivial dependency.
 Framework selection rejected Elysia after discovering an RCE vulnerability chain
 through `new Function()` code generation
 ([GHSA-8vch-m3f4-q8jf](https://github.com/advisories/GHSA-8vch-m3f4-q8jf))
-and measuring a 45x performance regression (3,853 vs 175,951 req/s)
-when AOT compilation was disabled.
-See [`PHILOSOPHY.tool-choices.md`](doc/philosophy/tool-choices.md) for the full
-analysis of h3 vs Elysia vs Hono.
+and measuring a 45x performance regression (3,853 vs 175,951 req/s) when AOT compilation was disabled.
+See [`PHILOSOPHY.tool-choices.md`](doc/philosophy/tool-choices.md) for the full analysis of h3 vs Elysia vs Hono.
 
 **Monorepo-aware CSS build tool**:
-[`build-tool-css`](package/css/cli/) resolves `@import` through
-`package.json` exports mappings and `node_modules`,
+[`build-tool-css`](package/css/cli/) resolves `@import` through `package.json` exports mappings and `node_modules`,
 processes custom `@mixin`/`@apply` syntax,
 and generates CSS strings for Shadow DOM injection,
 all without native binaries.
 
 **OpenTofu firewall automation**:
-[`config-tofu`](package/config/tofu/) dynamically aggregates CIDR ranges
-from 7 CDN sources (Cloudflare,
+[`config-tofu`](package/config/tofu/) dynamically aggregates CIDR ranges from 7 CDN sources (Cloudflare,
 CloudFront,
 Fastly,
 GitHub,
@@ -128,8 +115,7 @@ YouTube,
 Ubuntu ASN,
 Coolify),
 summarizes them to minimize Hetzner firewall rule count,
-and caches ASN lookups for 30 days with graceful fallback to expired cache
-on fetch failure.
+and caches ASN lookups for 30 days with graceful fallback to expired cache on fetch failure.
 
 **Custom typeface from SVG geometry**:
 [`typeface-aquaticat`](package/typeface/aquaticat/) parses a master glyph strip SVG,
@@ -199,10 +185,8 @@ and tasks:
 mise trust
 ```
 
-Trusting the monorepo root implicitly trusts all descendant `mise.toml` files
-under `package/`.
-See [mise trust docs](https://mise.jdx.dev/cli/trust.html)
-for details on what this enables and why it is required.
+Trusting the monorepo root implicitly trusts all descendant `mise.toml` files under `package/`.
+See [mise trust docs](https://mise.jdx.dev/cli/trust.html) for details on what this enables and why it is required.
 
 On a fresh Linux machine,
 fetch the archive named by `chromapm.lock.json`.
@@ -373,10 +357,8 @@ package-deprecated/         Deprecated packages retained for reference
 
 - **Task runner**:
   [Mise][mise-home] with Node
-  (`shell = "node --input-type=module-typescript -e"`)
-  for cross-platform task logic
-- **Toolchain manager**
-  [chromapm](package/chromapm/cli/README.md) manages the project plan,
+  (`shell = "node --input-type=module-typescript -e"`) for cross-platform task logic
+- **Toolchain manager** [chromapm](package/chromapm/cli/README.md) manages the project plan,
   locked tool versions,
   per-worktree links and account-wide installations.
 - **Runtime**:

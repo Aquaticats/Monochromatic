@@ -1,86 +1,62 @@
 # Rate limit fallback for Pi
 
-`@monochromatic-dev/pi-plugin-rate-limit-fallback` adds the keyless
-`rate-limit-fallback` provider to Pi.
-Its `writer` and `reviewer` models are
-Pi native virtual models:
+`@monochromatic-dev/pi-plugin-rate-limit-fallback` adds the keyless `rate-limit-fallback` provider to Pi.
+Its `writer` and `reviewer` models are Pi native virtual models:
 a router for each resolves the pool model from Pi's
-catalog on every request and sends that request to the package's pool
-provider.
-Select one with `--provider=rate-limit-fallback --model=writer` or
-`--provider=rate-limit-fallback --model=reviewer`.
+catalog on every request and sends that request to the package's pool provider.
+Select one with `--provider=rate-limit-fallback --model=writer` or `--provider=rate-limit-fallback --model=reviewer`.
 
 The provider also lists two internal physical models,
-`writer-pool` and
-`reviewer-pool`,
+`writer-pool` and `reviewer-pool`,
 which the routers dispatch through.
-They exist because a
-virtual model must route to a physical model with credentials,
-and Pi refuses
-a virtual model whose id a physical model of the same provider already holds.
+They exist because a virtual model must route to a physical model with credentials,
+and Pi refuses a virtual model whose id a physical model of the same provider already holds.
 Selecting either pool model directly bypasses the router;
-the difference it
-makes is described under "What the route gives Pi".
+the difference it makes is described under "What the route gives Pi".
 
-The extension registers its catalog immediately and takes the live model
-registry from `session_start`.
-It does not install itself or change your
-settings.
+The extension registers its catalog immediately and takes the live model registry from `session_start`.
+It does not install itself or change your settings.
 
 ## What an install needs
 
 Pi loads this package the way `~/.pi/agent/settings.json` lists it:
-a directory
-under `packages`,
-whose `package.json` names the built entry under
-`pi.extensions` (`./dist/final/node/index.mjs`).
-A checkout that is not built
-loads nothing.
+a directory under `packages`,
+whose `package.json` names the built entry under `pi.extensions` (`./dist/final/node/index.mjs`).
+A checkout that is not built loads nothing.
 Add the package directory to `packages`,
-or name it for one run
-with `-e <package directory>`.
+or name it for one run with `-e <package directory>`.
 
 The sessions the pool dispatches to are physical models of other providers,
-so
-those providers' extensions must load too,
+so those providers' extensions must load too,
 as the settings package list does
 for the members this package asks.
-A session started with `--no-extensions`
-loads neither this package nor the member providers;
-it must name every
-extension it needs explicitly,
-and a session with no member registered can
-answer nothing (see "When no member answers").
+A session started with `--no-extensions` loads neither this package nor the member providers;
+it must name every extension it needs explicitly,
+and a session with no member registered can answer nothing (see "When no member answers").
 
-Do not select `rate-limit-fallback/writer-pool` or
-`rate-limit-fallback/reviewer-pool` directly:
-that is the pool without the
-router,
+Do not select `rate-limit-fallback/writer-pool` or `rate-limit-fallback/reviewer-pool` directly:
+that is the pool without the router,
 and it loses Pi's context-overflow recovery.
 
 From lines 41497 to 41502 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Installed into `~/.pi/agent/settings.json` on "Install now":
-  the package path was appended to `packages` (the file
-  before the change is kept in `~/temp/agent/zfs-route-open-choices-asked-2026-11-19/`),
-  (scratch,
-  deleted on 2026-11-27;
-  not kept),
-  the package was built in the
-  main checkout (`dist/` was missing,
-  so Pi had loaded nothing),
-  and `pi --list-models rate-limit-fallback` then listed
-  `writer` and `reviewer` (128K window,
-  16.4K output before a session binds).
-  Pi loads the built `dist/`,
-  so each later
-  change in `main` needs `mise run //package/pi-plugin/rate-limit-fallback:build` again.
-  The README's precondition,
-  a
-  live check of the quota read's deadline,
-  is still open.
+Installed into `~/.pi/agent/settings.json` on "Install now":
+the package path was appended to `packages` (the file
+before the change is kept in `~/temp/agent/zfs-route-open-choices-asked-2026-11-19/`),
+(scratch,
+deleted on 2026-11-27;
+not kept),
+the package was built in the main checkout (`dist/` was missing,
+so Pi had loaded nothing),
+and `pi --list-models rate-limit-fallback` then listed `writer` and `reviewer` (128K window,
+16.4K output before a session binds).
+Pi loads the built `dist/`,
+so each later change in `main` needs `mise run //package/pi-plugin/rate-limit-fallback:build` again.
+The README's precondition,
+a live check of the quota read's deadline,
+is still open.
 
 That last sentence is met as of 2026-11-26.
 The check read every pool member's live quota endpoint under the shipped two-second deadline,
@@ -105,8 +81,7 @@ and the subagent driver reads it too,
 so this page names no id.
 
 The owner set the reviewer's order,
-and on 2026-11-27 typed
-"Change writer's list to match the reviewer's list."
+and on 2026-11-27 typed "Change writer's list to match the reviewer's list."
 (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
 "The writer's members become the reviewer's").
 One list carries both pools' order,
@@ -130,82 +105,56 @@ NeuralWatt's rate-limit endpoint refuses the id too,
 so a refusal's quota read asks about the plain flex lane (`src/quota-endpoints.ts`).
 
 No request is sent to the provider named `deepseek`.
-An unregistered member
-is skipped.
-A member whose own window cannot hold the request
-is passed over for that request alone,
+An unregistered member is skipped.
+A member whose own window cannot hold the request is passed over for that request alone,
 and the next member that can hold it is asked instead.
 A registered member's authentication error is not skipped.
 
 A terminal HTTP 429 **before any text,
 thinking,
-or tool output** moves the
-request on using the same transcript.
+or tool output** moves the request on using the same transcript.
 A bare stream `start` is held back
 until the attempt commits or successfully finishes.
-Once a content event
-has been exposed,
+Once a content event has been exposed,
 or a terminal message already contains content,
-the
-plugin returns that member's error instead of replacing its partial
-answer or mixing events.
+the plugin returns that member's error instead of replacing its partial answer or mixing events.
 Cancellation,
 bad inputs,
-and
-other errors that are neither a 429,
+and other errors that are neither a 429,
 a transient provider status,
-nor a failure to reach the member do not
-trigger fallback.
-When an adapter does not expose a
-response status,
+nor a failure to reach the member do not trigger fallback.
+When an adapter does not expose a response status,
 the pool reads it from the adapter's own wording:
-the
-Responses adapter's `<provider> API error (429): …` label,
-which spells the
-label `OpenAI` only for the provider named `openai`,
-or the Completions
-adapter's `429: …`.
+the Responses adapter's `<provider> API error (429): …` label,
+which spells the label `OpenAI` only for the provider named `openai`,
+or the Completions adapter's `429: …`.
 Recorded provider refusals also appear in a quoted form,
 `429 "…"`,
 which the same leading-status reading accepts;
-a number that merely
-starts with `429`,
+a number that merely starts with `429`,
 such as `4290 tokens`,
 is not a refusal.
 
 The same pre-output rule moves the request to the next member for HTTP 503 and
 for Cloudflare's origin statuses 520 to 526,
-which the owner decided on
-2026-11-19 ("Move on (Recommended)").
-NeuralWatt documents 503 as fleet
-capacity that a retry may clear,
-and Cloudflare documents 520 to 526 as its own
-origin failures.
+which the owner decided on 2026-11-19 ("Move on (Recommended)").
+NeuralWatt documents 503 as fleet capacity that a retry may clear,
+and Cloudflare documents 520 to 526 as its own origin failures.
 Those statuses are read the same way as a 429:
-from the
-response the adapter exposed when it exposed one,
-and otherwise from the
-status the refusal text opens with.
-Cloudflare's 522 page heads itself
-"connection timed out",
+from the response the adapter exposed when it exposed one,
+and otherwise from the status the refusal text opens with.
+Cloudflare's 522 page heads itself "connection timed out",
 and Pi's own retry classifier matches `timed out`,
-so
-the pool consumes that refusal before Pi sees it whenever another member
-answers.
+so the pool consumes that refusal before Pi sees it whenever another member answers.
 When every member refuses transiently,
-the pool returns the last
-refusal unchanged,
+the pool returns the last refusal unchanged,
 as described under "When no member answers",
-and Pi's own
-retry may then apply to it.
+and Pi's own retry may then apply to it.
 
-A
-transient refusal's `Retry-After`,
+A transient refusal's `Retry-After`,
 when a response carries one,
-holds that
-member for the time it names.
-A status that arrives after output was exposed
-ends the request at that member,
+holds that member for the time it names.
+A status that arrives after output was exposed ends the request at that member,
 like a 429:
 a status is the member's answer about the request,
 and the status-less frame a member sends for its own inference backend is the one after-output failure
@@ -433,10 +382,8 @@ so the pool reads the failure from the text Pi's own adapters compose.
 Pi names the deepest cause of a failed fetch and appends a code the message
 does not already spell (`@earendil-works/pi-ai` `dist/utils/error-body.js`,
 `withCauseDetail`),
-so a refused connection reads
-`Connection error.: connect ECONNREFUSED 127.0.0.1:443`,
-a reset that arrives after a successful header reads
-`terminated: other side closed (UND_ERR_SOCKET)`,
+so a refused connection reads `Connection error.: connect ECONNREFUSED 127.0.0.1:443`,
+a reset that arrives after a successful header reads `terminated: other side closed (UND_ERR_SOCKET)`,
 and the live failure of 2026-11-26 read
 `Request timed out.: Connect Timeout Error (attempted address: <host>:443, timeout: 10000ms) (UND_ERR_CONNECT_TIMEOUT)`.
 The pool counts exactly these six codes,
@@ -457,131 +404,94 @@ the code and the hold,
 worded apart from a rate-limit move.
 The member is then held for a minute,
 and "Changing limits" says why.
-A transport failure that arrives after output was exposed
-ends the request at that member,
+A transport failure that arrives after output was exposed ends the request at that member,
 like a 429,
 for the reason a status does:
 the code is what says the member could not be reached,
 and that is not its own backend failing.
 When every member is unreachable,
 the last refusal is returned unchanged,
-and while every member is held that way the pool asks them anyway
-rather than refusing a request none of them answered,
+and while every member is held that way the pool asks them anyway rather than refusing a request none of them answered,
 so Pi's own retry can ride the outage out.
 
 A policy stop follows the same exposure rule,
-and only the OpenAI provider can
-move a request on.
+and only the OpenAI provider can move a request on.
 A member registered as provider `openai` whose refusal opens
 with `This content was flagged for possible cybersecurity risk`,
-and which shows
-no text,
+and which shows no text,
 thinking,
 or tool output before it,
-moves the request to the next
-member with the same transcript.
-Any other member's content stop ends the
-request there,
-and so does a refusal that merely quotes the sentence or carries
-it inside a 429 body.
+moves the request to the next member with the same transcript.
+Any other member's content stop ends the request there,
+and so does a refusal that merely quotes the sentence or carries it inside a 429 body.
 Once output was shown,
-the stop ends the request and the
-message names the member and keeps the advisory.
-A move is logged with the
-member's name and the stop's text,
+the stop ends the request and the message names the member and keeps the advisory.
+A move is logged with the member's name and the stop's text,
 worded apart from a rate-limit move,
-and the
-assistant record names the member that answered;
-a stop that ends the request is
-not logged.
+and the assistant record names the member that answered;
+a stop that ends the request is not logged.
 Neither pool has an OpenAI member since 2026-11-19,
-so this move
-cannot fire unless one is added,
+so this move cannot fire unless one is added,
 and the rule stays for that case.
 
 The project decided this on 2026-11-19,
-recorded with its owner answers in
-[the handover that carries the provider work][handover]:
-the stop moves the
-request on automatically ("Automatic (Recommended)").
-The decision was about
-OpenAI's filter alone.
+recorded with its owner answers in [the handover that carries the provider work][handover]:
+the stop moves the request on automatically ("Automatic (Recommended)").
+The decision was about OpenAI's filter alone.
 The rule that once made the same move by hand is retired on `main`,
-so the
-pool carries it.
+so the pool carries it.
 
-These rules rest on unit tests that drive the built plugin against stand-in
-members,
-and on the installed Responses adapter reporting the recorded stop
-text byte for byte over an in-memory stream.
-The recorded advisory carries no
-HTTP status,
-which is the form the installed adapter reports when a stream
-fails without one;
+These rules rest on unit tests that drive the built plugin against stand-in members,
+and on the installed Responses adapter reporting the recorded stop text byte for byte over an in-memory stream.
+The recorded advisory carries no HTTP status,
+which is the form the installed adapter reports when a stream fails without one;
 the capture fixes the text alone,
-not the wire event that
-carried it.
+not the wire event that carried it.
 No policy move has been observed on a real provider yet;
-the
-extension check covers the 429 handoff only.
+the extension check covers the 429 handoff only.
 
 OpenAI's `This content was flagged for possible` sentence takes precedence over
 a 429 or a transient provider status wherever it sits in the text,
-even if the
-advisory following it is truncated or changes punctuation,
+even if the advisory following it is truncated or changes punctuation,
 so a 429 or 503 body
 that quotes it ends the request instead of moving it.
-The shorter
-`possible risk` wording and generic policy labels identify a stop only when
+The shorter `possible risk` wording and generic policy labels identify a stop only when
 there is no 429 and no transient provider status,
-and they never move a request
-on:
+and they never move a request on:
 such a stop ends it.
 A 503,
 a Cloudflare status or a server error whose body carries only those words
 therefore moves the request on like any other transient refusal;
-one that also
-carries OpenAI's opening ends the request at that member,
+one that also carries OpenAI's opening ends the request at that member,
 like a 429 quoting it.
 A stop that ends the request names the member
 and preserves the advisory,
 including OpenAI's remediation.
-It replaces only the
-spans matched by Pi's transient-error classifier,
-such as standalone retryable
-status numbers,
+It replaces only the spans matched by Pi's transient-error classifier,
+such as standalone retryable status numbers,
 `rate limit`,
 and `please retry your request`,
 with `[omitted]`.
 The surrounding wording and punctuation are kept.
-This prevents Pi's outer retry
-from restarting a policy stop;
-a move to the next member never reaches that
-classifier at all.
+This prevents Pi's outer retry from restarting a policy stop;
+a move to the next member never reaches that classifier at all.
 
 When no member answers,
 the pool returns a failure rather than a fallback.
-A
-policy stop it set aside comes first,
-attributed to the member that stopped the
-request:
+A policy stop it set aside comes first,
+attributed to the member that stopped the request:
 that run ends there,
-even though the later members were only
-rate-limited,
-because returning their 429 would let Pi's outer retry restart at
-the member that refused.
+even though the later members were only rate-limited,
+because returning their 429 would let Pi's outer retry restart at the member that refused.
 With no stop set aside,
-the pool returns the last
-refusal it set aside,
+the pool returns the last refusal it set aside,
 as it arrived:
 a 429,
 a transient status,
 or a transport failure that never reached its member.
-When no member
-was attempted,
+When no member was attempted,
 the pool names the held members and their state:
-a published
-concurrency ceiling of zero,
+a published concurrency ceiling of zero,
 a local concurrency ceiling with the count in use,
 a hold until a provider-derived time,
 or a member that answered that its quota or balance is spent,
@@ -595,21 +505,16 @@ why no further wait of "Order and refusal policy" was taken,
 and that the work may be asked for again once that window has ended:
 a person reads when to act,
 which is the one thing that failure can offer.
-These local admission results do not carry a fabricated
-429 and are not retried by Pi:
-generic retry
-backoff cannot be aligned to a local slot freeing,
+These local admission results do not carry a fabricated 429 and are not retried by Pi:
+generic retry backoff cannot be aligned to a local slot freeing,
 a provider reset,
 or a plan change.
 A provider-reported window is the exception on the pool's side alone:
 the pool waits it out for as long as Pi's own retry would have waited on the request,
 and hands nothing to Pi's retry in that case.
-Each member
-attempt runs with provider-level retries off,
-so a 429 reaches the pool on the first attempt and the
-pool owns fallback;
-Pi's own agent retry layer still applies to whatever terminal error the pool
-returns.
+Each member attempt runs with provider-level retries off,
+so a 429 reaches the pool on the first attempt and the pool owns fallback;
+Pi's own agent retry layer still applies to whatever terminal error the pool returns.
 This plugin does not change the subagent driver's retry or pool accounting.
 
 ### Which failures are the member's own and which are the request's
@@ -690,29 +595,23 @@ and `doc/captures.md` says how a class is added once a capture exists.
 
 ## What the route gives Pi
 
-Pi asks the router for a physical model before every request made with a
-virtual selection,
+Pi asks the router for a physical model before every request made with a virtual selection,
 including a retry,
-a tool continuation and a compaction
-summary.
+a tool continuation and a compaction summary.
 Each router answers with the pool model from the catalog it reads at
 that moment,
-so every request goes through the pool's own order and refusal
-rules,
+so every request goes through the pool's own order and refusal rules,
 and the pool still decides which member answers.
 
 The virtual models declare,
 and the pool models carry,
-the window and output limit of the head member
-a session registers,
-read from the session
-registry and re-registered when the session starts.
+the window and output limit of the head member a session registers,
+read from the session registry and re-registered when the session starts.
 The head is the first member of the pool's order that the registry resolves with a window
 and an output limit above zero,
 which is the first member a request is asked of,
 because an unregistered member is passed over the same way.
-Pi compacts on a threshold
-taken from that pair,
+Pi compacts on a threshold taken from that pair,
 so a writer or reviewer run may fill the head member's window,
 1,000,000 tokens over the members this package asks,
 before Pi compacts.
@@ -720,8 +619,7 @@ A run started after the built copy was rebuilt on 2026-11-27T17:28:33-05:00 reco
 1,000,000 tokens in its `summary.json`,
 with no retry and no rate-limit error,
 which is the advertised pair reaching a real run.
-Before a
-session binds,
+Before a session binds,
 both carry Pi's own fallback for a model that declares no window,
 which the build reads from the installed release and writes into the sources
 (`doc/pi-fallback-limits.md`).
@@ -731,15 +629,11 @@ Pi measures context usage,
 and compacts on the threshold,
 against the model the router returned:
 the pool model,
-which carries the
-head registered member's limits.
-Each request's output limit is sized from that routed model and then
-clamped to the member that receives it,
-so a request the router sends to a member with a smaller output limit carries that
-member's own,
+which carries the head registered member's limits.
+Each request's output limit is sized from that routed model and then clamped to the member that receives it,
+so a request the router sends to a member with a smaller output limit carries that member's own,
 while the selection keeps advertising the head's.
-The declared pair is therefore a floor Pi
-sizes a request from,
+The declared pair is therefore a floor Pi sizes a request from,
 not a promise about the member that answers.
 
 ### What the router knows of a request's size
@@ -771,8 +665,7 @@ The members that reported were qwen's member (13,158 requests),
 NeuralWatt's flex lane (12,182),
 NeuralWatt's standard lane (12,064),
 `opencode-go` (10,736),
-Synthetic's member (662)
-and `openai/gpt-6.2-sol` (3).
+Synthetic's member (662) and `openai/gpt-6.2-sol` (3).
 
 No margin sits between that estimate and a member's window.
 A margin of the size the estimate errs by is about a thousandth of a window,
@@ -806,8 +699,7 @@ so input plus limit is 520,192,
 inside it every time,
 while a request the input alone already excludes leaves a limit of 1.
 So the router keeps comparing the input alone,
-and a member that refuses below its own published window is covered by the handoff and by what its
-refusal teaches,
+and a member that refuses below its own published window is covered by the handoff and by what its refusal teaches,
 not by a limit added to the input.
 
 The decision is per request,
@@ -822,11 +714,9 @@ that size and larger are not asked of it again in the same session,
 and a smaller request still is.
 
 When no registered member can hold a request,
-the pool raises
-`RequestTooLargeError`,
+the pool raises `RequestTooLargeError`,
 whose message names each member,
-the window it reports and the request's
-estimated size,
+the window it reports and the request's estimated size,
 in a wording Pi reads as a context overflow:
 Pi compacts the transcript and asks the turn again (see "A refusal for the size of the request").
 
@@ -898,26 +788,20 @@ A policy stop the pool set aside still outranks it,
 and a turn that ends on a member's own non-size error asks nothing again.
 
 A consequence for callers that drive Pi's SDK:
-Pi marks a keyless provider's
-availability in a background pass,
+Pi marks a keyless provider's availability in a background pass,
 so a host that prompts immediately after
-binding extensions should await that pass (`ModelRuntime.refresh({ allowNetwork:
-false })`) first,
+binding extensions should await that pass (`ModelRuntime.refresh({ allowNetwork: false })`) first,
 as Pi's own command line does before its first request.
 
 ## Changing limits
 
 The pool starts from its head on every request.
-It holds no fixed provider
-request counts.
+It holds no fixed provider request counts.
 When a provider supplies a retry or reset time,
-that
-member is eligible for reevaluation at the time given.
-With no timing
-evidence,
+that member is eligible for reevaluation at the time given.
+With no timing evidence,
 it can be retried on the next request.
-The plugin neither
-sleeps on a refused member nor permanently demotes it.
+The plugin neither sleeps on a refused member nor permanently demotes it.
 
 Five failures name no time of their own,
 and the pool sets the hold itself for each:
@@ -954,21 +838,18 @@ the account has said it cannot pay for the request,
 so a request that finds every member spent or held ends in words naming each member rather than asking
 one of them again for an answer it just gave.
 
-A `Retry-After` reaches the plugin when an adapter exposes the failed response through its response
-hook,
+A `Retry-After` reaches the plugin when an adapter exposes the failed response through its response hook,
 which the installed `@earendil-works/pi-ai` 1.7.0 does:
 `retryProviderRequest` reports a provider error that carries a status to `onErrorResponse`
 (dist/utils/provider-retry.js),
 and both Completions and Responses pass that hook to `options.onResponse`.
 Pi 1.5.2,
 which this package was first written against,
-called the hook for a successful response
-alone,
+called the hook for a successful response alone,
 which is why the header path was described as dormant here;
 `src/adapter-refusal.unit.test.ts` now pins the 1.7.0 behaviour,
 status included,
-so a release that stops exposing failed responses fails that suite instead of silently dropping the
-timing.
+so a release that stops exposing failed responses fails that suite instead of silently dropping the timing.
 The plugin still takes a refusal's timing from the delay the refusal body names first,
 `retry_strategy.suggested_initial_delay_s`,
 as NeuralWatt's guide documents,
@@ -976,70 +857,49 @@ and otherwise from a provider's documented wording,
 and header timing now covers a transient refusal's `Retry-After` as well as a 429's.
 
 Authenticated quota endpoints are read when a member refuses:
-a 429 before
-output triggers one read of that member's endpoint,
-bounded by the read's own
-deadline.
+a 429 before output triggers one read of that member's endpoint,
+bounded by the read's own deadline.
 Nothing is read on admission,
 on the first eligible attempt,
-or on
-reentry;
+or on reentry;
 the evidence a read produces governs later admissions.
-The owner
-decided this on 2026-11-19 ("Read at refusal,
-quota endpoints have separate
-extremely high rate limits").
-The sources read do not price the three endpoints
-the same way.
+The owner decided this on 2026-11-19 ("Read at refusal,
+quota endpoints have separate extremely high rate limits").
+The sources read do not price the three endpoints the same way.
 NeuralWatt documents a numeric limit on its rate-limit endpoint:
 `/v1/rate_limits` is "rate-limited to 2 requests per second per customer" and
 clients are asked to poll at most once per second.
-Synthetic documents an
-accounting exemption rather than a number:
-its quota page says "/quotas requests
-do not count against your subscription limits".
+Synthetic documents an accounting exemption rather than a number:
+its quota page says "/quotas requests do not count against your subscription limits".
 No source read states a limit
 for NeuralWatt's `/v1/quota`,
-which a refusal's read also asks for its
-subscription facts.
+which a refusal's read also asks for its subscription facts.
 The plugin therefore keeps its own floor:
-one read of a
-member at most once per second,
-so a burst of refusals does not become a burst
-of reads,
+one read of a member at most once per second,
+so a burst of refusals does not become a burst of reads,
 and concurrent requests in one session share a pending lookup.
-A failed or timed-out read leaves existing
-evidence in place,
+A failed or timed-out read leaves existing evidence in place,
 and the next refusal reads again.
-A transient 503 or
-Cloudflare status is not a quota signal and reads nothing.
+A transient 503 or Cloudflare status is not a quota signal and reads nothing.
 
 A reading that reports a ceiling of zero,
 such as a plan with no capacity for
 that lane,
 excludes that member for the rest of the session:
-admission refuses
-it without dispatching,
-so no later refusal can trigger the fresh reading that
-would lift it,
+admission refuses it without dispatching,
+so no later refusal can trigger the fresh reading that would lift it,
 and the plugin logs the exclusion at `info` with the member,
-the
-reported ceiling and the reading's time.
-When another member answers the request
-instead,
+the reported ceiling and the reading's time.
+When another member answers the request instead,
 the turn itself says nothing about the exclusion.
-The next session
-reads again at its first refusal.
+The next session reads again at its first refusal.
 A 429's own hold is never permanent:
-it
-carries the time the provider named,
-and once that time passes the member is
-asked again.
+it carries the time the provider named,
+and once that time passes the member is asked again.
 
 The quota read has its own deadline of two seconds,
 capped at half a positive caller-supplied model timeout (rounded down).
-The read stops holding up dispatch at that deadline even if the transport is slow
-to acknowledge cancellation.
+The read stops holding up dispatch at that deadline even if the transport is slow to acknowledge cancellation.
 At that deadline the read is abandoned and routing continues without its evidence
 (`readQuotaWithinDeadline` in `src/member-capacity.ts`),
 so a slow endpoint costs only the reading,
@@ -1048,8 +908,7 @@ A request joining a shared lookup bounds its own wait without canceling that loo
 The model request retains its own timeout.
 That bound comes from a live endpoint measurement on 2026-11-19,
 recorded from 2026-11-19T18:45:41-05:00 to 2026-11-19T18:47:32-05:00:
-twenty alternating rounds against Synthetic's `/v2/quotas` and NeuralWatt's
-`/v1/rate_limits` and `/v1/quota`,
+twenty alternating rounds against Synthetic's `/v2/quotas` and NeuralWatt's `/v1/rate_limits` and `/v1/quota`,
 with NeuralWatt's flex lane measured over six rounds.
 Every quota read was paired with a same-host listing request that reads no quota:
 the read's median ratio to that listing was 1.32 on Synthetic (1.01 to 1.80),
@@ -1073,184 +932,120 @@ and the highest of its twelve live reads took 330 ms of the same two seconds
 ### Provider sources
 
 - **OpenAI.**
-  The [API rate-limit guide][openai-limits] documents
-  `Retry-After` and request/token remaining and reset headers.
-  The plugin
-  uses a `Retry-After` when an adapter exposes the failed response,
-  which no
-  installed adapter does,
-  and can use zero-remaining headers on a successful
-  response.
-  Pi's adapter does not expose every unsuccessful
-  HTTP response through its response hook.
-  The [organization API][openai-admin]
-  has project rate-limit administration,
-  not a live remaining-quota
-  lookup for the inference credential.
-  The [Codex app-server][openai-codex]
-  documents `account/rateLimits/read` for ChatGPT subscriptions,
-  which is
-  not a Pi registry HTTP endpoint.
+  The [API rate-limit guide][openai-limits] documents `Retry-After` and request/token remaining and reset headers.
+  The plugin uses a `Retry-After` when an adapter exposes the failed response,
+  which no installed adapter does,
+  and can use zero-remaining headers on a successful response.
+  Pi's adapter does not expose every unsuccessful HTTP response through its response hook.
+  The [organization API][openai-admin] has project rate-limit administration,
+  not a live remaining-quota lookup for the inference credential.
+  The [Codex app-server][openai-codex] documents `account/rateLimits/read` for ChatGPT subscriptions,
+  which is not a Pi registry HTTP endpoint.
   The plugin does not start a Codex server
   or use organization admin credentials.
 - **Qwen Token Plan Individual.**
-  Alibaba Cloud's [Token Plan FAQ][qwen]
-  says TPM,
+  Alibaba Cloud's [Token Plan FAQ][qwen] says TPM,
   RPM,
   and concurrency are adjusted based on load.
-  Its error table
-  names the refusal `429 Requests rate limit exceeded`,
-  its "Rate limiting and
-  concurrency" section separates that class from `insufficient_quota`,
-  and the
-  advice is "Wait about 1 minute before retrying".
-  The plugin uses explicit
-  response timing first and the published wait only for that documented wording.
-  No refusal recorded on this machine carries that wording (the recorded Qwen
-  refusals are quota exhaustion),
+  Its error table names the refusal `429 Requests rate limit exceeded`,
+  its "Rate limiting and concurrency" section separates that class from `insufficient_quota`,
+  and the advice is "Wait about 1 minute before retrying".
+  The plugin uses explicit response timing first and the published wait only for that documented wording.
+  No refusal recorded on this machine carries that wording (the recorded Qwen refusals are quota exhaustion),
   so this rule rests on the documentation alone,
   and a change in the provider's wording would silently disable it.
-  The
-  documentation checked did not identify a personal-plan quota API or
+  The documentation checked did not identify a personal-plan quota API or
   plan-specific limit headers for this inference credential,
-  so this provider
-  has no endpoint for the refusal-time read.
+  so this provider has no endpoint for the refusal-time read.
 - **Synthetic.**
   The plugin reads `/v2/quotas` and accepts the current
   and previous weekly-block names.
-  [Its quota page][synthetic-quotas] says those
-  requests "do not count against your subscription limits",
-  which is why a
-  refusal can afford the read.
-  A depleted window holds the member
-  only when it also reports a reset time.
-  See the
-  [recorded quota schema change][synthetic-schema].
-  A positive reading
-  does not guarantee the next request will be admitted.
+  [Its quota page][synthetic-quotas] says those requests "do not count against your subscription limits",
+  which is why a refusal can afford the read.
+  A depleted window holds the member only when it also reports a reset time.
+  See the [recorded quota schema change][synthetic-schema].
+  A positive reading does not guarantee the next request will be admitted.
 - **OpenCode Go.**
-  [Go's usage guide][go] publishes window rules and
-  estimates,
+  [Go's usage guide][go] publishes window rules and estimates,
   with actual usage tracked in its console.
-  The
-  [model list API][go-models] publishes plan/model monthly limits,
-  not
-  remaining account allowance.
+  The [model list API][go-models] publishes plan/model monthly limits,
+  not remaining account allowance.
   No documented account quota endpoint
   or Go-specific quota headers were found in these references,
-  so this provider
-  has no endpoint for the refusal-time read.
-  The plugin uses a `Retry-After`
-  only when an adapter exposes the failed response,
-  rather than guessing room
-  from a published estimate or starting a console session.
+  so this provider has no endpoint for the refusal-time read.
+  The plugin uses a `Retry-After` only when an adapter exposes the failed response,
+  rather than guessing room from a published estimate or starting a console session.
 - **NeuralWatt.**
-  [Rate limits][nw-rates] documents
-  `/v1/rate_limits?model=…`,
+  [Rate limits][nw-rates] documents `/v1/rate_limits?model=…`,
   whose row names the canonical model,
-  and states that
-  the endpoint is "rate-limited to 2 requests per second per customer" and asks
+  and states that the endpoint is "rate-limited to 2 requests per second per customer" and asks
   clients to poll at most once per second:
-  the interval the plugin keeps between
-  reads of one member.
+  the interval the plugin keeps between reads of one member.
   The `-flex` member takes the reported `flex_floor`,
-  the ceiling for
-  low-priority flex-lane requests,
-  and the standard member takes
-  `effective_concurrency`,
+  the ceiling for low-priority flex-lane requests,
+  and the standard member takes `effective_concurrency`,
   the resolved cap for the model;
-  the lane comes from
-  the id the pool asks for.
-  The plugin enforces it over in-flight calls in this
-  Pi session;
+  the lane comes from the id the pool asks for.
+  The plugin enforces it over in-flight calls in this Pi session;
   it cannot count another process's calls or reserve seats.
   [Quota][nw-quota] exposes `subscription.in_overage`,
-  `auto_renew` and
-  `current_period_end`.
+  `auto_renew` and `current_period_end`.
   The [account-level guide][nw-account] confirms the
   pay-as-you-go exception when a subscription is in overage with auto-renew off.
   If a 429 names that exception and reports a lower concurrency,
-  the cap that
-  refusal reports governs until the period ends or a quota read confirms the
-  exception cleared,
+  the cap that refusal reports governs until the period ends or a quota read confirms the exception cleared,
   even when it sits below a published ceiling:
-  the refusal's
-  own number describes the account as it stands,
-  while the published number is
-  the plan's promise.
+  the refusal's own number describes the account as it stands,
+  while the published number is the plan's promise.
   The owner decided this on 2026-11-19 ("Refusal's number
   (Recommended)").
-  The program does not hard-code the historical cap or
-  extrapolate it to another provider or lane.
+  The program does not hard-code the historical cap or extrapolate it to another provider or lane.
 
 ## Credentials and turn records
 
-Each inference attempt uses the live model and request-time authentication
-from `ModelRegistry.streamSimple`.
-The virtual models forward no credential at
-all;
+Each inference attempt uses the live model and request-time authentication from `ModelRegistry.streamSimple`.
+The virtual models forward no credential at all;
 their routers only read the catalog.
-The pool never forwards its
-caller-supplied key,
+The pool never forwards its caller-supplied key,
 headers,
 or scoped environment.
-For quota GETs it uses
-`ModelRegistry.getApiKeyAndHeaders`,
-only sends the bearer to the same
-official origin as the configured model and resolved authentication,
-and
-forbids redirects.
+For quota GETs it uses `ModelRegistry.getApiKeyAndHeaders`,
+only sends the bearer to the same official origin as the configured model and resolved authentication,
+and forbids redirects.
 Registry-resolved bearer headers are accepted;
-other resolved headers are not
-forwarded to quota endpoints.
+other resolved headers are not forwarded to quota endpoints.
 No production code reads credential files or logs credential values,
 raw quota bodies,
 or transcripts.
 What it does log is a routing decision's member and outcome,
-and
-the text of a policy stop that moved a request on.
-The plugin's logger writes those records as
-JSONL to the nearest `node_modules/.monochromatic/<day>/` folder,
-or to
-`~/.local/state/monochromatic/log` when no project tree is above the working folder.
+and the text of a policy stop that moved a request on.
+The plugin's logger writes those records as JSONL to the nearest `node_modules/.monochromatic/<day>/` folder,
+or to `~/.local/state/monochromatic/log` when no project tree is above the working folder.
 
-Pi records the physical provider and model in the assistant message's
-`provider` and `model` fields,
+Pi records the physical provider and model in the assistant message's `provider` and `model` fields,
 which for this route is the member that answered,
 not the pool and not the virtual model.
-A summary can read those fields for every
-assistant response,
+A summary can read those fields for every assistant response,
 including tool continuations,
-rather than reading
-the current selection.
+rather than reading the current selection.
 Discarded attempts,
 a 429,
-a transient status or a policy
-stop that moved on,
+a transient status or a policy stop that moved on,
 have no assistant record.
 While the session is open,
 its active selection remains the virtual model,
-and a
-reopened session restores it from the `model_change` entry:
-Pi keeps a virtual
-change even though the answers after it name physical members,
-as long as that
-virtual model is still registered.
-The pool models selected directly do not
-survive a resume that way,
+and a reopened session restores it from the `model_change` entry:
+Pi keeps a virtual change even though the answers after it name physical members,
+as long as that virtual model is still registered.
+The pool models selected directly do not survive a resume that way,
 because Pi sees only the physical answer;
-select
-`rate-limit-fallback/writer` or `rate-limit-fallback/reviewer` again in that
-case.
+select `rate-limit-fallback/writer` or `rate-limit-fallback/reviewer` again in that case.
 
 The pool advertises text input and no price.
-Its context window and output
-limit,
+Its context window and output limit,
 and the virtual models' declared pair,
-are the head registered
-member's,
-read from the session registry each time Pi asks for the
-catalog,
+are the head registered member's,
+read from the session registry each time Pi asks for the catalog,
 so Pi's compaction threshold is the window a request is asked against first;
 a member further along whose own window is smaller is passed over for a request
 it cannot hold instead of lowering that pair.
@@ -1273,10 +1068,8 @@ release itself and holds the built pair to it,
 so a bundle built against another release than the one installed fails that control.
 A model captured in `--models` or `enabledModels`
 before a session binds keeps that provisional window,
-because Pi composes a
-scoped list from the catalog it read then.
-Members' own output caps and usage
-are used on dispatch.
+because Pi composes a scoped list from the catalog it read then.
+Members' own output caps and usage are used on dispatch.
 A member that refuses a request for its size is handed to the next member that can hold it,
 and when no member can hold it the pool raises a failure Pi reads as a context overflow,
 compacts the transcript and asks the turn again
@@ -1371,11 +1164,9 @@ a member's own non-size error still ends the turn at that member either way.
   that member not being asked again at the size it refused while a smaller request still is,
   a tighter bound learned later,
   both shapes of the failure a request no member can hold raises,
-  that Pi's installed `isContextOverflow` reads that failure and stops reading it once the phrase is
-  removed,
+  that Pi's installed `isContextOverflow` reads that failure and stops reading it once the phrase is removed,
   and the measurement that Pi's output limit is derived from the same window,
-  so adding it to the
-  comparison would exclude nothing.
+  so adding it to the comparison would exclude nothing.
 - `src/provider-window-budget.unit.test.ts` holds what one request may spend waiting.
   It plays the same stand-in members,
   and covers:
@@ -1402,15 +1193,11 @@ a member's own non-size error still ends the turn at that member either way.
   built extension makes,
   then runs two verifiers in one disposable,
   offline home.
-  The first loads the built extension
-  in a real Pi session through the SDK and checks request-time registry auth,
+  The first loads the built extension in a real Pi session through the SDK and checks request-time registry auth,
   persisted physical identity,
-  that each pool's advertised window is its
-  head registered member's,
-  that a long transcript leaves no compaction
-  record,
-  that a pool model held from before the session bound takes that
-  window once it does,
+  that each pool's advertised window is its head registered member's,
+  that a long transcript leaves no compaction record,
+  that a pool model held from before the session bound takes that window once it does,
   and that the built pair is what the installed Pi answers for a model that declares none
   (`src/verify-provisional-limits.ts`).
   `src/verify-size-refusal-arms.ts` then drives two more real sessions of the built extension:
@@ -1421,22 +1208,18 @@ a member's own non-size error still ends the turn at that member either way.
   Pi compacts the transcript and the retried turn reaches the pool head
   and is answered.
   The second verifier starts real `pi` command lines whose
-  `settings.json` `packages` list holds this package directory and a stand-in
-  member extension,
+  `settings.json` `packages` list holds this package directory and a stand-in member extension,
   which is how `~/.pi/agent/settings.json` installs it;
-  it
-  checks that the selection stays `rate-limit-fallback/writer`,
+  it checks that the selection stays `rate-limit-fallback/writer`,
   that a 429,
   a member's recorded 500,
   a member's recorded answer that its balance is spent,
   a 503,
   a Cloudflare 523
-  and the recorded refusal for size each move the request on inside one turn with no
-  `auto_retry_start`,
+  and the recorded refusal for size each move the request on inside one turn with no `auto_retry_start`,
   that three padded turns make Pi compact and retry a request no member can hold,
   that the same turns under a directly selected `writer-pool` recover too,
-  because the pool's own
-  failure names the pool,
+  because the pool's own failure names the pool,
   and that a 400 whose text names no size ends the turn unchanged with nothing compacted.
   One more arm covers the failure that arrives after output:
   a head member writes part of an answer and then reports the recorded backend failure,
@@ -1459,8 +1242,7 @@ a member's own non-size error still ends the turn at that member either way.
   prints the record it made,
   and fails unless every member answered inside the deadline and the control was abandoned at it.
   It starts a real `pi` session,
-  so it reads the members' live endpoints and needs their credentials
-  in the place Pi keeps them;
+  so it reads the members' live endpoints and needs their credentials in the place Pi keeps them;
   `--record=<file>` names the file it writes,
   and a file already there is never overwritten.
 - `mise run //package/pi-plugin/rate-limit-fallback:lint:types` and
@@ -1471,11 +1253,9 @@ a member's own non-size error still ends the turn at that member either way.
   the first fails to resolve that import,
   and the linter's `depends` writes the module.
 - `doc/captures.md` records every fixture text the suites replay,
-  with its
-  capture,
+  with its capture,
   the installed Pi source that produces it,
-  or the statement that it is
-  made up and the boundary it tests.
+  or the statement that it is made up and the boundary it tests.
 
 [openai-limits]: https://developers.openai.com/api/docs/guides/rate-limits
 [handover]: ../../../doc/handover/cli-git-rust-implementation.md

@@ -296,8 +296,7 @@ a saturated provider overflows to the next usable one,
 and a dry provider passes the call down the order.
 See `doc/troubleshooting/translation-repair-provider-concurrency.md`.
 Candidate A2's 432-second intentionally serial run
-(`doc/planning/translation-repair-interface-candidates-a-d.md` at the repository root)
-measures its implementation,
+(`doc/planning/translation-repair-interface-candidates-a-d.md` at the repository root) measures its implementation,
 not provider concurrency capacity.
 Measured arms may explicitly require any subset of the providers.
 Each node prompt digest binds exact source,
@@ -355,8 +354,7 @@ never day first.
 The rule lives in `HOUSE_POLICY_BLOCK` (`package/translation-repair/house-rule/src/house-policy.ts`),
 which every writing and judging sheet carries,
 and the rendering glossaries (`rendering-glossary*.ts` in the `rendering-audit` package,
-with their tests in
-`translate-floor`) seed Canadian forms only;
+with their tests in `translate-floor`) seed Canadian forms only;
 `package/translation-repair/adjudication/src/canadian-english-policy.unit.test.ts` and
 `package/translation-repair/translate-floor/src/canadian-forms-policy.unit.test.ts` guard both.
 The sheets reach only slices a lane rewrites,
@@ -495,8 +493,7 @@ and each check names what it found:
 `archive-original`,
 `contributor-names`,
 `destinations`,
-`front-matter` and `headings`
-are the publish-time content checks,
+`front-matter` and `headings` are the publish-time content checks,
 `no-valid-wording` names slices where no wording passed the deterministic rule,
 so the archive's own wording stayed,
 and `page-agreement` names a page that does not carry what its artifact says ships,
@@ -590,8 +587,7 @@ const result = await repairTranslation({
 },);
 ```
 
-- `client` is an injected model client (`createSyntheticClient` or any
-  `ModelClient` implementation);
+- `client` is an injected model client (`createSyntheticClient` or any `ModelClient` implementation);
   the library performs no IO of its own.
 - `stageSettings` is the value `readStageSettings` (declared in the `stage` package) returns;
   `repairTranslation` requires it.
@@ -631,8 +627,7 @@ const result = await repairTranslation({
   (`package/translation-repair/stage/src/recovery-nudge.ts`,
   ledger P10).
   A stage still short of quorum proceeds on what it heard and records the shortfall as findings.
-  The six stages that record every seat's own outcome
-  take the same window and retry rounds through `runWindowedRounds`
+  The six stages that record every seat's own outcome take the same window and retry rounds through `runWindowedRounds`
   (`package/translation-repair/stage/src/stage-windowed-rounds.ts`),
   with no recovery round.
   An optional `editorRuleAddendum` splices one extra machine-enforced

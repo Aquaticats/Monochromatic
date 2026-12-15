@@ -143,8 +143,7 @@ not its whole length beside Git's checkout.
 the read ran beside `git check-attr` for its whole length
 (66 to 68 ms of work in the integration recheck's declined rows),
 and the answered map of 24,634 entries was built by the read thread and freed on the adding thread,
-which the recheck measured at 1.8 to 3.2 ms in a control and
-4 to 5 ms in the declined add's `chooseRung`.
+which the recheck measured at 1.8 to 3.2 ms in a control and 4 to 5 ms in the declined add's `chooseRung`.
 This round hands that answered map to a thread of its own on the abandon,
 so the free is off the adding thread (the take step measures 0.002 ms there),
 and the parse goes back to the read's thread,
@@ -461,8 +460,7 @@ and finds the missing objects and the packs unchanged;
 probed on Git 2.56.1 with the same commands,
 the three shapes fetch without the variable
 (missing to zero,
-packs to three to seven)
-and fetch nothing with it.
+packs to three to seven) and fetch nothing with it.
 
 **The integration recheck's six shapes are controls too.**
 They live in the same file,
@@ -754,8 +752,7 @@ Both sets agree on the size and the direction:
 **6.2 percent** of the add in each,
 against a control pair whose median difference is **0.7 and 1.4 percent**.
 No single round resolves it,
-because the control's spread in both sets (0.92 to 1.35 and 0.97 to 1.07)
-is as wide as the effect,
+because the control's spread in both sets (0.92 to 1.35 and 0.97 to 1.07) is as wide as the effect,
 and set two's every-round range (1.03 to 1.09) overlaps the control's 1.07.
 So what this document claims for the packed layout is the medians of two sets,
 and the direction they agree on,
@@ -898,8 +895,7 @@ a `HEAD` that moves between the read's start and the check,
 which this round did not build.
 That control is in the shipped build's own suite now,
 under "The controls" below,
-and the gate review probed the same case against the prototype
-in its own guest and on this host
+and the gate review probed the same case against the prototype in its own guest and on this host
 (the gate review's own guard probe,
 `keep/review.md`).
 
@@ -1224,18 +1220,16 @@ the shipped fix starts no read there.
 
 B over A:
 the rung-1 loose saving is 25 percent,
-  below the control's whole range in every round,
-  and A gives that up without buying anything B does not already have,
-  since B keeps the read's failure path and its sentence exactly as they are today.
+below the control's whole range in every round,
+and A gives that up without buying anything B does not already have,
+since B keeps the read's failure path and its sentence exactly as they are today.
 A over C:
 C changes rung 2,
-  where this round's runs show no wall difference at all and where
-  a refused add pays a read it never uses;
-  A keeps that rung as it is,
-  so C carries more surface for no measured gain over A's own rung-1 cost.
+where this round's runs show no wall difference at all and where a refused add pays a read it never uses;
+A keeps that rung as it is,
+so C carries more surface for no measured gain over A's own rung-1 cost.
 
-The owner may also read C over A if one order everywhere is worth more than a wasted read on a refused
-clone-rung add;
+The owner may also read C over A if one order everywhere is worth more than a wasted read on a refused clone-rung add;
 nothing measured here says that a changed rung 2 pays for itself.
 
 ## The first fix round's timings, on Git 2.43.0
@@ -1247,8 +1241,7 @@ kernel 6.8.0-147,
 four vCPUs,
 7.9 GiB,
 Git 2.43.0 from the package,
-a 6 GiB btrfs image with the source a subvolume on it)
-on the same tree,
+a 6 GiB btrfs image with the source a subvolume on it) on the same tree,
 one commit,
 25,034 loose objects,
 with `main` at `e3c9b7e62d`,
@@ -1466,10 +1459,9 @@ positive in 24 of 24 rounds,
 about half of it the adding thread freeing the answered map of 24,634 entries.
 This round split the step into the pieces the record can name
 (`startBesideTheCheck`,
-  the abandon's own `abandonRead`,
+the abandon's own `abandonRead`,
 `abandonTakeTheAnswer` and `abandonEndTheChild`,
-and the `chooseRung` remainder)
-and timed the declined shape again in the same throwaway guest,
+and the `chooseRung` remainder) and timed the declined shape again in the same throwaway guest,
 on the packed source,
 with `main`,
 the build under test and an identical twin,
@@ -1531,8 +1523,7 @@ rotated and reversed as every other shape.
 
   A note of 2026-11-23 corrects one sentence above:
   the parse is not inside the served add's spread;
-  the integration pass measured it at 7.8 to 13.4 ms longer in `conversionFence`
-  on all four served and dirty shapes.
+  the integration pass measured it at 7.8 to 13.4 ms longer in `conversionFence` on all four served and dirty shapes.
   This round puts the parse back on the read's thread,
   so the hand-over described in this section no longer exists.
 
@@ -1664,19 +1655,15 @@ Three planted builds in the same guest separate the pieces:
 - a build in which `start_beside_the_check` returns `None`
   (no read is started,
   everything else this build's):
-  the declined step is 0.63 ms against `base`'s 0.76 and `main`'s 9.68
-  in the same 8 rounds,
+  the declined step is 0.63 ms against `base`'s 0.76 and `main`'s 9.68 in the same 8 rounds,
   so the residual arrives with the read's own thread and its Git child competing for the guest's four vCPUs.
 `main` carries the same competition and the map's free besides,
 which is why it is 2 to 9.68 ms above this build there.
 
-The rows are the guest's
-`declined-positive-control-loose-*`,
+The rows are the guest's `declined-positive-control-loose-*`,
 `served-{loose,packed}-12rounds-*`,
-`dirty-{loose,packed}-12rounds-*` and
-`declined-{loose,packed}-12rounds-*`,
-copied beside the crate under
-`package/git-policy/cli/perf/fence-size-read-parse-beside-the-check-2026-11-23-*`.
+`dirty-{loose,packed}-12rounds-*` and `declined-{loose,packed}-12rounds-*`,
+copied beside the crate under `package/git-policy/cli/perf/fence-size-read-parse-beside-the-check-2026-11-23-*`.
 
 ## What the first round did not do
 
@@ -1723,8 +1710,7 @@ under the package's `perf/` folder (finding Low 4):
 - `fence-size-read-beside-the-check-2026-11-21-guest-loose-adds.jsonl`,
   `-guest-packed-adds.jsonl`,
   `-host-loose-adds.jsonl`,
-  `-host-packed-adds.jsonl` and
-  `-host-refused-adds.jsonl`,
+  `-host-packed-adds.jsonl` and `-host-refused-adds.jsonl`,
   the five row files this document's numbers come from.
 
 The earlier eight-round sets are not kept:
@@ -1740,11 +1726,9 @@ named `-2026-11-22-`:
 - `-guest-loose-adds.jsonl`,
   `-guest-packed-adds-set-one.jsonl`,
   `-guest-packed-adds-set-two.jsonl`,
-  `-guest-refused-adds.jsonl` and
-  `-guest-declined-adds.jsonl`,
+  `-guest-refused-adds.jsonl` and `-guest-declined-adds.jsonl`,
   the shipped build's rows;
-- `-host-classes.json` and
-  `-host-matrix-seed11-n150.json`,
+- `-host-classes.json` and `-host-matrix-seed11-n150.json`,
   the two rung-2 harnesses' records against the shipped build.
 
 The first fix round's rows are there too,
@@ -1759,14 +1743,12 @@ The re-time's rows are named `fence-size-read-never-fetches-and-abandon-sticks-2
   `-guest-loose-failfast-refused-adds.jsonl`,
   `-guest-packed-failfast-refused-adds.jsonl`,
   `-guest-loose-cone-sparse-adds.jsonl`,
-  `-guest-packed-cone-sparse-adds.jsonl` and
-  `-guest-packed-declined-adds.jsonl`,
+  `-guest-packed-cone-sparse-adds.jsonl` and `-guest-packed-declined-adds.jsonl`,
   the two binaries' rows for the nine shapes;
 - `-host-lazy-fetch-probe.json`,
   the host's `git ls-tree` under both no-fetch switches and without either.
 
-The re-time's rows are there under
-`fence-size-read-never-fetches-and-abandon-sticks-2026-11-22-`:
+The re-time's rows are there under `fence-size-read-never-fetches-and-abandon-sticks-2026-11-22-`:
 
 - `-guest-served-loose-adds.jsonl`,
   `-guest-served-packed-adds.jsonl`,
@@ -1776,10 +1758,8 @@ The re-time's rows are there under
   `-guest-refused-failfast-packed-adds.jsonl`,
   `-guest-cone-sparse-loose-adds.jsonl`,
   `-guest-cone-sparse-packed-adds.jsonl`,
-  `-guest-declined-loose-adds.jsonl` and
-  `-guest-declined-packed-adds.jsonl`,
-  with `-guest-driver.py` (the guest driver)
-  and `-ratios.py` (the per-round ratios and the verdicts).
+  `-guest-declined-loose-adds.jsonl` and `-guest-declined-packed-adds.jsonl`,
+  with `-guest-driver.py` (the guest driver) and `-ratios.py` (the per-round ratios and the verdicts).
 
 The section "The shipped build,
 timed" says which row file is which run,
@@ -1800,23 +1780,18 @@ after they were rewritten to a clean `lint:oxlint` (issue 6581).
 Each is now one script and a run of named modules beside it:
 
 - `perf/fence-size-read-beside-the-check-2026-11-21-host-measure.ts`,
-  with
-  `-host-measure-paths.ts`,
+  with `-host-measure-paths.ts`,
   `-host-measure-source.ts`,
   `-host-measure-add.ts`,
-  `-host-measure-phases.ts` and
-  `-commands.ts`,
+  `-host-measure-phases.ts` and `-commands.ts`,
   which the control also runs;
 - `perf/fence-size-read-beside-the-check-2026-11-21-control-identical-fence.ts`,
-  with
-  `-identical-fence-paths.ts`,
-  `-identical-fence-source.ts` and
-  `-identical-fence-add.ts`;
+  with `-identical-fence-paths.ts`,
+  `-identical-fence-source.ts` and `-identical-fence-add.ts`;
 - the pure logic of both,
   under `package/git-policy/cli/bin/`:
   `fence-size-read-beside-the-check-2026-11-21-add-timing-record.ts`,
-  `-host-measure-phase.ts` and
-  `-identical-fence-report.ts`,
+  `-host-measure-phase.ts` and `-identical-fence-report.ts`,
   each with a unit test file.
   They live in `bin/` because a unit test may import only the package's artifact directories,
   and `bin/` is this package's.
@@ -1826,8 +1801,7 @@ Each is now one script and a run of named modules beside it:
 Both scripts set `MONOCHROMATIC_CLONE_SIZE_READ_BESIDE`,
 which starts the size read beside the source check,
 and the crate no longer reads that variable:
-`worktree_clone_conversion_fence_measurement_routes.rs` reads only
-`MONOCHROMATIC_CLONE_FENCE`,
+`worktree_clone_conversion_fence_measurement_routes.rs` reads only `MONOCHROMATIC_CLONE_FENCE`,
 whose values are `decline` and `all` (options C and D).
 So both arms of the control run one behaviour,
 and a run of it says the two arms agreed without having compared two behaviours.
@@ -1836,8 +1810,7 @@ and a run of it says the two arms agreed without having compared two behaviours.
 
 A run on 2026-11-27 reports `"route": "Git's checkout"`,
 where the rows of 2026-11-21 say `"route": "clones"`:
-the wrapper's own line says
-`clone: Some("the filesystem does not share data blocks between files")`,
+the wrapper's own line says `clone: Some("the filesystem does not share data blocks between files")`,
 so the clone rung does not apply under `/home/user/temp` today.
 A run of `adds loose 1` still writes its rows and prints its summary,
 and a row file it wrote holds the keys,

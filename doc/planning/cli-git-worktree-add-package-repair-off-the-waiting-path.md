@@ -1,24 +1,24 @@
 # What a worktree add's package repair is for, and what an add waits for
 
 What:
- the steps the package repair runs after a new worktree is filled,
- what would be wrong in the new worktree without each one,
- what a build does when it starts before a step has run,
- and the change that takes a clean off the add's waiting path where it deletes nothing.
+the steps the package repair runs after a new worktree is filled,
+what would be wrong in the new worktree without each one,
+what a build does when it starts before a step has run,
+and the change that takes a clean off the add's waiting path where it deletes nothing.
 Why:
- The owner's bound is "60s is fine for adding worktrees",
- and the repair was the largest part of an add that passed it:
- 34 `cargo clean` runs,
+The owner's bound is "60s is fine for adding worktrees",
+and the repair was the largest part of an add that passed it:
+34 `cargo clean` runs,
 32.8 to 47.7 s of workspace resolutions in each of three real adds,
- every one of them deleting nothing.
+every one of them deleting nothing.
 Future sessions read this before moving any step of the repair,
 and before measuring an add again.
 Status:
- measured on 2026-11-12 from the wrapper's own timing records of this repository,
- from a btrfs fixture of it,
- and from one `strace` of each arm;
- re-verified at the merge of `main`'s 0.6.1-alpha.13 (below);
- changed on branch `perf/git-policy-cli-worktree-add-does-not-wait-for-its-package-repair`.
+measured on 2026-11-12 from the wrapper's own timing records of this repository,
+from a btrfs fixture of it,
+and from one `strace` of each arm;
+re-verified at the merge of `main`'s 0.6.1-alpha.13 (below);
+changed on branch `perf/git-policy-cli-worktree-add-does-not-wait-for-its-package-repair`.
 
 ## The steps, what each is for, and what recorded the reason
 
@@ -32,13 +32,11 @@ and the add waits for the slowest:
 
 - pnpm,
   `pnpm install --offline --frozen-lockfile` in the worktree.
-  Without it a copied `node_modules` keeps links that climb out of the tree by the old number of
-  levels,
+  Without it a copied `node_modules` keeps links that climb out of the tree by the old number of levels,
   so an entry resolves into the source checkout or not at all
   (`README.md`,
   "the target is left alone";
-  the positive control of
-  `binary_package_repair_tests::real_pnpm_relinks_a_global_virtual_store_install`
+  the positive control of `binary_package_repair_tests::real_pnpm_relinks_a_global_virtual_store_install`
   shows a verbatim copy of an install holding a dead entry).
   The reason is recorded:
   the owner widened the wrapper's pnpm exemption to every package manager on 2026-11-03
@@ -49,8 +47,7 @@ and the add waits for the slowest:
   says a worktree whose copied links were never relinked resolves the source's packages.
 - toolchain,
   `mpm-shadow install --frozen-lockfile` in the worktree.
-  Without it the launchers under `.cache/toolchain-launchers` name another checkout's
-  `toolchain.lock.json`,
+  Without it the launchers under `.cache/toolchain-launchers` name another checkout's `toolchain.lock.json`,
   so the worktree runs the source's tool versions.
   Recorded:
   the owner chose "Install online during the add" on 2026-11-03
@@ -58,8 +55,7 @@ and the add waits for the slowest:
   told that an add can then download.
 - Cargo,
   which had four steps before this change:
-  1. `cargo metadata --locked --offline --no-deps` for each Cargo workspace among the tracked
-     `Cargo.toml` files,
+  1. `cargo metadata --locked --offline --no-deps` for each Cargo workspace among the tracked `Cargo.toml` files,
      timed as `cargoMetadataWorktree`.
      Without it the wrapper does not know a workspace's build and target directories,
      and `doc/decision/cargo-build-dir-host-cache.md` allows no reader of the build folder's layout
@@ -76,8 +72,7 @@ and the add waits for the slowest:
      This is the step this change moves.
      Without it,
      where the copy carried build state of the worktree's own crates,
-     Cargo treats those
-     artifacts as fresh and a build reuses them at the wrong paths:
+     Cargo treats those artifacts as fresh and a build reuses them at the wrong paths:
      measured below.
      The reason is recorded:
      the owner chose "Reuse deps,
@@ -116,8 +111,7 @@ built with its own `CARGO_HOME`:
   which is not even made (a copy without `target/` gained none from the read),
   so a build started at once compiles everything and is correct.
 - Before the clone of an external build directory,
-  where the worktree has no build directory of
-  its own:
+  where the worktree has no build directory of its own:
   a copy of a built workspace,
   `target/` included,
   whose Cargo home keys the build directory by workspace path,
@@ -145,8 +139,7 @@ built with its own `CARGO_HOME`:
 
 ### Real adds of this repository
 
-The wrapper writes one line per add to
-`<git-common-dir>/monochromatic-git-policy-cli-worktree-add-timing.jsonl`.
+The wrapper writes one line per add to `<git-common-dir>/monochromatic-git-policy-cli-worktree-add-timing.jsonl`.
 Three adds of release 0.6.1-alpha.12 on 2026-11-12 between 03:41 and 03:43:
 
 - `totalMs` 39,694,
@@ -264,8 +257,7 @@ counting the Cargo runs the add starts and the flushes it makes:
   measured while trying to stage the state under the repository's Git directory).
   That name therefore stands inside the worktree,
   so the add names the three staging patterns in the repository's own `info/exclude` once,
-  before the
-  rename (`*.monochromatic-prewarm/`,
+  before the rename (`*.monochromatic-prewarm/`,
   `*.monochromatic-prewarm.target/`,
   `*.monochromatic-prewarm.owner`),
   and the person's `git status` and `git add -A` never see them.
@@ -316,8 +308,7 @@ and why:
 
 ## The two findings of the 2026-11-11 audit
 
-The audit is
-`${HOME}/temp/agent/kimi-trials/kimi-audit-alpha-12-package-repair-on-add-and-commit`.
+The audit is `${HOME}/temp/agent/kimi-trials/kimi-audit-alpha-12-package-repair-on-add-and-commit`.
 
 ### A clean reached outside the worktree
 
@@ -336,28 +327,23 @@ The change closes it by removing that arm:
 nothing is cleaned where the worktree has no build directory of its own,
 so no clean follows a copied link at all,
 and the in-tree arm keeps both link guards.
-The control is
-`binary_package_repair_tests::an_external_build_directory_never_cleans_through_a_linked_target`
+The control is `binary_package_repair_tests::an_external_build_directory_never_cleans_through_a_linked_target`
 and
 `package_repair_cargo_tests::a_target_link_that_leaves_the_worktree_is_never_cleaned_with_an_external_build_directory`.
 
 ### The clean of an already copied `target/` ran inside the add
 
 The second audit (`alpha-12-merge-discarding-commands-lfs-and-package-repair`,
-finding F08) showed the
-`CleanOnly` plan still running `cargo clean` inside the add under the tool's own window:
+finding F08) showed the `CleanOnly` plan still running `cargo clean` inside the add under the tool's own window:
 with a stand-in `cargo` whose `clean` never ends,
-`git worktree add` exited zero after 615.7 and 635.3
-seconds.
+`git worktree add` exited zero after 615.7 and 635.3 seconds.
 That is the arm this change takes off the add's path,
 as "The change" describes:
 the add moves the carried state aside in one rename and hands the clean to the filling.
 
-The audit's own probe (`reproductions/repair_probe.ts hang-cargo`) run against the wrapper built from
-this worktree,
+The audit's own probe (`reproductions/repair_probe.ts hang-cargo`) run against the wrapper built from this worktree,
 on the same fixture it makes (a repository whose copy carries `target/`,
-a `cargo` whose
-`clean` never ends,
+a `cargo` whose `clean` never ends,
 and no commit service reachable):
 
 - `add: 20.5 s exit=0`,
@@ -367,26 +353,21 @@ and no commit service reachable):
 What the first build in such a worktree does:
 it finds no build directory,
 because the add moved the copy's state aside,
-so Cargo compiles
-everything itself,
+so Cargo compiles everything itself,
 including the dependencies the copy carried.
 That is correct,
-and slower than a build that starts after the filling has cleaned and published that
-state back.
+and slower than a build that starts after the filling has cleaned and published that state back.
 The record stays queued,
 so a service that runs later still cleans and publishes it.
 
 Two properties of this repository's filesystem shaped that step:
 
 - A worktree of this repository is a btrfs subvolume,
-  and btrfs refuses to rename a directory out of a
-  subvolume (`EXDEV`,
-  measured here while trying to stage the state under the repository's Git
-  directory),
+  and btrfs refuses to rename a directory out of a subvolume (`EXDEV`,
+  measured here while trying to stage the state under the repository's Git directory),
   so the state is staged beside the build directory it is taken from.
 - That name stands inside the worktree,
-  so the add names the three staging patterns in the repository's
-  own `info/exclude` (`*.monochromatic-prewarm/`,
+  so the add names the three staging patterns in the repository's own `info/exclude` (`*.monochromatic-prewarm/`,
   `*.monochromatic-prewarm.target/`,
   `*.monochromatic-prewarm.owner`),
   once,
@@ -416,8 +397,7 @@ The add took 72,850 ms,
 its record says `repairPnpm` 62,122 ms and `relinkHandOver` 6 ms,
 and the line it printed while it waited was:
 "`<pnpm> install --offline --frozen-lockfile is still running in <worktree> for the repair of the new
-worktree; it is stopped when it shows no sign of work for 600 seconds, or after 18 minutes at the
-latest.`"
+worktree; it is stopped when it shows no sign of work for 600 seconds, or after 18 minutes at the latest.`"
 So an add whose `pnpm` is slow reaches 72 s here,
 and the two bounds that end that tool are the tool's,
 not the add's.
@@ -428,8 +408,7 @@ and what each costs:
 - Give the inline fallback the add's remaining budget as its quiet window and ceiling.
   Pros:
   the add is bounded as the owner asked,
-  and a slow `pnpm` becomes a printed line naming the
-  command to run,
+  and a slow `pnpm` becomes a printed line naming the command to run,
   which the tool already prints when its own bounds end it.
   Cons:
   the owner's 600-second window is one number for every tool run,
@@ -473,8 +452,7 @@ The failing lines are quoted from the runs at the commits named beside them.
 
 - `package_repair_cargo_tests::a_worktree_with_no_build_state_of_its_own_is_never_cleaned`
   (`src/native/repair/package_repair_cargo_tests.rs`):
-  `a worktree whose build directory is absent holds nothing a clean would reach, so it is not
-  cleaned: CleanOnly`.
+  `a worktree whose build directory is absent holds nothing a clean would reach, so it is not cleaned: CleanOnly`.
 - `package_repair_cargo_tests::a_worktree_with_no_build_directory_of_its_own_runs_no_clean`:
   `the add starts no clean where the worktree holds no build directory: ["clean --offline --package
   tiny | .../worktree/package/tiny"] of metadata --locked --offline --no-deps --format-version 1 |
@@ -608,8 +586,7 @@ At the last commit that changes code (`27a90cf8f0`):
   every one of them named in the log.
 
 `mise run //:lint:monochromatic-lint -- --max-warnings 0` over the three repair files,
-the binary
-control file,
+the binary control file,
 this document and the package `README.md` finishes with no finding at this commit.
 
 ## What this does not cover
@@ -632,8 +609,7 @@ this document and the package `README.md` finishes with no finding at this commi
   the add cleans it where it stands,
   and that clean waits under the tool's own 600-second quiet window and 18-minute ceiling,
   so that path is not inside the add's bound.
-  It is the path the tests keep at
-  `package_repair_prewarm_job_tests` (a staging name another writer holds),
+  It is the path the tests keep at `package_repair_prewarm_job_tests` (a staging name another writer holds),
   and it is rare:
   every add measured here took the one-rename path or none,
   which their own records show by holding no `cargo clean` at all.
@@ -670,8 +646,7 @@ Whether a switch that skips the repair by itself is wanted has not been decided.
 Not done (proposals for the owner,
 not decided),
 with what each would save measured where it was cheap:
-skip the clone and the clean for a workspace whose source has no build
-state:
+skip the clone and the clean for a workspace whose source has no build state:
 already the code's behaviour
 (`plan_build_state` answers `Nothing` when neither side holds build state,
 `package_repair_cargo.rs`),
@@ -683,16 +658,14 @@ against a `cargo clean` of about 11 s for the same workspace,
 so its ceiling is the metadata part of `repairCargo`,
 hidden only as far as the snapshot lasts (median 360 ms in the fixture's add records,
 162 and 4115 ms in the real repository's records of 2026-11-08);
-overlap
-`repairPnpm` and `repairCargo` with the trash disposal (the overlap that landed):
+overlap `repairPnpm` and `repairCargo` with the trash disposal (the overlap that landed):
 that is the first item of the `Done` list in this section;
 it took a median 4504 ms off the critical path;
-a per-workspace snapshot of the build
-directory when it is a subvolume:
+a per-workspace snapshot of the build directory when it is a subvolume:
 on one 150203-entry tree a `btrfs subvolume snapshot` took 2242 to 12593 ms (median 5270) where a file-by-file reflink
 copy of it,
-  which is what the repair's clone does,
-  took 27136 to 45477 ms (median 42775,
+which is what the repair's clone does,
+took 27136 to 45477 ms (median 42775,
 about an eighth of the copy),
 so against the `cargoCloneTree` 66305 ms of worker time recorded on 2026-11-08 it is an estimated 58 s of worker time saved and
 some wall time,
@@ -700,17 +673,14 @@ since those clones already run beside each other.
 
 Note 2026-11-10T14:46:39-05:00:
 two of those proposals belong to no branch of this one.
-The repair's time on the add's waiting path belongs to the agent
-`worktree-add-package-repair-off-the-waiting-path`,
+The repair's time on the add's waiting path belongs to the agent `worktree-add-package-repair-off-the-waiting-path`,
 running since 2026-11-10,
 whose brief counts the same `cargo metadata` reads,
 so the start of the source's reads waits for that branch.
 The per-workspace build-directory snapshot saves nothing here until the owner decides its precondition:
-a sample of 41 of the 26935 build directories below `/var/mnt/encrypted/cargo-build`
-holds no subvolume
+a sample of 41 of the 26935 build directories below `/var/mnt/encrypted/cargo-build` holds no subvolume
 (`btrfs subvolume show` answers "Not a Btrfs subvolume" for each,
 2026-11-10T14:42:04-05:00),
 so that branch would fire for nobody.
 The stand-in removals and the trash hand-over's review findings belong to
-`worktree-add-placeholders-off-the-waiting-path` and
-`worktree-trash-hand-over-review-findings`.
+`worktree-add-placeholders-off-the-waiting-path` and `worktree-trash-hand-over-review-findings`.

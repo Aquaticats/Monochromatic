@@ -80,8 +80,7 @@ The divider is reachable with Tab between the tree and the source.
 Left and Right change the width by 16 px,
 Home and End go to the narrowest and widest width,
 and Ctrl+0 through Ctrl+9 still switch files.
-Accessibility tools see a horizontal `slider` named `Sidebar width`
-with its value,
+Accessibility tools see a horizontal `slider` named `Sidebar width` with its value,
 bounds,
 step,
 and increment,
@@ -757,8 +756,7 @@ its edit report,
 and each half of its shown rule in a disposable copy
 and check that the named tests fail.
 They also put the toolkit's accent ink back on selected text
-(`box-selected-ink`)
-or drop it where the window and the panels pass the chosen ink on
+(`box-selected-ink`) or drop it where the window and the panels pass the chosen ink on
 (`find-box-ink-passed`,
 `find-bar-ink-passed`,
 `search-box-ink-passed`),
@@ -906,8 +904,7 @@ when a file is displayed,
 after a reload,
 and when `request_hints` reports the visible lines.
 Nobody else would ask again,
-so a request the server supersedes (`-32801` or `-32800`)
-or leaves unanswered for its whole request timeout
+so a request the server supersedes (`-32801` or `-32800`) or leaves unanswered for its whole request timeout
 is sent again up to 3 times,
 and a hint request names the lines reported last.
 After that the server owes the answer (`src/language/owed.rs`):
@@ -957,8 +954,7 @@ Server-initiated workspace edits are refused.
 Every server launch passes through one launch policy in `src/language/launch.rs`.
 The default,
 `src/language/confine.rs`,
-runs each server inside `/usr/bin/bwrap`
-with the whole file system read-only,
+runs each server inside `/usr/bin/bwrap` with the whole file system read-only,
 no network,
 and a cleared environment plus an allowlist,
 following `doc/planning/slint-ide-write-confinement.md`.
@@ -1052,8 +1048,7 @@ because an in-place write can be read after its truncation and before its text.
 and the helix-lsp protocol log to standard error.
 `inspect:language` runs all five feature paths,
 a reload,
-and the stale-reply case
-against real confined TypeScript and Rust servers on disposable projects,
+and the stale-reply case against real confined TypeScript and Rust servers on disposable projects,
 and checks that the servers left each project tree unchanged.
 `inspect:language-confinement` runs the write-confinement acceptance tests:
 write,
@@ -1094,8 +1089,7 @@ instead of letting `helix-lsp` log them at ERROR
 `tests/language/quiet.rs` is the scripted-server form in the container suite:
 `quiet::clean_lifetime_logs_no_error_level_record` makes the scripted server produce all three re-labelled shapes
 (`IDE_SCRIPTED_STDERR` writes one line to standard error at `shutdown`,
-`IDE_SCRIPTED_HOVER=modified-once`)
-and requires no ERROR record and each shape at its new level;
+`IDE_SCRIPTED_HOVER=modified-once`) and requires no ERROR record and each shape at its new level;
 `quiet::unknown_helix_error_records_keep_their_level` requires a refused `initialize` to log two ERROR records.
 `inspect:language-lifecycle-guards` observes both in a disposable copy,
 with each re-labelling removed,
@@ -1235,8 +1229,7 @@ A sandbox that cannot be set up is not a lookup failure:
 the servers are refused for that reason anyway.
 A run that bubblewrap itself stops
 (its message begins `bwrap:`,
-and the lookup's own messages never do)
-is reported as a stopped sandbox,
+and the lookup's own messages never do) is reported as a stopped sandbox,
 not as a fault of the project's toolchain.
 The notice says the sandbox stopped before the lookup started,
 that the project's toolchain is not the cause,
@@ -1276,8 +1269,7 @@ The Markdown server roots its workspace at a folder with `.marksman.toml` or `.g
 without one it answers no hover.
 
 The measurements of the mise runs this lookup replaced,
-the failure causes and the tradeoffs are in
-`doc/troubleshooting/mise-servers-for-the-confined-ide.md`.
+the failure causes and the tradeoffs are in `doc/troubleshooting/mise-servers-for-the-confined-ide.md`.
 
 ## Language navigation
 
@@ -1445,8 +1437,7 @@ Each note names the reason and the remedy:
   while the server reports work in progress,
   by the advice to press the key again when it finishes;
 - a server that was not started because it could not be confined:
-  `typescript-native was not started, so go to definition is not available for this file:`
-  followed by the cause and,
+  `typescript-native was not started, so go to definition is not available for this file:` followed by the cause and,
   last,
   the remedy the launch policy names;
 - a server that cannot follow external changes,
@@ -1967,8 +1958,7 @@ They therefore wrap at the same width as the code.
   never the lines in view.
 - A hint or message that arrives while the worker builds the tile for a new width makes that tile stale.
   The window drops it and asks the worker for another at once (`tile::apply`),
-  because the displayed tile stays on
-  screen meanwhile and no later event is certain to ask.
+  because the displayed tile stays on screen meanwhile and no later event is certain to ask.
 - The block of a wrapped line and the hover,
   press,
   and Ctrl+click rules are those of any block:
@@ -2148,8 +2138,7 @@ a blank frame in 29 to 30 of 30 jumps of 150 notches and in every jump of 300 an
 A placement (a key,
 a minimap press,
 a drag,
-a page step)
-builds its tile before the next frame and was never affected.
+a page step) builds its tile before the next frame and was never affected.
 
 Two changes since 2026-10-25 remove the blank.
 
@@ -2197,8 +2186,7 @@ Two changes since 2026-10-25 remove the blank.
   When the displayed tile does not hold that place,
   the window requests the one tile for it at once
   (`viewport::request_window`,
-  the arithmetic `place` uses)
-  and asks for no tile at the steps of the ease while they lie on the way to it
+  the arithmetic `place` uses) and asks for no tile at the steps of the ease while they lie on the way to it
   (`wheel::following`,
   tested in `place_scrolled`).
   The tile of the end is accepted when it lands although the view is still far from it
@@ -2230,8 +2218,7 @@ The nested compositor refuses a `wheel` command with
 and nothing is sent to the app:
 of 276 fresh sessions 50 were refused
 (all show the top of the file,
-none has the line)
-and 226 were accepted
+none has the line) and 226 were accepted
 (all have the line and a scrolled gutter).
 The first surface is not small:
 it is 1080 by 1880 logical px from its first buffer,
@@ -2374,8 +2361,7 @@ Every open detail follows IntelliJ IDEA Community
   `ShapedRow::visual_rows` does not count that line,
   so the gutter,
   the vertical map,
-  and the keys never see an empty
-  row,
+  and the keys never see an empty row,
   and a caret at the end of the text stands at the end of the last real row.
 
 #### Measuring every line without waiting
@@ -2455,11 +2441,9 @@ from a window or sidebar resize,
 makes the worker break its kept rows again
 (`TextShaper::rebreak`:
 about a microsecond a line,
-against about fifteen to shape one)
-instead of shaping them.
+against about fifteen to shape one) instead of shaping them.
 A line whose tabs are not all on its first visual row is shaped again,
-because a tab widened to its stop
-depends on where the row broke.
+because a tab widened to its stop depends on where the row broke.
 The worker does this for the whole file after the window thread has taken the lines near the view
 (see [A new width on the window thread](#a-new-width-on-the-window-thread)).
 Measured on 2026-10-11,
@@ -2488,8 +2472,7 @@ with the bound lifted:
   blanks,
   and tabs settled after 4,
   7,
-  and 54 passes
-  at 5,000,
+  and 54 passes at 5,000,
   20,000,
   and 100,000 characters.
 - The count never came near the number of rows,
@@ -2533,8 +2516,7 @@ The raster is as wide as the text area plus 24 px,
 so a texture's height is `256 * floor(256 / ceil(width / 256))` rows (`tile_texture_rows`):
 16,384 rows at a width of 806 px,
 10,752 at 1,358 px (the old byte rule allowed 12,288,
-which is 288 bins and
-made Vello log its warning at every render at scale 2),
+which is 288 bins and made Vello log its warning at every render at scale 2),
 2,048 at 7,259 px.
 A tile that one texture holds is one texture,
 so an ordinary window draws exactly what it drew before the stack.
@@ -2693,8 +2675,7 @@ so the wrap width never arrived a frame late.
   one line of 200,000 characters,
   or wrapped lines with tabs),
   and when its raster would pass `REWRAP_RASTER_BYTES` (32 MiB,
-  half of the limit of a
-  tile the worker builds).
+  half of the limit of a tile the worker builds).
 - The worker's whole-file measurement for the new width runs after the step as it did before,
   and ends at the heights of a fresh shaping.
   It never touches the lines of the displayed tile,
@@ -2712,11 +2693,9 @@ caret,
 and annotation blocks agree with a fresh shaping at that width.
 The step is bounded in lines shaped or broken,
 in work charged,
-and in rasters painted for 2,000 lines of 600
-characters,
+and in rasters painted for 2,000 lines of 600 characters,
 one line of 200,000 characters,
-a view taller than the clip cap (a window of `tile_cap` plus 400 px
-at a text width of 3,600 px),
+a view taller than the clip cap (a window of `tile_cap` plus 400 px at a text width of 3,600 px),
 a window about 3,300 px tall,
 and a file of 50,000 lines.
 A change over any bound is left to the worker with nothing shaped on the window thread beyond the first refused line.
@@ -2733,8 +2712,7 @@ remove each rule in a disposable copy and must make the named test fail.
 
 Measured on 2026-10-13 with the release bundle (sha1 `2d8e01e9`,
 built from commit `f851815582`;
-the later commits
-change only tests,
+the later commits change only tests,
 the guard script,
 and a subtraction in `Allowance::lines` and `Allowance::work` that differs
 only on overflow) in the nested compositor 0.4.0,
@@ -2752,8 +2730,7 @@ at 20.3.
 Run-to-run spread comes first,
 because it is as large as most differences:
 the longest gap between painted frames of one build and file varied from 17 to 83 ms (code50k,
-median 33.3)
-and from 17 to 43 ms (long2000,
+median 33.3) and from 17 to 43 ms (long2000,
 median 25.7).
 The earlier build (`final`,
 the worker-only tile) varied from 17.7 to 50 ms and from 17.3 to 60 ms in the same protocol.
@@ -2777,17 +2754,14 @@ By load band:
   No claim is made here that either build is smoother.
 - Frames whose text does not fit the width (the detector of the earlier report:
   ink in the last two columns,
-  ink
-  stopping 120 px short of the edge,
+  ink stopping 120 px short of the edge,
   or a flat or empty frame):
-  64 to 79 of about 100 frames per session on code50k and
-  72 to 78 on long2000,
+  64 to 79 of about 100 frames per session on code50k and 72 to 78 on long2000,
   against 72 to 81 and 73 to 79 for `final`.
   The longest stretch of such frames was 635 to 1,319 ms (new) against 384 to 1,371 ms (`final`).
   This measure did not change.
 - The step itself,
-  from the allowance to the last setter of the frame (log line
-  `window thread re-wrapped for a new width`;
+  from the allowance to the last setter of the frame (log line `window thread re-wrapped for a new width`;
   42 to 79 steps per session,
   none left to the worker,
   no worker tile applied),
@@ -2811,8 +2785,7 @@ By load band:
   so it can still make one frame late.
 
 A second series on 2026-10-13 ran after the host's CPU was replaced (`nproc` reports 30;
-one-minute load 5.7 to 10.8
-at the start of every session,
+one-minute load 5.7 to 10.8 at the start of every session,
 so every session is in the band below 20) with the bundle of the final tree
 (sha1 `9c60b963`,
 from tree `1a7214f4f9`) and,
@@ -2832,10 +2805,8 @@ against 23.2 to 109.1 ms for `final`.
 No frame was blank or flat,
 and the last frame fitted in every session.
 The window-thread step took a median of 3.0 to 3.3 ms on code50k (largest 5.7 to 10.7 ms,
-first step 5.5 to 10.7 ms)
-and 5.9 to 6.8 ms on long2000 (largest 13.5 to 15.3 ms);
-every step of every session was taken at once and none
-was left to the worker.
+first step 5.5 to 10.7 ms) and 5.9 to 6.8 ms on long2000 (largest 13.5 to 15.3 ms);
+every step of every session was taken at once and none was left to the worker.
 In the 100 ms drag of this series (3 sessions each) frames that do not fit were 44,
 42,
 and 50 of about 265 for `final`
@@ -2848,22 +2819,17 @@ The unchanged count of frames that do not fit has a cause that was looked at in 
 In the 16 ms drag,
 kept frames of one session show the window at the new size with the previous step's content:
 at 1075 pixels the text is wrapped for 1100 and cut by the edge,
-and on the way back a strip of another shade stands
-at the right edge beside text wrapped for the previous,
+and on the way back a strip of another shade stands at the right edge beside text wrapped for the previous,
 narrower size.
 These are the detector's `clipped` and `band` frames (38 and 39 in that session,
 two sweeps of about 20 steps).
 The strip of another shade stands where no tile of the application is,
-so those frames were composed at the new size
-from a buffer drawn for the previous one.
+so those frames were composed at the new size from a buffer drawn for the previous one.
 The `clipped` frames could come from either side,
-so the first draw after a size event was checked in the headless
-backend:
+so the first draw after a size event was checked in the headless backend:
 `a_frame_drawn_right_after_a_resize_event_is_wrapped_to_the_new_width` reports the new size,
-takes a snapshot
-at once with no timer or handler run between them (the draw runs the change handlers),
-and finds no row of ink at the
-right edge;
+takes a snapshot at once with no timer or handler run between them (the draw runs the change handlers),
+and finds no row of ink at the right edge;
 with the window-thread step turned off,
 198 rows of that frame run to the edge.
 So in the headless backend the first frame is already wrapped for the new width.
@@ -2882,8 +2848,7 @@ and first captured one tick later,
 on a canvas that already has the newest size.
 In three 16 ms sessions 76 to 77 of 81 to 82 captures held a buffer of another width than the output mode,
 all 77 recorded frames that did not fit in the first session were among them,
-and no frame whose buffer had the
-output's width failed to fit (7 of 7 in that session,
+and no frame whose buffer had the output's width failed to fit (7 of 7 in that session,
 459 of 459 in two 100 ms sessions).
 The debug lines at the target `monochromatic_ide::native::frame` (`src/native/frame_trace.rs`) place the winit size
 event,
@@ -2892,8 +2857,7 @@ the view report,
 and the start and end of each draw on the log's clock.
 Opening the gate at the command in a copy of the compositor cut the stale captures from 94 to 56 to 61 percent
 and the commit from 13 to 8 ms after the command;
-the rest is the re-wrap (4 ms) and the draw (3.5 ms) against a
-16.7 ms tick.
+the rest is the re-wrap (4 ms) and the draw (3.5 ms) against a 16.7 ms tick.
 So the requirement that no frame shows old-width text is met in the headless draw,
 and in the compositor every frame
 whose buffer has the output's width is wrapped for it.
@@ -2905,8 +2869,7 @@ frames that do not fit were 14,
 29,
 and 46 of about 260 for the new build against 94,
 47,
-and 97 of about 250 for
-`final`,
+and 97 of about 250 for `final`,
 and the longest stretch was 33 to 50 ms against 200 to 319 ms.
 The new build therefore leaves at most about three recorded frames of old-width content after a step and `final`
 several more,
@@ -2917,10 +2880,8 @@ not wrapping by the application.
 
 Measured on 2026-10-12 with the release bundle (`dist/monochromatic-ide`,
 sha1 `13505a6f`,
-built from commit
-`9151379037`) in the nested compositor at 1100 by 660 pixels,
-with the debug lines of `tile.rs` and `render.rs` timing
-the window-thread functions.
+built from commit `9151379037`) in the nested compositor at 1100 by 660 pixels,
+with the debug lines of `tile.rs` and `render.rs` timing the window-thread functions.
 The host's load was 37 to 43 throughout,
 so the numbers are not those of an idle machine.
 The later commit `ff16f9a3d9` changes only what the window does after it discards a stale tile (it renders again),
@@ -3075,8 +3036,7 @@ so the rules for what may move are part of the placement.
   The rule reads the time through `rows::quiet_now`,
   which a test can hold still and move by exactly the time it means
   (`rows_above_the_view_wait_until_scrolling_has_stopped` does,
-  so no host load can run the 200 ms out between a
-  scroll and the rows that must wait for it;
+  so no host load can run the 200 ms out between a scroll and the rows that must wait for it;
   with the former real sleeps it failed whenever a stall passed 200 ms).
   A render that comes after a scroll step whose change handler has not run yet
   (the window's offset differs from the one last placed) counts as scrolling too;
@@ -3120,8 +3080,7 @@ entry "2026-10-05 hint rows"):
 - With diagnostics returning 3 s later,
   message space was given up 1.01 s after the reload (lines moved up by 16,
   42,
-  and 164 px)
-  and taken again when the diagnostics arrived,
+  and 164 px) and taken again when the diagnostics arrived,
   3.16 s after it.
 - With a TypeScript 7.0.2 server,
   hints and diagnostics arrived within 1 ms of each other at the first open
@@ -3471,8 +3430,7 @@ and `render/MainMinimap.kt`.
   and `LEAD` more on the side a fling is heading toward (`Heading`,
   `Geometry::bands_toward`),
   so the work and the memory follow the view and not the length of the file,
-  and a fling that moves the track by several bands in the time a picture takes
-  does not run past the picture's end.
+  and a fling that moves the track by several bands in the time a picture takes does not run past the picture's end.
   Every line in the bands is drawn;
   nothing is sampled.
 - The inks are the syntax classes and the palette of the source text in the dark and the light scheme
@@ -3482,22 +3440,19 @@ and `render/MainMinimap.kt`.
   and the foreground at 0.14 opacity with a boundary for the other matches.
   A change of scheme builds the picture again.
 - The viewport box is the share of the text the view shows,
-  never shorter than 20 px (CodeGlance Pro's
-  `MIN_VIEWPORT_HEIGHT`),
+  never shorter than 20 px (CodeGlance Pro's `MIN_VIEWPORT_HEIGHT`),
   so a very long file keeps a box that can be grabbed.
   Its fill is the foreground ink at 0.15 opacity at rest,
   0.25 under the pointer,
   and 0.35 while it is dragged,
-  as in
-  CodeGlance Pro,
+  as in CodeGlance Pro,
   and its border is 1 px at rest and 2 px under the pointer and while dragged.
   CodeGlance Pro's border thickness is zero;
   the border is added so that no state is told by one channel only.
   The pointer cursor is the third channel:
   a hand over the picture outside the box,
   where a press jumps,
-  and the arrow
-  over the box,
+  and the arrow over the box,
   while it is dragged,
   and below the end of a picture shorter than the view (CodeGlance Pro shows the hand
   only where `y` is above the end of the drawn picture).
@@ -3514,9 +3469,7 @@ and `render/MainMinimap.kt`.
   and the caret room.
   The source column's minimum is 288 px (the 240 px it had,
   plus the 48 px the minimap takes at that size),
-  so the
-  minimap
-  never narrows the text below its old minimum.
+  so the minimap never narrows the text below its old minimum.
 
 ### How it scrolls
 
@@ -3604,12 +3557,10 @@ and `render/MainMinimap.kt`.
   above and below the track the view stops at its ends.
   A drag never moves the caret.
 - A wheel turn over the minimap scrolls the view exactly as over the text:
-  the minimap is a child of the scrolling
-  view,
+  the minimap is a child of the scrolling view,
   counter-translated so it stands still,
   and its touch area has no scroll handler,
-  so the toolkit's own wheel
-  physics get the event.
+  so the toolkit's own wheel physics get the event.
   CodeGlance Pro also hands the wheel to the editor (`MouseEventAdapter.redispatch`).
 - The box and the slide of the picture follow the scroll live,
   from the scroll offset and the height of the text alone,
@@ -3626,15 +3577,11 @@ and `render/MainMinimap.kt`.
   the arrows,
   Home,
   and End are unchanged,
-  and a press on the minimap leaves
-  the
-  keyboard focus on the source view.
+  and a press on the minimap leaves the keyboard focus on the source view.
 - A drag,
   a press,
   and a page step set the offset and paint the tile of the new place before the next frame,
-  the way a
-  caret
-  key does,
+  the way a caret key does,
   because a tile built by the worker for a place the drag has already left would arrive out of date and leave
   the text blank while the pointer moves over a long file.
   The hold at the tile's edge (see "A jump faster than the tile") covers drags as well:
@@ -3646,9 +3593,7 @@ and `render/MainMinimap.kt`.
 - The minimap is a slider for assistive tools,
   labelled "Source minimap",
   with the offset as its value,
-  the scroll
-  range as
-  its maximum,
+  the scroll range as its maximum,
   and a page up or down as its increment and decrement.
 - The editor's own scroll bar:
   CodeGlance Pro keeps it by default (`hideOriginalScrollBar = false`).
@@ -3701,8 +3646,7 @@ and `render/MainMinimap.kt`.
 - Its preview of the code under the pointer after 400 ms (`showEditorToolTip`) and its 7 px gutter for resizing the
   minimap are not implemented (see Limits and follow-ups).
 - A press below the end of a short picture jumps to the last line (`fitLineToEditor` clamps),
-  and only the left button
-  presses.
+  and only the left button presses.
 - The box's rounded corners (radius 5) are kept for boxes taller than 20 px and square below,
   as in CodeGlance Pro.
 
@@ -3836,8 +3780,7 @@ section "Stages 5 and 6".
   longest 19.6 ms),
   and shapes a median of 37 of the 199 lines of the picture,
   the others coming from the row cache.
-- A picture is compared with the box average of the window's own pixels by
-  `src/native/minimap_reflection_tests.rs`.
+- A picture is compared with the box average of the window's own pixels by `src/native/minimap_reflection_tests.rs`.
   The worst pixel and the mean difference were measured at scale 1:
   plain 13 and 0.45,
   find matches 13 and 0.68,
@@ -3890,8 +3833,7 @@ section "Stages 5 and 6".
 ### Minimap checks
 
 `mise run //package/ide/app:test:minimap` runs the integration tests without a window:
-the geometry (`tests/minimap.rs`)
-and the scene (`tests/minimap_scene.rs`:
+the geometry (`tests/minimap.rs`) and the scene (`tests/minimap_scene.rs`:
 the plan of bands and chunks,
 the most bands a texture holds at every scale and limit,
 the glyphs of a slice in the palette's inks,
@@ -3931,8 +3873,7 @@ at display scales one and two,
 with a control that a window read three pixels aside does not match),
 and `src/native/tall_window_minimap_tests.rs`
 (a window of 3,500 and of 12,000 px keeps a picture with the texture of glyphs,
-rendered in chunks that are not
-blank,
+rendered in chunks that are not blank,
 and a long file in a tall window keeps its picture within the device's texture limit;
 a window of 12,000 px over the harness device of 8,192 px gets two textures that cover the track,
 and a picture cut for a limit of 1,536 and of 1,024 rows is three and four textures whose texels,
@@ -4031,8 +3972,7 @@ with a row map of 121 rows) and
 In 10 such runs on `main` the first of these failed once with the same assertion (left 120,
 right 147).
 The row count the test reads before its Down presses is larger than the row map's count afterwards,
-so the test reads
-the map before the measurement has finished shrinking it;
+so the test reads the map before the measurement has finished shrinking it;
 the find box failure was found later (2026-10-21):
 the right click landed where the clamped menu rests on its last entries,
 and a release more than 300 ms after the menu opened runs the entry under the pointer
@@ -4072,8 +4012,7 @@ With the fluent palette that ink is white on `#0078D4` in both color schemes,
 where the palette's own selection ink is black in the dark scheme.
 The user chose this on 2026-10-05.
 
-Measured on rendered frames in both schemes
-by `selected_rows_use_the_ink_chosen_from_the_fill_with_measured_contrast`:
+Measured on rendered frames in both schemes by `selected_rows_use_the_ink_chosen_from_the_fill_with_measured_contrast`:
 
 - White on the fill reaches 4.53:1.
   That holds for the tree's file name,
@@ -4128,8 +4067,7 @@ and the injections were all working:
 2 of them colored before,
 872 spans,
 517 colored after.
-The measured counts of the other samples are
-33 spans and 9 colored before and 43 and 19 after for an `.mdx` file,
+The measured counts of the other samples are 33 spans and 9 colored before and 43 and 19 after for an `.mdx` file,
 and 138 and 39 before and 170 and 71 after for a file with fences in five languages.
 
 Each Markdown role takes one of the six existing hues and a second channel,
@@ -4576,8 +4514,7 @@ doubling the wait after each refused retry up to 64 s.
 Expanding,
 collapsing,
 switching files,
-and scrolling the tree (at most once a second) retry at once
-without lengthening the wait.
+and scrolling the tree (at most once a second) retry at once without lengthening the wait.
 The displayed file's folder is tried first.
 When every shown folder has a watch again,
 one line says so.
@@ -5122,8 +5059,7 @@ the session state does not wait,
 and a warning still waiting when the worker stops is written then.
 When the worker stops a server that did not answer `initialize` in time,
 the start-deadline error is followed by the warning
-`language server wrote this to standard error before it was stopped`
-with the lines so far,
+`language server wrote this to standard error before it was stopped` with the lines so far,
 and only when there are some.
 A clean shutdown,
 and a server the worker stops for any other reason,
@@ -5251,8 +5187,7 @@ and the descriptor limit is 4096.
 Every started container also gets the lowest disk weight,
 `--blkio-weight=10` and `--cgroup-conf=io.weight=10`
 (`lowestDiskWeight` and `diskWeightArguments` in the module,
-which take them from
-`package/container-limit/core`;
+which take them from `package/container-limit/core`;
 repository rule HXR in `AGENTS.md`).
 The first option sets `io.bfq.weight`,
 which the BFQ scheduler reads,
@@ -5367,8 +5302,7 @@ by the owner's decision to convert all of them:
 `bin/install.ts`,
 `bin/nested-compositor.test.ts`,
 `bin/inspect-refresh-latency.ts`,
-and the guard inspections
-`bin/inspect-annotation-guards.ts`,
+and the guard inspections `bin/inspect-annotation-guards.ts`,
 `bin/inspect-find-guards.ts`,
 `bin/inspect-ignored-guards.ts`,
 `bin/inspect-language-guards.ts`,
@@ -5390,8 +5324,7 @@ The converted files were checked with the strict options of `package/config/type
 (`strict`,
 `noUncheckedIndexedAccess`,
 `exactOptionalPropertyTypes`,
-`erasableSyntaxOnly`)
-from a scratch `tsconfig.json`,
+`erasableSyntaxOnly`) from a scratch `tsconfig.json`,
 and `module.stripTypeScriptTypes` accepts each of them.
 
 ### Running the tests
@@ -5654,8 +5587,7 @@ which the former syntax-only rule could not see.
 
 A closure that its callee requires,
 although the callee's parameter is not `'static`,
-carries rustc's own suppression
-on the closure argument,
+carries rustc's own suppression on the closure argument,
 or on the `let` statement that binds it.
 Comment directives do not suppress this rule:
 
@@ -5680,16 +5612,13 @@ What the IDE needs on the host,
 and what the linter does about it:
 
 - The shared nightly of the repository with the `rustc-dev` component,
-  and the mise tools `cargo-dylint` and
-  `dylint-link`.
+  and the mise tools `cargo-dylint` and `dylint-link`.
   Without them the linter skips every package with one note on standard error.
 - The `runtime` and `notices` artifacts,
   `target/debug/runtime` and `target/crate-licenses.json`,
-  because the IDE
-  build embeds them.
+  because the IDE build embeds them.
   `lint:clippy` prepares both before the linter runs in `lint`.
-  The prerequisite manifest `monochromatic-lint.prerequisites.jsonc` of this package names
-  `ide-runtime-artifacts`:
+  The prerequisite manifest `monochromatic-lint.prerequisites.jsonc` of this package names `ide-runtime-artifacts`:
   the linter checks the two artifacts,
   builds in `target/dylint`,
   and links both into it,
@@ -5704,8 +5633,7 @@ and what the linter does about it:
   so fill the cache with `cargo +stable fetch --locked` in this directory.
 
 The removed task `lint:closures` ran `cargo dylint --all-targets` and measured,
-on 2026-10-18 with a load average
-between 12 and 19 from other work and three runs each:
+on 2026-10-18 with a load average between 12 and 19 from other work and three runs each:
 80 to 87 seconds (median 81.4) with `target/dylint` deleted,
 15.0 to 16.9 seconds (median 16.0) with nothing changed,
 and 16.5 to 21.6 seconds (median 17.6) after touching `src/lib.rs`.
@@ -5775,8 +5703,7 @@ The native test harness (`src/native/gpu_snapshot.rs`) opens its device through 
 #### Which GPU
 
 The IDE is a read-only editor,
-so it does not rank a discrete GPU above an integrated one and does not wake
-a second GPU on its own.
+so it does not rank a discrete GPU above an integrated one and does not wake a second GPU on its own.
 The hardware adapters stay in the order the Vulkan loader lists them,
 and the first one that accepts the device wins.
 That order is the system's choice:
@@ -5816,8 +5743,7 @@ These two variables are the whole interface:
 the IDE has no command-line option for the GPU.
 
 The launcher logs the chosen adapter and the reason at info level (`RUST_LOG=info`),
-for example
-`the window is drawn on this GPU adapter=AMD Radeon RX 7600 (RADV NAVI33) (DiscreteGpu, radv)`
+for example `the window is drawn on this GPU adapter=AMD Radeon RX 7600 (RADV NAVI33) (DiscreteGpu, radv)`
 `why=no variable reordered the adapters, so the system's choice applies: the Vulkan loader's order ...; candidate 1 of 2`,
 with the device's storage-buffer and texture limits.
 The reason is either the loader's position of the adapter or the variable that decided.
@@ -5889,8 +5815,7 @@ no protection from this rule;
 a winit renderer that is not in this build (`femtovg` is the OpenGL one,
 and `skia`,
 `software`,
-`vello`)
-is an error that names the accepted spellings,
+`vello`) is an error that names the accepted spellings,
 because Slint would otherwise warn and draw with its default renderer on a device it chose.
 A backend that is not winit with FemtoVG on wgpu does not read `WGPU_ADAPTER_NAME` or `WGPU_POWER_PREF` through
 this program;
@@ -6267,8 +6192,7 @@ Just it."
 #### How the build carries them
 
 - `Containerfile` and `Containerfile.release` install the cargo-about version the repository lock records
-  (`chromapm.lock.json`)
-  into the build image
+  (`chromapm.lock.json`) into the build image
   (`mise run //package/ide/app:image` passes it as the build argument `CARGO_ABOUT_VERSION`;
   0.9.2 is the version this section vetted,
   and the lock has moved on).
@@ -6337,8 +6261,7 @@ Just it."
 - The `linked-crates` task writes `target/linked-crates.txt`
   from `cargo tree --frozen --edges normal,no-proc-macro` for the target the build container compiles natively
   (`x86_64-unknown-linux-gnu` on an x86_64 host,
-  `aarch64-unknown-linux-gnu` on an arm64 host)
-  for the bundle checks.
+  `aarch64-unknown-linux-gnu` on an arm64 host) for the bundle checks.
 - `about.toml` lists both release targets,
   so both executables embed the same license list.
   Measured on 2026-10-22,
@@ -6483,8 +6406,7 @@ when the prepared runtime lacks its manifest or a grammar library the manifest l
   with the system copies of both families hidden,
   the packaged binary drew the interface and the source in its own faces.
 
-The application writes language-server state and unpacked parser libraries below
-`$XDG_CACHE_HOME/monochromatic-ide`,
+The application writes language-server state and unpacked parser libraries below `$XDG_CACHE_HOME/monochromatic-ide`,
 and nothing below the configuration or data directories.
 It logs to standard output,
 warnings and errors by default and more with `RUST_LOG` (see "Log").
@@ -6507,8 +6429,7 @@ and `package/music-player/desktop-app/share/applications/`:
   The Desktop Entry Specification's `%f` is "a single file name (including the path)",
   and "if the application should not open any file the %f,
   %u,
-  %F and %U field codes must be removed
-  from the command line and ignored",
+  %F and %U field codes must be removed from the command line and ignored",
   so an application menu starts it with no argument (the home folder)
   and "open with" on a folder passes that folder's path.
   `%u` could pass a `file:` URL,
@@ -6520,8 +6441,7 @@ and `package/music-player/desktop-app/share/applications/`:
   GLib lists the entry only when the command is found on `PATH`;
   this host's systemd user session `PATH` includes `~/.local/bin`.
 - `StartupWMClass=monochromatic.ide`,
-  the Wayland app id that `src/launcher.rs` stamps on the window
-  through Slint's winit backend hook,
+  the Wayland app id that `src/launcher.rs` stamps on the window through Slint's winit backend hook,
   as the sibling `launcher.rs` files do.
   Runs with a non-winit `SLINT_BACKEND` keep Slint's own backend and get no app id;
   `inspect:native` runs the same backend and gets the app id
@@ -6626,8 +6546,7 @@ without changing either:
 - `old-cache-folders-removed`:
   a start on a cache seeded with a key folder last used 31 days ago,
   one used a day ago,
-  and the rest of a cut-short removal
-  removes the first and the third,
+  and the rest of a cut-short removal removes the first and the third,
   keeps the second,
   and renews its own folder's marker,
   before its display connection fails on purpose.
@@ -6780,8 +6699,7 @@ A manual dispatch with `dry-run` true builds and verifies everything without cre
   documents,
   three 64 MiB binary downloads,
   ten git projects with ignored `node_modules` and `target`,
-  one project without git)
-  showed its tree 519 to 2,641 ms after the compositor started (three starts),
+  one project without git) showed its tree 519 to 2,641 ms after the compositor started (three starts),
   with one inotify watch.
   Of its files,
   `rg --files` with the application's arguments lists 15,429.

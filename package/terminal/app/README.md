@@ -8,11 +8,9 @@ A Slint desktop terminal prototype backed by Ghostty's `libghostty-vt` terminal 
 
 The prototype runs the user's shell inside a PTY,
 feeds shell output through `libghostty-vt`,
-and keeps smooth
-Slint-owned pixel scrolling over scrollback.
+and keeps smooth Slint-owned pixel scrolling over scrollback.
 A background PTY reader thread forwards bytes to the Slint UI thread,
-where `TerminalEngine` remains because
-`libghostty-vt` handles are `!Send + !Sync`.
+where `TerminalEngine` remains because `libghostty-vt` handles are `!Send + !Sync`.
 
 ## Scope
 
@@ -31,8 +29,7 @@ where `TerminalEngine` remains because
 - Resize:
    Slint reports viewport pixels to Rust.
    Rust computes terminal columns and rows from fixed cell metrics,
-   calls
-  `Terminal::resize`,
+   calls `Terminal::resize`,
    and resizes the PTY.
 - Input:
    `FocusScope` forwards text,
@@ -44,8 +41,7 @@ where `TerminalEngine` remains because
    `portable-pty` spawns `$SHELL` or `/bin/sh`,
    reads output on a worker thread,
    writes keyboard bytes,
-   and resizes
-  the kernel PTY.
+   and resizes the kernel PTY.
 
 ## Offline build inputs
 
@@ -134,8 +130,7 @@ and `SCROLLBACK_ROWS` type definitions.
 `lib.rs` notes all handles are `!Send + !Sync`.
 This prototype keeps `TerminalEngine` on the Slint UI thread inside `Rc<RefCell<_>>`.
 The PTY reader thread sends byte chunks through `std::sync::mpsc`;
-a Slint `Timer` drains that channel on the UI thread and
-feeds `TerminalEngine`.
+a Slint `Timer` drains that channel on the UI thread and feeds `TerminalEngine`.
 
 ## PTY dependency
 
@@ -144,8 +139,7 @@ It supplies safe shell spawn,
 reader,
 writer,
 and resize operations without hand-written `forkpty` setup.
-The dependency is pinned to WezTerm revision
-`f78f72f2f18bf459561e3681f016365273d3e281`,
+The dependency is pinned to WezTerm revision `f78f72f2f18bf459561e3681f016365273d3e281`,
 the first revision after the `portable-pty` 0.9.0 release that upgrades `nix` from 0.28 to 0.29.
 This removes `cfg_aliases` 0.1.1 and its future-incompatible macro expansion from the build.
 Use a crates.io release again when one contains that dependency upgrade.
@@ -168,14 +162,12 @@ so every later stderr write in the process fails with `EPIPE`.
 ## Font rendering
 
 The Slint UI uses `JetBrains Mono` because the target's generic system `monospace` resolves to Noto Sans Mono,
-whose
-narrow glyphs leave visibly loose prompt spacing when Slint renders terminal output one cell at a time.
+whose narrow glyphs leave visibly loose prompt spacing when Slint renders terminal output one cell at a time.
 A hidden Slint `Text` probe measures a 32-character monospace sample through the same renderer used for terminal cells;
 Slint exposes that measured width to Rust so Ghostty resize math and Slint cell placement share one metric.
 Slint's `font-weight` and `font-italic` properties render VT bold and italic styles.
 The terminal content starts after a 2px horizontal gutter,
-and resize math subtracts that gutter before computing PTY
-columns.
+and resize math subtracts that gutter before computing PTY columns.
 The Slint scene paints cell backgrounds first,
 then glyphs with one-cell horizontal bleed,
 then underlines.
@@ -183,8 +175,7 @@ This keeps fallback Nerd Font icons used by tools such as `lsd` from being clipp
 next cell's background while preserving PTY column alignment.
 Do not fake bold by drawing the same glyph a second time with an x-offset;
 shell prompts commonly use bold SGR,
-and the
-duplicate glyph pass makes those prompt characters look distorted.
+and the duplicate glyph pass makes those prompt characters look distorted.
 
 ## Runtime library staging
 
@@ -264,28 +255,23 @@ before installing the binary in `~/.local/bin`.
 ## Commands
 
 Cargo work runs on the host when Zig and the native dev libraries are present,
-and falls back to the CachyOS
-container otherwise.
-Each task evaluates a `host_ok` predicate (cargo and zig on PATH plus
-`pkg-config --exists fontconfig freetype2`);
+and falls back to the CachyOS container otherwise.
+Each task evaluates a `host_ok` predicate (cargo and zig on PATH plus `pkg-config --exists fontconfig freetype2`);
 when all resolve it builds natively,
-and when any is missing it runs
-the identical cargo command in podman.
+and when any is missing it runs the identical cargo command in podman.
 The container lint also mounts the repository-root `clippy.toml` read-only and names it with `CLIPPY_CONF_DIR`,
 so the fleet-wide `disallowed-methods` ban applies there exactly as it does on the host,
 where Clippy finds the file in an ancestor directory.
 Zig comes from the repo-wide mise `zig` tool,
 which follows `chromapm.lock.json`.
-On an immutable-style
-Fedora the host libraries are layered with:
+On an immutable-style Fedora the host libraries are layered with:
 
 ```bash
 rpm-ostree install fontconfig-devel freetype-devel
 ```
 
 Building the container image is only needed for the container path;
-the host fallback also builds it
-automatically when missing.
+the host fallback also builds it automatically when missing.
 
 ```bash
 # package/terminal/app

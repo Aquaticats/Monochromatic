@@ -479,8 +479,7 @@ and checks each package once:
    Dylint builds the library with the active toolchain.
 3. It reads cargo's JSON records,
    keeps the two lint codes,
-   and reports each as a finding of `rust/avoidable-closure`
-   in the file,
+   and reports each as a finding of `rust/avoidable-closure` in the file,
    with the severity that the file's own configuration selects.
    A report in a file whose rule is off,
    or in a file that the run was not asked to lint,
@@ -497,8 +496,7 @@ Directories ending in `.fuzz` or `.bench` are skipped by name whatever the confi
 A package that fails to build,
 a cargo failure without any diagnostic,
 a missing library directory,
-an invalid
-prerequisite manifest,
+an invalid prerequisite manifest,
 and a run that exited `0` without printing one of cargo's records are `core/processing-failure` findings (status `2`),
 because the result would be incomplete.
 The step does not run under `--fix` or `--stdin`.
@@ -858,8 +856,7 @@ and the rule refuses comment directives.
 
 - `src/markdown_source.rs`:
   the `catch_unwind` closure that runs the parser.
-  The attribute sits on the closure argument and reads
-  "catch_unwind accepts only a callable without parameters,
+  The attribute sits on the closure argument and reads "catch_unwind accepts only a callable without parameters,
   so the borrowed source and the parser options must be captured by a closure".
 - `src/run_process.rs`:
   the `catch_unwind` closure in `contained_run`.
@@ -1207,8 +1204,7 @@ so a finding is never reported twice.
   with only ratios a finding and every ratio taken between runs of one shape:
   on a package of 250 groups reached from 250 folders,
   each folder using one child folder of every group (62,500 uses,
-  every link written)
-  and each group's own file using one folder that reaches nothing,
+  every link written) and each group's own file using one folder that reaches nothing,
   alpha.14 took 13.3 seconds,
   4.41 times alpha.13's time,
   alpha.15 3.3 seconds,
@@ -1481,8 +1477,7 @@ so the same words in another case are a near miss too.
 A text two words away is a different sentence that its author wrote on purpose,
 so no finding asks for it to be changed.
 The search reads each doc line a bounded number of times,
-so a long run of blank or plain-comment lines after the first doc line
-costs its own length and never the square of it.
+so a long run of blank or plain-comment lines after the first doc line costs its own length and never the square of it.
 Which texts count,
 with one example of each:
 
@@ -1561,8 +1556,7 @@ The check runs even when the index is the only file of its folder.
 
 An entry point is a `main.rs` that is the index of its folder (there is no `lib.rs` beside it).
 The compiler pins `fn main` to that file,
-so it may also hold `fn main` (also `async` or under an attribute)
-and plain `use` lines,
+so it may also hold `fn main` (also `async` or under an attribute) and plain `use` lines,
 which feed only `fn main`.
 No code can name `main`,
 so it cannot close a loop,
@@ -1739,8 +1733,7 @@ Every key names exactly one finding:
     and every escape stays as the source writes it,
     so `foo!("a\n", b)` gives `macro-call-foo!("a\n", b)`,
     `vec![1, 2]` gives `macro-call-vec![1, 2]`
-    and `thread_local!{ static X: u8 = 0; }` gives
-    `macro-call-thread_local!{ static X: u8 = 0; }`.
+    and `thread_local!{ static X: u8 = 0; }` gives `macro-call-thread_local!{ static X: u8 = 0; }`.
     A call written without a delimiter keeps the bare form `macro-call-<path>!`,
     which is what `bar!;` prints;
     an empty call keeps its parentheses,
@@ -1767,8 +1760,7 @@ Every key names exactly one finding:
 - A key about an entry of a `uses` folder carries the fault,
   such as `link src/a/uses/b broken`,
   because one entry can go wrong in ten ways.
-- A finding of the folder checks that is neither a use nor a link nor a glob
-  starts with its own shape word:
+- A finding of the folder checks that is neither a use nor a link nor a glob starts with its own shape word:
   `unused-link`,
   `group-file`,
   `names-group`,
@@ -1786,8 +1778,7 @@ Every key names exactly one finding:
   `space-in-file-name`,
   `listed-twice`,
   `foreign-name`,
-  `missing-entry` or
-  `order`.
+  `missing-entry` or `order`.
   `order <index file> <file> <file>` names the file that uses a file its top doc lists after it.
 - A key about a file or a folder writes its path relative to the package folder,
   and the package folder itself is written `.`,
@@ -2047,8 +2038,7 @@ and every other line stays as it is.
 - A use written in a group's own file that makes its group and another entry use each other
   is a loop finding with no key,
   so a tree that holds such a use needs the use removed rather than a line recorded.
-- A configuration naming `max-image-bytes` at or above 2^64
-  is refused with the largest accepted value in the message,
+- A configuration naming `max-image-bytes` at or above 2^64 is refused with the largest accepted value in the message,
   which costs no list line.
 
 #### How a list written before alpha.14 maps
@@ -2165,8 +2155,7 @@ and every other line stays as it is.
 - A `uses` or `file-uses` line may name a folder outside the package,
   written by the walk from the package folder,
   where alpha.16 refused the line although its own keys printed it.
-- A folder name that holds a backslash or the words ` -> `
-  is refused with one `core/processing-failure`,
+- A folder name that holds a backslash or the words ` -> ` is refused with one `core/processing-failure`,
   where alpha.16 printed a key that named another folder,
   so the name is changed rather than recorded.
 - A loop finding that two equally short routes lead back from spells the route its backward walk reached first,
@@ -2196,32 +2185,27 @@ and every other line stays as it is.
   The search for a near miss costs 0.93 to 1.07 times `0.5.2-alpha.17`'s on the same tree,
   where alpha.18's cost 69 times as much (measured on 2026-11-27,
   the two binaries and their control arms rotated through three interleaved rounds).
-  The same pass measured the layout gate over `package/git-policy/cli` and over the ZFS binding
-  reporting nothing,
+  The same pass measured the layout gate over `package/git-policy/cli` and over the ZFS binding reporting nothing,
   and its control,
   which removes the crate's two lists,
   reports 558 folder findings
   and 16 file findings under the alpha.19 build.
 - A folder name that begins with `-> `,
   ends with ` ->`,
-  or is `->`
-  is refused with one `core/processing-failure`,
+  or is `->` is refused with one `core/processing-failure`,
   where alpha.17 printed a `uses` key that the next run read as another pair of folders,
   so the name is changed rather than recorded.
-- A key about a file or an entry of a `uses` folder whose name holds a backslash
-  keeps that backslash,
+- A key about a file or an entry of a `uses` folder whose name holds a backslash keeps that backslash,
   where alpha.17 wrote `/` for it and so named a path the tree does not hold.
   A tree that holds such a name gains the line the rule prints for it,
   and an alpha.17 line for it was a line about another path.
-- An entry of a `uses` folder whose name holds a backslash or the arrow words
-  is no longer refused:
+- An entry of a `uses` folder whose name holds a backslash or the arrow words is no longer refused:
   its `link` or `unused-link` key holds the name as written,
   so a tree that holds one reports that finding and records the key.
 - A `uses` line whose name before the arrow ends in whitespace
   is refused with a `core/processing-failure` that names the line,
   where alpha.17 read that space as part of the name and reported the entry dead.
-- A dead `uses` or `file-uses` line whose folder the package does not hold
-  names that folder,
+- A dead `uses` or `file-uses` line whose folder the package does not hold names that folder,
   where alpha.17 said only to delete the line.
 - A tie between two routes of one length now spells the route whose entries sort first,
   so a loop finding of such a tree names a different route than alpha.17 did,
@@ -2229,8 +2213,7 @@ and every other line stays as it is.
   which names the use that closes the loop,
   is unchanged.
 - A listed path is read back against the package folder and written the way a key writes it,
-  so `uses ../p/src/a -> src/b` beside the package folder `p` names the use that
-  `uses src/a -> src/b` names:
+  so `uses ../p/src/a -> src/b` beside the package folder `p` names the use that `uses src/a -> src/b` names:
   that line tolerates its use where alpha.17 kept it alive and tolerated nothing,
   and a folder outside the package keeps the spelling `../outside` its keys print.
 - A group whose own file closes a loop reads the reverse index of its graph once for the package
@@ -2285,8 +2268,7 @@ what they say and what a walk costs.
   holds a backslash,
   or holds a line break is named the same way.
 - Two spellings of one use are one line:
-  `uses src/a -> src/b` beside `uses ../p/src/a -> src/b`
-  is refused as the repeat it is,
+  `uses src/a -> src/b` beside `uses ../p/src/a -> src/b` is refused as the repeat it is,
   where alpha.18 accepted both and kept both alive.
   A `file-uses` line whose folder is written that way now tolerates the use its key names,
   where alpha.18 reported it dead.
@@ -2297,8 +2279,7 @@ what they say and what a walk costs.
   the refusal names the folder and says that the five words of the shape cannot carry a name holding one,
   where alpha.18 spelled only the shape of the line.
 - A group whose own file closes a loop stops its walk as soon as every use of that group has its route,
-  so an entry that reaches the group directly costs what it cost on alpha.16
-  however large the graph behind it is.
+  so an entry that reaches the group directly costs what it cost on alpha.16 however large the graph behind it is.
   With 300 folders and 100 groups whose own files each close a loop,
   where every folder uses a child of every group and each own file uses the first folder,
   which reaches every folder,
@@ -2367,8 +2348,7 @@ and what the messages say.
   `\u{a0}` or `\u{20}`,
   where alpha.19 refused the run for a tab or a no-break space there
   and printed a space at either end of a name as itself.
-- A folder name whose arrow word is set off by a tab or a no-break space
-  is refused while the folder rule is selected,
+- A folder name whose arrow word is set off by a tab or a no-break space is refused while the folder rule is selected,
   and the refusal names that shape.
   The guard is this release's wider reader:
   alpha.19 read such a tree clean and printed a key,
@@ -2455,8 +2435,7 @@ moved none over 10,081 lists against `0.5.2-alpha.22` and a byte-identical copy 
 and changed no list's exit status or set of findings.
 Both measured on 2026-11-27.
 
-What the second passes over these three releases measured with the released
-binaries
+What the second passes over these three releases measured with the released binaries
 (each a same-vendor pass and not an independent review):
 
 - `0.5.2-alpha.20` against `0.5.2-alpha.19`,
@@ -2557,8 +2536,7 @@ and what one list of dead lines costs.
   2,000 lines cost it 20.9 times (18.4 to 23.2) and 3,500 lines 44.4 times (42.8 to 45.7),
   where this release costs 1.01 (0.49 to 1.34),
   0.99 (0.91 to 1.16) and 1.33 (1.32 to 1.41) times it,
-  and the byte-identical copy of `0.5.2-alpha.24` that is the spread of those rounds
-  gives 8.6 (3.8 to 10.7),
+  and the byte-identical copy of `0.5.2-alpha.24` that is the spread of those rounds gives 8.6 (3.8 to 10.7),
   19.2 (18.6 to 20.3) and 46.4 (46.2 to 46.9) for the same three lists.
 - The longest name the package folder holds is read once for a list,
   and a written folder text is offered the names from the first one the folder could hold,
@@ -2838,10 +2816,8 @@ A link that points into a loop of folders makes `cargo package --list` walk with
 the wrapper measured 1.9 seconds over 3038 paths with its 109 links,
 and no answer after 120 seconds with 421 added
 (`doc/planning/cli-git-source-layout.md`,
-the paragraph under section "The `uses/` links and cargo"
-that starts "Measured again on 2026-11-25"),
-which is why
-the decision record (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`)
+the paragraph under section "The `uses/` links and cargo" that starts "Measured again on 2026-11-25"),
+which is why the decision record (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`)
 writes a folder's links only once its uses no longer loop,
 and why the help of a missing-link finding carries that warning before the command it gives.
 The layout rules themselves find modules by following `mod` lines and read only the names of the entries of a
@@ -2858,8 +2834,7 @@ with the root `monochromatic-lint.config.jsonc`,
 so `mise run //package/git-policy/cli:lint` and the repository's `mise run lint`
 check whatever that configuration selects.
 It selects the layout rules for `package/zfs/request-to-openzfs-kernel-device`,
-and its `layout-git-policy-cli` block selects them for `package/git-policy/cli`
-with the crate's two lists,
+and its `layout-git-policy-cli` block selects them for `package/git-policy/cli` with the crate's two lists,
 so both commands check the crate's per-file rules and its layout.
 The block came from branch `chore/git-policy-cli-layout-rules-on-with-a-shrinking-allow-list`,
 which merged on 2026-11-26 (`a1b9b1e850`,
@@ -2957,11 +2932,9 @@ A probe of `0.5.2-alpha.21` on 2026-11-27 found no `markdown/semantic-line-break
 for a comma inside an inline code span,
 beside two findings for a plain sentence on the next line,
 so a report that the rule broke an inline code span was not reproduced.
-The whole-invocation controls of the reported behaviors are
-`a_url_inside_a_code_span_is_left_as_it_is`,
+The whole-invocation controls of the reported behaviors are `a_url_inside_a_code_span_is_left_as_it_is`,
 `a_url_that_swallowed_a_backtick_is_not_wrapped`,
-`a_pipe_table_is_left_as_it_is` and
-`doc_comments_in_a_fenced_listing_in_markdown_are_left_as_written`
+`a_pipe_table_is_left_as_it_is` and `doc_comments_in_a_fenced_listing_in_markdown_are_left_as_written`
 in `run_command_whitespace_fix_tests.rs`.
 Each runs the flag that could apply its fix,
 so the table control and both URL controls run `--fix-content` too.
@@ -3045,8 +3018,7 @@ Projected comments and nested paragraphs retain their existing continuation logi
 A Rust doc comment can still carry the indentation of its first continuation line.
 A break inside a block quote is written with the quote markers of the paragraph's own first line,
 so a line broken there begins with its markers and copies no deeper indent.
-That keeps the new line in the quotation in the raw text and not only through the laziness
-CommonMark 0.31.2,
+That keeps the new line in the quotation in the raw text and not only through the laziness CommonMark 0.31.2,
 section 5.1,
 rule 2 allows:
 a line without its marker is a lazy continuation that a later edit can move out of the quote,
@@ -3102,8 +3074,7 @@ no shape in a line tells `MagicBread.ca` from `first. next`,
 so a name the catalog does not hold can still be broken,
 and the price of a name it misses is a line left unbroken,
 never a name a sweep splits.
-The measured fixture `fixtures/semantic-break-parity.json` keeps the incumbent's own answer for
-`AGENTS. md here.`,
+The measured fixture `fixtures/semantic-break-parity.json` keeps the incumbent's own answer for `AGENTS. md here.`,
 which this rule now refuses,
 and `markdown_parity_tests.rs` names that one departure beside the measurement.
 A break already in a file stays as it is,
@@ -3142,8 +3113,7 @@ is no word,
 which is what the sentence about a footnote reference and an inline element above rests on.
 That reading of words inside a closed element is the round of 2026-11-29's pick,
 with the owner's veto open,
-and the readings it was picked over are measured in
-`doc/second-pass-reads-of-released-versions.md`,
+and the readings it was picked over are measured in `doc/second-pass-reads-of-released-versions.md`,
 "The sentence end is read in the prose".
 A line that ends in `e.g.`,
 `etc.` or `...` is a boundary here too,
@@ -3428,8 +3398,7 @@ and each takes only `max`:
   `shell/no-semicolon`,
   `shell/no-dollar-paren`,
   `shell/no-backtick`
-  and `shell/no-ampersand`
-  ban `|`,
+  and `shell/no-ampersand` ban `|`,
   `&&`,
   `||`,
   `|&`,
@@ -3471,8 +3440,7 @@ With no `shell:`,
 a job whose `runs-on` text contains `windows` is PowerShell and every other job is a POSIX shell.
 
 Only two `run:` forms are read:
-a block literal (`run: |`)
-and a plain one-line command.
+a block literal (`run: |`) and a plain one-line command.
 A folded,
 quoted,
 anchored,
@@ -3481,8 +3449,7 @@ tagged or flow `run:`,
 a `shell:` that is an expression or an unlisted interpreter,
 a step that is not a block mapping,
 a second document,
-and tab indentation are each a `core/processing-failure`
-at the offending byte,
+and tab indentation are each a `core/processing-failure` at the offending byte,
 because a skipped step would hide a long script from the rules.
 
 A ratchet holds a workflow at its current worst step by giving it a configuration block
@@ -3594,8 +3561,7 @@ campaign;
 `unviable.txt`,
 `outcomes.json`),
 the union of every attempt,
-and its `exit.json` records the status of the whole
-campaign.
+and its `exit.json` records the status of the whole campaign.
 Delete that directory to score everything again.
 The mechanism and its limits are in `package/mutation-test/cli-cargo-mutants/README.md`.
 
@@ -3647,14 +3613,10 @@ and a function that moves while callers still name the old file is re-exported
 (`pub use crate::closure_step_package::ClosureOutcome;`).
 A file that keeps its items and gains siblings names them in its top doc.
 
-A private field of a struct is visible only in the module that declares it and
-in that module's children,
-so the `impl` block of a struct cannot read its fields from a sibling file
-without a change.
-The splits of 2026-11-26 and 2026-11-27 widened the fields and helper methods
-the moved `impl` reads to `pub(crate)`,
-which is how `src/markdown_traversal.rs` already hands `Traversal` to
-`src/markdown_source.rs`,
+A private field of a struct is visible only in the module that declares it and in that module's children,
+so the `impl` block of a struct cannot read its fields from a sibling file without a change.
+The splits of 2026-11-26 and 2026-11-27 widened the fields and helper methods the moved `impl` reads to `pub(crate)`,
+which is how `src/markdown_traversal.rs` already hands `Traversal` to `src/markdown_source.rs`,
 and left every module a crate-root sibling,
 because the mutation scopes in `bin/mutation-scopes.ts` select files by
 `src/<name>_*.rs` globs that a file in a subfolder would leave.
@@ -3664,8 +3626,7 @@ and is the other way to split such a type.
 A constructor stays beside the type it builds,
 even when the file that reads its input moves out.
 `parse_allow_list` fills the private indexes of `AllowList`,
-so it lives in `src/layout_allow_list.rs` while `read_allow_list` moved to
-`src/layout_allow_list_reading.rs`,
+so it lives in `src/layout_allow_list.rs` while `read_allow_list` moved to `src/layout_allow_list_reading.rs`,
 and every field of the type stays private to the module that declares it.
 
 A re-export is what the callers name,

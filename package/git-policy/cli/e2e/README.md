@@ -2,8 +2,7 @@
 
 End-to-end workload replay for monochromatic-git-policy-cli concurrent commits.
 It is the "Container end-to-end verification" part of
-[`doc/decision/cli-git-concurrent-commits.md`](../../../../doc/decision/cli-git-concurrent-commits.md)
-and slice 8 of
+[`doc/decision/cli-git-concurrent-commits.md`](../../../../doc/decision/cli-git-concurrent-commits.md) and slice 8 of
 [`doc/concurrent-commits-implementation-plan.md`](../doc/concurrent-commits-implementation-plan.md).
 Fresh dummy repositories replay realistic concurrent-agent workloads through the native `git` wrapper (`src/`),
 and an invariant checker judges every run.
@@ -27,8 +26,7 @@ mise run //package/git-policy/cli:test:e2e:concurrent:native --seed 1 --scenario
   The task exits non-zero when any scenario fails or errors.
 - `--scenario` takes comma-separated scenario names;
   `--git` takes comma-separated Git releases,
-  and the image provides its installed Git's release only (the report lines
-  name it).
+  and the image provides its installed Git's release only (the report lines name it).
 - The native executable is tested with the image's current Git and prints a warning on an older one without refusing
   it (owner decision,
   2026-11-04:
@@ -41,8 +39,7 @@ mise run //package/git-policy/cli:test:e2e:concurrent:native --seed 1 --scenario
   36 scenarios passed and 2 skipped.
 
 The TypeScript wrapper that this suite first verified is retired;
-its last commit is
-`f4fc1fa213ece65672e4314983a75266837892f9`,
+its last commit is `f4fc1fa213ece65672e4314983a75266837892f9`,
 and the sections that describe measurements say so where they cite it.
 
 - `E2E_WRAPPER` (empty or `native`,
@@ -182,8 +179,7 @@ its commits now wait prepared at a frozen service while `git gc --prune=now` run
   Their properties (no lost commit,
   no stray state,
   a consistent index,
-  a pushed remote) are held by
-  the `sigkill-service-*` scenarios and by `sigkill-queued`.
+  a pushed remote) are held by the `sigkill-service-*` scenarios and by `sigkill-queued`.
 
 ## Container
 
@@ -204,8 +200,7 @@ its commits now wait prepared at a frozen service while `git gc --prune=now` run
   from `openssh`.
 
 The wrapper's directory comes before `/usr/bin` on each scenario's `PATH`,
-so the wrapper finds the packaged Git behind
-itself.
+so the wrapper finds the packaged Git behind itself.
 Pacman checks package signatures (`SigLevel = Required DatabaseOptional`).
 
 The native image adds `/opt/native/bin/git`,
@@ -317,8 +312,7 @@ or exits `1` with the plain "changed N times while this commit was being prepare
 retries ran out and nothing landed (`landedOrConflicted`,
 `scenario-model-fixture.ts`).
 A worker that deletes or renames away a path an in-flight worker creates
-(or a path created by an in-flight worker before that one)
-waits until that worker's wrapper exited instead,
+(or a path created by an in-flight worker before that one) waits until that worker's wrapper exited instead,
 because until that commit lands the path is in neither the deleting commit's preparation base nor its worktree,
 and native `git commit -- <path>` fails with "pathspec did not match" the same way.
 The workload then stays a valid sequential-per-path history.
@@ -362,8 +356,7 @@ Baselines prove the harness sound and must pass on today's build:
   then real Git amends it with other bytes,
   stages the replaced blob,
   and plants `refs/heads/stale.lock`.
-  It passes only when the checker reports exactly
-  `index-no-revert`,
+  It passes only when the checker reports exactly `index-no-revert`,
   `landed-bytes`,
   `no-leftovers`,
   `remote-contains`,
@@ -392,8 +385,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   the first agent edits one line and is queued at a frozen service,
   the second edits the line after it,
   the line before it,
-  or inserts a line right after it (seeded)
-  and is queued behind it,
+  or inserts a line right after it (seeded) and is queued behind it,
   so its captured bytes hold both edits.
   Both must land and the tip must hold the bytes the second captured.
 - `interleaved-index-writers`:
@@ -401,8 +393,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   the adds run one after another,
   because two adds that overlap meet each other's `index.lock` and native Git refuses
   the second with exit 128 (the wrapper no longer serializes them:
-  a forwarded index writer competes only on Git's own
-  `index.lock`,
+  a forwarded index writer competes only on Git's own `index.lock`,
   `doc/planning/cli-git-resident-service.md`,
   "Step 4d" deletions);
   every add must succeed,
@@ -496,8 +487,7 @@ Design scenarios exercise the accepted concurrent-commit design:
 - `sigkill-service-offset`:
   six agents are queued at a frozen service,
   the service resumes,
-  and the harness kills it
-  0 to 5 ms later,
+  and the harness kills it 0 to 5 ms later,
   inside the batch,
   then restarts it.
   `service-killed-with-agents-waiting` fails when every agent had its answer before the kill.
@@ -514,8 +504,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   `src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_server.rs`),
   requeues the claims and runs them.
   The scenario therefore waits the lease plus a margin (`CLAIM_RECOVERY_BUDGET_MS`,
-  counted from the kill)
-  for the records to settle,
+  counted from the kill) for the records to settle,
   and `killed-service-claims-recovered-within-lease` fails when they are not settled by then,
   however late the wait observes it.
   The generic 30 s settle wait of the observation is shorter than the lease and would report the claims as unfinished.
@@ -575,12 +564,10 @@ which is how scenarios pin interleavings and inject kills.
 
 Only `baseline-hooks-config`,
 `hooks-config-concurrent`,
-`baseline-lint-staged` and `lint-staged-stash-concurrent`
-register a config hook
+`baseline-lint-staged` and `lint-staged-stash-concurrent` register a config hook
 (`hooks: 'config'` in `RepositoryOptions`,
 `repository-model-fixture.ts`),
-which `repository-setup-fixture.ts` writes with
-`git config hook.e2e-<event>.command "<hook program> <event>"` and
+which `repository-setup-fixture.ts` writes with `git config hook.e2e-<event>.command "<hook program> <event>"` and
 `git config --add hook.e2e-<event>.event <event>`.
 The wrapper runs no external hook,
 so the hook program is a canary:
@@ -591,8 +578,7 @@ The lint-staged pair still drives its instrument (a lint-staged sequence) throug
 so what they check is not what they were written for ("Scenarios whose instrument no longer runs").
 Every other scenario installs no hook and uses the instruments of "Commit service".
 
-Traditional hooks (executable files in `.git/hooks` or a `core.hooksPath` directory)
-are unsupported by the wrapper,
+Traditional hooks (executable files in `.git/hooks` or a `core.hooksPath` directory) are unsupported by the wrapper,
 and any use is undefined behavior,
 so the suite installs none and `RepositoryOptions` cannot express them.
 
@@ -651,11 +637,9 @@ see "Commit service").
   `auto-push to origin failed` note or its `monochromatic-git-policy-cli: auto-push: not published:` line,
   on its own stderr or,
   because the service pushes after the commit returns,
-  on the stderr of a later wrapped command
-  in the same repository
+  on the stderr of a later wrapped command in the same repository
   (the observation runs one `git status --short` when the service left a notice,
-  so the notice reaches a stderr)
-  (owner decision,
+  so the notice reaches a stderr) (owner decision,
   `doc/decision/cli-git-concurrent-commits.md` "Amending published history",
   narrowed on 2026-10-19 to merges that conflict).
 - `no-leftovers`:
@@ -703,8 +687,7 @@ start offsets,
 interleavings,
 trace windows,
 synthesized content,
-kill offsets)
-come from a generator derived from the run seed and the scenario name plus Git version,
+kill offsets) come from a generator derived from the run seed and the scenario name plus Git version,
 so filtering never shifts another scenario's decisions.
 Each result line prints a workload digest over labels,
 selections,
@@ -761,8 +744,7 @@ Every seed passed with no failure and no harness error.
 
 Before replay degradation existed,
 seed 1 on Git 2.39.5 failed 12 of 36 runs:
-every commit that lost a landing race exited `2` with `transaction-failed`
-carrying `git merge-tree` usage text.
+every commit that lost a landing race exited `2` with `transaction-failed` carrying `git merge-tree` usage text.
 No invariant was violated then either:
 nothing landed,
 and nothing was lost.
@@ -775,17 +757,14 @@ so they detect the regression.
 
 - The replay conflicts `concurrent-trace-replay` reported under subsumption alone
   (a commit's own edit rewrote lines another in-flight commit had just added,
-  for example `trace/p1538` on seed 1 with 2.55.0 and `trace/p627` on seed 2 with 2.40.0)
-  are decided by capture order:
+  for example `trace/p1538` on seed 1 with 2.55.0 and `trace/p627` on seed 2 with 2.40.0) are decided by capture order:
   the later capture's bytes land
   (`SPEC.md` "Capture order").
-- Seed 2 on 2.55.0 failed `t7` with
-  `fatal: pathspec 'trace/p5500' did not match any files`,
+- Seed 2 on 2.55.0 failed `t7` with `fatal: pathspec 'trace/p5500' did not match any files`,
   because `t7` deleted a path another in-flight commit was adding.
   The harness now waits for the landing of an in-flight commit that creates a path before another commit removes it
   (see "Commit-shape trace").
-- A first seed-3 run failed `concurrent-trace-replay` on 2.40.0 with
-  `landed-bytes [t9 d9059a229200 trace/p1015]`:
+- A first seed-3 run failed `concurrent-trace-replay` on 2.40.0 with `landed-bytes [t9 d9059a229200 trace/p1015]`:
   `t9` kept the landed bytes of a path a later capture had landed first,
   which capture order prescribes and the checker did not accept yet.
   `landed-bytes` now accepts exactly that case
@@ -914,8 +893,7 @@ because the two backends differ in four ways a guest step meets on every command
 - the guest's hostname:
   a libvirt guest answers the name the run gave it,
   and an OVHcloud instance answers `mvm-<name>`,
-  which is the name `mvm` created and the name the crate's guest arms compare
-  `gethostname()` with;
+  which is the name `mvm` created and the name the crate's guest arms compare `gethostname()` with;
 - how a command runs as root:
   a libvirt guest's command runs through the QEMU guest agent,
   which is root,
@@ -939,17 +917,13 @@ and not at the first step that reaches a guest.
 ### What a driver's guest gets, and what does not run on `ovh` yet
 
 A driver's `create` hands the recipe no image word,
-so the recipe names the one
-its backend should get:
+so the recipe names the one its backend should get:
 `libvirt` takes `mvm`'s own Ubuntu 24.04 template,
 and `ovh` takes the catalogue's `Ubuntu 24.04`,
-the release this package's arms and
-the recipe's packages are written for.
+the release this package's arms and the recipe's packages are written for.
 That is the record's `defaultGuestImage`,
-and a run that wants another release names it with `--guest-image <name>` on the
-recipe's command line.
-A driver whose image must differ therefore needs an
-option of its own;
+and a run that wants another release names it with `--guest-image <name>` on the recipe's command line.
+A driver whose image must differ therefore needs an option of its own;
 none does today.
 
 Nothing an arm does is refused on `ovh` any more.
@@ -957,16 +931,14 @@ Every arm script this package runs reads and writes `/mnt/shared`,
 and a backend
 that mounts no share there has the folder made once,
 as root,
-owned by the
-account every `scp` and `ssh` runs as
+owned by the account every `scp` and `ssh` runs as
 (`bin/mvm-guest-shared-folder.ts`:
 `install --directory`,
 one command,
 once per guest).
 Pushes go into that folder and pulls come out of it,
 so an arm's script,
-its log and its `DONE=` status line reach and leave the guest the same way on
-either backend.
+its log and its `DONE=` status line reach and leave the guest the same way on either backend.
 
 Two things a run should know:
 
@@ -974,11 +946,9 @@ Two things a run should know:
   and for a reason of `mvm`'s own:
   it never stops,
   pauses,
-  shelves or resumes an
-  OVHcloud instance (`package/mvm/cli/README.md`,
+  shelves or resumes an OVHcloud instance (`package/mvm/cli/README.md`,
   "OVHcloud Public Cloud backend"),
-  so a guest that did not come back could be
-  neither reset nor inspected
+  so a guest that did not come back could be neither reset nor inspected
   (`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`);
 - `e2e/zfs-step-22-measurements-guest.ts` reads a detached script's log the way its backend allows:
   `e2e/step-22-arms/detached-step.ts`'s `readersOfOneRun` decides which handlers the run gets.
@@ -1179,8 +1149,7 @@ so the round itself is what leaves none behind:
   which replaced the bound of six machines this list carried until 2026-11-30T13:13:37-05:00);
 - make one machine at a time;
 - destroy your own machine by its name (`mvm --backend ovh destroy <name>`,
-  which the recipe's
-  `destroy` step runs) and never `destroy --all`,
+  which the recipe's `destroy` step runs) and never `destroy --all`,
   which deletes every `mvm-*` machine in the project,
   including another round's;
 - destroy it when its step is done and whenever a step fails,
@@ -1207,10 +1176,8 @@ The run named `--backend ovh`,
 `--guest-image 'Ubuntu 24.04'`,
 `MVM_OVH_FLAVOR=b3-16`,
 the size `mvm`'s own README and `flavors.ts` doc name as
-an example of a larger flavour (the guest's own processor count and memory were
-not read before it was destroyed,
-so the size rests on that documentation and on
-the create log's `flavor b3-16` line),
+an example of a larger flavour (the guest's own processor count and memory were not read before it was destroyed,
+so the size rests on that documentation and on the create log's `flavor b3-16` line),
 region `BHS5` (the project's one Canadian region,
 from `mvm --backend ovh update`),
 and the machine destroyed by its name at the end.
@@ -1237,24 +1204,20 @@ whose `mvm-create.log` and log files' own times are all it records):
   so that figure is the gap between its create's last line and its toolchain log);
 - `destroy`:
   21 s of `mvm destroy` on `ovh` (its own log's first and last line),
-  39 s for
-  the step as a whole,
+  39 s for the step as a whole,
   and 2.1 s on the local guest.
 
 A wrapper driver ran there too,
-`e2e/doctor-zfs-route-guest.ts` with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16` and no
-other change to how it is called
+`e2e/doctor-zfs-route-guest.ts` with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16` and no other change to how it is called
 (the tasks named `libvirt` for one round of this branch and name none now,
 so the run names its own backend:
 `MVM_BACKEND=ovh` in the environment the task's command inherits,
 or `--backend ovh` after the driver's step word):
 `create` (75 s),
 `prepare` (7 m 05 s,
-kernel `6.8.0-136-generic` read from the
-guest),
+kernel `6.8.0-136-generic` read from the guest),
 `build` (9 m 40 s,
-the archive pushed into the guest's made
-`/mnt/shared`),
+the archive pushed into the guest's made `/mnt/shared`),
 `arm` (2 m 03 s) and `destroy` (35 s).
 Its `guest-arm.log` came back through `mvm pull` and holds two of the driver's
 three guest tests at `test result: ok. 1 passed` each,
@@ -1263,10 +1226,8 @@ The third test,
 `zfs_doctor_route_guest_three_groups_and_each_finding`,
 fails at `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_doctor_route_guest_tests.rs:1583` on a product answer:
 with the step-19 and step-20 facts unread,
-it expects the `cancel-command` check to be
-`unknown` and the product answers `pass`.
-No line of this branch touches the
-doctor or the cancel command,
+it expects the `cancel-command` check to be `unknown` and the product answers `pass`.
+No line of this branch touches the doctor or the cancel command,
 and no libvirt control was run for it;
 it is reported here rather than fixed.
 
@@ -1291,20 +1252,16 @@ passed in 64 s.
 Every command of that run went through a mise task of this worktree
 (`mise run //package/git-policy/cli:e2e:doctor-zfs-route` or
 `mise run //package/zfs/request-to-openzfs-kernel-device:e2e`),
-which is what puts
-the five OVHcloud names in the environment;
-the recipe's own `spawnSync('mvm')`
-inherits them,
+which is what puts the five OVHcloud names in the environment;
+the recipe's own `spawnSync('mvm')` inherits them,
 and `mvm` itself is the one mise puts first on `PATH`
 (`<repository>/node_modules/.bin/mvm`,
 from the main checkout,
-whose source is
-`main`'s;
+whose source is `main`'s;
 this branch changes no line of `mvm`).
 No `node` was started by hand,
 and no key,
-address or identifier was written
-outside this round's scratch folder.
+address or identifier was written outside this round's scratch folder.
 
 The whole run is unapproved and non-final:
 the owner declares completion,
@@ -1330,8 +1287,7 @@ which is the one set of guest-step helpers since issue 6612
 `-host-command.ts`,
 `-script.ts`,
 `-detached-script.ts`,
-`-listing.ts` and
-`-whole-run.ts`;
+`-listing.ts` and `-whole-run.ts`;
 each file answers one question,
 and this README's guest sections name which one where they mention it),
 and its arms live in `e2e/adoption-guest-arms/`,
@@ -1353,8 +1309,7 @@ The arms write the store folder `/var/lib/monochromatic-git-policy-cli/git-workt
 and open a checkout as root,
 so they run only in a throwaway guest:
 the driver borrows the ZFS binding's recipe
-(`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`)
-for the guest's creation,
+(`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`) for the guest's creation,
 its OpenZFS 2.4.4 preparation and its destruction,
 builds this crate's `native_binary` test target inside it from the same repository-shaped snapshot the container gate
 builds from,
@@ -1377,8 +1332,7 @@ and pulls its log as `store-fsync.log`.
 mise run //package/git-policy/cli:e2e:mount-git-worktree-clone-datasets -- all --backend ovh
 ```
 
-The run passes only when the pulled `adoption-arm.log` carries every `ADOPTION` and `STORE` line the driver
-expects,
+The run passes only when the pulled `adoption-arm.log` carries every `ADOPTION` and `STORE` line the driver expects,
 when `store-fsync.log` carries both `PROBE` lines,
 and when neither log holds a `SKIPPED` line,
 so an arm that returned without running fails the run.
@@ -1407,16 +1361,14 @@ a root-owned handler configuration naming only the checkout,
 and the store folder the setup run would have published.
 The pool is the guest's own file-backed pool,
 and the fixture is the design's layout:
-a checkout dataset mounted at the configured path with its own mount made
-private,
+a checkout dataset mounted at the configured path with its own mount made private,
 a sibling container,
 and a clone of the checkout's `git-worktree-clone-origin-` snapshot.
 The first configuration names no dataset,
 so the run reads the two dataset names through the design's fallback
 (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 "The datasets the sweep acts on"),
-and the shapes that name no checkout at all read them from the guest's own mount
-table
+and the shapes that name no checkout at all read them from the guest's own mount table
 (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 "With no configuration file").
 
@@ -1458,14 +1410,11 @@ The arms:
   a clone of the container's own snapshot and a clone of another checkout
   dataset's snapshot are each refused with nothing attached,
   which is item 2's shape through the product's own code,
-  and a clone of the container's snapshot carries an origin outside the
-  checkout dataset,
+  and a clone of the container's snapshot carries an origin outside the checkout dataset,
   which the origin check refuses;
 - the descriptor unmount a rollback makes:
-  a clone attached through a held descriptor after the walk's parent was
-  renamed lands at the moved path,
-  a holder inside it makes the descriptor unmount answer `EBUSY` with the mount
-  still standing,
+  a clone attached through a held descriptor after the walk's parent was renamed lands at the moved path,
+  a holder inside it makes the descriptor unmount answer `EBUSY` with the mount still standing,
   and the same call succeeds after the holder leaves;
 - three changes made while a sweep runs over 1,024 mounted clones,
   each 400 ms into its own sweep and each on the clone the run listed last:
@@ -1491,8 +1440,7 @@ The arms:
   each of which has to attach the designed clone,
   with the mount taken down and the slot's record cleared between them;
 - the `several` a second pool makes:
-  a second file-backed pool holding a dataset named
-  `monochromatic-git-checkout` is a second instance of the leaf name,
+  a second file-backed pool holding a dataset named `monochromatic-git-checkout` is a second instance of the leaf name,
   and the sweep refuses with a status of 2,
   lists both instances and the leaf name it looked for,
   and mounts nothing.
@@ -1500,14 +1448,12 @@ The arms:
 The arm's no-configuration lines are its `SWEEP no-configuration` markers,
 one per shape and one for the second pool.
 
-The arms print `MEASUREMENT sweep-attach-ms=` and
-`MEASUREMENT child-bound-listing-ms=` lines beside their assertions,
+The arms print `MEASUREMENT sweep-attach-ms=` and `MEASUREMENT child-bound-listing-ms=` lines beside their assertions,
 and the driver fails a run whose pulled log lacks a line or a marker.
 
 ### The delegation arm
 
-`delegation` answers the owner's question of 2026-11-22 by a run rather than by
-reading:
+`delegation` answers the owner's question of 2026-11-22 by a run rather than by reading:
 under the design's own grants
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 "Scoped delegation"),
@@ -1528,11 +1474,9 @@ and the driver fails a run whose pulled log lacks one.
 ### The `snapdir` step
 
 `snapdir` shows what each value of the property does,
-which the project's third answer of 2026-11-22 asked for before the setup sets
-it.
+which the project's third answer of 2026-11-22 asked for before the setup sets it.
 For each of the property's three values it reads the value back,
-lists the checkout's `.zfs` directory as the guest's account under the design's
-grants,
+lists the checkout's `.zfs` directory as the guest's account under the design's grants,
 enters a snapshot's directory by name,
 and counts the kernel's snapshot rows before and after,
 each from a fresh mount because a control directory the kernel already resolved
@@ -1556,17 +1500,14 @@ the escaped dot asserts the directory itself.
 The arm does not test the distro's mount generator:
 the integration pass ran that question with its own positive control,
 found a unit for the checkout dataset and none for a clone-container child,
-and this arm's attempt at the same reading was dropped rather than kept without
-one.
+and this arm's attempt at the same reading was dropped rather than kept without one.
 
 What the run of 2026-11-22 showed:
-the account may clone the checkout to a dataset named
-`monochromatic-git-checkout` inside the container,
+the account may clone the checkout to a dataset named `monochromatic-git-checkout` inside the container,
 and may do none of the rest.
 The clone inherits `mountpoint=legacy`,
 which the distro's `zfs-mount-generator` and `zfs mount -a` both skip,
-so root mounts that name into the host's namespace only through the route's own
-descriptor attach at a slot.
+so root mounts that name into the host's namespace only through the route's own descriptor attach at a slot.
 A row inside the container is therefore a managed clone and never the checkout,
 and the sweep ignores it
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
@@ -1577,8 +1518,7 @@ step 8,
 
 `propagation-step-guest.ts` runs plan step 19's private-propagation step
 (`package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
-and `SPEC.md`'s passage of the same name)
-in a guest of the adoption driver's recipe:
+and `SPEC.md`'s passage of the same name) in a guest of the adoption driver's recipe:
 one file-backed pool,
 a checkout dataset mounted at `/root/propagation-checkout`,
 and one phase per state the kernel can hand the step.
@@ -1586,8 +1526,7 @@ and one phase per state the kernel can hand the step.
 The step's kernel half is what no control on a person's machine may run,
 because it changes a mount and reads the kernel's own answer about it,
 and no root mode reaches the step in this release:
-its call at the head of `boot-reconcile` and of the default sweep is plan step
-19's wiring,
+its call at the head of `boot-reconcile` and of the default sweep is plan step 19's wiring,
 which is not built.
 So the arm calls the step itself,
 as root,
@@ -1620,18 +1559,15 @@ The phases:
 
 Every phase runs in a mount namespace of its own,
 which is what makes a mount die with its phase,
-and each one compares the record's set with `findmnt`'s answer and the mount's
-unique number before and after,
+and each one compares the record's set with `findmnt`'s answer and the mount's unique number before and after,
 so a set that changed another instance fails the arm.
 
-The same arm carries the accepted design's measurement of the provisional
-systemd trigger
+The same arm carries the accepted design's measurement of the provisional systemd trigger
 (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 "The trigger the route adds,
 and what it must show").
 It writes the gate and the propagation pair the release code builds,
-with a stand-in gate whose `ExecStart` does nothing and whose `ExecReload`
-appends one line,
+with a stand-in gate whose `ExecStart` does nothing and whose `ExecReload` appends one line,
 because this release's gate does not call the step;
 then it replaces the checkout mount at a person's pace
 (the count is fixed in the arm before the run),
@@ -1640,11 +1576,9 @@ and the gate once inside the reading window,
 waits a quiet interval for a loop,
 and finally bursts replacements to read where the three limits sit.
 The two rules turn those readings into "the trigger stays" or "is dropped";
-the numbers are in
-`doc/planning/cli-git-zfs-private-propagation-guest-measurements.md`.
+the numbers are in `doc/planning/cli-git-zfs-private-propagation-guest-measurements.md`.
 
-Its build and its arm both run detached through
-`bin/mvm-guest-detached-script.ts`'s helpers,
+Its build and its arm both run detached through `bin/mvm-guest-detached-script.ts`'s helpers,
 so the driver holds no plain long command at all and is not in the list below.
 
 ```sh
@@ -1714,12 +1648,10 @@ MVM_BACKEND=ovh mise exec -- node e2e/shutdown-unmount-guest.ts all --name <gues
 
 ## The ZFS start-probe arms
 
-`start-probe-guest.ts` runs the root probe's own arms in a guest of the same
-recipe:
+`start-probe-guest.ts` runs the root probe's own arms in a guest of the same recipe:
 its arms live in `e2e/start-probe-arms/`,
 one file per group of them,
-and the names they share and the shell header every arm starts with are in
-`probe-fixture.ts`.
+and the names they share and the shell header every arm starts with are in `probe-fixture.ts`.
 the compatibility gate,
 the private namespace and the scratch tmpfs,
 the exclusive attach of the probe dataset's `ready` snapshot,
@@ -1728,8 +1660,7 @@ the move and the unmount from a second process,
 and the record under `/run`
 (`doc/planning/cli-git-zfs-start-probe-design.md`,
 "The arms").
-Every arm starts the built wrapper through the words
-`monochromatic-git-policy-cli zfs-root start-probe`,
+Every arm starts the built wrapper through the words `monochromatic-git-policy-cli zfs-root start-probe`,
 and the one arm whose point is a step that finishes after the shipped bound
 runs the same build made with `--features start-probe-raised-deadline`,
 because the release compiles the deadline variable out
@@ -1749,14 +1680,12 @@ The no-configuration arm is the project's answer of 2026-11-22 for the probe
 the probe needs no configuration file"):
 
 - with no file the record's verdict passes,
-  and its source is `nosnap/git-worktree-probe` in the pool that holds the
-  checkout,
+  and its source is `nosnap/git-worktree-probe` in the pool that holds the checkout,
   which is the design's own name;
 - the dataset is then renamed away,
   and the same run leaves the `ENOENT` record,
   not exercised with `missing-source`,
-  whose mode line names the `zfs create` and `zfs snapshot` commands plan step
-  19's setup runs.
+  whose mode line names the `zfs create` and `zfs snapshot` commands plan step 19's setup runs.
 
 Its lines are the `NO-CONFIGURATION` markers,
 and the driver fails a run whose pulled log lacks one.
@@ -1765,8 +1694,7 @@ because a sleep races the probe's own start-up:
 the killed-worker control of `green` waits for the started record,
 and `m7-scan`'s late-mount control waits for the probe's own mount to appear in a
 namespace before it mounts the source a second time.
-The start-probe measurements of steps 6 and 10 run from the same driver's other
-steps;
+The start-probe measurements of steps 6 and 10 run from the same driver's other steps;
 this section covers only what the no-configuration answer added.
 
 ```sh
@@ -1787,8 +1715,7 @@ their order,
 their options and the log each writes are what the step always sent,
 and only how the command is started and how its end is read changed.
 The guest's name check is in the launcher,
-so a command that reached another machine's guest refuses before the step file
-starts,
+so a command that reached another machine's guest refuses before the step file starts,
 and that refusal is this host's at once:
 the launcher's own status is read,
 and a status other than zero is reported with the launcher's command,
@@ -1796,19 +1723,15 @@ its status and the guest's name
 (`bin/mvm-guest-detached-script.ts`).
 A check inside the step file refuses itself too,
 and writes the status line the host waits for before it exits,
-so a wrong guest is reported at the host's next look instead of at the end of
-the script's bound;
+so a wrong guest is reported at the host's next look instead of at the end of the script's bound;
 that is the shape the step 22 driver sends
 (`bin/mvm-guest-command-line.ts`).
 `removal-lineage-proof-guest.ts`,
-`settling-command-guest.ts` and
-`cancel-and-settle-commands-guest.ts`
-carry no name check in their scripts at all,
+`settling-command-guest.ts` and `cancel-and-settle-commands-guest.ts` carry no name check in their scripts at all,
 because the host names the guest in `mvm exec`,
 and their launcher's status is read the same way,
 so a guest `mvm` cannot ask is refused for them as well.
-A build that ends nonzero is reported with its own status and the tail of its own
-log.
+A build that ends nonzero is reported with its own status and the tail of its own log.
 In issue 6639's own guest,
 the two builds finished in 3m 16s and 3m 08s,
 the whole `green` step took 7m 11s
@@ -1888,8 +1811,7 @@ and the run passes only when the pulled log holds every line and no `SKIPPED` li
   a unit whose own stop ends it takes no fallback and is never signalled,
   and a unit the manager refused to stop,
   a unit whose task stayed past the stop,
-  and a unit the manager brought back
-  each have their tasks ended through the signal stage,
+  and a unit the manager brought back each have their tasks ended through the signal stage,
   with the pool read after them;
 - a task of another account,
   which the pin and the signals reach through the handler's own privilege,
@@ -1968,20 +1890,17 @@ the other two shapes leave a mount of ours at the slot that the host unmounts,
 "A holder whose copy is locked (V10)"):
 it quotes the guest's own manual on lingering,
 gives the account a user manager with `loginctl enable-linger`,
-and reads the kernel's own answers around a stop of a unit that holds a copy of a
-slot mount.
+and reads the kernel's own answers around a stop of a unit that holds a copy of a slot mount.
 It makes that state twice,
 once with `PrivateMounts=yes` alone and once with `PrivateUsers=yes` as well,
 and the arm makes it a third time,
-because a guest's systemd may give the first shape a mount namespace the initial
-user namespace still owns.
+because a guest's systemd may give the first shape a mount namespace the initial user namespace still owns.
 It prints one `MEASURE` line per fact and pulls `forced-act-measurement.log` back,
 and a run fails when the log lacks one of its markers.
 
 The stop is a system call answer and not a program's phrasing of one:
 `umount` prints `not mounted` for the `EINVAL` a locked mount gives,
-so the step calls `umount2` and `mount(MS_MOVE)` through `ctypes` and prints the
-errno each one answered.
+so the step calls `umount2` and `mount(MS_MOVE)` through `ctypes` and prints the errno each one answered.
 
 `arm` runs the arm alone behind a build that already ran in the same guest,
 which is what a second look at one phase costs instead of a whole build.
@@ -2042,8 +1961,7 @@ each from the run's log folder and the clock of the machine that drove it:
 Three runs of the same phase came before this one,
 and each named what it lacked:
 one ended at the manager's own start of its timer,
-one reported `the-unit-stayed` for a unit its journal shows running again one second after
-the stop,
+one reported `the-unit-stayed` for a unit its journal shows running again one second after the stop,
 and the third carried the manager's own sentence for it.
 The design's round 6 paragraph holds what each changed.
 
@@ -2072,8 +1990,7 @@ FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-hol
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "What force does on a ZFS removal,
 two refusals without it,
-and the foundation pick")
-against a real pool in a guest of the same recipe,
+and the foundation pick") against a real pool in a guest of the same recipe,
 where every one of these steps is a mount,
 a destroy or a `/dev/zfs` request
 (arms in `src/binary/binary_zfs_removal_force_guest_*`,
@@ -2135,13 +2052,10 @@ and two forces delete the lock and remove the worktree;
   `6b`,
   `6c`,
 a worktree at the bound slot holding a modified file,
-  an untracked file and a staged
-change,
-which is the building round's own reading of Git's cleanliness rule with the owner's veto
-open:
+  an untracked file and a staged change,
+which is the building round's own reading of Git's cleanliness rule with the owner's veto open:
 refused without force as Git's own removal refuses it and removed with one.
-Git's own removal runs `git status --porcelain --ignore-submodules=none` at the worktree and
-nothing else
+Git's own removal runs `git status --porcelain --ignore-submodules=none` at the worktree and nothing else
 (`check_clean_worktree`,
   `builtin/worktree.c:1390` at Git `v2.56.1`),
 so all three changes refuse it at exit `128`,
@@ -2154,20 +2068,16 @@ Two facts about the fixture's checkout,
 which a checkout outside this repository meets first:
 
 - the slot chain (`.claude/worktrees/`) lives inside the checkout dataset,
-  and the clone at a
-  slot carries it,
-  so a checkout that does not ignore it meets "`.claude/` is untracked and not ignored" on every
-  unforced removal;
+  and the clone at a slot carries it,
+  so a checkout that does not ignore it meets "`.claude/` is untracked and not ignored" on every unforced removal;
   the fixture's own `.gitignore` holds `.claude/`,
   and the add's trash needs nothing there
   because the wrapper writes `/.claude/cli-git-trash/` into the repository's `info/exclude`
   (`src/extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_exclude_line.rs`);
 - the cleanliness refusal is said before the removal's proof,
-  so a person at a clone the wrapper
-  cannot prove whose slot holds a change reads only about the change
+  so a person at a clone the wrapper cannot prove whose slot holds a change reads only about the change
   (`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_of_a_bound_clone.rs`,
-  where the proof's reading
-  returns before the removal's own report is built).
+  where the proof's reading returns before the removal's own report is built).
 
 ```sh
 # package/git-policy/cli: one guest for every arm, or one arm against a guest whose build stands
@@ -3134,8 +3044,7 @@ which is what lets the step's bound stop everything the command started
 (`bin/mvm-guest-step-command.ts`).
 The same separation is why the interrupt key does not reach a step:
 the kernel sends it to the driver's own group and to nothing else,
-so a driver that is interrupted or terminated stops every step it still has
-running,
+so a driver that is interrupted or terminated stops every step it still has running,
 says in one line which command in which process group it stopped,
 and then ends the way the signal ends a program
 (`bin/mvm-guest-live-steps.ts`).
@@ -3146,8 +3055,7 @@ so the guest's name and `mvm destroy` are what a person needs next.
 A long command in a guest can lose its result:
 the kernel ends a process in the guest agent's unit,
 systemd stops the unit,
-and the agent that answers the next status request has never heard of the
-command
+and the agent that answers the next status request has never heard of the command
 (`doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md`).
 The record names mvm's own five minutes for an unanswered request,
 and the case it was found on is a seven-minute build;
@@ -3170,24 +3078,19 @@ so a log that will never appear is named at the start,
 a minute or so after the start rather than at the end of the step's own bounds.
 
 The adoption driver's detached step
-(`e2e/adoption-guest-arms/detached-step.ts`)
-runs its build and every arm that takes minutes that way,
+(`e2e/adoption-guest-arms/detached-step.ts`) runs its build and every arm that takes minutes that way,
 the step 22 driver has the same file
 (`e2e/step-22-arms/detached-step.ts`),
-and the removal-lineage and settling drivers start their build and their arm
-detached in the driver itself.
+and the removal-lineage and settling drivers start their build and their arm detached in the driver itself.
 So `removal-lineage-proof-guest.ts`,
 `settling-command-guest.ts`,
 `cancel-and-settle-commands-guest.ts`,
-`forced-act-guest.ts` and
-`zfs-step-22-measurements-guest.ts` hold no plain `guest()` command at all,
+`forced-act-guest.ts` and `zfs-step-22-measurements-guest.ts` hold no plain `guest()` command at all,
 and the three plain commands `mount-git-worktree-clone-datasets-guest.ts` still holds
 are `e2e/adoption-guest-arms/store-dataset-and-fsync.ts:119`,
-`e2e/adoption-guest-arms/delegation-arm.ts:155` and
-`e2e/adoption-guest-arms/snapdir-arm.ts:73`,
+`e2e/adoption-guest-arms/delegation-arm.ts:155` and `e2e/adoption-guest-arms/snapdir-arm.ts:73`,
 each bounded at 900 s and none timed on its own.
-The rule that a guest command bounded above five minutes runs detached
-covers those three as written:
+The rule that a guest command bounded above five minutes runs detached covers those three as written:
 each is bounded above the five minutes,
 and nothing has timed one,
 so a round that keeps them plain owes either a measurement under five minutes
@@ -3218,8 +3121,7 @@ where a step's duration is its whole step:
   its crate test build and its arm,
   and both started detached on 2026-11-28.
   The build took 8m 30s at two jobs and 14m 35s at one job before that,
-  then 34m 55s and 39m 22s on 2026-11-27 and 2026-11-28 while five or more
-  other guests ran on this host.
+  then 34m 55s and 39m 22s on 2026-11-27 and 2026-11-28 while five or more other guests ran on this host.
 - `e2e/managed-git-lock-guest.ts:207` is the guest's pool,
   with a bound of 1,800 s.
   It is not timed on its own.
@@ -3258,8 +3160,7 @@ where a step's duration is its whole step:
   one whose origin snapshot carries the deferred-destroy mark,
   and one a task in another mount namespace holds),
   gathers each with `LiveCloneFactsReads`,
-  and prints one `CLONE-FACTS-GUEST` claim per state plus one that the
-  gather wrote no record.
+  and prints one `CLONE-FACTS-GUEST` claim per state plus one that the gather wrote no record.
   No task in this package's `mise.toml` runs the doctor driver,
   so a round runs it by hand:
 
@@ -3302,8 +3203,7 @@ where a step's duration is its whole step:
 - `e2e/start-probe-arms/refusal-arms.ts:112` is the `m9-busy` arm,
   with a bound of 900 s.
   It is not timed on its own.
-- `e2e/start-probe-arms/no-configuration-arm.ts:94` is the
-  `no-configuration` arm,
+- `e2e/start-probe-arms/no-configuration-arm.ts:94` is the `no-configuration` arm,
   with a bound of 900 s.
   It is not timed on its own.
 - `e2e/start-probe-arms/table-window-arm.ts:97` is the `m2-controls` arm,
@@ -3327,17 +3227,14 @@ where a step's duration is its whole step:
 - `e2e/start-probe-arms/timing-arms.ts:202` is the `timings-boot-first` arm,
   with a bound of 900 s.
   It took 12 s.
-- `e2e/lost-event-arms/zed-arms.ts`'s judge is the one test the lost-event
-  driver runs plainly,
+- `e2e/lost-event-arms/zed-arms.ts`'s judge is the one test the lost-event driver runs plainly,
   with a bound of 300 s.
   It is not timed on its own;
-  it reads the deliveries and the receipts the case script left and prints
-  `LOST-EVENTS every case held`.
+  it reads the deliveries and the receipts the case script left and prints `LOST-EVENTS every case held`.
 
 ## The management grammar's two ZFS route words
 
-`cancel-and-settle-commands-guest.ts` runs the two words the management grammar
-admits in a guest of the same recipe:
+`cancel-and-settle-commands-guest.ts` runs the two words the management grammar admits in a guest of the same recipe:
 `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` and
 `git monochromatic-git-policy-cli settle-worktree-clone-record <slot>
 --confirm-removal-of <slot> --confirm-clone-guid <digits>`.
@@ -3354,8 +3251,7 @@ the cancel word's refusal of a slot no removal has touched,
 the settling word's refusal of a clone that still stands and its settlement of a
 clone a person destroyed outside the wrapper,
 and the cancel word's reversal of a removal a kill left,
-which the shipped handler answers on its own sweep while the wrapper waits for
-the receipt.
+which the shipped handler answers on its own sweep while the wrapper waits for the receipt.
 
 Every arm's fixture is the add's own state rather than a hand-written one:
 the binding record of a filled slot,
@@ -3364,36 +3260,29 @@ the origin-side inventory read from the guest's pool
 the clone's copied administration exchanged for the registration pointer
 (`git-administered-copy` beside it),
 and the clone's own `unmount` request,
-which the killed removal's arm writes where the real unmount writes it before
-it waits for the receipt.
-A command that reads the slot's pointer meets a directory until that exchange
-runs,
-and a removal's entry has nothing to prove its lineage against until the
-inventory is published.
+which the killed removal's arm writes where the real unmount writes it before it waits for the receipt.
+A command that reads the slot's pointer meets a directory until that exchange runs,
+and a removal's entry has nothing to prove its lineage against until the inventory is published.
 The driver runs the three arms in one guest,
-so an arm takes down the clone an earlier arm left mounted before it rebuilds
-the layout,
+so an arm takes down the clone an earlier arm left mounted before it rebuilds the layout,
 because a mount holds the dataset the rebuild destroys.
 
 The cancel word's two refusals are told apart by what the slot holds:
 a slot whose records hold no plan,
-no staged record and no `unmount` request is refused with exit `2` as not being
-removed,
+no staged record and no `unmount` request is refused with exit `2` as not being removed,
 and a slot name no folder answers is a damaged `.git` pointer at exit `1`
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/the_proof_reads.rs`,
 `read_the_records`),
 so an arm about a slot no removal has touched names a slot the fixture built.
 
-A run passes only when the pulled `grammar-commands-arm.log` carries every
-`GRAMMAR` line and no `SKIPPED` line.
+A run passes only when the pulled `grammar-commands-arm.log` carries every `GRAMMAR` line and no `SKIPPED` line.
 
 Each arm compares `/etc/hostname` to `CLI_GIT_ZFS_GRAMMAR_GUEST` itself,
 before it builds anything,
 so the driver exports the hostname form the backend answers on
 (`bin/mvm-guest-backend.ts`,
 `hostnameOf`),
-which is the run's name on a libvirt guest and `mvm-<name>` on an OVHcloud
-instance.
+which is the run's name on a libvirt guest and `mvm-<name>` on an OVHcloud instance.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for all three arms
@@ -3416,8 +3305,7 @@ A round whose arm does not fit says so and takes the next flexible size up.
 
 ## The step 22 measurement driver
 
-`zfs-step-22-measurements-guest.ts` runs plan step 22's guest half in a guest of
-the same recipe:
+`zfs-step-22-measurements-guest.ts` runs plan step 22's guest half in a guest of the same recipe:
 the add against ordinary Git with an interleaved control,
 the mount request's wait,
 the unmount's with the holder scan,
@@ -3438,15 +3326,13 @@ sweeps a parent at 16,
 64,
 128,
 256 and 512 clones after the run-to-run spread on unchanged input,
-and `binary_zfs_step_22_pinned_output_guest_tests.rs`
-writes incompressible bytes,
+and `binary_zfs_step_22_pinned_output_guest_tests.rs` writes incompressible bytes,
 pins them with an hourly snapshot,
 overwrites them,
 and reads what a clone's removal,
 the snapshot's expiry and the live copy's removal free,
 beside the same counts over one repeated byte as the probe's positive control.
-The numbers one run took are recorded in
-`doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`;
+The numbers one run took are recorded in `doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`;
 no task runs the driver,
 so a round that needs the numbers again runs it by hand.
 
@@ -3457,10 +3343,8 @@ MVM_BACKEND=libvirt mise exec -- node e2e/zfs-step-22-measurements-guest.ts all 
 
 ## The step 21 guest arms
 
-`zfs-step-21-guest.ts` runs plan step 21's guest half in a guest of the same
-recipe:
-the pnpm offline frozen-lockfile install after an add beside the same install on
-the checkout's own dataset,
+`zfs-step-21-guest.ts` runs plan step 21's guest half in a guest of the same recipe:
+the pnpm offline frozen-lockfile install after an add beside the same install on the checkout's own dataset,
 the Cargo clean with its lock recovered across file systems,
 the mise launcher repair,
 the watch rebinding after a clone's fill,
@@ -3472,16 +3356,13 @@ the Node tooling the pnpm arm starts,
 the crate's test build,
 the file-backed pool,
 and the arms themselves,
-which are the one test
-`binary_zfs_step_21_guest_tests.rs` holds,
+which are the one test `binary_zfs_step_21_guest_tests.rs` holds,
 reached through the crate's own guest-arm files beside it.
-`mise run //package/git-policy/cli:e2e:zfs-step-21-arms` runs this driver in a
-throwaway guest,
+`mise run //package/git-policy/cli:e2e:zfs-step-21-arms` runs this driver in a throwaway guest,
 and a round that needs these arms runs that task rather than the file by hand.
 
 The arms add worktrees on the step 19 design's layout,
-which the guest makes rather than finds because the owner's migration has not
-run,
+which the guest makes rather than finds because the owner's migration has not run,
 and each arm clears the slot it made,
 so one guest serves the whole run.
 Each measured arm alternates its order with its control inside the same round,
@@ -3491,8 +3372,7 @@ and the ratio of the two,
 so a run that reported an arm without performing it fails the marker check.
 
 `create` and `prepare` are the recipe's own steps;
-`tools` installs the distribution's `nodejs` and `npm` and the `pnpm` the repair
-starts;
+`tools` installs the distribution's `nodejs` and `npm` and the `pnpm` the repair starts;
 `build` pushes this checkout and builds the test target;
 `run` lays the pool and runs the arms;
 `destroy` takes the guest away.
@@ -3811,8 +3691,7 @@ taken from the source and not from a run,
 because this round ran no guest:
 the first two rows above are readings of the wrapper `012c437ae4` and are kept as they were read,
 and the tree this round's branch leaves changes what a person typing those lines meets.
-The arm now reads the path holders of the command's own mount namespace before it
-asks for the clone's unmount,
+The arm now reads the path holders of the command's own mount namespace before it asks for the clone's unmount,
 and ends the ones force may end there
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holders_the_arm_ends_before_the_plan.rs`),
 so arm `7a`'s holder is the process that is asked out before the plan rather than a process two forces never list.

@@ -3,8 +3,7 @@
 Test matrix runner.
 Runs test files across a cartesian product of OS,
 user context,
-and JS runtime
-using podman containers or directly on the host.
+and JS runtime using podman containers or directly on the host.
 
 ## Usage
 
@@ -22,8 +21,7 @@ The package handles container lifecycle,
 prerequisite installation,
 runtime setup,
 user creation,
-and result collection via `describe`/`it`
-from `@monochromatic-dev/test-harness-core`.
+and result collection via `describe`/`it` from `@monochromatic-dev/test-harness-core`.
 
 ## API
 
@@ -82,8 +80,7 @@ so concurrency is safe without additional coordination.
 - **`concurrency`**:
    maximum number of combinations to run concurrently.
   Defaults to `4`.
-   Caps how many containers or host processes execute at once
-  to avoid saturating CPU and memory on large matrices.
+   Caps how many containers or host processes execute at once to avoid saturating CPU and memory on large matrices.
 
   Set to `1` for sequential execution (debugging or resource-constrained hosts).
 
@@ -141,8 +138,7 @@ and it is extracted under `$HOME/node`.
 The lock is `chromapm.lock.json`.
 this package hardcodes no Node version.
 
-Test files execute as
-`$HOME/node/bin/node <file>`,
+Test files execute as `$HOME/node/bin/node <file>`,
 with no package manager in the path.
 
 Node's official Linux builds require glibc and `libatomic`.
@@ -169,8 +165,7 @@ no prerequisite installation,
 no user creation.
 The specified runtime must already be installed and available on PATH.
 
-The `user` axis still generates combinations (for labeling and matrix completeness)
-but does not affect execution;
+The `user` axis still generates combinations (for labeling and matrix completeness) but does not affect execution;
 the process runs as the current user.
 Use `exclude` to filter out inapplicable user combinations.
 
@@ -367,8 +362,7 @@ A malformed or unreadable lock stops the build.
 ## Mounting the shared pnpm store
 
 This repository installs with `storeDir` and `virtualStoreType: global` in `pnpm-workspace.yaml`,
-so every entry in a
-`node_modules` folder is a symbolic link into `${HOME}/.local/share/pnpm/store`.
+so every entry in a `node_modules` folder is a symbolic link into `${HOME}/.local/share/pnpm/store`.
 A container that mounts this checkout and nothing else cannot follow those links and fails every import of an installed
 package with `ERR_MODULE_NOT_FOUND`,
 which is why every container run of a JavaScript tool against the checkout takes
@@ -402,8 +396,7 @@ which is why every container run of a JavaScript tool against the checkout takes
   so the cell's user does not decide whether it resolves.
 - `pnpmStoreDirectory({ home? })` returns the home-relative spelling.
 - `STORE_DIRECTORY_FROM_HOME` mirrors the `storeDir` setting,
-  which this module cannot read without a synchronous
-  filesystem call;
+  which this module cannot read without a synchronous filesystem call;
   `src/pnpm-store-mount.unit.test.ts` reads `pnpm-workspace.yaml` and fails when the two disagree.
 - Locally imported task bodies take it by path,
   `package/test-harness/core-matrix/src/pnpm-store-mount.ts`,

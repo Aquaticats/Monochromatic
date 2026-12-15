@@ -49,8 +49,7 @@ a repeat of the original task and the changed task.
 
 The initial measurement isolated the Cargo fetches from the task runner.
 With four fetches at once and a shared cache the median ratios across seven comparisons were
-0.519 for all targets (0.425 to 0.551)
-and 0.437 for the host only (0.424 to 0.462).
+0.519 for all targets (0.425 to 0.551) and 0.437 for the host only (0.424 to 0.462).
 This was the widest overlap measured on those four packages.
 Neither measurement predicts a cold download or an update of the entire repository.
 
@@ -1136,8 +1135,7 @@ and the log says which one ran:
   so a runner with other limits needs no change here.
 
 One thing the step still needs from the job,
-recorded here because it is a red
-the check cannot mend by itself:
+recorded here because it is a red the check cannot mend by itself:
 the linter's closure rule `rust/avoidable-closure` runs `cargo dylint`,
 which needs the compiler `chromapm.lock.json` names in `RUSTUP_TOOLCHAIN`,
 plus the `rust-src` component.
@@ -1228,8 +1226,7 @@ which is not a failure:
 a small range need only carry neither family.
 Measured 2026-12-06 on this checkout,
 whole tree,
-in `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`
-under its own heading:
+in `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md` under its own heading:
 the linter printed 946 error findings and 134,433 warnings,
 the two families absorbed 80 of those errors
 (28 processing failures from the closure rule,

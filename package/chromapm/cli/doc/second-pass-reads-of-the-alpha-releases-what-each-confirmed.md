@@ -1,7 +1,6 @@
 # Second-pass reads of the alpha releases: what each confirmed
 
-What the second pass over each alpha release of this package confirmed with the
-released binaries,
+What the second pass over each alpha release of this package confirmed with the released binaries,
 one section per release,
 what a read found where a round acted on its findings,
 and what this machine showed of the one condition a Medium finding needed.
@@ -13,8 +12,7 @@ Each pass was another agent of the same vendor,
 so a second pass and not an independent review,
 and each is named by the release it read.
 Every figure below is one that pass measured.
-What each confirmation says about the tool's own behaviour stands in this
-package's `README.md`;
+What each confirmation says about the tool's own behaviour stands in this package's `README.md`;
 this file holds only what the released binaries themselves showed,
 on fixtures with real kills.
 
@@ -32,8 +30,7 @@ Neither musl executable required a dynamic loader.
 The release rehearsal passed 1,475 active Rust tests including the focused rerun.
 The lock transition preserved 67 project rows and 59 account rows before selected updates.
 The current installer reads a single lock,
-writes a single completion marker and uses
-`pnpm` and `uv` in the plan,
+writes a single completion marker and uses `pnpm` and `uv` in the plan,
 lock and manager records.
 The preceding release's coexistence experiment below is historical.
 Upgrade the whole set of worktrees before enabling cleanup with the new installation.
@@ -129,28 +126,21 @@ Right as claimed:
 
 ## The alpha.14 pass: what this machine shows of `hidepid`
 
-This machine ran `0.2.7-alpha.14` until `0.2.7-alpha.15` was installed at
-2026-11-27T13:29.
+This machine ran `0.2.7-alpha.14` until `0.2.7-alpha.15` was installed at 2026-11-27T13:29.
 `findmnt /proc` showed no `hidepid` here,
-so the reading a live installer the reader cannot see gets was never met on
-this host,
-and the race a Medium finding needs is the one that needs a killed install's
-leftovers and two installs at once.
+so the reading a live installer the reader cannot see gets was never met on this host,
+and the race a Medium finding needs is the one that needs a killed install's leftovers and two installs at once.
 
 ## The alpha.15 read: what the released binaries showed
 
 The pass compared `0.2.7-alpha.15` with `0.2.7-alpha.14`.
 Shown with both released binaries on fixtures with real kills:
 
-- a claimed finished copy that could not be published stays for the next
-  install,
+- a claimed finished copy that could not be published stays for the next install,
   which publishes it with no download;
-- the copy a kill moved aside is not put back beside a live claim or a live
-  staging name;
-- a recovery never publishes an older version beside a newer one in either
-  toolchain root;
-- each of the launcher's five start messages names the file that is missing or
-  busy.
+- the copy a kill moved aside is not put back beside a live claim or a live staging name;
+- a recovery never publishes an older version beside a newer one in either toolchain root;
+- each of the launcher's five start messages names the file that is missing or busy.
 
 With no killed install behind a run,
 nothing differs between the two releases but the version and the marker's text.
@@ -161,8 +151,7 @@ The pass compared `0.2.7-alpha.16` with `0.2.7-alpha.15`.
 Shown with both released binaries on fixtures with real kills:
 
 - the order of a recovery's last two steps,
-  where a start in the window exits 127 on `0.2.7-alpha.15` and runs the newer
-  version on `0.2.7-alpha.16`;
+  where a start in the window exits 127 on `0.2.7-alpha.15` and runs the newer version on `0.2.7-alpha.16`;
 - the raced publish,
   where `0.2.7-alpha.15` ends 1 with both hidden copies kept and
   `0.2.7-alpha.16` ends 0 with the other install's copy as the version;
@@ -171,25 +160,21 @@ Shown with both released binaries on fixtures with real kills:
   byte for byte.
 
 On input with nothing left behind,
-38 commands compared between the two binaries differ in the version string
-alone.
+38 commands compared between the two binaries differ in the version string alone.
 
 ## The alpha.17 read: what the released binaries showed
 
 The pass compared `0.2.7-alpha.17` with `0.2.7-alpha.16`.
 It confirmed with the released binaries that:
 
-- 38 commands on an input with nothing left behind differ in the version string
-  alone,
+- 38 commands on an input with nothing left behind differ in the version string alone,
   as the alpha.16 read found of its pair;
-- a move of `current` that fails once and a put-back behave in
-  `0.2.7-alpha.17` as in `0.2.7-alpha.16`;
+- a move of `current` that fails once and a put-back behave in `0.2.7-alpha.17` as in `0.2.7-alpha.16`;
 - the README's blocks for a kill match what `0.2.7-alpha.17` prints.
 
 ## The alpha.19 read: what it found, and what the round after it changed
 
-The pass compared `0.2.7-alpha.19` (release commit `1cd66ac8df`) with
-`0.2.7-alpha.18` (release commit `39e60f48cc`),
+The pass compared `0.2.7-alpha.19` (release commit `1cd66ac8df`) with `0.2.7-alpha.18` (release commit `39e60f48cc`),
 with the two released binaries,
 and by reading the code at both commits;
 it built nothing.
@@ -200,8 +185,7 @@ The pass is another agent of the same vendor as some of this package's authors,
 so it is a second pass,
 not an independent review.
 
-The round after it holds one control per change in
-`src/toolchain/the_farm_removal_spares_and_names_tests.rs`
+The round after it holds one control per change in `src/toolchain/the_farm_removal_spares_and_names_tests.rs`
 (the branch `fix/mpm-shadow-cli-mpm-shadow-alpha-19-read-two-installs-at-once-fail-neither-and-the-removal-names-what-it-keeps`).
 The red each control shows is the released code's behaviour,
 not the pass's:
@@ -237,8 +221,7 @@ Only the removal's own `unlink` read `NotFound` as "the other run took it";
 the two reads before it failed the whole rebuild.
 
 Changed:
-the read of an entry's own metadata and the read of the link's target treat `NotFound` the way the
-unlink does,
+the read of an entry's own metadata and the read of the link's target treat `NotFound` the way the unlink does,
 so the name leaves the pass unnamed and unremarked,
 and the run that took it is the one that named it.
 
@@ -287,8 +270,7 @@ The pass left `.ddd.tmp.<pid>.<start>.<other namespace>.<boot>` and
 `list` and `prune --toolchain --dry-run`:
 the links stayed,
 and no line named them.
-A kill at the rename of a `current` move left
-`.current.tmp.<pid>.<start>.<ns>.<boot>` in `<root>/fixtool/`,
+A kill at the rename of a `current` move left `.current.tmp.<pid>.<start>.<ns>.<boot>` in `<root>/fixtool/`,
 and the next install,
 a second one,
 and a real `prune --toolchain` all left it too,
@@ -335,8 +317,7 @@ or `<root>/cargo/monochromatic-mpm-shadow` for the cargo route
 (`env!("CARGO_PKG_NAME")`).
 
 Controls:
-`a_sync_removes_and_names_the_farms_mpm_shadow_link_into_another_tools_install` (red on the
-release),
+`a_sync_removes_and_names_the_farms_mpm_shadow_link_into_another_tools_install` (red on the release),
 and four that hold the rest of the rule:
 `..._that_resolves_nowhere`,
 `..._to_a_program_that_belongs_to_no_install`,
@@ -353,10 +334,8 @@ and one in a real second process namespace through a container that shared the f
 - Released `0.2.7-alpha.18` held at the rename that gives its temporary link its name while
   `0.2.7-alpha.19` rebuilt the farm:
   the earlier remover took the live link and named it,
-  and the held install exited 1 with
-  `cannot place the link <farm>/thirdbin: No such file or directory`.
-- Released `0.2.7-alpha.18` held at an orphan's unlink while `0.2.7-alpha.19` removed the same
-  orphan:
+  and the held install exited 1 with `cannot place the link <farm>/thirdbin: No such file or directory`.
+- Released `0.2.7-alpha.18` held at an orphan's unlink while `0.2.7-alpha.19` removed the same orphan:
   the earlier install exited 1.
 - `0.2.7-alpha.19` in the container,
   its number free in that namespace,
@@ -403,11 +382,9 @@ for each name:
 - that the install the name records has ended,
   by the four facts the name carries,
   and never by a guess,
-  since a name from another process namespace or with no namespace at all names an install that
-  may still be running;
+  since a name from another process namespace or with no namespace at all names an install that may still be running;
 - that the name holds no link a later step reads:
-  `.current.tmp.<facts>` beside `<tool id>/current` is read by every launcher record and every
-  version move,
+  `.current.tmp.<facts>` beside `<tool id>/current` is read by every launcher record and every version move,
   and the folder it sits in is a version directory's parent;
 - which directories it may touch at all.
   `<root>/<tool id>/` and `<root>/cargo/<crate>/` are this tool's;
@@ -424,14 +401,12 @@ for each name:
 Status:
 **unapproved and non-final**.
 The pass compared `0.2.7-alpha.19`
-(release commit `1cd66ac8df`)
-with `0.2.7-alpha.18`
+(release commit `1cd66ac8df`) with `0.2.7-alpha.18`
 (release commit `39e60f48cc`).
 It was another agent of the same vendor as some of the authors,
 so a second pass and not an independent review,
 and it named its findings M-1 and L-1 to L-9.
-The pass's own report and transcripts are scratch and expire a day after their
-last change,
+The pass's own report and transcripts are scratch and expire a day after their last change,
 so what this round leaned on from them is restated here.
 The section above holds the exposure folder's removal,
 which another round took;
@@ -443,26 +418,22 @@ L-7 and the part of L-8 about those sentences.
 The exposure folder's removal
 (M-1 and L-1,
 L-2,
-L-3 and L-9)
-belongs to that other round,
+L-3 and L-9) belongs to that other round,
 `mpm-shadow-alpha-19-read-two-installs-at-once-fail-neither-and-the-removal-names-what-it-keeps`,
 and this section says nothing about it.
 
 Each finding was reproduced before anything changed,
 by a control that fails on `main` for the reason the finding gives,
-and each control was then proved to fail again by planting the old behaviour
-back.
+and each control was then proved to fail again by planting the old behaviour back.
 The released binaries the pass used are not in this round's hands,
-so the released-binary evidence for every finding below is the pass's own
-transcripts,
+so the released-binary evidence for every finding below is the pass's own transcripts,
 quoted where they matter,
 and every red named here is a control run on this branch.
 
 ### L-5: the added target's sentence named a listing this release never asks
 
 `0.2.7-alpha.18` asked `rustup target list --installed` for a target,
-and `0.2.7-alpha.19` asks `rustup component list --installed` and reads the
-target from its `rust-std-<triple>` line.
+and `0.2.7-alpha.19` asks `rustup component list --installed` and reads the target from its `rust-std-<triple>` line.
 The sentence an install prints for a target it added was left as it was,
 so it named a command the run never made:
 
@@ -472,8 +443,7 @@ toolchain install: rust: nightly-2026-11-16 was already installed; added the dec
 
 A person who read that line and ran the named command found a different answer
 from the one the sentence said it would give.
-The sentence now names the listing the run asked and the line of it the target
-was looked for in:
+The sentence now names the listing the run asked and the line of it the target was looked for in:
 
 ```text
 toolchain install: rust: nightly-2026-11-16 was already installed; added the declared target aarch64-linux-android, which the `rust-std-aarch64-linux-android` line of `rustup component list --installed` did not show
@@ -487,29 +457,24 @@ that the run asks no such listing.
 Proved to fail by putting the old sentence back:
 it failed with the two texts above side by side.
 Run at the user boundary on a build of this branch:
-`install --frozen-lockfile` in a throwaway scope with a stand-in `rustup` printed
-the new sentence,
+`install --frozen-lockfile` in a throwaway scope with a stand-in `rustup` printed the new sentence,
 exit 0.
 
 ### L-6: two sentences promised more than every state keeps
 
 The first is the README's line about the copy a failed publish keeps:
 "that copy is the one the next install publishes".
-It does not hold for a copy whose hidden name belongs to another process
-namespace,
+It does not hold for a copy whose hidden name belongs to another process namespace,
 which no install there judges,
 nor once a newer version of this repository's tool is installed,
 which leaves the copy hidden.
 The README now says which run publishes the copy and names both conditions,
-and the sentence itself (quoted in full in the README's block) already said
-both.
+and the sentence itself (quoted in full in the README's block) already said both.
 
 The second is the warning a failed recovery becomes.
-That warning is printed by the run whose own install then put the version at its
-name,
+That warning is printed by the run whose own install then put the version at its name,
 and it ended with the sentence the six failed-publish messages end with,
-whose first half offers a publish of the kept copy while the version's name
-holds no finished copy.
+whose first half offers a publish of the kept copy while the version's name holds no finished copy.
 That run had already made that half impossible:
 what a later install does from there is remove the copy as a second one.
 The warning's sentence before:
@@ -528,8 +493,7 @@ The six failed-publish messages keep the longer sentence,
 because both of its halves are true of them.
 Control:
 `a_failed_claim_says_what_a_later_install_does_with_the_finished_copy_it_named`
-holds the warning's words and that they do not offer a publish that state has
-ruled out;
+holds the warning's words and that they do not offer a publish that state has ruled out;
 `a_run_that_publishes_after_a_failed_recovery_says_what_it_then_did` and the
 five controls of the messages hold the rest.
 Proved to fail by putting the longer sentence back in the warning:
@@ -539,8 +503,7 @@ it failed with both texts above.
 
 No deadline ended a wait for a program's answer when this section was written,
 and that was on purpose:
-a cut-off would tell a person a toolchain's parts could not be read when
-`rustup` was merely slow.
+a cut-off would tell a person a toolchain's parts could not be read when `rustup` was merely slow.
 Since 2026-11-30 the two read-only `rustup` questions do end at a deadline,
 by the owner's answer of that day,
 and every other program's wait is unchanged;
@@ -548,11 +511,9 @@ the measurement and the bound are in `doc/the-deadline-of-the-two-read-only-rust
 What was missing was any word while it waited,
 so a run that was stuck and a run that was working looked alike,
 and the README named the wait for `list` alone
-although `install` waits the same way and the release added one more question
-per Rust row.
+although `install` waits the same way and the release added one more question per Rust row.
 
-Every program a toolchain command runs through the runner is now waited on
-through one function,
+Every program a toolchain command runs through the runner is now waited on through one function,
 and when a wait passes 2 s it prints one line on standard error,
 once,
 however long the wait lasts:
@@ -570,14 +531,12 @@ measured on 2026-11-28 with three arms interleaved in each of 40 rounds:
   4.39 ms at the median,
   45.61 ms at its slowest,
   and its slowest sample was 10.4 times its median,
-  which is the spread this
-  machine showed;
+  which is the spread this machine showed;
 - a stand-in answering `which --toolchain <channel> rustc`:
   12.85 ms at the median,
   26.58 ms at its slowest;
 - the same stand-in answering `component list --installed`:
-  12.63 ms at the
-  median,
+  12.63 ms at the median,
   26.28 ms at its slowest.
 
 So 2 s is 44 times the slowest answer a real `rustup` gave in that round,
@@ -605,15 +564,12 @@ Controls:
 `a_programs_whole_output_is_read_even_when_it_is_larger_than_a_pipe`,
 `the_shipped_bound_is_far_above_an_ordinary_answer`,
 and `the_shipped_runner_names_a_program_whose_answer_passes_the_bound`,
-which starts the shipped runner in a process of its own and reads the line from
-its standard error.
+which starts the shipped runner in a process of its own and reads the line from its standard error.
 That last one was added because the others pass their own bound:
-with `A_WAIT_LONGER_THAN_ORDINARY` raised to an hour every earlier control stayed
-green,
+with `A_WAIT_LONGER_THAN_ORDINARY` raised to an hour every earlier control stayed green,
 and only that one failed.
 At the user boundary,
-a run of this branch's build against a stand-in `rustup` that did not answer
-printed the line once and then the answer.
+a run of this branch's build against a stand-in `rustup` that did not answer printed the line once and then the answer.
 
 Whether a deadline should end such a wait,
 and at what bound,
@@ -623,8 +579,7 @@ and the round that built that decision measured both questions and wrote the bou
 
 ### L-4: a declared bin of 186 bytes or more failed every install
 
-Every exposure link is written under
-`.<bin>.tmp.<process id>.<start time>.<namespace>.<boot>`
+Every exposure link is written under `.<bin>.tmp.<process id>.<start time>.<namespace>.<boot>`
 and renamed over the bin's name,
 so the temporary name carries about seventy bytes more than the bin.
 `0.2.7-alpha.18` wrote `.<bin>.<process id>.tmp` and linked a 240-byte bin;
@@ -642,12 +597,10 @@ against the longest name asked of the file system the exposure folder is on
 (`statvfs`,
 so a file system holding 143 bytes and one holding 255 each answer
 for themselves).
-The reserve a temporary name adds is the widest each of its fields can be under
-its own type
+The reserve a temporary name adds is the widest each of its fields can be under its own type
 (a `u32` process number,
 a `u64` start time,
-a `u64` namespace and the boot
-identifier's 36 bytes),
+a `u64` namespace and the boot identifier's 36 bytes),
 95 bytes,
 so on a 255-byte file system a bin name is at most 160 bytes.
 The edge is 160 and 161:
@@ -658,8 +611,7 @@ and a bin of 161 bytes is refused.
 The refusal names the plan file,
 the row,
 the bin,
-the limit the file system
-gave,
+the limit the file system gave,
 the temporary name it cannot hold,
 and the two ways out:
 
@@ -676,13 +628,11 @@ which was measured on 2026-11-28T06:46:53-05:00 with the released
 `install --lockfile-only`,
 `list`,
 `update`,
-`outdated` and
-`verify-archive` exit 2 with the refusal and nothing on standard output,
+`outdated` and `verify-archive` exit 2 with the refusal and nothing on standard output,
 and `bin` (plain and `--json`),
 `prune`,
 `prune --toolchain`,
-`--version` and `--help`
-run as before.
+`--version` and `--help` run as before.
 `bin` and `prune --toolchain` never read the plan through that reader,
 so a person whose plan holds such a bin can still print the exposure folder and the IDE file;
 `bin --json` does open the plan,
@@ -701,8 +651,7 @@ which gives up the identity the name carries:
 which process,
 which start of it,
 which namespace and which boot wrote the link,
-the facts a later rebuild needs to tell a link an install still holds from one an
-install that ended left.
+the facts a later rebuild needs to tell a link an install still holds from one an install that ended left.
 The owner has that veto open.
 
 Controls:
@@ -712,42 +661,33 @@ Controls:
 `a_plan_whose_bins_fit_the_exposure_folder_is_accepted`,
 and the positive control of the failure this replaces,
 `a_name_at_the_limit_is_written_and_one_byte_more_fails_with_the_systems_own_error`,
-which writes a real link whose temporary name is exactly the longest name the
-file system holds and one byte past it,
+which writes a real link whose temporary name is exactly the longest name the file system holds and one byte past it,
 and reads `File name too long` with the temporary name in it from the system.
 Refused at the user boundary:
-`install --frozen-lockfile` on a scope whose plan declares a 186-byte bin
-printed the refusal and exited 2.
+`install --frozen-lockfile` on a scope whose plan declares a 186-byte bin printed the refusal and exited 2.
 
 ### L-8, the part about these sentences: three controls that did not exist
 
 The other three parts of L-8 belong to the round that owns the removal.
-Here the finding was that no control held the sixth failure an install's publish
-can reach
-(the two-rename fallback whose second rename fails and whose put-back fails after
-it),
-and that nothing drove the kept copy into the two states the sentence names
-beside the next install's own namespace:
+Here the finding was that no control held the sixth failure an install's publish can reach
+(the two-rename fallback whose second rename fails and whose put-back fails after it),
+and that nothing drove the kept copy into the two states the sentence names beside the next install's own namespace:
 another boot,
 and a newer version of this repository's tool installed by then.
 
-The plant that answers a rename now has a field of its own for the put-back that
-fails after the refused rename,
+The plant that answers a rename now has a field of its own for the put-back that fails after the refused rename,
 which is what that sixth arm needs,
 and three controls were added:
 
 - `both_renames_failing_says_what_a_later_install_does_with_the_kept_copy`,
-  which reads the sixth message's own words and then runs the install that
-  follows,
+  which reads the sixth message's own words and then runs the install that follows,
   which publishes the copy without downloading;
 - `a_copy_under_a_name_from_an_earlier_boot_is_published_by_the_next_install`,
-  which puts the kept copy under a name carrying a boot identifier this machine
-  is not running,
+  which puts the kept copy under a name carrying a boot identifier this machine is not running,
   and shows the next install publishes it;
 - `a_newer_version_installed_leaves_the_kept_copy_hidden`,
   which finishes a newer version in the same root and shows the next install
-  says `left the finished copy ... because 0.2.2 is installed and an older
-  repository tool is never kept`,
+  says `left the finished copy ... because 0.2.2 is installed and an older repository tool is never kept`,
   downloads nothing and leaves the copy.
 
 Each was proved to fail by planting the behaviour it guards:
@@ -764,28 +704,23 @@ not by the read itself.
 The read was a second pass by Claude Sonnet,
 the same vendor as some of this package's authors,
 so it is not an independent review;
-its report and transcripts lived in a scratch folder that expires a day after
-its last change,
+its report and transcripts lived in a scratch folder that expires a day after its last change,
 so every figure taken from it is restated here as a fact,
 and this section is what a later reader has.
 
 The read compared the released `0.2.7-alpha.20` with `0.2.7-alpha.19`
 (`monochromatic-mpm-shadow-v0.2.7-alpha.20` and `...-alpha.19`,
 `x86_64-unknown-linux-gnu`):
-the binaries' SHA-256 values are
-`4269ffeaca702bd4eb63204b7d5ef963ae690aa1ca4eec0ee0fc00b9b9ddc58d` and
+the binaries' SHA-256 values are `4269ffeaca702bd4eb63204b7d5ef963ae690aa1ca4eec0ee0fc00b9b9ddc58d` and
 `3305ddff09ec99775d1db7d22e05cc9f96316421073a7ea294bf49e86ffdfe12`,
-and the alpha.20 archive's is
-`7a12d5df3173bb45f713f9f673db7621b7af3c4c5bb5d49e26930bf239d41a46`,
+and the alpha.20 archive's is `7a12d5df3173bb45f713f9f673db7621b7af3c4c5bb5d49e26930bf239d41a46`,
 the value the lock's `linux-x64` row recorded.
-This round downloaded the same two archives and checked both hashes before
-running anything,
+This round downloaded the same two archives and checked both hashes before running anything,
 so its fixtures and the read's used the same binaries.
 
 Every run of either released binary,
 and of this branch's build,
-went through `systemd-run --user --scope --slice=agent-work.slice` with
-`MemoryMax`,
+went through `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
 `TasksMax`,
 `IOWeight=1` and `RuntimeMaxSec`,
@@ -793,19 +728,15 @@ with a throwaway `HOME`,
 `XDG_CONFIG_HOME`,
 `XDG_DATA_HOME` and `PATH`,
 no `DBUS_SESSION_BUS_ADDRESS`,
-and a stand-in `rustup` (a Node script with the
-bare name `rustup` on `PATH`,
+and a stand-in `rustup` (a Node script with the bare name `rustup` on `PATH`,
 which logs every call it is given).
-Every run that was expected to abort was started through
-`prlimit --core=0`,
+Every run that was expected to abort was started through `prlimit --core=0`,
 so no core dump was stored.
 No network was reached and no real `rustup`,
 `cargo`,
-`pnpm` or `go` was
-started:
+`pnpm` or `go` was started:
 the stand-in stands for each,
-and no claim below about a real
-`rustup` rests on it.
+and no claim below about a real `rustup` rests on it.
 
 ### F-M1: the wait line ended the whole install when standard error refused it
 
@@ -817,8 +748,7 @@ instead of `eprintln!`,
 which panics on a write error;
 this crate's release profile sets `panic = "abort"`,
 so the panic was `SIGABRT`.
-The same writer now carries every other notice this crate says about its own
-work (the list is below).
+The same writer now carries every other notice this crate says about its own work (the list is below).
 
 Reproduced with both released binaries on a fixture whose plan and lock hold one
 `rust` row whose toolchain the stand-in answers,
@@ -828,8 +758,7 @@ so the wait passes the shipped 2 s bound:
 - standard error a file (the control arm):
   both releases exit 0,
   both call the stand-in twice,
-  and alpha.20 prints the wait line twice (314 bytes on standard error) while
-  alpha.19 prints nothing;
+  and alpha.20 prints the wait line twice (314 bytes on standard error) while alpha.19 prints nothing;
   standard error `/dev/full` (open,
   answering `ENOSPC`):
   alpha.19 exits 0 after 2 calls;
@@ -848,10 +777,8 @@ so the wait passes the shipped 2 s bound:
 
 This branch's build in the same four states:
 0 in the first three (twice two calls,
-the wait line written in the control arm)
-and `SIGABRT` only in the fourth,
-where it is the report on standard output rather than a notice that the stream
-refuses.
+the wait line written in the control arm) and `SIGABRT` only in the fourth,
+where it is the report on standard output rather than a notice that the stream refuses.
 
 Controls:
 `a_wait_notice_a_full_standard_error_refuses_does_not_end_the_command` and
@@ -897,36 +824,29 @@ this branch's build exits 0 with the same JSON and no warning.
   the line for a cached copy that could not be deleted,
   which the function's own doc says must not change the run's exit code.
 - `src/shim.rs:334`:
-  the line that says a start was refused for lack of processes and then
-  succeeded,
+  the line that says a start was refused for lack of processes and then succeeded,
   printed before the child is waited for.
 - `src/shim.rs:397`:
   the post-run cleanup summary,
-  printed before the shadow returns mpm's own
-  status.
+  printed before the shadow returns mpm's own status.
   `src/toolchain/launcher/starting_it.rs:179`,
   `:187`:
   the two lines saying why a lock could not be read,
-  printed before the tool is
-  started.
+  printed before the tool is started.
 - `src/toolchain/launcher/starting_it.rs:280`:
-  the older-lock warning a launcher prints before it replaces itself with the
-  program.
+  the older-lock warning a launcher prints before it replaces itself with the program.
 - `src/toolchain/launcher/starting_it.rs:288`:
   the warning that a launcher record could not be rewritten,
-  printed before the
-  start.
+  printed before the start.
 
 Left as `eprintln!`,
-because the command is already failing and the line is its
-failure report rather than a courtesy:
+because the command is already failing and the line is its failure report rather than a courtesy:
 `src/toolchain/commands/what_every_verb_prints.rs:68` (`report`),
 `src/cli.rs:256` (neither `CARGO_HOME` nor `HOME` is set),
 `src/shim.rs:476`,
 `:497`,
 `:504`,
-`:536` and `:542` (the shadow's start
-refusals and failures),
+`:536` and `:542` (the shadow's start refusals and failures),
 `src/toolchain/launcher/starting_it.rs:294`,
 `:312`,
 `:316`,
@@ -944,8 +864,7 @@ and the entry for it in the section below);
 the other four shadow lines end 127,126,
 126 and 126,
 and the ten launcher lines end 126 or 127.
-In those states a stream that refuses the line turns a documented failure into
-`SIGABRT`,
+In those states a stream that refuses the line turns a documented failure into `SIGABRT`,
 which is a change of the reported status and not of the outcome;
 the alpha.21 round brought all seventeen through the one writer,
 so the status is the failure's own however the stream answers
@@ -974,23 +893,19 @@ a bin of 161 bytes:
 `install --frozen-lockfile`,
 `list`,
 `update`,
-`outdated` and `verify-archive` exit 2 with the plan
-refusal and nothing on standard output;
+`outdated` and `verify-archive` exit 2 with the plan refusal and nothing on standard output;
 `bin` exits 0 and prints the exposure folder,
-and `prune --toolchain --dry-run` fails on the fixture's absent `.git`
-rather than on the plan,
+and `prune --toolchain --dry-run` fails on the fixture's absent `.git` rather than on the plan,
 so neither of those two reads the plan.
 
 The record's L-4 section said `list`,
 `update`,
-`install --lockfile-only` and
-`bin` refuse,
+`install --lockfile-only` and `bin` refuse,
 and left out `outdated` and `verify-archive`;
 it now names the measured set and says that `bin` and `prune --toolchain` never
 read the plan through the reader that carries the check.
 The same section said the pass measured the edge at 185 bytes linked and 186
-failed without saying that 186 is the failure the check replaces rather than the
-length the check refuses;
+failed without saying that 186 is the failure the check replaces rather than the length the check refuses;
 it now says both,
 with 161 as the first refused length.
 
@@ -1002,16 +917,13 @@ not the code.
 
 The rebuild's pass stops at the first removal that fails,
 and a control holds that:
-`a_run_names_the_removals_it_made_before_a_later_one_failed` plants two orphan
-links,
+`a_run_names_the_removals_it_made_before_a_later_one_failed` plants two orphan links,
 refuses the second removal with `EIO`,
 and asserts that the second link is still there afterwards,
 which can only be true if the pass stopped.
 So the sentence "every rebuild names it once" was the side that was wrong.
-`README.md` and the module doc of
-`src/toolchain/exposure/the_links_no_row_declares.rs` now say that a rebuild
-names the names it reached before that removal and that the next install names
-the ones after it.
+`README.md` and the module doc of `src/toolchain/exposure/the_links_no_row_declares.rs` now say that a rebuild
+names the names it reached before that removal and that the next install names the ones after it.
 The pass stops at a failing read as well:
 a removal is one of four calls that end it
 (the directory's own entry,
@@ -1041,23 +953,17 @@ The comment said a link into another tool's install directory,
 a superseded version,
 or a dead installer's staging directory is not kept;
 the code keeps the last two and removes the first,
-because the question it asks is which install directory the resolved file sits
-in and never which version it is.
+because the question it asks is which install directory the resolved file sits in and never which version it is.
 `README.md` already said exactly that ("A rebuild keeps it while it resolves
 into an install of `mpm-shadow` in either toolchain root"),
-and the test
-`a_sync_keeps_the_farms_mpm_shadow_link_that_resolves_into_the_cargo_routes_install`
+and the test `a_sync_keeps_the_farms_mpm_shadow_link_that_resolves_into_the_cargo_routes_install`
 holds the two install directories the code compares.
 The comment now says what the code does and why the version does not matter.
 The read's two planted states (a link onto an older version directory,
-and one
-onto a `.staging` copy inside the program's own install directory) are still
-kept,
+and one onto a `.staging` copy inside the program's own install directory) are still kept,
 and no test holds either;
-that is in "What stays open" as the item
-"The farm link's two kept states no test holds",
-which this round added because the alpha.21 read could not find the item this
-sentence pointed at (its L8).
+that is in "What stays open" as the item "The farm link's two kept states no test holds",
+which this round added because the alpha.21 read could not find the item this sentence pointed at (its L8).
 
 ### F-L10: "every program a command starts" is wider than the code
 
@@ -1067,8 +973,7 @@ and one sentence of `README.md`.
 
 Three starts do not go through the runner and print no wait line:
 the shadow mode's start of the real `mpm` (`src/shim.rs:265`,
-standard streams
-inherited),
+standard streams inherited),
 a launcher's replacement of itself with the program its record names
 (`src/toolchain/launcher/starting_it.rs:91` and `:106`),
 and the repository-link check's own program under its own deadline
@@ -1087,31 +992,24 @@ Added:
 `a_bin_of_the_longest_fitting_length_is_accepted_and_one_byte_more_is_refused`,
 and `the_shipped_bound_is_the_two_seconds_the_record_promises`.
 
-Each was green with the code unchanged and red under the edit the earlier
-controls passed:
+Each was green with the code unchanged and red under the edit the earlier controls passed:
 
 - count and order of the kept lines:
   a second `left.push(name.clone())` fails the new control's count while the
   seven keep-and-name controls and the removal-order control stay green;
-  printing the kept lines before the removal lines fails its order while the
-  same eight stay green.
+  printing the kept lines before the removal lines fails its order while the same eight stay green.
 - the 160 and 161 byte edge:
   `bytes <= most` changed to `bytes < most` fails the new control while the five
   earlier controls of this check stay green.
-  The control derives its edge from the file system's `f_namemax` and the
-  check's own reserve,
+  The control derives its edge from the file system's `f_namemax` and the check's own reserve,
   asserts the reserve covers the temporary name this machine writes,
-  and refuses a two-byte-character name whose characters fit and whose bytes do
-  not.
+  and refuses a two-byte-character name whose characters fit and whose bytes do not.
 - the 2 s bound:
   `A_WAIT_LONGER_THAN_ORDINARY` set to 600 ms fails only the new control;
-  `the_shipped_bound_is_far_above_an_ordinary_answer` (twenty times an ordinary
-  answer) and
-  `the_shipped_runner_names_a_program_whose_answer_passes_the_bound` both stay
-  green.
+  `the_shipped_bound_is_far_above_an_ordinary_answer` (twenty times an ordinary answer) and
+  `the_shipped_runner_names_a_program_whose_answer_passes_the_bound` both stay green.
 
-Removing `left.sort()` alone still leaves the count-and-order control green on
-this machine,
+Removing `left.sort()` alone still leaves the count-and-order control green on this machine,
 because its file system lists the two planted names in name order already;
 the control's order assertion covers the sort only where a listing is unsorted,
 and the report of this round says so.
@@ -1133,31 +1031,26 @@ each install printing one line per name;
 `list` and `prune --toolchain` print nothing about them.
 A reboot clears neither:
 the name carries no boot,
-so no run can show its
-installer ended.
+so no run can show its installer ended.
 `0.2.7-alpha.19` removed such a name once no process held its number,
 and said nothing about the ones it kept.
 The writing of the shorter shape is not hypothetical:
-a run whose read of `/proc/sys/kernel/random/boot_id` is refused writes
-`.thirdbin.tmp.<pid>.<start>`,
+a run whose read of `/proc/sys/kernel/random/boot_id` is refused writes `.thirdbin.tmp.<pid>.<start>`,
 and every install after it names it.
 A person's own `.<name>.<n>.tmp` link joins the list.
 
 Two answers:
-remove such a name once the link's own modification time is older than this
-boot's start time (`/proc/stat` `btime`),
+remove such a name once the link's own modification time is older than this boot's start time (`/proc/stat` `btime`),
 which clears them at the first install after a reboot and keeps every name a
 live install of another namespace may hold,
-at the cost of one `btime` read and a rule that a link with no readable time
-stays for ever;
+at the cost of one `btime` read and a rule that a link with no readable time stays for ever;
 or keep the shipped rule,
 which never deletes what it cannot judge,
 at the cost of one line per name on every install for ever,
 a reboot included.
 Ranking:
 the `btime` rule > shipped keep-and-name > removal by free number,
-because the first ends the lines without deleting anything a live install
-holds,
+because the first ends the lines without deleting anything a live install holds,
 and alpha.19's rule deleted a live install's link in another namespace.
 
 ### A bin name that is long only together with its folder is not refused
@@ -1175,17 +1068,14 @@ Both releases behave the same way.
 Two answers:
 ask the kernel about the whole path as well (a link write's own `ENAMETOOLONG`
 is the only question that covers every component,
-so a dry construction of the
-temporary path's length against `PATH_MAX` and the folder's own spelling would
+so a dry construction of the temporary path's length against `PATH_MAX` and the folder's own spelling would
 be the check),
-at the cost of a second rule that can refuse a scope whose folder is later
-shortened;
+at the cost of a second rule that can refuse a scope whose folder is later shortened;
 or say in `README.md` that the check is of the name alone,
 at the cost of leaving the deep-checkout failure where it is.
 Ranking:
 the README sentence > the path check,
-because a path check that refuses a plan which links today is
-what the read objected to at the name limit.
+because a path check that refuses a plan which links today is what the read objected to at the name limit.
 
 ### The 2 s line also prints for programs that routinely run longer
 
@@ -1194,8 +1084,7 @@ a `rustup component add`/`target add` that takes 3 s prints one line per add
 (on a fixture,
 three adds printed at 2.09 s,
 5.17 s and 8.20 s);
-the same `rustup which ...` called twice by one install prints the identical
-line twice,
+the same `rustup which ...` called twice by one install prints the identical line twice,
 each saying "2.0 s after this command started it".
 The 2 s bound was measured on read-only questions (this machine's
 `rustup --version` and a stand-in's `which` and `component list`);
@@ -1211,28 +1100,23 @@ or one bound above the slowest ordinary installer,
 at the cost of a wait on a stuck read-only question going unnamed for longer.
 Ranking:
 the two bounds > one larger bound,
-because the questions differ by an order of magnitude and one bound must be
-wrong for one of them.
+because the questions differ by an order of magnitude and one bound must be wrong for one of them.
 
 ### An install by `0.2.7-alpha.19` still fails beside one by `0.2.7-alpha.20`
 
 Evidence:
 with alpha.19 as the install that reads while alpha.20 runs,
-alpha.19 exits 1 with
-`cannot read <farm>/.thirdbin.tmp...: No such file or directory` (held at its
+alpha.19 exits 1 with `cannot read <farm>/.thirdbin.tmp...: No such file or directory` (held at its
 `lstat` of alpha.20's temporary link),
-and at its `readlink` and its `lstat` of a killed install's leftover that
-alpha.20 removes;
+and at its `readlink` and its `lstat` of a killed install's leftover that alpha.20 removes;
 the held calls answer `ENOENT`.
 Two alpha.20 installs fail neither,
 and two alpha.19 installs fail each other,
 which is the failure alpha.19's own read reported.
-The repository's lock named `0.2.7-alpha.19` until
-2026-11-28T04:44:29-05:00 and names alpha.20 since.
+The repository's lock named `0.2.7-alpha.19` until 2026-11-28T04:44:29-05:00 and names alpha.20 since.
 
 Two answers:
-one sentence in `README.md` naming the alpha.19 window and that a session on
-alpha.19 fails against one on alpha.20,
+one sentence in `README.md` naming the alpha.19 window and that a session on alpha.19 fails against one on alpha.20,
 at the cost of nothing but words;
 or a release note and a lock bump everywhere alpha.19 still runs,
 at the cost of a release for a binary that no change here can fix.
@@ -1244,8 +1128,7 @@ because nothing in this crate can change what alpha.19's remover does.
 
 Evidence:
 install A is held before its removal pass while install B,
-whose plan and lock
-declare one more tool,
+whose plan and lock declare one more tool,
 links that tool;
 A,
 released,
@@ -1256,15 +1139,13 @@ The same in all four pairs of the releases.
 The claim the removal's rule makes is about one lock,
 so this is outside it,
 and it needs two locks in one scope (a branch switch during an install,
-or a
-folder shared by trees with different locks).
+or a folder shared by trees with different locks).
 
 Two answers:
 say in `README.md` that two locks in one exposure folder are not supported,
 at the cost of a state a person can reach without knowing;
 or judge a name against every lock `git worktree list` reports,
-at the cost of a `git` call in every install and a new failure mode when git
-cannot answer.
+at the cost of a `git` call in every install and a new failure mode when git cannot answer.
 Ranking:
 the README sentence > the second lock set,
 because the second adds a slow call to the common path for a state only two
@@ -1273,8 +1154,7 @@ concurrent sessions with different locks reach.
 ### A killed move of `current` leaves a temporary link nothing removes or names
 
 Evidence:
-`.current.tmp.<pid>.<start>.<namespace>.<boot>` in a tool folder stays through
-the next install,
+`.current.tmp.<pid>.<start>.<namespace>.<boot>` in a tool folder stays through the next install,
 a second install,
 `prune --toolchain --dry-run` and `list`;
 no line names it,
@@ -1299,25 +1179,20 @@ leave in folders that also hold other things.
 ### The report on standard output aborts when that stream refuses it
 
 Evidence:
-with standard output and standard error one pipe whose reader left 0.5 s after
-the start,
+with standard output and standard error one pipe whose reader left 0.5 s after the start,
 `0.2.7-alpha.19`,
-`0.2.7-alpha.20` and this branch's build all end
-with `SIGABRT`;
+`0.2.7-alpha.20` and this branch's build all end with `SIGABRT`;
 the report lines go out with `println!`,
-which panics on a write error as
-`eprintln!` did.
+which panics on a write error as `eprintln!` did.
 The work the report describes has already finished there,
-so the abort changes
-what a caller learns,
+so the abort changes what a caller learns,
 not what happened.
 
 Two answers:
 write the report through a writer that drops the refused answer,
 at the cost of a caller that cannot tell a report was refused;
 or keep `println!`,
-and say that a caller which stops reading its output ends
-the command,
+and say that a caller which stops reading its output ends the command,
 at the cost of a state a pipeline reaches without meaning to.
 Ranking:
 the sentences above are unasked for by the read;
@@ -1326,8 +1201,7 @@ the round left `println!` alone and put the choice here.
 Closed by the alpha.21 round,
 which took the first answer:
 that round's M1 measured what this item's reasoning missed:
-`install <tool>` writes the lines naming what it added to the plan after that
-write and before the sync,
+`install <tool>` writes the lines naming what it added to the plan after that write and before the sync,
 so the abort ended the command between two of its own steps,
 with the plan changed and the lock and the tool folders untouched.
 Every report now goes through the one writer in `src/notices.rs`,
@@ -1344,23 +1218,20 @@ Evidence:
 a link onto an older version directory,
 and one onto a `.staging` copy inside the program's own install directory,
 are both kept,
-which the alpha.20 read measured and the doc comment of `the_link_the_farm_keeps`
-says;
+which the alpha.20 read measured and the doc comment of `the_link_the_farm_keeps` says;
 no test holds either,
 and the alpha.20 section's F-L5 pointed at an item here that did not exist
 (the alpha.21 read's L8).
 
 Two answers:
 one control per state,
-writing the link by hand below the toolchain root the way `the_farm_shadow_link`
-writes an installed copy,
+writing the link by hand below the toolchain root the way `the_farm_shadow_link` writes an installed copy,
 at the cost of two more fixtures in a file that already builds several;
 or the doc comment alone,
 at the cost of a claim no run holds.
 Ranking:
 the two controls > the comment alone,
-because the states are one `fs::canonicalize` and one directory comparison
-apart,
+because the states are one `fs::canonicalize` and one directory comparison apart,
 and a control is what tells a later edit of either.
 Either is the owner's to choose;
 this round added the item and no control.
@@ -1376,18 +1247,15 @@ this round added the item and no control.
   `cargo binstall`,
   `pnpm add`,
   `uv tool install`,
-  `go install` and a real
-  `rustup`:
+  `go install` and a real `rustup`:
   every program the runner starts was a stand-in.
   A file system whose name limit is below 255 bytes:
   that needs a mount.
-- The three quarters of the notice sites checked only by reading and by the
-  shared writer's two controls:
+- The three quarters of the notice sites checked only by reading and by the shared writer's two controls:
   the older-lock warning was run at the user boundary,
   and the other nine sites were not
   (eleven sites in all;
-  the alpha.21 read counted them and this figure corrected
-  the seven the sentence first said,
+  the alpha.21 read counted them and this figure corrected the seven the sentence first said,
   its L8).
 
 ## The alpha.21 read: the report that could not be written, the lines left on the aborting macro, and four controls (read begun 2026-11-28T08:07:35-05:00)
@@ -1409,17 +1277,14 @@ This round downloaded the alpha.21 archive from the release and checked its SHA-
 the value the alpha.21 read recorded) before running it.
 Every run of the released binary,
 and of this branch's build,
-went through `systemd-run --user --scope --slice=agent-work.slice` with
-`MemoryMax`,
+went through `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
 `TasksMax`,
-`IOWeight=1` and
-`RuntimeMaxSec`,
+`IOWeight=1` and `RuntimeMaxSec`,
 with a throwaway `HOME`,
 `XDG_DATA_HOME`,
 `XDG_CACHE_HOME`,
-`XDG_RUNTIME_DIR` and
-`PATH`,
+`XDG_RUNTIME_DIR` and `PATH`,
 and every run expected to abort went through `prlimit --core=0`,
 so no core file was stored.
 No network was reached and no real `rustup`,
@@ -1430,8 +1295,7 @@ and no claim below about a real program rests on one.
 
 ### M1: a refused standard output ended every command, and `install <tool>` between the plan write and the sync
 
-Reproduced with the released `0.2.7-alpha.21`
-on 2026-11-28T08:13:04-05:00,
+Reproduced with the released `0.2.7-alpha.21` on 2026-11-28T08:13:04-05:00,
 on a fixture whose plan declares one `go` row and whose lock holds a digest:
 
 ```text
@@ -1442,8 +1306,7 @@ plan diff: the entry go:example.com/cmd/fixgo was appended
 lock diff: none
 ```
 
-With a file as standard output the same command exits 1 with the plan and lock
-disagreement on standard error,
+With a file as standard output the same command exits 1 with the plan and lock disagreement on standard error,
 which is the state this round's build now reaches with the stream refusing:
 
 ```text
@@ -1460,12 +1323,10 @@ lock diff: none
 The sync ran,
 which is what the status and that text say,
 and the two lines naming the added entry were dropped.
-With this branch's build and `/dev/full` the command exits 1 with the same
-disagreement,
+With this branch's build and `/dev/full` the command exits 1 with the same disagreement,
 the same plan and the same lock.
 
-Every other report of the release was measured the same day on a fixture of the
-repository's own plan and lock,
+Every other report of the release was measured the same day on a fixture of the repository's own plan and lock,
 with standard output `/dev/full` and with a file as the control arm:
 
 `bin`:
@@ -1497,15 +1358,13 @@ Changed:
 `src/notices.rs` is the one writer of a report,
 `report` for text as given and `report_line` for one sentence,
 and every `print!` and `println!` in the crate's source now goes through it
-(seventeen lines across
-`the_install_verb.rs`,
+(seventeen lines across `the_install_verb.rs`,
 `the_bin_verb.rs`,
 `the_list_verb.rs`,
 `the_update_and_outdated_verbs.rs`,
 `the_prune_command.rs`,
 `what_every_verb_prints.rs`,
-`cli.rs` and
-`shim.rs`).
+`cli.rs` and `shim.rs`).
 `README.md` has a section,
 "When a stream refuses a write",
 saying for each kind of word what happens and that the status stays the work's own;
@@ -1531,20 +1390,16 @@ no real `mpm`,
 the nesting refusal,
 the start failure and the failed wait),
 the eight in `launcher/starting_it.rs`,
-and the two in `the_prune_command.rs`
-now go through `notices::say`.
+and the two in `the_prune_command.rs` now go through `notices::say`.
 The status is the failure's own whatever the stream answers,
 which is the same change the notices got:
 none of these lines is reachable by a command that otherwise succeeds,
 as the read showed,
-so the status and not the outcome is what the stream used to
-change.
-The module doc of `src/notices.rs` says that the writer carries a failure's
-sentence as well as a courtesy line,
+so the status and not the outcome is what the stream used to change.
+The module doc of `src/notices.rs` says that the writer carries a failure's sentence as well as a courtesy line,
 and `README.md` lists the three kinds of word it writes.
 Controls:
-`every_error_kind_a_stream_answers_returns_without_ending_the_process` answers
-seven error numbers from a stand-in,
+`every_error_kind_a_stream_answers_returns_without_ending_the_process` answers seven error numbers from a stand-in,
 including `EIO`,
 a quota error and a closed descriptor,
 so a writer that panicked on any kind but `ENOSPC` and `EPIPE` fails it;
@@ -1601,13 +1456,11 @@ and no control holds it.
 
 Changed:
 one control reaches all of them and every future one:
-`every_word_this_crate_says_leaves_through_this_module` walks the crate's own
-`src` folder,
+`every_word_this_crate_says_leaves_through_this_module` walks the crate's own `src` folder,
 skips the test files,
 and fails on any `print!`,
 `println!`,
-`eprint!` or
-`eprintln!` outside a comment.
+`eprint!` or `eprintln!` outside a comment.
 It reads the 248 `.rs` files under `src`,
 skips the 66 whose names end in `_tests.rs`,
 and found no site after the change above.
@@ -1621,18 +1474,15 @@ the behaviour of the writer is held by the controls of L2.
 
 ### L4: the controls the earlier round added, and the edits that passed them
 
-The read named four edits that stayed green under the three controls this record's earlier
-section describes,
+The read named four edits that stayed green under the three controls this record's earlier section describes,
 and one more that no control covered.
 Each now has a control that goes red under it,
 and each red was run:
 
 a deleted `left.sort()`:
-the rebuild now reads the folder's entries through
-`in_the_order_it_is_read`,
+the rebuild now reads the folder's entries through `in_the_order_it_is_read`,
 which a test build can set to name order or its reverse,
-and `a_sync_names_each_kept_temporary_link_once_in_name_order_after_the_removals_it_made`
-plants the reverse.
+and `a_sync_names_each_kept_temporary_link_once_in_name_order_after_the_removals_it_made` plants the reverse.
 With the sort deleted it fails:
 `the kept lines come in name order, whichever order the directory listed the names in`.
 a reserve narrowed to this machine's 70-byte suffix:
@@ -1641,10 +1491,8 @@ name from each field's type and from the kernel's own boot identifier.
 With the reserve at 70 it fails with `left: 70` against `right: 95`.
 a name limit of 255 bytes written in place of `statvfs`:
 `the_name_limit_comes_from_the_file_system_and_not_from_a_number_written_here`
-plants 143 bytes (the limit `README.md` names for eCryptfs)
-and refuses one byte past it.
-With 255 written in place of the file system's answer it fails with
-`one byte past the planted limit is refused`.
+plants 143 bytes (the limit `README.md` names for eCryptfs) and refuses one byte past it.
+With 255 written in place of the file system's answer it fails with `one byte past the planted limit is refused`.
 The plant had to move behind the question first:
 its first shape answered before `statvfs` was asked,
 and the hard-coded 255 passed.
@@ -1654,8 +1502,7 @@ starts the shipped runner on a fixture whose answer takes about a second,
 and reads its standard error.
 With `Duration::from_millis(600)` at that call it fails with
 `an answer inside the bound prints no line about waiting: ... 0.6 s after this command started it`,
-while `the_shipped_runner_names_a_program_whose_answer_passes_the_bound` stays
-green,
+while `the_shipped_runner_names_a_program_whose_answer_passes_the_bound` stays green,
 which is the read's point.
 a `say` that panicked on every kind but `ENOSPC` and `EPIPE`:
 the seven error numbers above.
@@ -1692,8 +1539,7 @@ which now gives each of the five its own status.
 The earlier section said `bin` and `prune --toolchain` never read the plan.
 That is true of the reader that carries the check and false of `bin --json`,
 which opens the plan through `read_plan`.
-Measured on 2026-11-28T09:02:31-05:00 with the released `0.2.7-alpha.21`
-under `strace --trace=openat`,
+Measured on 2026-11-28T09:02:31-05:00 with the released `0.2.7-alpha.21` under `strace --trace=openat`,
 on the repository's own plan and lock,
 counting the opens of `toolchain.plan.jsonc`:
 `bin` opened it no time
@@ -1703,12 +1549,10 @@ and `install --lockfile-only --frozen-lockfile` opened it once and the lock twic
 which is the control that shows the tracer sees an open.
 Changed:
 the record's two sentences,
-and one `README.md` sentence that now says the check is made where the plan is read
-through the reader that carries it,
+and one `README.md` sentence that now says the check is made where the plan is read through the reader that carries it,
 and that `bin --json` opens the plan through one without it.
 The conclusion the earlier section drew holds:
-a person whose plan declares such a bin can still print the exposure folder and the
-IDE file.
+a person whose plan declares such a bin can still print the exposure folder and the IDE file.
 
 ### L7: a failing read stops the rebuild too
 
@@ -1733,8 +1577,7 @@ which is what a pass that stopped shows.
 Changed:
 `README.md` and the module doc of that file now say "a failing read or removal".
 Left:
-the other two stops (the directory's entry and the entry's metadata) are read from
-the source and not run;
+the other two stops (the directory's entry and the entry's metadata) are read from the source and not run;
 the read measured only the link's target.
 
 ### L8: two pointers that led nowhere
@@ -1794,8 +1637,7 @@ This round reproduced each finding on the released `0.2.7-alpha.22` archive
 the value the read recorded),
 with the read's own pipe harness for the stream states,
 then ran the same arms against this branch's release build.
-The raw lines are the run's `keep/reproduction-before-alpha-22.txt` and
-`keep/reproduction-after-this-branch.txt`,
+The raw lines are the run's `keep/reproduction-before-alpha-22.txt` and `keep/reproduction-after-this-branch.txt`,
 which expire with the run's folder;
 the numbers below are what a later reader has.
 
@@ -2021,8 +1863,7 @@ so a change that made them write to standard error,
   the scan now also fails on a source file other than `notices.rs` that names `stdout()` or `stderr()`.
   Proved to fail:
   with that writer planted in `print_line`,
-  `every_word_this_crate_says_leaves_through_this_module` fails with
-  `what_every_verb_prints.rs:49: stdout()`.
+  `every_word_this_crate_says_leaves_through_this_module` fails with `what_every_verb_prints.rs:49: stdout()`.
 - The claim "`install` reaches its sync" had no behavioural control.
 Changed:
   the install arm above reproduces the read's own case at the boundary:
@@ -2041,8 +1882,7 @@ and the binary-level arms do not depend on the scan.
 
 ### L5: the name-limit control stayed green when a number replaced the file system's answer
 
-`the_longest_name_the_folder_holds` read its limit as
-`a_planted_name_limit().unwrap_or(facts.f_namemax)`,
+`the_longest_name_the_folder_holds` read its limit as `a_planted_name_limit().unwrap_or(facts.f_namemax)`,
 so `unwrap_or(255)` replaced the file system's answer and every control stayed green,
 on a machine whose file systems all answer 255.
 Changed:
@@ -2524,11 +2364,9 @@ and this round's binary is `0.2.7-alpha.25` plus the changes below.
   Its install stays and the entry follows the row,
   so a refused channel leaves the working toolchain in place.
   Run:
-  the lock moved from `nightly-2026-11-27` to `nightly-2026-11-28` with the stand-in refusing that
-  toolchain's install,
+  the lock moved from `nightly-2026-11-27` to `nightly-2026-11-28` with the stand-in refusing that toolchain's install,
   and the same with the toolchain installing and `rustup component add rustc-dev` refused.
-  Both runs end 1 with
-  `left the rustup toolchain nightly-2026-11-27 alone: this run's install of its row failed`.
+  Both runs end 1 with `left the rustup toolchain nightly-2026-11-27 alone: this run's install of its row failed`.
 - Two checkouts no longer judge one another's installs alone:
   a worktree that drops a row keeps the install while the checkout's lock still names it.
   Run with a `bin` row in a real `git worktree`.
@@ -2580,8 +2418,7 @@ What the merge closed:
 two checkouts.
 What still stood:
 the machine-wide scope.
-A checkout that dropped a row removed the pnpm package and the uv tool that the machine-wide plan still
-declared,
+A checkout that dropped a row removed the pnpm package and the uv tool that the machine-wide plan still declared,
 and the machine-wide `list` then read both as absent.
 
 The crate's records decided nothing about how one scope learns of the other's lock.
@@ -2756,8 +2593,7 @@ Answered,
 not changed:
 no record of a name and a version can tell a person's install at that version from this tool's,
 and an install identity would need a receipt the managers do not all give.
-The README's sentence
-`Nothing this tool did not install itself is touched`
+The README's sentence `Nothing this tool did not install itself is touched`
 was stronger than the design and now says what holds:
 a person's install at another version,
 or one made before the record named it,
@@ -2785,8 +2621,7 @@ and each was shown red by planting the old behaviour back:
 - two scopes and two worktrees:
   a machine-wide lock,
   a worktree's record,
-  and the same checkout through a
-  symbolic link;
+  and the same checkout through a symbolic link;
 - `version_matches`'s leniency;
 - a record write that fails after a removal;
 - a recorded name that starts with `-`;
@@ -2809,8 +2644,7 @@ and 11 of the controls failed:
 `the_same_checkout_through_a_symbolic_link_is_one_scope`.
 Green with the fixes in place:
 67 of 67 in the same filter.
-The read's remark that the failed-row control could not go red for its claim is answered by the two controls
-above it:
+The read's remark that the failed-row control could not go red for its claim is answered by the two controls above it:
 one plants a row whose lock still asks for the same install,
 the other a record whose row moved its route.
 
@@ -2892,8 +2726,7 @@ the other a record whose row moved its route.
 - a listing whose standard error held anything at all was read as unaskable,
   including uv's ordinary answer for an empty list:
   only a warning counts now.
-- `list`'s summary said `but  are still installed` when the only line it added was one about an install it
-  leaves:
+- `list`'s summary said `but  are still installed` when the only line it added was one about an install it leaves:
   with no count to name,
   the report's own summary stands.
 

@@ -77,8 +77,7 @@ not a two-executable substitution.
  the maintainer instruction quoted in Status,
  2026-10-26.
  It is an action request that adopts MPM for this slice,
- following the `yuku-toolchain.md` precedent where a direct instruction
- waived further technology selection.
+ following the `yuku-toolchain.md` precedent where a direct instruction waived further technology selection.
 - Primary vet:
  [`doc/audit/tech-mpm-and-pnpm-as-a-mise-replacement-vet-2026-09-12.md`](../audit/tech-mpm-and-pnpm-as-a-mise-replacement-vet-2026-09-12.md),
  which found MPM plus focused providers a plausible architecture
@@ -166,8 +165,7 @@ invoked by the toolchain sync command from the same typed tool plan:
  which the MPM `rustup` adapter deliberately does not model
  (its packages are toolchains only).
 - The Android SDK cmdline-tools and `sdkmanager` component pins,
- exporting `ANDROID_HOME` through the tool env file
- instead of Mise's vfox plugin.
+ exporting `ANDROID_HOME` through the tool env file instead of Mise's vfox plugin.
 - The `archive` fallback,
  downloading locked artifacts with their recorded SHA-256,
  only for sources the `bin` CLI cannot fetch.
@@ -182,8 +180,7 @@ The maintainer confirmed the migration forks after the capability research lande
  the earlier draft's "anything the new system fails to provision is missing
  until fixed" assumption was retracted on the maintainer's correction.
 - This machine:
- converge the maintainer's machine onto the new toolchain as the final
- verification step.
+ converge the maintainer's machine onto the new toolchain as the final verification step.
 - Old installs:
  leave the Mise installs in place;
  pruning is a later decision.
@@ -199,8 +196,7 @@ The maintainer confirmed the migration forks after the capability research lande
  repository provider via `cargo-binstall`.
 - npm and pipx tools:
  MPM's `pnpm` and `uvx` manager ids,
- with boundary installs at the locked versions wherever an adapter drops the
- version parameter.
+ with boundary installs at the locked versions wherever an adapter drops the version parameter.
 - npm "latest" semantics (maintainer 2026-10-26):
  `toolchain:update` follows the registry's `latest` dist-tag,
  so a publisher rollback can move a tool down in the update diff;
@@ -225,8 +221,7 @@ while `toolchain.lock.json` fixes the installed versions
 (the `mise install` against `mise.lock` semantics),
 so explicit pins install exactly.
 Sync semantics follow pnpm (maintainer 2026-10-26):
-the sync installs the locked versions the way `pnpm install` honors
-`pnpm-lock.yaml`,
+the sync installs the locked versions the way `pnpm install` honors `pnpm-lock.yaml`,
 and re-resolving versions is a separate update action.
 
 ### Mise keeps
@@ -237,8 +232,7 @@ and re-resolving versions is a separate update action.
 - `[env]`,
  `[vars]`,
  and `.env.local.json` secret injection through rops.
-- `mise watch` call sites until the watching row of
- `doc/planning/mise-removal-coverage.md` selects its owner.
+- `mise watch` call sites until the watching row of `doc/planning/mise-removal-coverage.md` selects its owner.
 
 From lines 49059 to 49066 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -261,8 +255,7 @@ mpm-shadow and crates outside this repository:
 "mpm-shadow should still be able to compile tools that are not controlled by this repo."
 then,
 "It should still BE ABLE TO compile tools this repo doesn't control when needed."
-with the question-tool picks "Rewrite CM7 (Recommended)" (`5f03ec99b3`)
-and "one flag,
+with the question-tool picks "Rewrite CM7 (Recommended)" (`5f03ec99b3`) and "one flag,
 our crates (Recommended)",
 the second quoted in `package/mpm-shadow/cli/README.md`.
 
@@ -331,8 +324,7 @@ which runs `mpm-shadow install`.
    since the Rust file-enforcer cutover `mise.no-env.toml` is the hand-written `mise.toml`
  and nothing generates it.)
 5. Repoint CI version reads
- (`task-cli-setup` inputs and the `mise.lock` scrapers in release workflows)
- at `toolchain.lock.json`.
+ (`task-cli-setup` inputs and the `mise.lock` scrapers in release workflows) at `toolchain.lock.json`.
 6. Update `AGENTS.md`,
  `CLAUDE.md`,
  `README.md`,
@@ -356,16 +348,13 @@ only the file locations differ
  (since the cutover:
   `toolchain.plan.jsonc` and `toolchain.lock.json`,
   no manifests;
-  the owner converts the global plan)
- in
- `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`,
+  the owner converts the global plan) in `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`,
  so no personal inventory is committed here.
  The repository still owns the tooling:
  providers,
  resolvers,
  and the `toolchain:*:global` entry points.
-- Payloads install under
- `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain-global`,
+- Payloads install under `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain-global`,
  exposed through one farm directory on `PATH`
  (a `_.path` entry in the global Mise config).
 - Old Mise installs stay as the rollback,
@@ -503,8 +492,7 @@ and removed the TypeScript prune from `toolchain:sync`.
  Other Cargo tools keep "Cargo tools:
   repository provider via `cargo-binstall`" (section "Ownership split").
 - Where they go after GitHub releases was open:
-  the owner decides after research on a `workspace:`-like protocol and on
- pnpm's Rust support (owner,
+  the owner decides after research on a `workspace:`-like protocol and on pnpm's Rust support (owner,
   2026-11-05:
   "The best solution is obviously a workspace:
   protocol or something.
@@ -513,22 +501,18 @@ and removed the TypeScript prune from `toolchain:sync`.
  `doc/planning/crates-io-footprint.md`).
 - Answered 2026-11-07T09:32:48-05:00 after the research `doc/research/rust-workspace-protocol-and-pnpm-rust.md`
  (Cargo has the local half of `workspace:` as `path` plus `version`,
-  and its publish half only through a registry that
- already holds each dependency;
+  and its publish half only through a registry that already holds each dependency;
   pnpr can be that registry,
   run end to end on a throwaway pnpr;
-  pnpm's Cargo support
- links no independent crate roots and installs no tool;
+  pnpm's Cargo support links no independent crate roots and installs no tool;
   GitHub Packages holds no crates).
  Asked where the seven tools' program files come from once pnpr serves crates,
-  the owner picked
- "GitHub releases (Recommended)" over "pnpr npm packages":
+  the owner picked "GitHub releases (Recommended)" over "pnpr npm packages":
  the tools keep installing from each GitHub release's archives,
   and pnpr holds the crates other code depends on
  (the earlier answer "deploy all releases on pnpr" stands for crates).
  Asked which version of each tool the repository installs,
-  the owner picked "Newest release (Recommended)"
- over "Checkout's version":
+  the owner picked "Newest release (Recommended)" over "Checkout's version":
   the lock keeps `@latest` and the daily timer moves it.
 
 ## Distro package manager preference (2026-11-17T16:31:03-05:00)
@@ -583,8 +567,7 @@ The [command reference](../../package/chromapm/cli/README.md#using-installed-lin
 ### Earlier pnpm example
 
 On 2026-11-17,
-`pacman --sync --print pnpm` on CachyOS resolved to
-`cachyos-extra-znver4`'s `pnpm` `12.21.0-1.1`.
+`pacman --sync --print pnpm` on CachyOS resolved to `cachyos-extra-znver4`'s `pnpm` `12.21.0-1.1`.
 The upstream version matched the lock at the time.
 The downloaded archive matched the sync database's SHA-256.
 Its `usr/bin/pnpm --version` returned `12.21.0` with Node.js absent from `PATH`.
@@ -613,8 +596,7 @@ See the [pnpm launcher investigation](../troubleshooting/pnpm-node-launcher-fall
 - MPM's `bin` adapter grows an `install` operation
  (then verified standalone archives can restore through `mpm` too).
 - The monorepo manager (meow) takes over task execution,
- at which point Mise removal becomes the
- `doc/planning/mise-removal-coverage.md` endpoint gate.
+ at which point Mise removal becomes the `doc/planning/mise-removal-coverage.md` endpoint gate.
 - The user separately resolves the floating-versus-exact-lock preference recorded there;
  this migration preserves today's semantics
  (floating requests with committed resolutions).

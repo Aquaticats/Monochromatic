@@ -44,13 +44,11 @@ and to name the one variable it wants:
 an agent's `env | rg` put a real GitHub token in its session,
 and all command output goes to the model provider.
 The driver enforces that bound too:
-it hands Pi its own environment with every variable whose name holds
-`TOKEN`,
+it hands Pi its own environment with every variable whose name holds `TOKEN`,
 `SECRET`,
 `KEY`,
 `PASSWORD`,
-`CREDENTIAL` or
-`AUTH` removed
+`CREDENTIAL` or `AUTH` removed
 (`package/pi-shared/subagent-driver/README.md`),
 so a dump shows the names a command may read and no value it may not.
 Keep the sentence in every prompt anyway:
@@ -65,8 +63,7 @@ since a worktree made before the guide landed does not hold it
 (for the git wrapper,
 `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
 Pi lists the skills but loads one only when told:
-rounds briefed with only the task and the safety rules on 2026-11-25
-left two tests sharing one fixture folder,
+rounds briefed with only the task and the safety rules on 2026-11-25 left two tests sharing one fixture folder,
 a stand-in child that outlived its test,
 and a test that signalled its own test binary.
 The owner,
@@ -115,8 +112,7 @@ The owner on how many can run at once:
 "Pi doesn't have a limit to number of concurrent subagents."
 Twenty is the first level of this machine's search,
 not a cap:
-the owner said
-"Try 20,
+the owner said "Try 20,
 and if it doesn't blow up (in terms of api rate limits),
 we're permanently raising the practical limit to 20,"
 and a trial at 20 agents on 2026-11-09 met no rate-limit error.
@@ -150,8 +146,7 @@ then `opencode-go`,
 until the owner closed standard Neuralwatt on 2026-11-11 and put `opencode-go` first on 2026-11-16;
 the order now is under "Who writes and who reviews".
 On 2026-11-11 from 01:19Z,
-16 runs ended on Neuralwatt's 429
-"Concurrent limit reached for deepseek-ai/DeepSeek-V4.1-Flash:
+16 runs ended on Neuralwatt's 429 "Concurrent limit reached for deepseek-ai/DeepSeek-V4.1-Flash:
 6/6 slots in use.
 ...
 Your subscription is in overage with auto-renew off,
@@ -164,10 +159,8 @@ The bug happens if my auto renew for Neuralwatt isn't turned on."
 So the endpoint's number holds while auto-renew is on,
 and only in that overage state does the 429's own number tell;
 Pi ends the run on it instead of retrying.
-The owner's `retry` group was read again on 2026-11-11 at 22:33Z and holds
-`enabled` true,
-`maxRetries` 8 and
-`baseDelayMs` 1000,
+The owner's `retry` group was read again on 2026-11-11 at 22:33Z and holds `enabled` true,
+`maxRetries` 8 and `baseDelayMs` 1000,
 so Pi's own retry makes its attempts at a 429 before the run ends,
 and the driver leaves every 429 to it
 (`package/pi-shared/subagent-driver/README.md`,
@@ -204,13 +197,11 @@ so each restart wrote over the first run's `summary.json`
 a run with no `--run` now takes the next free number.
 The owner on 2026-11-10:
 "And you should almost always keep all slots filled."
-and
-"Dozens of agents at once is normal operation."
+and "Dozens of agents at once is normal operation."
 So count the free slots whenever a run ends or a batch finishes starting,
 and start work in them the same turn.
 That work is the Git wrapper's and nothing else unless the owner names it:
-the owner asked on 2026-11-10
-"How many times do I need to tell you to focus on the wrapper this session?",
+the owner asked on 2026-11-10 "How many times do I need to tell you to focus on the wrapper this session?",
 after free slots had been filled with other packages' issues
 (scope recorded in `doc/handover/cli-git-rust-implementation.md`).
 A tool that slows down with dozens of agents running has a defect to fix;
@@ -267,13 +258,11 @@ GPT 6.2 Sol wrote from 2026-11-17 to 2026-11-19 and was dropped under the owner'
 ("if you think GPT is giving us too much trouble,
 cull it entirely";
 the owner:
-"I tried using GPT as a writer because
-6.2 models were released and I have a 100USD/month GPT plan,
+"I tried using GPT as a writer because 6.2 models were released and I have a 100USD/month GPT plan,
 so I thought I'd use the quota.
 Apparently not a good decision.").
 The grounds,
-from the audit kept at
-`~/temp/agent/writer-reliability-by-model-across-topics-2026-11-19/keep/report.md`:
+from the audit kept at `~/temp/agent/writer-reliability-by-model-across-topics-2026-11-19/keep/report.md`:
 OpenAI's content filter ended GPT runs and no DeepSeek run on record,
 one GPT run declined a decision the project had made,
 and routing around the filter needed relaying refused content to other vendors;
@@ -767,11 +756,9 @@ which `mise run chromapm:install` makes.
   starts Pi from the newest session of that worktree,
   and makes the worktree again when it is gone.
   The session already holds its turns.
-  A round that ended by itself has `summary.json` in its run folder and its report under its
-  `keep/`.
+  A round that ended by itself has `summary.json` in its run folder and its report under its `keep/`.
   Before a restart of the machine,
-  check that every round still going has a commit of its work on `origin` or a `state-so-far.md` in
-  its `keep/`,
+  check that every round still going has a commit of its work on `origin` or a `state-so-far.md` in its `keep/`,
   since nothing under `${HOME}/temp/agent` is counted on to outlast one.
 - Leave extensions loaded:
   some providers exist only because an extension registers them,

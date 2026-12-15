@@ -462,8 +462,7 @@ GXD:
 Grilling a design:
 first enumerate every dependency it needs (crates,
 libraries,
-tools)
-and get each one picked,
+tools) and get each one picked,
 before other branches;
 the rest of the design builds on those picks.
 
@@ -768,8 +767,7 @@ PWT:
 Wait on a PID,
 bounded:
 `timeout 600 tail --pid=<pid> --follow /dev/null`;
-never by name (`pgrep --full` matches its own shell)
-nor on a stand-in PID:
+never by name (`pgrep --full` matches its own shell) nor on a stand-in PID:
 PID 1 never exits.
 
 BGL:
@@ -1565,8 +1563,7 @@ Class members default to `#private`.
 
 RG2:
 Code consuming unbounded input
-(regex replacement included)
-makes one linear pass (O(n) time,
+(regex replacement included) makes one linear pass (O(n) time,
 O(1) stack),
 proven O(n) for unbounded input.
 

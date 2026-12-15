@@ -68,8 +68,7 @@ Recorded here only (no other home found):
   Practice:
   for every Git step the wrapper runs or replaces,
   read Git 2.56.0's own source for what it locks,
-  waits on and can exit
-  nonzero for,
+  waits on and can exit nonzero for,
   cite file and line,
   and where a step moves in process port Git's logic so the result equals Git's.
   A v2.56.0 clone is at `~/temp/agent/git-v2.56.0-2026-11-03`.
@@ -95,8 +94,7 @@ is what grows.
 
 A design,
 a test,
-a measurement or a release that looks good against the cases we thought of
-is a claim about the real world,
+a measurement or a release that looks good against the cases we thought of is a claim about the real world,
 and the real world here is hostile in ordinary ways:
 loaded hosts,
 slow fsync,
@@ -190,8 +188,7 @@ the quotes above are the requirements.
   several committers at once,
   with alternating arms and a same-binary control for the spread.
   A benchmark on a toy fixture is not a result.
-- Prefer a design whose failure is bounded and visible
-  over one that is fast only when everything goes right.
+- Prefer a design whose failure is bounded and visible over one that is fast only when everything goes right.
 - When a "good enough" decision rests on today's load,
   write down the load it assumed,
   so that the decision can be reopened when the load changes.
@@ -244,6 +241,5 @@ Whatever the system can resolve itself (a version mismatch,
 a stale socket,
 a crashed service,
 a slow start,
-a client killed mid-request)
-is resolved without the user,
+a client killed mid-request) is resolved without the user,
 and no internal state reaches the user.

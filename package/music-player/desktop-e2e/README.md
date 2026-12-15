@@ -38,8 +38,7 @@ node package/music-player/desktop-e2e/src/cli.ts --app-dir package/music-player/
 
 The output has one `PASS`,
 `FAIL` or `SKIP` line per check,
-then a table and a summary such as
-`<passed> passed, 0 failed, 1 not injectable; <seconds> s`.
+then a table and a summary such as `<passed> passed, 0 failed, 1 not injectable; <seconds> s`.
 The command exits with a non-zero status when a check fails or a safety stop ends the run.
 Run it alone:
 it refuses to start while another run of this suite is active.
@@ -280,8 +279,7 @@ and the run goes on with the next session instead of ending without a report.
 - `src/wide-menu.ts` holds the menu placement checks:
    a right click opens the track menu at the pointer in the two-pane layout,
    and the menu is wider than the 280 px that cut its longest shortcut hint.
-   The app reports the menu card's position and size
-   in its `ui_state` lines
+   The app reports the menu card's position and size in its `ui_state` lines
    (`menu_x`,
   `menu_y`,
   `menu_width`,
@@ -310,6 +308,5 @@ the report and the summary file.
 The folder selection,
 the library folder count and the session loop
 (a session that stops is recorded as `session/<name>` and the run goes on;
-a safety stop ends the run at once)
-are unit tested too.
+a safety stop ends the run at once) are unit tested too.
 The scenarios and the session start-up run only in the real end-to-end run.

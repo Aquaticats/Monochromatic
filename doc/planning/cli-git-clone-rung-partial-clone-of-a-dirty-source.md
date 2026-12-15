@@ -7,8 +7,7 @@ recorded in `doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`
 which is the answer this proposal went to the owner for.
 **Unapproved and not final**:
 only the owner declares work complete.
-The build that lands it is on
-`feat/git-policy-cli-clone-rung-partial-clone-of-a-dirty-source`,
+The build that lands it is on `feat/git-policy-cli-clone-rung-partial-clone-of-a-dirty-source`,
 with the limit rules pinned and the round of 2026-11-21 recorded in "The build that landed".
 The round of 2026-11-22 that followed the integration pass
 (`~/temp/agent/integration-pass-clone-rung-partial-clone-2026-11-22/keep/review.md`;
@@ -108,8 +107,7 @@ The work is unapproved and non-final.
 
 ## The build that landed
 
-The design is built on
-`feat/git-policy-cli-clone-rung-partial-clone-of-a-dirty-source`,
+The design is built on `feat/git-policy-cli-clone-rung-partial-clone-of-a-dirty-source`,
 in production shape.
 The prototype's measurement switches are gone.
 The same code is split under the file-size limit:
@@ -179,8 +177,7 @@ below).
 ### The clean-source mean-file rule, as built
 
 `worktree_clone_rung_limits.rs` holds one decline before the rung's fence,
-its claim on a stage name and its first
-copy:
+its claim on a stage name and its first copy:
 `decline_before_cloning`,
 called once from the clone branch of `choose_rung`.
 A source with changes is judged by the whole-tree limit,
@@ -194,8 +191,7 @@ and the fence's own two reads of the same index are now one,
 so an add costs two parses of it rather than four
 (the integration pass's low L1).
 The two sentences name the input and the numbers,
-and a decline line says which checkout wrote the worktree instead
-of saying an add took longer (low L4):
+and a decline line says which checkout wrote the worktree instead of saying an add took longer (low L4):
 `the tracked files of <path> average <n> bytes each, below the <edge> a clean tree needs for the clone to be quicker
 than Git's own checkout`,
 and,
@@ -206,13 +202,11 @@ than Git's own checkout`.
 ### The changed-file cut is asked of the paths Git must write
 
 The ladder's cut counts `git status` entries,
-and a tracked file whose recorded times are stale but whose bytes are
-unchanged is no status entry,
+and a tracked file whose recorded times are stale but whose bytes are unchanged is no status entry,
 although the split writes it and Git pays a write for it.
 `clone_the_unchanged` now takes the same refusal path,
 before it copies anything,
-when `split.writes` exceeds the
-cut the ladder uses (the integration pass's finding M1):
+when `split.writes` exceeds the cut the ladder uses (the integration pass's finding M1):
 the sentence says how many of how many tracked paths Git would write and the cut they exceed.
 The control `a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy` builds 36 stale paths of 40
 and goes red when the guard is removed.
@@ -224,8 +218,7 @@ The integration recheck
 (`~/temp/agent/integration-recheck-clone-rung-partial-clone-2026-11-22/keep/review.md`;
 scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here)
-put four decisions to the project,
+what this record uses from it is stated here) put four decisions to the project,
 and they are recorded in `doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`
 under "Four further answers after the recheck,
 answered 2026-11-23".
@@ -238,16 +231,14 @@ The control that subtracts one from the edge takes that no-edge form instead of 
 and the mapping control pins btrfs to no edge.
 The recheck measured the cost of the pin this removes:
 a clean tree of 10,001 files of 49 bytes was 1.62 times `main` (1.25 to 1.89,
-8 of 8 rounds) and 1.24 of Git's own
-checkout,
+8 of 8 rounds) and 1.24 of Git's own checkout,
 and a tree of 20-byte files was 1.36 times `main` (1.10 to 2.11,
 8 of 8).
 In this round's own btrfs guest,
 on the recheck's two shapes,
 clean,
 in a plain directory,
-the route of both the branch and the control arm is
-"clones" in every counted round for both shapes and both arms,
+the route of both the branch and the control arm is "clones" in every counted round for both shapes and both arms,
 and the add is at mean 48 0.97 of `main` (0.80 to 2.29,
 above 1.0 in 3 of 8 rounds) and 0.86 of Git's own checkout
 (0.65 to 2.10,
@@ -263,8 +254,7 @@ The round's own files are `keep/item1-btrfs-measured.json` and `keep/item1-btrfs
 
 **The ZFS edge is 2,600 bytes a file.**
 The recheck's pooled points place the loss clearly at 2,599 (1.23 of Git's own checkout,
-11 of 12 rounds above 1.0)
-and are not monotone above it (0.71 to 1.23 between 3,600 and 8,800),
+11 of 12 rounds above 1.0) and are not monotone above it (0.71 to 1.23 between 3,600 and 8,800),
 so they place the crossing only within a range,
 about 3,000 to 9,600 bytes,
 and the project answered "lower it to about 3,000 bytes a file ... decline only below,
@@ -298,8 +288,7 @@ control 0.94
 3 of 8).
 The round's own files are `keep/item2-zfs-measured.json` and `keep/item2-zfs-measure.log`.
 The 28 ZFS guest controls of `worktree_clone_conversion::*`,
-`worktree_clone_zfs::*` and
-`worktree_clone_zfs_measurement::*` ran on this final tree:
+`worktree_clone_zfs::*` and `worktree_clone_zfs_measurement::*` ran on this final tree:
 26 of the 28 passed in the first run and two failed,
 and both are explained:
 `worktree_clone_conversion::a_target_tree_that_lacks_a_fenced_path_leaves_no_path_of_the_clones_behind` failed because
@@ -385,8 +374,7 @@ so the one measured lever on the call is the parallel-checkout option the wrappe
 The recheck's 1,023 against 725 ms is therefore not this branch's code and not reproducible here;
 what it found is written,
 with the evidence and how to repeat it,
-in
-`keep/slower-git-call-on-clean-declines.md`,
+in `keep/slower-git-call-on-clean-declines.md`,
 and no code changed for it.
 
 ### The checks and the gate of 2026-11-23
@@ -404,18 +392,15 @@ and no code changed for it.
   own list of ten).
 - The binary controls named `worktree_clone_conversion` and `worktree_clone_zfs` on the host:
   28 run,
-  28 passed with both
-  absent-fixture acknowledgements the gate sets;
+  28 passed with both absent-fixture acknowledgements the gate sets;
   the real run is the ZFS guest's,
   27 of 28.
 - The repository linter over the round's changed files:
   no finding.
 - One whole container gate ran before the project's 19:20 note stopped gates being a merge condition,
-  as unit
-  `clone-rung-mean-edge-gate-20261123.service` on `eacdc8cca6` with its own image tag:
+  as unit `clone-rung-mean-edge-gate-20261123.service` on `eacdc8cca6` with its own image tag:
   `Summary [1161.141s] 9950 tests run: 9942 passed (8 slow), 8 failed, 36 skipped`,
-  and its Clippy container ended
-  `Finished dev profile ... in 4m 26s` with no warning.
+  and its Clippy container ended `Finished dev profile ... in 4m 26s` with no warning.
   Six of the eight failures are named in the unit's journal and every one is in `main`'s own ten under enforcement:
   `repository_naming_commit::a_commit_that_names_another_repository_lands_there_and_leaves_this_one_alone`,
   `service_no_manager::a_commit_with_no_service_manager_stops_plainly_and_changes_nothing`,
@@ -425,8 +410,7 @@ and no code changed for it.
   `worktree::worktree_clone_conversion_size_read::tests::a_process_that_ends_with_a_running_read_leaves_no_child_behind`.
   The other two are not named anywhere in that journal:
   it kept 8,931 of the 9,950 test positions,
-  so about 1,019 lines
-  were lost under the run's own load,
+  so about 1,019 lines were lost under the run's own load,
   and those two failures stay unaccounted rather than attributed either way.
 
 ### The measured clean-source mean-file edge
@@ -455,8 +439,7 @@ on the `libvirt` backend.
 Each guest runs the branch's release executable as `git`,
 `main` as `git`,
 and Git's own checkout through `main`'s binary with `--no-optional-locks worktree add`,
-the form the ladder does not
-read.
+the form the ladder does not read.
 The btrfs guest's `main` is `8484e7f817`,
 the same baseline the host runs below use;
 the ZFS guest's is `999b4c08d0`,
@@ -521,8 +504,7 @@ the lowest mean measured:
 below it no btrfs mean was measured,
 and Git's own checkout,
 which cannot be slower than itself,
-is what the rule
-takes there.
+is what the rule takes there.
 
 The same trees under that pin,
 four counted rounds each with one warm-up and the same arms:
@@ -653,8 +635,7 @@ whose four-round reading of 1.57 is wider than its own control's spread and is n
 
 These are measured and not acted on:
 the rule itself is the decision's,
-and these numbers say what it costs or saves
-on shapes smaller than the ones the edge was pinned on.
+and these numbers say what it costs or saves on shapes smaller than the ones the edge was pinned on.
 btrfs,
 branch against `main`,
 the branch's route beside it:
@@ -715,11 +696,9 @@ which the decision of 2026-11-22 answers by judging a clean source's mean file s
 ### The dirty shapes re-timed on the host
 
 The host's release binaries of the branch and of `main` at `8484e7f817`,
-the same Williams square of four arms and
-the identical-binary control,
+the same Williams square of four arms and the identical-binary control,
 with the main checkout's tracked files (24,650 paths,
-763,608,714 bytes) as the
-fixture,
+763,608,714 bytes) as the fixture,
 and the host's own load as it was found:
 
 - the usual dirty add (three changed paths,
@@ -727,10 +706,8 @@ and the host's own load as it was found:
   the branch's partial clone,
   0.45 of `main`
   (0.27 to 1.82) and 0.82 of Git's own checkout (0.62 to 1.69) in eight counted rounds,
-  whose identical-binary
-  control reads 1.38 between its two arms (0.40 to 5.61);
-  then 0.82 of `main` (0.17 to 4.57) in twelve counted
-  rounds,
+  whose identical-binary control reads 1.38 between its two arms (0.40 to 5.61);
+  then 0.82 of `main` (0.17 to 4.57) in twelve counted rounds,
   whose control reads 0.62 (0.16 to 4.14).
   The control's own spread is wider than the ratio,
   so this round claims neither a gain nor a loss on this shape:
@@ -738,29 +715,25 @@ and the host's own load as it was found:
 - 20,000 changed paths of 24,650,
   which the cut declines:
   route "Git's checkout",
-  1.03 of `main` (0.63 to 2.90) and
-  1.22 of Git's own checkout (0.42 to 3.01),
+  1.03 of `main` (0.63 to 2.90) and 1.22 of Git's own checkout (0.42 to 3.01),
   the identical-binary control 0.94 (0.42 to 1.06).
 - a dirty tree of 10,001 files of 2,600 bytes,
   which the whole-tree limit declines:
   route "Git's checkout",
-  1.06 of
-  `main` (0.96 to 1.14) and 1.07 of Git's own checkout (0.96 to 1.76),
+  1.06 of `main` (0.96 to 1.14) and 1.07 of Git's own checkout (0.96 to 1.76),
   the identical-binary control 1.03
   (0.66 to 1.12),
   which is parity.
 - this repository's own clean tree:
   route "clones" on both,
-  1.01 of `main` (0.24 to 1.61) and 0.70 of Git's own
-  checkout (0.44 to 0.77) in eight counted rounds,
+  1.01 of `main` (0.24 to 1.61) and 0.70 of Git's own checkout (0.44 to 0.77) in eight counted rounds,
   the control 1.15 (0.51 to 1.60);
   then 1.03 of `main`
   (0.19 to 2.61) and 0.55 of Git (0.38 to 1.66) in twelve,
   the control 1.05 (0.21 to 3.72).
 
 The stat-stale shape (20,000 of 24,650 tracked files touched,
-the index not refreshed)
-now takes the rung's own refusal before any copy and the add is Git's own checkout:
+the index not refreshed) now takes the rung's own refusal before any copy and the add is Git's own checkout:
 measured on the host before and after the fix:
 1.39 times `main` in the integration pass,
 and 1.09 of `main` (0.29 to 1.77) now,
@@ -894,8 +867,7 @@ and was equal to Git's own checkout by `diff --recursive --no-dereference`.
 - The container gate on this host:
   9,770 tests run,
   9,768 passed,
-  with the two standing cause-H failures
-  `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md` names,
+  with the two standing cause-H failures `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md` names,
   and nothing else.
 
 ### This round's checks, 2026-11-22
@@ -916,8 +888,7 @@ and was equal to Git's own checkout by `diff --recursive --no-dereference`.
   `add_standing_notice`).
 - The class harness reads every library test under `worktree::`,
   `worktree_copying::`,
-  `worktree_clone_mount::` and
-  `subvolume::`,
+  `worktree_clone_mount::` and `subvolume::`,
   on this branch and on `main` at `8484e7f817`,
   and the binary tests whose names mention a clone.
   Branch:
@@ -934,8 +905,7 @@ and was equal to Git's own checkout by `diff --recursive --no-dereference`.
   it has one now and the control passes.
   `worktree::worktree_clean_content::safety_tests::the_hashed_bytes_are_the_bytes_of_the_one_file_that_was_judged`
   failed in the second branch run and passed in the first and on `main`'s;
-  three focused reruns read one pass and two
-  failures,
+  three focused reruns read one pass and two failures,
   so it is a timing flake of a module this branch does not touch,
   and it is worth an incident of its own.
 - The seeded sample,
@@ -955,8 +925,7 @@ and was equal to Git's own checkout by `diff --recursive --no-dereference`.
   Its Clippy step finished in 4m 51s with no warning.
   Its first run failed this round's own control `the_flow_runs_where_no_file_can_be_cloned`
   (`FICLONE on unchanged-0.txt failed: Operation not supported`),
-  because the paths this round added for the cut
-  carried bytes and the gate's tmpfs cannot reflink them;
+  because the paths this round added for the cut carried bytes and the gate's tmpfs cannot reflink them;
   they are empty now.
   That run also failed `shadow::shadow_create::tests::a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_nothing`,
   which passes in a focused host run and is a busy-run failure no cause in that document covers yet.
@@ -1079,10 +1048,8 @@ by what their messages show:
   or says a subvolume names no origin.
   They are `fs_btrfs_ioctl`'s snapshot control,
   the four `worktree_copy_stage_snapshot_origin` controls,
-  and the stage-claim controls
-  `a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left`,
-  `a_snapshot_holding_a_newer_entry_is_kept` and
-  `btrfs_the_snapshot_created_before_its_record_is_removed`.
+  and the stage-claim controls `a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left`,
+  `a_snapshot_holding_a_newer_entry_is_kept` and `btrfs_the_snapshot_created_before_its_record_is_removed`.
   `main` carries the same check at the same line,
   so neither arm can pass these in a btrfs guest.
 - Seven assert the branch a caller without `CAP_SYS_ADMIN` meets,
@@ -1165,8 +1132,7 @@ with a pool of the same properties and a 4 GiB image:
   cloning is off before the rung starts and Git's own checkout writes the worktree.
   It is not this branch's,
   and it is worth a fix of its own:
-  the route it asserts and the route the ladder takes are
-  two different words for the same refusal.
+  the route it asserts and the route the ladder takes are two different words for the same refusal.
 - The six `worktree::worktree_ladder_target_tree_skip` controls of finding H1 ran green on the host and in a btrfs
   guest (7 tests in that module there),
   together with the partial clone's and the limits' own controls
@@ -1176,8 +1142,7 @@ with a pool of the same properties and a 4 GiB image:
 ### The two follow-ups ZFS plan step 10 records
 
 Step 10's notes (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
-"Step 10")
-record two follow-ups the project accepted with the fence,
+"Step 10") record two follow-ups the project accepted with the fence,
 and both are the clone rung's own costs,
 not this proposal's:
 
@@ -1434,8 +1399,7 @@ in `worktree_clone_partial_index.rs`:
 - the file written as version 2 with the repository's own checksum,
   SHA-1 or SHA-256.
 
-It is written under the fence's own waiting name by
-`worktree_clone_index::install_the_index_beside_the_write`,
+It is written under the fence's own waiting name by `worktree_clone_index::install_the_index_beside_the_write`,
 so the order the clean rung already has is kept:
 `index.pending` holds the index,
 Git's tree difference and write are pointed at it with `GIT_INDEX_FILE`,
@@ -1562,8 +1526,7 @@ including `the_unchanged_paths_are_cloned_and_the_changed_ones_written`,
 `the_index_records_the_files_the_clones_made`,
 `a_path_a_conversion_rule_reaches_is_written_by_git`,
 `a_path_staged_after_the_source_check_is_refused`,
-`a_new_head_that_differs_is_brought_in_after_the_clones` and
-`the_flow_runs_where_no_file_can_be_cloned`.
+`a_new_head_that_differs_is_brought_in_after_the_clones` and `the_flow_runs_where_no_file_can_be_cloned`.
 With `a_dirty_source_gets_the_clone_rung_where_files_can_be_cloned`
 (`worktree_ladder_run_tests.rs`) the class controls are 29.
 
@@ -1571,8 +1534,7 @@ The four red proofs of the round before the fence
 (the stat verdict accepting every file,
 the object-name comparison dropped,
 the source's index installed,
-and the count of written paths)
-were taken against the pre-fence code.
+and the count of written paths) were taken against the pre-fence code.
 The gate re-check re-planted them against this tip,
 one removal at a time:
 the guards still stand and the catchers moved.
@@ -1588,8 +1550,7 @@ the object-name comparison by five controls,
 the split's own among them.
 The code this round added (the union of the written paths,
 the waiting index,
-`the_recorded_stats`)
-had no red proof,
+`the_recorded_stats`) had no red proof,
 and the re-check's sixth removal,
 the second staged-path listing computed and ignored,
 left all 28 then-existing controls green.
@@ -1627,11 +1588,9 @@ and the runs never waited for it to fall (`NQH`).
 The processor count is the session's,
 not the machine's:
 the gate re-check's session reported 30.
-Each shape ran in one `systemd-run --user --scope` with
-`CPUQuota` 600%,
+Each shape ran in one `systemd-run --user --scope` with `CPUQuota` 600%,
 `MemoryMax` 20G,
-`TasksMax` 512 and
-`IOWeight` 1,
+`TasksMax` 512 and `IOWeight` 1,
 so this session had the least IO weight beside the others.
 A 6-CPU quota makes the clone engine's slices 5 to 8 on this tree,
 as the add's own record says.
@@ -1880,11 +1839,9 @@ This is the shape option F's changed-path bound would decline.
 from the prototype's own step records:
 14.8 ms at three paths,
 33.5 ms at 300,
-373.4 ms at 6,000 and
-1,357.1 ms at 20,000,
+373.4 ms at 6,000 and 1,357.1 ms at 20,000,
 which is 112 microseconds a path at 300,
-62 at 6,000 and
-68 at 20,000.
+62 at 6,000 and 68 at 20,000.
 The author's round measured 13.5,
 32.8 and 379.9 ms at the same first three points,
 so the price per path is the same order in both rounds.
@@ -1999,8 +1956,7 @@ not the partial clone's:
 `main` pays it on every clean add,
 and the faster size reader the project accepted as a follow-up
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
-step 10's notes)
-would remove most of it.
+step 10's notes) would remove most of it.
 The split's own work is 127 ms,
 the copies 261 ms with the fence's reads beside them,
 and the write 23 ms.
@@ -2226,8 +2182,7 @@ overlayfs and ZFS a source whose tracked paths the proof settles is cloned,
 and a source with changes clones the paths the proof settles while Git writes the rest,
 so the word "clean" no longer describes rung 2's source.
 The snapshot rung's own clean-source requirement (the rung list's rung 1) is unchanged,
-and the btrfs round's measurement entries that say "from a clean source"
-(`B0` and the option B line) keep their text:
+and the btrfs round's measurement entries that say "from a clean source" (`B0` and the option B line) keep their text:
 they record what that round measured,
 and the note in this list says what rung 2's source is now.
 
@@ -2414,8 +2369,7 @@ It ends nothing.
 
 A now,
 then the rule once its threshold is measured (which makes it B),
-then the bound once its cut is measured (which adds
-F);
+then the bound once its cut is measured (which adds F);
 or B and F together when both thresholds are measured first.
 The two rules are independent:
 the whole-tree rule is a size test before the proof,
@@ -2426,8 +2380,7 @@ E is the whole-tree rule without the clone.
 ## Which comparison the waiver means
 
 The waiver record's sentence is "If it is accepted and lands with a dirty add no slower than `main`'s,
-this waiver ends
-with it".
+this waiver ends with it".
 It was written when `main` did not take the clone rung on ZFS,
 so "`main`'s" is the add the wrapper made then:
 Git's own checkout plus the checks of that day.
@@ -2525,8 +2478,7 @@ which A and D do not do.
 
 ## Answers to the gate re-check
 
-The review is
-`~/temp/agent/gate-recheck-partial-clone-proposal-on-the-fenced-rung-2026-11-21/keep/review.md`
+The review is `~/temp/agent/gate-recheck-partial-clone-proposal-on-the-fenced-rung-2026-11-21/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here;
@@ -2585,8 +2537,7 @@ so the identical pair never shared a position.
 This round's design is a Williams square for four arms (each arm in each position once per block,
 each arm following each other arm once;
 two blocks,
-the second reversed)
-and a cyclic Latin square for five arms (position-balanced only;
+the second reversed) and a cyclic Latin square for five arms (position-balanced only;
 two blocks,
 the second reversed).
 The one-stall reading of the author's range top is dropped;

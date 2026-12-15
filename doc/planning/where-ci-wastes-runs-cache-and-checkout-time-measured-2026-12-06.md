@@ -22,8 +22,7 @@ each fix waits for the owner's answers recorded under "Answers".
 - `gh run view --json jobs` for one green run of each per-push workflow,
   and `gh run view --log-failed` for the newest failures of three of them.
 - Every file in `.github/workflows/`,
-  [the CI provider decision](../decision/ci-provider.md)
-  and [the CI caching policy](../decision/ci-caching.md).
+  [the CI provider decision](../decision/ci-provider.md) and [the CI caching policy](../decision/ci-caching.md).
 
 The repository is public,
 so standard hosted runner minutes cost nothing
@@ -406,8 +405,7 @@ Amended 2026-12-06T13:11Z by the second gate read under "The second gate read".
   the range since that check's own last passing commit
   and which heavy jobs the push needs.
 - Each check keeps its own last passing commit (the `nx-set-shas` idea),
-  amending the watermark decision's "a successful `push` run of this exact workflow"
-  (owner,
+  amending the watermark decision's "a successful `push` run of this exact workflow" (owner,
   round five):
   - Each check is its own step that runs unless the run was cancelled,
     and the program reads past steps' conclusions through the jobs API with `actions: read`,
@@ -493,8 +491,7 @@ Amended 2026-12-06T13:11Z by the second gate read under "The second gate read".
   so a push never replaces them.
   The CI provider decision's per-push `cancel-in-progress: true` rule is amended to name this workflow.
 - The decision and selection logic is a tested Node program,
-  not workflow shell (the repository's shell line cap)
-  and not `ci-scope.ts`,
+  not workflow shell (the repository's shell line cap) and not `ci-scope.ts`,
   whose decision keeps push events unscoped.
   The unit tests that pin today's workflows change with it.
   Records that name the old workflows are amended:
@@ -582,8 +579,7 @@ none is approved by the owner yet.
   The builds and the drift checks passed;
   2 of the 6 unit tasks failed:
   `//package/container-limit/core:test:unit`
-  (its ledger does not list 12 tracked files that name podman or docker)
-  and `//package/linter/monochromatic-lint:test`
+  (its ledger does not list 12 tracked files that name podman or docker) and `//package/linter/monochromatic-lint:test`
   (`run_directive_tests::semantic_findings_follow_the_same_directive_rules`).
   Two Pi fix rounds started at 13:37Z and 13:39Z,
   `fix-container-limit-ledger-lists-every-file-that-names-a-container-program`
@@ -686,8 +682,7 @@ none is approved by the owner yet.
   built `linux-x64` alone as planned
   ("Dry run:
   building linux-x64 (1 of 1 requested)",
-  every other build job skipped)
-  and then failed in `checksums` with "Cannot find module":
+  every other build job skipped) and then failed in `checksums` with "Cannot find module":
   a job that only downloads artifacts has no checkout.
   `0af20532b0` checks out `package/monorepo-task/core-exec/src` in `checksums` and `release`,
   with a wiring test that named both jobs before the change and passes after it.
@@ -714,8 +709,7 @@ none is approved by the owner yet.
   783,
   Col:
   5):
-  Unexpected value 'CONTAINER_LIMIT_DISK_WEIGHT'"
-  (run 47671110020),
+  Unexpected value 'CONTAINER_LIMIT_DISK_WEIGHT'" (run 47671110020),
   an `env:` whose variable stood at its own depth,
   which PyYAML read without complaint.
   `1543f57815` puts the variable under `env:`
@@ -728,8 +722,7 @@ none is approved by the owner yet.
 - `e5a382c689`:
   run 47671491057,
   the first one GitHub accepted,
-  ended in its plan step on an unhandled "write EPIPE"
-  (a `git` child that ended before reading its input),
+  ended in its plan step on an unhandled "write EPIPE" (a `git` child that ended before reading its input),
   and in the status job on "Cannot find module",
   because its sparse pattern read `node package/monorepo-task/core-exec/src`.
   Both fixed,
@@ -1093,8 +1086,7 @@ none is approved by the owner yet.
   (measured,
   recorded in `doc/troubleshooting/dylint-linting-6-4-0-does-not-compile-on-a-nightly-where-erroroutputtype-is-private.md`),
   and chose to wait for a release:
-  no local build of `cargo-dylint` from the fixed commit ("No (Recommended)")
-  and no issue upstream ("Don't").
+  no local build of `cargo-dylint` from the fixed commit ("No (Recommended)") and no issue upstream ("Don't").
   The owner's first pick,
   "Use the fixed commit",
   rested on my option text
@@ -1160,8 +1152,7 @@ none is approved by the owner yet.
   and since the merge touched shared inputs it ran every Linux check
   ("26 check(s) planned,
   4 not needed at this commit",
-  the four being the macOS and Windows jobs of the daily run)
-  with "19 run(s) read,
+  the four being the macOS and Windows jobs of the daily run) with "19 run(s) read,
   30 of 30 checks hold a record";
   `lint` passed with the wrapper exemption absorbing 38 findings and the closure one none.
 - Billed minutes,
@@ -1230,8 +1221,7 @@ none is approved by the owner yet.
   `ci/push-checks-lint-step-lints-a-whole-tree-without-overflowing-one-argument`
   (Pi round,
   unapproved and non-final):
-  `ci-push-checks-lint-files.ts` starts `monochromatic-lint` by name instead of
-  through `task-run`,
+  `ci-push-checks-lint-files.ts` starts `monochromatic-lint` by name instead of through `task-run`,
   a `whole-tree` range passes no path at all and says so,
   and a range whose whole argument list the kernel refuses (`E2BIG`) is linted
   as the whole tree,
@@ -1241,8 +1231,7 @@ none is approved by the owner yet.
   Its marker is bumped to `ci-push-checks-static-changed-v2`,
   because what the step runs and what a whole-tree range covers both changed.
   Measured 2026-12-06:
-  the task route joins 1,900 paths into one 127,511-byte `usage_args` string and
-  starts the linter,
+  the task route joins 1,900 paths into one 127,511-byte `usage_args` string and starts the linter,
   and refuses 2,000 paths and the whole 11,914-path list with `spawn E2BIG`;
   one argument of 131,071 bytes starts and one of 131,072 bytes does not;
   the linter's whole-tree walk selects 11,847 of the 11,914 tracked static files,
@@ -1252,8 +1241,7 @@ none is approved by the owner yet.
   which the task route could not have carried (it refused 2,000 paths,
   measured),
   and the step linted every one of them in 22 s.
-  `doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`
-  records the defect and the fix.
+  `doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md` records the defect and the fix.
   Not verified here:
   no run of `push-checks.yml` on GitHub has taken these commits,
   so the step's whole-tree arm is measured on this checkout alone.
@@ -1358,8 +1346,7 @@ none is approved by the owner yet.
   every one of them `core/processing-failure`.
   The whitespace `--fix` ran first,
   over the 83 files' doc comments alone,
-  and pandoc renders each of those files' comment text to the same HTML before and after
-  once whitespace is collapsed,
+  and pandoc renders each of those files' comment text to the same HTML before and after once whitespace is collapsed,
   with three controls shown to move the comparison.
   The round's own commits sit on branch `refactor/lint-debt-rust-errors-in-small-crates-are-fixed`.
   Open,
@@ -1373,8 +1360,7 @@ none is approved by the owner yet.
   and the four packages holding the rule at error severity
   (`ide/app`,
   `terminal/app`,
-  `music-player/desktop-app` and the linter)
-  were not checked at all.
+  `music-player/desktop-app` and the linter) were not checked at all.
   That fix belongs to the linter's own package,
   which this round's scope excludes;
   `package/ide/app` and `package/terminal/app` also skipped the rule for unprepared embedded artifacts.
@@ -1390,27 +1376,21 @@ none is approved by the owner yet.
   waits until this workflow has passed on GitHub",
   is met:
   run 47696000495 (2026-12-06T20:10:54Z,
-  head `dd1814f99d`)
-  printed "planned 30 checks ... 30 of 30 checks hold a record"
-  and "Every planned check passed;
+  head `dd1814f99d`) printed "planned 30 checks ... 30 of 30 checks hold a record" and "Every planned check passed;
   this commit's status is green."
   Each of the nine was read whole on `main` at `9acd8e7afe` first,
-  and every trigger and job it ran is carried by
-  `.github/workflows/push-checks.yml`
+  and every trigger and job it ran is carried by `.github/workflows/push-checks.yml`
   except `advisory-core.yml`'s `gate` job,
   the advisory window of 2 runs a minute,
   4 an hour and 8 a day,
-  which the plan's per-check selection and the heavy job's one-running-one-waiting
-  group replace.
+  which the plan's per-check selection and the heavy job's one-running-one-waiting group replace.
   The round is `23344eba5e` and its records follow it;
-  the deleted files' last version is readable as
-  `git show 9acd8e7afe:.github/workflows/<file>`.
+  the deleted files' last version is readable as `git show 9acd8e7afe:.github/workflows/<file>`.
   Two defects the deletion exposed were fixed with it:
   `SHARED_INPUT_PATTERNS` was documented as the paths that select every check
   and no code applied it,
   and the catalogue named the deleted workflow files in the checks' `reads`.
-  The nine files' `paths:` lists are carried in
-  `ci-push-checks-workflow-paths.unit.test.ts`,
+  The nine files' `paths:` lists are carried in `ci-push-checks-workflow-paths.unit.test.ts`,
   which pins path by path that each one still selects the check that replaced it,
   and fails 8 cases with the `SHARED_INPUT_PATTERNS` line removed.
 
@@ -1434,8 +1414,7 @@ from the entry restored over an empty build folder,
 with a tree unpacked at the run's own moment as a checkout gives it,
 it took 44 s and 51 s plus 1 s of Clippy.
 - The folder is 747,810,816 and 748,027,904 bytes (713 MiB) in 3,569 files,
-and its entry is 265,416,704 bytes (253 MiB)
-compressed with `actions/cache`'s own words,
+and its entry is 265,416,704 bytes (253 MiB) compressed with `actions/cache`'s own words,
   `zstd -T0 --long=30`.
 - The restore costs 2 to 15 s,
 from this repository's own restore steps
@@ -1453,8 +1432,7 @@ and about 135 to 145 s of the runner's 230 s step once the measured warm-to-cold
 and 61 no entry of their toolchain.
 - The entry is under the 650 MB one-entry limit,
 and the family keeps one entry per ref in `cache-prune.yml`.
-The measurements and the key are in
-[the caching policy](../decision/ci-caching.md),
+The measurements and the key are in [the caching policy](../decision/ci-caching.md),
 "Amended on 2026-12-06:
   the wrapper fuzz sidecar's build folder is cached".
 - `1954aa2797` amends the policy first,
@@ -1605,10 +1583,8 @@ Its findings and what became of each:
   scoping the drift checks saves nothing.
   Taken.
 - Medium,
-  the `catalog-specifiers` path filter contradicts the recorded answer
-  "CI home:
-  a separate always-run workflow on push and pull request to main"
-  (`doc/handover/catalog-specifier-policy.md`,
+  the `catalog-specifiers` path filter contradicts the recorded answer "CI home:
+  a separate always-run workflow on push and pull request to main" (`doc/handover/catalog-specifier-policy.md`,
   "Last design round (user answers)"),
   misses the installer files its action runs,
   and skips silently past GitHub's 3,000-file diff limit.
@@ -1654,8 +1630,7 @@ Its findings and what became of each:
   its installer files or its own workflow changes,
   plus one full check a day.
   This replaces the design round's "CI home:
-  a separate always-run workflow on push and pull request to main"
-  (`doc/handover/catalog-specifier-policy.md`,
+  a separate always-run workflow on push and pull request to main" (`doc/handover/catalog-specifier-policy.md`,
   "Last design round (user answers)").
 - Whether branch dispatches of a release save build caches:
   "Restore only (Recommended)":
@@ -1713,8 +1688,7 @@ Each quotation was found in the fetched page and again in the page rendered by `
   and later steps and jobs read them:
   "run only if some file in 'src' folder was changed"
   ([its README](https://github.com/dorny/paths-filter#:~:text=run%20only%20if%20some%20file)).
-- Nx's `nx-set-shas` takes the base of an affected-only run from
-  "the last successful workflow run on the main branch"
+- Nx's `nx-set-shas` takes the base of an affected-only run from "the last successful workflow run on the main branch"
   ([its README](https://github.com/nrwl/nx-set-shas#:~:text=How%20to%20find%20the%20last%20successful%20workflow%20run%20on%20the%20main%20branch)),
   the same idea as this repository's `forbidden-strings` watermark.
 - `re-actors/alls-green`:

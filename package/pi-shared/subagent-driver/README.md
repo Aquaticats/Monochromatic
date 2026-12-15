@@ -76,8 +76,7 @@ and each offers the step it owns:
   one at a time,
   and prints the line each entry ended with.
 
-Each has a `mise` task of its own name under
-`//package/pi-shared/subagent-driver:`.
+Each has a `mise` task of its own name under `//package/pi-shared/subagent-driver:`.
 
 A task hands every word after `--` to its command as an argument,
 so `-- --name=copy-route` reaches the command's own command line,
@@ -175,8 +174,7 @@ and one that never answers is neither accepted nor called a wrong git.
 The launcher is the only place this is asked.
 `drive-pi-subagent` used to ask the same question of the environment it was about to hand Pi,
 and that second preflight is gone:
-the owner's decision on issue 1768 is "Launcher preflight only"
-(the answers of 2026-11-11T16:35-05:00,
+the owner's decision on issue 1768 is "Launcher preflight only" (the answers of 2026-11-11T16:35-05:00,
 recorded in `doc/handover/cli-git-rust-implementation.md`).
 A run started without the launcher,
 by running the driver by hand,
@@ -191,8 +189,7 @@ which a protected session already sets.
 
 ### The built files Pi loads
 
-Pi loads each of this repository's plugins from the file the plugin's `package.json` names under
-`pi.extensions`,
+Pi loads each of this repository's plugins from the file the plugin's `package.json` names under `pi.extensions`,
 `./dist/final/node/index.mjs`,
 which is a build product Git ignores.
 A merge changes a plugin's `src/` and nothing rebuilds that file,
@@ -310,8 +307,7 @@ because a merge can land while the worktree is made.
     the other plugins are still rebuilt and this start loads the file `neuralwatt` had before it;
   - a build that failed:
     the line names the plugin,
-    what the build answered and the
-    `mise run //<the plugin's own folder>:build` that mends it by hand;
+    what the build answered and the `mise run //<the plugin's own folder>:build` that mends it by hand;
   - a claim that could not be made,
     and another start still rebuilding at the bound;
   - anything else this work did not expect,
@@ -845,8 +841,7 @@ after being read the way Pi's own tools read it
 (a leading `@`,
 the Unicode spaces,
 `~`,
-a `file://` URL)
-and after every `..` segment and symbolic link is resolved
+a `file://` URL) and after every `..` segment and symbolic link is resolved
 (`src/refusal-of-a-write-to-the-main-checkout.ts`,
 `src/path-with-symbolic-links-resolved.ts`).
 The refusal names the path as the call gave it,
@@ -1443,11 +1438,9 @@ and the order a run that names no model of its own takes the pools that accept o
   the qwen plan's DeepSeek model,
   5 runs,
   a pool that a run naming no model of its own takes first since 2026-11-26.
-  The owner that day answered the writers' order as
-  "Qwen,
+  The owner that day answered the writers' order as "Qwen,
   opencode-go,
-  flex (Recommended)"
-  (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
+  flex (Recommended)" (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
   "The writers' order"),
   and kept its room of 5 until a run measures this model's.
   The writer's own member list is the reviewer's since 2026-11-27
@@ -1463,8 +1456,7 @@ and the order a run that names no model of its own takes the pools that accept o
   "The two rows on the Qwen Token Plan").
   The owner reopened it on 2026-11-18:
   "Add my qwen individual token plan deepseek-v4.1-flash-1017 to the deepseek pool."
-  and
-  "Orderings:
+  and "Orderings:
   qwen individual token plan first."
   Those words supersede the removal of 2026-11-13
   ("Remove Qwen hosted Deepseek from the pool."),
@@ -1776,8 +1768,7 @@ that pool's own room takes it.
 ### The room a new run needs
 
 No run starts while the volume that holds the repository,
-every agent worktree and every build folder
-has less than 100 GiB free.
+every agent worktree and every build folder has less than 100 GiB free.
 That volume filled on 2026-11-11 at 13:1x,
 6.5 MB of 3.7 TB,
 and every Pi driver exited at once with no summary.
@@ -2087,8 +2078,7 @@ worktree,
 so a run's worktree is never made inside another worktree and a default never names two different folders.
 A checkout that keeps its Git directory elsewhere,
 such as a submodule,
-is not read that way and is named with
-`--checkout-folder`.
+is not read that way and is named with `--checkout-folder`.
 Reading folder by folder is also what works here at all:
 this repository's Git wrapper refuses every command whose folder is not the root of the repository,
 and a command of this package runs from the package's own folder.
@@ -2159,8 +2149,7 @@ That doesn't tell a run when the relink has finished either:
 the line is printed once,
 before the unit starts,
 so a run whose first commands need `node_modules` may still read it while it is being rewritten;
-the wrapper's own reading of that cost is in
-`package/git-policy/cli/README.md`,
+the wrapper's own reading of that cost is in `package/git-policy/cli/README.md`,
 "What the hand-over costs you".
 The launcher does not wait for the relink:
 the coordinating session took that choice on 2026-12-07,
@@ -2179,11 +2168,9 @@ so a start pays a moment rather than a wait
 
 Three further cases are open,
 and no record decides them.
-A checkout that held no `node_modules` when the add filled the worktree
-copies nothing for pnpm's relink to rewrite,
+A checkout that held no `node_modules` when the add filled the worktree copies nothing for pnpm's relink to rewrite,
 so the run starts without dependencies;
-the install this launcher ran until 2026-11-27 made them from the offline store
-whenever the store held every tarball.
+the install this launcher ran until 2026-11-27 made them from the offline store whenever the store held every tarball.
 A worktree that was already there holds what the add that made it left,
 which nothing here hands a relink over for;
 the queue line reads the state of any record naming it and installs nothing for it.
@@ -2712,8 +2699,7 @@ An entry may also name `prompt`,
 `sessionOf`,
 `session`,
 `provider`,
-`model` and
-`base`,
+`model` and `base`,
 which is the commit or branch the run's new branch starts at
 (`main` when the entry names none,
 and never used when the run's branch already exists).
@@ -3232,8 +3218,7 @@ and each is the one the record of 2026-12-02 states:
   which this command reads from the gate's own constant (`CEILING_ROUNDS`),
   so one number in this package owns it rather than two.
   The handover entry of 2026-12-02T21:23:30-05:00
-  (`doc/handover/cli-git-rust-implementation.md`)
-  states it with the step:
+  (`doc/handover/cli-git-rust-implementation.md`) states it with the step:
 
   > the resume loop starts none in the five minutes after a cut,
   > then up to six a pass,
@@ -4437,8 +4422,7 @@ because a list holding no entry would replace the one the caller named.
 
 The branch is the prefix and that name,
 and a name that begins with the prefix's own last words is refused:
-`--branch-prefix=fix/git-policy-cli-review-findings-` with the name
-`review-findings-a-late-runtime` reads
+`--branch-prefix=fix/git-policy-cli-review-findings-` with the name `review-findings-a-late-runtime` reads
 `fix/git-policy-cli-review-findings-review-findings-a-late-runtime`,
 which says the same thing twice.
 Name the fix run for what it fixes instead.
@@ -5033,8 +5017,7 @@ With `--mark-tokens`,
 `--bound-seconds`,
 `--period-seconds`
 (120 by default,
-the session's own pause)
-and the transcripts,
+the session's own pause) and the transcripts,
 it waits until one transcript's newest answer has read more than the mark,
 naming that transcript and its counts,
 and exits 0;
@@ -5497,8 +5480,7 @@ before it makes anything
   so a name that is taken makes the run refuse instead of replacing the record there.
   That file is written under a name of its own made from random bytes
   and created rather than opened,
-  so a writer killed between two of its steps
-  leaves a name no later write can derive or truncate.
+  so a writer killed between two of its steps leaves a name no later write can derive or truncate.
   `piExit` is there only when Pi's exit was seen,
   so a summary naming `pi-not-stopped` omits it and claims nothing about Pi having gone.
   `feedProblem` names why the feed is incomplete when it is,
@@ -5635,13 +5617,11 @@ before it makes anything
 Pi hands every command of its `bash` tool the whole of its own environment,
 so one `env` dump prints whatever the driver inherited,
 and everything a command prints reaches a model provider.
-The driver therefore hands Pi its own environment with every variable whose name holds
-`TOKEN`,
+The driver therefore hands Pi its own environment with every variable whose name holds `TOKEN`,
 `SECRET`,
 `KEY`,
 `PASSWORD`,
-`CREDENTIAL` or
-`AUTH` removed,
+`CREDENTIAL` or `AUTH` removed,
 and notes the names it removed as the feed's `environment` line,
 which carries names and never a value.
 
@@ -5657,8 +5637,7 @@ where `xrandr --query` exits 0 with the variable and exits 1 with
 The rule costs the names whose own tools were shown to manage without them:
 `SSH_AUTH_SOCK`,
 `ICEAUTHORITY`,
-`GIT_AUTHOR_NAME` and
-`STARSHIP_SESSION_KEY` all match and all go.
+`GIT_AUTHOR_NAME` and `STARSHIP_SESSION_KEY` all match and all go.
 `gh` reads its token from the keyring,
 Git's configured `gh auth git-credential` helper answers `git credential fill` with a password
 under the stripped environment,
@@ -5677,8 +5656,7 @@ What this bounds is inheritance,
 not access.
 The stores stay where they are:
 `auth.json`,
-`gh`'s keyring and
-`mise`'s own.
+`gh`'s keyring and `mise`'s own.
 An ancestor process still holds the driver's own environment,
 and a command can still read a secret out of a file.
 A plugin that adds a variable to a command after Pi starts is outside the rule too.
@@ -5870,8 +5848,7 @@ and why these:
 the checkout's `.env.local.json`,
 read through `@monochromatic-dev/env-local-json-core`,
 because the rules file bans printing it and it declares the repository's secret environment;
-Pi's own `~/.pi/agent/auth.json` and
-`~/.pi/agent/models.json`,
+Pi's own `~/.pi/agent/auth.json` and `~/.pi/agent/models.json`,
 because they hold provider keys in clear and the rules file names both;
 the shell start-up files
 (`~/.bashrc`,
@@ -5892,8 +5869,7 @@ summarises them,
 or puts them in an error message,
 and they are never in Pi's environment (a command would inherit it)
 nor on Pi's command line (every process could read it).
-They travel on a descriptor the driver opens for Pi and names in
-`MONOCHROMATIC_SECRET_VALUE_DESCRIPTOR`,
+They travel on a descriptor the driver opens for Pi and names in `MONOCHROMATIC_SECRET_VALUE_DESCRIPTOR`,
 and the extension reads it once while it loads and closes it
 (`src/secret-value-masking-extension.ts`).
 
@@ -5954,10 +5930,8 @@ It does not cover a container the value was encoded inside
 (base64 of a whole file,
 hex,
 gzip,
-base64 wrapped at column 76)
-nor a value shorter than eight characters,
-and Pi's compaction and branch summarization build their request from the session without running
-`context_with_system`
+base64 wrapped at column 76) nor a value shorter than eight characters,
+and Pi's compaction and branch summarization build their request from the session without running `context_with_system`
 (`dist/core/compaction/compaction.js:524`),
 so a value that an old session already held could travel inside one.
 
@@ -6380,28 +6354,23 @@ Three places carry the same facts:
 
 - `start-ended-without-a-run.txt` in the run folder,
   written for every such ending,
-  including the ones that end before a
-  summary can be written;
+  including the ones that end before a summary can be written;
 - the line the driver prints as it ends,
   which appends the same sentence to the end reason when a summary exists;
 - the launcher's own output,
   which prints the file's line after a unit that failed,
-  because a start that wrote no summary
-  has nothing else to tell a caller how it ended.
+  because a start that wrote no summary has nothing else to tell a caller how it ended.
 
 The facts are the wait in words a reader can follow (`get_state`,
 `get_commands`,
 the run's first prompt,
-the sops decrypt of
-the checkout's store,
+the sops decrypt of the checkout's store,
 the bound that refuses another start),
 the bound that wait is given,
 how long it had waited,
-and what to
-do next.
+and what to do next.
 A wait Pi left or a run's deadline ended has no bound of its own to name,
-and the line says which of the two ended it
-instead.
+and the line says which of the two ended it instead.
 
 The ways a start can end this way,
 each with its own test:
@@ -6484,8 +6453,7 @@ not the clock.
 `compaction_start` stops the count and `compaction_end` starts it again,
 which means a compaction Pi is running never spends the silence a prompt is allowed.
 The run's own deadline is the outer bound of every wait,
-so a compaction that never ends ends the run as `wall-clock`
-with `compactionProblem` naming it,
+so a compaction that never ends ends the run as `wall-clock` with `compactionProblem` naming it,
 and a wait can never be held past the run.
 A compaction Pi reports failing is kept in the answer of the wait that spanned it,
 so silence after one ends the run as `compaction-failed`.
@@ -6586,8 +6554,7 @@ The settings that bound Pi's retry are Pi's own,
 and the driver reads none of them:
 `retry.enabled` (true by default),
 `retry.maxRetries` (3),
-`retry.baseDelayMs` (2000) and
-`retry.maxAgentDelayMs` (60000),
+`retry.baseDelayMs` (2000) and `retry.maxAgentDelayMs` (60000),
 with each delay doubling from the base and never passing the largest delay
 (`docs/settings.md` in Pi 1.5.2).
 What a machine's runs really do is what its own settings say:
@@ -6766,8 +6733,7 @@ a reply that recovers it,
 or a different failure in its place,
 drops the wait and whatever stands then is read afresh.
 One case is left as it is:
-a failure that is recovered and comes back word for word inside the same wait
-inherits the wait already running,
+a failure that is recovered and comes back word for word inside the same wait inherits the wait already running,
 so that attempt can go sooner than the provider asked.
 Telling the two apart takes a success and an identical failure inside one wait,
 between two looks,
@@ -6947,15 +6913,13 @@ Both are computed from the runs folder on every look,
 never written down here,
 because the work decides them rather than the day they were measured:
 
-- a run is overdue once it has lasted longer than the 90th percentile of `totalMilliseconds`
-  in the finished runs,
+- a run is overdue once it has lasted longer than the 90th percentile of `totalMilliseconds` in the finished runs,
   leaving out the runs whose length is no evidence of how long work takes:
   `model-error`,
   `prompt-rejected`,
   `compaction-failed`
   and `driver-failed`.
-- a tool call is stuck once it has been open longer than the 99.9th percentile of
-  every ended call in those runs,
+- a tool call is stuck once it has been open longer than the 99.9th percentile of every ended call in those runs,
   read from the moments each feed records.
 
 Neither sample is grouped by kind of job.
@@ -6988,8 +6952,7 @@ and the command says so instead of calling every run overdue.
 ### What names a run with no watch running
 
 On 2026-11-30 two runs each sat about eleven hours inside one tool call,
-and nothing named them until a person read every running round's feed at 19:07 (-05:00)
-(issue 6795).
+and nothing named them until a person read every running round's feed at 19:07 (-05:00) (issue 6795).
 Both commands above are commands a session starts,
 and one ends at its own deadline,
 so through those hours neither was running for either run.
@@ -7205,10 +7168,8 @@ the driver README says why a call that cannot be cancelled also cannot be waited
 
 `PI_RUNS_START_UP_ANSWER_MILLISECONDS` gives the three start-up answers a bound of the test's own,
 in milliseconds.
-The shipped
-bound is two minutes and no unit test can spend that on each of the three answers,
-so a test that needs a Pi which never answers
-sets this.
+The shipped bound is two minutes and no unit test can spend that on each of the three answers,
+so a test that needs a Pi which never answers sets this.
 A launcher never sets it,
 so no run of this machine is bounded by anything but `START_UP_ANSWER_MILLISECONDS`.
 
@@ -7329,14 +7290,11 @@ and a session that refuses that size again ends the run.
 ## Owner answers of 2026-11-10
 
 - Asked whether interactive Pi sessions should get the driver's rule against credential-named variables,
-  the
-  owner answered at 2026-11-10T08:23:02-05:00:
+  the owner answered at 2026-11-10T08:23:02-05:00:
   "Leave them as they are (Recommended)".
-  So the rule stays on
-  the runs this driver starts and interactive sessions keep their environment.
+  So the rule stays on the runs this driver starts and interactive sessions keep their environment.
 - Asked how to run Pi for real coding work,
   the owner answered at 2026-11-08T12:43:36-05:00:
   "Forget about --print on a real coding task."
   So a real coding task runs through this driver,
-  never a
-  one-shot `--print` call.
+  never a one-shot `--print` call.

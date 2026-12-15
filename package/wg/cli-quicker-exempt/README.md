@@ -135,8 +135,7 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   `chromapm:list:global` and `chromapm:lock:check` stay off the list.
   A process matches by the file name of its resolved executable (`mise`,
   `chromapm`,
-  `node`)
-  together with its command-line words.
+  `node`) together with its command-line words.
   The first command-line word alone never matches.
   Pi is an entry point of its own:
   `node` whose first command-line word is `pi`,
@@ -251,8 +250,7 @@ The watcher creates the slice itself before it first scans.
 The watcher subscribes to the kernel's process-event connector
 (netlink `NETLINK_CONNECTOR`,
 `CN_IDX_PROC`,
-`PROC_CN_MCAST_LISTEN`)
-and reacts to `PROC_EVENT_EXEC`,
+`PROC_CN_MCAST_LISTEN`) and reacts to `PROC_EVENT_EXEC`,
 which arrives with the exec itself.
 Alternatives were weaker:
 polling `/proc` alone misses short processes and reacts late;
@@ -475,12 +473,10 @@ The name ends in exactly one `.scope`:
 the dot of a trailing unit suffix of the origin
 (`run-p1-i2.scope`,
 `x.service`) is escaped as `\x2e`,
-so `app.slice/foo` and `app.slice/foo.scope` keep distinct scopes
-instead of one scope with the other origin's cap,
+so `app.slice/foo` and `app.slice/foo.scope` keep distinct scopes instead of one scope with the other origin's cap,
 and `app.slice/run-p1-i2.scope` is `wg-quicker-update-app.slice-run\x2dp1\x2di2\x2escope.scope`.
 The spelling earlier builds wrote is still found before a new scope is made,
-so an origin whose scope is already running under
-`wg-quicker-update-app.slice-run\x2dp1\x2di2.scope.scope`
+so an origin whose scope is already running under `wg-quicker-update-app.slice-run\x2dp1\x2di2.scope.scope`
 receives its later processes there instead of in a second scope with a copy of the cap.
 
 The description `systemctl status` shows names the origin cgroup and the method that moved the process,
@@ -514,8 +510,7 @@ The limits are `cpu.max` as `CPUQuotaPerSecUSec`,
 the `default` line of `io.weight` as `IOWeight`,
 and the per-device limits of `io.max` (`rbps`,
 `wbps`,
-`riops` and `wiops`)
-as `IOReadBandwidthMax`,
+`riops` and `wiops`) as `IOReadBandwidthMax`,
 `IOWriteBandwidthMax`,
 `IOReadIOPSMax` and `IOWriteIOPSMax`,
 keyed by device.
@@ -604,8 +599,7 @@ The periodic scan and the scan after dropped events still read every process.
 
 ### One process may not answer for the manager
 
-On 2026-11-11T03:51:27-05:00 an agent's probe started a second
-`/usr/lib/systemd/systemd --user` on this machine.
+On 2026-11-11T03:51:27-05:00 an agent's probe started a second `/usr/lib/systemd/systemd --user` on this machine.
 systemd asks for `org.freedesktop.systemd1` on the session bus with replacement allowed,
 and the real manager never asks for it back,
 so the impostor owned the name until it was killed hours later.
@@ -942,8 +936,7 @@ A shutdown or a reboot is not a policy failure:
 it ends the watcher with everything else,
 and the state in `/run` and the tunnel go with it.
 When the verdict would be a report (the state still names the dead watcher,
-or cannot be read)
-the sentinel first asks whether the whole system is stopping,
+or cannot be read) the sentinel first asks whether the whole system is stopping,
 and if it is,
 it logs one line and reports nothing.
 The system counts as stopping only when `systemctl show --property=ActiveState --value shutdown.target` prints `active` or `activating`.
@@ -998,8 +991,7 @@ lose their mark at the next reconciliation:
 the links are dropped,
 which is what the kernel unregisters the hooks with,
 and the cgroup's traffic belongs in the tunnel like every other cgroup's.
-Keeping the mark while the cgroup directory still existed
-left the bypass on after the application had exited,
+Keeping the mark while the cgroup directory still existed left the bypass on after the application had exited,
 and the report that said the mark was not attached described the opposite of what was in force.
 A cgroup is reported once when its name claims an application it does not hold,
 and reported again after it regains the application and loses it later.
@@ -1123,8 +1115,7 @@ and helper-result verdicts.
 
 Kernel `7.1.3-ogc5.1.fc44.x86_64` was observed returning `EINVAL` from `BPF_OBJ_PIN` after map creation,
 program load,
-and link
-creation all succeeded.
+and link creation all succeeded.
 The same failure affected maps,
 programs,
 and links at root and nested bpffs paths.
@@ -1133,8 +1124,7 @@ Upstream commit `28254722a459938d97150d3b0712b81e06d0645e` moves the SELinux `SB
 inode security-state initialization.
 Kernel `7.2.0-ogc6.1.fc44.x86_64` was observed pinning all four links successfully.
 The loader reports the affected regression commit when `BPF_OBJ_PIN` returns `EINVAL`,
-then automatically uses its
-crash-recoverable descriptor keeper.
+then automatically uses its crash-recoverable descriptor keeper.
 See [`doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md`](../../../doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md).
 
 ## Verification
@@ -1153,8 +1143,7 @@ process-exit persistence,
 repeated attach,
 exact detach,
 partial-link rollback,
-failed
-candidate replacement,
+failed candidate replacement,
 pre-transition parent death,
 committed and uncommitted transition recovery,
 removed cgroups,
@@ -1229,5 +1218,4 @@ Release builds omit injection seam.
 - On affected kernels,
    persistence depends on the validated holder process.
    A holder crash safely detaches its links,
-   and the
-  next lifecycle command recovers its transition state.
+   and the next lifecycle command recovers its transition state.

@@ -68,8 +68,7 @@ A physical default route that carries any other attribute (for example `features
 `initcwnd`,
 `realm`,
 `tos`,
-`nhid` or `nexthop`)
-is outside the grammar and the dropped set.
+`nhid` or `nexthop`) is outside the grammar and the dropped set.
 It stops the application bypass with a `BypassRouteError` that names the route,
 before any state changes:
 `up` installs nothing,
@@ -110,8 +109,7 @@ bundle,
 and the paired repository build of the companion for root execution;
 use root-owned installed artifacts when workspace integrity is not trusted.
 
-See
-[sudo privilege troubleshooting](../../../doc/troubleshooting/sudo-1-9-secure-path-workspace-cli.md)
+See [sudo privilege troubleshooting](../../../doc/troubleshooting/sudo-1-9-secure-path-workspace-cli.md)
 for source trace and verification.
 
 ## Config behavior
@@ -168,8 +166,7 @@ so the program cannot establish that an untagged suppression is its own.
 `down` therefore leaves an untagged suppression in place and warns with the line the rule listing printed
 and the exact command that removes it.
 An interface whose fwmark names a policy table,
-whose tagged rule is absent and whose family lists an untagged
-`suppress_prefixlength 0` rule,
+whose tagged rule is absent and whose family lists an untagged `suppress_prefixlength 0` rule,
 was most likely set up by an earlier build,
 and the person can remove that leftover with the printed command.
 The rule this program writes is listed with the tag:
@@ -189,8 +186,7 @@ silently bypasses custom WireGuard route selection.
 Disable that conflicting feature before `up` and do not re-enable it while the tunnel is active;
 the preflight is not a persistent rule monitor.
 Customized IVPN mark or table constants are outside exact detection.
-See
-[IVPN routing troubleshooting](../../../doc/troubleshooting/ivpn-3-15-inverse-split-tunnel-overrides-wireguard.md)
+See [IVPN routing troubleshooting](../../../doc/troubleshooting/ivpn-3-15-inverse-split-tunnel-overrides-wireguard.md)
 for source trace,
 diagnosis,
 and verified recovery.
@@ -250,16 +246,13 @@ Without a system-firewall override,
 Custom deployments can set `WG_QUICKER_OPENSNITCH_DAEMON_CONFIG`;
 `WG_QUICKER_OPENSNITCH_SYSTEM_FIREWALL_CONFIG` takes precedence over `FwOptions.ConfigPath` when both are set.
 System-firewall paths
-and daemon-config overrides must be absolute so separate lifecycle invocations cannot resolve different
-files,
+and daemon-config overrides must be absolute so separate lifecycle invocations cannot resolve different files,
 and so must `WG_QUICKER_RUNTIME_DIRECTORY` where it is set.
 The OpenSnitch overrides cross the sudo boundary through the validated private caller-context file;
 `WG_QUICKER_RUNTIME_DIRECTORY` does not.
 The runtime `flock` serializes wg-quicker writers only;
 avoid editing the same OpenSnitch system-firewall file concurrently through its UI.
-See
-[OpenSnitch troubleshooting](../../../doc/troubleshooting/opensnitch-1-8-wg-quicker-wireguard.md)
-for source trace,
+See [OpenSnitch troubleshooting](../../../doc/troubleshooting/opensnitch-1-8-wg-quicker-wireguard.md) for source trace,
 warning scope,
 and disposable strict-deny verification.
 
@@ -267,8 +260,7 @@ and disposable strict-deny verification.
 
 OpenSnitch with an unattended prompt saves an exact-path `reject-always-simple-*` rule for any program that connects
 while nobody answers.
-A toolchain update then fails at the network level (`os error 103`) the first time a new version of
-`node`,
+A toolchain update then fails at the network level (`os error 103`) the first time a new version of `node`,
 `uv`,
 `pnpm`,
 `cargo-binstall`,
@@ -411,8 +403,7 @@ Only `up` generates peer prefixes.
 
 ## Application exemptions
 
-`ExemptMark = <positive integer>` enables socket-mark policy routing used by the Rust
-`wg-quicker-exempt` companion.
+`ExemptMark = <positive integer>` enables socket-mark policy routing used by the Rust `wg-quicker-exempt` companion.
 When `up` does not find this key,
 it warns that Ghostty,
 Steam,
@@ -423,18 +414,15 @@ Firefox Nightly,
 ChatGPT,
 Interpreter,
 Qure,
-OdyTTY and Pi will use the tunnel and instructs the user to add
-`ExemptMark = 100` under `[Interface]`,
+OdyTTY and Pi will use the tunnel and instructs the user to add `ExemptMark = 100` under `[Interface]`,
 then bring the interface down and up again so application exemptions attach.
 The warning is non-fatal;
 tunnel activation continues.
 
-Config parsing rejects an `ExemptMark` sharing any bit with a mask another
-subsystem matches on,
+Config parsing rejects an `ExemptMark` sharing any bit with a mask another subsystem matches on,
 listed in `src/exempt-mark-reservation.ts`.
 `0x2000` is netavark's `MASK`:
-its `table inet netavark` postrouting rule
-`meta mark & 0x2000 == 0x2000 masquerade` source-NATs every matching packet,
+its `table inet netavark` postrouting rule `meta mark & 0x2000 == 0x2000 masquerade` source-NATs every matching packet,
 including IPv4 loopback,
 so a server bound to `127.0.0.1` reads the outbound interface address as its peer.
 The earlier recommended value `8888` is `0x22b8` and carries that bit;
@@ -560,8 +548,7 @@ and exact watcher-script and state arguments prevent signaling a reused or unrel
 The executable installation path may differ after a Node runtime update.
 Shutdown signals the validated detached process group
 so monitor and in-flight route-command children terminate before ownership release.
-See
-[`doc/troubleshooting/node-runtime-watcher-upgrade.md`](doc/troubleshooting/node-runtime-watcher-upgrade.md)
+See [`doc/troubleshooting/node-runtime-watcher-upgrade.md`](doc/troubleshooting/node-runtime-watcher-upgrade.md)
 for the diagnosed upgrade failure and verified recovery.
 
 On `down`,
@@ -602,8 +589,7 @@ Every command `wg-quicker` runs itself ends at a deadline:
 `wg`,
 `nft`,
 `resolvectl` and `sysctl` get sixty seconds,
-and a command still running then is killed and reported as
-`CommandTimeoutError`,
+and a command still running then is killed and reported as `CommandTimeoutError`,
 naming the command and the limit.
 Sixty seconds is a stall detector and not a target:
 measured on the host of the review inside a disposable network namespace,
@@ -881,8 +867,7 @@ A bare number can be reused by another program after the watcher has died,
 so the kill is preceded by `ps -o args= -p <pid>`,
 which shows what runs under the number now,
 and a remark says what it must show (a command that ends with the state file path,
-which is the last word of the watcher's command line)
-and not to kill otherwise.
+which is the last word of the watcher's command line) and not to kill otherwise.
 When the record cannot be read,
 the check and the kill stand in a remark with `<pid>` instead of as command lines,
 because a command with a placeholder cannot be pasted whole.
@@ -1161,8 +1146,7 @@ and a test fails if one appears in either wg package.
    which downloads the locked `chromapm` archive when no installed copy is new enough.
    A process is recognized by the file name of its resolved executable (`mise`,
    `chromapm`,
-   `node`)
-   together with its command-line words.
+   `node`) together with its command-line words.
    The resolved program and the relevant arguments must agree.
    Pi is an entry point of its own:
    `node` whose first command-line word is `pi`,
@@ -1204,8 +1188,7 @@ and a test fails if one appears in either wg package.
    `api.neuralwatt.com`,
    `api.synthetic.new`,
    `opencode.ai`,
-   `token-plan.ap-southeast-1.maas.aliyuncs.com` and
-   `token-plan.cn-beijing.maas.aliyuncs.com`,
+   `token-plan.ap-southeast-1.maas.aliyuncs.com` and `token-plan.cn-beijing.maas.aliyuncs.com`,
    each recorded beside the provider id whose base URL names it:
    `deepseek`,
    `neuralwatt`,
@@ -1618,8 +1601,7 @@ A shutdown or a reboot is not a policy failure:
 it ends the watcher with everything else,
 and the state in `/run` and the tunnel go with it.
 When the verdict would be a report (the record still names the dead watcher,
-or cannot be read)
-the sentinel first asks whether the whole system is stopping,
+or cannot be read) the sentinel first asks whether the whole system is stopping,
 and if it is,
 it reports nothing.
 The system counts as stopping only when `systemctl show --property=ActiveState --value shutdown.target` prints `active` or `activating`.
@@ -1636,8 +1618,7 @@ so a failing probe never hides a death.
 The case this can hide is a watcher that dies after `shutdown.target` became active,
 which is already part of the shutdown.
 A sentinel that was started is not taken for running because its process was created.
-When it has loaded it writes a marker beside the state (`<state>.sentinel.json`)
-with the watcher's pid,
+When it has loaded it writes a marker beside the state (`<state>.sentinel.json`) with the watcher's pid,
 its own pid and its own start time,
 and `up` waits up to two seconds for a marker that names this watcher
 while the sentinel's process still exists with that start time.
@@ -1702,10 +1683,8 @@ Do not use the real `mx-que-mx1` interface for verification.
 ## Owner answers of 2026-11-10
 
 - Asked about the extra step a running tunnel needed when new exemption rules arrived,
-  the owner answered at
-  2026-11-10T07:24:16-05:00:
+  the owner answered at 2026-11-10T07:24:16-05:00:
   "As for tunnel:
   I think that's a UX issue you need to fix.
-  The user shouldn't
-  have to do that."
+  The user shouldn't have to do that."
   So new exemptions apply themselves while a tunnel runs.

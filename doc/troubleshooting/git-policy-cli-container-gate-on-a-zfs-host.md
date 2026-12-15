@@ -4,15 +4,13 @@ Investigated on 2026-11-19T17:00:41-05:00 in
 `.claude/worktrees/pi-git-policy-cli-container-gate-on-the-zfs-host` (branch
 `docs/git-policy-cli-container-gate-on-the-zfs-host`,
 from `main` `cff64adfa0`),
-against the release
-`0.6.1-alpha.44` snapshot in the gate's own image,
+against the release `0.6.1-alpha.44` snapshot in the gate's own image,
 under podman 6.2.0 on CachyOS,
 kernel 7.3.5.
 
 The gate is `mise run //package/git-policy/cli:native:test:container`
 (`bin/test-native-container.ts`),
-whose substantive step is the whole suite and Clippy in two
-containers built from one source image.
+whose substantive step is the whole suite and Clippy in two containers built from one source image.
 
 ## Symptom
 
@@ -38,10 +36,8 @@ the gate on `0f07c4f0ee`).
 This host fails 185.
 
 The mise task cannot be run as written in the main checkout either:
-its first step
-`cargo-shadow lean records target/verification` fails with status 127,
-because `cargo-shadow` is not on the
-checkout's `PATH` (`mise ls` prints nothing).
+its first step `cargo-shadow lean records target/verification` fails with status 127,
+because `cargo-shadow` is not on the checkout's `PATH` (`mise ls` prints nothing).
 Every run below is the task's second step,
 `node bin/test-native-container.ts`,
 or the image it builds,
@@ -67,18 +63,14 @@ because the plan's step 1 records that nothing is installed on this host until t
 - `podman info --format '{{.Store.GraphDriverName}} {{.Store.GraphRoot}}'` answers
   `overlay /home/user/.local/share/containers/storage`,
   both on that dataset.
-  That store's own
-  configuration also sets `overlay.mountopt=nodev`.
+  That store's own configuration also sets `overlay.mountopt=nodev`.
 - Inside a container the repository tree is a **user-space** overlay:
-  `stat -f --format=%T` prints
-  `fuse`,
+  `stat -f --format=%T` prints `fuse`,
   `/proc/self/mountinfo` names the type `fuse.fuse-overlayfs`,
-  and `statfs` gives
-  `f_type = 0x65735546` (`FUSE_SUPER_MAGIC`).
+  and `statfs` gives `f_type = 0x65735546` (`FUSE_SUPER_MAGIC`).
   On the Btrfs host the same tree was a kernel `overlay`.
 - The gate image (`localhost/git-policy-native-test:development`,
-  built 2026-11-19T19:30Z from
-  `localhost/git-policy-native-test-base:cfc6cb4ce2c8-97221c29742b`) carries rustc 1.100.0
+  built 2026-11-19T19:30Z from `localhost/git-policy-native-test-base:cfc6cb4ce2c8-97221c29742b`) carries rustc 1.100.0
   (Arch 1:1.100.0-1),
   cargo 1.100.0,
   git 2.56.1,
@@ -88,18 +80,15 @@ because the plan's step 1 records that nothing is installed on this host until t
   5df8c02af),
   whose `bin/` holds `cargo`,
   `rustc`,
-  `rustdoc` and the gdb wrappers and **no `cargo-clippy` and no
-  `clippy-driver`**.
+  `rustdoc` and the gdb wrappers and **no `cargo-clippy` and no `clippy-driver`**.
   `/usr/bin/rustc` is a symlink to `/usr/bin/rustup`.
 - The repository's locked toolchain is `nightly-2026-11-16` (`toolchain.lock.json`,
   "rust"),
-  installed
-  here with `cargo-clippy` and `clippy-driver` (rustc 1.102.0-nightly,
+  installed here with `cargo-clippy` and `clippy-driver` (rustc 1.102.0-nightly,
   5f4effd57).
 
 Four mount facts follow from those two settings,
-and every cause below is one of them or a
-consequence:
+and every cause below is one of them or a consequence:
 
 - a name that is not UTF-8 is refused by the dataset (`utf8only=on` with `normalization=formD`);
 - the fuse mount records no birth time (`stat --format=%w` prints `-`);
@@ -110,22 +99,18 @@ consequence:
 
 Reproduction,
 on the host with no container:
-`mkdir` of a name whose last byte is `0xFF` under the
-investigation scratch folder (on `zpcachyos/ROOT/cos/home`) fails
+`mkdir` of a name whose last byte is `0xFF` under the investigation scratch folder (on `zpcachyos/ROOT/cos/home`) fails
 `errno=84 Invalid or incomplete multibyte or wide character`;
-the same call under `/dev/shm`
-succeeds.
+the same call under `/dev/shm` succeeds.
 Inside the gate's image the same pair repeats against `/work/package/git-policy/cli/target/tmp`
 (fails,
 `errno` 84) and `/dev/shm` or a `--tmpfs` mount (both succeed),
-so the refusing layer is the
-dataset,
+so the refusing layer is the dataset,
 reached through podman's storage,
 and not FUSE.
 
 The product and its fixtures create names Git itself accepts,
-such as `not-utf8-\xFF` and
-`caf\xe9.md`,
+such as `not-utf8-\xFF` and `caf\xe9.md`,
 and those creations fail.
 Two shapes of failure appear:
 the test's own create fails
@@ -135,34 +120,29 @@ or the fixture's Git command fails
 incomplete multibyte or wide character`).
 
 The 108 tests this cause covers include every one whose name says so,
-for example
-`candidate::candidate_store::tree_tests::a_pushed_tree_lists_a_name_that_is_not_utf8_exactly`,
+for example `candidate::candidate_store::tree_tests::a_pushed_tree_lists_a_name_that_is_not_utf8_exactly`,
 `commit::capture_invocation::tests::a_repository_whose_name_is_not_utf8_is_captured`,
 `policy::policy_catalog_specifiers::tests::path_cases::a_manifest_below_a_name_that_is_not_utf8_is_still_checked`,
 `shadow::shadow_create::tests::a_ref_name_that_is_not_text_does_not_stop_the_shadow`,
 `worktree::worktree_trash::safety::a_non_utf8_worktree_is_named_by_a_record_and_emptied_by_its_path_bytes`
 and the eleven `event_path_commit` tests.
 The full list is `cause-A-non-utf8-name.txt`,
-in the
-investigation folder named at the end of this doc.
+in the investigation folder named at the end of this doc.
 
 Positive control:
 all 108 pass once the fixture root is a tmpfs (the workaround below).
 
 ### Cause A is answered by the controls themselves
 
-Since 2026-11-24 a control that writes such a name no longer depends on the root the run happened to
-give it.
+Since 2026-11-24 a control that writes such a name no longer depends on the root the run happened to give it.
 It asks its own fixture root whether the name can be made there
 (`src/native/testing/fixture_root_taking_any_name.rs`),
-and where the answer is no it starts the same
-test inside a user and mount namespace of its own,
+and where the answer is no it starts the same test inside a user and mount namespace of its own,
 mounts a tmpfs at that fixture root,
 and runs there.
 The root stays the run's own,
 nothing is written under `/tmp` or `/dev/shm`,
-and no mount of this run
-reaches the host's namespace,
+and no mount of this run reaches the host's namespace,
 because the mount lives in the namespace the control made for itself.
 Where the root already takes the name,
 which is the gate's answer,
@@ -170,8 +150,7 @@ the control runs as it always did
 and starts no namespace at all.
 A host that lets no unprivileged user namespace fails such a control
 unless the run acknowledges it with `CLI_GIT_TEST_NO_USER_NAMESPACES=1`,
-and then prints one line
-naming the control that did not run,
+and then prints one line naming the control that did not run,
 so a run in which it never ran is visible.
 
 Measured on 2026-11-24 on this host,
@@ -190,26 +169,19 @@ had printed `SKIPPED` and passed without running;
 it now runs and proves the refusal.
 
 Twenty-two controls were missed by those rounds and still failed here on 2026-11-25:
-two in
-`commit::capture_invocation`,
+two in `commit::capture_invocation`,
 four in `candidate::candidate_store` (three of them beside the
 `staged_changes` helper and one through it from `lifecycle_tests`),
-three in
-`landing::service_land_follow`,
+three in `landing::service_land_follow`,
 five in `worktree_copying`'s stage-claim and journal controls,
-two in
-`repo_read::repo_read_query`,
+two in `repo_read::repo_read_query`,
 one in `shadow::replay_merge`,
 three in `shadow::shadow_ref_write`,
-one
-in `lock::stale_ref_lock_message`,
-and the binary control
-`service_commit::a_commit_whose_changed_paths_would_not_fit_one_line_lands_anyway`.
-Each now asks
-`in_a_fixture_root_taking_any_name` first,
+one in `lock::stale_ref_lock_message`,
+and the binary control `service_commit::a_commit_whose_changed_paths_would_not_fit_one_line_lands_anyway`.
+Each now asks `in_a_fixture_root_taking_any_name` first,
 and each was red before and green after on this host,
-one
-process per test:
+one process per test:
 `keep/red-before-the-two-controls.log`,
 `keep/search-before-fix.log`,
 `keep/search-before-fix-helpers.log`,
@@ -249,12 +221,9 @@ That Git held the capability,
 so AppArmor's `git` profile was asked,
 refused it and logged it,
 while the link itself succeeded on the owner check.
-That is why the audit log holds `git` `dac_override` denials in these controls' windows and none
-in the gate's;
-the cause and its records are in
-`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
-subsection
-`### The git dac_override records are the any-name fixture's Git (issue 6459)`.
+That is why the audit log holds `git` `dac_override` denials in these controls' windows and none in the gate's;
+the cause and its records are in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+subsection `### The git dac_override records are the any-name fixture's Git (issue 6459)`.
 
 Since 2026-11-25 the inner half sets `SECURE_NOROOT` once it has mounted the tmpfs
 (`src/native/testing/fixture_root_taking_any_name.rs`),
@@ -276,73 +245,58 @@ Three searches find the rest of them,
 and each one caught controls the others did not:
 
 - Read every byte-string literal in the crate's sources and decode it as UTF-8:
-  a literal that does
-  not decode is a byte string the home dataset refuses.
-  This found 145 controls that hold one and do
-  not ask the guard.
+  a literal that does not decode is a byte string the home dataset refuses.
+  This found 145 controls that hold one and do not ask the guard.
 - Read every test body for any byte over 127 at all,
   whether an escape in a text literal,
-  a byte-string
-  literal or a bare `0x` number pushed into a name.
+  a byte-string literal or a bare `0x` number pushed into a name.
   This found 193,
-  and it is what catches a name built
-  by `name.push(0xff)`.
+  and it is what catches a name built by `name.push(0xff)`.
 - Find each helper whose own body holds such a byte and makes a path component,
-  then each control that
-  calls one without a byte of its own.
+  then each control that calls one without a byte of its own.
   This found eleven controls,
   and only this search caught three of
   them (`repo_read::repo_read_query::tests::an_offset_table_version_git_words_is_left_to_git`,
   `repo_read::repo_read_query::tests::the_index_extensions_git_reads_silently_are_answered` and
   `candidate::candidate_store::tests::reader_starts_only_for_blob_content`),
-  because their name comes
-  from a helper that stages it.
+  because their name comes from a helper that stages it.
 
 A control on the union of those three lists is then run on the host,
 one process per control,
-with
-nothing set:
+with nothing set:
 a control that makes such a name fails there with `errno` 84 and one that does not passes.
 That run is the answer,
 and the searches are only how its candidates are found.
-A control that needs a
-`btrfs` fixture root refuses for that reason first and is no part of this cause.
+A control that needs a `btrfs` fixture root refuses for that reason first and is no part of this cause.
 
 Two shapes escape all three searches,
 and only a run over every control finds them:
 
 - A helper that holds the byte but makes no path itself,
-  so nothing marks it and its caller holds no
-  byte of its own:
+  so nothing marks it and its caller holds no byte of its own:
   `awkward_components()` served one control,
   `awkward_names()` served one,
-  and the
-  name `staged_changes` stages reached a control in another file of the module.
+  and the name `staged_changes` stages reached a control in another file of the module.
 - A `const` at module scope holding the bytes,
   which no search over a control's own body sees:
   `NON_TEXT_TAG` and `NON_TEXT_BRANCH` in `shadow_ref_write_tests.rs` served three controls.
 
 So the last step is every test of the crate's three binaries run once,
 one process per test,
-with no
-standard input,
+with no standard input,
 on this host:
 11201 tests,
 of which four failed because they made a name this data set
 refuses (the one `errno` 84 failure and three Git refusals of `refs/tags/nonutf-\xFF`).
-A `cargo test`
-of the whole suite in one process is not that run:
-it hangs on
-`commit::commit_index::tests::interactive_selection_succeeds_without_changes`,
-which Git answers through
-standard input that `nextest` gives no test.
+A `cargo test` of the whole suite in one process is not that run:
+it hangs on `commit::commit_index::tests::interactive_selection_succeeds_without_changes`,
+which Git answers through standard input that `nextest` gives no test.
 
 ## Cause A2: one test writes through a scratch helper the fixture root does not move (1 test)
 
 This was a defect of ours,
 and it is fixed:
-the helper now builds its directory under the run's own
-fixture root,
+the helper now builds its directory under the run's own fixture root,
 so `CLI_GIT_TEST_ROOT` moves it with every other test's fixtures.
 As it stood:
 
@@ -359,32 +313,25 @@ fn scratch(name: &str) -> PathBuf {
 Every other test file builds its root from `fixture_root()`
 (`src/native/testing/test_support.rs`,
 `FIXTURE_ROOT_VARIABLE`),
-or from the binary face's
-`fixture_root()` (`src/native/binary/binary_support_fixture_directories.rs`),
-and both read
-`CLI_GIT_TEST_ROOT`.
+or from the binary face's `fixture_root()` (`src/native/binary/binary_support_fixture_directories.rs`),
+and both read `CLI_GIT_TEST_ROOT`.
 This one wrote under the crate's `target/`,
 which stays on the dataset.
-The
-tmpfs workaround landed as `ddec538f27` and carried the helper with it,
-and the control now runs on
-either root,
+The tmpfs workaround landed as `ddec538f27` and carried the helper with it,
+and the control now runs on either root,
 inside a namespace of its own where the root refuses the name.
 
 ## Cause B: the mount records no birth time (29 tests)
 
 Inside the image,
-`stat --format=%w` of a file under `/work/package/git-policy/cli/target/tmp`
-prints `-`,
+`stat --format=%w` of a file under `/work/package/git-policy/cli/target/tmp` prints `-`,
 and the same call on `/dev/shm` or a `--tmpfs` mount prints a time.
 
 The product proves a left-behind lock is gone by comparing birth times
 (`src/native/lock/lock_birth_times.rs`),
-and the worktree-copy stage decides whether a stage was left
-by an interrupted command by the same proof.
+and the worktree-copy stage decides whether a stage was left by an interrupted command by the same proof.
 With no birth time the answer is "unproven",
-and the
-tests assert the proven answer.
+and the tests assert the proven answer.
 Two wordings appear:
 
 ```text
@@ -393,15 +340,12 @@ nothing shows what payload is (creation time is not available for the filesystem
 ```
 
 The 29 tests are the eleven `lock::abandoned_lock_proving_tests`,
-the five
-`worktree_copying::worktree_copy_stage_claim` reap controls,
-the eleven `killed_holder_lock` binary
-controls,
+the five `worktree_copying::worktree_copy_stage_claim` reap controls,
+the eleven `killed_holder_lock` binary controls,
 `lock::lock_birth_times::tests::the_hidden_and_coarse_arms_report_what_other_file_systems_do`
 and `worktree_copy_concurrent::an_add_says_nothing_about_a_lock_a_live_program_holds_in_another_worktree`
 (`cause-B-birth-time.txt`).
-Three of the five stage controls assert an outcome without printing the
-reason;
+Three of the five stage controls assert an outcome without printing the reason;
 they belong to this group because their module's other two print it.
 
 Positive control:
@@ -429,8 +373,7 @@ which is on neither list,
 so a lock
 whose holder is a live process reads as unproven and is cleared,
 a live holder is not seen,
-and a copy
-a program holds open is removed:
+and a copy a program holds open is removed:
 
 ```text
 unresolvable: ["PID 28169 fd 3: its mount is a `fuse.fuse-overlayfs` file system, whose attributes are not in the memory of this kernel, so the file is not read"]
@@ -441,27 +384,22 @@ the scan never saw the holder 50772
 The 28 tests are the ten `lock::stale_ref_locks`,
 `lock::index_lock_holders`,
 `lock::index_holder_wait`,
-the three `process` controls (`process::open_file_of_a_descriptor` and
-two `process::process_use`),
+the three `process` controls (`process::open_file_of_a_descriptor` and two `process::process_use`),
 `merge::merge_isolation::repository_tests`
 (now `merge::merge_isolation_round::repository_tests`,
 since the split of 2026-11-27 moved the test file),
-the three
-`merge::merge_isolation_recovery`,
+the three `merge::merge_isolation_recovery`,
 `merge_never_fails::a_merge_that_meets_a_holder_proven_alive_saves_itself_at_once`,
 two `landing::service_index_lock`,
 `landing::service_index_unheld_removal`,
-two
-`landing::service_land_reference_lock` and the three `wait_notice` binary controls
+two `landing::service_land_reference_lock` and the three `wait_notice` binary controls
 (`cause-C-mount-type.txt`).
 
 Reading `/proc/<pid>/fd` of a descriptor of a file on this mount works (measured:
-the link resolves on
-the fuse mount,
+the link resolves on the fuse mount,
 on `/dev/shm` and on a `--tmpfs`),
 so the refusal is the product's list,
-not the
-kernel's ability.
+not the kernel's ability.
 
 Positive control:
 all 28 pass on a tmpfs fixture root,
@@ -470,15 +408,11 @@ whose mount type is `tmpfs`.
 ## Cause D: Git refuses `core.fsmonitor` on a FUSE mount (10 tests)
 
 Reproduction inside the image,
-with a repository whose `core.fsmonitor` names a program that appends
-to a marker file,
+with a repository whose `core.fsmonitor` names a program that appends to a marker file,
 on the fuse mount:
-`git status` prints
-`warning: remote repository '<repo>' is incompatible with fsmonitor` and the program does not run.
-On
-a `--tmpfs` mount the same repository runs the program and prints no warning.
-On the fuse mount with
-`-c fsmonitor.allowRemote=true` the program runs,
+`git status` prints `warning: remote repository '<repo>' is incompatible with fsmonitor` and the program does not run.
+On a `--tmpfs` mount the same repository runs the program and prints no warning.
+On the fuse mount with `-c fsmonitor.allowRemote=true` the program runs,
 so the mount and not the program is the cause.
 
 Git's source explains the wording:
@@ -501,8 +435,7 @@ static int is_remote_fs(unsigned long f_type)
 Both files were read at commit `f7de81456940dd6f3274e461149bba12965de609` through the GitHub REST API,
 which returns the bytes of that commit;
 the numbers above are that read.
-A rendered-page check was
-attempted and the browser could not start in this session (see "What does not work").
+A rendered-page check was attempted and the browser could not start in this session (see "What does not work").
 
 The ten tests (`cause-D-fsmonitor.txt`) are `invocation::hooks_off::tests::{a_forwarded_start_runs_the_core_fsmonitor_program,
 the_wrappers_own_start_never_runs_the_core_fsmonitor_program}`,
@@ -516,8 +449,7 @@ a_native_git_read_ended_at_its_bound_does_not_wait_for_a_hook_s_descendant}` and
 `service_landing_state::a_native_git_read_that_never_answers_ends_at_the_harness_bound_and_names_it`.
 The four `hooks_off`/`hooks_off_escape` controls exist to prove that the wrapper *does* run the
 person's monitor and the wrapper's own Git does not,
-so a monitor that never runs in either arm makes
-both halves fail;
+so a monitor that never runs in either arm makes both halves fail;
 the two bound controls use a monitor program that never answers to prove a bound,
 and Git answers at once because it never starts that program.
 
@@ -532,29 +464,22 @@ copy lists calls its flow never makes, so faulting them would test nothing: ["io
 
 `COPY_KILL_CALLS` (`src/native/binary/binary_fault_trace_tests.rs:1041`) lists `ioctl` because on
 Btrfs and on a kernel overlay it carries the `FICLONE` that fills each staged file.
-The efficient
-worktree-copy method is chosen by file system:
+The efficient worktree-copy method is chosen by file system:
 Btrfs and overlayfs clone,
-every other file system
-lets Git check the worktree out (`src/native/health/doctor_filesystem.rs:255`,
-and the ladder the
-message names).
+every other file system lets Git check the worktree out (`src/native/health/doctor_filesystem.rs:255`,
+and the ladder the message names).
 A `fuse.fuse-overlayfs` mount is neither,
 so the flow never calls `ioctl`,
-and the
-control that faults every call in that list fails.
+and the control that faults every call in that list fails.
 The second test,
 `fault_trace::a_worktree_copy_killed_at_each_ioctl_leaves_a_recoverable_repository`,
-is the same
-failure for the `ioctl` entry alone.
+is the same failure for the `ioctl` entry alone.
 
 A tmpfs fixture root does not fix these two:
 tmpfs is not on the cloning list either (measured,
-both
-arms still fail).
+both arms still fail).
 The two ways out are a fixture root on a Btrfs or overlay mount,
-or a change to what
-the kill list demands on such a file system.
+or a change to what the kill list demands on such a file system.
 The two tests are `cause-E-reflink.txt`.
 
 ## Cause F: three single behaviours of the mount
@@ -564,17 +489,13 @@ for its own reason,
 and each passes on a tmpfs fixture root.
 
 - `index::index_reset_file::tests::the_file_mode_under_a_default_acl_equals_git`:
-  a directory with a
-  default ACL of `u::rwx,g::---,o::---` gives a file mode `0644` on this mount and `0600` on tmpfs
+  a directory with a default ACL of `u::rwx,g::---,o::---` gives a file mode `0644` on this mount and `0600` on tmpfs
   (measured with `setfacl --default --modify ...` and one create on each).
-  The dataset has
-  `acltype=posix`,
+  The dataset has `acltype=posix`,
   so the ACL is accepted and then not applied to the new file,
-  and the test sees
-  Git's index at `0664` where it expects `0660`.
+  and the test sees Git's index at `0664` where it expects `0660`.
 - `worktree::worktree_completion::tests::an_error_that_is_not_a_conflict_fails_the_inspection`:
-  the
-  test builds a 300-byte name and expects an error that is not a conflict.
+  the test builds a 300-byte name and expects an error that is not a conflict.
   `lstat` of that name
   answers `ENOENT` on this mount and `ENAMETOOLONG` on tmpfs (measured from a Rust probe running the
   two calls the product makes),
@@ -586,13 +507,11 @@ and each passes on a tmpfs fixture root.
   and the product then lists the scratch directory and finds one entry
   (`left: 1`).
   `strace` shows the `unlink` returns 0 before that listing,
-  and the same directory is
-  empty when listed afterwards (measured with `CLI_GIT_KEEP_FIXTURES=1`).
+  and the same directory is empty when listed afterwards (measured with `CLI_GIT_KEEP_FIXTURES=1`).
   A file created,
   opened,
   unlinked and listed in one process leaves nothing on this mount in a Python probe,
-  and its link
-  count reads 1 where tmpfs reads 0;
+  and its link count reads 1 where tmpfs reads 0;
   which layer keeps the entry in the product's listing (the
   kernel's FUSE directory cache or fuse-overlayfs's own) was not isolated.
 
@@ -600,20 +519,16 @@ and each passes on a tmpfs fixture root.
 
 Four tests failed in one full run and passed in another run of the same build:
 `package_repair::pnpm_runs_in_the_new_worktree_only` (failed in the full suite,
-passed in both
-filtered runs of the same list),
+passed in both filtered runs of the same list),
 `package_repair::quiet_runs_the_repair_and_says_nothing_about_success`
-and `fault_trace::a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository` (failed on the
-LFS branch's build,
+and `fault_trace::a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository` (failed on the LFS branch's build,
 passed on `main`'s) and
 `push::bounded_push::tests::a_push_that_floods_and_ends_keeps_its_status_and_says_its_output_was_cut`
 (failed on `main`'s full suite,
 passed in three filtered runs).
 Two of these run `pnpm`,
-and the
-flood control decides a process's ending from a short look;
-both are the shape that a loaded host
-moves.
+and the flood control decides a process's ending from a short look;
+both are the shape that a loaded host moves.
 They are not causes of the gate's failure on this host,
 and none of them names a mount fact.
 
@@ -688,63 +603,47 @@ and failed on the Btrfs host (`doc/handover/cli-git-rust-implementation.md`,
 the standing three,
 of
 which `owed_push` passed on this host).
-Both complain that a scratch directory named
-`cli-git-lock-holders` is left behind.
+Both complain that a scratch directory named `cli-git-lock-holders` is left behind.
 They fail with the fixture root on tmpfs as well,
-so no mount
-change touches them,
+so no mount change touches them,
 and they are not this host's doing.
 
 ### Cause H diagnosed, and fixed, on 2026-11-25
 
 The gate on `main` at `64a71a4c9b` failed both again (issues 6466 and 6468).
 Two causes,
-both in the
-controls,
+both in the controls,
 and neither needs a mount fact:
 
 - Every wrapper command writes `<common-git-dir>/cli-git-lock-holders/<pid>.<digest>` before it starts
   any Git since `74b1a8c0a0`,
-  and a later command's pass removes the record once every process it names
-  is gone (`lock/lock_holder_records.rs`,
+  and a later command's pass removes the record once every process it names is gone (`lock/lock_holder_records.rs`,
   `lock_holder_record_reads.rs`'s `sweep`).
-  Both controls read
-  the whole `.git` directory after one command,
+  Both controls read the whole `.git` directory after one command,
   so both read that record;
-  the crate had already decided
-  it says nothing about what a command did to a repository,
-  in
-  `binary_commit_form_refusal_tests.rs`'s `everything_under`,
+  the crate had already decided it says nothing about what a command did to a repository,
+  in `binary_commit_form_refusal_tests.rs`'s `everything_under`,
   which skips the same folder.
-  Reproduced on
-  this host:
+  Reproduced on this host:
   one `log` in a fixture repository leaves the folder with one `self` line,
-  a second `log`
-  leaves its own,
-  and the refused commit of the `service_no_manager` control leaves one with the `self`
-  line alone.
+  a second `log` leaves its own,
+  and the refused commit of the `service_no_manager` control leaves one with the `self` line alone.
 - The naming control also compared `git count-objects -v`'s whole text,
-  and its `size` field sums the
-  `st_blocks` of the loose objects.
+  and its `size` field sums the `st_blocks` of the loose objects.
   On this host's ZFS dataset a file reports one 512-byte block until
   the pool's transaction group commits and its real blocks afterwards:
-  seven unchanged 40-to-50-byte
-  files measured `1` block each and `9` blocks each a moment later,
-  which moved the `size` of seven
-  loose objects between `3` and `31` with no process touching them.
+  seven unchanged 40-to-50-byte files measured `1` block each and `9` blocks each a moment later,
+  which moved the `size` of seven loose objects between `3` and `31` with no process touching them.
   `sync` did not settle it reliably
   (three rounds unchanged),
-  so the control now compares the facts a commit elsewhere can change and
-  leaves those fields out.
+  so the control now compares the facts a commit elsewhere can change and leaves those fields out.
 
 Both controls now pass on this host,
 and the modules around them were run threaded afterwards
 (`repository_naming_commit::` seven tests and `service_no_manager::` two,
 both `test result: ok`).
-The
-record itself still stays in a repository until a later command sweeps it,
-which is what `SPEC.md`'s
-"The record" describes;
+The record itself still stays in a repository until a later command sweeps it,
+which is what `SPEC.md`'s "The record" describes;
 that is not a change either control was measuring.
 
 ## The gates run on `main`, in order, with what each failed
@@ -761,31 +660,26 @@ and the failures with the commit that fixed them.
 
 - `a467a1d22c`,
   unit `apparmor-second-gate-on-main-20261123`,
-  the second whole gate after the
-  restart and the fourth AppArmor batch:
+  the second whole gate after the restart and the fourth AppArmor batch:
   `9914 tests run: 9904 passed (8 slow), 10 failed, 36 skipped`.
   The cause H pair,
   the signed-commit control,
   three `ssh_terminal` controls,
-  three `stale_ref_lock`
-  controls and the size read's child control.
+  three `stale_ref_lock` controls and the size read's child control.
   The fifth to eighth batches and `02de1145eb` (the three `stale_ref_lock` controls killed
   `timeout` and not Git) fixed them.
 - `25d719bc6f`,
   after the seventh batch and the second batch of merges:
   seven failed,
-  all in that
-  baseline (the cause H pair,
-  the two `ssh_terminal` controls and the three `stale_ref_lock`
-  controls);
+  all in that baseline (the cause H pair,
+  the two `ssh_terminal` controls and the three `stale_ref_lock` controls);
   the size read's child control passed by then.
 - `6f2b9ef708`,
   after the eighth batch and `02de1145eb`:
   `10085 tests run: 10083 passed (7 slow), 2 failed, 37 skipped`,
   the cause H pair alone.
 - The two branch gates after the fifth batch,
-  the object reader at `cd6f2e1185` and issue 6345 at
-  `04b255e004`:
+  the object reader at `cd6f2e1185` and issue 6345 at `04b255e004`:
   eight failed each,
   all in that baseline.
 - `0576c39994`,
@@ -794,27 +688,22 @@ and the failures with the commit that fixed them.
   beside six guests and a dozen rounds:
   `10219 tests run: 10215 passed (10 slow), 4 failed, 37 skipped`.
   The cause H pair;
-  the size read's child control (the kernel clears the parent-death signal on an
-  AppArmor profile change at exec,
+  the size read's child control (the kernel clears the parent-death signal on an AppArmor profile change at exec,
   fixed in `5c84ab3368`);
   and issue 6399's repair control,
-  fixed in
-  `d1af169091`.
+  fixed in `d1af169091`.
 - `8519c599d0`,
   run `native-bNr3O6`,
   2026-11-24T06:18:44Z to 06:46:59Z:
   `10745 tests run: 10741 passed (7 slow), 4 failed, 41 skipped`.
   The cause H pair;
   the guard `the_release_code_keeps_blocking_work_off_the_runtime`,
-  on two
-  `std::thread::sleep` calls step 10 brought (`add_mount.rs:70`,
+  on two `std::thread::sleep` calls step 10 brought (`add_mount.rs:70`,
   `add_route_plan.rs:265`);
-  and the
-  `statmount` control,
+  and the `statmount` control,
   whose call answers `ENOSYS` inside the rootless container
   (`doc/troubleshooting/podman-default-seccomp-blocks-statmount-in-a-container.md`),
-  fixed as
-  `ada7a937b0`.
+  fixed as `ada7a937b0`.
 - `f3b710cbc9`,
   run `native-MgA4LN`,
   2026-11-24T07:45:49Z to 08:09:44Z:
@@ -827,8 +716,7 @@ and the failures with the commit that fixed them.
   `10855 tests run: 10843 passed (6 slow), 12 failed, 42 skipped`.
   The cause H pair,
   the blocking-work guard,
-  and nine companion tests that read the host's
-  `XDG_RUNTIME_DIR`,
+  and nine companion tests that read the host's `XDG_RUNTIME_DIR`,
   which the gate's container does not set;
   the companion now takes its runtime
   folder from its caller and its controls pass their own (35 of 35 in the gate image).
@@ -844,8 +732,7 @@ and the failures with the commit that fixed them.
   `worktree_clone_add_route::add_preflight::tests::an_uncommitted_file_is_a_source_the_preflight_serves`,
   which asserted the pool's refusal text while the gate's container has no `/dev/zfs` and the
   compatibility gate refuses first;
-  the control now derives the refusal it expects from the device
-  layer (`c12b45dfc4`).
+  the control now derives the refusal it expects from the device layer (`c12b45dfc4`).
 - `0152f18bb7`,
   run `native-VeMLmC`,
   2026-11-24T21:47:39-05:00 to 22:04:19-05:00,
@@ -860,8 +747,7 @@ and the failures with the commit that fixed them.
   run `native-VZ4uUM`,
   2026-11-25T05:14:00-05:00 to 05:33:19-05:00:
   `11157 tests run: 11153 passed (5 slow), 4 failed, 44 skipped`.
-  The cause H pair and the one-program build's two `source_guard::typed_ban_configuration_tests`
-  controls,
+  The cause H pair and the one-program build's two `source_guard::typed_ban_configuration_tests` controls,
   which read `clippy.toml` beside `Cargo.toml` while the gate snapshot
   (`bin/native-wrapper-snapshot.ts`,
   `crateEntryNames`) did not copy it;
@@ -884,8 +770,7 @@ and the failures with the commit that fixed them.
   askpass,
   strace and forced-arm merges:
   the cause H pair again,
-  which issues 6466 and 6468 fixed in the
-  controls ("Cause H diagnosed,
+  which issues 6466 and 6468 fixed in the controls ("Cause H diagnosed,
   and fixed,
   on 2026-11-25").
 - `b6d160365e`,
@@ -968,8 +853,7 @@ and the failures with the commit that fixed them.
   `gate-exit-status=1`,
   at 22:48:48,
   on the night this machine ran out of memory and swap while many rounds compiled at once.
-  The gates after it start only once free memory plus free swap reads 40,000,000 kB on three
-  readings a minute apart.
+  The gates after it start only once free memory plus free swap reads 40,000,000 kB on three readings a minute apart.
 - `af9c816379`,
   unit `gpc-gate-wrapper-next-alpha-on-af9c816379-20261128T005704-0500`,
   started 2026-11-28T00:57:04-05:00,
@@ -1045,13 +929,11 @@ podman 6.2.0,
 ZFS 2.4.4,
 kernel 7.3.5-1-cachyos,
 `main` at `cff64adfa0` (this branch changes docs only,
-so its tree
-is `main`'s build).
+so its tree is `main`'s build).
 
 The harness is the gate's own image,
 run exactly as the gate runs it,
-with a nextest filter
-expression that names the failing tests:
+with a nextest filter expression that names the failing tests:
 
 ```sh
 podman run --init --network=none --memory=2g --cpus=4 --pids-limit=1024 --blkio-weight=10 \
@@ -1060,8 +942,7 @@ podman run --init --network=none --memory=2g --cpus=4 --pids-limit=1024 --blkio-
   -E 'test(/^(<names separated by | >)$/)'
 ```
 
-The tests the gate's whole suite failed on `main`'s build are the 185 in
-`main-failing-names.txt`.
+The tests the gate's whole suite failed on `main`'s build are the 185 in `main-failing-names.txt`.
 Running that list as its own arm,
 twice,
 and with the workaround,
@@ -1071,8 +952,7 @@ gave:
 - as-is:
   184 then 183 of 185 failed;
   103.9 s and 103.8 s;
-  the container's `memory.peak` 430 MB and
-  409 MB;
+  the container's `memory.peak` 430 MB and 409 MB;
 - `--tmpfs /gate-fixtures` with `CLI_GIT_TEST_ROOT=/gate-fixtures`:
   5 of 185 failed,
   twice;
@@ -1090,8 +970,7 @@ The residual five are cause E (two),
 cause A2 (one) and cause H (two).
 
 The per-cause name lists in the investigation's `scratch/` hold 184 of the 185 between them,
-with no
-duplicate:
+with no duplicate:
 cause A 108,
 A2 1,
 B 29,
@@ -1100,23 +979,18 @@ D 10,
 E 2,
 F 3,
 G 1 and H 2.
-The one name no list holds is
-`package_repair::pnpm_runs_in_the_new_worktree_only`,
+The one name no list holds is `package_repair::pnpm_runs_in_the_new_worktree_only`,
 which the cause G passage above names:
-it failed
-in the full suite and passed in both filtered arms.
-It is also the only name of the 185 absent from
-the as-is arm's first run's 184 failures,
-and one of the two absent from its second run's 183 (the
-flood control is the other),
+it failed in the full suite and passed in both filtered arms.
+It is also the only name of the 185 absent from the as-is arm's first run's 184 failures,
+and one of the two absent from its second run's 183 (the flood control is the other),
 so it moves with the host's load as cause G says.
 
 The full suite ran once on `main`'s build,
 as the control:
 185 of 9,173 failed,
 listed above.
-The
-earlier session's LFS branch failed 187 of 9,189;
+The earlier session's LFS branch failed 187 of 9,189;
 comparing the two lists leaves four differences and
 every one of them is a test that failed in one run and passed in another of the same tree
 (`package_repair::quiet_runs_the_repair_and_says_nothing_about_success`,
@@ -1124,13 +998,11 @@ every one of them is a test that failed in one run and passed in another of the 
 `merge::merge_isolation_carry_apply::tests::a_save_whose_bytes_accept_the_whole_merge_is_not_replaced_by_the_captured_layer`
 on the LFS build;
 the flood control on `main`'s).
-So this host's failures are the same list
-whichever build of the wrapper runs them.
+So this host's failures are the same list whichever build of the wrapper runs them.
 
 What does not run here,
 and is not a failure of the gate:
-`cargo-shadow` and `cargo-nextest` are
-absent,
+`cargo-shadow` and `cargo-nextest` are absent,
 so the mise task's first step fails and only its second step runs.
 
 ## Verified workarounds that change no host setting
@@ -1140,41 +1012,32 @@ which removes causes A,
 B,
 C,
 D,
-F and the
-flaky arm of G:
+F and the flaky arm of G:
 108 + 29 + 28 + 10 + 3 = 178 tests,
 plus one flaky one.
-Neither touches the two
-standing failures,
+Neither touches the two standing failures,
 cause E or cause A2,
 so the gate would still be red at 5.
 
 The knob already exists for this and is documented as such (`FIXTURE_ROOT_VARIABLE` in
 `src/native/testing/test_support.rs`:
 "Environment variable that moves the fixture root,
-for example
-onto a tmpfs for speed").
-Neither way could be passed through `bin/test-native-container.ts` as the
-investigation found it:
+for example onto a tmpfs for speed").
+Neither way could be passed through `bin/test-native-container.ts` as the investigation found it:
 the gate accepted only `--memory`,
-`--cpus` and `--pids-limit` and passed no
-`--env` and no `--tmpfs` to `podman run` (`bin/native-gate-container.ts`,
-the two `runGateContainer`
-calls in `bin/test-native-container.ts`).
+`--cpus` and `--pids-limit` and passed no `--env` and no `--tmpfs` to `podman run` (`bin/native-gate-container.ts`,
+the two `runGateContainer` calls in `bin/test-native-container.ts`).
 So each is a change to the gate,
 not to the host,
-which is
-what the fix below does.
+which is what the fix below does.
 
 ### A tmpfs the container makes for itself
 
-The gate's `podman run` adds `--tmpfs /gate-fixtures:rw,size=1500m,mode=1777 --env
-CLI_GIT_TEST_ROOT=/gate-fixtures`.
+The gate's `podman run` adds `--tmpfs /gate-fixtures:rw,size=1500m,mode=1777 --env CLI_GIT_TEST_ROOT=/gate-fixtures`.
 
 - Measured:
   5 of the 185 fail (180 fixed);
-  2.5 times faster than the as-is arm (103.9 s against
-  41 s,
+  2.5 times faster than the as-is arm (103.9 s against 41 s,
   both arms run twice,
   interleaved);
   about 250 MB more peak memory in the container's cgroup
@@ -1182,47 +1045,36 @@ CLI_GIT_TEST_ROOT=/gate-fixtures`.
   which is the fixtures' own bytes.
 - What it changes about what the tests test:
   the fixture root becomes a tmpfs,
-  so the mount-dependent
-  controls exercise the "birth time present,
+  so the mount-dependent controls exercise the "birth time present,
   mount on the local list,
-  Git may run a monitor" arms and
-  no longer exercise the absent-birth-time and FUSE arms;
+  Git may run a monitor" arms and no longer exercise the absent-birth-time and FUSE arms;
   `lock::lock_birth_times::tests::
-  the_hidden_and_coarse_arms_report_what_other_file_systems_do` remains the synthetic control for
-  those arms.
+  the_hidden_and_coarse_arms_report_what_other_file_systems_do` remains the synthetic control for those arms.
   In the measured arm two location controls examined nothing about the moved root,
-  because
-  each returned early when the variable was set (`src/native/binary/binary_fixture_tests.rs` and
+  because each returned early when the variable was set (`src/native/binary/binary_fixture_tests.rs` and
   `src/native/testing/test_support_tests.rs`);
   the branch makes both examine it,
-  and the section "Two
-  location controls checked nothing in the gate" says what each now asserts.
+  and the section "Two location controls checked nothing in the gate" says what each now asserts.
   The worktree-copy ladder
   then reads `tmpfs` instead of `fuse.fuse-overlayfs`,
   which is a different "other file system" branch,
   and the `fault_trace` kill list still names a call the flow does not make (cause E).
 - The `size=1500m` is a ceiling under the container's 2 GiB memory cap;
-  a run that outgrows it fails
-  with `ENOSPC` rather than with a mount cause.
+  a run that outgrows it fails with `ENOSPC` rather than with a mount cause.
   No run here came near it (peak growth 250 MB).
-  That
-  arm's container peaked at 680 MB with about 250 MB of fixtures in it,
-  which leaves roughly 1618 MB of
-  the cap for fixtures.
+  That arm's container peaked at 680 MB with about 250 MB of fixtures in it,
+  which leaves roughly 1618 MB of the cap for fixtures.
   The earlier whole-suite run,
   whose sampler record this branch does not keep,
   sampled 994 MiB of process pages (the history below),
-  which left only about 1054 MiB of that cap for
-  fixtures,
+  which left only about 1054 MiB of that cap for fixtures,
   so the `1500m` those figures suggested was not reachable in the gate;
-  the branch ships
-  `768m` instead (the section "The gate's fixture root is a tmpfs the container makes").
+  the branch ships `768m` instead (the section "The gate's fixture root is a tmpfs the container makes").
 
 ### A host tmpfs directory, bind-mounted
 
 The same variable and mount,
-with `--mount type=bind,source=<a directory on a host tmpfs>,
-destination=/gate-fixtures`,
+with `--mount type=bind,source=<a directory on a host tmpfs>, destination=/gate-fixtures`,
 the host directory made `0777` first.
 
 - Measured:
@@ -1230,10 +1082,8 @@ the host directory made `0777` first.
   43.9 s and 42.8 s,
   `memory.peak` 687 MB and 601 MB.
 - It costs the same and needs a host directory to exist and be world-writable,
-  which is a change to
-  the host's state (though not to any configuration),
-  so the container-made tmpfs is the better of
-  the two.
+  which is a change to the host's state (though not to any configuration),
+  so the container-made tmpfs is the better of the two.
 
 ## Ways that change the host (not run here)
 
@@ -1253,17 +1103,14 @@ none was run.
   ```
   and a `~/.config/containers/storage.conf` naming `driver = "overlay"` with
   `graphroot = "/var/lib/containers-zfs/storage"`,
-  then `podman system reset` again so the store is
-  rebuilt.
+  then `podman system reset` again so the store is rebuilt.
   `podman system reset` deletes every image and container of this account,
-  the gate's own
-  images included.
+  the gate's own images included.
 - A kernel `overlay` or Btrfs mount under the fixture root would remove causes A to F at once,
   and Btrfs
   or an overlay would also make the copy flow clone,
   removing cause E.
-  Reaching either from a ZFS host
-  means a loop device or a dataset of another type mounted by root,
+  Reaching either from a ZFS host means a loop device or a dataset of another type mounted by root,
   for example
   ```sh
   sudo truncate --size=40G /var/lib/gate-btrfs.img && sudo mkfs.btrfs /var/lib/gate-btrfs.img
@@ -1272,23 +1119,19 @@ none was run.
   and then `--mount type=bind,source=/var/lib/gate-btrfs,destination=/gate-fixtures` with
   `CLI_GIT_TEST_ROOT=/gate-fixtures`.
   If the device stays Btrfs,
-  the mount type the product and Git
-  see is `btrfs`,
+  the mount type the product and Git see is `btrfs`,
   which is on both of the product's lists,
   has birth times,
   takes any byte in a name,
   and clones.
-  Whether a bind mount of Btrfs inside a `fuse-overlayfs` container reports `btrfs` as
-  the mount type was not measured,
+  Whether a bind mount of Btrfs inside a `fuse-overlayfs` container reports `btrfs` as the mount type was not measured,
   since mounting it needs root.
 - Changing podman's storage driver to `vfs` would put every layer on the same dataset,
-  so it changes
-  nothing here.
+  so it changes nothing here.
 
 ## Clippy's E0514
 
-The gate's Clippy container mounts the host's `rustc` sysroot read-only and runs the host's cargo
-from it:
+The gate's Clippy container mounts the host's `rustc` sysroot read-only and runs the host's cargo from it:
 
 ```text
 --volume <host sysroot>:/toolchain:ro
@@ -1300,13 +1143,10 @@ from it:
 
 `cargo clippy` is not part of cargo:
 it looks for `cargo-clippy` on `PATH`,
-which sets
-`clippy-driver` as the wrapper for the workspace's own crates.
-On this host the mounted sysroot is
-`nightly-x86_64-unknown-linux-gnu`,
+which sets `clippy-driver` as the wrapper for the workspace's own crates.
+On this host the mounted sysroot is `nightly-x86_64-unknown-linux-gnu`,
 whose `bin/` has no `cargo-clippy` and no `clippy-driver`,
-so both
-are found later in `PATH`,
+so both are found later in `PATH`,
 in the image:
 
 ```text
@@ -1317,21 +1157,18 @@ rustc -> /toolchain/bin/rustc, rustc 1.102.0-nightly (5df8c02af 2026-11-16)
 ```
 
 The dependencies are then compiled by rustc 1.102.0-nightly,
-and the wrapper itself by the image's
-clippy 0.1.100,
+and the wrapper itself by the image's clippy 0.1.100,
 which cannot read their metadata:
 E0514,
 whose help line names the 1.100 compiler
 that is failing.
 Thirteen errors for the library and fifteen for its test target,
-none of them about
-the sources.
+none of them about the sources.
 The same command succeeds where both compilers come from one toolchain:
 
 - with the image's own toolchain (no mount,
   no `RUSTC`):
-  `cargo clippy --offline --locked
-  --all-targets -- -D warnings` exits 0 in 83 s;
+  `cargo clippy --offline --locked --all-targets -- -D warnings` exits 0 in 83 s;
 - with the repository's locked toolchain mounted (the same command with
   `--volume /home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu:/toolchain:ro`
   and the same three variables):
@@ -1343,22 +1180,17 @@ The second keeps the Clippy the repository pins;
 it needs the host to name a sysroot
 whose toolchain has the clippy component,
 which this host already has.
-Running the gate as
-`RUSTUP_TOOLCHAIN=nightly-2026-11-16 systemd-run ... node bin/test-native-container.ts` gives
+Running the gate as `RUSTUP_TOOLCHAIN=nightly-2026-11-16 systemd-run ... node bin/test-native-container.ts` gives
 `rustc --print sysroot` that toolchain and changes no host file;
-`mise run toolchain:install` would
-make the same toolchain the default instead.
-The first needs the gate to stop mounting the host's
-sysroot,
+`mise run toolchain:install` would make the same toolchain the default instead.
+The first needs the gate to stop mounting the host's sysroot,
 and then Clippy is the image's pacman clippy (0.1.100) rather than the pinned one.
 
 Every list of test names above is a file beside this investigation's logs,
-in
-`/home/user/temp/agent/git-policy-cli-container-gate-on-the-zfs-host-investigation-2026-11-19/scratch/`:
+in `/home/user/temp/agent/git-policy-cli-container-gate-on-the-zfs-host-investigation-2026-11-19/scratch/`:
 `cause-<cause>.txt` holds the names,
 `main-failing-names.txt` the 185 the full suite failed,
-and
-`main185-a1.log`,
+and `main185-a1.log`,
 `main185-b1.log` and their siblings the arms' own nextest output.
 (scratch,
 deleted on 2026-11-27;
@@ -1368,35 +1200,27 @@ what this record uses from it is stated here).
 
 - Supplying the variable through `mise`,
   a shell or the image:
-  the gate's `podman run` passes no
-  `--env`,
+  the gate's `podman run` passes no `--env`,
   and the image sets no `ENV CLI_GIT_TEST_ROOT`;
-  nothing inside the container sees a host
-  variable.
+  nothing inside the container sees a host variable.
 - Moving only `target/tmp` (`CARGO_TARGET_TMPDIR`) or only `target/test-fixtures`:
-  the unit face and
-  the binary face use different roots,
+  the unit face and the binary face use different roots,
   and both read the same variable,
-  so one `--tmpfs` with the
-  variable covers both where the helper honours it (cause A2 does not).
+  so one `--tmpfs` with the variable covers both where the helper honours it (cause A2 does not).
 - `podman run`'s `--uidmap` or a different user:
   the refusal is the dataset's,
   not the account's;
-  the
-  host's own `mkdir` fails with the same errno.
+  the host's own `mkdir` fails with the same errno.
 - `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED`,
   which the image sets:
   it silences the btrfs-only controls,
-  and
-  none of the 185 is a btrfs control.
+  and none of the 185 is a btrfs control.
 - Checking the Git citation in a browser:
   `agent-browser` could not launch Chrome in this session
   (`Socket path too long: <run folder>/org.chromium.Chromium.XXXX/SingletonSocket`),
-  and passing
-  `--profile`,
+  and passing `--profile`,
   `TMPDIR` and `XDG_RUNTIME_DIR` did not move that socket.
-  The two Git files were read
-  through the GitHub REST API at the pinned commit instead.
+  The two Git files were read through the GitHub REST API at the pinned commit instead.
 
 ## Upstream filing decision
 
@@ -1405,14 +1229,12 @@ by the six constraints:
 
 1. Not upstream's fault:
    the five mount behaviours are each documented or deliberate.
-   ZFS refuses a
-   name with `utf8only=on` by design;
+   ZFS refuses a name with `utf8only=on` by design;
    Git refuses `core.fsmonitor` on a FUSE working tree by design,
    with a setting to allow it;
    the product's two file-system lists are ours.
 2. Upstream could not fix what is left:
-   a FUSE mount has no kernel-held birth time to report and no
-   kernel clone,
+   a FUSE mount has no kernel-held birth time to report and no kernel clone,
    and fuse-overlayfs cannot make its mount type `overlay`.
 3. `fsmonitor.allowRemote` is upstream's supported answer for the Git part,
    and we do not set it.
@@ -1423,10 +1245,8 @@ by the six constraints:
 
 The gate is ours,
 so what needs a change is here:
-the gate's `podman run` (the fixture root or the
-Clippy toolchain),
-one test helper (cause A2) and possibly the kill list's `ioctl` entry on a file
-system that does not clone (cause E).
+the gate's `podman run` (the fixture root or the Clippy toolchain),
+one test helper (cause A2) and possibly the kill list's `ioctl` entry on a file system that does not clone (cause E).
 
 ## What was fixed, and what was measured after
 
@@ -1439,18 +1259,15 @@ and nothing in the installed toolchains.
 ### The gate's fixture root is a tmpfs the container makes
 
 `bin/native-gate-fixture-root.ts` holds the mount and the knob,
-and `bin/test-native-container.ts`
-spreads them into the suite's `podman run` on every host:
+and `bin/test-native-container.ts` spreads them into the suite's `podman run` on every host:
 
 ```text
 --tmpfs /work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777
 --env CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures
 ```
 
-The root is a child of the image's `/work` tree rather than the `/gate-fixtures` this investigation
-measured with,
-because a fixture crate that runs Cargo takes the configuration of the directories above
-it,
+The root is a child of the image's `/work` tree rather than the `/gate-fixtures` this investigation measured with,
+because a fixture crate that runs Cargo takes the configuration of the directories above it,
 and the image's vendored-source mapping is `/work/.cargo/config.toml`.
 The root it replaces
 (`target/tmp` and `target/test-fixtures`) was below `/work` too.
@@ -1466,8 +1283,7 @@ the root below `/work` keeps their ancestry.
 so no test code changed for this.
 
 The tmpfs answers the four mount facts the way the kernel overlay of the btrfs host did:
-it takes a
-name that is not UTF-8,
+it takes a name that is not UTF-8,
 records birth times,
 is `tmpfs` on both of the product's lists,
 and Git reads it
@@ -1477,91 +1293,65 @@ which is cause E below.
 
 Those four are the facts the btrfs host's kernel overlay gave,
 so the birth-time,
-mount-type and monitor
-controls passed in the gate's run on that host:
-a tmpfs root gives that coverage back rather than
-trading it away,
+mount-type and monitor controls passed in the gate's run on that host:
+a tmpfs root gives that coverage back rather than trading it away,
 which is why this workaround needed no decision from the project.
 
 The size is a ceiling under the container's 2 GiB memory bound,
-because tmpfs pages count against that
-bound:
-a fixture tree that outgrows the ceiling fails with `ENOSPC` on the path being written below the
-fixture root,
-where a tree that instead exhausted the memory bound would end the run with an
-out-of-memory kill.
+because tmpfs pages count against that bound:
+a fixture tree that outgrows the ceiling fails with `ENOSPC` on the path being written below the fixture root,
+where a tree that instead exhausted the memory bound would end the run with an out-of-memory kill.
 The integration pass of 2026-11-19 ran a whole suite on this root in the image
 `localhost/git-policy-native-test:integrate-git-policy-cli-container-gate-on-a-zfs-host`,
-211 samples
-taken with a 3-second delay between iterations across 780 s,
+211 samples taken with a 3-second delay between iterations across 780 s,
 and that record is kept in this package
 beside the other raw measurements (`perf/gate-resource-peaks-2026-11-19-integration-pass.jsonl`,
-with the
-figures its reader printed,
+with the figures its reader printed,
 `perf/gate-resource-peaks-2026-11-19-integration-pass-summary.json`,
-beside
-it):
+beside it):
 the kernel's `memory.peak` was 1123.8 MiB of the 2048 MiB bound,
-while the highest charge any sample
-read was 953.1 MiB,
+while the highest charge any sample read was 953.1 MiB,
 170.7 MiB below that peak,
-so a sampler that slow missed the true high point and the
-figures taken from it are the samples' and not the run's.
-The samples' highest fixture bytes were
-195.1 MiB,
+so a sampler that slow missed the true high point and the figures taken from it are the samples' and not the run's.
+The samples' highest fixture bytes were 195.1 MiB,
 and their highest process pages,
 a sample's charge minus the fixture bytes in the same sample,
 868.3 MiB;
 those are the maxima of two components and need not have been read in one sample.
-The
-conservative bound is the one beside the kernel's peak:
+The conservative bound is the one beside the kernel's peak:
 the 2048 MiB bound leaves 924.2 MiB for fixtures,
 and the 768 MiB ceiling sits 156.2 MiB below that,
 so a run whose fixtures pass the ceiling while its
 other pages hold to the peak that bound came from meets `ENOSPC` before the memory bound;
-the ceiling is
-also 3.94 times the sampled fixture peak.
+the ceiling is also 3.94 times the sampled fixture peak.
 The summary's own `headroomForFixturesMiB` and
 `ceilingBelowHeadroomByMiB` are the sampled process pages' arithmetic (1179.7 and 411.7 MiB),
-which the
-bound beside the kernel's peak replaces.
-A gate review's run on the same code apart from the repaired location
-controls,
+which the bound beside the kernel's peak replaces.
+A gate review's run on the same code apart from the repaired location controls,
 whose sampler record is not kept here,
-read a 916.4 MiB `memory.peak` and a 221.4 MiB sampled fixture
-peak,
-of which the ceiling is
-3.47 times.
+read a 916.4 MiB `memory.peak` and a 221.4 MiB sampled fixture peak,
+of which the ceiling is 3.47 times.
 No sample of that run counted an out-of-memory kill,
-and its only failures are the standing
-pair of cause H,
+and its only failures are the standing pair of cause H,
 so every control that builds a fixture workspace built it.
 The earlier whole-suite run,
 whose sampler record this branch does not keep,
-peaked at 1192 MiB of the
-bound and 222 MiB of fixture bytes,
+peaked at 1192 MiB of the bound and 222 MiB of fixture bytes,
 with 994 MiB of process pages over 235 samples across 740 s;
-its
-fixture peak came from a run whose two `package_repair_prewarm_job` controls failed before their
+its fixture peak came from a run whose two `package_repair_prewarm_job` controls failed before their
 fixture workspaces built,
 so their bytes were not in it,
-and those controls hold under 64 MiB of
-fixtures,
+and those controls hold under 64 MiB of fixtures,
 since all 23 of that module's controls pass in the gate image on a 64 MiB tmpfs.
-The 768 MiB
-ceiling is 3.5 times that peak and 286 MiB below that headroom too.
+The 768 MiB ceiling is 3.5 times that peak and 286 MiB below that headroom too.
 The earlier 1500 MiB ceiling,
 cited from the fixture peak alone,
 sat above that headroom:
-the memory
-bound would have ended a run there before the tmpfs answered `ENOSPC`.
-The mechanism was checked in
-the gate image:
-a 64 MiB tmpfs under a 512 MiB bound took the first 64 MiB of a 96 MiB write and
-answered `No space left on device`,
+the memory bound would have ended a run there before the tmpfs answered `ENOSPC`.
+The mechanism was checked in the gate image:
+a 64 MiB tmpfs under a 512 MiB bound took the first 64 MiB of a 96 MiB write and answered `No space left on device`,
 its cgroup reporting `oom_kill 0`,
-while a 128 MiB tmpfs beside it
-took all 96 MiB.
+while a 128 MiB tmpfs beside it took all 96 MiB.
 A caller's smaller `--memory` bound moves the memory bound back below the ceiling,
 which is the caller's own choice of bound.
 The two probes' logs are in
@@ -1571,19 +1361,15 @@ The two probes' logs are in
 deleted on 2026-11-27;
 what this record uses from it is stated here).
 The gate's manifest now records the root and the mount options beside the image and the limits,
-so a
-future failure can read where the tests ran.
+so a future failure can read where the tests ran.
 
 ### Clippy mounts the repository's locked toolchain
 
 `bin/native-gate-clippy-toolchain.ts` reads `toolchain.lock.json` through the repository's owner of
 that lock (`readLockedRustToolchain` in `package/test-harness/core-matrix`),
-asks
-`rustup which --toolchain <locked> rustc` for that toolchain's own sysroot,
-and mounts it where
-`rustc --print sysroot` used to answer.
-`rustup which` answers about the named toolchain whatever the
-caller's `RUSTUP_TOOLCHAIN` or rustup default says,
+asks `rustup which --toolchain <locked> rustc` for that toolchain's own sysroot,
+and mounts it where `rustc --print sysroot` used to answer.
+`rustup which` answers about the named toolchain whatever the caller's `RUSTUP_TOOLCHAIN` or rustup default says,
 so the gate no longer depends on the environment
 that started it.
 
@@ -1593,19 +1379,15 @@ Before it runs Clippy it checks the mounted sysroot's `bin` directory for `cargo
 `rustc` and `rustdoc`,
 and refuses when one is missing,
 naming the program,
-the
-toolchain,
+the toolchain,
 the Clippy component,
-and both ways to install it (`rustup component add clippy
---toolchain <locked>` and `mise run toolchain:install`).
-A sysroot without Clippy can therefore no
-longer fall through to the image's older `clippy-driver`,
+and both ways to install it (`rustup component add clippy --toolchain <locked>` and `mise run toolchain:install`).
+A sysroot without Clippy can therefore no longer fall through to the image's older `clippy-driver`,
 which is what produced the E0514 errors.
 
 `package/git-policy/cli/package.json` gains a `workspace:*` dependency on
 `@monochromatic-dev/test-harness-core-matrix` for that reader,
-and `pnpm-lock.yaml` gains its importer
-entry;
+and `pnpm-lock.yaml` gains its importer entry;
 nothing else in the lock changed.
 
 ### Cause A2: the one helper that wrote under `target/`
@@ -1613,141 +1395,107 @@ nothing else in the lock changed.
 `scratch()` in `src/native/landing/service_claim_watch_tests.rs` now builds its directory under
 `crate::test_support::fixture_root()`,
 which is the root the suite's knob moves,
-instead of under the
-crate's `target/`.
-Every other control in that file already used the fixture root through the same
-function.
+instead of under the crate's `target/`.
+Every other control in that file already used the fixture root through the same function.
 
 ### Two location controls checked nothing in the gate
 
 `the_fixture_root_is_not_the_system_temporary_directory` (`src/native/testing/test_support_tests.rs`)
 and `fixtures_are_created_outside_the_system_temporary_directory`
 (`src/native/binary/binary_fixture_tests.rs`) each returned early when `CLI_GIT_TEST_ROOT` was set.
-The
-gate always sets it,
+The gate always sets it,
 so the two controls that keep a fixture tree out of the system temporary directory
 (issue 1809) passed there,
 and they passed with the root under `/tmp` as well:
-a control that returns
-early cannot tell the two roots apart,
+a control that returns early cannot tell the two roots apart,
 and the times they took say nothing either way.
 
 Both now always compare the root they use with `/tmp`,
 `/var/tmp` and the run's `TMPDIR`
 (`system_temporary_directories`,
-in `src/native/testing/test_support.rs` and in
-`src/native/binary/binary_support_fixture_directories.rs`):
-an empty `TMPDIR` names no directory and is
-left out,
+in `src/native/testing/test_support.rs` and in `src/native/binary/binary_support_fixture_directories.rs`):
+an empty `TMPDIR` names no directory and is left out,
 so `TMPDIR=` no longer matches every path;
-each entry is the path it resolves to where it
-resolves,
+each entry is the path it resolves to where it resolves,
 an entry that does not resolve keeping its own path;
 and the unit face's root is resolved
 before the comparison,
 so a root linked into `/tmp` and a `TMPDIR` linked to the root are both reported
 (the binary face's fixture root is canonical already,
 because `fixture_in` canonicalizes it,
-and a root
-it cannot resolve cannot exist).
+and a root it cannot resolve cannot exist).
 The two shape assertions stay on the path `fixture_root` returned,
-so a
-build output that is itself a link keeps its own answer.
+so a build output that is itself a link keeps its own answer.
 Each still checks the shape of the root it uses:
 the unit face's root always ends in `process-<pid>`,
-and with nothing moved it is also
-`test-fixtures/process-<pid>` beside the build output,
-while the binary face's fixtures are under Cargo's
-per-target scratch directory (`CARGO_TARGET_TMPDIR`).
+and with nothing moved it is also `test-fixtures/process-<pid>` beside the build output,
+while the binary face's fixtures are under Cargo's per-target scratch directory (`CARGO_TARGET_TMPDIR`).
 In the gate the unit face's root is
 `/work/package/git-policy/cli/target/gate-fixtures/process-<pid>` and the binary face's is
 `/work/package/git-policy/cli/target/gate-fixtures`,
-so both controls now assert that the fixture tmpfs
-is not a system temporary directory.
+so both controls now assert that the fixture tmpfs is not a system temporary directory.
 
 Each was shown red on a moved root under `/tmp` and green on the gate's root.
-In the integration pass's
-image,
+In the integration pass's image,
 its source tree replaced by the branch's and nextest filtered to the two names,
-with
-`CLI_GIT_TEST_ROOT=/tmp/moved-root` both failed,
-naming the root below `/tmp/moved-root` and `/tmp` as
-its system temporary directory,
-and both passed with the gate's own tmpfs root and with no variable
-set.
+with `CLI_GIT_TEST_ROOT=/tmp/moved-root` both failed,
+naming the root below `/tmp/moved-root` and `/tmp` as its system temporary directory,
+and both passed with the gate's own tmpfs root and with no variable set.
 That `/tmp` arm passed before the change,
 which is exactly the gap the two early returns left.
 
-The repair round ran further arms of the same two controls in the same image with the same kind of
-mount.
+The repair round ran further arms of the same two controls in the same image with the same kind of mount.
 With `TMPDIR=` both now pass on the gate's root,
-where both had failed and named the root as
-being under an empty temporary-directory path.
+where both had failed and named the root as being under an empty temporary-directory path.
 A root that is a link to `/tmp/real-root` now fails on
 both faces (`/tmp/real-root/process-<pid> is under the system temporary directory /tmp`,
-and the binary
-face's own root the same way),
+and the binary face's own root the same way),
 where the unit face had passed;
-and a `TMPDIR` that is a link to the gate
-root now fails on both faces,
+and a `TMPDIR` that is a link to the gate root now fails on both faces,
 where both had passed.
 The arms that must keep their answer did:
-the gate
-root with `TMPDIR=/tmp/` still passed on both faces,
-and a moved root under `/tmp` and a `TMPDIR` set to
-the gate root still failed on both.
+the gate root with `TMPDIR=/tmp/` still passed on both faces,
+and a moved root under `/tmp` and a `TMPDIR` set to the gate root still failed on both.
 
 ### Cause E: the `ioctl` entry follows the fixture root's file system
 
 The copy flow clones each staged file only where the file system may share data blocks between files;
 every other file system has Git check the worktree out,
 and then the flow makes no `ioctl`.
-The
-product's answer to that question is now `may_clone` in `src/native/subvolume/fs_kind.rs` (moved there
+The product's answer to that question is now `may_clone` in `src/native/subvolume/fs_kind.rs` (moved there
 from `worktree_snapshot_source`,
 where it stays the same function with one more reader).
 
 The binary control's `Flow` records which kill-list calls the file system decides,
-the copy flow
-records `ioctl` with `may_clone`,
+the copy flow records `ioctl` with `may_clone`,
 and `require_the_kill_list_is_made` counts only the calls that hold
 for the fixture root the run measures.
 The `ioctl` sweep says it did not run,
 and why,
-on a fixture
-root that does not clone,
+on a fixture root that does not clone,
 as the `strace`-less arms already do;
-on one that does it sweeps up to twelve
-positions of the `ioctl` calls,
+on one that does it sweeps up to twelve positions of the `ioctl` calls,
 as every other kill control of that file does.
-It skips only when the
-run states that the absence of a cloning root is known,
-by the same
-`CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED` the btrfs controls read (the gate image sets it),
-and fails with
-the fixture root it found otherwise,
+It skips only when the run states that the absence of a cloning root is known,
+by the same `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED` the btrfs controls read (the gate image sets it),
+and fails with the fixture root it found otherwise,
 so no run passes the sweep as coverage it does not have.
 
 ### Five controls that assumed the old fixture root
 
-The first full run on the tmpfs root (with `/gate-fixtures`) failed five controls that the overlay had
-let pass.
+The first full run on the tmpfs root (with `/gate-fixtures`) failed five controls that the overlay had let pass.
 Each failed for its own reason,
-and each was a dependency on the root rather than a product
-defect:
+and each was a dependency on the root rather than a product defect:
 
 - `conflict::discarded_prune::guard_tests::a_removal_that_fails_part_way_is_reported_and_audited_as_partial`
-  read the audit line's file names in the order the removal walk made them and compared them with a
-  sorted list.
+  read the audit line's file names in the order the removal walk made them and compared them with a sorted list.
   tmpfs lists a directory in another order,
   so the control now sorts both sides:
-  what it
-  holds is that the line names the files that went and no other.
+  what it holds is that the line names the files that went and no other.
 - `repair::package_repair_prewarm_job::tests::the_filling_puts_the_lock_back_as_checked_out` and
   `the_filling_publishes_a_clean_copy_and_leaves_the_source_alone` build a fixture workspace offline
   with `serde = "1"` and resolved it from the image's `/work/.cargo/config.toml`,
-  which a root outside
-  `/work` does not reach.
+  which a root outside `/work` does not reach.
   The root below `/work` keeps that ancestry,
   and the controls are unchanged.
 - `worktree::worktree_add_binding::tests::a_relative_pointer_without_links_is_bound` climbed a fixed
@@ -1755,21 +1503,17 @@ defect:
   `/gate-fixtures` is shallower
   than the old root,
   so the climb left the root and the pointer was refused.
-  The climb is now derived
-  from the destination's own depth,
+  The climb is now derived from the destination's own depth,
   and the refused one climbs past it by one.
 - `worktree::worktree_convert::safety_tests::a_difference_keeps_the_old_tree_and_nothing_is_copied`
   expected the contents difference to be the one reported,
-  but the comparison reports the first
-  difference its walk meets,
+  but the comparison reports the first difference its walk meets,
   and tmpfs meets the file only the old tree holds first.
-  The control now
-  checks the promise (old tree kept,
+  The control now checks the promise (old tree kept,
   installed edit untouched,
   nothing copied),
   settles that file,
-  and
-  asks again,
+  and asks again,
   so the contents difference itself is the one named.
 
 ### Measured after the changes
@@ -1782,38 +1526,30 @@ each in the gate's own containers
   on a tmpfs at `/gate-fixtures`,
   before the five controls above were fixed:
   `9173 tests run: 9166 passed (5 slow), 7 failed, 28 skipped` in 743 s.
-  Its two failures besides
-  those five are the standing pair below,
-  and its Clippy step compiled clean from the mounted locked
-  toolchain (the gate's refusal named only the test run).
+  Its two failures besides those five are the standing pair below,
+  and its Clippy step compiled clean from the mounted locked toolchain (the gate's refusal named only the test run).
   Its output is kept beside the second run's
   under `scratch/keep/` of `~/temp/agent/git-policy-cli-container-gate-on-a-zfs-host-fix-2026-11-19/`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here),
   read back from the system journal of the two containers it ran (`tender_blackburn`,
-  cgroup
-  `libpod-c731bc55...`,
+  cgroup `libpod-c731bc55...`,
   and `great_maxwell`,
   cgroup `libpod-1418d739...`):
   `gate-run-1-whole-output-from-the-journal.log` holds the seven failures with their process output,
   the two `package_repair_prewarm_job` panics among them,
   and the summary line,
-  and
-  `clippy-run-1-from-the-journal.log` holds the Clippy step's whole stream,
-  which ends with the
-  toolchain's own `Finished` line,
+  and `clippy-run-1-from-the-journal.log` holds the Clippy step's whole stream,
+  which ends with the toolchain's own `Finished` line,
   2m 06s after it started,
   and no warning or error line,
-  the ending a
-  refused Clippy does not have (`clippy-run-2-final-tree.log` ends `error: could not compile` instead).
+  the ending a refused Clippy does not have (`clippy-run-2-final-tree.log` ends `error: could not compile` instead).
   The journal dropped that run's final success-output block after test 1087 of 9173 and every
   `BTRFS CONTROL NOT RUN` line,
   the same drops as the second run's log.
-  The gate's own refusal text
-  went to the driver's stdout and survives only in that driver's session record,
-  `run-1/feed.jsonl` of
-  the same folder,
+  The gate's own refusal text went to the driver's stdout and survives only in that driver's session record,
+  `run-1/feed.jsonl` of the same folder,
   which is not kept as evidence here;
   the two logs above are what the claim rests on.
 - The second run,
@@ -1825,116 +1561,87 @@ each in the gate's own containers
   the standing pair:
   `repository_naming_commit::a_commit_that_names_another_repository_lands_there_and_leaves_this_one_alone`
   lists `cli-git-lock-holders` in the `.git` directory it finds and expects it absent,
-  and
-  `service_no_manager::a_commit_with_no_service_manager_stops_plainly_and_changes_nothing` fails with
+  and `service_no_manager::a_commit_with_no_service_manager_stops_plainly_and_changes_nothing` fails with
   `no scratch directory or record is left: ["cli-git-lock-holders"]`.
   Both fail on a btrfs host too
   (cause H above),
   so no mount change touches them.
   The 28 skipped are nextest's ignored tests,
-  the
-  same count this investigation's own full run reported;
+  the same count this investigation's own full run reported;
   the btrfs controls are not skipped,
   each prints its line and passes.
   The harness that ran this suite was stopped by a fault of its own
   while the gate's container ran on,
   so this run's evidence directory holds no `passed.json`,
-  and its
-  output was read back from the journal,
-  which drops some of a burst this size (the btrfs lines and the
-  passing controls' lines among them).
+  and its output was read back from the journal,
+  which drops some of a burst this size (the btrfs lines and the passing controls' lines among them).
 - The suite container's cgroup peaked at 1192 MiB of its 2 GiB bound and the fixture tmpfs at 222 MiB,
   with no OOM kill,
   over 235 samples across the first run's 740 s;
   its process pages,
-  the container's
-  charge minus the fixture bytes in the same sample,
+  the container's charge minus the fixture bytes in the same sample,
   peaked at 994 MiB.
-  That sampler's record is no
-  longer kept,
+  That sampler's record is no longer kept,
   so those three figures stay here as history;
   the tmpfs size now cites the integration
   pass's record (`perf/gate-resource-peaks-2026-11-19-integration-pass.jsonl`),
-  whose kernel
-  `memory.peak` is 1123.8 MiB of the bound while its 211 samples read 195.1 MiB of fixture bytes and
+  whose kernel `memory.peak` is 1123.8 MiB of the bound while its 211 samples read 195.1 MiB of fixture bytes and
   868.3 MiB of process pages.
   The 1192 MiB measurement is what showed the 1500 MiB ceiling then shipped
   to sit above the 1054 MiB that measurement left for fixtures.
-  The second run's sampler ended with its
-  harness and still read the first root's path,
-  so its recorded peak of 992 MiB covers only its first
-  570 s.
+  The second run's sampler ended with its harness and still read the first root's path,
+  so its recorded peak of 992 MiB covers only its first 570 s.
 - The first run's gate took 1136 s including a fresh base image (a `pacman` transaction with network)
   and the layered test image;
   the second reused that base.
-  The investigation's arm of the 185 tests
-  took 41 s against 104 s on the container's own tree;
-  this whole-suite run's 743 s and 775 s are not
-  comparable with the 1053 s the same suite took on the dataset,
-  because that run's tree was also the
-  failing one.
+  The investigation's arm of the 185 tests took 41 s against 104 s on the container's own tree;
+  this whole-suite run's 743 s and 775 s are not comparable with the 1053 s the same suite took on the dataset,
+  because that run's tree was also the failing one.
 - Clippy:
-  the first run's gate step exited zero from the mounted locked toolchain (the gate's refusal
-  named only the test run).
-  The Clippy step over the second run's tree failed on
-  `clippy::shadow_unrelated`,
+  the first run's gate step exited zero from the mounted locked toolchain (the gate's refusal named only the test run).
+  The Clippy step over the second run's tree failed on `clippy::shadow_unrelated`,
   which this gate denies:
-  the two-step assertion the conversion control
-  gained above bound `message` twice in one function.
+  the two-step assertion the conversion control gained above bound `message` twice in one function.
   That step was run on its own,
-  with the gate's
-  image,
+  with the gate's image,
   mounted toolchain and flags,
   because the gate's own Clippy container was still running when
   the harness that started it was stopped and its captured output went with the client
   (`scratch/clippy-run-2-final-tree.log`).
   Commit `8d1122a6ae` names the second binding apart,
-  and the
-  same step over the fixed tree then finished with `Finished dev profile [unoptimized] [debuginfo]
+  and the same step over the fixed tree then finished with `Finished dev profile [unoptimized] [debuginfo]
   target(s) in 2m 13s` and no warning or error line (`scratch/clippy-run-2-fixed.log`);
-  the two logs'
-  differing outcomes are what shows that step reads this tree rather than a stale image.
+  the two logs' differing outcomes are what shows that step reads this tree rather than a stale image.
 - No third gate run was started,
   as the task set for this fix allows two.
-  The second run's image and
-  the final tree differ in exactly one source file,
+  The second run's image and the final tree differ in exactly one source file,
   `src/native/worktree/worktree_convert_safety_tests.rs`
   (commit `8d1122a6ae`):
-  the SHA-256 of every file under `src` in the image and in the worktree agree
-  otherwise,
+  the SHA-256 of every file under `src` in the image and in the worktree agree otherwise,
   and that file's only change is one local binding's name.
 
 ### What these changes do not cover
 
 - The two standing failures (cause H) still failed when this section was written,
-  and no mount change
-  touched them;
+  and no mount change touched them;
   the section "Cause H diagnosed,
   and fixed,
-  on 2026-11-25" holds their two causes and the
-  controls that changed.
+  on 2026-11-25" holds their two causes and the controls that changed.
 - The memory bound the gate gives each check also bounds its image build:
-  `buildLimitArguments` with the
-  gate's own limits (`bin/container-limits.ts`,
+  `buildLimitArguments` with the gate's own limits (`bin/container-limits.ts`,
   whose implementation lives in the mutation-test package,
   called at `bin/test-native-container.ts:234`) turns that bound into the build's `--memory`.
-  The image
-  build met that 2 GiB bound during these runs;
+  The image build met that 2 GiB bound during these runs;
   it predates this fix,
-  which changes neither the bound nor
-  the build,
+  which changes neither the bound nor the build,
   and the run that met it reported it.
 - The cloning arm of cause E was not exercised here:
   this host has no btrfs and no overlay mount,
-  so
-  the runs above printed that the `ioctl` sweep did not run.
-  The list control still requires every
-  listed call on a cloning root,
-  and `may_clone` is the product's own answer to which file systems
-  those are;
+  so the runs above printed that the `ioctl` sweep did not run.
+  The list control still requires every listed call on a cloning root,
+  and `may_clone` is the product's own answer to which file systems those are;
   a btrfs host is where the sweep itself runs again,
-  and
-  `mise run //package/git-policy/cli:native:test:host:btrfs` is that run:
+  and `mise run //package/git-policy/cli:native:test:host:btrfs` is that run:
   it unsets the acknowledgement
   and runs every target on a btrfs root,
   so the sweep runs there,
@@ -1943,13 +1650,10 @@ each in the gate's own containers
 - The mutation runner copies its work tree onto a tmpfs of its own
   (`package/mutation-test/cli/src/host/podman.ts`),
   so its tests already met a tmpfs fixture root.
-  That
-  root shares no data blocks between files either,
+  That root shares no data blocks between files either,
   which is the arm the `ioctl` control now skips;
-  the
-  gate and a campaign therefore agree about the fixture file system,
-  which a gate pass reused as a
-  campaign baseline now relies on.
+  the gate and a campaign therefore agree about the fixture file system,
+  which a gate pass reused as a campaign baseline now relies on.
 
 ## A gate that ends with status 137 and no memory kill
 
@@ -2002,8 +1706,7 @@ which fails here and on the Btrfs host.
 ### The symptom the gate reader saw
 
 The closure gate of 2026-11-20T23:47:51-05:00
-(`9367 tests run: 9364 passed, 3 failed`)
-failed this control beside the two cause-H tests:
+(`9367 tests run: 9364 passed, 3 failed`) failed this control beside the two cause-H tests:
 
 ```text
 FAIL [ 0.013s] (8870/9367) monochromatic-git-policy-cli::native_binary process_cpu_counters_guard::a_thread_that_ended_between_the_listing_and_the_read_is_not_a_process_that_ended
@@ -2036,22 +1739,18 @@ inside `release_task`
 `:248` at v7.3),
 where `__exit_signal`
 (`:258` at v6.12;
-`:272` at v7.3)
-runs `__unhash_process`
+`:272` at v7.3) runs `__unhash_process`
 (`:201` at v6.12;
 `:211` at v7.3),
 whose `detach_pid` on the thread's own number
 (`:129` at v6.12;
-`:140` at v7.3)
-is what leaves nothing to answer.
+`:140` at v7.3) is what leaves nothing to answer.
 `proc_flush_pid`
 (`:280` at v6.12;
-`:297` at v7.3)
-flushes the cached dentries after that,
+`:297` at v7.3) flushes the cached dentries after that,
 and `exit_notify`
 (`:959` at v6.12;
-`:998` at v7.3)
-is where the same `do_exit` reaches `release_task`.
+`:998` at v7.3) is where the same `do_exit` reaches `release_task`.
 `clone(2)` documents the first half as `CLONE_CHILD_CLEARTID`,
 which is "used by threading libraries".
 So a thread's own file can still answer when its join returns.
@@ -2142,8 +1841,7 @@ No control in the tree holds a task at a tracer's stop.
 
 ### The fix
 
-`package/git-policy/cli/src/native/binary/binary_support_process_cpu_counters_tests.rs`
-is the only file that changed.
+`package/git-policy/cli/src/native/binary/binary_support_process_cpu_counters_tests.rs` is the only file that changed.
 The reader it guards,
 `package/git-policy/cli/src/native/binary/binary_support_process_cpu_counters.rs`,
 needed nothing:
@@ -2214,8 +1912,7 @@ so their passing shows no more than that.
 
 ### The symptom
 
-Two of one round's whole gates on 2026-11-21 ended with nextest counting hundreds of tests that never
-ran,
+Two of one round's whole gates on 2026-11-21 ended with nextest counting hundreds of tests that never ran,
 and naming no failing one:
 
 ```text
@@ -2236,8 +1933,7 @@ and the refusal that reaches the log names the bound it missed
 
 On 2026-11-21 one round reported stopping three gate containers it had matched by creation time
 (`trusting_poincare`,
-`gallant_moore` and
-`affectionate_diffie`).
+`gallant_moore` and `affectionate_diffie`).
 Another round,
 running the same gate image in the same hour,
 listed `gallant_moore` as its own gate container,
@@ -2252,8 +1948,7 @@ Which session owned `gallant_moore`,
 and whether one round's stop ended another round's gate,
 is not established.
 The gate's deadline is not known to send this signal:
-it stops the client with `SIGKILL` (`bin/process-group-stop.ts`)
-and removes with `podman rm --force --time 0`.
+it stops the client with `SIGKILL` (`bin/process-group-stop.ts`) and removes with `podman rm --force --time 0`.
 A unit stop does send it:
 stopping a probe's unit sent SIGTERM through the `podman run` client to its container in every shape probed on
 2026-11-21
@@ -2295,8 +1990,7 @@ Gate container clippy: ID 56fbf1bbc54d1e824fa4ca090dbd9fb9a55aef0049c17db719aa54
 ```
 
 The ID file path each line prints is the path the runner gave that client,
-which is absolute when the gate runs from the
-package directory and relative to it otherwise;
+which is absolute when the gate runs from the package directory and relative to it otherwise;
 the run id and the container names are the same either way.
 
 `target/verification/<run id>/manifest.json` records the run id,
@@ -2379,8 +2073,7 @@ container remove 53864b147d19baa324bd8246128479c2c0fe575485fb170b0ef848c13ee763f
 ```
 
 While it ran,
-`podman ps --filter label=dev.monochromatic.git-policy.gate-run=native-fvukQ7` listed its suite container
-alone,
+`podman ps --filter label=dev.monochromatic.git-policy.gate-run=native-fvukQ7` listed its suite container alone,
 its Clippy container having ended minutes earlier,
 and the same filter with another run's id listed nothing.
 
@@ -2405,8 +2098,7 @@ labels and IDs behind
 (`bin/native-gate-container.ts`,
 `bin/test-native-container.ts`).
 A session therefore stops only a container whose printed label is its own run's,
-and the package README says where to read those lines and which command stops one's own gate
-without naming a container
+and the package README says where to read those lines and which command stops one's own gate without naming a container
 (`package/git-policy/cli/README.md`,
 "Development").
 A container carrying another run's label is another session's gate,
@@ -2416,10 +2108,8 @@ and is never stopped.
 
 ### The symptom
 
-Two whole container gates failed
-`commit_timing::a_build_stopped_in_its_scratch_commit_still_states_its_time`
-on the assertion at
-`package/git-policy/cli/src/native/binary/binary_commit_timing_tests.rs:611`,
+Two whole container gates failed `commit_timing::a_build_stopped_in_its_scratch_commit_still_states_its_time`
+on the assertion at `package/git-policy/cli/src/native/binary/binary_commit_timing_tests.rs:611`,
 and the control passed alone in both rounds.
 The assertion asks the build's stretches plus the Git steps that began inside its window
 to fit the window plus the rounding of the figures summed.
@@ -2433,8 +2123,7 @@ so the record's figures passed its `buildMs` by 25 ms.
 Nothing can be quoted from that failure,
 and this rewrite does not pretend to.
 
-The second was the gate of
-`feat/git-policy-cli-zfs-step-9-unmount-staging-and-reattach` at `2120f75dff`,
+The second was the gate of `feat/git-policy-cli-zfs-step-9-unmount-staging-and-reattach` at `2120f75dff`,
 2026-11-22T17:35:47-05:00,
 with 9945 tests run and 9942 passed,
 the other two failures the standing cause-H pair.
@@ -2508,16 +2197,14 @@ Nothing of the stopped `git commit`'s 2023 ms lies outside the build either:
 `client build` states `childrenMs` 2023,
 the step's whole duration,
 so its stretch is at least as long as the step,
-and the 16 ms between the notice's `stoppedAfterMs` 2007 and the step's 2023
-is time the step ran past the ceiling,
+and the 16 ms between the notice's `stoppedAfterMs` 2007 and the step's 2023 is time the step ran past the ceiling,
 consistent with its own end and reap on this host,
 where the 17 clean stopped records of the second integration pass,
 whose merge was `a33a1a6d16` at 2026-11-22T21:15:49-05:00,
 show natural `git commit` steps lasting 2013 to 2091 ms against a 2000 ms ceiling,
 and inside `buildMs`,
 which is closed after the step's time is read
-(`note_step(step, began, began.elapsed())` at
-`package/git-policy/cli/src/native/commit/commit_preparation.rs:281`,
+(`note_step(step, began, began.elapsed())` at `package/git-policy/cli/src/native/commit/commit_preparation.rs:281`,
 after `run_guarded_child` at `:275`;
 `close_an_open_build` at `package/git-policy/cli/src/native/commit/commit_command.rs:418`).
 No stretch is stated twice:
@@ -2608,8 +2295,7 @@ That record states `routeMs` 436,
 `prepareMs` 275 and `buildMs` 2045,
 with `git add` at 477 ms for 208,
 `git rev-parse` at 693 for 6 and `git commit` at 722 for 2029,
-and `prepareParts` states the two preparation steps' time as
-`index`'s `childrenMs` 208 and `policies`' `childrenMs` 6.
+and `prepareParts` states the two preparation steps' time as `index`'s `childrenMs` 208 and `policies`' `childrenMs` 6.
 Read from `prepareMs` 275,
 the window selects all three steps,
 2243 ms,
@@ -2626,8 +2312,7 @@ the delay was planted in the stand-in and one run of the control showed it.
 
 `package/git-policy/cli/src/native/binary/binary_commit_timing_tests.rs`:
 
-- `build_window` states the window from `routeMs + prepareMs` to
-  `routeMs + prepareMs + buildMs`,
+- `build_window` states the window from `routeMs + prepareMs` to `routeMs + prepareMs + buildMs`,
   and both controls assert `attempts` 1,
   because a record of several builds is several windows and no single pair states their union;
 - `WINDOW_ORIGIN_ROUNDING_MS` is the bound:
@@ -2666,8 +2351,7 @@ failed as test 3457 of 9768,
 after 0.018 s,
 in the whole container gate `native-0g2PJW`
 (unit `odb-declined-gate-final-20261122`,
-2026-11-22T02:02:25-05:00)
-of the object-reader round on `fix/git-policy-cli-object-database-reftable-replace-refs`,
+2026-11-22T02:02:25-05:00) of the object-reader round on `fix/git-policy-cli-object-database-reftable-replace-refs`,
 a branch that changes nothing under `src/native/lock/`:
 
 ```text
@@ -2689,8 +2373,7 @@ and not a kept log.
 the PID file beside it and the record of a dead holder,
 and the control arms the fault point `UNLINKED_THE_LOCK`
 (`src/native/lock/abandoned_lock_proving.rs`,
-`reach`)
-with code that acts as a Git that takes the freed name:
+`reach`) with code that acts as a Git that takes the freed name:
 it writes `index.lock` and then writes `pid <new holder>` over the file at `index~pid.lock`.
 The assertion at `:655` needs a regular file at `index~pid.lock` once `clear_one` has reported a clearance.
 
@@ -2833,12 +2516,12 @@ thread 'lock::abandoned_lock_proving_tests::the_pid_file_of_a_git_that_takes_the
 the new holder keeps its own PID file
 ```
 
-  The two are 698 µs apart and in one millisecond,
-  and their nanoseconds differ,
-  which the account under The reproduction and what it measured read as one tick of a coarse clock.
-  That reading was wrong:
-  every value ending in `…060000` ns is what a stamp taken with no read between two writes looks like,
-  and the pair that failed has nanosecond values of its own.
+The two are 698 µs apart and in one millisecond,
+and their nanoseconds differ,
+which the account under The reproduction and what it measured read as one tick of a coarse clock.
+That reading was wrong:
+every value ending in `…060000` ns is what a stamp taken with no read between two writes looks like,
+and the pair that failed has nanosecond values of its own.
 
 What this host's clocks and file systems really give,
 measured by the integration pass of 2026-11-22 with a probe of 1000 rounds of write,
@@ -2917,8 +2600,7 @@ from the code:
   `clear_one` is reached from `clear_abandoned_locks`,
   which the invocation's entry runs when it meets lock files of the working directory
   (`invocation/entry.rs`,
-  `meet_the_locks_of_the_working_directory`)
-  and the landing runs when it takes the index lock
+  `meet_the_locks_of_the_working_directory`) and the landing runs when it takes the index lock
   (`landing/service_land_take_index_lock.rs`),
   and it runs only once the proof has already decided to unlink the lock;
   the waits a commit makes for a live holder are in `index_lock_wait.rs` and `index_holder_wait.rs`,
@@ -2963,8 +2645,7 @@ so a control that writes them writes a state.
 
 - `a_pid_file_whose_number_gained_a_leading_zero_is_left_alone`,
   `a_pid_file_with_trailing_padding_is_left_alone`,
-  `a_pid_file_with_a_carriage_return_before_the_newline_is_left_alone` and
-  `a_pid_file_with_no_newline_is_left_alone`
+  `a_pid_file_with_a_carriage_return_before_the_newline_is_left_alone` and `a_pid_file_with_no_newline_is_left_alone`
   each have the hook write the judged number in other bytes over the judged file:
   every one of those parses to the judged number,
   and none of them is the bytes the removal judged.
@@ -2977,15 +2658,13 @@ so a control that writes them writes a state.
   so the removal takes the file,
   and the control says so and says what that costs.
   This is the one case the comparison leaves open.
-- `a_pid_file_another_program_wrote_over_the_judged_one_is_left_alone`
-  holds grit's state:
+- `a_pid_file_another_program_wrote_over_the_judged_one_is_left_alone` holds grit's state:
   the hook writes the new lock and then writes its own number over the judged PID file,
   through the same inode,
   with the arm reporting one inode for every file and one change time both reads report.
   The file stands,
   and the control says what the real program does.
-- `a_pid_file_of_another_inode_is_left_alone`
-  has the hook remove the judged file and write the judged number again,
+- `a_pid_file_of_another_inode_is_left_alone` has the hook remove the judged file and write the judged number again,
   a new file with the same bytes,
   and the arm reports one inode for every read and another for the read taken after the lock's name went:
   the inode is the term that decides,
@@ -2995,13 +2674,11 @@ so a control that writes them writes a state.
   arms the later read with a change time one millisecond back and touches nothing else.
 - `a_pid_file_of_another_device_is_left_alone`
   arms the later read with the next device number and touches nothing else.
-- `a_git_that_takes_the_freed_name_writes_no_pid_file_and_keeps_its_lock`
-  holds what a Git does at that instant:
+- `a_git_that_takes_the_freed_name_writes_no_pid_file_and_keeps_its_lock` holds what a Git does at that instant:
   its exclusive create is refused,
   its lock stands,
   and the abandoned holder's file goes with the abandoned lock.
-- `an_arm_is_put_back_when_the_control_panics`
-  panics inside the arm's body and finds the arm gone afterwards,
+- `an_arm_is_put_back_when_the_control_panics` panics inside the arm's body and finds the arm gone afterwards,
   which holds the drop guard `with_arm` puts it back with.
 
 Each plant was applied to the committed product file and the whole module run,
@@ -3042,8 +2719,7 @@ The arm answers by the phase of the removal now,
 and that plant fails the three controls whose whole difference is one of those three terms
 (`Summary [0.097s] 22 tests run: 19 passed, 3 failed`):
 `a_pid_file_of_another_inode_is_left_alone`,
-`a_pid_file_of_another_change_time_is_left_alone` and
-`a_pid_file_of_another_device_is_left_alone`.
+`a_pid_file_of_another_change_time_is_left_alone` and `a_pid_file_of_another_device_is_left_alone`.
 Dropping the arm's inode answer alone fails `a_pid_file_of_another_inode_is_left_alone` and nothing else
 (`Summary [0.102s] 22 tests run: 21 passed, 1 failed`),
 which is why that control arms one inode for every file.
@@ -3071,8 +2747,7 @@ which no system call closes for a name.
 
 
 The whole container gate then ran the same tree,
-in run `native-a5XyIb` of image
-`localhost/git-policy-native-test:gpc-6342-lows-20261122T2350`,
+in run `native-a5XyIb` of image `localhost/git-policy-native-test:gpc-6342-lows-20261122T2350`,
 on commit `1e52bbd00b`:
 
 ```text
@@ -3207,8 +2882,7 @@ the measurements this section records settle the second question and not the fir
   and the wrapper reads `refused_by_the_system`.
   The stand-in's shell did not produce one when a fork refusal was forced:
   the gate image's `/bin/sh` is bash 5.3.20,
-  a stand-in with a one-process limit printed
-  `sh: fork: retry: Resource temporarily unavailable` four times
+  a stand-in with a one-process limit printed `sh: fork: retry: Resource temporarily unavailable` four times
   and returned nothing in twelve seconds,
   and the control's 500 ms ceiling ends such a start at its ceiling
   (issue 6344's integration pass,
@@ -3386,8 +3060,7 @@ all on this host with the same test binary:
   at `:558`.
 
 The branch's own gate then ran the same binaries,
-in run `native-QTl6Sw` of image
-`localhost/git-policy-native-test:gpc-6343-shadow-attempts-20261122T151023-0500`,
+in run `native-QTl6Sw` of image `localhost/git-policy-native-test:gpc-6343-shadow-attempts-20261122T151023-0500`,
 with the gate's four test threads and their 1024 processes,
 and both controls passed there
 (the sibling at 1.058 s,
@@ -3418,11 +3091,9 @@ with the start hanging when `$n` was at most the control's number to hang
 A first start that the ceiling ended before that write leaves no file at all,
 so the second start reads the file's absence as the first attempt,
 writes `1` and hangs too.
-The sibling control
-`a_shadow_whose_init_was_cut_is_made_again_in_a_fresh_directory`
+The sibling control `a_shadow_whose_init_was_cut_is_made_again_in_a_fresh_directory`
 then fails at `made` (`shadow_create_tests.rs:573`,
-`the second start made the shadow`)
-with the cut's own sentence,
+`the second start made the shadow`) with the cut's own sentence,
 although the product had discarded the partial directory and started again exactly as it should.
 
 That is a control depending on how far a program it started had got inside a shortened window,
@@ -3433,8 +3104,7 @@ never on where a program stands when the ceiling ends it.
 The fix hands the stand-in the attempt number from the wrapper,
 at the head of the retry loop,
 before the start:
-`note_init_attempt(&mut init, attempt)` (`shadow_create_init.rs:84`)
-counts the attempt,
+`note_init_attempt(&mut init, attempt)` (`shadow_create_init.rs:84`) counts the attempt,
 and in test builds it also sets `MONOCHROMATIC_TEST_SHADOW_INIT_ATTEMPT`
 to the loop's `attempt` in the request's environment
 (`shadow_init_attempts.rs:157`).
@@ -3481,8 +3151,7 @@ The sibling control cut its first start with a 700 ms ceiling set for the whole 
 (`STEP_CEILING_FOR_THIS_THREAD`),
 and its second start is real Git making the shadow.
 That second start therefore had to finish inside the same shortened ceiling,
-so a program slower than 700 ms failed the control at `made`
-with the cut's sentence,
+so a program slower than 700 ms failed the control at `made` with the cut's sentence,
 even when the product had done everything the control holds.
 Window two is independent of window one:
 with window one's fix in place,
@@ -3493,16 +3162,13 @@ which is the red run this section records.
 The fix plants the cut instead of setting the thread's ceiling:
 `cut_the_first_init_attempt_at(THE_FIRST_START_IS_CUT_AT)`
 (`shadow_create_tests.rs:570`,
-the 700 ms at `:499`)
-shortens the ceiling of the first attempt alone
+the 700 ms at `:499`) shortens the ceiling of the first attempt alone
 (`shadow_init_attempts.rs:82`),
-and `apply_the_planted_cut` (`:123`)
-gives the thread back its class's ceiling before the attempt after it,
+and `apply_the_planted_cut` (`:123`) gives the thread back its class's ceiling before the attempt after it,
 forgets the plant at that attempt,
 and `clear_the_planted_cut` (`:100`) does the same once the creation returned,
 so no other test on that thread inherits a shortened ceiling.
-`a_planted_cut_is_in_force_for_its_attempt_and_given_back_when_cleared`
-holds both halves of that clearing:
+`a_planted_cut_is_in_force_for_its_attempt_and_given_back_when_cleared` holds both halves of that clearing:
 with the function's body emptied it fails at `Some(700ms)` against `None`,
 with only the stored plant left behind it fails at the first attempt made after the clear
 (`shadow_create_tests.rs:710`),
@@ -3537,8 +3203,7 @@ Measured on this host in three interleaved rounds,
 each round the committed build,
 the same tree with the second set to zero,
 and the committed build again:
-the sibling read 1.847 s to 2.245 s with the second
-against 0.876 s to 1.167 s without it,
+the sibling read 1.847 s to 2.245 s with the second against 0.876 s to 1.167 s without it,
 a difference of 0.71 s to 1.15 s (mean 0.94 s),
 while the two committed builds of one round differed by up to 0.38 s
 (issue 6344's integration pass,
@@ -3559,8 +3224,7 @@ and both controls green.
 The old count file did witness that each start reached a program,
 because only a program could write it.
 
-`a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_nothing`
-now also asks how long it waited
+`a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_nothing` now also asks how long it waited
 (`shadow_create_tests.rs:617`).
 Every start of that control hangs,
 so each attempt is waited for its 500 ms ceiling and no shorter,
@@ -3586,8 +3250,7 @@ It is worth that window because the false green it closes needs no plant:
 on `main`,
 a `run_git` that returned a cut at once left both controls green.
 
-Red with a plant that makes the second attempt return a cut
-without starting a program or waiting for one:
+Red with a plant that makes the second attempt return a cut without starting a program or waiting for one:
 `an attempt ended before its ceiling,
 which a cut of this control's plant cannot do: 532.018781ms`
 (`shadow_create_tests.rs:616`).
@@ -3608,10 +3271,8 @@ Summary [ 917.011s] 9879 tests run: 9876 passed (7 slow), 3 failed, 36 skipped
 ```
 
 Both controls passed there:
-the sibling `a_shadow_whose_init_was_cut_is_made_again_in_a_fresh_directory`
-at 0.965 s (test 6050 of 9879),
-and `a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_nothing`
-at 1.153 s (6054 of 9879),
+the sibling `a_shadow_whose_init_was_cut_is_made_again_in_a_fresh_directory` at 0.965 s (test 6050 of 9879),
+and `a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_nothing` at 1.153 s (6054 of 9879),
 so neither window failed and the lower bound held under the gate's contention.
 Its Clippy step finished clean
 (`Finished `dev` profile [unoptimized] target(s) in 3m 21s`).
@@ -3635,15 +3296,13 @@ and nothing of issue 6342 did either:
 nothing else failed,
 so there was nothing to run alone.
 The total is two more than the 9877 of issue 6343's gates
-because `473dccebbc` (the subvolume record's branch) landed two controls
-between those runs and this one,
+because `473dccebbc` (the subvolume record's branch) landed two controls between those runs and this one,
 not because this branch adds a test.
 
 ### The follow-ups' gate
 
 The whole container gate of the follow-up round ran the same way,
-as its own capped unit `ssc2-6344-followups-gate-20261123`
-with `RuntimeMaxSec=3600`,
+as its own capped unit `ssc2-6344-followups-gate-20261123` with `RuntimeMaxSec=3600`,
 on image `localhost/git-policy-native-test:ssc2-6344-followups-20261123T050551-0500`
 (run `native-Y34ZI0`):
 
@@ -3658,10 +3317,8 @@ and nothing else failed.
 All three shadow controls passed there:
 the sibling at 2.004 s (test 6131 of 9914),
 which carries the committed second,
-`a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_nothing`
-at 1.152 s (6084 of 9914),
-and `a_planted_cut_is_in_force_for_its_attempt_and_given_back_when_cleared`
-at 0.013 s (6037 of 9914).
+`a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_nothing` at 1.152 s (6084 of 9914),
+and `a_planted_cut_is_in_force_for_its_attempt_and_given_back_when_cleared` at 0.013 s (6037 of 9914).
 Its Clippy step finished clean
 (`Finished `dev` profile [unoptimized] target(s) in 3m 46s`),
 and the unit ended `Failed with result 'exit-code'`,
@@ -4070,16 +3727,13 @@ assertion `left == right` failed: the carry says the path was written after the 
 ```
 
 of the round `lock-kill-controls-that-fail-alone-on-this-host-2026-11-25` (`keep/red-merge-carry-save-alone.log`).
-The same
-commit passes it in the container gate.
+The same commit passes it in the container gate.
 
 ### What the assertion needed
 
 `landed_of` reads the entry standing at the path once Git's own update has finished,
-and the control then writes the
-person's save with one `std::fs::write` of the bytes it just read.
-The carry tells the merge's own file from that save by
-the entry alone (`the_file_git_landed` over `LandedFile`):
+and the control then writes the person's save with one `std::fs::write` of the bytes it just read.
+The carry tells the merge's own file from that save by the entry alone (`the_file_git_landed` over `LandedFile`):
 the device,
 the inode,
 the size,
@@ -4095,16 +3749,13 @@ This host's file-system clock moves in steps of a millisecond,
 so two writes inside one step carry the same modification
 and change times,
 and the save is then indistinguishable from the write Git made.
-The carry rightly reads such a file as
-Git's own (`merge_isolation_carry_landed.rs`,
+The carry rightly reads such a file as Git's own (`merge_isolation_carry_landed.rs`,
 "What Git's own two-way update left at each path"),
-and the control's
-expectation that the newer save stands is what fails.
+and the control's expectation that the newer save stands is what fails.
 
 That is the same family as Cause L above:
 a control that needed two writes to be ordered in time,
-on a clock whose step is
-far longer than the work between them.
+on a clock whose step is far longer than the work between them.
 
 ### The reproduction and what it measured
 
@@ -4121,14 +3772,12 @@ instrumented to print both entries (`keep/merge-carry-same-tick-repetitions.log`
   and both passed.
 
 So the failure follows the entry and not the clock reading:
-the same control passes whenever the step moved between Git's
-write and the save.
+the same control passes whenever the step moved between Git's write and the save.
 
 ### The fix
 
 `save_as_a_later_write` writes the save and reads the entry back,
-and writes again until the entry is provably not the
-landed one,
+and writes again until the entry is provably not the landed one,
 one clock step apart,
 bounded by `CLOCK_MOVES_WITHIN`.
 A file system whose clock never moves fails the control
@@ -4142,18 +3791,14 @@ and the whole `merge::merge_isolation_carry_apply` module passes
 
 The production rule stays as it was:
 where nothing proves the file standing at a path is Git's own,
-the carry keeps the
-person's bytes and leaves the file alone,
-and the sibling control `a_save_that_lands_before_the_reading_keeps_both_sides`
-pins that.
+the carry keeps the person's bytes and leaves the file alone,
+and the sibling control `a_save_that_lands_before_the_reading_keeps_both_sides` pins that.
 This cause is a control's assumption about time,
 not a defect of the carry.
 
 The ten-minute wait this control's report once named is not this control's:
-`OBJECT_STEP_CEILING` ended the watched stop-lock
-control on the same host,
-whose cause is recorded in
-`doc/troubleshooting/git-policy-cli-cut-control-holds-a-tracer-the-stop-kills.md`,
+`OBJECT_STEP_CEILING` ended the watched stop-lock control on the same host,
+whose cause is recorded in `doc/troubleshooting/git-policy-cli-cut-control-holds-a-tracer-the-stop-kills.md`,
 "A machine without the tracer".
 
 ### The gate on `ce0d52a686`, read 2026-11-28T08:26:48-05:00
@@ -4170,8 +3815,7 @@ The batch it covers:
 the removal that reads force (`7c4962988d`),
 the private propagation step (`ce0d52a686`),
 the shutdown pass (`871e0be314`),
-the forced arm's ending for a namespace no task is in (`3db7f34154`)
-and the merges of the morning before them.
+the forced arm's ending for a namespace no task is in (`3db7f34154`) and the merges of the morning before them.
 No guest ran on this machine while it ran:
 the last local guest was destroyed before 07:53.
 The wrapper's `0.6.1-alpha.54` was dispatched from `main` at `01f7b701d0` after it;
@@ -4200,8 +3844,7 @@ the slot whose folder is gone (`d8975442fe`),
 the grammar commands' guest arms (`22ed9fbee4`),
 and the guards and sentences of the alpha.53 reads (`2fb474e414`).
 
-The one failure is
-`native_binary discard::a_finding_carries_its_hint_beside_an_unchanged_message`.
+The one failure is `native_binary discard::a_finding_carries_its_hint_beside_an_unchanged_message`.
 Its panic prints the finding the wrapper wrote:
 the message is the incumbent's,
 and the hint begins "Hint:
@@ -4263,8 +3906,7 @@ and `gate-exit-status=0`.
 
 It is the whole gate the correction under the entry for `288f750187` says was owed:
 the tree holds the wrapper's `0.6.1-alpha.55` release commit (`4c12613fd1`),
-the corrected control (`8315d6d616`)
-and the round that gathers the machine's route facts for `doctor` (`418a5f0dc2`).
+the corrected control (`8315d6d616`) and the round that gathers the machine's route facts for `doctor` (`418a5f0dc2`).
 So the release was dispatched at 16:59:34,
 34 minutes before a whole gate had passed on what it carries,
 and the gate then passed.
@@ -4288,8 +3930,7 @@ No other test failed.
 
 The second started at 21:23:16 on `1a2583c6d1`,
 which holds the fix for issue 6697 (`b07ba78d49`),
-and ended with
-`Summary [ 988.202s] 12858 tests run: 12858 passed (5 slow), 52 skipped`
+and ended with `Summary [ 988.202s] 12858 tests run: 12858 passed (5 slow), 52 skipped`
 and `gate-exit-status=0`.
 It is the last whole pass at this writing.
 No gate container was left after either.
@@ -4301,8 +3942,7 @@ which landed after it started.
 Started at 21:53:43 on `0fdded5bda`,
 the merge of the crate split's fifth round,
 which also holds the stage reaping (`0f31ac0d9f`).
-Its suite ended with
-`Summary [1046.353s] 12873 tests run: 12873 passed (7 slow), 52 skipped`,
+Its suite ended with `Summary [1046.353s] 12873 tests run: 12873 passed (7 slow), 52 skipped`,
 and the gate ended with `gate-exit-status=1`:
 its Clippy step printed eleven errors,
 ten in the library and one in the library's tests.

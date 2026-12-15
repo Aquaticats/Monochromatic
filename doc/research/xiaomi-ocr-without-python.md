@@ -43,8 +43,7 @@ and no `xiaomi-ocr` verb
   `setup.py`,
   `setup.cfg`,
   any `.toml`,
-  `__main__` or `console_scripts`
-  found nothing,
+  `__main__` or `console_scripts` found nothing,
   and the same search for `requirements` found three entries,
   so the search can match.
 - None of seven guessed PyPI names exists (HTTP 404):
@@ -58,10 +57,8 @@ and no `xiaomi-ocr` verb
   PyPI offers no name-search API,
   so unguessed names were not checked.
 - uv cannot build a directory like that:
-  its build frontend fails with
-  "does not appear to be a Python project,
-  as neither `pyproject.toml` nor `setup.py` are present in the directory"
-  ([uv error][uv-notproject]).
+  its build frontend fails with "does not appear to be a Python project,
+  as neither `pyproject.toml` nor `setup.py` are present in the directory" ([uv error][uv-notproject]).
 - The troubleshooting note `doc/troubleshooting/xiaomi-ocr-0-cpu-inference.md` left the alternatives open:
   its section "Limits and next verification" lists "the Ollama/llama.cpp alternatives" among what "were not measured".
   The design proposal for the issue then took the Transformers route as given.
@@ -139,8 +136,7 @@ and no `xiaomi-ocr` verb
   The `gguf` PyPI package installs only `gguf-convert-endian`,
   `gguf-dump`,
   `gguf-set-metadata`,
-  `gguf-new-metadata` and
-  `gguf-editor-gui` ([pyproject][ll-gguf-scripts]).
+  `gguf-new-metadata` and `gguf-editor-gui` ([pyproject][ll-gguf-scripts]).
   The plan's llama.cpp bins include `llama-quantize` and `llama-gguf-split`,
   which act on GGUF files,
   not on checkpoints.
@@ -244,8 +240,7 @@ llama-cpu-cli --model Xiaomi-OCR-0.Q4_K_M.gguf --mmproj Xiaomi-OCR-0.mmproj-bf16
   Torch is not a base requirement;
   it belongs to the `torch` and `serving` extras ([PyPI metadata][pypi-tf]).
 - uv's guide says the default Linux torch wheel targets CUDA ("GPU-accelerated wheels on Linux"),
-  and that "`--torch-backend` is only available in the `uv pip` interface"
-  ([guide][uv-torch-default],
+  and that "`--torch-backend` is only available in the `uv pip` interface" ([guide][uv-torch-default],
   [guide][uv-torch-backend]).
   The design research for this issue found that the uv 0.13.6 source applies the flag to tool installs.
 - Today's `mpm-uvx` cannot express any of that.
@@ -278,8 +273,7 @@ torch stack and FP32 memory.
 ## Route 3: Xiaomi's repository as it is
 
 - No packaging metadata (section "Why the Python wrapper was proposed"),
-  so `uv tool install` or `uvx` of the
-  repository cannot build it.
+  so `uv tool install` or `uvx` of the repository cannot build it.
 - The MCP server `skills/xiaomi-ocr/mcp_ocr_server.py` imports `postprocess.*` from the clone root (`XIAOMI_OCR_REPO` or two
   directories up),
   talks only to an OpenAI-compatible server at `XIAOMI_OCR_LOCAL_URL` (default `http://127.0.0.1:8000/v1`),
@@ -365,8 +359,7 @@ at the cost of running Xiaomi's Python from a clone.
   a search of that file
   for `qwen` finds only the three Qwen lines).
   A `gh search code` query for `qwen3_5` in the repository returned no result,
-  while the control query `qwen3` returned its
-  exporter configs;
+  while the control query `qwen3` returned its exporter configs;
   code search can lag,
   so treat this as absence of evidence.
 - No ONNX export of this model appears in the Hugging Face search ([search][hf-search]).

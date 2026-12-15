@@ -4,20 +4,20 @@
 
 Campaign in progress.
 The Node orchestration layer,
- the Node sink boundary layer,
- the coverage-reachability gate,
- and the CI workflow landed on 2026-09-06 in the sidecar package `package/logger/core.fuzz`
- and `.github/workflows/logger-fuzz.yml`.
+the Node sink boundary layer,
+the coverage-reachability gate,
+and the CI workflow landed on 2026-09-06 in the sidecar package `package/logger/core.fuzz`
+and `.github/workflows/logger-fuzz.yml`.
 The toml-edit campaign moved into `package/toml-edit/core.fuzz` on 2026-09-06 (`doc/decision/toml-edit-fuzzing.md`,
- "Sidecar package").
+"Sidecar package").
 The Playwright browser layer landed the same day,
- so every deliverable of the campaign is on main.
+so every deliverable of the campaign is on main.
 Plan,
- grill records,
- and landed commits:
- `package/logger/core/bulletproofing.plan.md`.
+grill records,
+and landed commits:
+`package/logger/core/bulletproofing.plan.md`.
 Per-contract design rationale:
- `package/logger/core/DECISIONS.md`.
+`package/logger/core/DECISIONS.md`.
 
 This document is the decision record for how `@monochromatic-dev/logger-core` is verified,
 rewritten on 2026-09-06 from the June design-only record.
@@ -27,15 +27,15 @@ The June contracts that the shipped code reversed are listed under "Superseded d
 
 The goal is the verification bar `package/toml-edit/core` already meets:
 a budgeted property campaign,
- a reference-model oracle,
- a committed coverage-reachability gate,
+a reference-model oracle,
+a committed coverage-reachability gate,
 a path-filtered CI workflow,
- and a decision record.
+and a decision record.
 The logger differs from a parser in one structural way that drives the whole design:
 its bugs are timing and interleaving bugs,
- not input bugs.
+not input bugs.
 So the generator is a scheduler over sink hook settlements,
- not a grammar,
+not a grammar,
 and every oracle is a reference model of the orchestration contract.
 
 Two facts measured before the campaign shaped it:
@@ -45,31 +45,31 @@ and no colour or escape sequence flows through the logger today.
 ## Decision: sidecar package
 
 The campaign lives in `package/logger/core.fuzz`,
- a private workspace package,
+a private workspace package,
 the convention `jsonc-edit.fuzz` and `css-edit.fuzz` set.
 The runtime package's `src` stays pure production code and ships in the tarball;
 `fast-check`,
- the scripted fake sinks,
- the reference model,
- the properties,
+the scripted fake sinks,
+the reference model,
+the properties,
 the run-budget tooling,
- and the coverage gate never publish.
+and the coverage gate never publish.
 Every property file imports the built runtime artifact through the package name,
 never the runtime package's source,
- so the suite crosses the consumer boundary.
+so the suite crosses the consumer boundary.
 The sidecar's `fuzz` task rebuilds the runtime package first for that reason.
 
 The toml-edit campaign,
- which still lives inside its runtime package under `src/fuzz/`,
+which still lives inside its runtime package under `src/fuzz/`,
 migrates into `package/toml-edit/core.fuzz` after the logger campaign,
- copying this layout.
+copying this layout.
 
 ## Decision: scheduler, not grammar
 
 Interleavings come from fast-check's `scheduler()`.
 Every fake-sink hook settlement (verify,
- write,
- flush) is a scheduled task,
+write,
+flush) is a scheduled task,
 so the scheduler decides the order in which outcomes reach the logger,
 and a shrunk counterexample names the exact release order.
 Never-settling work is a promise the scheduler never releases.
@@ -77,11 +77,11 @@ Never-settling work is a promise the scheduler never releases.
 The logger's own timers stay real.
 Deadline properties therefore use short real deadlines and bounded run counts
 (`src/harness.ts`:
- verify timeout 25 ms,
- flush deadline 300 ms,
- a 60 ms tolerance below the deadline for the "settled within" verdict).
+verify timeout 25 ms,
+flush deadline 300 ms,
+a 60 ms tolerance below the deadline for the "settled within" verdict).
 Faking timers was rejected:
- `withTimeout` and the sinks share the same clock,
+`withTimeout` and the sinks share the same clock,
 and a faked clock would prove nothing about the real deadline path.
 
 ## Decision: scripted fake sinks
@@ -89,37 +89,36 @@ and a faked clock would prove nothing about the real deadline path.
 A fake sink (`src/fake-sink.ts`) is driven by one script per hook.
 Each script is a per-call outcome sequence with a repeating tail:
 verify outcomes are resolve-true,
- resolve-false,
- reject,
- throw synchronously,
- or never;
+resolve-false,
+reject,
+throw synchronously,
+or never;
 write and flush outcomes are resolve,
- reject,
- throw synchronously,
- or never;
+reject,
+throw synchronously,
+or never;
 flush may be absent.
 Every sink carries a stable index,
- so a shrunk counterexample reads as
-`sink 2: verify [resolve-true*] write [reject, resolve*] flush absent`.
+so a shrunk counterexample reads as `sink 2: verify [resolve-true*] write [reject, resolve*] flush absent`.
 Every scripted rejection gets its own rejection handler at creation,
 because the scheduler holds rejected promises until released and an unhandled rejection would otherwise kill the
 test-file process.
 A trace records every hook call and settlement with its call index,
- so the model can fold the observed order.
+so the model can fold the observed order.
 
 ## Decision: reference model scope
 
 `src/model.ts` predicts,
- per sink,
- the exact records attempted and delivered,
- in order,
- and the final availability;
+per sink,
+the exact records attempted and delivered,
+in order,
+and the final availability;
 whether each `flush()` settled within its deadline;
 the dropped-count marker record after startup overflow;
 and the count of `console.warn` breadcrumbs.
 The "loud signal once,
- at a boundary" contract is therefore a checked invariant,
- not a comment.
+at a boundary" contract is therefore a checked invariant,
+not a comment.
 Properties that stub `console.warn` retain the sidecar's sequential setting.
 This originally matched the runtime package's breadcrumb suites.
 Issue #481 gives the runtime suites context-owned method replacements;
@@ -143,11 +142,10 @@ so no run outlives its property.
 ## Landed: scheduled orchestration property
 
 `src/orchestration.property.unit.test.ts` runs a random program of `log`,
- `release`,
- and `flush` steps
+`release`,
+and `flush` steps
 (weighted three to two to one,
- at most eight steps)
-against a logger over one to four scripted sinks.
+at most eight steps) against a logger over one to four scripted sinks.
 Two properties:
 
 - The real sinks and the model agree on attempts,
@@ -169,7 +167,7 @@ Guard-failure proof on 2026-09-06:
 with the startup replay removed from `create-logger.ts` and the artifact rebuilt,
 both properties fail and shrink to one sink and one log call;
 restored and rebuilt,
- both pass.
+both pass.
 
 Model defects the property found before the logger was ever wrong:
 
@@ -188,16 +186,16 @@ the campaign's value so far is that the contract is now executable.
 `src/sink-boundary.property.unit.test.ts` feeds adversarial records through each Node-reachable sink built from the
 artifact and inspects what came out.
 The corpus (`src/boundary-corpus.ts`) holds JSON delimiters and record-forging text,
- terminal escape sequences (well-formed,
- unterminated,
- nested,
- and 8-bit C1),
- lone and paired surrogates,
- and astral text;
+terminal escape sequences (well-formed,
+unterminated,
+nested,
+and 8-bit C1),
+lone and paired surrogates,
+and astral text;
 the arbitrary (`src/adversarial-message.ts`) interleaves those tokens with binary text
 and with control characters drawn uniformly across C0,
- DEL,
- and C1,
+DEL,
+and C1,
 because the default binary string arbitrary reaches DEL and C1 about once per million code units.
 Four properties:
 
@@ -214,19 +212,19 @@ and leaves no forbidden control in its output.
 
 Guard-failure proof on 2026-09-06:
 with the neutralizer made identity and the file sink interpolating the message raw into its JSON line,
- and the artifact rebuilt,
+and the artifact rebuilt,
 the neutralizer,
- console sink,
- and file sink properties fail on their first run;
+console sink,
+and file sink properties fail on their first run;
 restored and rebuilt,
- all four pass.
+all four pass.
 
 Finding,
- in the campaign rather than the logger:
+in the campaign rather than the logger:
 every boundary body settles through microtasks alone,
- so a campaign held the event loop for its whole budget;
+so a campaign held the event loop for its whole budget;
 the test harness's own logger,
- still verifying its file sink when the first property started,
+still verifying its file sink when the first property started,
 saw its verify timer fire before the filesystem answered and wrote a breadcrumb.
 Each run now yields once through `setImmediate` (`yieldToEventLoop` in `src/sink-boundary-harness.ts`).
 
@@ -234,51 +232,49 @@ Each run now yields once through `setImmediate` (`yieldToEventLoop` in `src/sink
 
 The campaign measures its own reach with the deterministic V8 line-coverage gate toml-edit established
 (`doc/decision/toml-edit-fuzzing.md`,
- "Coverage gate"),
- copied into the sidecar as
-`src/coverage-v8.ts`,
- `src/coverage-aggregate.ts`,
- and `src/coverage-report.ts`
+"Coverage gate"),
+copied into the sidecar as `src/coverage-v8.ts`,
+`src/coverage-aggregate.ts`,
+and `src/coverage-report.ts`
 and pointed at the runtime package's `src` through the `/ts` subpath it resolves.
 The driver (`src/coverage-driver.ts` and the `src/coverage-*.ts` scenario modules) imports the runtime source the same
 way
 and replays fixed inputs through every orchestration branch (scripted fake sinks with the identity gate)
 and every Node-reachable sink branch:
 the console sink under silent,
- verbose,
- and browser-window modes and under hosts whose `env`,
- `argv`,
- or `stderr` throw;
+verbose,
+and browser-window modes and under hosts whose `env`,
+`argv`,
+or `stderr` throw;
 the file sink with a present,
- absent,
- blocked,
- and vanished log directory;
+absent,
+blocked,
+and vanished log directory;
 the sessionStorage and localStorage sinks over Node's real backends and over quota-limited,
- flaky,
- and refusing stand-ins;
+flaky,
+and refusing stand-ins;
 the record buffer's every trigger including page-lifecycle events fired through a page stand-in;
 the key,
- quota,
- and quota-error helpers under staged Deno and Bun markers.
+quota,
+and quota-error helpers under staged Deno and Bun markers.
 The `fuzz:coverage` task runs the driver under `--localstorage-file`
 so the localStorage sink elects instead of taking the flagless short-circuit;
 `--write` refreezes `coverage-baseline.json`.
 
 First baseline,
- 2026-09-06:
- 3376 of 3623 code lines across the 27 runtime source files.
+2026-09-06:
+3376 of 3623 code lines across the 27 runtime source files.
 Every Node-reachable file sits between 97 and 100 percent;
 the remaining lines there are unreachable under Node by construction
 (the console verify guard for a missing `console`,
- the browser and unknown runtime branches,
- a timer without `unref`)
-or internal invariants (a missing sink entry,
- a second `initialize` call).
+the browser and unknown runtime branches,
+a timer without `unref`) or internal invariants (a missing sink entry,
+a second `initialize` call).
 The browser-only IndexedDB,
- OPFS,
- and IndexedDB utility files sit at 47 to 69 percent and wait for the Playwright layer.
+OPFS,
+and IndexedDB utility files sit at 47 to 69 percent and wait for the Playwright layer.
 The driver's adequacy was checked against the uncovered-line list,
- not assumed:
+not assumed:
 each scenario added after the first freeze targeted a named uncovered line,
 and one apparent gap (the store's oldest-first sort) turned out to need two prior-run entries before the comparator
 runs at all.
@@ -306,17 +302,17 @@ as it stood:
 
 `.github/workflows/logger-fuzz.yml` mirrored `toml-edit-fuzz.yml`:
 path-filtered to `package/logger/core/**`,
- `package/logger/core.fuzz/**`,
- this document,
- and itself,
+`package/logger/core.fuzz/**`,
+this document,
+and itself,
 with the merge-queue scope step,
- `MISE_AUTO_INSTALL` off,
- and only node and pnpm installed.
+`MISE_AUTO_INSTALL` off,
+and only node and pnpm installed.
 Its steps build the runtime package,
- type-check the sidecar,
- run the sidecar unit suite (bounded property runs plus the fake-sink and model tests),
+type-check the sidecar,
+run the sidecar unit suite (bounded property runs plus the fake-sink and model tests),
 run the fuzz smoke at 3000 ms per property,
- and run the coverage gate.
+and run the coverage gate.
 Every step was run locally in that order before the workflow was committed;
 the smoke takes about 25 seconds and the gate about 20 seconds on the development machine.
 
@@ -325,13 +321,13 @@ the smoke takes about 25 seconds and the gate about 20 seconds on the developmen
 The browser-only backends are checked in real browsers rather than through stand-ins.
 `src/browser/properties.ts` is bundled by the sidecar's `bundle:browser-properties` task
 (rolldown's client flavor under the browser platform,
- so `@monochromatic-dev/logger-core` resolves to the neutral artifact and fast-check is inlined)
+so `@monochromatic-dev/logger-core` resolves to the neutral artifact and fast-check is inlined)
 and served to the Playwright harness page from `/dist/module-logger.fuzz/client/properties.js`.
 The bundle installs a runner on the page;
- `src/browser/properties.browser.test.ts` loads it,
- runs every property,
- prints each browser's outcomes,
- and fails on any falsified property.
+`src/browser/properties.browser.test.ts` loads it,
+runs every property,
+prints each browser's outcomes,
+and fails on any falsified property.
 Three properties over the adversarial record arbitrary:
 
 - The localStorage sink's run-scoped batches,
@@ -353,13 +349,13 @@ Guard-failure proof:
 with the shared record buffer dropping the first record of every batch and both the artifact and the bundle rebuilt,
 the localStorage and IndexedDB properties fail on their first run and shrink to one debug record;
 restored and rebuilt,
- all three pass.
+all three pass.
 
 The task is named `bundle:browser-properties`,
- not `build`:
+not `build`:
 the sidecar ships nothing,
- and the `require-eventual-artifact` lint treats a package with a build task as one whose tests must import built
- output,
+and the `require-eventual-artifact` lint treats a package with a build task as one whose tests must import built
+output,
 which would reject every relative helper import in the sidecar's test files.
 No workflow runs the browser suite today;
 the layer is a local podman run
@@ -369,7 +365,7 @@ exists.
 ## Superseded decisions
 
 The June record fixed several contracts at design time;
- the shipped code reversed them.
+the shipped code reversed them.
 Each is recorded in `package/logger/core/DECISIONS.md`.
 
 - Failure stance:
@@ -406,8 +402,8 @@ Each is recorded in `package/logger/core/DECISIONS.md`.
 ## Pending deliverables
 
 None.
- The browser layer runs locally only until a browser CI job exists;
- see "Deferred follow-up" for the rest.
+The browser layer runs locally only until a browser CI job exists;
+see "Deferred follow-up" for the rest.
 
 ## Rejected alternatives
 
@@ -425,7 +421,7 @@ None.
 ## Reusable fuzz-target checklist
 
 For the logger and any future async target,
- all six must hold before a campaign is called strong:
+all six must hold before a campaign is called strong:
 
 - Is the tested layer where the logic and bugs live?
 - Are all entry points,
@@ -443,7 +439,7 @@ For the logger and any future async target,
 ## Deferred follow-up
 
 Mutation testing,
- to measure oracle strength more directly,
- is deferred to a separate plan,
+to measure oracle strength more directly,
+is deferred to a separate plan,
 the same follow-up toml-edit recorded.
 File or update an issue for it when the logger campaign lands.
