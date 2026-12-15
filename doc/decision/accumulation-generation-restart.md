@@ -94,6 +94,18 @@ The two families are disjoint and can be checked rather than judged.
 `corpus-pass.ts` imports none of `artifact-eligible.ts`,
 `artifact-pool.ts` or `artifact-generation.ts`;
 those are reached only through `pipeline-barrel.ts` and the four rate-producing readers.
+
+Corrected 2026-12-15:
+`pipeline-barrel.ts` was deleted on 2026-10-18 in `4bd1aea8d5`,
+when translation-repair was split into packages;
+those three files now live in `package/translation-repair/artifact-pool/src/corpus-run/`,
+exported through the package's index;
+`corpus-pass.ts` is now `package/translation-repair/corpus-pass/src/corpus-run/corpus-pass.ts`,
+and the rate-producing readers reach the three through `@monochromatic-dev/translation-repair-artifact-pool/ts`.
+Before the split,
+`generation-barrel.ts` held those exports,
+split from the corpus barrel on 2026-08-22 in `a44768d35f`.
+
 Before restarting,
 confirm the changed file is on the path the pass actually runs.
 
@@ -116,6 +128,14 @@ Before a pass settles anything,
 refuse when the artifacts already present record a different built pipeline from the one this invocation would stamp
 (the guard compared commits when this was decided;
 it has compared build digests since 2026-08-14).
+
+Corrected 2026-12-15:
+`pass-generation-guard.ts` still exports `assertArtifactsPlaceable` and `assertBuildGenerationResumable`,
+now in `package/translation-repair/slice-cache/src/corpus-run/`;
+`assertResumableSchemaGeneration` moved to `pass-schema-guard.ts` in the same directory on 2026-08-16 in `ed80db5cc2`,
+and `assertPassResumable` in `package/translation-repair/corpus-pass/src/corpus-run/corpus-pass-guards.ts`
+calls the three in order.
+
 `TRANSLATION_REPAIR_ALLOW_GENERATION_DRIFT=yes` opts out for a deliberately mixed directory.
 
 ## The resume trap this closes

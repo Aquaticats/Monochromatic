@@ -27,6 +27,11 @@ and `pass-entry.ts` calls `discardSliceCache` after the artifact write,
 by design,
 so the cache holding it is gone the moment an entry settles.
 
+Corrected 2026-12-15:
+the call now stands in `retireSettledEntryCache` in
+`package/translation-repair/corpus-pass/src/corpus-run/pass-entry-caches.ts`;
+it moved there on 2026-09-09 in `8658593054`.
+
 Recovering it meant racing a live run before it settled,
 which is what had to be done on 2026-08-20 to attribute `lintong`'s deleted paragraph,
 and why the `pairing2` run's attribution was unrecoverable at all.
@@ -41,6 +46,12 @@ listed in the reader's `allowed` set,
 and parsed to `{ kind: 'unrecorded' }` against `{ kind: 'stored', text }`,
 with the reasoning written into `artifact-v2-read.ts`:
 "ABSENT AND EMPTY ARE DIFFERENT ANSWERS."
+
+Corrected 2026-12-15:
+`SettledPreparationV2` is now `SettledPreparation` in
+`package/translation-repair/artifact/src/corpus-run/artifact-two-lane-contract.ts`,
+and `artifact-v2-read.ts` is now `artifact-two-lane-read.ts` in the same directory;
+both were renamed on 2026-08-25 in `b6ea1cc518`.
 
 The version contract licenses this explicitly.
 `artifact-schema-version.ts` states the rule as
@@ -126,5 +137,11 @@ Nothing in this change has run against a live pass.
 The field is written by `buildSettledArtifactV2` and read by `parseSettledArtifactV2`,
 both covered by unit tests with every guard shown to fail when removed,
 but no settled artifact on disk exercises the stored branch yet.
+
+Corrected 2026-12-15:
+those are now `buildSettledTwoLaneArtifact` in
+`package/translation-repair/artifact/src/corpus-run/artifact-two-lane-build.ts` and
+`parseSettledTwoLaneArtifact` in `artifact-two-lane-read.ts`,
+renamed on 2026-08-25 in `b6ea1cc518`.
 The next corpus pass is what turns the population census above from
 "neither key appears" into a real test of the reader.
