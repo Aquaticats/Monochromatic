@@ -64,55 +64,7 @@ impl HyperClient {
         headers: &[(String, String)],
         max_bytes: usize,
     ) -> Result<HttpResponse, HttpError> {
-        let response = self.send(url, headers).await?;
-        let status: u16 = response.status().as_u16();
-        let mut body = response.into_body();
-        let mut collected: Vec<u8> = Vec::new();
-        loop {
-            let next = match tokio::time::timeout(
-                Duration::from_secs(DOWNLOAD_IDLE_TIMEOUT_SECONDS),
-                body.frame(),
-            )
-            .await
-            {
-                Ok(frame) => frame,
-                Err(_elapsed) => {
-                    return Err(HttpError {
-                        url: url.to_string(),
-                        message: format!(
-                            "the body stalled for {DOWNLOAD_IDLE_TIMEOUT_SECONDS} seconds"
-                        ),
-                    });
-                }
-            };
-            let Some(received_frame) = next else {
-                break;
-            };
-            let frame = match received_frame {
-                Ok(received) => received,
-                Err(error) => {
-                    return Err(HttpError {
-                        url: url.to_string(),
-                        message: format!("reading the body failed: {error}"),
-                    });
-                }
-            };
-            if let Some(data) = frame.data_ref() {
-                if collected.len() + data.len() > max_bytes {
-                    return Err(HttpError {
-                        url: url.to_string(),
-                        message: format!(
-                            "the response is larger than the {max_bytes} bytes this lookup accepts"
-                        ),
-                    });
-                }
-                collected.extend_from_slice(data);
-            }
-        }
-        return Ok(HttpResponse {
-            status,
-            body: collected,
-        });
+        return get_from(url, max_bytes, || return self.send(url, headers)).await;
     }
 
     /// The download,
@@ -211,3 +163,70 @@ impl HyperClient {
         return Ok(hex_of_digest(hasher.finalize().as_slice()));
     }
 }
+
+/// Read one bounded response from the actual transport or a local sequence of body frames.
+async fn get_from<B, F>(
+    url: &str,
+    max_bytes: usize,
+    mut request: impl FnMut() -> F,
+) -> Result<HttpResponse, HttpError>
+where
+    B: hyper::body::Body<Data = hyper::body::Bytes> + Unpin,
+    B::Error: std::fmt::Display,
+    F: Future<Output = Result<hyper::Response<B>, HttpError>>,
+{
+    let response = request().await?;
+    let status: u16 = response.status().as_u16();
+    let mut body = response.into_body();
+    let mut collected: Vec<u8> = Vec::new();
+    loop {
+        let next = match tokio::time::timeout(
+            Duration::from_secs(DOWNLOAD_IDLE_TIMEOUT_SECONDS),
+            body.frame(),
+        )
+        .await
+        {
+            Ok(frame) => frame,
+            Err(_elapsed) => {
+                return Err(HttpError {
+                    url: url.to_string(),
+                    message: format!(
+                        "the body stalled for {DOWNLOAD_IDLE_TIMEOUT_SECONDS} seconds"
+                    ),
+                });
+            }
+        };
+        let Some(received_frame) = next else {
+            break;
+        };
+        let frame = match received_frame {
+            Ok(received) => received,
+            Err(error) => {
+                return Err(HttpError {
+                    url: url.to_string(),
+                    message: format!("reading the body failed: {error}"),
+                });
+            }
+        };
+        if let Some(data) = frame.data_ref() {
+            if collected.len() + data.len() > max_bytes {
+                return Err(HttpError {
+                    url: url.to_string(),
+                    message: format!(
+                        "the response is larger than the {max_bytes} bytes this lookup accepts"
+                    ),
+                });
+            }
+            collected.extend_from_slice(data);
+        }
+    }
+    return Ok(HttpResponse {
+        status,
+        body: collected,
+    });
+}
+
+/// In-memory controls for the stream and its byte bounds.
+#[cfg(test)]
+#[path = "the_bounded_get_and_the_download_tests.rs"]
+mod tests;
