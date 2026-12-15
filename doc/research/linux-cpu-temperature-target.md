@@ -151,6 +151,273 @@ The installation and the systemd unit will move to
 an `mpm`-managed path after the system-toolchain preference lands in `mpm-shadow`.
 [Installation migration][mpm-install] · [System-toolchain preference][mpm-preference]
 
+## Measured accuracy of the step controller 2026-12-15T07:48:00-05:00
+
+The owner reported on 2026-12-15 that `setMaxCpuTemp` "seems to be really inaccurate".
+A Claude Code session (Fable 5.2) measured the installed service on the 7950X workstation:
+kernel `7.3.8-1-cachyos`,
+`amd-pstate-epp` in active mode,
+boost on,
+an MSI MAG B850 TOMAHAWK MAX WIFI board.
+No other model vendor and no person has checked these measurements.
+Every figure comes from real work on the host;
+no load was generated for it.
+
+### Owner constraint on interfaces
+
+The owner said during this measurement:
+"We are not gonna use unofficial undocumented interfaces."
+This session reads that as keeping the controller to interfaces the kernel or the hardware vendor documents
+(hwmon,
+CPUFreq,
+powercap,
+the thermal sysfs),
+and as excluding tools that send undocumented firmware commands,
+writes to model-specific registers,
+and out-of-tree kernel modules.
+The board sensor driver `nct6687` on this host is an out-of-tree DKMS module
+(`modinfo nct6687` reports a path under `updates/dkms`),
+so no option reads it.
+
+### Method
+
+The service logs neither its target nor its samples,
+so past targets were recovered from the journal records sudo keeps of each `setMaxCpuTemp` call:
+
+- 2026-12-10T18:47:06-05:00 `85`
+- 2026-12-11T11:24:55-05:00 `off`
+- 2026-12-11T12:17:57-05:00 `85`
+- 2026-12-15T06:46:46-05:00 `90`
+- 2026-12-15T07:00:05-05:00 `off`,
+  followed by a reboot
+- 2026-12-15T07:26:08-05:00 `90`
+
+Long-run behaviour comes from the ten-second samples that `claude-cpu-watch` already writes to
+`~/.local/share/claude-cpu-cap/samples/`,
+split by those targets.
+"Under load" means samples whose one-minute load average was at least 16,
+half the thread count.
+[Claude watcher][claude-watcher]
+
+Short-run behaviour comes from two captures at 100 ms with the target at 90 °C:
+180 s from 2026-12-15T07:28:57-05:00
+and 300 s from 2026-12-15T07:34:45-05:00.
+Each sample read `Tctl`,
+`Tccd1`,
+`Tccd2`,
+every policy's `scaling_max_freq` and `scaling_cur_freq`,
+and per-CPU busy time from `/proc/stat`.
+A "busy CPU" spent at least half of the 100 ms outside idle.
+The capture files were scratch;
+the figures in this section are the record.
+
+### Findings
+
+#### Tctl settles about six degrees under the target
+
+With the target at 85 °C
+(38,401 samples,
+6,530 of them under load),
+`Tctl` under load had a mean of 79.2 °C,
+a median of 79.3,
+a 95th percentile of 81.6
+and a maximum of 85.3.
+It was under 82 °C in 96.7% of those samples,
+between 79 and 82 in 53.4%,
+and at or over 85 in 0.02%.
+
+The control arm is the 53 minutes on 2026-12-11 when the target was `off` during the same sustained work
+(317 samples):
+`Tctl` had a median of 88.3 °C and a maximum of 94.9.
+The service therefore does lower the temperature,
+and lowers it about six degrees further than asked.
+
+The average clock under load was 5,078 MHz in the three hours before that window and 5,029 MHz in the three after,
+against 5,282 MHz inside it.
+The one-minute load medians were 35.6,
+39.0
+and 45.4,
+so the work was similar but not identical.
+
+#### Chiplet readings exceed the target while Tctl does not
+
+In the same 85 °C samples under load,
+the highest of the three selected readings had a 95th percentile of 85.3 °C,
+a 99th of 88.5
+and a maximum of 93.5,
+and was at or over the target in 6.0% of them.
+At 90 °C the two captures peaked at 92.5 and 97.75 °C on `Tccd1`,
+while `Tctl` peaked at 89.4 and 88.0.
+
+`Tccd1` changed by as much as 31.9 °C between consecutive 100 ms samples.
+`Tctl` changed by at most 3.25 °C in 100 ms and 10.5 °C in 500 ms.
+The service samples every 500 ms,
+so a chiplet reading it compares is one instant of a signal that moves faster than its period.
+In the second capture,
+`Tctl` was under the 87 °C cut threshold at the nearest sample for seven of the nine cuts.
+The capture and the service sample at different instants,
+so that count is approximate.
+
+#### The ceiling moves in a sawtooth
+
+Under sustained work the ceiling repeated one cut followed by two restores about every two seconds.
+From 58 s to 66 s of the second capture it kept repeating one cut from 80 to 70 percent of the range
+and two restores back to 80 by way of 75.
+In frequency that is 5.31 GHz down to 5.02 and back by way of 5.17,
+while `Tctl` stayed between 82.8 and 85.9 °C against the 90 °C target.
+In the first capture a similar stretch of 15 s moved between 60 and 80 percent
+with `Tctl` at a mean of 84.0 °C.
+
+#### The first cuts change nothing
+
+A released policy has a ceiling of 5.88 GHz.
+In 1,661 samples at that ceiling with a busy CPU,
+the busy CPUs' mean frequency was under 5.60 GHz every time,
+with a median of 5.50.
+The first cut of ten points lands on 5.60 GHz,
+so it constrains nothing,
+and a cut only takes effect once the ceiling passes under the frequency the cores already run at.
+
+#### The kernel honours the ceiling in active mode
+
+In all 3,003 samples of the second capture no policy reported a frequency more than 1% over its ceiling.
+At each lowered ceiling the busy CPUs ran at it:
+5.27 GHz under a 5.31 GHz ceiling,
+5.00 under 5.02,
+4.70 under 4.73.
+This closes the open item on live kernel write verification for this host.
+
+#### A reboot clears the target
+
+The target file lives under `/run`,
+which a boot empties,
+and a missing file reads as `off`.
+After the boot of 2026-12-09T07:04:36-05:00 no target was set until 2026-12-10T18:47:06-05:00,
+35 hours 42 minutes later.
+In that window `Tctl` under load had a median of 83.5 °C,
+and `Tctl` reached 92.5 °C overall.
+
+#### Loop cost and the power counter
+
+systemd reported 3 min 27 s of CPU time for the service over 5 d 23 h 56 min at the 500 ms period,
+0.04% of one thread.
+`/sys/class/powercap/intel-rapl:0/energy_uj` (zone name `package-0`) is readable by root only;
+two reads half a second apart gave 96 W.
+[Linux powercap][powercap]
+
+### Causes in the code
+
+- `adjust_ceiling` in `package/cpu-temperature/cli/src/feedback.rs` cuts from `target - margin`,
+  restores only at or under `target - margin * 2`,
+  and holds between the two.
+  With the default margin of three degrees the only resting place is three to six degrees under the target,
+  which is where the samples sit.
+- `read_highest` in `package/cpu-temperature/cli/src/sensor.rs` takes the highest selected reading,
+  and the installed configuration selects `Tctl` together with both chiplet readings.
+- The steps are fixed fractions of the range from `scaling_min_freq` to `cpuinfo_max_freq`:
+  5 points to restore and 10 or 20 to cut.
+  On this host those are 0.14 GHz,
+  0.29 GHz
+  and 0.57 GHz,
+  so the ceiling cannot rest at the frequency that holds the target.
+- `Watcher::step` in `package/cpu-temperature/cli/src/service.rs` releases at the full range,
+  so every cut starts from the hardware maximum instead of from the running frequency.
+- `read_target` in `package/cpu-temperature/cli/src/target.rs` reads a missing file as `off`.
+- `run` in `package/cpu-temperature/cli/src/service.rs` logs errors and recovery only.
+
+## Prior art for holding a CPU temperature target
+
+Recorded 2026-12-15T07:48:00-05:00 by the same session,
+from the sources linked in each item.
+
+### The ACPI passive cooling equation
+
+The ACPI specification gives the operating system one equation for passive cooling:
+`ΔP[%] = _TC1 * (Tn - Tn-1) + _TC2 * (Tn - Tt)`,
+evaluated every `_TSP`,
+where `Tn` is the current temperature and `Tt` the target.
+The performance level is the previous level less that change,
+clamped to the allowed range.
+The first term reacts to the rate of change and the second to the distance from the target,
+so the level stops moving only when the temperature rests on the target.
+[ACPI passive cooling][acpi-passive]
+
+### The cputemp daemon
+
+`cputemp` is a userspace daemon with the same sensor and actuator as this service:
+it reads one hwmon `temp1_input`,
+which for `k10temp` is `Tctl`,
+and writes `scaling_max_freq` on every CPU.
+Its law is the ACPI equation in hertz:
+`nextFreq = curFreq + C1 * (targetTemp - curTemp) - C2 * (curTemp - prevTemp)`,
+with both constants at 20 MHz per degree per second and a default period of one second.
+Its README says AMD hosts may need `amd_pstate=passive` for the ceiling to be honoured;
+the measurement on this host found the ceiling honoured in active mode.
+[cputemp control law][cputemp-law]
+
+### The kernel step-wise governor
+
+`step_wise` moves a cooling device one state per polling interval,
+up while the zone is over its trip and heating,
+down while it cools.
+The installed controller is of this family,
+with unequal steps and a hold band.
+[Linux step-wise governor][step-wise]
+
+### The kernel power allocator governor
+
+`power_allocator` is a PID controller "with temperature as the control input and power as the controlled output".
+It adds an estimate of the power sustainable at the target,
+uses a separate proportional gain over and under the target,
+and accumulates the integral only while the error is under a cutoff.
+It needs a thermal zone whose cooling devices report power.
+This host has no thermal zone,
+so the governor is a design to learn from here,
+not a component to switch on.
+[Linux thermal power allocator][thermal-overshoot] · [Linux thermal sysfs][kernel-thermal]
+
+### thermald
+
+`thermald` takes every thermal zone as a sensor and acts on cooling devices.
+Its developer guide says the loop "runs every few seconds" by design,
+with one-second polling near a trip.
+Its default controller doubles the step on consecutive activations and releases linearly;
+a PID is optional.
+It measures package power from the RAPL energy counters each pass,
+and can start a cut from the measured state instead of from the last limit.
+Its README lists Intel drivers as what it prefers,
+and this host has no thermal zone for it to discover.
+[thermald control loop][thermald-loop] · [thermald PID control][thermald-pid]
+
+### Control theory applied to thermal management
+
+Skadron and coauthors compared PID variants with a response of fixed magnitude in simulation.
+With PID the trigger threshold could sit within 0.2 degrees of the maximum temperature without a thermal emergency,
+and the performance loss fell by 65% against the fixed response.
+[Skadron, Abdelzaher and Stan, HPCA 2002][skadron-2002]
+
+### Limits held by the processor itself
+
+On Intel processors the kernel exposes the firmware throttle temperature as a cooling device,
+`intel_tcc_cooling`.
+This session did not search for an AMD counterpart in the kernel.
+A search excerpt of a 3DNews review of the 7950X names a firmware setting,
+`Platform Thermal Throttle Limit`,
+that lowers the temperature the processor regulates itself to.
+The review page returned no article text to this session's fetches,
+and this board's firmware menu was not inspected,
+because that needs a reboot.
+Changing such a setting needs a reboot each time,
+which the live target was built to avoid.
+[Intel TCC cooling driver][intel-tcc]
+
+## Proposed control law
+
+The options,
+their ranking
+and the decisions waiting for the owner are in the planning record.
+[Control law proposal][control-law-plan]
+
 [amd-7950x]: https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html
 [hwmon-temps]: https://docs.kernel.org/hwmon/sysfs-interface.html#temperatures
 [k10temp]: https://docs.kernel.org/hwmon/k10temp.html#:~:text=Tctl%20is%20the%20processor%20temperature%20control%20value
@@ -171,3 +438,11 @@ an `mpm`-managed path after the system-toolchain preference lands in `mpm-shadow
 [implementation]: ../../package/cpu-temperature/cli/README.md
 [mpm-install]: https://github.com/Aquaticats/Monochromatic/issues/6317
 [mpm-preference]: https://github.com/Aquaticats/Monochromatic/issues/6316
+[acpi-passive]: https://uefi.org/specs/ACPI/6.5/11_Thermal_Management.html#:~:text=The%20following%20equation%20should%20be%20used%20by%20OSPM
+[cputemp-law]: https://github.com/shibatch/cputemp/blob/0d26790bbae7b4025c1e7fa628684d7a33d89a7f/cputemp.cpp#L276-L289
+[step-wise]: https://github.com/torvalds/linux/blob/v7.3/drivers/thermal/gov_step_wise.c#L20-L30
+[thermald-loop]: https://github.com/intel/thermal_daemon/blob/710b9a2c4b08f332325d128c0ef7853a70738191/DEVELOPER.md#5-the-control-loop
+[thermald-pid]: https://github.com/intel/thermal_daemon/blob/710b9a2c4b08f332325d128c0ef7853a70738191/DEVELOPER.md#64-pid-control
+[skadron-2002]: https://www.cs.virginia.edu/~skadron/Papers/thermal_ct_hpca02.abstract.html#:~:text=This%20cuts%20the%20performance%20loss%20of%20DTM%20by%2065%25
+[intel-tcc]: https://github.com/torvalds/linux/blob/v7.3/drivers/thermal/intel/intel_tcc_cooling.c#L3-L4
+[control-law-plan]: ../planning/cpu-temperature-service-control-law-that-settles-on-its-target.md
