@@ -1685,6 +1685,26 @@ The cost is invisible in any single worktree,
 because no snapshot owns those blocks;
 it shows up only as space that no file seems to use.
 
+A newly created managed ZFS clone has one exception to the lock rule.
+The wrapper requires the entire lock it wrote for that add,
+including the nonce and the final newline.
+It also needs a creation marker for the completed binding,
+the same Git registration and a live mount of the recorded dataset.
+The service checks the files,
+processes,
+registration and lock again while it has the exclusive right to remove this slot.
+It uses the same unforced ZFS removal as `git worktree remove`.
+Success destroys the clone and its own snapshots.
+Git keeps the branch.
+
+An older clone,
+a resumed add,
+a personal or damaged lock and an uncertain mount all stay for manual inspection.
+A service still running the earlier binary also keeps the clone.
+The wrapper never retries a refused clone removal through ordinary Git.
+The [combined Git and Cargo checks](../../../doc/troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md#what-a-confirmed-removal-changes)
+show how to check what happened to the mount.
+
 **The wrapper removes a worktree by itself when the branch it holds lands.**
 When a `git merge` run through this wrapper lands a branch on the branch the merge ran in,
 every linked worktree whose checked-out branch that merge brought in is removed,
@@ -1718,8 +1738,7 @@ provided all of these hold:
    and the commit service reads them again immediately before it destroys the worktree;
    what no look can keep is an add that lands between that last look and the destroy,
    which is the window Git's own removal takes for every write and lock in the tree it deletes;
-- the worktree is not the one the merge runs in,
-   and it is not locked;
+- the merge is running in a different worktree and the candidate has no personal lock.
 - no merge,
    rebase,
    cherry-pick,
@@ -5950,8 +5969,8 @@ After the branch moved,
 every linked worktree whose checked-out branch this merge brought in is removed by itself when
 it is recorded as one this program made,
 its branch holds a commit of its own,
-it is not the worktree the merge runs in,
-it is not locked,
+the merge runs in a different worktree,
+no personal lock is present,
 no operation is in progress in it,
 no process works inside it,
 no subvolume of its own stands below its root,
@@ -9284,7 +9303,12 @@ The line goes when the worktree is removed or is replaced by another one at the 
 
 The creation record for automatic removal is
 `worktrees/<name>/monochromatic-git-policy-cli-worktree-added` under the common Git directory.
-It names the linked worktree's path and disappears with its registration.
+For an ordinary add it records the linked worktree's absolute pathname.
+A fresh managed ZFS add instead writes `zfs-clone-v1` and the SHA-256 digest of the completed binding.
+That digest covers the nonce,
+folder identities and ZFS identifiers.
+A queued removal carries the same digest so a later occupant cannot inherit the request.
+Both forms disappear with their own registration.
 A merge checks this record before considering the other
 [conditions for automatic removal](#what-a-worktree-snapshot-holds-and-when-the-wrapper-removes-one).
 The ZFS mount service keeps separate identity records for mounting and explicit removal.
