@@ -86,14 +86,31 @@ opened read only with its own configuration and an empty cache:
 After that `kopia repository status` works without the namespace,
 from Kopia's cache.
 
+That alone holds only while the cache does.
+
+### Let Kopia's full maintenance retire the file
+
+Full maintenance folds settled epochs into one range index once at least seven have passed the last one
+([`getRangeToCompact`](https://github.com/kopia/kopia/blob/v0.23.1/internal/epoch/epoch_manager.go#L616-L632)),
+and a later open reads the range file in their place.
+Kopia runs it by itself after a command that ended without an error,
+when it is due.
+Here it wrote the range index of epochs 12 to 19 at 2026-12-15T16:22:01-05:00.
+
+Read afterwards,
+with the mount still serving the corrupt bytes:
+the repository opened read only with an empty cache,
+fetched the two range files and no single-epoch file,
+and listed its snapshots.
+So the damaged file is no longer read.
+
 Tradeoff:
-it holds only while the cache does.
-The lasting end is Kopia's own full maintenance,
-which folds settled epochs into one range index once at least seven have passed the last one
-([`getRangeToCompact`](https://github.com/kopia/kopia/blob/v0.23.1/internal/epoch/epoch_manager.go#L616-L632)).
-Epochs 12 to 19 qualify here,
-and a later open then reads the range file and not this one.
-Whether that has happened is the last section.
+maintenance also collects contents no snapshot uses.
+Beside it,
+each new snapshot lets the retention policy expire old ones of its source,
+counted back from the newest:
+262 hourly snapshots of 2026-11-02 to 2026-11-16 went that way on this first run after a month,
+by the policy's own numbers.
 
 ## What does not work
 
@@ -119,11 +136,13 @@ The corrupt host is pCloud's to mend,
 and writing to pCloud is the owner's decision.
 No search of pCloud's or Kopia's trackers for the same report has been made.
 
-## What stays open at 2026-12-15T16:18:17-05:00
+## What stays open
 
-- Whether full maintenance has written the range file,
-  and whether the repository then opens with an empty cache.
-- Whether any data pack is served corrupt too.
-  The 10,316 packs were not read:
-  `checksumfile` speaks for pCloud's record and not for what a host sends.
-  Kopia detects such a pack when it reads it and cannot restore from it while the host sends bad bytes.
+Whether any data pack is served corrupt too.
+The 10,316 packs were not compared:
+`checksumfile` speaks for pCloud's record and not for what a host sends.
+A read-back of one percent of the files of each source's newest snapshot was started at 2026-12-15T16:23:04-05:00.
+The first six sources came back with no error at 16:24:07;
+the other four were still being read.
+What the pCloud client already held in its local cache it served from there,
+so a clean read says what the mount gives and not what each host sends.

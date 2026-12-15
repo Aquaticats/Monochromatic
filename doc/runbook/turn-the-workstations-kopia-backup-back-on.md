@@ -306,11 +306,11 @@ Measured 2026-12-15 unless a date says otherwise:
   the last Kopia snapshot creation of 2026-11-16T23:55:11Z.
   Its older snapshots remain in the pCloud repository,
   which the absent mount keeps unreadable.
-- The two sources on the encrypted drive,
-  `/mnt/encrypted/Archive` and `/mnt/encrypted/low`,
-  are not in the Garage sync,
-  and every retained Kopia summary from 2026-11-12T23:01:53Z onward reports at least one of them missing.
-  Their newest snapshots are unknown until the repository is reachable.
+- Of the two sources on the encrypted drive,
+  `low` was backed up again on 2026-12-15,
+  and `Archive` has its snapshot of 2026-11-12T22:01Z
+  (the section "Three sources whose folders are gone").
+  Neither is in the Garage sync.
 - ZFS and Sanoid snapshots,
   the Btrfs snapshots of the encrypted drive,
   and `/mnt/encrypted/old-nvme-live-files-2026-11-28` are on this machine only,
@@ -1037,19 +1037,38 @@ Adding it stores the checkout tree in the repository and grows the hourly upload
 and reverses a deliberate exclusion.
 The owner has not chosen whether to add it.
 
-### Whether the encrypted-drive sources stay in the Kopia job
+### Three sources whose folders are gone
 
-Mechanism:
-the repository's existing source list includes `/var/mnt/encrypted/Archive`
-and `/var/mnt/encrypted/low`;
-on this operating system `/var/mnt/encrypted` is a symlink to `/mnt/encrypted`,
-so they are reachable whenever the encrypted drive is mounted.
-Keeping them stores their snapshots in the same repository but gives up a clean service result
-while the drive is locked at an hourly trigger:
-the retained runs from 2026-11-12T23:01:53Z onward failed on at least one of them,
-and the service's `ExecStartPre` checks `/mnt/pcloud`,
-not `/mnt/encrypted`.
-Removing them from the policy stops those errors but leaves the encrypted drive's media with no off-machine copy.
-The owner has not chosen between them.
+Settled by the session on 2026-12-15,
+with the owner's veto open.
+The first run under this operating system backed up six of the ten sources and failed on three whose folders do not exist:
+
+- `/var/mnt/encrypted/Archive`,
+  which is the file `Archive.sqfs` on the same drive now;
+- the place `~/Plain` had on the previous operating system;
+- a temporary folder of an application that was installed another way there.
+
+The tenth is the checkout,
+left out on purpose.
+
+Each of the three now has the policy `manual`,
+so `snapshot create --all` passes over it.
+Its snapshots stay in the repository and can be restored.
+To undo it for one:
+`kopia policy set --manual=false <account>@<host>:<path>`,
+the name `kopia snapshot list --all` prints.
+
+One missing source costs more than itself:
+Kopia runs its maintenance only after a command that ended without an error
+([`cli/app.go`](https://github.com/kopia/kopia/blob/v0.23.1/cli/app.go#L523-L529)),
+so no maintenance ran from 2026-11-12,
+the day `Archive` went missing,
+until the sources were set aside.
+
+What it gives up:
+changes made to the archive after its snapshot of 2026-11-12T22:01Z,
+if any,
+have no off-machine copy.
+`Archive.sqfs` itself is not backed up.
 
 [checkout exclusion]: ../troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
