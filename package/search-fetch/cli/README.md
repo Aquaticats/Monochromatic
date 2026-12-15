@@ -120,7 +120,7 @@ A failing run leaves stdout empty.
 ## Exit codes
 
 Exit codes and stream ownership are recorded once in
-[doc/decision/cli-output-and-exit-codes.md](../../doc/decision/cli-output-and-exit-codes.md):
+[doc/decision/cli-output-and-exit-codes.md](../../../doc/decision/cli-output-and-exit-codes.md):
 
 - `0`:
   success,
@@ -137,7 +137,7 @@ Exit codes and stream ownership are recorded once in
 `process.exitCode` is set explicitly only for the non-standard code `2`;
 `0` and `1` come from normal return and thrown errors.
 
-Argument parsing follows [doc/decision/cli-arg-validation.md](../../doc/decision/cli-arg-validation.md):
+Argument parsing follows [doc/decision/cli-arg-validation.md](../../../doc/decision/cli-arg-validation.md):
 `node:util` `parseArgs` in strict mode plus the shared Valibot tool specs.
 
 ## Configuration
