@@ -64,10 +64,20 @@ merged upstream's pull request 209 into the fork,
 which asks for the password and a login code,
 built and installed that client,
 and bounded the unit's restarts.
-What is left needs a person:
-step 12,
-one login by hand with the account's password.
-The Steps count sixteen now.
+
+State at 2026-12-15T16:17:46-05:00:
+the owner ran the login by hand,
+and it reached `READY`.
+AppArmor had refused the mount;
+the rule for it is step 11 now.
+Kopia then refused the repository because of one corrupt download,
+which the session worked around with the repository kept as it is.
+The fork's client no longer aborts when it is stopped
+([the record](../troubleshooting/pcloud-console-client-finalize-command-aborts-on-free-of-an-unset-pointer.md)).
+`pcloud.service` is enabled and mounted,
+and the first backup run since 2026-11-16 was started at 2026-12-15T16:17:07-05:00.
+The step numbers in the paragraph before this one are those of its time;
+the Steps count seventeen now.
 The answer is recorded in
 [the decision record of the day](../decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md).
 
@@ -95,7 +105,8 @@ The What to check section gives the read-only checks to run after the Steps.
     link `~/.pcloud` to the kept state directory and create the `/mnt/pcloud` mountpoint.
     Expected:
     `readlink --canonicalize ~/.pcloud` prints `/mnt/encrypted/pcloud`.
-4.  Save `~/.config/systemd/user/pcloud.service`.
+4.  Let AppArmor's `fusermount` profile mount there,
+    and save `~/.config/systemd/user/pcloud.service`.
     Expected:
     the file exists.
 5.  Log in to pCloud once by hand in a terminal,
@@ -105,7 +116,7 @@ The What to check section gives the read-only checks to run after the Steps.
     then stop that client with **Ctrl+C**.
     Expected:
     a status line ending `status is READY`.
-6.  Start the service,
+6.  Enable and start the service,
     with no reload of the user service manager.
     Expected:
     `mountpoint /mnt/pcloud` prints `/mnt/pcloud is a mountpoint`.
@@ -137,14 +148,15 @@ and it did:
 the fork's tree builds in a capped container,
 and the built client prints its help text there and on this workstation.
 
-Mounting the cloud folder,
-writing under `/usr/local`,
+Until the afternoon of 2026-12-15 the steps that mount,
+write under `/usr/local`,
 `/mnt` and `/etc`,
-and starting or enabling the user units are actions this agent run may not take:
-the project's rules forbid mounting,
-changing the host and asking the service manager to act,
-and the owner reserved approval for mounting the cloud folder and enabling the timer.
-The owner runs the Steps by hand.
+or start units were the owner's.
+The owner then gave them to the session,
+"You run everything.",
+so one step is left that only a person can do:
+the login,
+which needs the account's password.
 
 ### Command forms read
 
@@ -314,8 +326,9 @@ TODO | DONE
   and the blocks use Bash syntax.
 - `sudo` works and `/mnt/encrypted` is mounted:
   `mountpoint /mnt/encrypted` prints `/mnt/encrypted is a mountpoint`.
+  `/etc/systemd/system/mount-860.service` unlocks and mounts it by itself at every boot.
   If it is not mounted,
-  unlock and mount the encrypted drive as the
+  read that unit's journal and the
   [migration runbook](migrate-bazzite-to-cachyos-zfsbootmenu.md) describes before continuing.
 - `podman` and `git` are installed,
   and the network reaches GitHub,
@@ -342,7 +355,7 @@ TODO | DONE
 - The pCloud state directory `/mnt/encrypted/pcloud` exists with `data.db`
   (dated 2026-11-16T20:01:09-05:00 before these Steps) and `Cache`.
   The session that database saved is no longer accepted by pCloud,
-  so step 12 asks for the pCloud password:
+  so step 13 asks for the pCloud password:
   have it ready,
   and have at hand the phone or other device pCloud sends login codes to.
   Have the pCloud account name ready for the `<account>` placeholder in the unit;
@@ -512,7 +525,25 @@ TODO | DONE
     `ls --directory --format=long /mnt/pcloud` shows a `drwxr-xr-x` directory owned by the account,
     and `mountpoint /mnt/pcloud` prints `/mnt/pcloud is not a mountpoint` and exits with status 32.
 
-11. Save `~/.config/systemd/user/pcloud.service` with this content,
+11. Let the `fusermount` AppArmor profile mount at `/mnt/pcloud`:
+
+    ```sh
+    # /etc/apparmor.d/local/fusermount (three rules appended)
+    printf '%s\n' '/mnt/pcloud/ r,' 'mount fstype={fuse,fuse.*} -> /mnt/pcloud/,' 'umount /mnt/pcloud/,' \
+      | sudo tee --append /etc/apparmor.d/local/fusermount
+    sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/fusermount
+    ```
+
+    Expected:
+    `tee` prints the three rules,
+    and `sudo grep --count /mnt/pcloud/ /etc/apparmor.d/local/fusermount` prints `3` or more.
+    Skip this step when that command already prints `3` or more.
+    Without it the client logs in,
+    reaches `READY`,
+    and prints `fusermount: failed to open mountpoint for reading: Permission denied`
+    ([the record](../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md)).
+
+12. Save `~/.config/systemd/user/pcloud.service` with this content,
     replacing `<account>` with the pCloud account name:
 
     ```ini
@@ -521,7 +552,10 @@ TODO | DONE
     Description=pCloud Drive (FUSE mount at /mnt/pcloud)
     # Data dir ~/.pcloud is a symlink onto the encrypted drive at /mnt/encrypted,
     # so the encrypted mount must be present before pcloudcc opens its database.
-    RequiresMountsFor=/mnt/encrypted
+    # mount-860.service mounts that drive some seconds after this manager starts. BindsTo= keeps this
+    # unit untouched until then; being wanted by the mount unit is what starts it when the drive appears.
+    BindsTo=mnt-encrypted.mount
+    After=mnt-encrypted.mount
     # A crash may be followed by a new start, but only a few times: every start logs in to the account.
     StartLimitIntervalSec=300
     StartLimitBurst=3
@@ -541,17 +575,16 @@ TODO | DONE
     TimeoutStopSec=20
 
     [Install]
-    WantedBy=default.target
+    WantedBy=default.target mnt-encrypted.mount
     ```
 
     Expected:
     the file exists.
-    `grep --fixed-strings 'RequiresMountsFor=/mnt/encrypted' ~/.config/systemd/user/pcloud.service` prints the line.
-    `RequiresMountsFor=/mnt/encrypted` replaces the old unit's `/var/mnt/encrypted` because
-    this operating system mounts the drive at `/mnt/encrypted` and `/var/mnt/encrypted` is a symlink to it;
-    `systemd.unit(5)` says `RequiresMountsFor=` adds `Requires=` and `After=` dependencies
-    for the mount units needed to access the path,
-    and the user manager reports `mnt-encrypted.mount` loaded and active.
+    `grep --fixed-strings 'BindsTo=mnt-encrypted.mount' ~/.config/systemd/user/pcloud.service` prints the line.
+    The old unit's `RequiresMountsFor=` holds nothing back here:
+    the user manager makes the mount's unit from the kernel's mount table,
+    and a service that names only `RequiresMountsFor=` starts at a login where the drive is still away
+    ([measured in a container](../research/how-a-user-unit-starts-once-a-drive-is-mounted-after-login-measured-2026-12-15.md)).
     The `finalize` command is listed in the upstream pCloud Console Client README's Usage section
     as stopping the running daemon.
     The three restart settings are the session's of 2026-12-15:
@@ -562,13 +595,13 @@ TODO | DONE
     and would log in,
     without end.
 
-12. Log in to pCloud once by hand.
+13. Log in to pCloud once by hand.
     Open a terminal of your own
     (not a command typed into an agent's prompt,
     whose output goes to its model provider) and run:
 
     ```sh
-    # one login in the foreground; the account name is read from the unit file of step 11
+    # one login in the foreground; the account name is read from the unit file of step 12
     bash -c '/usr/local/bin/pcloudcc --username "$(sed --quiet "s/^ExecStart=.* --username \([^ ]*\) .*/\1/p" ~/.config/systemd/user/pcloud.service)" --password --savepassword --mountpoint /mnt/pcloud'
     ```
 
@@ -602,15 +635,16 @@ TODO | DONE
     which lives on the encrypted drive:
     `sqlite3 -readonly /mnt/encrypted/pcloud/data.db "select count(*) from setting where id='pass'"`
     prints `0` when none is left.
-    Nobody has run this step yet:
-    the prompts are quoted from the source of the merged pull request,
-    and the first run of it is this one.
+    The owner ran this step on 2026-12-15 and reached `status is READY`.
+    Whether pCloud asked for a login code that day is not recorded.
 
-13. Start the pCloud service,
+14. Enable and start the pCloud service,
     with no reload of the user service manager before it:
 
     ```sh
-    # start the pCloud FUSE mount; the manager reads the new unit file at this first load
+    # let it start by itself from the next boot on, then start the FUSE mount now;
+    # the manager reads the new unit file at this first load
+    systemctl --user enable --no-reload pcloud.service
     systemctl --user start pcloud.service
     ```
 
@@ -627,6 +661,10 @@ TODO | DONE
     at 2026-12-15T14:34:20-05:00.
 
     Expected:
+    `enable` prints two `Created symlink` lines,
+    one under `default.target.wants` and one under `mnt-encrypted.mount.wants`,
+    and a line that the second is a dependency of a unit that does not exist;
+    both links are wanted.
     `mountpoint /mnt/pcloud` prints `/mnt/pcloud is a mountpoint`,
     within a few seconds of the start.
     That line is the test:
@@ -646,11 +684,11 @@ TODO | DONE
     A line `userinfo returned error 2000 Log in failed.` in the first,
     or `Saved login token rejected by pCloud (BAD_LOGIN_TOKEN)` in the second,
     means pCloud rejected the saved session:
-    run step 12 again.
+    run step 13 again.
     The unit does not start the client again after such an exit,
     so one start is one login.
 
-14. Check that Kopia reads the repository and list the existing snapshots:
+15. Check that Kopia reads the repository and list the existing snapshots:
 
     ```sh
     # Read-only checks against the restored repository
@@ -665,7 +703,14 @@ TODO | DONE
     with the newest timestamp per source readable in each block.
     The checkout's newest record remains 2026-11-09T05:04:08Z because of its exclusion policy.
 
-15. Run one snapshot now and wait for it to finish:
+    When the first command prints nothing and Kopia says `cipher: message authentication failed`,
+    do not initialize the repository again and run no `kopia index recover`:
+    on 2026-12-15 one of pCloud's two download hosts sent a corrupt copy of one index file
+    while the stored file was good.
+    [The record](../troubleshooting/pcloud-download-host-sends-a-corrupt-copy-of-one-kopia-index-file.md)
+    says how to tell and what was done.
+
+16. Run one snapshot now and wait for it to finish:
 
     ```sh
     # one snapshot run through the installed service
@@ -690,7 +735,7 @@ TODO | DONE
     the journal names the failing source;
     do not enable the timer until the run succeeds.
 
-16. Enable the hourly timer and start it,
+17. Enable the hourly timer and start it,
     with no reload of the user service manager:
 
     ```sh
@@ -710,9 +755,13 @@ TODO | DONE
     then hourly (`OnActiveSec=1min` and `OnUnitActiveSec=1h` in the installed timer).
     The timer starts another run about a minute after it is enabled;
     keep `/mnt/pcloud` mounted.
-    After a reboot,
-    unlock `/mnt/encrypted` and run `systemctl --user start pcloud.service`
-    before the hourly run can pass the service's `/mnt/pcloud` precondition.
+    After a reboot nothing is to be done by hand:
+    the account lingers,
+    so its user manager starts at boot;
+    `mount-860.service` then unlocks and mounts the drive;
+    `pcloud.service` starts when it appears;
+    and a timer run that comes too early fails its `/mnt/pcloud` check and tries again five minutes later.
+    This has not been seen across a boot yet.
 
 ## What to check
 
@@ -781,8 +830,8 @@ or the snapshots already in the repository.
     `systemctl --user is-active pcloud.service` prints `inactive`.
     `mountpoint /mnt/pcloud` prints `/mnt/pcloud is not a mountpoint` and exits with status 32.
     The unit's `ExecStop` and `ExecStopPost` run `finalize` and `fusermount -u /mnt/pcloud`.
-    If `pcloud.service` was enabled,
-    also run `systemctl --user disable --no-reload pcloud.service`
+    Then run `systemctl --user disable --no-reload pcloud.service`,
+    which removes the two links,
     and expect `systemctl --user is-enabled pcloud.service` to print `disabled`.
 
 3.  Remove the unit file:
@@ -894,7 +943,9 @@ storage and cost:
   Gives up:
   the unmaintained pCloud 2.0.1 console client pinned from the previous operating system,
   FUSE 2 and the loader configuration,
-  a manual unlock and manual `pcloud.service` start after each boot,
+  (this page said until 2026-12-15 that the drive is unlocked by hand after each boot;
+  it is not:
+  `mount-860.service` unlocks and mounts it when the account's user manager starts),
   and one provider for the off-machine copy;
   the [Kopia missing pack repair](../troubleshooting/kopia-missing-pack-repair.md)
   found missing pack blobs with FUSE visibility consistent,
@@ -942,7 +993,7 @@ storage and cost:
   Pro:
   a native Kopia backend with no FUSE mount,
   no abandoned client
-  and no manual mount after each unlock.
+  and no mount to keep up.
 - **Move to a different S3-compatible provider.**
   Mechanism:
   the same Kopia S3 backend with another provider's endpoint and bucket
@@ -971,24 +1022,6 @@ at the cost of a new paid account and the same history move;
 rclone mount ranks last because it puts Kopia's storage contract on a VFS cache
 the owner already recorded as unreliable,
 without a gain over the Steps beyond using an installed binary.
-
-### Whether pCloud starts by itself after boot
-
-Mechanism:
-the Steps leave `pcloud.service` disabled and start it by hand,
-because `~/.pcloud` is a symlink to `/mnt/encrypted/pcloud`
-and the encrypted drive is unlocked by hand after each boot.
-Keeping manual start gives up automatic recovery after a reboot until the owner starts the service.
-Enabling `pcloud.service` would need the client start after the encrypted drive is available:
-moving `~/.pcloud` into the unencrypted home folder lets it start at login
-but stores the client database and cache outside the encrypted drive;
-automating the drive unlock with a stored key lets both start without a passphrase
-but removes the deliberate manual unlock boundary.
-The owner has not chosen among these.
-A third way is being measured on 2026-12-15,
-in a container:
-the owner still unlocks the drive by hand,
-and the unit then starts by itself.
 
 ### Whether the checkout gets an off-machine copy
 

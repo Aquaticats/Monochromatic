@@ -10,6 +10,16 @@ and it cites no owner acceptance.
 The measurements ran on 2026-12-15 from 2026-12-15T20:47:28+00:00 to 2026-12-15T20:57:13+00:00 inside containers whose systemd was `systemd 262 (262.2-1-arch)`,
 the version the workstation's user manager reports.
 
+Correction by the coordinating session,
+whose brief gave this round a wrong premise:
+the workstation's drive is not unlocked by hand.
+`mount-860.service`,
+a system unit,
+unlocks and mounts it some seconds after the account's user manager starts,
+so the measured case,
+a mount that appears after the manager,
+is what happens at every boot.
+
 ## What the workstation reads
 
 The workstation was read only,

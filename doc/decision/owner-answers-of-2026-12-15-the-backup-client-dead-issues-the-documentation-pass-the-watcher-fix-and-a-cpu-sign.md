@@ -403,3 +403,28 @@ while three other files of the repository matched exactly.
 So the stored data was not shown broken;
 the client's read of that file was.
 The session initializes nothing unless the bytes the server itself sends fail Kopia.
+
+Settled the same afternoon:
+the repository is kept.
+One of pCloud's two download hosts sends a corrupt copy of one index file;
+the other sends the stored bytes,
+and with those Kopia opens the repository with its 539 snapshots
+([the record](../troubleshooting/pcloud-download-host-sends-a-corrupt-copy-of-one-kopia-index-file.md)).
+
+### "I don't really want to unlock anything manually?"
+
+Typed while the session worked,
+after the session had written that the owner keeps unlocking the encrypted drive by hand and pCloud then starts by itself:
+
+> I don't really want to unlock anything manually?
+
+The session had taken "by hand" from the backup runbook,
+and the runbook was wrong:
+since 2026-11-28 `mount-860.service` unlocks and mounts the drive when the account's user manager starts,
+with a key file on the encrypted system disk.
+The runbook is corrected.
+`pcloud.service` is now enabled and bound to that mount,
+so it starts when the drive appears,
+at every boot,
+with nothing for the owner to do.
+That has not been seen across a boot yet.
