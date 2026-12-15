@@ -42,6 +42,74 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
+## Open: two small choices the documentation repairs met (recorded 2026-12-15T17:54:19-05:00)
+
+Neither holds any work up.
+
+### May CSS written through `hyperscript` use `inset`
+
+Two of the project's own texts disagree (issue 2249).
+`.agents/skills/css/SKILL.md` calls `inset` a fine shorthand because it sets one concept,
+like `gap` and `border-radius`.
+`package/hyperscript/core/src/css/disallowed-properties.ts` bans it as a shorthand,
+so a checked style that uses it is a type error.
+The site uses it today,
+twice in `package/ssg/aquati.cat/src/component/site-search.ts` and once in `post-card.ts`.
+
+1.  Allow it (recommended):
+    the type drops `inset` from its list.
+    For:
+    both texts agree,
+    and the site's three uses stay.
+    Against:
+    one shorthand more in checked styles.
+2.  Ban it:
+    the skill drops `inset` from its examples,
+    and the three uses become `inset-block` and `inset-inline`.
+    For:
+    every shorthand is treated alike.
+    Against:
+    two lines for what one says,
+    and work on a live site.
+
+Ranking:
+1 over 2,
+because the skill gives a reason for `inset` and the type's comment gives none.
+
+### Which font draws the code in the music player's template editor
+
+The desktop app asks for `Noto Sans Mono` in three places of `ui/template_editor.slint` and does not bring it along (issue 5205).
+On a machine without that font the code is drawn in whatever the system falls back to.
+The app brings `Inter` along for its other text,
+0.9 MB.
+
+1.  Bring it along (recommended):
+    one weight of `Noto Sans Mono`,
+    about 0.6 MB,
+    with its license text.
+    For:
+    the editor looks the same on every machine,
+    as the rest of the window does.
+    Against:
+    a larger download.
+2.  Ask the system for its own monospace font:
+    the three places name the generic family,
+    as the Android app does.
+    For:
+    nothing to ship.
+    Against:
+    the columns look different on each machine.
+3.  Leave it:
+    the README says what happens today.
+    Against:
+    a machine without the font can draw the code in a font whose letters differ in width.
+
+Ranking:
+1 over 2,
+because the app already brings its text font along for this reason;
+2 over 3,
+because a monospace font of any kind keeps the columns straight.
+
 ## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
 
 The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,
