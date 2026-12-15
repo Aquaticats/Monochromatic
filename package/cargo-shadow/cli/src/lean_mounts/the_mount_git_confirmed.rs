@@ -48,8 +48,8 @@ pub(super) struct Observations<'a> {
     pub(super) boot: &'a str,
     /// Whole filesystems and other mounts visible to this pass.
     pub(super) lines: &'a [MountLine],
-    /// Configured mounts remain protected even while absent.
-    pub(super) declared: &'a [PathBuf],
+    /// A missing declaration list cannot prove that a mount was never configured.
+    pub(super) declared: Option<&'a [PathBuf]>,
     /// Read the mount holding a path without triggering an automount.
     pub(super) unique: &'a dyn Fn(&Path) -> Option<u64>,
     /// A rehearsal can observe live mounts but cannot forget one.
@@ -251,10 +251,9 @@ impl Observations<'_> {
         return matches!(number.parse::<u64>(), Ok(mount) if mount != checkout && mount != 0)
             && digest_is_valid(digest)
             && point.to_str() == Some(path)
-            && !self
-                .declared
-                .iter()
-                .any(|named| return named.starts_with(point))
+            && self.declared.is_some_and(|names| {
+                return !names.iter().any(|named| return named.starts_with(point));
+            })
             && !self
                 .lines
                 .iter()
@@ -317,12 +316,13 @@ impl Observations<'_> {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// if (reused) dropEvidenceOnly()
-    /// else if (confirmed && !dryRun) retire()
+    /// else if (confirmed) dryRun ? preview() : retire()
     /// ```
     pub(super) fn reconcile(
         &self,
         observations: &mut BTreeMap<PathBuf, String>,
         points: &mut BTreeSet<PathBuf>,
+        notes: &mut Vec<String>,
     ) -> Vec<PathBuf> {
         let mut retired = Vec::new();
         observations.retain(|point, observation| {
@@ -348,11 +348,18 @@ impl Observations<'_> {
             if let Ok(found) = std::fs::symlink_metadata(point) {
                 return found.is_dir() && Self::original_binding(root, slot, observation);
             }
-            if !self.dry_run && self.confirmed(point, observation) && points.remove(point) {
-                retired.push(point.clone());
-                return false;
+            if !points.contains(point) || !self.confirmed(point, observation) {
+                return true;
             }
-            return true;
+            if self.dry_run {
+                notes.push(format!(
+                    "mount record: would retire {point:?} on a real pass because Git confirmed destruction of this exact clone. This dry run keeps the mount protected."
+                ));
+                return true;
+            }
+            points.remove(point);
+            retired.push(point.clone());
+            return false;
         });
         return retired;
     }
@@ -420,8 +427,8 @@ pub(in crate::lean_mounts) fn remember_for_run(
         boot: boot.trim(),
         lines: &lines,
         unique: &unique_number,
-        declared: names.unwrap_or_default(),
-        dry_run: dry_run || names.is_none(),
+        declared: names,
+        dry_run,
     };
     let _writer = match claim_writer(directory) {
         Ok(file) => file,

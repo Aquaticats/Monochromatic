@@ -725,19 +725,19 @@ fn remember_in(
     let mut points: BTreeSet<PathBuf> = record.points;
     let mut observations = record.observations;
     let previous = observations.len();
-    let retired = facts
-        .map(|found| return found.reconcile(&mut observations, &mut points))
-        .unwrap_or_default();
-    changed |= observations.len() != previous;
-    let mut added: usize = 0;
-    // What: `left_out` is one line per folder this pass saw a file system mounted at that no line of the record may hold.
-    // Why: a folder the record cannot name is a folder the rule will not know, and a silence would read as though it were named.
+    // What: keep proposed retirements and skipped mounts in the same report.
+    // Why: a dry run can have something to tell the user even when no file needs rewriting.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const leftOut: string[] = []
+    // const notes: string[] = []
     // ```
-    let mut left_out: Vec<String> = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
+    let retired = facts
+        .map(|found| return found.reconcile(&mut observations, &mut points, &mut notes))
+        .unwrap_or_default();
+    changed |= observations.len() != previous;
+    let mut added: usize = 0;
     for point in mounted {
         if !point.is_dir() {
             continue;
@@ -748,7 +748,7 @@ fn remember_in(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const why = whyNotOneLine(point); if (why !== undefined) { leftOut.push(`mount record: ${point} ${why}, ...`); continue }
+        // const why = whyNotOneLine(point); if (why !== undefined) { notes.push(`mount record: ${point} ${why}, ...`); continue }
         // ```
         if let Some(why) = why_not_one_line(point) {
             // What: `{point:?}` is the path in Rust's own quoted form, which writes a line feed as `\n` and a carriage
@@ -758,9 +758,9 @@ fn remember_in(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // leftOut.push(`mount record: ${JSON.stringify(point)} ${why}, ...`)
+            // notes.push(`mount record: ${JSON.stringify(point)} ${why}, ...`)
             // ```
-            left_out.push(format!(
+            notes.push(format!(
                 "mount record: {point:?} {why}, so it is not written into the record; a file system unmounted from it later is a folder this tool will not know, and what lies under it will read as gone"
             ));
             continue;
@@ -790,15 +790,15 @@ fn remember_in(
     // ```
     changed = changed || added > 0;
     if !changed {
-        // What: `left_out` is the tail expression here, so a pass that writes nothing still says which folders the record cannot
+        // What: `notes` is the tail expression here, so a pass that writes nothing still says which folders the record cannot
         // hold.
         // Why: the note is owed whether or not the file had to be written.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return leftOut
+        // return notes
         // ```
-        return left_out;
+        return notes;
     }
     return match crate::lean_progress::save_staged(
         directory,
@@ -814,9 +814,11 @@ fn remember_in(
         // ```
         Ok(()) => {
             for point in retired {
-                left_out.push(format!("mount record: retired {:?} after Git confirmed destruction of this exact clone", point));
+                notes.push(format!(
+                    "mount record: retired {point:?} after Git confirmed destruction of this exact clone. This pass keeps its starting mount list. The next pass reads the change."
+                ));
             }
-            left_out
+            notes
         }
         // What: `Err(why)` is the failure variant, holding the reason the staging file could not be written.
         // Why: a record that could not be kept is a file system the next pass will not know, and silence would read as
@@ -827,10 +829,10 @@ fn remember_in(
         // return [`mount record: ${why}, ...`]
         // ```
         Err(why) => {
-            left_out.push(format!(
+            notes.push(format!(
                 "mount record: {why}, so a file system unmounted from now on is a folder this tool will not know, and what lies under it will read as gone"
             ));
-            left_out
+            notes
         }
     };
 }

@@ -1668,7 +1668,7 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
     let live = Observations {
         boot,
         lines: &lines,
-        declared: &[],
+        declared: Some(&[]),
         unique: &unique,
         dry_run: false,
     };
@@ -1758,7 +1758,11 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
             ..gone
         },
         Observations {
-            declared: std::slice::from_ref(&target),
+            declared: None,
+            ..gone
+        },
+        Observations {
+            declared: Some(std::slice::from_ref(&target)),
             ..gone
         },
         Observations {
