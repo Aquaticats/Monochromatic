@@ -70,6 +70,9 @@ and that a file outside active `package/*/*` roots is refused before either phas
 `src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a disposable repository.
 It checks that a package declaring its own `test` task is reached without an edit to the root configuration,
 that root unit discovery leaves that package's `*.unit.test.ts` files to that package,
+that the ownership reads `mise.toml` through `@monochromatic-dev/toml-edit-core` for every TOML spelling of `tasks.test`,
+that a `[tasks.test]` line inside a string claims no ownership,
+that an unparsable package `mise.toml` fails naming the package,
 that it keeps the files of a package that declares no `test` task,
 that a failing package suite is named while every other suite still runs,
 and that a failing root suite does not stop the package phase.
