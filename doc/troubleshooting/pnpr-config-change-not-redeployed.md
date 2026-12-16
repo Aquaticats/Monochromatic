@@ -39,6 +39,17 @@ JetBrains theme JAR that no workspace package imports,
 so this branch excludes it from pnpr and it
 is not evidence of a registry refusal.
 
+### How this incident ended
+
+The next push that changed `package/config/pnpr/config.yaml` deployed the registry again by itself.
+The merge of this record reached `main` at `2026-12-16T23:46:53Z`;
+its publish run `49934925045` was refused at `23:48:01Z`,
+asked again every twenty seconds,
+and published `@monochromatic-dev/type-guard-core@0.0.1` at `23:49:27Z`.
+Nobody opened the Coolify dashboard.
+Why the deployment for `aafcbdb732e` did not arrive stays unknown:
+only that dashboard could say.
+
 ## Root cause
 
 ### pnpr admits a workload publish only for names in its loaded config

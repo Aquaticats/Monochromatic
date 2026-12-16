@@ -18,6 +18,12 @@ never published.
 Diagnosis:
 `doc/troubleshooting/pnpr-config-change-not-redeployed.md`.
 
+Before a person is asked:
+a push to `main` that changes `package/config/pnpr/config.yaml` again starts a new deployment,
+and on 2026-12-16 that alone ended the refusal,
+two and a half minutes after the push.
+So wait for the publish run of the next such push first.
+
 ## Setup
 
 Status:
