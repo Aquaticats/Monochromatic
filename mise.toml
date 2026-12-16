@@ -618,7 +618,7 @@ if (args.length === 0) {
   const base = process.env.MISE_MONOREPO_ROOT ?? process.env.MISE_ORIGINAL_CWD ?? process.cwd()
   files = args.map((file) => existsSync(file) ? file : join(base, file))
 }
-await runTestFiles(files, [])
+if (files.length > 0) { await runTestFiles(files, []) }
 {{vars.forwarded_arguments_marker}}
 """
 

@@ -4,6 +4,7 @@
 
 import {
   configurationSpan,
+  oneLineVariable,
   variableSection,
 } from './build-and-test-fixture-config.ts';
 
@@ -47,10 +48,10 @@ config_roots = ["package/*/*"]
 experimental = true
 task.disable_spec_from_run_scripts = true
 [vars]
+${oneLineVariable('forwarded_arguments_marker',)}
 ${variableSection('parse_usage_args',)}
 ${variableSection('is_inactive_test',)}
 ${variableSection('run_test_files',)}
-${variableSection('fanout_packages',)}
 ${templateSection('test:unit',)}
 [tasks."test:unit"]
 extends = "test:unit"

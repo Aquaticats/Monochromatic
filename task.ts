@@ -297,7 +297,7 @@ if (args.length === 0) {
   const base = process.env.TASK_PACKAGE_PATH === undefined ? process.cwd() : join(process.env.TASK_REPO_ROOT, process.env.TASK_PACKAGE_PATH)
   files = args.map((file) => existsSync(file) ? file : join(base, file))
 }
-await runTestFiles(files, [])
+if (files.length > 0) { await runTestFiles(files, []) }
 `,
       },
     ],
