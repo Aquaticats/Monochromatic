@@ -15,8 +15,12 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { homedir, } from 'node:os';
 import { join, } from 'node:path';
-import { loadMergedConfig, } from '../dist/final/node/index.mjs';
+import {
+  getConfigPaths,
+  loadMergedConfig,
+} from '../dist/final/node/index.mjs';
 
 //region Constants
 
@@ -275,6 +279,38 @@ await describe({
         }
         expect(caught,).toBeInstanceOf(Error,);
         expect((caught as Error).message,).toContain('pi-advisor.json',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: getConfigPaths.name,
+  concurrency: 1,
+  children: [
+    it({
+      name: 'uses HOME when present and falls back to the runtime home when HOME is unset',
+      fn: async () => {
+        /** HOME value restored after the environment check. */
+        const originalHome = process.env.HOME;
+        /** Environment home used for the first lookup. */
+        const environmentHome = '/home/from-environment';
+        {
+          using restoreHome = {
+            [Symbol.dispose]() {
+              if (originalHome === undefined)
+                Reflect.deleteProperty(process.env, 'HOME',);
+              else
+                process.env.HOME = originalHome;
+            },
+          };
+          process.env.HOME = environmentHome;
+          expect(getConfigPaths({ cwd: '/repo', },).globalPath,)
+            .toBe(`${environmentHome}/.pi/agent/extensions/pi-advisor.json`,);
+          Reflect.deleteProperty(process.env, 'HOME',);
+          expect(getConfigPaths({ cwd: '/repo', },).globalPath,)
+            .toBe(join(homedir(), '.pi', 'agent', 'extensions', 'pi-advisor.json',),);
+        }
       },
     },),
   ],
