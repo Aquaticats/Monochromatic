@@ -12,6 +12,10 @@
       "node": "./dist/final/node/index.mjs",
       "default": "./dist/final/neutral/index.mjs"
     },
+    "./scratch-root": {
+      "types": "./dist/final/node/scratch-root.d.mts",
+      "default": "./dist/final/node/scratch-root.mjs"
+    },
     "./ts": "./src/index.ts",
     "./ts/*": "./src/*"
   },
@@ -51,6 +55,10 @@
         "types": "./dist/final/neutral/index.d.mts",
         "node": "./dist/final/node/index.mjs",
         "default": "./dist/final/neutral/index.mjs"
+      },
+      "./scratch-root": {
+        "types": "./dist/final/node/scratch-root.d.mts",
+        "default": "./dist/final/node/scratch-root.mjs"
       }
     }
   }
