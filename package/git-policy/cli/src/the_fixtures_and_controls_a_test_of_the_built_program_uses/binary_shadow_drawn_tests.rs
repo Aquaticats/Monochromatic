@@ -481,3 +481,118 @@ fn a_commit_whose_handed_tree_goes_after_git_built_it_still_lands() {
     );
     remove_settled(&case.fixture);
 }
+
+/// What:
+///  The one scratch tree a paused commit made,
+///  or a panic naming what is there instead.
+/// Why:
+///  A commit's scratch tree carries the name of the attempt that made it, so a control finds it by its prefix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scratchTree = (repo) => readdirSync(join(repo, '.git/monochromatic-git-policy-cli-scratch')).filter(n => n.startsWith('monochromatic-git-policy-cli-service-'))
+/// ```
+fn the_scratch_tree_of_the_commit(repo: &Path) -> PathBuf {
+    let folder: PathBuf = repo
+        .join(".git")
+        .join("monochromatic-git-policy-cli-scratch");
+    let entries: Vec<PathBuf> = std::fs::read_dir(folder.as_path())
+        .expect("the repository scratch folder")
+        .flatten()
+        .map(|entry| {
+            return entry.path();
+        })
+        .filter(|path| {
+            return path.is_dir()
+                && path.file_name().is_some_and(|name| {
+                    return name
+                        .to_string_lossy()
+                        .starts_with("monochromatic-git-policy-cli-service-");
+                });
+        })
+        .collect();
+    assert_eq!(
+        entries.len(),
+        1,
+        "one commit attempt has one scratch tree: {entries:?}"
+    );
+    return entries.into_iter().next().expect("the tree");
+}
+
+/// What:
+///  A reftable shadow that loses its tables is not a whole store, and the commit is built again.
+/// Why:
+///  The shadow's refs live in Git's own reftable tables, so a tree that lost them cannot be read or written back,
+///  and a commit built in another tree lands the commit that was asked for
+///  (`shadow_create_for_one_commit.rs`, `the_shadow_holds_what_a_build_needs`).
+#[test]
+fn a_reftable_shadow_that_loses_its_tables_is_built_again() {
+    let mut case: Case = case("reftable-loses-its-tables");
+    let reftable: PathBuf = case.fixture.root.join("reftable");
+    std::fs::create_dir(reftable.as_path()).expect("the repository directory");
+    git(
+        &case.fixture,
+        reftable.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--ref-format=reftable",
+            "--initial-branch=main",
+        ],
+    );
+    git(
+        &case.fixture,
+        reftable.as_path(),
+        &["config", "commit.verbose", "false"],
+    );
+    git(
+        &case.fixture,
+        reftable.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=initial"],
+    );
+    std::fs::write(reftable.join("a.txt"), b"one\n").expect("a");
+    git(&case.fixture, reftable.as_path(), &["add", "--", "a.txt"]);
+    let base: String = git_text(&case.fixture, reftable.as_path(), &["rev-parse", "HEAD"]);
+    case.service
+        .serve(&case.fixture, reftable.join(".git").as_path());
+    case.repo = reftable;
+    // The build that answers the loss reaches the pause again, and this control holds only the first attempt.
+    std::fs::write(case.markers.join("shadow-built-2.release"), b"")
+        .expect("a second attempt may go on");
+    let mut command: Command = a_commit_paused_at(&case, "shadow-built", "two");
+    let markers: PathBuf = case.markers.clone();
+    let waiting: std::thread::JoinHandle<Observed> = std::thread::spawn(move || {
+        return observe(&mut command, b"");
+    });
+    let reached: PathBuf = markers.join("shadow-built-1.reached");
+    let began: Instant = Instant::now();
+    while !reached.exists() {
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the wrapper reached the instant its reftable shadow is built"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let tables: PathBuf = the_scratch_tree_of_the_commit(case.repo.as_path())
+        .join("shadow")
+        .join("reftable");
+    assert!(
+        tables.is_dir(),
+        "the shadow holds Git's tables before the loss"
+    );
+    std::fs::remove_dir_all(tables.as_path()).expect("the tables go");
+    std::fs::write(markers.join("shadow-built-1.release"), b"").expect("release the held commit");
+    let seen: Observed = waiting.join().expect("the commit");
+    let words: String = stderr_of(&seen);
+    assert_eq!(
+        seen.code,
+        Some(0),
+        "the commit must land in another tree: {words}"
+    );
+    assert_ne!(
+        git_text(&case.fixture, case.repo.as_path(), &["rev-parse", "HEAD"]),
+        base,
+        "the branch moved"
+    );
+    remove_settled(&case.fixture);
+}
