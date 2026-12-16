@@ -9,7 +9,8 @@ use std::time::Duration;
 /// What:
 /// `finish_immediately` is the worker body for the refused and later-allowance cases.
 /// Why:
-/// those cases only observe whether a thread started, not what it did.
+/// those cases only observe whether a thread started,
+/// not what it did.
 fn finish_immediately() {}
 
 /// What:

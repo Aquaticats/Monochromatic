@@ -58,8 +58,9 @@ pub const NO_DIALOG_MESSAGE: &str = "This computer has no folder chooser for the
 /// What:
 /// `is_executable_file` tells whether `path` is a regular file the shell could start.
 /// Why:
-/// the shell ignores a file without the executable bit, and a non-executable `zenity` must not
-/// hide a later working one or stand in for no chooser at all.
+/// the shell ignores a file without the executable bit,
+/// so a non-executable `zenity` is skipped,
+/// and a later working one or no chooser is still reported.
 #[cfg(unix)]
 fn is_executable_file(path: &std::path::Path) -> bool {
     return match std::fs::metadata(path) {
@@ -129,14 +130,16 @@ pub fn resolve_on_path(
 /// Well-known bus name of the desktop portal,
 /// which a folder chooser needs on Linux.
 /// Why:
-/// the owner query, the activation query and their tests name the same service.
+/// the owner query,
+/// the activation query and their tests name the same service.
 #[cfg(target_os = "linux")]
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 
 /// What:
 /// `portal_available_from` decides whether the portal may be available from two probe answers.
 /// Why:
-/// an unanswered query must count as "may exist", so the missing-chooser message appears only
+/// an unanswered query must count as "may exist",
+/// so the missing-chooser message appears only
 /// when the probes positively say there is nothing.
 #[cfg(target_os = "linux")]
 fn portal_available_from(
@@ -165,8 +168,8 @@ fn portal_available_from(
 /// What:
 /// `query_portal_activatable_names` asks the session bus which services it can start.
 /// Why:
-/// a portal absent as an owner may still be activatable, and a failed query is logged and kept
-/// apart from a positive absence.
+/// a portal absent as an owner may still be activatable,
+/// and a failed query is logged and kept apart from a positive absence.
 #[cfg(target_os = "linux")]
 fn query_portal_activatable_names(connection: &zbus::Connection) -> Result<Vec<String>, ()> {
     let bus = match crate::dbus_step_bound::step(zbus::fdo::DBusProxy::new(connection)) {
@@ -200,7 +203,8 @@ fn query_portal_activatable_names(connection: &zbus::Connection) -> Result<Vec<S
 ///       The portal is the first way the dialog library tries.
 /// The bus is only read;
 /// no portal call is made.
-/// An unanswered query counts as may exist, so the person is not told to install zenity for nothing.
+/// An unanswered query counts as may exist,
+/// so the person is not told to install zenity for nothing.
 #[cfg(target_os = "linux")]
 pub(crate) fn portal_is_available() -> bool {
     let connection = match crate::dbus_step_bound::connect(

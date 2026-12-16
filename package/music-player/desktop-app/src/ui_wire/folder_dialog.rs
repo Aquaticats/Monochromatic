@@ -29,8 +29,8 @@ use super::MAIN_WINDOW;
 ///      `use std::sync::atomic::{AtomicBool, Ordering};`.
 ///  The cross-thread boolean and its memory-order enum that mark a chooser as open.
 /// Why:
-///       the Open callbacks run on the window thread, and the worker that ends the chooser
-///  clears the mark from its own thread.
+///       the Open callbacks run on the window thread,
+/// and the worker that ends the chooser clears the mark from its own thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,12 +112,13 @@ fn show_chooser_failure_message(message: String) {
 /// What:
 /// `CHOOSER_OPEN` is true while one folder chooser worker holds the slot.
 /// Why:
-/// the desktop portal does not block the window, so a second Open click must not stack a
-/// second dialog whose late answer would overwrite the first pick.
+/// the desktop portal does not block the window,
+/// so a second Open click must not stack a second dialog whose late answer would overwrite the first pick.
 static CHOOSER_OPEN: AtomicBool = AtomicBool::new(false);
 
 /// What:
-/// `ChooserGuard` clears `CHOOSER_OPEN` when its worker ends, even by panic.
+/// `ChooserGuard` clears `CHOOSER_OPEN` when its worker ends,
+/// even by panic.
 /// Why:
 /// the slot must open again after every outcome or a failed chooser would disable Open forever.
 ///
@@ -141,8 +142,9 @@ impl Drop for ChooserGuard {
 /// What:
 /// `start_folder_chooser` starts `work` on a thread only when no folder chooser is open.
 /// Why:
-/// the portal-based chooser does not block the window, so without this guard clicking Open
-/// twice would open two dialogs and whichever closed last would win.
+/// the portal-based chooser does not block the window,
+/// so without this guard clicking Open twice would open two dialogs,
+/// and whichever closed last would win.
 pub(crate) fn start_folder_chooser(
     work: impl FnOnce() + Send + 'static,
 ) -> Option<JoinHandle<()>> {

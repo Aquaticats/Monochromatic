@@ -203,7 +203,8 @@ pub fn parse_with_color(color: clap::ColorChoice) -> Cli {
 /// Why:
 ///       a folder opens as the root with nothing selected;
 /// a file opens its parent folder and preselects the path the folder's walk will queue.
-/// A bare relative filename has `parent()` equal to `Some("")`, so the root is written as `"."`
+/// A bare relative filename has `parent()` equal to `Some("")`,
+/// so the root is written as `"."`,
 /// and the selection as `root.join(name)` (the walk queues `"./song.flac"`).
 ///
 /// In TS you'd write (pseudocode):

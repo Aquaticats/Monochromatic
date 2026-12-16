@@ -330,7 +330,8 @@ impl SearchService {
     /// when the walk ends the queue arrives as one list;
     /// if the streamed index equals it,
     /// there is nothing to rebuild.
-    /// Every path is compared, so any different name or order refuses adoption.
+    /// Every path is compared,
+    /// so any different name or order refuses adoption.
     pub fn adopt_streamed(
         &self,
         names: &[String],

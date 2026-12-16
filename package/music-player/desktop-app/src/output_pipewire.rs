@@ -343,7 +343,8 @@ pub const FILL_FRAMES_FLOOR: usize = 2_048;
 /// What:
 /// `scratch_for` allocates the callback's reusable scratch for the whole ring-buffer capacity.
 /// Why:
-/// the realtime callback must never allocate, so its buffer is allocated here on the engine thread.
+/// the realtime callback must never allocate,
+/// so its buffer is allocated here on the engine thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,10 +358,11 @@ fn scratch_for(
 }
 
 /// What:
-/// `fill_frames_for` chooses how many frames one callback fills, bounded by the preallocated scratch.
+/// `fill_frames_for` chooses how many frames one callback fills,
+/// bounded by the preallocated scratch.
 /// Why:
-/// PipeWire may raise its quantum after the first callback, and a larger request must not resize the
-/// scratch on the realtime thread.
+/// PipeWire may raise its quantum after the first callback,
+/// and a larger request must not resize the scratch on the realtime thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -460,7 +462,9 @@ struct ProcessData {
     ///      `scratch: Vec<f32>`.
     ///  A reusable buffer the callback pops into before converting to little-endian bytes.
     /// Why:
-    ///       Avoid allocating inside the realtime callback: it is allocated in `reconfigure` for the ring's capacity and never resized.
+    ///       Avoid allocating inside the realtime callback,
+    ///       because this buffer is allocated in `reconfigure` for the ring's capacity,
+    ///       and it is never resized.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
