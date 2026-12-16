@@ -59,6 +59,7 @@ object MeasureInvalidation {
     // ```ts
     // const lock = new Mutex();
     // ```
+    /** Monitor that makes every read and write of [pending] one atomic step. */
     private val lock: Any = Any()
 
     /** The stale URIs, observed by the player host. */

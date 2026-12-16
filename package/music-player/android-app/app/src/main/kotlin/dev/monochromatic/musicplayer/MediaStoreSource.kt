@@ -158,7 +158,7 @@ import kotlinx.coroutines.Dispatchers
 // ```
 import kotlinx.coroutines.withContext
 
-// What:     `class MediaStoreQueryException(message: String) : Exception(message)` is the domain error of a failed query.
+// What:     `class MediaStoreQueryException(message: String) : Exception(message)` is a failed query's domain error.
 // Why:      Callers must distinguish a failed device-library read from a device that genuinely holds no music.
 //
 // In TS you'd write (pseudocode):
@@ -416,6 +416,7 @@ object MediaStoreSource {
         // if (cursor == null) throw new Error("MediaStore query returned no cursor");
         // try { /* body below */ } finally { cursor.close(); }
         // ```
+        /** The required cursor; a null answer means the provider failed rather than the library being empty. */
         val cursor: android.database.Cursor = resolver.query(collection, projection, selection, null, null)
             ?: throw MediaStoreQueryException(
                 "MediaStore query returned no cursor for provider ${MediaStore.AUTHORITY}",
@@ -815,7 +816,9 @@ object MediaStoreSource {
         // const relative = rawPath.replace(root, "").replace(/^\//, "");
         // return relative || name;
         // ```
+        /** The external-storage root that legacy absolute `DATA` paths start with. */
         val storageRoot: String = Environment.getExternalStorageDirectory().absolutePath
+        /** The part below the storage root, which is the folder-relative path. */
         val relative: String = rawPath.removePrefix(storageRoot).removePrefix("/")
         return relative.ifEmpty { name }
     }

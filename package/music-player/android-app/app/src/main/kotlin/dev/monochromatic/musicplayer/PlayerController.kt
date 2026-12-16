@@ -279,6 +279,7 @@ class PlayerController(private val engine: AudioEngine) {
 
     // What:     `private var libraryUnavailable: Boolean = false` records that the last read failed.
     // Why:      The first-run pane must not call a failed device-library query a device with no audio.
+    /** True when the last device-library read failed, so an empty library is not proof of no music. */
     private var libraryUnavailable: Boolean = false
 
     // What:     `private var uris: List<String> = emptyList()` declares a private,
