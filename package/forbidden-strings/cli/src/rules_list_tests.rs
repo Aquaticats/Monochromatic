@@ -155,6 +155,25 @@ fn a_repeated_path_is_refused_even_when_the_markers_differ() {
 }
 
 #[test]
+fn lexical_aliases_of_one_path_are_refused_as_duplicates() {
+    for (value, first, position) in [
+        ("foo,./foo", 1, 2),
+        ("./foo,foo", 1, 2),
+        ("conf/rules.txt,conf/../conf/rules.txt", 1, 2),
+        ("a//b,a/b", 1, 2),
+    ] {
+        assert_eq!(
+            parse_rules_list(value),
+            Err(RulesListError::DuplicatePath {
+                first,
+                position
+            }),
+            "{value}"
+        );
+    }
+}
+
+#[test]
 fn separator_lookalikes_and_shell_syntax_are_ordinary_path_characters() {
     // Delimiters other than ',' and a trailing '?' carry no meaning, so they stay in the path untouched.
     for value in [

@@ -34,8 +34,13 @@
 /// so a path named twice is reported with both positions.
 use std::collections::HashMap;
 /// Owns the path of each named rules file,
-/// which the caller reads later.
-use std::path::PathBuf;
+/// which the caller reads later,
+/// and carries the components its comparison key folds.
+use std::path::{
+    Component,
+    Path,
+    PathBuf,
+};
 
 /// The separator between entries.
 const SEPARATOR: char = ',';
@@ -114,6 +119,63 @@ impl std::fmt::Display for RulesListError {
 /// Lets the refusal travel through `anyhow` and `?`.
 impl std::error::Error for RulesListError {}
 
+/// Lexically normalizes a path for duplicate comparison without touching the filesystem.
+///
+/// What:
+///  drops `.` components and folds an internal `..` against the preceding ordinary component,
+///  keeping a leading `..` and any root or prefix.
+///  Why:
+///  two spellings of the same file (`foo` and `./foo`, or `conf/rules.txt` and
+///  `conf/../conf/rules.txt`) must compare equal before any file is read, as the grammar promises.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lexicalPathKey(path: Path): PathBuf { ... }
+/// ```
+pub(crate) fn lexical_path_key(path: &Path) -> PathBuf {
+    let mut normalized = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                let last_normal = matches!(
+                    normalized.components().next_back(),
+                    Some(Component::Normal(_))
+                );
+                if last_normal {
+                    normalized.pop();
+                } else {
+                    normalized.push(component.as_os_str());
+                }
+            }
+            _ => normalized.push(component.as_os_str()),
+        }
+    }
+    return normalized;
+}
+
+/// The identity key of one resolved rules path for duplicate detection.
+///
+/// What:
+///  uses the filesystem's canonical path when it exists,
+///  and the lexical normalization otherwise.
+///  Why:
+///  symlink and absolute spellings of one existing file must compare equal,
+///  while an absent optional entry still needs a stable key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function path_identity_key(path: Path): PathBuf {
+///   try { return realpathSync(path) } catch { return lexicalPathKey(path) }
+/// }
+/// ```
+pub(crate) fn path_identity_key(path: &Path) -> PathBuf {
+    if let Ok(canonical) = std::fs::canonicalize(path) {
+        return canonical;
+    }
+    return lexical_path_key(path);
+}
+
 /// Parses a rules-list value into its ordered entries.
 ///
 /// A value without `,` or a trailing `?` yields one required entry holding the whole value.
@@ -128,8 +190,8 @@ pub fn parse_rules_list(value: &str) -> Result<Vec<RulesEntry>, RulesListError> 
         return Err(RulesListError::Empty);
     }
     let mut entries: Vec<RulesEntry> = Vec::new();
-    // Maps each named path to its first position, so duplicate detection stays linear in the value's length.
-    let mut first_positions: HashMap<&str, usize> = HashMap::new();
+    // Maps each normalized path key to its first position, so duplicate detection stays linear in the value's length.
+    let mut first_positions: HashMap<PathBuf, usize> = HashMap::new();
     for (index, raw) in value.split(SEPARATOR).enumerate() {
         let position: usize = index + 1;
         let (name, optional): (&str, bool) = match raw.strip_suffix(OPTIONAL_MARKER) {
@@ -141,13 +203,14 @@ pub fn parse_rules_list(value: &str) -> Result<Vec<RulesEntry>, RulesListError> 
                 position,
             });
         }
-        if let Some(&first) = first_positions.get(name) {
+        let key: PathBuf = lexical_path_key(Path::new(name));
+        if let Some(&first) = first_positions.get(&key) {
             return Err(RulesListError::DuplicatePath {
                 first,
                 position,
             });
         }
-        first_positions.insert(name, position);
+        first_positions.insert(key, position);
         entries.push(RulesEntry {
             path: PathBuf::from(name),
             optional,

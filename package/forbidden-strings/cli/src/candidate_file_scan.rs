@@ -8,7 +8,8 @@
 
 /// Imports the set type that holds the skipped rules files.
 use std::collections::HashSet;
-/// Imports the owned path type of the working directory and the repository root.
+/// Imports the owned path type of the working directory and the repository root,
+/// and the borrowed path of one candidate.
 use std::path::PathBuf;
 
 /// Imports the compiled rules every file is scanned with.
@@ -54,7 +55,7 @@ pub(crate) struct CandidateFileScan<'run> {
 /// and `(index, p)` is the file's position and path.
 pub(crate) fn scan_candidate_file(
     context: &mut CandidateFileScan<'_>,
-    (index, p): (usize, &String),
+    (index, p): (usize, &PathBuf),
 ) -> Vec<String> {
     let CandidateFileScan {
         all,
@@ -68,13 +69,13 @@ pub(crate) fn scan_candidate_file(
     // Always skip the scanner's own ruleset files at cwd
     // (forbidden-strings.*.txt), regardless of --all vs explicit
     // args: they hold literal rule bodies that self-match.
-    if is_config_file_at_cwd(p, cwd_canonical.as_deref()) {
+    if is_config_file_at_cwd(p.as_path(), cwd_canonical.as_deref()) {
         return Vec::new();
     }
     // Likewise skip the three generated rule-source files, path-
     // anchored by canonical path, in both modes. A same-named file
     // elsewhere has a different canonical path and is still scanned.
-    if is_walker_skipped(p, self_match_set) {
+    if is_walker_skipped(p.as_path(), self_match_set) {
         return Vec::new();
     }
     // What:     `if all && is_walker_skipped(p, skip_set) { return Vec::new(); }`.
@@ -101,7 +102,7 @@ pub(crate) fn scan_candidate_file(
     // ```ts
     // if (all && isWalkerSkipped(p, skipSet)) return [];
     // ```
-    if all && is_walker_skipped(p, skip_set) {
+    if all && is_walker_skipped(p.as_path(), skip_set) {
         return Vec::new();
     }
     // What:     `let content = fs::read(p).unwrap_or_default();`.
@@ -152,16 +153,17 @@ pub(crate) fn scan_candidate_file(
     // Overrides name historical candidate paths while keeping temporary
     // content files isolated. Without an override, use the real file's
     // repository-relative name or all supplied external path segments.
-    let logical: String = match name_paths.get(index) {
-        Some(named) => named.clone(),
-        None => path_scan::logical_path(p, repository_root.as_deref()),
+    let logical: PathBuf = match name_paths.get(index) {
+        Some(named) => PathBuf::from(named),
+        None => path_scan::logical_path(p.as_path(), repository_root.as_deref()),
     };
-    let pathname = path_scan::scan_path(&logical, loaded);
-    let mut findings = pathname.findings;
-    let content_result = match read_with_binary_check(p) {
+    let pathname = path_scan::scan_path_native(logical.as_path(), loaded);
+    let display: String = pathname.display;
+    let mut findings: Vec<String> = pathname.findings;
+    let content_result = match read_with_binary_check(p.as_path()) {
         Ok(c) => Some(c),
         Err(e) => {
-            findings.push(format!("{}: read error: {}", pathname.display, e));
+            findings.push(format!("{}: read error: {}", display, e));
             None
         }
     };
@@ -179,7 +181,7 @@ pub(crate) fn scan_candidate_file(
     // return scanFile(p, content, loaded);
     // ```
     if let Some(content) = content_result {
-        findings.extend(frx_scan::scan_file(&pathname.display, &content, loaded));
+        findings.extend(frx_scan::scan_file(&display, &content, loaded));
     }
     // An opaque operand index lets policy clients recover candidate
     // identity even when several paths redact to the same label.
