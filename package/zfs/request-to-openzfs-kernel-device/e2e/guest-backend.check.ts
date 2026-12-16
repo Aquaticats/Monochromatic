@@ -290,6 +290,14 @@ const EXPECTED_FACTS: Readonly<Record<
     readonly makesTheFolder: boolean;
   }
 >> = {
+  beam: {
+    hostname: 'mvm-guest-a',
+    rootWords: [],
+    pushDestination: '/mnt/shared/a.tar.gz',
+    pushedFolder: '/mnt/shared',
+    powerCycles: false,
+    makesTheFolder: true,
+  },
   libvirt: {
     hostname: 'guest-a',
     rootWords: [],

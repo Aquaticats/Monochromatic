@@ -34,7 +34,7 @@ import {
  The backends a guest driver can drive a machine on.
  Not every backend `mvm` knows: a kind belongs here once this package's steps run on it.
  */
-export type GuestBackendKind = 'libvirt' | 'ovh';
+export type GuestBackendKind = 'beam' | 'libvirt' | 'ovh';
 
 /**
  One backend, as every guest step of this package needs it.
@@ -116,6 +116,39 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     pushDestinationOf(file: string,): string {
       return `/shared/${file}`;
     },
+  },
+  beam: {
+    kind: 'beam',
+    mvmArgumentWords: [
+      BACKEND_FLAG,
+      'beam',
+    ],
+    // Beam names the machine `mvm-<name>` and its own hostname was measured as the VM's name in a live run on
+    // 2026-12-16 (issue 6977), so the guest answers on the name mvm gave it.
+    hostnameOf(name: string,): string {
+      return `mvm-${name}`;
+    },
+    // `beam vm exec` runs commands as root (measured on the same run, `id -un` answered `root`), so a root step asks
+    // for nothing; the account is reached with `runuser` by `asTheAccount`.
+    rootWords: [],
+    // The same folder the libvirt share is mounted at, made once by `makesTheSharedFolder`.
+    guestSharedFolder: SHARED_FOLDER,
+    // A push writes the absolute path it is given through `beam vm exec`, so the word is the file's whole path there.
+    pushDestinationOf(file: string,): string {
+      return `${SHARED_FOLDER}/${file}`;
+    },
+    // Owned by the account the crate's controls run as; `runuser --user ubuntu` needs it writable and readable.
+    makesTheSharedFolder: [
+      'install',
+      '--directory',
+      '--owner',
+      OVH_ACCOUNT,
+      '--group',
+      OVH_ACCOUNT,
+      '--mode',
+      '0755',
+      SHARED_FOLDER,
+    ],
   },
   ovh: {
     kind: 'ovh',

@@ -24,7 +24,7 @@ import type { NetworkMode, } from '../network-mode.ts';
  const kind: BackendKind = 'hetzner';
  ```
  */
-export type BackendKind = 'hetzner' | 'libvirt' | 'ovh';
+export type BackendKind = 'beam' | 'hetzner' | 'libvirt' | 'ovh';
 
 //endregion Backend kind
 

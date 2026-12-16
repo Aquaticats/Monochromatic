@@ -1,0 +1,96 @@
+/**
+ Beam helpers and configuration re-exported for tests that read the built entry
+ rather than the sources.
+
+ @module
+ */
+
+/**
+ Beam configuration and tier rates, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  BEAM_COMMAND_ENV,
+  BEAM_TIER_RATES_USD,
+  beamCommand,
+  beamHourUsd,
+  beamTtlSeconds,
+  DEFAULT_TTL_SECONDS,
+  DESTROY_POLL_MS,
+  DESTROY_TIMEOUT_MS,
+  formatBeamHour,
+  PREFERRED_TIER,
+  SETTLED_GONE_READS,
+  SHARED_MAX_MEMORY_GIB,
+  SHARED_MAX_VCPUS,
+  TTL_ENV,
+  validateBeamName,
+  type BeamTier,
+} from './config.ts';
+/**
+ Beam size allocation and listing words, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  beamAllocation,
+  beamSizesLines,
+  beamTiersToTry,
+  describeBeamMachine,
+  fitsShared,
+  type BeamAllocation,
+} from './size.ts';
+/**
+ Beam record reading and masking, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  isRecord,
+  machineFromCreateAnswer,
+  machineOfRecord,
+  machinesFromListAnswer,
+  parseBeamJson,
+  type BeamMachine,
+} from './records.ts';
+export {
+  maskBeamText,
+  runBeam,
+  type BeamAnswer,
+} from './runner.ts';
+/**
+ Beam lifecycle, exec, destroy and presence reads, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export { beamClone, } from './clone.ts';
+export { beamCreate, } from './create.ts';
+export { beamSizes, } from './sizes.ts';
+export {
+  beamFailureText,
+  isCapacityRefusal,
+  namedSizeRefusal,
+} from './failure.ts';
+export {
+  beamExec,
+  beamPull,
+  beamPush,
+  beamRun,
+  beamShell,
+} from './exec.ts';
+export {
+  beamDestroy,
+  beamDestroyAll,
+  beamLeftovers,
+  beamList,
+} from './destroy-and-list.ts';
+export {
+  destroyNotConfirmedMessage,
+  discardBeamMachine,
+  listBeamMachines,
+  waitUntilBeamGone,
+  type BeamDiscard,
+} from './machine-presence.ts';
+export { beamUpdate, } from './update.ts';

@@ -1,0 +1,83 @@
+/**
+ Printing what a Beam create with the same arguments would ask for, without
+ making anything.
+
+ @module
+ */
+
+import {
+  floorsInEffect,
+  memoryGiBArgument,
+  sizeRequest,
+  vcpusArgument,
+  type SizeRequest,
+} from '../size-request.ts';
+import type {
+  SizesAnswer,
+  SizesRequest,
+} from '../types.ts';
+import { namedSizeRefusal, } from './failure.ts';
+import {
+  beamAllocation,
+  beamSizesLines,
+} from './size.ts';
+
+/**
+ Prints what a create with the same arguments would allocate on Beam, tier by
+ tier, without making anything.
+
+ @param memoryGiB - least memory requested, in gibibytes, or omitted
+
+ @param overrideFlag - option the calling command parses to name a size, which
+ Beam refuses
+
+ @param serverType - size named outright, which Beam refuses
+
+ @param vcpus - fewest virtual CPUs requested, or omitted
+
+ @returns the listing's lines
+
+ @throws Error when a size was named outright, because Beam has none to name
+
+ @example
+ ```ts
+ const answer = await beamSizes({ memoryGiB: 8, vcpus: 4 });
+ ```
+ */
+export function beamSizes({
+  memoryGiB,
+  overrideFlag,
+  serverType,
+  vcpus,
+}: SizesRequest,): Promise<SizesAnswer> {
+  if ((serverType !== undefined) && (serverType !== '')) {
+    throw new Error(namedSizeRefusal({
+      ...(overrideFlag === undefined ? {} : { overrideFlag, }),
+      serverType,
+    },),);
+  }
+  /**
+   The floors this listing asks about, read exactly as a create reads them.
+   */
+  const request: SizeRequest = sizeRequest({
+    memoryGiB: memoryGiBArgument(memoryGiB,),
+    vcpus: vcpusArgument(vcpus,),
+  },);
+  /**
+   The floors in effect, naming whether the default set both numbers.
+   */
+  const floors = floorsInEffect({
+    named: false,
+    request,
+  },);
+  /**
+   The numbers a create would ask for.
+   */
+  const allocation = beamAllocation({ request: floors.request, },);
+  return Promise.resolve({
+    lines: beamSizesLines({
+      allocation,
+      floors,
+    },),
+  },);
+}

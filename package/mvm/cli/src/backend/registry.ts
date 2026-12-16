@@ -60,6 +60,15 @@ export const BACKEND_FLAG = '--backend';
  ```
  */
 export const BACKENDS: Record<BackendKind, BackendEntry> = {
+  beam: {
+    meta: {
+      description: 'Beam machines provisioned through the Beam CLI (any platform; spends spot first and falls back to shared or performance)',
+      platforms: 'all',
+    },
+    load: async function loadBeam(): Promise<Backend> {
+      return (await import('./beam/index.ts')).beamBackend;
+    },
+  },
   hetzner: {
     meta: {
       description: 'Hetzner Cloud servers provisioned over the HTTP API (any platform; needs HCLOUD_TOKEN and an OpenSSH client)',
