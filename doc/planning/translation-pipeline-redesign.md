@@ -1,6 +1,24 @@
 # Producing a translation rather than repairing one
 
-Written 2026-08-13 for `#70`.
+Note 2026-12-15T19:25:30-05:00:
+this proposal is closed,
+not open:
+the finite redesign ran as Candidates A through M and no candidate satisfied the normal-run publication contract
+(`doc/audit/translation-repair-redesign-failure-2026-09-01.md`),
+and on 2026-09-01 the owner decided the direction in
+[`translation-repair-post-redesign-direction.md`](../decision/translation-repair-post-redesign-direction.md),
+which supersedes the failure record's implementation stop for legacy-pipeline work.
+The sections that ask what to re-measure before building it are therefore history,
+not open work.
+
+Note 2026-12-15T19:29:20-05:00:
+each `#N` issue reference in this record is a task-tracker item id of the writing session,
+not a GitHub issue;
+the same numbers name unrelated GitHub issues
+(`doc/handover/translation-repair-document-map.md`,
+"Task numbers in these documents").
+
+Written 2026-08-12 for `#70`.
 This is a PROPOSAL.
 Nothing here is decided,
 and it lives in `doc/planning/`
@@ -526,6 +544,15 @@ The prompt offers the existing translation as evidence and as wording worth keep
 never as the thing being corrected,
 which is the anchoring the introduced-defect probe was moved to the same day.
 
+Note 2026-12-15T19:25:30-05:00:
+`translate-wire.ts` is no longer called by nothing:
+`package/translation-repair/translate-floor/src/index.ts` re-exports it,
+and `translate-candidates.ts`,
+`translator-answer-fold.ts` and `translate-repair.ts`
+import `TranslateReportWire` from it (all in `package/translation-repair/translate-floor/src/`).
+The `translate-probe` task still stands in `package/translation-repair/bench/mise.toml`,
+described as a prototype.
+
 ## The contributor-name gap, sized
 
 Added 2026-08-13.
@@ -633,11 +660,20 @@ refiner and probe calls were not counted.
 So the editor is a MINORITY of pipeline calls,
 and adding 117 of them is a small fraction of total traffic rather than 67% of it.
 
-The 60% figure comes from 10 settled entries,
+The 64% figure comes from 10 settled entries,
 which skew small:
 `Dethelly` at 24 slices is the largest and the corpus contains much larger documents.
 The slice counts are exact,
 the ratio is a sample.
+
+Note 2026-12-15T19:27:03-05:00:
+this sentence gives the editor delta as 117 calls,
+while the cost table under "What option B actually costs" gives 291 editor calls in option B against 186 today,
+a delta of 105 that the sentence under "An unasked question that could invert the ranking" repeats.
+No figure in this record produces 117,
+and no log here reconciles the two,
+so both stand as recorded.
+The conclusion that editor calls are a minority of pipeline traffic holds with either number.
 
 ### An unasked question that could invert the ranking
 

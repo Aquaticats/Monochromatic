@@ -10,6 +10,13 @@ and what re-measuring the pairing costs.
 Part of [The third rendering](the-third-rendering.md),
 which lists every file of this record.
 
+Note 2026-12-15T19:29:20-05:00:
+each `#N` issue reference in this record is the writing session's task-tracker item id,
+not a GitHub issue;
+the same numbers name unrelated GitHub issues
+(`doc/handover/translation-repair-document-map.md`,
+"Task numbers in these documents").
+
 ## The gate's refusal policy, measured rather than asked
 
 I had this down as a values question and was about to put it to the owner.
@@ -110,6 +117,20 @@ carries the EMPTY STRING as its text:
 the contest named neither lane,
 so nothing stands.
 
+Note 2026-12-15T19:24:36-05:00:
+`ConsolidationTerminal` (`package/translation-repair/consolidate/src/consolidate-settle.ts`)
+declares eight terminals now:
+`incumbent-only`,
+`no-standing-text`,
+`slate-endorsed-standing`,
+`slate-unjudged-standing`,
+`slate-declined-standing`,
+`gate-kept-standing`,
+`wrap-erased-difference` and `consolidated`.
+`ArtifactConsolidationTerminal` (`package/translation-repair/artifact/src/corpus-run/artifact-two-lane-consolidate.ts`)
+also accepts the retired spelling `slate-kept-standing`.
+`consolidated` is still the one terminal that produces wording.
+
 A record with a plain `text` field per slice would therefore hand a consumer an empty string to write
 over every passage whose contest declined,
 which is deletion by default.
@@ -173,6 +194,12 @@ the cache exists to make a large document resumable,
 and an entry that settled has nothing left to resume.
 The discard runs after the artifact write and never before,
 so a failed write costs no bought work.
+
+Note 2026-12-15T19:24:36-05:00:
+`runOneEntry` exists in no source file now.
+The entry shell is `settleEntry` in `package/translation-repair/corpus-pass/src/corpus-run/pass-entry-settle.ts`,
+which calls `runEntryPipeline` and then `retireSettledEntryCache` in `pass-entry-caches.ts`,
+and `retireSettledEntryCache` calls `discardSliceCache` after the artifact write.
 
 That leaves a second pass two possibilities,
 neither of which exercises the resume path:
@@ -242,6 +269,12 @@ over `Acheron`,
     Runs 8 and 9 consolidated at eight and six slices of thirteen,
     so zero across the whole set would be a finding to record against those,
     not evidence that the wiring failed.
+
+Note 2026-12-15T19:24:36-05:00:
+`parseSettledArtifactV2` is now `parseSettledTwoLaneArtifact` in
+`package/translation-repair/artifact/src/corpus-run/artifact-two-lane-read.ts`;
+`readSettledArtifact` in `artifact-read.ts` dispatches each generation to its reader,
+and `parseSettledArtifact` in `artifact-v1-read.ts` is the version 1 reader.
 
 Run 2,
 restored from the capture into a fresh directory:

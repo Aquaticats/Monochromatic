@@ -12,6 +12,13 @@ and the run 7 outcome on the pre-committed slice.
 Part of [The third rendering](the-third-rendering.md),
 which lists every file of this record.
 
+Note 2026-12-15T19:29:20-05:00:
+each `#N` issue reference in this record is the writing session's task-tracker item id,
+not a GitHub issue;
+the same numbers name unrelated GitHub issues
+(`doc/handover/translation-repair-document-map.md`,
+"Task numbers in these documents").
+
 ## The fail-open floor, fixed
 
 Issue #153,
@@ -78,6 +85,16 @@ It returns `unknown` on a strict refusal,
 `translate-repair.ts` already records that as `translate-unvalidated`,
 and zero of the thirteen bed slices reach it.
 A recorded fail-open with no live case is not worth changing without one.
+
+Note 2026-12-15T19:24:36-05:00:
+`translate-unvalidated` is recorded nowhere in the source now.
+`c9ec438c37` (2026-09-30) removed the arm of `translate-repair.ts` that recorded it,
+because a slice the floor can compare nothing on is settled before any writer (ledger B43,
+B45);
+both verdicts of the author repair pass through `requireComparedVerdict`
+(`translate-floor-ground.ts`),
+which raises `FloorGroundDisagreementError` on `unknown`.
+The `unknown` verdict of `validateTranslatedSlice` in `translate-validate.ts` still stands.
 
 ## How much of the corpus the mid-element cut puts at risk
 
@@ -241,6 +258,11 @@ because `assertSpanContiguity` already refuses a slice that cuts through a block
 at `document-preparation.ts:293`.
 Running the real preparation over the real `Zha_Ke` pair explains why it did not.
 
+Note 2026-12-15T19:24:36-05:00:
+the cite moved when `translation-repair` was split into packages on 2026-10-18 (`4bd1aea8d5`):
+`assertSpanContiguity` is called in `package/translation-repair/adjudication/src/document-preparation.ts` at line 535,
+and line 293 is a comment inside `declinedFindings`.
+
 `parseDocument` returns six nodes for that page,
 and none of them is the `<details>` element.
 The nodes run to the element's contents directly,
@@ -396,6 +418,12 @@ container tags belong to no node,
 so both draw boundaries that cut tags off.
 A fix at subdivision alone would leave `SevenBird` and `mikaela_khara` refused,
 because their damage is done before subdivision runs.
+
+Note 2026-12-15T19:24:36-05:00:
+the cites moved when `translation-repair` was split into packages on 2026-10-18 (`4bd1aea8d5`):
+the offsets are minted in `toChunk` inside `chunkByHeadings` in
+`package/translation-repair/slice-reading/src/chunk-document.ts` at lines 278 and 279,
+and in `runToChunk` in `package/translation-repair/translate-floor/src/slice-pair.ts` at lines 80 and 81.
 
 ### Widening at the origin rather than binding at the consumers
 
