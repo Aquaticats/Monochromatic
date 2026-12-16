@@ -10,7 +10,6 @@
 
 import { randomBytes, } from 'node:crypto';
 import {
-  readFile,
   rename,
   rm,
   writeFile,
@@ -19,6 +18,7 @@ import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { isRecord, } from './read-pi-fields.ts';
+import { readOrdinaryFile, } from './read-ordinary-file.ts';
 
 /**
  The field a run's summary holds the line the Markdown line-break step reports in, which is absent for a run that took no step at
@@ -85,10 +85,7 @@ type ParsedSummary =
  */
 async function summaryTextIn({ summaryFile, }: { readonly summaryFile: string },): Promise<SummaryRead> {
   try {
-    return { text: await readFile(
-      summaryFile,
-      'utf8',
-    ), };
+    return { text: await readOrdinaryFile(summaryFile,), };
   }
   catch (error) {
     // A run folder with no summary is a run that wrote none, which this step leaves as it is.
