@@ -162,6 +162,50 @@ pub(crate) fn a_deferred_save_finding(
 }
 
 /// What:
+///  The line for a merge that is saved on a side ref because another merge is installing in the same worktree.
+/// Why:
+///   The command exits 0 and nothing of the checkout changed,
+/// so the person must be told where the merge is,
+/// what finishes it,
+///  and that nothing of theirs was touched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `monochromatic-git-policy-cli: git merge ${reference}: another merge is installing ...`
+/// ```
+pub(crate) fn a_deferred_save_behind_a_merge(
+    reference: &str,
+    holder_pid: i64,
+    side_ref: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: git merge {reference}: another merge is installing its result in this worktree (process {holder_pid}), and one merge installs in a worktree at a time, so this merge is saved on {side_ref} and this command exits 0. Nothing of this merge is in the checkout and nothing of yours was changed. The next git command in this worktree finishes it where the branch has not moved; where the branch moved, that command merges the branch you typed again on the head the other merge made if it can, and keeps this merge on {side_ref} and names it if it cannot.\n"
+    );
+}
+
+/// What:
+///  The line for a merge that could not be saved because another merge is installing in the same worktree.
+/// Why:
+///   A save that could not be made is refused with its reason and what still stands,
+///  so the person learns why nothing was written and that nothing of theirs changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `monochromatic-git-policy-cli: git merge ${reference}: another merge is installing ... could not be saved ...`
+/// ```
+pub(crate) fn a_merge_behind_an_install_that_could_not_be_saved(
+    reference: &str,
+    holder_pid: i64,
+    guard_path: &Path,
+    detail: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: git merge {reference}: another merge is installing its result in this worktree (process {holder_pid}, {}), and this merge could not be saved for a later finish: {detail}. Nothing of this merge is in the checkout and nothing of yours was changed.\n",
+        guard_path.display()
+    );
+}
+
+/// What:
 ///  The clause a line opens with,
 ///  naming what stood in this checkout:
 ///  a lock another program holds,
