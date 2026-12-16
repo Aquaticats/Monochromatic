@@ -18,14 +18,16 @@ import {
 
  Lives under the user's XDG data directory rather than the package's tracked
  `data/` folder, so starting the server never mutates a tracked file and task
- data survives a checkout or clean.
+ data survives a checkout or clean. The filename differs from the canonical
+ app's `done.db` so both apps can run side by side without sharing one
+ database.
  */
 export const DEFAULT_DATABASE_PATH: string = join(
   homedir(),
   '.local',
   'share',
   'done',
-  'done.db',
+  'done-postcss.db',
 );
 
 /**
@@ -37,8 +39,8 @@ export const DEFAULT_DATABASE_PATH: string = join(
 
  @example
  ```ts
- const path = normalizeDatabasePath('file:/data/done.db');
- // '/data/done.db'
+ const path = normalizeDatabasePath('file:/data/done-postcss.db');
+ // '/data/done-postcss.db'
  ```
  */
 export function normalizeDatabasePath(value: string,): string {

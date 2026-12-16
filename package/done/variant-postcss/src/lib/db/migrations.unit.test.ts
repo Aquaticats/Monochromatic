@@ -304,11 +304,11 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'resolves the default database under the user data directory',
+      name: 'resolves the variant default database under the user data directory, apart from the canonical app',
       fn: async function defaultsUnderUserData(): Promise<void> {
         using _unset = withoutDatabasePathOverride();
         expect(DEFAULT_DATABASE_PATH,).toBe(
-          join(homedir(), '.local', 'share', 'done', 'done.db',),
+          join(homedir(), '.local', 'share', 'done', 'done-postcss.db',),
         );
         expect(resolveDatabasePath(),).toBe(DEFAULT_DATABASE_PATH,);
       },
