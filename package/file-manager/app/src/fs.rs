@@ -101,7 +101,7 @@ pub(crate) fn file_entry_from(
     metadata: Option<fs::Metadata>,
 ) -> Option<FileEntry> {
     let kind = match file_type {
-        Ok(file_type) => kind_of(file_type),
+        Ok(resolved_type) => kind_of(resolved_type),
         Err(error) => {
             tracing::warn!(%error, path = %path.display(), "skipping entry whose type could not be read");
             return None;
