@@ -36,6 +36,7 @@ import {
   sightingsToDrop,
 } from './dropping-stale-sightings-of-worktrees-a-run-claims.ts';
 import { lineOfSightingDecision, } from './the-lines-about-a-worktree-no-run-folder-claims.ts';
+
 export {
   type SightingToDrop,
   dropStaleSightings,
