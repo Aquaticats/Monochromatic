@@ -358,8 +358,13 @@ async function archivedPackageFiles({ tarball, }: { readonly tarball: string; },
  @returns Parsed packed manifest.
 
  @throws When tar cannot read the manifest or the manifest is not a JSON object.
+
+ @example
+ ```ts
+ await packedManifestOf({ tarball: 'pack/package.tgz' });
+ ```
  */
-async function packedManifestOf({ tarball, }: { readonly tarball: string; },): Promise<Readonly<Record<string, unknown>>> {
+export async function packedManifestOf({ tarball, }: { readonly tarball: string; },): Promise<Readonly<Record<string, unknown>>> {
   /**
    Manifest text extracted from the archive.
    */

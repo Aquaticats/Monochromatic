@@ -33,6 +33,10 @@ export {
   type MissingEntryTarget,
 } from './packed-tarball.ts';
 export {
+  PackedTarballSmokeError,
+  smokeTestPackedTarballs,
+} from './smoke-packed-tarball.ts';
+export {
   isTypeScriptSourcePath,
   orderForPublishing,
   PnprConfigShapeError,
