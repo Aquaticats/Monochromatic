@@ -21,9 +21,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  DependentsListError,
   diagnoseImmaturePicks,
   firstDiagnosticLine,
   LOOSE_RESOLUTION_ARGS,
+  ProjectListError,
 } from './diagnose.ts';
 import {
   PnpmCommandError,
@@ -81,6 +83,10 @@ async function makeRoot(): Promise<TempRoot> {
 
  @param failLoose - whether the loose resolution exits nonzero after appending
 
+ @param listOutput - answer of `pnpm list` in place of the fixture's project array
+
+ @param whyOutput - answer of `pnpm why` in place of the fixture's dependents array
+
  @returns runner plus the argument lists it received
 
  @example
@@ -92,10 +98,14 @@ function fakePnpm({
   root,
   appended,
   failLoose,
+  listOutput,
+  whyOutput,
 }: {
   readonly root: string;
   readonly appended: readonly string[];
   readonly failLoose: boolean;
+  readonly listOutput?: string;
+  readonly whyOutput?: string;
 },): {
   readonly runPnpm: RunPnpm;
   readonly calls: readonly (readonly string[])[];
@@ -112,10 +122,12 @@ function fakePnpm({
     },): Promise<string> {
       calls.push(args,);
       if (args[0] === 'list')
-        return JSON.stringify([{ path: root, },],);
+        return listOutput ?? JSON.stringify([{ path: root, },],);
       if (args[0] === 'config')
         return args[2] === 'registry' ? 'https://registry.example/\n' : 'undefined\n';
       if (args[0] === 'why') {
+        if (whyOutput !== undefined)
+          return whyOutput;
         return JSON.stringify([{
           name: args[1],
           version: '0.87.1',
@@ -221,6 +233,55 @@ await describe({
               }
             })();
             expect(error,).toBeInstanceOf(PnpmCommandError,);
+          },
+        },),
+        ...['not json', '{}', '[{"name":"x"}]'].map(function malformedListCase(listOutput) {
+          return it({
+            name: `refuses pnpm list output ${JSON.stringify(listOutput)} with ProjectListError naming the command and output`,
+            fn: async () => {
+              await using ws = await makeRoot();
+              let caught: unknown;
+              try {
+                await diagnoseImmaturePicks({
+                  root: ws.root,
+                  runPnpm: fakePnpm({ root: ws.root, appended: [], failLoose: false, listOutput, },).runPnpm,
+                  fetchImpl,
+                },);
+              }
+              catch (error) {
+                caught = error;
+              }
+              expect(caught,).toBeInstanceOf(ProjectListError,);
+              const { message } = (caught as Error);
+              expect(message,).toContain('pnpm list --recursive --depth -1 --json');
+              expect(message,).toContain(listOutput);
+            },
+          },);
+        },),
+        it({
+          name: 'refuses malformed pnpm why output with an error naming the command and output',
+          fn: async () => {
+            await using ws = await makeRoot();
+            let caught: unknown;
+            try {
+              await diagnoseImmaturePicks({
+                root: ws.root,
+                runPnpm: fakePnpm({
+                  root: ws.root,
+                  appended: ['@earendil-works/chord@0.87.1',],
+                  failLoose: false,
+                  whyOutput: 'not json at all',
+                },).runPnpm,
+                fetchImpl,
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(DependentsListError,);
+            const { message } = (caught as Error);
+            expect(message,).toContain('pnpm why @earendil-works/chord --recursive --depth 1 --json');
+            expect(message,).toContain('not json at all');
           },
         },),
         it({
