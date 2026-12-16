@@ -154,8 +154,8 @@ slint-build = ">=1.19.1"
 tempfile = ">=3.27.0"
 tokio = ">=1.54.2"
 toml = ">=1.2.3"
-tracing = ">=0.1.44"
+tracing = ">=0.1.45"
 tracing-log = { version = ">=0.2", default-features = false }
-tracing-subscriber = ">=0.3.23"
+tracing-subscriber = ">=0.3.24"
 tree-house = { version = ">=0.4", default-features = false }
 vello = { version = ">=0.12.1", default-features = false }

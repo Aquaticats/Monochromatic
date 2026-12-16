@@ -102,6 +102,6 @@ branches = "branches-0-4"
 [workspace.dependencies]
 branches = { version = "^0.4.3", default-features = false }
 tokio = ">=1.54.2"
-tracing = ">=0.1.44"
+tracing = ">=0.1.45"
 turso = { version = ">=0.8.4", default-features = false }
 twox-hash = { version = ">=2.1.5", default-features = false }
