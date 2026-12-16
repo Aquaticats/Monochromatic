@@ -61,6 +61,19 @@ fn raw_forms_of_the_name_and_the_path_attribute_are_read() {
     );
 }
 
+/// A path attribute whose string continues over a skipped whitespace character still names its file,
+///  and an escape that is an error leaves no path attribute.
+#[test]
+fn a_path_attribute_reads_through_a_whitespace_warning_and_refuses_an_escape_error() {
+    let warned: BodyFacts = facts_of("#[path = \"o\\\n\u{a0}ne.rs\"]\nmod one;\n");
+    assert_eq!(
+        warned.declarations[0].path_attribute.as_deref(),
+        Some("o\u{a0}ne.rs")
+    );
+    let error: BodyFacts = facts_of("#[path = \"a\\q.rs\"]\nmod one;\n");
+    assert_eq!(error.declarations[0].path_attribute, None);
+}
+
 /// A module marked for test builds is not recorded,
 /// and a `cfg` that is not about tests is.
 #[test]
