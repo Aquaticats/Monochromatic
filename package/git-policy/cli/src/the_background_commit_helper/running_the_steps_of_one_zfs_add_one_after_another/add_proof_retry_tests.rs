@@ -213,5 +213,9 @@ fn each_settle_names_its_work_and_checks_this_account_before_asking_the_handler(
             fresh_fill > scan,
             "{step} uses the fresh tree digest for a held clone"
         );
+        assert!(
+            inside.contains("if !fresh_marker {"),
+            "{step} rechecks a recorded tree before filling a held clone"
+        );
     }
 }

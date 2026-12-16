@@ -19,6 +19,11 @@
 //! const marker = readSettleMarker(home, slot, nonce);
 //! ```
 
+use super::add_proof_objects::the_tree_the_settle_leaves;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
+    StepRefusal,
+    Steps,
+};
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::settle_name;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
@@ -424,6 +429,35 @@ pub(crate) fn fallback_failed_line(
 }
 
 /// Controls stay out of the release executable.
+/// Keep the settle marker a resume must not rewrite,
+/// or publish a fresh one with the mounted tree's digest.
+pub(crate) fn settle_marker_tree(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+    next: SettleNext,
+    attempt: u32,
+    reason: &str,
+) -> Result<Option<String>, StepRefusal> {
+    if let Some(marker) =
+        read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
+            .map_err(StepRefusal::refused)?
+    {
+        return Ok(marker.tree);
+    }
+    let tree: Option<String> = the_tree_the_settle_leaves(steps, record)?;
+    write_settle_marker(
+        steps.home_path,
+        steps.route.slot.as_str(),
+        &record.nonce,
+        next,
+        attempt,
+        reason,
+        tree.as_deref(),
+    )
+    .map_err(StepRefusal::refused)?;
+    return Ok(tree);
+}
+
 #[cfg(test)]
 #[path = "add_proof_retry_tests.rs"]
 mod tests;
