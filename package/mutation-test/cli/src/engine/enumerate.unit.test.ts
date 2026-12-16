@@ -225,10 +225,16 @@ await describe({
             /**
              Serialized mutant records, as the native report stores them.
              */
-            const serialized = JSON.parse(JSON.stringify(result.mutants,),) as readonly Readonly<Record<string, unknown>>[];
-            expect(serialized
-              .every(function hasReplacement(record,): boolean {
-                return (typeof record.replacement) === 'string';
+            const serialized = result.mutants
+              .map(function toJson(mutant,): string {
+                return JSON.stringify(mutant,);
+              },);
+            expect(result.mutants
+              .every(function hasReplacement(mutant, index,): boolean {
+                return ((typeof mutant.replacement) === 'string')
+                  && (serialized[index]?.includes(
+                    `"replacement":${JSON.stringify(mutant.replacement,)}`,
+                  ) === true);
               },),).toBe(true,);
           },
         },),
