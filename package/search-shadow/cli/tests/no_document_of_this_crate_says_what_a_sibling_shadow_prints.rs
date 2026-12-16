@@ -171,6 +171,42 @@ const THE_SOURCES: &[(&str, &str)] = &[
         include_str!("../src/exec_directly.rs"),
     ),
     (
+        "src/follow_links.rs",
+        include_str!("../src/follow_links.rs"),
+    ),
+    (
+        "src/follow_links/du_writer.rs",
+        include_str!("../src/follow_links/du_writer.rs"),
+    ),
+    (
+        "src/follow_links/fd_writer.rs",
+        include_str!("../src/follow_links/fd_writer.rs"),
+    ),
+    (
+        "src/follow_links/find_writer.rs",
+        include_str!("../src/follow_links/find_writer.rs"),
+    ),
+    (
+        "src/follow_links/grep_like_writer.rs",
+        include_str!("../src/follow_links/grep_like_writer.rs"),
+    ),
+    (
+        "src/follow_links/link_walk.rs",
+        include_str!("../src/follow_links/link_walk.rs"),
+    ),
+    (
+        "src/follow_links/rg_writer.rs",
+        include_str!("../src/follow_links/rg_writer.rs"),
+    ),
+    (
+        "src/follow_links/tree_writer.rs",
+        include_str!("../src/follow_links/tree_writer.rs"),
+    ),
+    (
+        "src/follow_links_tests.rs",
+        include_str!("../src/follow_links_tests.rs"),
+    ),
+    (
         "src/invoked_name.rs",
         include_str!("../src/invoked_name.rs"),
     ),
@@ -415,6 +451,10 @@ const THE_TESTS: &[(&str, &str)] = &[
     (
         "tests/a_candidate_the_caller_may_not_execute.rs",
         include_str!("../tests/a_candidate_the_caller_may_not_execute.rs"),
+    ),
+    (
+        "tests/a_search_that_follows_links_ends.rs",
+        include_str!("../tests/a_search_that_follows_links_ends.rs"),
     ),
     (
         "tests/a_shadowed_start_names_the_process_and_runs_the_checked_file.rs",
