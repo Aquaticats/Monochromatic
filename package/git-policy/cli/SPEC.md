@@ -11161,6 +11161,12 @@ and the repository's staging claim is `<guid>.staged` under
 `<common>/monochromatic-git-policy-cli-worktree-copy/staging/`.
 No request and no receipt carries any of these names,
 and no nonce is a file name.
+The claim also names the removal attempt that made it by a token of its own,
+and whether that attempt has ended.
+An attempt gives its claim back when it ends without removing the clone by marking it ended,
+and the next removal takes over a claim whose attempt ended even while the process that ran the attempt lives on.
+An active claim is taken over only when the process it names has ended,
+so a service killed at any instruction leaves a claim the next command can take, as before.
 
 The record is one JSON object holding the folder's component,
 the clone's dataset and GUID,
@@ -11364,6 +11370,13 @@ a person who needs one follows
 [the one-time cache setup](../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md#record-the-checkout-accounts-cache-dataset-before-the-first-removal)
 as root before the removal.
 Both paths into removal prepare the folder and its claim before publishing the `unmount` intent.
+The removal attempt holds its claim until it ends,
+whether the removal finishes, refuses or cancels:
+a returning attempt marks the claim ended,
+while a killed attempt leaves the owner token and the death of its process frees it.
+While an attempt is at work its process is live and its attempt has not ended,
+so another removal refuses and names the owning process, the claim file and the ways forward:
+wait for that process, or end this checkout's commit service with `git monochromatic-git-policy-cli service stop`.
 At the end of a bound removal Git checks the staging claims in that repository.
 A separate attempt can complete even when an unreadable claim remains.
 No idle timer or forwarded command scans these claims.
@@ -11396,7 +11409,12 @@ so that case needs no live receipt.
 
 Cleanup reserves the individual claim and checks its owner,
 the pinned cache and the folder identity.
-It reads the entire mount table,
+An ended attempt is an ended owner,
+so a removal's report of another clone's staging folder treats a service attempt that ended as it treats a command that ended:
+it may remove the empty folder, record and claim under the same proofs,
+or keep them with the proof's own step,
+and a claim whose attempt is still at work is kept with a sentence naming that process and what the person can do.
+Cleanup reads the entire mount table,
 rejects a covering mount or any directory entry,
 then checks the claim,
 record and live identity again before one `rmdir`.

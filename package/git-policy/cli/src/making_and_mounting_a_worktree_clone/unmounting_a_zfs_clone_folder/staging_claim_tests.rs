@@ -39,6 +39,8 @@ fn claim() -> StagingClaim {
         guid: guid(),
         nonce: String::from("0123456789abcdef0123456789abcdef"),
         owner: String::from("1234~1~2"),
+        attempt: Some(String::from("00112233445566778899aabbccddeeff")),
+        attempt_ended: false,
         identity: StagedFolderIdentity {
             device: 4,
             inode: 5,

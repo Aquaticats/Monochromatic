@@ -225,6 +225,14 @@ pub(crate) fn remove_after_check(
             ));
         }
     };
+    // What: the staging seam holds this removal attempt's staging claim until `remove_after_check` returns.
+    // Why:  a long-lived service keeps no claim after its attempt ended, while a killed attempt leaves a claim naming its dead process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const staging = LiveRemovalStagingFolder.new();
+    // ```
+    let staging = LiveRemovalStagingFolder::new();
     // The moment the origin cleanup record carries is read here; the plan's own `started=` comes from `TheLiveClock` after the
     // unmount, through the same `started_moment::now_with_offset`, so the two spellings agree without being one read.
     let now: String = the_moment_the_records_carry();
@@ -232,7 +240,7 @@ pub(crate) fn remove_after_check(
         entry: &entry,
         reads: &reads,
         unmount: &unmount,
-        staging: &LiveRemovalStagingFolder,
+        staging: &staging,
         clock: &TheLiveClock,
         check: &check,
         probe: &check,

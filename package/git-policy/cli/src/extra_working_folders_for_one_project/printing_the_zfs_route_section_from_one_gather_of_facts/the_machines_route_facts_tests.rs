@@ -726,6 +726,8 @@ fn the_staging_claims_row_reads_the_repository_s_claim_and_changes_nothing() {
         guid,
         nonce: String::from(THE_CLAIM_S_NONCE),
         owner: String::from("a-removal"),
+        attempt: Some(String::from("00112233445566778899aabbccddeeff")),
+        attempt_ended: false,
         identity,
     };
     let claim_path: std::path::PathBuf = fixture

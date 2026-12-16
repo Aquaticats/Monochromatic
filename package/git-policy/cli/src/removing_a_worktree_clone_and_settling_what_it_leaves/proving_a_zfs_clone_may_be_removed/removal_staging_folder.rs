@@ -25,7 +25,10 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_preparation::prepare_claim;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_preparation::{
+    StagingClaimAttempt,
+    prepare_claim,
+};
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_live_pin;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
@@ -93,7 +96,37 @@ pub trait RemovalStagingFolder {
 /// ```ts
 /// prepareClaim({ commonDir, cache: checkedCache, cloneGuid, nonce });
 /// ```
-pub struct LiveRemovalStagingFolder;
+pub struct LiveRemovalStagingFolder {
+    /// What:
+    ///  The attempt that makes this removal's staging claim,
+    ///  held for the removal's whole life.
+    /// Why:
+    ///  Dropping the folder value at the end of a removal attempt marks that attempt's claim ended,
+    ///  so a long-lived service keeps no claim after its attempt failed or refused.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// attempt: RefCell<StagingClaimAttempt | undefined>;
+    /// ```
+    attempt: std::cell::RefCell<Option<StagingClaimAttempt>>,
+}
+
+impl LiveRemovalStagingFolder {
+    /// What:
+    ///  A live staging folder seam with no attempt started yet.
+    /// Why:
+    ///  The attempt is made only when a removal first asks for its staging folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const live = new LiveRemovalStagingFolder();
+    /// ```
+    pub(crate) fn new() -> LiveRemovalStagingFolder {
+        return LiveRemovalStagingFolder {
+            attempt: std::cell::RefCell::new(None),
+        };
+    }
+}
 
 impl RemovalStagingFolder for LiveRemovalStagingFolder {
     fn make_the_folder(
@@ -114,7 +147,19 @@ impl RemovalStagingFolder for LiveRemovalStagingFolder {
             .map_err(|refusal| return a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message()))?;
         check_live_pin(&cache, &pin)
             .map_err(|refusal| return a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message()))?;
-        return prepare_claim(common_dir, &cache, clone_guid, nonce)
+        let mut stored = self.attempt.borrow_mut();
+        if stored.is_none() {
+            let begun = StagingClaimAttempt::begin(common_dir, clone_guid)
+                .map_err(|said| return a_staging_refusal(STAGING_FOLDER_STEP, said))?;
+            *stored = Some(begun);
+        }
+        let Some(attempt) = stored.as_ref() else {
+            return Err(a_staging_refusal(
+                STAGING_FOLDER_STEP,
+                String::from("the staging claim attempt could not be held for this removal"),
+            ));
+        };
+        return prepare_claim(common_dir, &cache, clone_guid, nonce, attempt)
             .map_err(|said| return a_staging_refusal(STAGING_FOLDER_STEP, said));
     }
 }

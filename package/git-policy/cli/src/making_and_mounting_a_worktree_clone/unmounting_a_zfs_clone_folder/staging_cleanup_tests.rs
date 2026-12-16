@@ -79,6 +79,8 @@ fn fixture(name: &str) -> Fixture {
         guid: guid(),
         nonce: String::from("0123456789abcdef0123456789abcdef"),
         owner: ended.token(),
+        attempt: Some(String::from("00112233445566778899aabbccddeeff")),
+        attempt_ended: false,
         identity,
     };
     let claims: std::fs::File =
