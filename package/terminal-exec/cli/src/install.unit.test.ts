@@ -61,9 +61,14 @@ const BUILT_DIRECTORY = fileURLToPath(new URL('../dist/final/node/', import.meta
 const INSTALL_ENTRY = join(import.meta.dirname, 'install.ts',);
 
 /**
- Folder of the recorded 2026-12-13 build files used by the legacy test.
+ Recorded 2026-12-13 build files used by the legacy test, base64 encoded so
+ their bytes survive the repository's text-file line-ending policy.
  */
-const PREVIOUS_BUILD_FIXTURES = join(import.meta.dirname, 'account-installation-fixtures',);
+const PREVIOUS_BUILD_FIXTURE = join(
+  import.meta.dirname,
+  'account-installation-fixtures',
+  'previous-build-files.json',
+);
 
 /**
  Name of the hidden bundle folder.
@@ -195,15 +200,19 @@ async function installPreviousCopy(home: string,): Promise<void> {
     bundle,
     0o700,
   );
+  /**
+   Base64 contents of the recorded build files.
+   */
+  const previousFiles = JSON.parse(await readFile(
+    PREVIOUS_BUILD_FIXTURE,
+    'utf8',
+  ),) as Readonly<Record<string, string>>;
   await writeFile(
     join(
       bundle,
       'index.mjs',
     ),
-    await readFile(join(
-      PREVIOUS_BUILD_FIXTURES,
-      'previous-index.mjs.txt',
-    ),),
+    Buffer.from(previousFiles['index.mjs'] ?? '', 'base64',),
     { mode: 0o700, },
   );
   await writeFile(
@@ -211,10 +220,7 @@ async function installPreviousCopy(home: string,): Promise<void> {
       bundle,
       'resolve-CsOW2cMX.mjs',
     ),
-    await readFile(join(
-      PREVIOUS_BUILD_FIXTURES,
-      'previous-resolve.mjs.txt',
-    ),),
+    Buffer.from(previousFiles['resolve-CsOW2cMX.mjs'] ?? '', 'base64',),
     { mode: 0o600, },
   );
   await Promise.all(Object.entries(FOREIGN_FILES,).map(async function writeForeign([name, content,],) {
