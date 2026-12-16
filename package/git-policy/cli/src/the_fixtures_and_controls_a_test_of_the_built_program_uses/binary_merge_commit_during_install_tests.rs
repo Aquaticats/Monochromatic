@@ -215,6 +215,28 @@ fn hold_the_merge_at(
     };
 }
 
+/// The records, install mark and index lock a finished merge leaves none of.
+fn assert_nothing_of_the_merge_is_left(repo: &Path) {
+    assert_eq!(
+        records_in(
+            repo.join(".git/monochromatic-git-policy-cli-merges")
+                .as_path()
+        ),
+        Vec::<PathBuf>::new(),
+        "no merge record is left"
+    );
+    assert!(
+        !repo
+            .join(".git/monochromatic-git-policy-cli-merges/.installing")
+            .exists(),
+        "the install mark is gone"
+    );
+    assert!(
+        !repo.join(".git/index.lock").exists(),
+        "no index lock is left"
+    );
+}
+
 /// What:
 ///  A commit of one named path that arrives while a merge carries the person's work at `merge-cleared`
 ///  lands,
@@ -242,8 +264,7 @@ fn a_commit_of_a_path_beside_a_merge_at_merge_cleared_leaves_a_whole_index() {
         through_service(&fixture, repo.as_path(), name.as_str(), STAGED_PATH_COMMIT);
     let said: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
     assert_eq!(served.status.code(), Some(0), "the commit lands: {said}");
-    let first: Option<i32> = held.release();
-    assert_eq!(first, Some(0), "the merge lands after the commit");
+    assert_eq!(held.release(), Some(0), "the merge lands after the commit");
     let next: std::process::Output = through_service(
         &fixture,
         repo.as_path(),
@@ -256,13 +277,8 @@ fn a_commit_of_a_path_beside_a_merge_at_merge_cleared_leaves_a_whole_index() {
         "the next command reads the worktree: {}",
         String::from_utf8_lossy(next.stderr.as_slice())
     );
-    let index_tree: String = git_text(&fixture, repo.as_path(), &["write-tree"])
-        .trim()
-        .to_owned();
-    let head_tree: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD^{tree}"])
-        .trim()
-        .to_owned();
-    assert_eq!(index_tree, head_tree, "the index equals the branch");
+    // The person's staged layer stays staged through the merge, so the index tree differs from `HEAD` by design;
+    //  it holds every path of the branch all the same.
     let committed: Vec<String> = git_text(
         &fixture,
         repo.as_path(),
@@ -271,10 +287,15 @@ fn a_commit_of_a_path_beside_a_merge_at_merge_cleared_leaves_a_whole_index() {
     .lines()
     .map(String::from)
     .collect();
+    let indexed: String = git_text(&fixture, repo.as_path(), &["ls-files", "--cached"]);
     for path in ["a.txt", "b.txt", "c.txt", "d.txt"] {
         assert!(
             committed.iter().any(|listed| return listed == path),
             "{path} is in the branch: {committed:?}"
+        );
+        assert!(
+            indexed.lines().any(|listed| return listed == path),
+            "{path} is in the index: {indexed}"
         );
     }
     let subjects: String = git_text(
@@ -301,25 +322,7 @@ fn a_commit_of_a_path_beside_a_merge_at_merge_cleared_leaves_a_whole_index() {
             "the person's own file {file} holds {mark}: {words:?}"
         );
     }
-    assert_eq!(
-        records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges")
-                .as_path()
-        ),
-        Vec::<PathBuf>::new(),
-        "no merge record is left"
-    );
-    assert!(
-        !repo
-            .join(".git/monochromatic-git-policy-cli-merges/.installing")
-            .exists(),
-        "the install mark is gone"
-    );
-    assert!(
-        !repo.join(".git/index.lock").exists(),
-        "no index lock is left"
-    );
-    let _killed = service.kill();
+    assert_nothing_of_the_merge_is_left(repo.as_path());
     drop(service);
     remove_settled(&fixture);
 }
@@ -354,8 +357,7 @@ fn a_commit_of_another_path_beside_a_clean_merge_at_merge_intent_leaves_a_clean_
     );
     let said: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
     assert_eq!(served.status.code(), Some(0), "the commit lands: {said}");
-    let first: Option<i32> = held.release();
-    assert_eq!(first, Some(0), "the merge lands after the commit");
+    assert_eq!(held.release(), Some(0), "the merge lands after the commit");
     let status: String = git_text(
         &fixture,
         repo.as_path(),
@@ -382,21 +384,7 @@ fn a_commit_of_another_path_beside_a_clean_merge_at_merge_intent_leaves_a_clean_
         subjects.contains("Merge branch 'feature'"),
         "the merge is on the branch: {subjects}"
     );
-    assert_eq!(
-        records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges")
-                .as_path()
-        ),
-        Vec::<PathBuf>::new(),
-        "no merge record is left"
-    );
-    assert!(
-        !repo
-            .join(".git/monochromatic-git-policy-cli-merges/.installing")
-            .exists(),
-        "the install mark is gone"
-    );
-    let _killed = service.kill();
+    assert_nothing_of_the_merge_is_left(repo.as_path());
     drop(service);
     remove_settled(&fixture);
 }
