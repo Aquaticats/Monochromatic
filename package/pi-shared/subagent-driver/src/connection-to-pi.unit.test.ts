@@ -40,6 +40,7 @@ import {
   COMPACTION_FAILURE_TEXT,
   COMPACTION_MILLISECONDS,
 } from './stand-in-pi-compaction-plays-fixture.ts';
+import { IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO, } from './stand-in-pi-ending-with-output-held-fixture.ts';
 import { STANDARD_ERROR_TEXT, } from './stand-in-pi-records-fixture.ts';
 
 const STAND_IN = new URL('stand-in-pi-for-tests.ts', import.meta.url,).pathname;
@@ -55,6 +56,17 @@ const execFileAsync = promisifyExecFile(execFile,);
  closing or its first signal, so the stage bound is the thing being waited out, and it is short so the test is quick.
  */
 const ESCALATION_GRACE_MILLISECONDS = 1_500;
+/**
+ Milliseconds the channel waits for Pi's output to end after its exit in the control about an exit whose output a tool holds:
+ longer than a stage of the ending, so the channel's own close cannot arrive before the ending asks what the process left. The
+ timer is unref'd, so a test that ends it early leaves nothing alive.
+ */
+const OUTPUT_FALLBACK_MILLISECONDS = 1_000;
+/**
+ Milliseconds a stage of the ending is given in that control: shorter than the output's fallback, so the ending is over while the
+ channel has not yet closed its output.
+ */
+const SHORT_ENDING_STAGE_MILLISECONDS = 200;
 /**
  Milliseconds to wait for an answer that must arrive. The stand-in starts, answers and leaves in a fraction of this even with a
  capped processor; the bound only matters when the connection, not the machine, is what failed, so it is generous.
@@ -688,6 +700,22 @@ await describe({
         const outcome = await opened.connection.shutDown();
         expect(outcome.stopped,).toBe(true,);
         expect(opened.connection.exitDetails().signal,).toBe('SIGKILL',);
+      },
+    },),
+    it({
+      name: 'a Pi that stayed until SIGKILL and whose output a tool holds is recorded as gone',
+      fn: async () => {
+        // The channel hears of Pi's exit through its output closing, which the tool keeps open; the operating system's status
+        // is what says Pi has gone while the ending's bounds are spent.
+        await using opened = await openConnection({
+          scenario: IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO,
+          graceMilliseconds: OUTPUT_FALLBACK_MILLISECONDS,
+        },);
+        await sendTo(opened.connection, { command: { type: 'get_state', }, },);
+        const outcome = await opened.connection.shutDown({ graceMilliseconds: SHORT_ENDING_STAGE_MILLISECONDS, },);
+        expect(outcome.stopped,).toBe(true,);
+        expect(opened.connection.hasExited(),).toBe(true,);
+        expect(opened.connection.exitDetails(),).toEqual({ signal: 'SIGKILL', },);
       },
     },),
     it({
