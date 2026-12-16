@@ -1494,6 +1494,9 @@ holds.
 Met:
 reader's observation;
 `flac-bones.mjs` and `bones.rs` still both implement the FLAC bones walk with no stated arrangement.
+Note added 2026-12-16:
+`flac-bones.mjs` was retired on 2026-12-16 (last commit `fb8ed52a047`),
+and the bench's `--bones` mode now runs the shared `truepeak_core::flac_bones_profile` walk.
 Lost:
 nothing a user meets directly;
 offline and runtime profiles can diverge.
