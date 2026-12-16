@@ -4236,7 +4236,7 @@ from a landed sweep or the commit service,
 skips a worktree while a recorded holder with the recorded start time still runs,
 and the next command queues the removal again once every recorded holder has ended,
 while a removal a person types still attempts the removal and says everything.
-and a record whose words could not be written stays for the next command,
+A record whose words could not be written stays for the next command,
 exactly as a failed push's record does:
 the words count as written only when the thread that writes standard error answers that every byte of the line is in
 the stream,
