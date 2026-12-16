@@ -80,6 +80,7 @@ function declaresProject(directory: string,): boolean {
   return present;
 }
 
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- Ancestor and Map lookups model absence with an undefined sentinel. */
 /**
  Finds the tsconfig.json a source's nearest ancestor directory declares.
 
@@ -110,7 +111,6 @@ export function nearestConfigFile(fileName: string,): string | undefined {
   return undefined;
 }
 
-/* oxlint-disable no-restricted-syntax/no-nullish-union -- Map lookup requires undefined fallback sentinel. */
 /**
  Finds the discovered configured project nearest a source, refusing farther ones.
  

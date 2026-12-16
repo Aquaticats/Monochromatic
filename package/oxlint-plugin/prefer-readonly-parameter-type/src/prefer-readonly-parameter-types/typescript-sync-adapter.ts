@@ -336,16 +336,27 @@ function openSemanticFileUnclassified({
   if ((discoveredProject.configFileName === undefined)
     && (discovery !== undefined)) {
     bridgeState.projectDiscoveryCount += 1;
-    discoveredProject.configFileName = discovery.openedProjectDirectly
-      ? (discovery.snapshot
-        .getConfiguredProject(discovery.project,)
+    if (discovery.openedProjectDirectly) {
+      /**
+       Project the directly opened configuration loaded for discovery.
+       */
+      const projectForDiscovery = discovery.snapshot
+        .getConfiguredProject(discovery.project,);
+      /**
+       Source tree the directly opened project loaded for discovery, when it holds the source.
+       */
+      const sourceForDiscovery = projectForDiscovery
         ?.program
-        .getSourceFile(normalizedFileName,) !== undefined
+        .getSourceFile(normalizedFileName,);
+      discoveredProject.configFileName = (sourceForDiscovery !== undefined)
         ? discovery.project
-        : undefined)
-      : discovery.snapshot
+        : undefined;
+    }
+    else {
+      discoveredProject.configFileName = discovery.snapshot
         .getDefaultProjectForFile(normalizedFileName,)
         ?.configFileName;
+    }
   }
   /**
    Configured project identity after discovery narrowing.
@@ -364,9 +375,11 @@ function openSemanticFileUnclassified({
      Snapshot closing temporary open-file association or direct project open after failed discovery.
      */
     const releaseSnapshot = deriveSnapshot({
-      ...(discovery?.openedProjectDirectly
-        ? { closeProjects: [discovery.project,], }
-        : { closeFiles: [normalizedFileName,], }),
+      ...((discovery === undefined)
+        ? { closeFiles: [normalizedFileName,], }
+        : discovery.openedProjectDirectly
+          ? { closeProjects: [discovery.project,], }
+          : { closeFiles: [normalizedFileName,], }),
       fileNotifications: {
         changed: [normalizedFileName,],
         created: [],
@@ -384,8 +397,9 @@ function openSemanticFileUnclassified({
         .snapshot
         .dispose();
     bridgeState.snapshot = releaseSnapshot;
-    discovery?.snapshot
-      .dispose();
+    if (discovery !== undefined)
+      discovery.snapshot
+        .dispose();
     bridgeState.activeFileName = NO_ACTIVE_FILE;
     throw new SemanticBridgeError({
       reason: 'project-not-found',
@@ -401,20 +415,11 @@ function openSemanticFileUnclassified({
 
   /**
    New immutable project view reading current overlay outside LSP open-file cache.
+   The direct discovery snapshot already opened the configured project and applied this source's
+   notification, so a second update would only repeat the announcement.
    */
-  let nextSnapshot: Snapshot;
-  if (discovery?.openedProjectDirectly) {
-    /* The direct discovery snapshot already opened the configured project and applied this source's
-     * notification, so a second update would only repeat the announcement. */
-    nextSnapshot = discovery.snapshot;
-  }
-  else {
-    /* This update follows the discovery one, so it describes a service that has already processed
-     * whatever discovery reported. The source is held by now either way: discovery announced it, or
-     * it was never absent. So it is changed here, never created, and the deletions discovery already
-     * carried are not replayed. Sampling the announcement once and sending it twice would describe
-     * the service as it was before the first update rather than as it is before this one. */
-    nextSnapshot = deriveSnapshot({
+  const nextSnapshot = ((discovery === undefined) || (!discovery.openedProjectDirectly))
+    ? deriveSnapshot({
       ...needsDiscovery
         ? {
           openProjects: [configFileName,],
@@ -426,10 +431,11 @@ function openSemanticFileUnclassified({
         created: [],
         deleted: needsDiscovery ? [] : deletedFiles,
       },
-    },);
-    discovery?.snapshot
+    },)
+    : discovery.snapshot;
+  if ((discovery !== undefined) && (!discovery.openedProjectDirectly))
+    discovery.snapshot
       .dispose();
-  }
   if (bridgeState.snapshot !== NO_SNAPSHOT)
     bridgeState
       .snapshot
