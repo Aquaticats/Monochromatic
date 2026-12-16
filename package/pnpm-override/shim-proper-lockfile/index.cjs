@@ -927,7 +927,7 @@ function acquire(target, options,) {
 /**
  * Sync lock. Throws ELOCKED on first conflict; callers handle retries
  * themselves. `@earendil-works/pi-coding-agent`'s `auth-storage.js` (lines 45
- * to 62) and `settings-manager.js` (lines 117 to 143) both wrap this in their
+ * to 62) and `settings-manager.js` (lines 126 to 149) both wrap this in their
  * own sync retry loop.
  *
  * A lock whose holder is proven gone is taken over inside this call, so the
