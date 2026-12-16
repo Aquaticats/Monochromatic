@@ -319,6 +319,45 @@ export async function detectShallow(): Promise<boolean> {
  const slug = await getGithubSlug(); // 'Aquaticat/Monochromatic'
  ```
  */
+/**
+ Parses `owner/repo` from a GitHub remote URL.
+ 
+ Accepts both SSH (`git@github.com:owner/repo.git`) and HTTPS
+ (`https://github.com/owner/repo.git`) remotes. Strips the optional
+ trailing `.git` suffix, while keeping dots that belong to an owner or
+ repository name such as `owner/next.js`.
+ 
+ @param url - remote URL as `git remote get-url origin` reports it
+ 
+ @returns `owner/repo` identifier, or {@link ABSENT} when the remote is not GitHub
+ 
+ @example
+ ```ts
+ githubSlugFromRemoteUrl('git@github.com:owner/next.js.git'); // 'owner/next.js'
+ ```
+ */
+export function githubSlugFromRemoteUrl(url: string,): string | typeof ABSENT {
+  /* oxlint-disable no-restricted-syntax/no-regex -- anchored at `$` to parse the trailing `owner/repo[.git]` slug from either SSH or HTTPS GitHub URLs. Input is a bounded remote URL; `[^/]+` matches each path segment with no overlap and the non-greedy repository segment lets the optional trailing `.git` be stripped last. */
+  /**
+   Regex capture extracting `owner/repo` from either supported URL form.
+   */
+  const match = /github\.com[:/](?<slug>[^/]+\/[^/]+?)(?:\.git)?$/u.exec(url,);
+  /* oxlint-enable no-restricted-syntax/no-regex */
+  return match?.groups
+    ?.slug
+    ?? ABSENT;
+}
+
+/**
+ Reads `owner/repo` from the `origin` remote URL.
+ 
+ @returns `owner/repo` identifier, or {@link ABSENT} when the remote is not GitHub
+ 
+ @example
+ ```ts
+ const slug = await getGithubSlug(); // 'Aquaticat/Monochromatic'
+ ```
+ */
 async function getGithubSlug(): Promise<string | typeof ABSENT> {
   try {
     /**
@@ -330,18 +369,10 @@ async function getGithubSlug(): Promise<string | typeof ABSENT> {
       'origin',
     ], },);
     /**
-     Trimmed remote URL fed to the slug regex.
+     Trimmed remote URL fed to the slug parser.
      */
     const url = stdout.trim();
-    /* oxlint-disable no-restricted-syntax/no-regex -- anchored at `$` to parse the trailing `owner/repo[.git]` slug from either SSH or HTTPS GitHub URLs. Input is `git remote get-url` output (bounded URL length); `[^/]+` and `[^/.]+` are negated classes so each matches its own slice with no overlap, no backtracking risk. */
-    /**
-     Regex capture extracting `owner/repo` from either supported URL form.
-     */
-    const match = /github\.com[:/](?<slug>[^/]+\/[^/.]+)(?:\.git)?$/u.exec(url,);
-    /* oxlint-enable no-restricted-syntax/no-regex */
-    return match?.groups
-      ?.slug
-      ?? ABSENT;
+    return githubSlugFromRemoteUrl(url,);
   }
   catch (error) {
     tagged({
@@ -570,7 +601,7 @@ async function getRepoRelativePath(filePath: string,): Promise<string> {
  Fetches the oldest commit author date for a file via the GitHub REST API.
  
  Pages through `GET /repos/{owner}/{repo}/commits?path=<path>` with
- `--paginate`; the response is ordered newest-first, so the last entry
+ `--paginate --slurp`; the response is ordered newest-first, so the last entry
  is the oldest commit that touched the path.
  
  @param slug - GitHub `owner/repo` identifier
@@ -588,7 +619,7 @@ async function getRepoRelativePath(filePath: string,): Promise<string> {
  });
  ```
  */
-async function ghApiFirstCommitDate(
+export async function ghApiFirstCommitDate(
   {
     slug,
     repoRelPath,
@@ -605,15 +636,15 @@ async function ghApiFirstCommitDate(
     args: [
       'api',
       '--paginate',
+      '--slurp',
       `repos/${slug}/commits?path=${encodeURIComponent(repoRelPath,)}&per_page=100`,
     ],
   },);
 
-  /* `--paginate` concatenates JSON arrays with no separator between pages.
-   * Parse by splitting on `][` and re-bracketing; single-page output parses
-   * directly as JSON. */
+  /* `--slurp` wraps every page's JSON array in one outer array, so the text is
+   * valid JSON even when a commit message or signature holds `][`. */
   /**
-   Trimmed JSON payload returned from `gh api --paginate`.
+   Trimmed JSON payload returned from `gh api --paginate --slurp`.
    */
   const raw = stdout.trim();
   if (raw.length
@@ -628,28 +659,13 @@ async function ghApiFirstCommitDate(
 
   /* oxlint-disable no-unsafe-type-assertion -- `gh api` JSON output is untyped; GhCommit mirrors the documented GitHub REST commits response and is read structurally below via `last?.commit.author.date`. */
   /**
+   Pages returned by `gh api --paginate --slurp`, each an array of commit objects.
+   */
+  const pages = JSON.parse(raw,) as GhCommit[][];
+  /**
    Flat list of commits across all returned pages.
    */
-  const commits: GhCommit[] = raw.includes('][',)
-    ? raw
-      .split('][',)
-      .flatMap(function parseChunk(
-        chunk,
-        i,
-        arr: readonly string[],
-      ) {
-        /**
-         Opening bracket re-inserted on every chunk except the first to rebuild the JSON array boundary.
-         */
-        const prefix = i === 0 ? '' : '[';
-        /**
-         Closing bracket re-inserted on every chunk except the last to rebuild the JSON array boundary.
-         */
-        const suffix = i === (arr.length
-          - 1) ? '' : ']';
-        return JSON.parse(`${prefix}${chunk}${suffix}`,) as GhCommit[];
-      },)
-    : (JSON.parse(raw,) as GhCommit[]);
+  const commits: GhCommit[] = pages.flat();
   /* oxlint-enable no-unsafe-type-assertion */
 
   /**
@@ -791,9 +807,11 @@ export async function getPostDates(
         slug: githubSlug,
         repoRelPath,
       },);
-      l.info(
-        `shallow clone: resolved published date for ${filePath} via gh api`,
-      );
+      if (ghIso !== ABSENT) {
+        l.info(
+          `shallow clone: resolved published date for ${filePath} via gh api`,
+        );
+      }
       return ghIso;
     })();
 
