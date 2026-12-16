@@ -26,9 +26,12 @@ const NOT_PARSED: unique symbol = Symbol('cost-dismissal/jsonl-not-parsed',);
  ```
  */
 function isRecord(value: unknown,): value is Record<string, unknown> {
-  return (typeof value) === 'object'
-    && value !== null
-    && !Array.isArray(value,);
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && (!Array.isArray(value,));
 }
 
-export { isRecord, NOT_PARSED, };
+export {
+  isRecord,
+  NOT_PARSED,
+};

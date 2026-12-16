@@ -645,7 +645,9 @@ null
              Keys the read answered, which must come only from the valid record.
              */
             const keys = await readRecordedKeys(logPath,);
-            expect(keys.has(keyOfPlantedRecord(0,),),)
+            expect(
+              keys.has(keyOfPlantedRecord(0,),),
+            )
               .toBe(true,);
             expect(keys.size,)
               .toBe(1,);

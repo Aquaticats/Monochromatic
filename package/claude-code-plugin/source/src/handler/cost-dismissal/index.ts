@@ -135,7 +135,7 @@ function createCostDismissalHandler(
           units: [],
           rows: 0,
         }
-        : await readTextUnits(transcriptPath,);
+        : await readTextUnits({ transcriptPath, },);
       /**
        Hits of the whole tail, in block order.
        */

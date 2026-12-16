@@ -287,12 +287,13 @@ function codexUnitsOf(record: TranscriptRow,): readonly string[] {
  ```
  */
 async function readTextUnits(
-  transcriptPath: string,
   {
+    transcriptPath,
     openTranscript = open,
   }: {
+    readonly transcriptPath: string;
     readonly openTranscript?: TranscriptOpener;
-  } = {},
+  },
 ): Promise<TextScan> {
   /**
    Text units collected in tail order.

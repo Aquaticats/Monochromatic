@@ -438,13 +438,11 @@ async function trimOpenedLog(
    Byte size of the log as it stands, before anything is written.
    */
   const { bytesBefore, } = read;
-  if (!read.overBound) {
-    return {
-      bytesBefore,
-      bytesAfter: bytesBefore,
-      trimmed: false,
-    };
-  }
+  if (!read.overBound) return {
+    bytesBefore,
+    bytesAfter: bytesBefore,
+    trimmed: false,
+  };
   /**
    The log's last kept window, with the offsets it was cut from.
    */

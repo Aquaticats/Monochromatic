@@ -71,7 +71,7 @@ await describe({
               `null\n42\n"not-parsed"\n[1,2]\n${thinkingLine(validThinking,)}\n`,
               'utf8',
             );
-            const scan = await readTextUnits(transcript,);
+            const scan = await readTextUnits({ transcriptPath: transcript, },);
             expect(scan.units,)
               .toEqual([validThinking,],);
           },
@@ -93,7 +93,8 @@ await describe({
              Bytes the size lookup promised beyond what the read delivers.
              */
             const promisedExtra = 8;
-            const scan = await readTextUnits(transcript, {
+            const scan = await readTextUnits({
+              transcriptPath: transcript,
               openTranscript: async function openShortReader() {
                 return {
                   stat: async function statPromised() {

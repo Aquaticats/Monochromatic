@@ -40,7 +40,11 @@ type TailReadHandle = {
  Fills across short reads and stops at end of file, so a file that shrank
  after its size was read leaves no zero-filled bytes in the result.
 
- @param options - handle, window start and window length
+ @param handle - open file handle to read from
+
+ @param start - file offset the window starts at
+
+ @param length - most bytes the window may hold
 
  @returns the delivered bytes, never longer than the requested length
 
@@ -60,23 +64,32 @@ async function readTailWindow(
     readonly length: number;
   },
 ): Promise<Buffer> {
+  /**
+   Buffer the window bytes are read into.
+   */
   const buffer = Buffer.alloc(length,);
-  let filled = 0;
-  while (filled < length) {
+  /**
+   Bytes filled so far, held in an object so the loop updates one binding.
+   */
+  const progress = { filled: 0, };
+  while (progress.filled < length) {
     /* oxlint-disable eslint/no-await-in-loop -- each short read fills the next part of the same window. */
+    /**
+     Bytes the next short read delivered.
+     */
     const { bytesRead, } = await handle.read(
       buffer,
-      filled,
-      length - filled,
-      start + filled,
+      progress.filled,
+      length - progress.filled,
+      start + progress.filled,
     );
     /* oxlint-enable eslint/no-await-in-loop */
     if (bytesRead === 0) break;
-    filled += bytesRead;
+    progress.filled += bytesRead;
   }
   return buffer.subarray(
     0,
-    filled,
+    progress.filled,
   );
 }
 
