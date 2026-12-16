@@ -80,6 +80,12 @@ const TYPESCRIPT_CODE_START = 'TS';
 const TYPESCRIPT_CODE_END = ': ';
 
 /**
+ The prefix the repository's logger puts before an error-level record (`formatRecord` in
+ `package/logger/core/src/sink/console.ts:213`), which is how a failed unit test suite prints its failure.
+ */
+const LOGGER_ERROR_START = '[error] ';
+
+/**
  Whether a text is made of ASCII digits only and is not empty.
 
  @param text - the text
@@ -194,6 +200,11 @@ export function errorStartOf(line: string,): ErrorStart | typeof NOT_AN_ERROR_ST
     return {
       code: '',
       message: line.slice(RUST_PLAIN_START.length,),
+    };
+  if (line.startsWith(LOGGER_ERROR_START,))
+    return {
+      code: '',
+      message: line.slice(LOGGER_ERROR_START.length,),
     };
   return NOT_AN_ERROR_START;
 }

@@ -49,6 +49,11 @@ export type PackageCheck = {
    */
   readonly timeoutMs: number;
   /**
+   The original packages a fork test package compares its fork with that moved in this update; present only on a unit
+   test suite the update runs because one of them moved.
+   */
+  readonly originalPackages?: readonly string[];
+  /**
    The build that runs before this check, with why it runs; absent when the check reads no file its package builds.
    */
   readonly build?: {
@@ -340,6 +345,11 @@ export type CheckEffects = {
    */
   readonly readPackage: (directory: string,) => Promise<PackageSources>;
   /**
+   A package's own `package.json` text, empty when it holds none; read to find the packages that compare a fork with its
+   original.
+   */
+  readonly readDeclaration: (directory: string,) => Promise<string>;
+  /**
    Runs one check within its time bound and reports how it ended.
    */
   readonly runCheck: (check: PackageCheck,) => Promise<CheckOutcome>;
@@ -444,6 +454,14 @@ export type BeforeUpdate = {
    The checks.
    */
   readonly checks: readonly PackageCheck[];
+  /**
+   Packages whose task listing declares a unit test suite, read for forks that compare with a moved original.
+   */
+  readonly unitTestPackages: readonly string[];
+  /**
+   Text of `pnpm-lock.yaml` before the update, compared with its text after the update for originals that moved.
+   */
+  readonly pnpmLockBefore: string;
   /**
    Results of the first pass.
    */

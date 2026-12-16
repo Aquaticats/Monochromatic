@@ -9,6 +9,11 @@
 import type { LockMove, } from './daily-update-package-check-types.ts';
 
 /**
+ Repository-relative path of the lock that records the versions of every TypeScript package's dependencies.
+ */
+export const PNPM_LOCK_FILE = 'pnpm-lock.yaml';
+
+/**
  A `Cargo.lock` name line starts with this and ends with a closing quote.
  */
 const CARGO_NAME_START = 'name = "';

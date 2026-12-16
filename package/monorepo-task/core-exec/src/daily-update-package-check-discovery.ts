@@ -32,6 +32,11 @@ export const RUST_CHECK_TASK = 'lint:clippy';
 export const TYPESCRIPT_CHECK_TASK = 'lint:types';
 
 /**
+ The `mise` task that runs a package's unit tests, which the fuzz packages whose original moved run after the update.
+ */
+export const UNIT_TEST_TASK = 'test:unit';
+
+/**
  What kind a check of each task name is when its command names neither the Rust toolchain nor `tsc`.
 
  This is the fallback only. On 2026-11-28, 15 of the repository's 266 checks were a Rust compile named `lint:types`,
@@ -286,6 +291,55 @@ export function checksFromTasks({
   ) {
     return `${left.package}:${left.task}`.localeCompare(`${right.package}:${right.task}`,);
   },);
+}
+
+/**
+ The packages whose task listing declares one task, in package order.
+
+ @param tasks - every task of every package, as `mise tasks ls --all --json` lists them
+
+ @param task - the task name after the package separator, for example `test:unit`
+
+ @returns repository-relative package directories, each once
+
+ @example
+ ```ts
+ packageDirectoriesWithTask({ tasks: [{ name: '//package/a/b:test:unit', command: '', },], task: 'test:unit', },); // ['package/a/b']
+ ```
+ */
+export function packageDirectoriesWithTask({
+  tasks,
+  task,
+}: {
+  readonly tasks: readonly ListedTask[];
+  readonly task: string;
+},): readonly string[] {
+  /**
+   Task name suffix that names this task in a package.
+   */
+  const suffix = `${TASK_SEPARATOR}${task}`;
+  /**
+   Directories found so far.
+   */
+  const directories = new Set<string>();
+  for (const { name: taskName, } of tasks) {
+    if ((!taskName.startsWith(PACKAGE_TASK_PREFIX,)) || (!taskName.endsWith(suffix,)))
+      continue;
+    /**
+     Directory between the package prefix and the task separator.
+     */
+    const directory = taskName.slice(
+      '//'.length,
+      taskName.length - suffix.length,
+    );
+    /**
+     Segments of the directory path.
+     */
+    const segments = directory.split('/',);
+    if (segments.length === PACKAGE_PATH_SEGMENTS)
+      directories.add(directory,);
+  }
+  return [...directories,].toSorted();
 }
 
 /**

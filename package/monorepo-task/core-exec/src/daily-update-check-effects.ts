@@ -32,7 +32,10 @@ import type {
   PackageSources,
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
-import { readPackageSources, } from './daily-update-package-sources.ts';
+import {
+  readPackageDeclaration,
+  readPackageSources,
+} from './daily-update-package-sources.ts';
 
 /**
  Repository-relative path of the file that keeps the issues an earlier run could not publish.
@@ -391,6 +394,12 @@ export function realCheckEffects(repository: string,): CheckEffects {
     },
     readPackage: function readPackageEffect(directory,): Promise<PackageSources> {
       return readPackageSources({
+        repository,
+        directory,
+      },);
+    },
+    readDeclaration: function readDeclarationEffect(directory,) {
+      return readPackageDeclaration({
         repository,
         directory,
       },);

@@ -185,12 +185,18 @@ export {
 } from './daily-update-check-command.ts';
 export {
   CHECK_PASS_DEADLINE_MS,
+  MOVED_ORIGINAL_TEST_PARALLEL,
+  MOVED_ORIGINAL_TEST_PASS_DEADLINE_MS,
+  MOVED_ORIGINAL_TEST_TIMEOUT_MS,
   RUST_CHECK_PARALLEL,
   RUST_CHECK_TIMEOUT_MS,
   TYPESCRIPT_CHECK_PARALLEL,
   TYPESCRIPT_CHECK_TIMEOUT_MS,
 } from './daily-update-check-bounds.ts';
-export { compareChecks, } from './daily-update-check-comparison.ts';
+export {
+  compareChecks,
+  resultIsRed,
+} from './daily-update-check-comparison.ts';
 export { runChecks, } from './daily-update-check-run.ts';
 export {
   runUpdateWithChecks,
@@ -219,10 +225,21 @@ export {
 } from './daily-update-first-error.ts';
 export {
   cargoLockMoves,
+  PNPM_LOCK_FILE,
   pnpmImporterMoves,
   toolchainLockMoves,
 } from './daily-update-lock-moves.ts';
-export { checksFromTasks, } from './daily-update-package-check-discovery.ts';
+export {
+  checksFromTasks,
+  packageDirectoriesWithTask,
+  UNIT_TEST_TASK,
+} from './daily-update-package-check-discovery.ts';
+export {
+  forkOriginalsOf,
+  forkTestPackages,
+  movedForkTests,
+  runMovedForkTests,
+} from './daily-update-fork-test-packages.ts';
 export {
   hasTaskName,
   taskCommandOf,
@@ -244,6 +261,10 @@ export type {
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
 export { LISTED_ISSUE_LINES, } from './daily-update-check-after-update.ts';
+export {
+  forkTestComparison,
+  forkTestComparisons,
+} from './daily-update-fork-test-issues.ts';
 export { notifierEnvironment, } from './daily-update-effects.ts';
 export {
   calendarSpecsOf,

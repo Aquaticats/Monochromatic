@@ -468,6 +468,13 @@ export function packageCheckEffects({
         directory,
       },),);
     },
+    readDeclaration: function readDeclarationEffect(directory,) {
+      /**
+       The package's declaration, or the empty string when the world holds none.
+       */
+      const declaration = world.files.get(`${FIXTURE_REPOSITORY}/${directory}/package.json`,) ?? '';
+      return Promise.resolve(declaration,);
+    },
     fileAt: function fileAt({
       commit,
       path,
