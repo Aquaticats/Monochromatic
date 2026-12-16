@@ -12,6 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { join, } from 'node:path';
 
 import {
@@ -51,14 +52,14 @@ type DisposableDir = { readonly path: string; readonly [Symbol.dispose]: () => v
  */
 function makeRepo(commits: number): DisposableDir {
   const path = mkdtempSync(join(scratchRoot(), 'gcs-cli-'));
-  execFileSync('git', ['init', '-q', path,]);
-  execFileSync('git', ['-C', path, 'config', 'user.email', 't@t.t',]);
-  execFileSync('git', ['-C', path, 'config', 'user.name', 't',]);
+  execFileSync('git', ['init', '-q', path,], { env: fixtureGitEnvironment(), },);
+  execFileSync('git', ['-C', path, 'config', 'user.email', 't@t.t',], { env: fixtureGitEnvironment(), },);
+  execFileSync('git', ['-C', path, 'config', 'user.name', 't',], { env: fixtureGitEnvironment(), },);
   for (let i = 0; i < commits; i += 1) {
     const file = `file${String(i)}.txt`;
     writeFileSync(join(path, file), `content ${String(i)} padded with text\n`);
-    execFileSync('git', ['-C', path, 'add', file,]);
-    execFileSync('git', ['-C', path, 'commit', '-q', '-m', `commit ${String(i)}`, file,]);
+    execFileSync('git', ['-C', path, 'add', file,], { env: fixtureGitEnvironment(), },);
+    execFileSync('git', ['-C', path, 'commit', '-q', '-m', `commit ${String(i)}`, file,], { env: fixtureGitEnvironment(), },);
   }
   return {
     path,
@@ -82,7 +83,7 @@ async function runBin(
   env: Readonly<Record<string, string>>,
 ): Promise<{ stdout: string; stderr: string; exitCode: number; }> {
   try {
-    const result = await spawn('node', [BIN, path, '--color=never',], { cwd: REPO_ROOT, env: { ...process.env, ...env, }, });
+    const result = await spawn('node', [BIN, path, '--color=never',], { cwd: REPO_ROOT, env: { ...fixtureGitEnvironment(), ...env, }, });
     return { exitCode: 0, stderr: result.stderr, stdout: result.stdout, };
   } catch (error: unknown) {
     const spawnError = error as SubprocessError;

@@ -12,6 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { join, } from 'node:path';
 
 import {
@@ -54,14 +55,14 @@ type DisposableDir = { readonly path: string; readonly [Symbol.dispose]: () => v
  */
 function makeRepo(commits: number): DisposableDir {
   const path = mkdtempSync(join(scratchRoot(), 'gcs-stream-'));
-  execFileSync('git', ['init', '-q', path,]);
-  execFileSync('git', ['-C', path, 'config', 'user.email', 't@t.t',]);
-  execFileSync('git', ['-C', path, 'config', 'user.name', 't',]);
+  execFileSync('git', ['init', '-q', path,], { env: fixtureGitEnvironment(), },);
+  execFileSync('git', ['-C', path, 'config', 'user.email', 't@t.t',], { env: fixtureGitEnvironment(), },);
+  execFileSync('git', ['-C', path, 'config', 'user.name', 't',], { env: fixtureGitEnvironment(), },);
   for (let i = 0; i < commits; i += 1) {
     const file = `file${String(i)}.txt`;
     writeFileSync(join(path, file), `body ${String(i)} content\n`);
-    execFileSync('git', ['-C', path, 'add', file,]);
-    execFileSync('git', ['-C', path, 'commit', '-q', '-m', `c${String(i)}`, file,]);
+    execFileSync('git', ['-C', path, 'add', file,], { env: fixtureGitEnvironment(), },);
+    execFileSync('git', ['-C', path, 'commit', '-q', '-m', `c${String(i)}`, file,], { env: fixtureGitEnvironment(), },);
   }
   return {
     path,
@@ -78,7 +79,7 @@ function makeRepo(commits: number): DisposableDir {
  */
 function makeUnbornRepo(): DisposableDir {
   const path = mkdtempSync(join(scratchRoot(), 'gcs-stream-unborn-'));
-  execFileSync('git', ['init', '-q', path,]);
+  execFileSync('git', ['init', '-q', path,], { env: fixtureGitEnvironment(), },);
   return {
     path,
     [Symbol.dispose]() {
