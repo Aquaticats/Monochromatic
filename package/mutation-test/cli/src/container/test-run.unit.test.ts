@@ -56,6 +56,12 @@ async function scratchDirectory(): Promise<{
  */
 const FIXTURE_TIMEOUT_MS = 5_000;
 
+/**
+ Stand-in spawn diagnostic; test-run.ts formats the real one after `spawn error: `
+ and the runTests cases above exercise that boundary.
+ */
+const STAND_IN_SPAWN_DETAIL = 'spawn error: stand-in spawn detail';
+
 //endregion Fixture
 
 await describe({
@@ -148,7 +154,7 @@ await describe({
               verdictOfTestRun({
                 kind: 'spawnError',
                 durationMs: 1,
-                detail: 'spawn error: Error: spawn node ENOENT',
+                detail: STAND_IN_SPAWN_DETAIL,
               },);
             }
             catch (error) {
@@ -156,7 +162,7 @@ await describe({
             }
             expect(caught,).toBeInstanceOf(Error,);
             expect((caught as Error).message,).toContain('test could not start:',);
-            expect((caught as Error).message,).toContain('spawn error: Error: spawn node ENOENT',);
+            expect((caught as Error).message,).toContain(STAND_IN_SPAWN_DETAIL,);
           },
         },),
       ],
