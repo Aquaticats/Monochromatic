@@ -524,3 +524,9 @@ fn close_pane(
         "closed pane"
     );
 }
+
+
+/// Unit tests for the close-focus survivor choice.
+#[cfg(test)]
+#[path = "strip_tests.rs"]
+mod tests;

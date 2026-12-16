@@ -83,6 +83,11 @@ use gtk4::{
 };
 
 /// What:
+///  imports the focus-target class name.
+/// Why:
+///  listing and preview panes mark the widget the layout should focus.
+use crate::constants::FOCUS_TARGET_CLASS;
+/// What:
 ///  imports the snapshot,
 ///  entry,
 ///  and kind domain types from the original app's crate.
@@ -130,6 +135,7 @@ where
     let selection = SingleSelection::new(Some(store));
     let has_rows = selection.n_items() > 0;
     let list = ListView::new(Some(selection), Some(build_row_factory()));
+    list.add_css_class(FOCUS_TARGET_CLASS);
     list.set_single_click_activate(true);
     if has_rows {
         // Initialize the keyboard cursor on the first row; without this GTK leaves the cursor
@@ -260,6 +266,11 @@ where
     container.append(&build_pane_header(&path.display().to_string(), on_close));
     let body = GtkBox::new(Orientation::Vertical, 0);
     body.set_vexpand(true);
+    // A preview has no list to focus; making its body focusable gives
+    // `grab_focus` a landing spot so Left/Right does not fall through to the
+    // previous pane's list while the model already reports the preview active.
+    body.set_focusable(true);
+    body.add_css_class(FOCUS_TARGET_CLASS);
     let icon = Image::from_icon_name("text-x-generic");
     icon.set_pixel_size(PREVIEW_ICON_SIZE);
     icon.set_vexpand(true);

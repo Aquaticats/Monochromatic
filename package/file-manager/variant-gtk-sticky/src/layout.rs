@@ -82,6 +82,7 @@ use crate::band::{
 ///  rails draw only in debug runs.
 use crate::constants::{
     DEBUG_TINT_ENV,
+    FOCUS_TARGET_CLASS,
     PANE_GAP,
     PANE_HEIGHT,
     PANE_WIDTH,
@@ -262,9 +263,10 @@ impl StickyLayout {
 
     /// What:
     ///  focus pane widget `id`,
-    ///  returning whether it existed.
+    ///  returning whether focus actually moved into it.
     /// Why:
-    ///  keyboard navigation can stop event propagation only when focus actually moved.
+    ///  keyboard navigation can stop event propagation only when focus actually moved;
+    ///  a pane whose focusable widget cannot take focus must not report success.
     pub(crate) fn focus_widget(
         &self,
         id: PaneId,
@@ -272,8 +274,7 @@ impl StickyLayout {
         let Some(widget) = self.widgets.borrow().get(&id).cloned() else {
             return false;
         };
-        widget.grab_focus();
-        return true;
+        return focus_widget_target(&widget);
     }
 
     /// What:
@@ -436,7 +437,6 @@ impl StickyLayout {
         let Some(placement) = band::placement_by_id(&self.placements.borrow(), id) else {
             return;
         };
-        let pane = self.widgets.borrow().get(&id).cloned();
         let attempts = Cell::new(0u32);
         let weak = Rc::downgrade(self);
         glib::timeout_add_local(
@@ -457,15 +457,52 @@ impl StickyLayout {
                 );
                 attempts.set(attempts.get() + 1);
                 if (horizontal && vertical) || attempts.get() >= MAX_REVEAL_ATTEMPTS {
-                    if let Some(focus_target) = &pane {
-                        focus_target.grab_focus();
+                    if layout.focus_widget(id) || attempts.get() >= MAX_REVEAL_ATTEMPTS {
+                        return glib::ControlFlow::Break;
                     }
-                    return glib::ControlFlow::Break;
                 }
                 return glib::ControlFlow::Continue;
             },
         );
     }
+}
+
+/// What:
+///  focus the widget marked as pane `widget`'s focus target,
+///  returning whether focus moved there.
+/// Why:
+///  a pane container is not focusable itself, so GTK refuses a direct
+///  `grab_focus` on it; a listing focuses its list and a preview its body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function focusWidgetTarget(root: Widget): boolean {
+///   const stack = [root];
+///   while (stack.length > 0) {
+///     const candidate = stack.pop();
+///     if (candidate.hasClass('fm-focus-target') && candidate.grabFocus()) return true;
+///     stack.push(...candidate.children().reverse());
+///   }
+///   return false;
+/// }
+/// ```
+fn focus_widget_target(widget: &Widget) -> bool {
+    let mut stack: Vec<Widget> = vec![widget.clone()];
+    while let Some(candidate) = stack.pop() {
+        if candidate.has_css_class(FOCUS_TARGET_CLASS) && candidate.grab_focus() {
+            return true;
+        }
+        let mut children: Vec<Widget> = Vec::new();
+        let mut child = candidate.first_child();
+        while let Some(current) = child {
+            children.push(current.clone());
+            child = current.next_sibling();
+        }
+        for current in children.into_iter().rev() {
+            stack.push(current);
+        }
+    }
+    return false;
 }
 
 /// What:

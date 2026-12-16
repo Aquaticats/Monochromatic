@@ -185,6 +185,7 @@ fn sticky_layout_boundary() {
     let root = fixture.display().to_string();
     let alpha = fixture.join("alpha").display().to_string();
     let beta = fixture.join("beta").display().to_string();
+    let readme = fixture.join("readme.txt").display().to_string();
 
     // Boot: one root pane listing the fixture, nothing scrolled, nothing overlapping.
     wait_for_state(
@@ -266,6 +267,71 @@ fn sticky_layout_boundary() {
         &[
             ("paneCount", Value::from(3)),
             ("activePath", Value::from(beta.clone())),
+        ],
+    );
+
+    // Close beta and alpha down to the root so the readme preview opens at the top of column 1.
+    control.expect_ok("key backspace");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(root.clone())),
+        ],
+    );
+    control.expect_ok("key right");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(alpha.clone())),
+        ],
+    );
+    control.expect_ok("key backspace");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(1)),
+            ("activePath", Value::from(root.clone())),
+        ],
+    );
+
+    // Root selection stays on beta; move to readme.txt and open its preview.
+    control.expect_ok("key down");
+    control.expect_ok("key enter");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(readme.clone())),
+        ],
+    );
+
+    // Left then Right lands on the preview; Enter must not reach an old list.
+    control.expect_ok("key left");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(root.clone())),
+        ],
+    );
+    control.expect_ok("key up");
+    control.expect_ok("key right");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(readme.clone())),
+        ],
+    );
+    control.expect_ok("key enter");
+    control.expect_ok("key left");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(root.clone())),
         ],
     );
 
