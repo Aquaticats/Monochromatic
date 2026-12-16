@@ -66,3 +66,11 @@ export {
   buildHeader,
   buildNav,
 } from './client/component/side-drawer-nav.ts';
+
+/**
+ Popover panel styles, exported for built-artifact verification: the panel
+ carries the drawer link foreground colour its text and close button inherit.
+
+ @internal
+ */
+export { SIDE_DRAWER_PANEL_STYLES, } from './client/component/side-drawer-panel-styles.ts';

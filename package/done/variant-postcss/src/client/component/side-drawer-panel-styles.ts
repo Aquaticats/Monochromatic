@@ -29,6 +29,7 @@ export const SIDE_DRAWER_PANEL_STYLES: string = `
     z-index: ${String(PANEL_Z_INDEX,)};
     display: flex;
     background-color: transparent;
+    color: var(--fg);
     overflow: visible;
   }
 
