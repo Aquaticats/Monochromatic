@@ -641,7 +641,7 @@ await describe({
       },
     },),
     it({
-      name: 'names an account, network or wrong-image refusal on shared and asks for no dearer tier',
+      name: 'names an account, network or wrong-image refusal on spot or shared and asks for no dearer tier',
       fn: async () => {
         /**
          Stand-in refusal lines for the three failures, written for this fixture
@@ -661,20 +661,43 @@ await describe({
             words: 'image not found',
           },
         ];
-        await Promise.all(refusals.map(async function oneRefusal(refusal,) {
+        /**
+         Spot alone, and spot unavailable with shared refusing, for each failure.
+         */
+        const scenarios = refusals.flatMap(function twoTiers(refusal,) {
+          return [
+            {
+              refusal,
+              scenario: {
+                tierFailures: {
+                  spot: refusal.message,
+                },
+              },
+              tiers: ['spot',],
+            },
+            {
+              refusal,
+              scenario: {
+                tierFailures: {
+                  shared: refusal.message,
+                },
+                unavailableTiers: ['spot',],
+              },
+              tiers: [
+                'spot',
+                'shared',
+              ],
+            },
+          ];
+        },);
+        await Promise.all(scenarios.map(async function oneRefusal(entry,) {
           await using sandbox = await createSandbox({},);
           /**
-           State directory where spot is unavailable and shared refuses for a
-           reason other than size or capacity.
+           State directory for this refusal on this tier sequence.
            */
           const state = await prepareBeamWorld({
             machines: {},
-            scenario: {
-              tierFailures: {
-                shared: refusal.message,
-              },
-              unavailableTiers: ['spot',],
-            },
+            scenario: entry.scenario,
             sandbox,
           },);
           /**
@@ -693,7 +716,7 @@ await describe({
             sandbox,
           },);
           expect(result.exitCode,).not.toBe(0,);
-          expect(result.stderr,).toContain(refusal.words,);
+          expect(result.stderr,).toContain(entry.refusal.words,);
           /**
            Tiers this create tried, in order.
            */
@@ -701,10 +724,7 @@ await describe({
             .map(function tierOf(call,) {
               return tierOfNewCall({ call, },);
             },);
-          expect(tiers,).toEqual([
-            'spot',
-            'shared',
-          ],);
+          expect(tiers,).toEqual(entry.tiers,);
           expect(tiers,).not.toContain('performance',);
           /**
            World after the refused create.
