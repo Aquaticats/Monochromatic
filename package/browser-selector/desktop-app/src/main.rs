@@ -4,6 +4,8 @@
 //! `profiles` for browser metadata,
 //! and `browsers` for dispatch.
 
+/// Reads the desktop color scheme before the picker window opens.
+mod appearance;
 /// Discovers browser applications and launches the selected row.
 mod browsers;
 /// Reads profile metadata and builds profile-selection arguments.
@@ -57,6 +59,14 @@ fn run() -> anyhow::Result<()> {
         return Ok(());
     }
 
+    // What: Sets the window's ground from a portal read before creating the picker.
+    // Why: The first mapped frame must already carry the desktop's color scheme.
+    let scheme = appearance::initial_color_scheme();
+    // What: Reuses or creates the global Slint context and stores the scheme on it.
+    // Why: The context outlives the picker and is read when the window is first shown.
+    let context = slint::private_unstable_api::ensure_context()
+        .map_err(|error| anyhow::anyhow!("{error}"))?;
+    context.set_color_scheme(scheme);
     // A Slint platform error may contain platform-specific data, so keep its user-facing text.
     let picker = Picker::new().map_err(|error| anyhow::anyhow!("{error}"))?;
     let mut choices = Vec::new();
