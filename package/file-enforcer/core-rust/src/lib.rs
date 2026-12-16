@@ -100,13 +100,14 @@ pub mod config_reader;
 mod config_decode_rules;
 
 /// What:
-///  `config_decode_rules_built_in_kinds` decodes the seven kinds this crate implements itself:
+///  `config_decode_rules_built_in_kinds` decodes the eight kinds this crate implements itself:
 /// `concat`,
 /// `mode-only`,
 /// `package-licenses`,
 /// `mirror`,
 /// `toml-keys`,
-/// `json-keys` and `mise-path-list`;
+/// `json-keys`,
+/// `publish-exports` and `mise-path-list`;
 /// it is private and split out of `config_decode_rules`.
 /// Why:
 ///  A kind's accepted keys belong next to the fields that read them,
@@ -386,6 +387,20 @@ mod json_ops;
 /// export class JsonKeysRule implements Rule { plan(view: View): RulePlan }
 /// ```
 pub mod kind_json_keys;
+
+/// What:
+///  `kind_publish_exports` implements the `publish-exports` kind:
+/// keep every published package's `publishConfig.exports` equal to its `exports` map without the
+/// `./ts` source subpaths.
+/// Why:
+///  The decision record promises published packages offer the built artifact only,
+/// and a package without the override would publish its untested TypeScript source subpath.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export class PublishExportsRule implements Rule { plan(view: View): RulePlan }
+/// ```
+pub mod kind_publish_exports;
 
 /// What:
 ///  `kind_concat` implements the `concat` kind:

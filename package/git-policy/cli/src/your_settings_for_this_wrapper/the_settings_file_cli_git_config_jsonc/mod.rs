@@ -27,6 +27,8 @@
 //!   the `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
 //! - `typed_settings.rs`:
 //!   typed settings and their defaults.
+//! - `checking_the_worktree_place_policy_options.rs`:
+//!   validation of the options of the `worktree-place` policy.
 //! - `checking_the_markdown_policy_options.rs`:
 //!   validation of the options of the `markdown/autofix` policy and of its `rules` list.
 //! - `checking_the_policies_section.rs`:
@@ -85,6 +87,9 @@ pub mod the_rules_file_option;
 
 /// Typed settings and their defaults.
 pub mod typed_settings;
+
+/// Validation of the options of the `worktree-place` policy.
+pub(crate) mod checking_the_worktree_place_policy_options;
 
 /// Key-naming typed readers over parsed JSONC values.
 pub(crate) mod typed_readers_over_json_values;

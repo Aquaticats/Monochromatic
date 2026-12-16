@@ -83,6 +83,22 @@ fn invalid_concurrency_values_are_rejected_by_key() {
             r#"{ "landing": { "reserveAfterLostRaces": true } }"#,
             "Configuration key landing.reserveAfterLostRaces must be a whole number from 1",
         ),
+        (
+            r#"{ "policies": { "worktree-place": ["error", { "place": "../outside" }] } }"#,
+            "Configuration key policies.worktree-place[1].place has a . or .. component.",
+        ),
+        (
+            r#"{ "policies": { "worktree-place": ["error", { "place": "/var/lib/worktrees" }] } }"#,
+            "Configuration key policies.worktree-place[1].place starts with /.",
+        ),
+        (
+            r#"{ "policies": { "worktree-place": ["error", { "placeDir": ".claude/worktrees" }] } }"#,
+            "Unknown configuration key: policies.worktree-place[1].placeDir. Accepted options: place.",
+        ),
+        (
+            r#"{ "policies": { "worktree-place": [] } }"#,
+            "Configuration key policies.worktree-place must be a severity or exactly [severity, options]; found an array of 0 items.",
+        ),
     ]);
 }
 
@@ -92,7 +108,7 @@ fn invalid_concurrency_values_are_rejected_by_key() {
 #[test]
 fn unknown_policy_ids_are_rejected_with_the_shipped_list() {
     let listed: &str = "Shipped policies: require-root, linked-worktree-only, branch-worktree-only, \
-                        name-description, add-explicit, final-newline, markdown/autofix, \
+                        name-description, worktree-place, add-explicit, final-newline, markdown/autofix, \
                         mono/forbidden-root-context, mono/dependent-version-bump, mono/catalog-specifiers, \
                         security/forbidden-strings.";
     for id in [

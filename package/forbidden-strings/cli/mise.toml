@@ -8,7 +8,7 @@ run = "node bin/render-docs.ts"
 
 [tasks."test:scripts"]
 description = "Check the porter field-line readers and the walker that uses them with node:test"
-run = "node --test bin/port-betterleaks-parse.test.ts"
+run = "node --test bin/port-betterleaks-parse.test.ts bin/task-scan-all.test.ts"
 
 [tasks."dependencies:fetch"]
 description = "Fetch the existing locked dependency archives before offline container verification"

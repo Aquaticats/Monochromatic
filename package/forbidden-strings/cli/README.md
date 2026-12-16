@@ -959,8 +959,10 @@ instead of scanning a name that names no file.
   `WalkBuilder`'s default `follow_links` is false;
    symlinked directories are not descended,
    symlinked files surface as a read-error synthetic hit on a broken target.
-- **Non-UTF-8 paths silently dropped.**
-  Index entries that are not valid UTF-8 are excluded from the walk.
+- **Non-UTF-8 paths are scanned.**
+  The walker and the tracked-file index keep native path bytes,
+  so a file or directory whose name is not valid UTF-8 enters the scan set and receives findings like any other;
+  unmatched invalid bytes appear as `\xNN` escapes in the displayed path.
 - **Binary-file 8 KiB tail cap.**
   Files whose first 8 KiB contains a NUL byte are scanned only in the first 8 KiB.
    The leading window always runs,

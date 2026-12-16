@@ -1636,6 +1636,52 @@ A read that fails is retried three times and told apart from an empty read:
 - Checks that were already settled by an earlier run keep their record:
   a partial read is still evidence.
 
+### The committed plugin bundle check
+
+Status:
+unapproved and non-final,
+written by the round of issue 6265 on 2026-12-16,
+citing no owner acceptance;
+no review by another vendor has read it.
+
+`plugin-bundles` is one quick check,
+run after `Prepare the pnpm dependencies and the gitignored local outputs`.
+Its program is `src/ci-push-checks-plugin-bundles-changed.ts`;
+discovery, range selection and report lines live in the `src/ci-push-checks-plugin-bundles-*.ts` siblings.
+
+The subjects come from `git ls-files`, not from a list:
+every tracked file under a package's `bundle/node/` or `dist/` folder marks that package as a committed build.
+Today that finds the nine Claude Code plugin bundle folders and twenty files,
+and a plugin added later is found the same way.
+For each package the program runs its own `build` task through the workflow's `task-run`,
+then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
+A red line names the plugin, the file and `mise run //<package>:build`.
+A build failure prints the task's output and names the plugin and the same command.
+
+The build is deterministic across folders and machines:
+all twenty committed files built byte for byte the same in a second checkout at another path,
+where the build ran again against a copy of the workspace packages and their node_modules links,
+and every bundle file's SHA-256 matched the worktree.
+No path, time or order appears in a bundle.
+A push whose range changes no plugin package, no workspace dependency and no root build input runs no build:
+the program exits after `git ls-files`, `git diff` and the manifest reads.
+Measured on 2026-12-16 in a 400% CPU scope on this worktree,
+a `SINCE=HEAD` run (one `git ls-files` and one empty `git diff`) took 1086 ms and 1210 ms on two of three arms
+(the third, under load, took 255 ms),
+and a document-only range (adding the manifest reads and matching) took 291, 341 and 383 ms;
+node startup alone was 21 to 34 ms.
+Its `reads` patterns name the plugin cluster, its source package, the rolldown config,
+`.browserslistrc`, `**/bundle/node/**` and `**/dist/**`,
+so a push that changes none of them does not start the step.
+
+The controls are in `src/ci-push-checks-plugin-bundles.unit.test.ts`.
+Each guard was shown red and restored:
+discovery from Git's tracked paths,
+the dependency reads of the plugin source package,
+the range's no-build decision,
+the plugin, file and command in a red line,
+and the workflow's step order and record.
+
 ### The semantics markers
 
 A marker is the handshake a record must carry.
@@ -1676,6 +1722,8 @@ and the id in the step's name is what tells their records apart:
   `local-file-drift`.
 - `ci-push-checks-pnpr-config-v1`:
   `pnpr-config-drift`.
+- `ci-push-checks-plugin-bundles-v1`:
+  `plugin-bundles`.
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:

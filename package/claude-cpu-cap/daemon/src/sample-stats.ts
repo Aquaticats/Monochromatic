@@ -1,4 +1,7 @@
-import { MS_PER_DAY, } from './constants.ts';
+import {
+  ABSENT,
+  MS_PER_DAY,
+} from './constants.ts';
 
 /**
  Watts per bucket when judging temperature against power.
@@ -320,7 +323,8 @@ export type ColumnStats = Readonly<{
  
  @param names - columns to summarize
 
- @returns the number of rows in range and one entry per column that exists in the header
+ @returns the number of rows in range and one entry per requested column that exists in the header and holds at least one
+ finite value in range
 
  @example
  ```ts
@@ -373,10 +377,19 @@ export function columnStats({
     const index = header.indexOf(name,);
     if (index === (-1)) return [];
     /**
-     Ascending values of the column inside the range.
+     Ascending finite values of the column inside the range, with empty or non-numeric fields left out.
      */
-    const values = rows.map(function valueOf(row,): number {
-      return Number(row[index],);
+    const values = rows.flatMap(function valueOf(row,): readonly number[] {
+      /**
+       Field text, or ABSENT when the row is shorter than the header.
+       */
+      const field = row[index] ?? ABSENT;
+      if (field.trim() === ABSENT) return [];
+      /**
+       Number parsed from the field.
+       */
+      const value = Number(field,);
+      return Number.isFinite(value,) ? [value,] : [];
     },)
       .toSorted(function ascending(
         a,
@@ -384,6 +397,7 @@ export function columnStats({
       ): number {
         return a - b;
       },);
+    if (values.length === 0) return [];
     return [{
       name,
       median: values[Math.floor(values.length / 2,)] ?? 0,

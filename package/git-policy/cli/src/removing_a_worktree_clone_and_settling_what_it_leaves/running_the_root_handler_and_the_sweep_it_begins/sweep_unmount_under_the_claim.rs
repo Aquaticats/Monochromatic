@@ -31,8 +31,12 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::the_force_word_a_clone_carries;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_before_the_first_mount_call::ThePreflightTheUnmountTurnMakes;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    CloneFolderIdentity,
+    HoldCloneSlotRequest,
     LookAgainAtSlotRequest,
     SlotIdentityStore,
+    StoreRefusal,
+    hold_clone_slot_under_root_control,
     look_again_at_the_slot,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::MountIntent;
@@ -54,8 +58,16 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     UserCachePin,
     read_pin,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
+    Phase,
+    reach_transaction_phase,
+};
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
+
+/// Module tag for diagnostics.
+const TAG: &str = "sweepUnmountUnderTheClaim";
 
 /// What:
 ///  Answer an unmount request with the step that builds it,
@@ -93,6 +105,92 @@ pub(super) fn answer_unmount(
     return outcome;
 }
 
+/// What:
+///  End the slot's record after an unmount this handler finished,
+///  once the live slot folder is proved to be the recorded one.
+/// Why:
+///  Any unmount the handler serves ends the record,
+///  whether the account asked for it or a removal did,
+///  because root cannot tell the two apart;
+///  the account gains nothing a fresh name would not give it,
+///  since root reaches the folder only through the walk that follows no link and crosses no mount.
+///  The end runs after the answer is filed and still under the slot's claim,
+///  so a slow drive cannot make the waiting command give up on an unmount that is done.
+///  Only the folder the record names ends it;
+///  a folder another account put in its place leaves the record standing,
+///  and a record already gone is the same end state.
+///  A kept record never turns a finished unmount into a refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// endTheSlotRecordAfterUnmount(context, verified, store);
+/// ```
+pub(super) fn end_the_slot_record_after_unmount(
+    context: &SweepContext<'_>,
+    verified: &VerifiedClone,
+    store: &SlotIdentityStore,
+) {
+    match store.slot(verified.slot.as_str()) {
+        Ok(_recorded) => {}
+        Err(StoreRefusal::NoSlotRecord {
+            ..
+        }) => return,
+        Err(refusal) => {
+            warn(
+                TAG,
+                format!("the slot record was kept: {}", refusal.message()).as_str(),
+            );
+            return;
+        }
+    }
+    if let Err(error) = reach_transaction_phase(Phase::ZfsSlotRecordBeforeEnd, None) {
+        warn(
+            TAG,
+            format!("the slot record was kept: the record-end marker failed: {error}").as_str(),
+        );
+        return;
+    }
+    let request: HoldCloneSlotRequest<'_> = HoldCloneSlotRequest {
+        checkout: context.checkout,
+        slot: verified.slot.as_str(),
+        store: context.store,
+    };
+    let held = match hold_clone_slot_under_root_control(&request) {
+        Ok(held) => held,
+        Err(refusal) => {
+            warn(
+                TAG,
+                format!(
+                    "the slot record was kept because the live slot folder is not the one it recorded: {}",
+                    refusal.message()
+                )
+                .as_str(),
+            );
+            return;
+        }
+    };
+    let observed: CloneFolderIdentity = held.slot_identity;
+    match store.remove_slot_record(verified.slot.as_str(), &observed) {
+        Ok(()) => {}
+        Err(StoreRefusal::NoSlotRecord {
+            ..
+        }) => {}
+        Err(
+            refusal @ StoreRefusal::SlotRecordEndedNotSynced {
+                ..
+            },
+        ) => {
+            warn(TAG, refusal.message().as_str());
+        }
+        Err(refusal) => {
+            warn(
+                TAG,
+                format!("the slot record was kept: {}", refusal.message()).as_str(),
+            );
+        }
+    }
+}
+
 /// The unmount turn once this clone's slot is claimed,
 /// so two handlers cannot act on one clone.
 fn answer_unmount_under_the_claim(
@@ -101,9 +199,19 @@ fn answer_unmount_under_the_claim(
     request: &MountIntent,
     properties: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
 ) -> CloneOutcome {
-    let recorded = match SlotIdentityStore::open_under_root_control(context.store)
-        .and_then(|store| return store.slot(verified.slot.as_str()))
-    {
+    let store: SlotIdentityStore = match SlotIdentityStore::open_under_root_control(context.store) {
+        Ok(store) => store,
+        Err(refusal) => {
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
+                "slot-identity",
+                refusal.message(),
+            );
+        }
+    };
+    let recorded: CloneFolderIdentity = match store.slot(verified.slot.as_str()) {
         Ok(recorded) => recorded,
         Err(refusal) => {
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
@@ -185,6 +293,28 @@ fn answer_unmount_under_the_claim(
         crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
             mount_id,
         } => {
+            // What: the holder scan of this request is filed beside the receipt, without letting its answer refuse.
+            // Why:  a finished staged unmount is answered done as on main; the wrapper checks the root scan under this
+            //  request's nonce before every delete, so the scan is still filed for it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const preflight = ThePreflightTheUnmountTurnMakes.live();
+            // preflight.fileTheScanForTheRequest({ ...at });
+            // return answerTheUnmount(..., Unmounted);
+            // ```
+            let preflight: ThePreflightTheUnmountTurnMakes<'static> =
+                ThePreflightTheUnmountTurnMakes::live();
+            let at: crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout<'_> =
+                crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout {
+                    slot_path: canonical_slot.as_path(),
+                    dataset: verified.dataset,
+                    dataset_name: verified.dataset_name.as_str(),
+                    nonce: &request.nonce,
+                    forced: false,
+                    mount_id,
+                };
+            let _filed = preflight.file_the_scan_for_the_request(&at);
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
                 context,
                 verified,
@@ -277,5 +407,10 @@ fn answer_unmount_under_the_claim(
         preflight: Some(&preflight),
     };
     let outcome: UnmountOutcome = unmount_the_clone(&turn);
-    return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(context, verified, request, outcome);
+    let unmounted: bool = outcome.unmounted();
+    let answered: CloneOutcome = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(context, verified, request, outcome);
+    if unmounted {
+        end_the_slot_record_after_unmount(context, verified, &store);
+    }
+    return answered;
 }

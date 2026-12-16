@@ -118,6 +118,23 @@ await describe({
       name: columnStats.name,
       children: [
         it({
+          name: 'leaves empty fields out of median, minimum and maximum',
+          fn: async function skipsEmptyFields() {
+            const csv = 'utc_time,tctl_c,package_w\n10:00,60,70\n10:10,,72\n10:20,64,74\n';
+            const stats = columnStats({ csv, from: '10:00', to: '10:30', names: ['tctl_c',], },);
+            expect(stats.rows,).toBe(3,);
+            expect(stats.columns,).toEqual([{ name: 'tctl_c', median: 64, min: 60, max: 64, },],);
+          },
+        },),
+        it({
+          name: 'leaves out a column whose every field in range is empty',
+          fn: async function skipsAllEmptyColumn() {
+            const csv = 'utc_time,tctl_c,corsair_probe_c\n10:00,60,\n10:10,62,\n10:20,64,\n';
+            const stats = columnStats({ csv, from: '10:00', to: '10:30', names: ['tctl_c', 'corsair_probe_c',], },);
+            expect(stats.columns,).toEqual([{ name: 'tctl_c', median: 62, min: 60, max: 64, },],);
+          },
+        },),
+        it({
           name: 'reports median, minimum and maximum of rows inside the time range only',
           fn: async function statsInRange() {
             /**

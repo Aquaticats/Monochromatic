@@ -3,7 +3,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { NOT_MEASURED, } from './constants.ts';
+import { ABSENT, NOT_MEASURED, } from './constants.ts';
 import {
   chipletWatts,
   NO_READING,
@@ -110,6 +110,31 @@ await describe({
     describe({
       name: samplePower.name,
       children: [
+        it({
+          name: 'answers no core counters without throwing when the 16-file array has an ABSENT hole',
+          fn: async function absentCoreHole() {
+            /**
+             Disposable host.
+             */
+            await using host = await makeHost({ threads: '28', cpuPressure: 0, },);
+            const { paths, } = host;
+            /**
+             Sensors with one core label missing, leaving an ABSENT entry of the full length.
+             */
+            const discovered = await discoverSensors(paths.hwmonRoot,);
+            const holeCore = 5;
+            const sensors = {
+              ...discovered,
+              coreEnergyFiles: discovered.coreEnergyFiles.map(function withHole(file, core,) {
+                return core === holeCore ? ABSENT : file;
+              },),
+            };
+            const sample = await samplePower({ sensors, procRoot: paths.procRoot, previous: NO_READING, at: 0, },);
+            expect(sample.reading.coreMicrojoules,).toEqual([],);
+            expect(sample.chiplet1Watts,).toBeNaN();
+            expect(sample.chiplet2Watts,).toBeNaN();
+          },
+        },),
         it({
           name: 'reads watts from fixture counters on the second pass and nothing on the first',
           fn: async function secondPassWatts() {

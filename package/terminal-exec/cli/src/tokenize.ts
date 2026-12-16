@@ -1,5 +1,7 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { expandEscapes, } from './desktop-entry-types.ts';
+
 /**
  Logger root for terminal-exec after removing the package log shim.
  
@@ -11,7 +13,8 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 const parentLogger = tagged({ tag: 'terminal-exec', },);
 /**
  Tokenizes desktop entry `Exec` values following the freedesktop Desktop Entry Specification.
- Handles double-quote escaping, `%` field code stripping, and rejects unquoted shell metacharacters.
+ Expands the string escape sequences before applying Exec quoting, strips `%` field codes,
+ and rejects unquoted shell metacharacters.
  
  @module
  */
@@ -81,6 +84,10 @@ const FIELD_CODES = new Set([
  */
 export function tokenizeExec({ exec, }: { readonly exec: string; },): readonly string[] | typeof INVALID_EXEC {
   /**
+   Exec value after the general string escapes the specification applies before its quoting rule.
+   */
+  const expandedExec = expandEscapes({ s: exec, },);
+  /**
    Output accumulator; pushed when whitespace ends a token.
    */
   const tokens: string[] = [];
@@ -97,12 +104,12 @@ export function tokenizeExec({ exec, }: { readonly exec: string; },): readonly s
    */
   let i = 0;
 
-  while (i < exec
+  while (i < expandedExec
     .length) {
     /**
      Current input character, scoped to the loop iteration.
      */
-    const ch = exec[i];
+    const ch = expandedExec[i];
     if (ch === undefined)
       break;
 
@@ -112,12 +119,12 @@ export function tokenizeExec({ exec, }: { readonly exec: string; },): readonly s
         i++;
         continue;
       }
-      if ((ch === '\\') && ((i + 1) < exec
+      if ((ch === '\\') && ((i + 1) < expandedExec
         .length)) {
         /**
          Lookahead char for the quoted-backslash escape branch.
          */
-        const next = exec[i + 1];
+        const next = expandedExec[i + 1];
         // Unreachable: the length check above guarantees a following character.
         if (next === undefined)
           break;
@@ -151,17 +158,17 @@ export function tokenizeExec({ exec, }: { readonly exec: string; },): readonly s
     }
 
     if (UNQUOTED_REJECT.has(ch,)) {
-      l.debug(`rejected unquoted character '${ch}' in exec: ${exec}`,);
+      l.debug(`rejected unquoted character '${ch}' in exec: ${expandedExec}`,);
       return INVALID_EXEC;
     }
 
     //region % field code stripping
-    if ((ch === '%') && ((i + 1) < exec
+    if ((ch === '%') && ((i + 1) < expandedExec
       .length)) {
       /**
        Lookahead char for the `%` field-code branch.
        */
-      const next = exec[i + 1];
+      const next = expandedExec[i + 1];
       // Unreachable: the length check above guarantees a following character.
       if (next === undefined)
         break;
@@ -182,7 +189,7 @@ export function tokenizeExec({ exec, }: { readonly exec: string; },): readonly s
   }
 
   if (inQuote) {
-    l.debug(`unterminated quote in exec: ${exec}`,);
+    l.debug(`unterminated quote in exec: ${expandedExec}`,);
     return INVALID_EXEC;
   }
 

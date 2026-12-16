@@ -6,8 +6,6 @@
 //! - `checkout_workers.rs`:
 //!   whether the checkout of a new worktree may be given Git's parallel checkout,
 //!   and the option that does it.
-//! - `worktree_add_option_table.rs`:
-//!   the option table of `git worktree add`,
 //! - `worktree_add_plan_copy_destination.rs`:
 //!   the destination of a `git worktree add` whose worktree Git's checkout fills,
 //!   read from the command line by the grammar of Git's option parser.
@@ -44,14 +42,6 @@
 /// Whether the checkout of a new worktree may be given Git's parallel checkout,
 /// and the option that does it.
 pub mod checkout_workers;
-
-/// The option table of `git worktree add`,
-/// and the rules that read a long word,
-/// a bundled short word and a value.
-// Its only users are `worktree_add_plan` and `worktree_add_plan_copy_destination`, which are both `#[cfg(unix)]`, so a
-// non-Unix build would hold this table's `pub(crate)` items unused and the Windows lint denies that warning.
-#[cfg(unix)]
-pub mod worktree_add_option_table;
 
 /// The destination of a `git worktree add` whose worktree Git's checkout fills,
 /// read from the command line by the grammar of Git's option parser.

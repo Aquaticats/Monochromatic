@@ -27,7 +27,7 @@ export default {
     run: 'node src/generate-config.ts --check',
   },
   'inspect:tarballs': {
-    description: 'Fail when any packed tarball in NPM_PACK_DIR or RUNNER_TEMP/changeset-pack-* lacks a file its manifest names',
+    description: 'Fail when any packed tarball in NPM_PACK_DIR or RUNNER_TEMP/changeset-pack-* lacks a file its manifest names or still exports ./ts source subpaths',
     run: 'node src/check-packed-tarballs.ts',
   },
   'smoke:tarballs': {

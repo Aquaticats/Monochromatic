@@ -134,14 +134,18 @@ fn absolute_path_under_root_uses_relative_name() {
     let expected: std::path::PathBuf = std::path::Path::new("nested").join("test.txt");
     for root in [canonical.as_path(), dir.as_path()] {
         let file: std::path::PathBuf = root.join("nested").join("test.txt");
-        let logical: String = logical_path(file.to_str().expect("utf8 path"), Some(root));
+        let logical: std::path::PathBuf = logical_path(file.as_path(), Some(root));
         assert_eq!(
-            logical.as_str(),
-            expected.to_str().expect("utf8 expected name"),
+            logical.as_os_str(),
+            expected.as_os_str(),
             "root {root:?}"
         );
         assert_eq!(
-            scan_path(&logical, &loaded).display,
+            scan_path(
+                logical.to_str().expect("utf8 logical path"),
+                &loaded
+            )
+            .display,
             "nested/test.txt",
             "root {root:?}"
         );
@@ -161,8 +165,8 @@ fn symlink_name_is_not_replaced_by_target() {
     std::os::unix::fs::symlink(dir.join("clean.txt"), &link).expect("create symlink");
     let root = std::fs::canonicalize(&dir).expect("canonical root");
     assert_eq!(
-        logical_path(link.to_str().expect("utf8 link"), Some(&root)),
-        "VAULTTOKEN_LONG"
+        logical_path(link.as_path(), Some(&root)),
+        std::path::PathBuf::from("VAULTTOKEN_LONG")
     );
     std::fs::remove_dir_all(dir).expect("remove link fixture");
 }
@@ -171,13 +175,16 @@ fn symlink_name_is_not_replaced_by_target() {
 #[test]
 fn external_name_keeps_supplied_segments() {
     assert_eq!(
-        logical_path("/external/private/file.txt", None),
-        "/external/private/file.txt"
+        logical_path(std::path::Path::new("/external/private/file.txt"), None),
+        std::path::PathBuf::from("/external/private/file.txt")
     );
     let root = std::path::Path::new("/repository");
     assert_eq!(
-        logical_path("/external/private/file.txt", Some(root)),
-        "/external/private/file.txt"
+        logical_path(
+            std::path::Path::new("/external/private/file.txt"),
+            Some(root)
+        ),
+        std::path::PathBuf::from("/external/private/file.txt")
     );
 }
 

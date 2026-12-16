@@ -23,6 +23,8 @@ import {
   type Logger,
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
+import { MS_PER_SECOND, } from './constants.ts';
+import { readHookRunClaim, } from './hook-run-claim.ts';
 import {
   type HookRunMember,
   readHookRunMembers,
@@ -33,9 +35,10 @@ import {
   escalateStopping,
 } from './hook-run-watch-decisions.ts';
 import { cannotTellLine, } from './hook-run-watch-line.ts';
-import type {
-  ProcessEntry,
-  ProcessTable,
+import {
+  ageSecondsOf,
+  type ProcessEntry,
+  type ProcessTable,
 } from './process-table.ts';
 import type {
   HookRunEnding,
@@ -83,12 +86,14 @@ export function runKey({
  @param ending - the signal boundary and the mode this pass runs in
  
  @param l - logger of the pass
+ 
+ @param claimsDir - folder deciding hook runs write their claims to
 
  @returns the records for the next pass, keyed by process id and start time, holding no run this pass did not judge
 
  @example
  ```ts
- state.hookRuns = await watchHookRuns({ state: state.hookRuns, readings, table, procRoot, ending, l, },);
+ state.hookRuns = await watchHookRuns({ state: state.hookRuns, readings, table, procRoot, ending, l, claimsDir, },);
  ```
  */
 export async function watchHookRuns({
@@ -98,6 +103,7 @@ export async function watchHookRuns({
   procRoot,
   ending,
   l,
+  claimsDir,
 }: Readonly<{
   state: HookRunWatch;
   readings: readonly SessionReading[];
@@ -105,6 +111,7 @@ export async function watchHookRuns({
   procRoot: string;
   ending: HookRunEnding;
   l: Logger;
+  claimsDir: string;
 }>,): Promise<HookRunWatch> {
   /**
    Logger tagged with this function.
@@ -172,6 +179,7 @@ export async function watchHookRuns({
       procRoot,
       ending,
       l: hl,
+      claimsDir,
     },);
   },),);
   for (const [key, record,] of records) next[key] = record;
@@ -226,12 +234,14 @@ type JudgedRun = Readonly<{
  @param ending - the signal boundary and the mode this pass runs in
  
  @param l - logger of the watch
+ 
+ @param claimsDir - folder deciding hook runs write their claims to
 
  @returns the run's key and the record for the next pass
 
  @example
  ```ts
- await watchOneRun({ judged: { sessionPid: 4000, run, }, records, table, procRoot: '/proc', ending, l, },);
+ await watchOneRun({ judged: { sessionPid: 4000, run, }, records, table, procRoot: '/proc', ending, l, claimsDir, },);
  ```
  */
 async function watchOneRun({
@@ -241,6 +251,7 @@ async function watchOneRun({
   procRoot,
   ending,
   l,
+  claimsDir,
 }: Readonly<{
   judged: JudgedRun;
   records: HookRunWatch;
@@ -248,6 +259,7 @@ async function watchOneRun({
   procRoot: string;
   ending: HookRunEnding;
   l: Logger;
+  claimsDir: string;
 }>,): Promise<readonly [
   string,
   HookRunQuiet
@@ -305,6 +317,23 @@ async function watchOneRun({
     key,
     beginRun({ members: read.members, },),
   ];
+  /**
+   What the run says of itself as one that decides whether a call may run, or that it says nothing.
+   */
+  const claim = await readHookRunClaim({
+    claimsDir,
+    pid: judged.run
+      .pid,
+    startTicks: judged.run
+      .startTicks,
+  },);
+  /**
+   How long the run's own process has lived, in milliseconds, which places it against the bound its claim names.
+   */
+  const runAgeMs = ageSecondsOf({
+    table,
+    entry: judged.run,
+  },) * MS_PER_SECOND;
   return [
     key,
     await advanceRun({
@@ -314,6 +343,8 @@ async function watchOneRun({
       ending,
       procRoot,
       l,
+      claim,
+      runAgeMs,
     },),
   ];
 }

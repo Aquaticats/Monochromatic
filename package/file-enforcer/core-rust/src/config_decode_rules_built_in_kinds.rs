@@ -7,7 +7,8 @@
 //! `toml-keys`,
 //! `json-keys`,
 //! `mise-path-list`,
-//! and `split-lines`.
+//! `split-lines`
+//! and `publish-exports`.
 //! Why:
 //!  The accepted keys of a kind belong next to the fields that read them,
 //! the same names the derived schema lists;
@@ -401,6 +402,22 @@ pub(crate) fn decode_json_keys(
         manifests,
         only_dirs,
         edits,
+    };
+}
+
+/// Decodes the fields of a `publish-exports` rule into a `RuleConfig`,
+/// recording every problem in the reader.
+pub(crate) fn decode_publish_exports(
+    reader: &mut Reader,
+    object: &Map<String, Value>,
+    pointer: &str,
+    id: String,
+) -> RuleConfig {
+    reader.reject_unknown(object, pointer, &["kind", "id", "manifests"]);
+    let manifests = reader.text_list(object, "manifests", pointer);
+    return RuleConfig::PublishExports {
+        id,
+        manifests,
     };
 }
 

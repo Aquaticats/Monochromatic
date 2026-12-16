@@ -28,11 +28,14 @@ import {
 import { NO_READING, } from './power.ts';
 import {
   INITIAL_STATE_BASE,
-  type PassInputs,
   runPass,
+  stateAfterFailedPass,
 } from './run-pass.ts';
 import { INITIAL_STREAKS, } from './streak.ts';
-import type { WatchState, } from './types.ts';
+import type {
+  PassInputs,
+  WatchState,
+} from './types.ts';
 
 /**
  Fallback user id when the platform has no `getuid`; the cgroup path then points at the common first user.
@@ -57,7 +60,7 @@ export function isAbort(error: unknown,): boolean {
 
 /**
  Runs a pass on every tick until the signal aborts; a failed pass is logged and the loop carries on
- with the state of the last good pass.
+ with the state the pass reached, with its tick time advanced so the failure is not read as scheduler lag.
 
  @param inputs - constant pass inputs
  
@@ -96,14 +99,22 @@ export async function watchLoop({
       undefined,
       { signal, },
     )) {
+      /**
+       Tick time of this pass, used whether the pass returns or throws.
+       */
+      const now = performance.now();
       try {
         state = await runPass({
           state,
           inputs,
-          now: performance.now(),
+          now,
         },);
       } catch (error) {
         l.error(`WATCHER-ERROR ${String(error,)}`,);
+        state = stateAfterFailedPass({
+          state,
+          now,
+        },);
       }
     }
   } catch (error) {

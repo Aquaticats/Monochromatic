@@ -169,6 +169,24 @@ pub struct ForbiddenStringsOptions {
 }
 
 /// What:
+///  Validated options of `worktree-place`:
+///  the folder relative to the repository's main checkout under which every worktree lives.
+/// Why:
+///   The place belongs to the repository's one settings file,
+///  and a repository that does not list the policy refuses nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WorktreePlaceOptions = { place: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct WorktreePlaceOptions {
+    /// The folder,
+    ///  relative to the main checkout's top level and already checked to stay inside it.
+    pub(crate) place: String,
+}
+
+/// What:
 ///  Every policy's severity plus the option records of option-bearing policies.
 /// Why:
 ///   One value answers "does this policy run,
@@ -178,7 +196,8 @@ pub struct ForbiddenStringsOptions {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type PolicyConfig = { settings: PolicySetting[];
-///   forbiddenStrings: ForbiddenStringsOptions; markdownAutofix: MarkdownAutofixOptions };
+///   forbiddenStrings: ForbiddenStringsOptions; markdownAutofix: MarkdownAutofixOptions;
+///   worktreePlace: WorktreePlaceOptions };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PolicyConfig {
@@ -191,6 +210,9 @@ pub struct PolicyConfig {
     /// Options of `markdown/autofix`,
     ///  defaults applied.
     pub markdown_autofix: MarkdownAutofixOptions,
+    /// Options of `worktree-place`,
+    ///  defaults applied.
+    pub(crate) worktree_place: WorktreePlaceOptions,
 }
 
 /// What:
@@ -422,6 +444,9 @@ impl PolicyConfig {
                 rules: vec![MarkdownRule::LfsImageUrl],
                 // `Vec::new()` is the empty owned list.
                 exclude: Vec::<String>::new(),
+            },
+            worktree_place: WorktreePlaceOptions {
+                place: String::from(".claude/worktrees"),
             },
         };
     }

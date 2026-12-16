@@ -25,6 +25,9 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
 /// The options of `markdown/autofix`,
 /// validated in a file of their own.
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::checking_the_markdown_policy_options::markdown_autofix_options;
+/// The options of `worktree-place`,
+/// validated in a file of their own.
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::checking_the_worktree_place_policy_options::worktree_place_options;
 /// The check of a `rulesFile` value and the words of each refusal.
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::the_rules_file_option::{
     check_rules_file,
@@ -361,8 +364,10 @@ fn apply_options(
 ) -> Result<(), ConfigError> {
     if id == PolicyId::ForbiddenStrings {
         config.forbidden_strings = forbidden_strings_options(value, path)?;
-    } else {
+    } else if id == PolicyId::MarkdownAutofix {
         config.markdown_autofix = markdown_autofix_options(value, path)?;
+    } else {
+        config.worktree_place = worktree_place_options(value, path)?;
     }
     // `Ok(())` is success with no value; `()` is Rust's empty value, like `void`.
     return Ok(());

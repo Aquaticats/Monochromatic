@@ -18,6 +18,100 @@ export type MissingEntryTarget = {
 };
 
 /**
+ Prefix of every package subpath that exposes TypeScript source.
+ A published package must not offer these; the decision record promises the built artifact only
+ (`doc/decision/npm-publishing.md`, "Published surface is the built artifact; `./ts` is stripped at publish").
+ */
+const TYPESCRIPT_SOURCE_SUBPATH_PREFIX = './ts';
+
+/**
+ Lists the `./ts` export subpaths a packed manifest still exposes.
+
+ @param manifest - Packed manifest object.
+
+ @returns Subpath keys in manifest order; empty when the manifest offers no TypeScript source subpath.
+
+ @example
+ ```ts
+ typescriptSourceSubpathExports({ exports: { '.': './dist/index.mjs', './ts': './src/index.ts' } });
+ // => ['./ts']
+ ```
+ */
+export function typescriptSourceSubpathExports(manifest: Readonly<Record<string, unknown>>,): readonly string[] {
+  /**
+   Export map of the packed manifest.
+   */
+  const { exports, } = manifest;
+  if (!isJsonRecord(exports,))
+    return [];
+  return Object.keys(exports,)
+    .filter(function isSourceSubpath(key,) {
+      return (key === TYPESCRIPT_SOURCE_SUBPATH_PREFIX)
+        || key.startsWith(`${TYPESCRIPT_SOURCE_SUBPATH_PREFIX}/`,);
+    },);
+}
+
+/**
+ Error for a packed tarball whose manifest still exposes the TypeScript source subpath at publish.
+ */
+export class PackedTarballSourceSubpathError extends Error {
+  /**
+   Tarball that failed inspection.
+   */
+  readonly tarball: string;
+  /**
+   Package name from the packed manifest.
+   */
+  readonly packageName: string;
+  /**
+   Package version from the packed manifest.
+   */
+  readonly version: string;
+  /**
+   Export subpaths that expose TypeScript source.
+   */
+  readonly subpaths: readonly string[];
+
+  /**
+   Creates the error naming the tarball, its package version, and every source subpath it still exports.
+
+   @param tarball - Path of the inspected tarball.
+
+   @param name - Package name from the packed manifest.
+
+   @param version - Package version from the packed manifest.
+
+   @param subpaths - Export subpath keys exposing TypeScript source.
+   */
+  constructor(
+    {
+      tarball,
+      name,
+      version,
+      subpaths,
+    }: {
+      readonly tarball: string;
+      readonly name: string;
+      readonly version: string;
+      readonly subpaths: readonly string[];
+    },
+  ) {
+    super([
+      `Packed tarball ${tarball} for ${name}@${version} still exports TypeScript source subpaths:`,
+      ...subpaths.map(function toLine(subpath,) {
+        return `- ${subpath}`;
+      },),
+      'The package was not published. Add publishConfig.exports to the manifest without the ./ts subpaths so the packed manifest exposes only built artifacts.',
+    ].join('\n',),);
+    this.name = 'PackedTarballSourceSubpathError';
+    this.tarball = tarball;
+    this.packageName = name;
+    this.version = version;
+    this.subpaths = subpaths;
+  }
+}
+
+/**
  Error for a packed tarball whose manifest names an entry file the archive does not hold.
  */
 export class PackedTarballEntryError extends Error {
@@ -408,6 +502,25 @@ export async function inspectPackedTarball({ tarball, }: { readonly tarball: str
    */
   const manifest = await packedManifestOf({ tarball, },);
   /**
+   Package name for the diagnostic, or the tarball's own name when the manifest lacks one.
+   */
+  const name = (typeof manifest.name) === 'string' ? manifest.name : tarball;
+  /**
+   Package version for the diagnostic, or `unknown` when the manifest lacks one.
+   */
+  const version = (typeof manifest.version) === 'string' ? manifest.version : 'unknown';
+  /**
+   Source subpaths the packed manifest still exposes to consumers.
+   */
+  const sourceSubpaths = typescriptSourceSubpathExports(manifest,);
+  if (sourceSubpaths.length > 0)
+    throw new PackedTarballSourceSubpathError({
+      tarball,
+      name,
+      version,
+      subpaths: sourceSubpaths,
+    },);
+  /**
    Package-relative file paths the archive holds.
    */
   const files = await archivedPackageFiles({ tarball, },);
@@ -420,14 +533,6 @@ export async function inspectPackedTarball({ tarball, }: { readonly tarball: str
   },);
   if (missing.length === 0)
     return;
-  /**
-   Package name for the diagnostic, or the tarball's own name when the manifest lacks one.
-   */
-  const name = (typeof manifest.name) === 'string' ? manifest.name : tarball;
-  /**
-   Package version for the diagnostic, or `unknown` when the manifest lacks one.
-   */
-  const version = (typeof manifest.version) === 'string' ? manifest.version : 'unknown';
   throw new PackedTarballEntryError({
     tarball,
     name,

@@ -7,6 +7,7 @@
  */
 
 import { spawn, } from 'node:child_process';
+import { constants, } from 'node:os';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -32,6 +33,11 @@ const l = tagged({
  Exit code for command-not-found errors.
  */
 const EXIT_NOT_FOUND = 127;
+
+/**
+ Offset a shell adds to the signal number that ended a child (`128 + N`).
+ */
+const SIGNAL_EXIT_CODE_OFFSET = 128;
 
 /**
  Spawns the terminal command, inheriting all stdio, and records its exit code
@@ -80,9 +86,20 @@ export function execvp({ command, }: { readonly command: readonly string[]; },):
 
   proc.on(
     'exit',
-    function onExit(code,) {
-      // A null code means the child was terminated by a signal; map that to the failure code.
-      process.exitCode = code ?? EXIT_NOT_FOUND;
+    function onExit(
+      code,
+      signal,
+    ) {
+      if (code !== null) {
+        process.exitCode = code;
+        return;
+      }
+      if (signal !== null) {
+        // A shell reports death by signal N as 128 + N, never as command-not-found.
+        process.exitCode = SIGNAL_EXIT_CODE_OFFSET + constants.signals[signal];
+        return;
+      }
+      process.exitCode = EXIT_NOT_FOUND;
     },
   );
   proc.on(
