@@ -119,7 +119,7 @@ fn a_joined_emoji_and_hangul_jamo_never_split() {
     let mut measure = unit_measure;
     let emoji_name = "ab\u{1F469}\u{200D}\u{1F4BB}cd";
     let (emoji_head, emoji_tail, emoji_cut) =
-        fit_shuffle_label_with(emoji_name, PREFIX, 15.0, &mut measure);
+        fit_shuffle_label_with(emoji_name, PREFIX, 14.0, &mut measure);
     assert!(emoji_cut);
     assert_eq!(emoji_head, "ab");
     assert_eq!(emoji_tail, "cd");
