@@ -146,3 +146,12 @@ Two things make an ordinary worktree here:
 a name that was used before (issue 6988),
 and a source the fill cannot restore.
 One batch each is no measure of the two releases against each other.
+
+Seven folders of worktrees that Git had forgotten lay beside them,
+about 270,000 entries of late November and early December.
+Two adds at 2026-12-15T22:22:53-05:00 spent 77.6 s in `zfsLeaveOuts` with them,
+while another program was reading those folders,
+and four adds at 2026-12-15T22:28:22-05:00 spent 21.2 s without them.
+The whole add went from 89.3 s to 36.3 and 38.4 s.
+A folder under `.claude/worktrees` that is no worktree any more costs as much as one that is,
+so look there first when adds get slow.
