@@ -35,7 +35,6 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::ALockedHoldersUnit;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::said_of;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus::Bus;
 use std::path::Path;
@@ -544,78 +543,6 @@ pub fn stop_the_unit(
 /// ```
 pub(crate) fn the_pause_before_the_next_look(pause: Duration) {
     std::thread::sleep(pause);
-}
-
-/// What:
-///  Stop every locked holder's unit the preflight recorded,
-///  in the order it recorded them.
-/// Why:
-///  The design puts the locked units first in the structural stage,
-///  each stopped and its namespace waited for before another namespace is changed,
-///  so one call answers what the act does with the plan's whole list.
-///
-/// # Errors
-/// The first unit that was not stopped,
-/// with what the manager or the wait answered.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stopped = stopEveryLockedUnit(busPath, plan.unitsToStop, wait);
-/// ```
-pub fn stop_every_locked_unit(
-    bus_socket: &Path,
-    units: &[ALockedHoldersUnit],
-    wait: Duration,
-) -> Result<Vec<StoppedUnit>, UnitNotStopped> {
-    // What: the units stopped so far, one value per unit the manager ended.
-    // Why:  the journal writes one line per entry, and a stop that refuses keeps the ones before it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const stopped: StoppedUnit[] = [];
-    // ```
-    let mut stopped: Vec<StoppedUnit> = Vec::new();
-    for one in units {
-        // What: the task's own control-group file, which the wait reads.
-        // Why:  the design waits for the unit's tasks to leave this file.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const tasksCgroup = `/proc/${one.task}/cgroup`;
-        // ```
-        let tasks_cgroup: String = format!("/proc/{}/cgroup", one.task);
-        // What: the task's own namespace descriptor, which the wait reads.
-        // Why:  a namespace that is still there is a copy that did not go with the unit.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const namespace = `/proc/${one.task}/ns/mnt`;
-        // ```
-        let namespace: String = format!("/proc/{}/ns/mnt", one.task);
-        // What: everything that one stop names, in one value.
-        // Why:  the stop takes one holder at a time and cannot pair two holders' fields.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const the = { unit: one.unit, cgroup: one.cgroup, tasksCgroup, namespace, identity: one.namespace };
-        // ```
-        let the: TheUnitsStop<'_> = TheUnitsStop {
-            unit: one.unit.as_str(),
-            cgroup: one.cgroup.as_str(),
-            tasks_cgroup: Path::new(tasks_cgroup.as_str()),
-            namespace: Path::new(namespace.as_str()),
-            identity: one.namespace.as_str(),
-        };
-        stopped.push(stop_the_unit(bus_socket, &the, wait)?);
-    }
-    // What: every unit stopped, in the plan's order.
-    // Why:  the caller writes one journal line per entry and tells the person to start each again.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return stopped;
-    // ```
-    return Ok(stopped);
 }
 
 /// What:

@@ -7,8 +7,8 @@
 //! each using only files listed before it:
 //!
 //! - `a_locked_holders_own_unit.rs`:
-//!   the reads that tell whether a locked holder runs in a service unit of this account's own user manager,
-//!   and so whether a stop of that unit may end it.
+//!   the read that names the service unit of this account's own user manager a task's control-group line belongs to,
+//!   and why a line names no such unit.
 //! - `descriptor_calls.rs`:
 //!   the descriptor-relative opens,
 //!   creates,

@@ -64,7 +64,6 @@
 //! plan.route; plan.receivers;
 //! ```
 
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::ALockedHoldersUnit;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_endings::HolderKind;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::receiver_closure::{
@@ -341,9 +340,6 @@ pub struct PreflightReads<'a> {
     ///  A copy the kernel locked is freed by the tasks of its namespace and by nothing else,
     ///  so the namespace and its proved tasks are read together.
     pub locked: &'a [ALockedNamespaceTheActEnds],
-    /// The locked holders that are service units of this account's own user manager,
-    /// which the act stops through that manager before it changes anything else.
-    pub locked_units: &'a [ALockedHoldersUnit],
     /// The namespaces whose copy's parent is not the checkout's own mount.
     pub parents_not_the_checkout: &'a [String],
     /// The structural refusals,
@@ -378,7 +374,7 @@ pub struct PreflightReads<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ForcedPlan = { route; receivers; unitsToStop };
+/// type ForcedPlan = { route; receivers; lockedNamespacesTheActEnds; holdersTheActEnds; protectedHolder };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ForcedPlan {
@@ -386,9 +382,6 @@ pub struct ForcedPlan {
     pub route: Route,
     /// The namespaces the unmount reaches and what each holds at the slot.
     pub receivers: ReceiverSet,
-    /// The locked holders' own units the act stops first,
-    /// in the order they were recorded.
-    pub units_to_stop: Vec<ALockedHoldersUnit>,
     /// The locked namespaces whose tasks this act ends,
     /// each by its kernel identity,
     /// so a report names the sandbox or the container whose copy went with its tasks.
@@ -546,14 +539,6 @@ pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan,
     return Ok(ForcedPlan {
         route,
         receivers,
-        // What: the locked holders' own units, carried to the structural stage, which stops them first.
-        // Why:  the owner's answer stops each through the account's own manager before any other namespace is changed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // unitsToStop: reads.lockedUnits,
-        // ```
-        units_to_stop: reads.locked_units.to_vec(),
         // What: the locked namespaces whose tasks the act ends, by their kernel identity, for the report's own line.
         // Why: the copy goes with the namespace those tasks were in, so a report that named only the tasks would leave the
         //       person unable to tell which sandbox or container lost its view of the clone.

@@ -2,8 +2,7 @@
 //!  a task inside this account's own manager's service unit names that unit,
 //!  a scope of that manager is never stopped,
 //!  a holder of another account's manager or of the system manager is not this case,
-//!  a line with no unified hierarchy names no unit,
-//!  and a name the manager does not hold is refused rather than stopped.
+//!  and a line with no unified hierarchy names no unit.
 
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::*;
 
@@ -78,33 +77,4 @@ fn a_line_with_no_unified_hierarchy_names_no_unit() {
         the_unit_of_the_accounts_manager(line, OUR_UID).expect_err("no unified line"),
         NotTheAccountsUnit::NotTheAccountsManager
     );
-}
-
-/// A name the manager answered for is the unit to stop,
-/// and a name it answered nothing for is refused.
-#[test]
-fn a_unit_the_manager_holds_is_stopped_and_one_it_does_not_is_refused() {
-    assert_eq!(
-        the_unit_the_manager_holds("watcher.service", Some("active"))
-            .expect("the manager holds it"),
-        "watcher.service"
-    );
-    let refused: NotTheAccountsUnit = the_unit_the_manager_holds("watcher.service", None)
-        .expect_err("the manager does not hold it");
-    assert_eq!(refused, NotTheAccountsUnit::TheManagerDoesNotHoldIt);
-    assert_eq!(refused.word(), "the-manager-does-not-hold-it");
-}
-
-/// The whole read answers the unit of this account's own manager,
-/// and the manager's answer decides whether the unit may be stopped.
-#[test]
-fn the_whole_read_answers_the_unit_or_the_managers_answer() {
-    let unit: String =
-        a_locked_holders_unit(a_line_of_our_managers_unit(), OUR_UID, Some("inactive"))
-            .expect("the unit and the manager's answer together");
-    assert_eq!(unit, "forced-act-holder.service");
-    let refused: NotTheAccountsUnit =
-        a_locked_holders_unit(a_line_of_our_managers_unit(), OUR_UID, None)
-            .expect_err("the manager holds no such unit");
-    assert_eq!(refused, NotTheAccountsUnit::TheManagerDoesNotHoldIt);
 }

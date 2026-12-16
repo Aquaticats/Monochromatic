@@ -3542,6 +3542,8 @@ the two fields the plan carries,
 and failed with the refusal put back,
 with the tasks not carried,
 and with the namespace not named.
+(that control is `a_locked_holder_that_is_no_unit_of_ours_is_routed_to_the_act` since 2026-12-15,
+when the own-unit half went with the removed preflight code).
 `a_locked_holder_refuses_before_any_signal` holds the one locked state that still refuses,
 and failed with the empty-tasks guard taken out,
 as did `detaching_passes_no_other_refusal`.

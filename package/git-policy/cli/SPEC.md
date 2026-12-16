@@ -7317,12 +7317,15 @@ takes one of two routes on its kind of holder:
 
 - A locked holder that is a service unit of the account's own user manager is stopped through that manager,
   and the removal then goes on.
-  The four reads that tell it apart are the namespace's owner by `NS_GET_USERNS`,
-  the unit's name in the task's unified control-group line,
+  The reads that tell it apart are the namespace's owner by `NS_GET_USERNS`
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/namespace_owner.rs`),
+  the unit's name in the task's unified control-group line
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_locked_holders_own_unit.rs`),
   the manager's own answer for that name,
+  which is its answer to the stop itself,
   and the caller's protected set,
   which the preflight reads first
-  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_locked_holders_own_unit.rs`).
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`).
   The stop is the manager's `StopUnit`,
   a wait for the task to leave that control group and for the namespace to go,
   and the three answers whose tasks the act then ends itself:
@@ -7812,14 +7815,11 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
 
 The receipt's eight refusal words name what stopped the act.
 A locked holder is met by one refusal in this release,
-which the act's weighing makes and no command's preflight does:
-a task of a locked namespace refuses the whole act,
-where it is a service unit of this account's own user manager,
-because the stop through that manager is not made here
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
-`names_the_accounts_own_unit`),
-and the word the preflight answers is `holder-locked`,
-which no command reads.
+which the handler's own preflight makes:
+a locked namespace with no task this act may end refuses with `holder-locked`
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`),
+and a locked holder that is a service unit of this account's own user manager is stopped through that manager after the act's last refusal
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_stops_the_act_makes.rs`).
 Every other locked namespace's copy goes when the act ends the tasks of that namespace,
 which the act counts as its copy's freeers whether or not a read shows one holding the clone
 (`namespace_owner.rs`).

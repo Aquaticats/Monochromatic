@@ -13,7 +13,6 @@
 //!  which both reads refuse,
 //!  while every other refusal stays a refusal in both.
 
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::ALockedHoldersUnit;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_endings::HolderKind;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_preflight::*;
@@ -106,7 +105,6 @@ impl Fixture {
             blind: &[],
             unenterable: &[],
             locked: &[],
-            locked_units: &[],
             parents_not_the_checkout: &[],
             structural: &[],
             unendable: &[],
@@ -203,37 +201,17 @@ fn a_holder_no_count_ends_is_refused_by_the_child_too() {
 }
 
 /// What:
-///  A locked holder that is a service unit of this account's own user manager is
-///  carried to the structural stage as the unit to stop,
-///  and one that is no such unit is routed to the signal stage instead.
+///  A locked namespace that is no service unit of this account's own user manager is routed to the signal stage.
 /// Why:
-///  The owner's answers give the two kinds two endings:
-///  the person's own manager stops its unit,
-///  and every other locked namespace's tasks are ended because no unmount reaches its copy.
+///  Every other locked namespace's tasks are ended because no unmount reaches its copy.
 ///  The control that would fail if the preflight refused the second kind again is this one:
 ///  it holds that the plan is made,
 ///  that it names the namespace whose copy those tasks free,
 ///  and that it carries the tasks themselves to the signal stage.
 #[test]
-fn a_locked_holder_of_our_own_unit_is_stopped_and_another_is_routed_to_the_act() {
+fn a_locked_holder_that_is_no_unit_of_ours_is_routed_to_the_act() {
     let fixture: Fixture = Fixture::new();
     let mut reads: PreflightReads<'_> = fixture.reads();
-    let ours: [ALockedHoldersUnit; 1] = [ALockedHoldersUnit {
-        namespace: String::from("mnt:u"),
-        unit: String::from("watcher.service"),
-        cgroup: String::from("/user.slice/user-0.slice/user@0.service/app.slice/watcher.service"),
-        task: 4242,
-    }];
-    reads.locked_units = &ours;
-    let plan: ForcedPlan = plan_the_forced_removal(&reads)
-        .expect("a locked holder that is this account's own unit is stopped");
-    assert_eq!(plan.units_to_stop, ours.to_vec());
-    assert!(
-        plan.locked_namespaces_the_act_ends.is_empty(),
-        "a unit the manager stops is no namespace the act ends tasks in: {:?}",
-        plan.locked_namespaces_the_act_ends
-    );
-    // The same set with a locked namespace that is no such unit is a route, and the tasks of it go to the signal stage.
     let others: [AHolderProvedEndable; 1] = [AHolderProvedEndable {
         kind: HolderKind::OtherAccountTask,
         pid: 4241,
