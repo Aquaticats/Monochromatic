@@ -832,10 +832,12 @@ and a build run there tests a tree that is not the run's
 The rounds of issues 6632 and 6625 left edits there on 2026-11-27 (issue 6636),
 so the driver now arms a guard in every Pi it starts.
 
-The guard is one of two protections. The unit a run runs in is also started with the checkout held read-only by systemd's path
-properties (`src/file-system-of-a-run.ts`), which the operating system refuses a write through whatever words the shell wrote
-("The unit is started with the checkout read-only" under `start-pi-run-in-a-worktree` below), and which names the holes that
-remain.
+The guard is one of two protections.
+The unit a run runs in is also started with the checkout held read-only
+by systemd's path properties (`src/file-system-of-a-run.ts`),
+which the operating system refuses a write through whatever words the shell wrote
+("The unit is started with the checkout read-only" under `start-pi-run-in-a-worktree` below),
+and which names the holes that remain.
 
 `src/main-checkout-guard-extension.ts` is loaded with `--extension` beside the masking extension
 and registers one `tool_call` handler,
@@ -981,11 +983,18 @@ named so a reader does not trust it further than it goes:
 - a `bash` call in a Pi the driver did not start as a run in a worktree,
   which loads no guard at all.
 
-These are the routes the guard's own reading does not judge, and for a run the launcher started in a worktree they are refused
-anyway by the second layer: the unit's checkout is held read-only by systemd's path properties ("The unit is started with the
-checkout read-only" under `start-pi-run-in-a-worktree` below), so the operating system refuses a write there whatever words the
-shell wrote. What that layer leaves writable is its own list: the repository configuration, the refs of the shared Git directory, the
-checkout's `.cache`, a transient unit the manager starts, and a container the run's own `podman` hands to that manager.
+These are the routes the guard's own reading does not judge,
+and for a run the launcher started in a worktree they are refused
+by the second layer:
+the unit's checkout is held read-only by systemd's path properties
+("The unit is started with the checkout read-only" under `start-pi-run-in-a-worktree` below),
+so the operating system refuses a write there whatever words the shell wrote.
+What that layer leaves writable is its own list:
+the repository configuration,
+the refs of the shared Git directory,
+the checkout's `.cache`,
+a transient unit the manager starts,
+and a container the run's own `podman` hands to that manager.
 
 The refusal is one sentence,
 shared with the `edit` and `write` refusal
@@ -2225,7 +2234,8 @@ and a commit through this repository's Git wrapper ends by failing to find the w
 Where the socket is not in that folder the unit is given no runtime directory,
 and inherits the manager's own,
 which is what a start did before this question existed.
-A review read the bus client's `Argument list too long` from a scope inside a run's unit as a fault of these properties,
+A review read the bus client's `Argument list too long` from a scope inside a run's unit
+as a fault of these properties,
 and it was not one:
 with the unit's own runtime directory the same properties start a scope,
 and with a runtime directory that holds no manager socket every property set fails the same way,
@@ -2243,7 +2253,9 @@ the checkout's `.cache`,
 and the run's folder.
 A write a run makes anywhere else under the checkout is refused by the operating system with `Read-only file system`,
 which is what a run's agent sees when it tries.
-The folders are Git's own answers about the checkout, asked with `git rev-parse --path-format=absolute`, so a checkout whose Git directory lives elsewhere keeps working;
+The folders are Git's own answers about the checkout,
+asked with `git rev-parse --path-format=absolute`,
+so a checkout whose Git directory lives elsewhere keeps working;
 a folder systemd would leave out of the unit when it is missing carries its `-` prefix,
 which is only the marker of a checkout Git cannot name.
 The checkout's `.cache` is not one of those:
@@ -2342,11 +2354,16 @@ and a run needs the manager for the scopes every brief asks of it.
 Measured:
 the file an inner service wrote into the checkout was there afterwards.
 
-`podman` works through a program the run's unit has first on its `PATH`, which hands each command to a service of the account's
-manager, outside the unit's namespace and mounts, and that container is therefore outside the confinement: it can mount the
-checkout writable and write it, and it reads the manager's environment rather than the run's. A container is not in the run's
-unit either, so it outlives a stopped or a killed unit; the launcher removes what a run left, by the label its containers carry,
-once the unit has ended.
+`podman` works through a program the run's unit has first on its `PATH`,
+which hands each command to a service of the account's manager,
+outside the unit's namespace and mounts,
+and that container is therefore outside the confinement:
+it can mount the checkout writable and write it,
+and it reads the manager's environment rather than the run's.
+A container is not in the run's unit either,
+so it outlives a stopped or a killed unit;
+the launcher removes what a run left,
+by the label its containers carry, once the unit has ended.
 The rest of the paragraph below is what stood before that program existed, kept for the measurements it names.
 Any path property makes the unit run in a user namespace of its own that maps one uid,
 because the manager can only mount inside a namespace it owns,
@@ -2456,8 +2473,9 @@ Where the repository is found by reading files,
 a marker whose Git directory names no shared one is refused,
 with words saying to name the checkout.
 
-The launcher makes the checkout's `.cache` folder before it asks for the unit, since systemd leaves a writable path that is not there
-out of the unit's namespace and a tool that made that folder under the run's read-only checkout would be refused.
+The launcher makes the checkout's `.cache` folder before it asks for the unit,
+since systemd leaves a writable path that is not there out of the unit's namespace
+and a tool that made that folder under the run's read-only checkout would be refused.
 Where this machine's user manager does not answer,
 the start is refused before it makes anything:
 no worktree,
