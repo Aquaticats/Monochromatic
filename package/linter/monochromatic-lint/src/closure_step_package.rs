@@ -442,7 +442,13 @@ pub(crate) fn check_package(
             return outcome;
         }
     };
-    let run: DylintRun = match run_dylint(cargo, &package.library, &package.manifest, &setup) {
+    let run: DylintRun = match run_dylint(
+        cargo,
+        &package.library,
+        &package.manifest,
+        &setup,
+        search.as_os_str(),
+    ) {
         Ok(done) => done,
         Err(reason) => {
             // What: a cargo that would not start the closure check, with its remedy in the closing line.
