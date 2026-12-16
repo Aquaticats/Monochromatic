@@ -22,6 +22,7 @@
  */
 export {
   getStrokes,
+  redraw,
   setStrokes,
   type NormalizedPoint,
   type StrokeData,
@@ -160,6 +161,25 @@ export { setSvgBackground, } from './client/background.ts';
  @internal
  */
 export { renderPage, } from './page.ts';
+
+/**
+ Embedded page-backgrounds JSON parsing, exported so tests can pin its element
+ validation.
+
+ @internal
+ */
+export { parsePageBackgrounds, } from './client/page-backgrounds.ts';
+
+/**
+ Live canvas sizing, exported so tests can pin device-pixel backing stores and
+ CSS-space coordinates across DPR changes and resizes.
+
+ @internal
+ */
+export {
+  applyLiveCanvasSize,
+  watchLiveDevicePixelRatio,
+} from './client/live-canvas.ts';
 
 /**
  Zoom toast stylesheet, exported so tests can check its reduced-motion rule.

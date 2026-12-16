@@ -31,6 +31,10 @@ import {
   zoomToast,
 } from './dom-refs.ts';
 import { redraw, } from './drawing.ts';
+import {
+  applyLiveCanvasSize,
+  watchLiveDevicePixelRatio,
+} from './live-canvas.ts';
 import { setupWidget, } from './main-setup.ts';
 import type { ToolMode, } from './pointer-handlers.ts';
 import { requireCanvasContext, } from './require-context.ts';
@@ -97,8 +101,13 @@ function getCanvasSize(): {
 function sizeCanvas(): void {
   canvasSize.width = page.clientWidth;
   canvasSize.height = page.clientHeight;
-  canvas.width = canvasSize.width;
-  canvas.height = canvasSize.height;
+  applyLiveCanvasSize({
+    canvas,
+    ctx,
+    cssWidth: canvasSize.width,
+    cssHeight: canvasSize.height,
+    devicePixelRatio: globalThis.devicePixelRatio,
+  },);
   redraw({
     ctx,
     cw: canvasSize.width,
@@ -141,6 +150,8 @@ toolToggle.addEventListener(
   syncCursorToTool,
 );
 syncCursorToTool();
+
+watchLiveDevicePixelRatio({ onChange: sizeCanvas, },);
 
 setupWidget({
   backgroundsScript,

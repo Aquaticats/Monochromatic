@@ -56,11 +56,14 @@ export { getIndexHtmlBody, } from './html.ts';
 
 /**
  The ignore endpoint, whose request-body contract rejects a bad body before it
- reaches disk.
+ reaches disk, and the index-page responder used by the document-title test.
 
  @internal
  */
-export { ignore, } from './handler.ts';
+export {
+  ignore,
+  serveIndex,
+} from './handler.ts';
 
 /**
  Item extraction, date coercion, and sorting.
