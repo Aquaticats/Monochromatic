@@ -24,7 +24,7 @@ so the control read the origin before that push landed
 (issue 6336,
 fixed in `ddd3ade4e4`,
 which follows that file to the administrative directory).
-The 60-second settle failure above is this document's,
+The 60-second settle failure in section `PR_SET_PDEATHSIG fires when the spawning thread ends, not the process` is this document's,
 and that fix leaves it as it is.
 
 ## What was measured

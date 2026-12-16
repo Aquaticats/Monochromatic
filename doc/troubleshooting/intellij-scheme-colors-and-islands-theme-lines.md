@@ -13,7 +13,7 @@ both of them silent:
 ## Symptom
 
 A theme plugin written against the bundled Islands theme can show both shapes.
-Both examples below are the state this repository shipped when the 2026-10-17 review filed them,
+Both examples in section `Symptom` are the state this repository shipped when the 2026-10-17 review filed them,
 kept with the value each one carries now:
 
 - `scheme/Islands_Black.xml` wrote `BLOCK_TERMINAL_BLACK` `FOREGROUND` as `value='0'`
@@ -238,7 +238,7 @@ intellij-community `master` at `38a0ffad46cbcaa799bcd90a20142a007f4a5fe5`,
 release branch `252` at `4f7a2fa69cf0d5ec94e7baab73ace3d2ec19a06e`,
 release branch `253` at `6865954b26c532021319aab770abdda0b218ef9b`.
 No JetBrains IDE is installed on this host,
-so the colour results below are read from the parser and palette source,
+so the colour results in section `Verification` are read from the parser and palette source,
 not from a running IDE.
 
 Presence of the Islands themes per release line,

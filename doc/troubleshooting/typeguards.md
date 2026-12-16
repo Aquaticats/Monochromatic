@@ -75,7 +75,7 @@ intersected with the parameter type".
 Version under test:
 TypeScript pinned in workspace `tsconfig.json`.
 Reproduce with the 84 test scenarios in `typeguard.behaviorTest.ts` (workspace path);
-the table below summarises the dominant findings.
+the table in section `Verification` summarises the dominant findings.
 
 Behaviour by guard signature and caller's input type:
 

@@ -302,7 +302,7 @@ not a new issue.
     the rule declares `fix_dangerous` but emits safe fixes from name guesses.
 2.  **Upstream can fix it:**
     yes;
-    the prototype below is 86 lines including tests.
+    the prototype in section `no-useless-spread: duplicate of oxc issue 26159` is 86 lines including tests.
 3.  **Supported use case:**
     yes;
     the rule targets TypeScript and JavaScript,
@@ -405,7 +405,7 @@ The artifact is a new issue.
     the fix is a safe fix chosen from spelling heuristics.
 2.  **Upstream can fix it:**
     yes;
-    the prototype below touches one file.
+    the prototype in section `prefer-spread: typed-array and string slice() receivers` touches one file.
 3.  **Supported use case:**
     yes;
     upstream already excludes direct typed-array and buffer receivers,

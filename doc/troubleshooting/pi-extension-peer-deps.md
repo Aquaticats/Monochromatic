@@ -149,7 +149,7 @@ Version context:
 
 ### Verification scope
 
-The harnesses below verify package-manager resolver behaviour only.
+The harnesses in section `Verification scope` verify package-manager resolver behaviour only.
 They use lockfile-only installs with ignored scripts to avoid running third-party package scripts.
 They do not prove full runtime compatibility of every extension under Pi 0.75.3.
 
@@ -499,7 +499,7 @@ For `@aliou/pi-linkup`,
 change peer ranges from exact `0.74.0` to a range that includes the Pi 0.75.3 host packages.
 For `@aliou/pi-synthetic`,
 make the same change for `pi-coding-agent` and `pi-tui`.
-The prototype below used `0.74.0 || ^0.75.3`,
+The prototype in section `Patch upstream package metadata` used `0.74.0 || ^0.75.3`,
 which preserves the published 0.74.0 support claim and adds the observed Pi 0.75.3 host family.
 Tradeoff:
 this still proves npm resolver compatibility only.

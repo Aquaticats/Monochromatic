@@ -379,7 +379,7 @@ which is the practical reason the filter existed.
 
 An earlier version used `-j @content-changed.jaq` on watchexec for the content-hash check.
 That layer was removed because watchexec hangs on SIGINT when `-j` is used;
-see "watchexec `-j` filter program hangs on SIGINT" below.
+see section `watchexec `-j` filter program hangs on SIGINT`.
 
 **Behavior,
 by event:**
@@ -775,7 +775,7 @@ so neither the SIGINT hang nor the deep- tree EADDRINUSE failure mode can recur 
 The watchexec bug remains real;
 the editord loop simply no longer touches the code path.
 
-The "mise watch drops --no-meta and -J" section above still stands as a general mise/watchexec interaction bug;
+The "mise watch drops --no-meta and -J" section still stands as a general mise/watchexec interaction bug;
 the editord task's escape from it was to call watchexec directly (stage 1) and then to leave watchexec
 behind (stage 2).
 
@@ -825,7 +825,7 @@ All 5 constraints hold:
      the Arc cycle keeping `FilterProgs`' channel sender alive past shutdown is the root cause.
 2.  **Can upstream fix it?**
     Yes;
-     two concrete patches sketched in the draft below (Weak capture in the action handler,
+     two concrete patches sketched in the draft in section `Why we would file this upstream` (Weak capture in the action handler,
      or explicit Drop/Notify shutdown for FilterProgs).
 3.  **Are they supporting this use case?**
     Yes;
@@ -836,7 +836,7 @@ All 5 constraints hold:
 5.  **Have we prototyped a minimal fix?**
     Yes;
      the Weak-capture variant from the draft.
-     See "Verified prototype" below.
+     See section `Verified prototype`.
 
 Decision:
 worth filing.

@@ -121,7 +121,7 @@ Image extraction performs a `remount` on the root mount point to apply new flags
 The remount path requires capabilities beyond the curated set above;
 specifically it interacts with mount namespace setup that Docker's non-privileged-container sandbox blocks.
 
-Capability lists below `privileged: true` are insufficient for
+Capability lists in section `Root cause` `privileged: true` are insufficient for
 podman's layer-extraction code path in the in-Docker scenario.
 
 ### Verification

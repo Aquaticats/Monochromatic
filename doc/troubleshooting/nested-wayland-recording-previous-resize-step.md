@@ -60,7 +60,7 @@ and a note after the list gives the current ones):
 
 Note of 2026-10-14:
 the line numbers in this section are those of 0.4.0.
-After the change below,
+After the change in section `Root cause`,
 the `set_mode` call of `apply` is at `src/screen.rs:215`,
 `tell_surfaces_scale` is at `src/screen.rs:220`,
 and the early callbacks are at `src/screen.rs:241`.
@@ -205,7 +205,7 @@ from the code:
   not in `resize`,
   so `scale` and a parent-initiated resize (both end in `apply`) get it too.
   A scale change changes the output mode in the same call,
-  and the toolkit's redraw for it waits on the same winit gate by the source named above,
+  and the toolkit's redraw for it waits on the same winit gate by the source named in section `Improvement: callbacks right after the configure`,
   so it can have the same stale captures;
   that was not measured.
   A command that leaves the geometry as it was sends nothing,
@@ -242,7 +242,7 @@ Measured effect,
 1100 to 600 to 1100 pixels,
 two sweeps),
 the project's drag harness,
-instrumented copies of the tree before and after the change (the same probe lines as above,
+instrumented copies of the tree before and after the change (the same probe lines as in section `Improvement: callbacks right after the configure`,
 no environment switch),
 interleaved before and after in the same window of time,
 60 fps recording.
@@ -297,14 +297,14 @@ and the phase of the commands against the ticks was not analyzed.
 ## Reading recorded resize frames
 
 - A frame whose held buffer differs from the output mode is not evidence about the application's wrapping.
-  The instrumented build above is the way to tell:
+  The instrumented build in section `Reading recorded resize frames` is the way to tell:
   join each frame to its capture line.
 - A drag slower than the tick period leaves at most one such frame per step,
   and a 100 ms drag had 15,
   19,
   and 28 of 243 captures in three runs without a stop.
   That number moves with the phase of the commands against the ticks.
-- After the improvement above,
+- After the improvement in section `Improvement: callbacks right after the configure`,
   a frame whose held buffer differs from the output mode is rarer but still not evidence
   about the application's wrapping.
 - A recorder that sends the callbacks before the capture and captures a few milliseconds later,

@@ -24,7 +24,7 @@ A second and third process bound to the same address start instead of failing wi
 `EADDRINUSE` because the socket is bound with `SO_REUSEPORT`,
 and the kernel then spreads incoming TCP connections across every socket in that reuseport group.
 Which Caddy call sets the option was not read in Caddy's source here;
-the three bound sockets measured below are what require it,
+the three bound sockets measured in section `Root cause` are what require it,
 since `bind(2)` refuses a second socket on a busy address unless each one set the option first.
 `man 7 socket` (the installed page,
 lines 463 to 471) says:

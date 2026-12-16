@@ -256,7 +256,7 @@ and the repository's default branch is 54 commits past `v6.4.0` at 2026-11-29T21
 so no release holds the fix on the day this was written.
 
 Re-read 2026-12-06T20:10Z (dated note;
-the paragraph above is the 2026-11-29 reading):
+the paragraph in section `Step 5: upstream fixed it, and has released nothing since` is the 2026-11-29 reading):
 the newest release is still 6.4.0 on crates.io and on the release page,
 `master` stands 62 commits past `v6.4.0` at `e028f6a` (2026-12-05T16:59:16Z),
 and no issue on `trailofbits/dylint` asks for a release
@@ -387,7 +387,7 @@ both measured here:
   The first attempt at the control arm set `RUSTUP_TOOLCHAIN=nightly-2026-11-16` and no `RUSTC`,
   and the diagnostic's `note:` line pointed into the `nightly-2026-11-29` toolchain's source,
   so that arm ran another compiler than the one it named.
-  Every catalogue entry below was re-run with `RUSTC` set.
+  Every catalogue entry in section `The harness` was re-run with `RUSTC` set.
 - The build has to be kept out of `~/.cargo/build`.
   This host's `~/.cargo/config.toml` sets `build-dir = "/home/user/.cargo/build/{workspace-path-hash}"`,
   so a plain build writes the artifacts there and leaves the target directory holding locks only.
@@ -483,7 +483,7 @@ the closure package's dependency moves off crates.io to the fix commit,
 for example a `[patch.crates-io]` entry naming `git = "https://github.com/trailofbits/dylint"`,
 `rev = "a7c307ff5d0efa930d0c653ff8258abfd16d86f7"`,
 and the lock then records a git source instead of a registry checksum.
-Its build is the arm measured above:
+Its build is the arm measured in section `Take the library from the fixed commit instead of the registry`:
 the same crate version,
 the four-line difference,
 exit 0 on the lock's nightly.
@@ -730,7 +730,7 @@ so there is no thread to comment on and no duplicate to link.
 - `#2203` has no comments and no review submissions to read,
   so nobody claimed the work in the thread;
   the merge commit is the whole record of it.
-- Branches on forks were not searched beyond the pull request list above;
+- Branches on forks were not searched beyond the pull request list in section `Work in progress`;
   that is open,
   and a fork branch with no pull request would not be found by it.
 
@@ -811,7 +811,7 @@ the version data it adds is the sort a maintainer already has,
 and asking for a release spends the poster's standing for nothing this record can point to.
 Should the owner want it filed,
 the draft is here,
-and the risk paragraph above applies to it.
+and the risk paragraph in section `Draft: a release request, do not file as-is` applies to it.
 
 ~~~md
 Every `dylint` 6.4.0 crate on crates.io predates this fix, so any build of `dylint_linting` or
@@ -846,7 +846,7 @@ is written beside each claim:
 the compiler's own output,
 the two repositories' sources at the commits named,
 the distribution's per-nightly commit record with GitHub's ancestry answer,
-and the builds recorded above.
+and the builds recorded in section `Status`.
 Not run,
 and named as such:
 the driver build,

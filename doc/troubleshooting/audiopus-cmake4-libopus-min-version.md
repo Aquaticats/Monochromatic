@@ -50,7 +50,7 @@ the series is 0.1.0 to 0.2.2 with no 0.2.3 or 0.3.
 x) pins commit `7b05f44f4baadf34d8d1073f4ff69f1806d5cdb4` (2021-03-03,
 between libopus v1.3.1 and v1.4).
 Its build script builds that source with the `cmake` crate ("Building Opus
-via CMake" in the stdout above).
+via CMake" in the stdout in section `1. audiopus_sys 0.2.2 bundles a 2021 libopus and builds it with CMake`).
 
 ### 2. That bundled libopus declares `cmake_minimum_required(VERSION 3.1)`
 
@@ -75,7 +75,7 @@ so it is stuck on `VERSION 3.1`.
 ### 3. CMake 4.0 removed compatibility with `VERSION < 3.5`
 
 CMake 4.0 deletes the old-policy compatibility path;
-a project that asks for a minimum below 3.5 is rejected with the error above (the message names the escape hatch,
+a project that asks for a minimum below 3.5 is rejected with the error in section `3. CMake 4.0 removed compatibility with VERSION < 3.5` (the message names the escape hatch,
 `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`,
 which CMake also reads from the `CMAKE_POLICY_VERSION_MINIMUM` environment variable).
 So CMake 4.3.3 + the 3.1-era bundled libopus = hard configure failure.
@@ -96,7 +96,7 @@ Versions under test:
 
 Fails:
 a bare `cargo build` of the `music-player` package on the Windows box aborts
-at `audiopus_sys` configure with the CMake `cmake_minimum_required` error above.
+at `audiopus_sys` configure with the CMake `cmake_minimum_required` error in section `Verification`.
 
 Works (both confirmed by a full `cargo build` to `Finished` on the Windows box):
 
@@ -155,7 +155,7 @@ The non-bundled
 
 Keep `opus = "0.3"` and export `CMAKE_POLICY_VERSION_MINIMUM=3.5` in the build environment.
 CMake then treats the bundled libopus's `VERSION 3.1` as 3.5 and configures it.
-Verified working (build 1 above).
+Verified working (build 1 in section `Set CMAKE_POLICY_VERSION_MINIMUM=3.5 (alternative, keeps opus 0.3.1)`).
 
 Tradeoffs:
 it papers over the old bundled libopus rather than upgrading it (the 2021 libopus,
@@ -232,7 +232,7 @@ The 6-constraint check:
 6.  **Prototyped a minimal fix?**
     The consumer-side fix (pin to opus-rs HEAD,
      or set the policy env var) fully resolves it;
-     both are verified above.
+     both are verified in section `Upstream filing decision`.
      No upstream patch is needed.
 
 Decision:

@@ -221,7 +221,7 @@ All 5 constraints hold:
      pi is actively maintained.
 5.  **Have we prototyped a minimal fix?**
     Yes;
-     both patches below are minimal and exercise the same code paths the workaround in Morph Compact already validates.
+     both patches in section `Why we would file this upstream` are minimal and exercise the same code paths the workaround in Morph Compact already validates.
 
 Decision:
 worth filing.

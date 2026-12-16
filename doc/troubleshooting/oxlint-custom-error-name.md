@@ -326,7 +326,7 @@ and the name for every one of them.
 ### What does not work
 
 - Rule options or an allow-list: the installed schema declares the rule
-  `RuleNoConfig`, quoted above.
+  `RuleNoConfig`, quoted in section `What does not work`.
 - A file-pattern override in `package/config/oxlint/src/overrides.ts` for
   subclasses of `NamedError`: no glob expresses "extends NamedError", so the
   override would have to name every migrated file, and the list would grow with

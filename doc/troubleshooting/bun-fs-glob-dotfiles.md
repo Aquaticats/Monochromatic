@@ -258,7 +258,7 @@ All 5 constraints hold:
     Bun has merged similar one-line compatibility patches quickly in recent releases.
 5.  **Have we prototyped a minimal fix?**
     Yes;
-     the patch is in-line above and trivially testable.
+     the patch is in-line in section `Why we did file this upstream` and trivially testable.
 
 The issue is filed at oven-sh/bun#28021 and includes the source locations and patch.
 

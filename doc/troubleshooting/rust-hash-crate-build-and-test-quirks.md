@@ -10,7 +10,7 @@ this record lacks these document-level sections:
 - What does not work
 - Upstream filing decision
 
-Each crate section below carries its own failing build or run,
+Each crate section carries its own failing build or run,
 its cause,
 its workaround and its cost.
 

@@ -9,7 +9,7 @@ and both failures are silent.
 Measured on Node 26.13.1 on this machine,
 2026-11-30.
 The guard of a run now keeps a shell in front of this program because of both failures,
-and the workaround below is the one this repository does.
+and the workaround in section `Node 26 cannot pass on a call's bytes or its standard descriptors, so a Node program cannot stand in front of a tool` is the one this repository does.
 
 ## Symptom
 
@@ -98,7 +98,7 @@ runs it and fails if its answers move).
 - Node 26.13.1 (`node --version`),
   on CachyOS,
   on 2026-11-30.
-- The two measurements above are their own harnesses,
+- The two measurements in section `Verification` are their own harnesses,
   each one argument and one `od` line.
 - A third harness is the crate's own test that a word arrives unchanged.
   It passes a call's words through a shell that `exec`s the tool,
@@ -160,10 +160,10 @@ and a compiled program would have to be built before every start
 
 - `process.execve` with a `Buffer` in the arguments array is refused:
   `ERR_INVALID_ARG_VALUE`,
-  quoted above.
+  quoted in section `What does not work`.
 - `process.execve` with a lone surrogate to carry the byte fails too:
   it arrives as `U+FFFD`,
-  measured above.
+  measured in section `What does not work`.
 - Reading the words from `process.argv` and re-encoding them:
   the bytes are already lost at that point,
   so nothing recovers them.

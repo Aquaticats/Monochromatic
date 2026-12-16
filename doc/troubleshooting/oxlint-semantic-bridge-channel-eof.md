@@ -53,7 +53,7 @@ A run that loses its bridge and a run that finds nothing look identical in the s
     ```
 
     When the child exits,
-    its pipe yields the `Unexpected EOF while reading from child process` message above.
+    its pipe yields the `Unexpected EOF while reading from child process` message in section `Root cause`.
 
 4.  The first terminal failure retires the bridge for the rest of the process
     (`semantic-bridge-lifecycle.ts:184` and `:199`):

@@ -141,7 +141,7 @@ plurals,
 formatters) must keep using `LL()`.
 A comment in the source points at this doc so the next reader knows why the bypass exists.
 
-Even with the upstream regex patch below applied,
+Even with the upstream regex patch in section `Verified workaround: rawString for static, parameter-free translations` applied,
 the `rawString` workaround is still required for translations containing literal `{}`.
 The patch turns the V8 hang into a terminating but semantically-wrong parse (the parser
 splits at the deepest `{...}` block it can match and feeds
@@ -230,7 +230,7 @@ retain the `rawString` workaround.
   (release-please,
    Node 24,
    npm provenance).
-   Even if we file the ReDoS upstream (the draft below is ready),
+   Even if we file the ReDoS upstream (the draft in section `Risks we accept` is ready),
    do not assume a quick fix.
 - The bug is latent and unreported.
    No public CVE exists.
@@ -346,7 +346,7 @@ and switch-case syntax is identical (verified by the test suites above).
 
 Decision:
 worth filing;
-draft below is ready,
+draft in section `Why we would file this upstream` is ready,
 with the patch attached.
 
 ## Draft upstream issue (kept as reference; revise before filing)

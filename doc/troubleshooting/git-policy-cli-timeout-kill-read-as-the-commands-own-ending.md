@@ -40,7 +40,7 @@ a commit on master that is 312 commits past the `v9.12` tag
 (`gh api repos/coreutils/coreutils/compare/v9.12...24a027b103704f6c11079e15917aac4a88a54c50`),
 which is the version the host's `timeout --version` answers
 (`timeout (GNU coreutils) 9.12`).
-Every quote below is that commit's,
+Every quote in section `coreutils timeout kills its own group and dies with it` is that commit's,
 whose git blob hash is `e2d1ccdcafa892fb93316859ef9271499f2fc25b`;
 the `v9.12` tag's own `src/timeout.c` is a different blob
 (`94d2c41cb2f0f72d3cc815bbb297c821182df037`),

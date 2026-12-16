@@ -214,7 +214,7 @@ What fails (each is its own trap):
    no server (by design).
 - Debug info absent (`SLINT_EMIT_DEBUG_INFO` unset at build):
    `find_elements_by_id` / `get_element_tree` and the
-  `ElementHandle` unit-test API error with the message quoted above.
+  `ElementHandle` unit-test API error with the message quoted in section `Settle a headless frame before reading timer-driven Flickable geometry`.
 - `find_elements_by_id` argument named `id`:
    `Error: Invalid parameters: unknown field 'id'` (the field is `elementsId`);
    and calling it without a `windowHandle`:
@@ -331,7 +331,7 @@ so the 6-constraint check applies.
      plausibly "working as intended" for a self-set platform.
 6.  Prototyped a minimal fix?
      Not attempted.
-     The user-facing problem is fully solved consumer-side by the one-line gate above,
+     The user-facing problem is fully solved consumer-side by the one-line gate in section `Upstream filing decision`,
      which is the correct place for it (an app that opts into a custom platform opts into managing this).
 
 Constraints 3 to 5 are soft-to-weak and the clean fix is consumer-side,

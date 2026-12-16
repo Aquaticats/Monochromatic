@@ -613,7 +613,7 @@ Constraints for the stale optional link bug:
     the sibling regular-dependency probe documents exactly this hazard and avoids it.
 2.  Upstream can fix it:
      yes;
-     the prototype below is a single-function change.
+     the prototype in section `Upstream filing decision` is a single-function change.
 3.  Supported use case:
      yes.
     `supportedArchitectures` and platform-skipped optional dependencies are documented features,

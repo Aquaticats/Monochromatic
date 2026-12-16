@@ -317,7 +317,7 @@ so opening the repo through `/home/user/Monochromatic` is a normal platform path
 It is surprising for that normal path spelling to make Gradle Kotlin DSL imports red while the Gradle CLI build
 succeeds.
 
-Do not post the draft below as-is from an automated session.
+Do not post the draft in section `Upstream filing decision` as-is from an automated session.
 It is a YouTrack draft,
 not a GitHub issue draft,
 because JetBrains has GitHub issues disabled for

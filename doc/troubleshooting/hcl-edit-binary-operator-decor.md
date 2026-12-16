@@ -413,7 +413,7 @@ both runs in the bounded container:
    `cargo test --offline --locked --workspace` printed `ok` for all 23 test binaries,
    including the crate's specsuite runner,
    with no failures.
-- The five-case harness above reported `identical=true` for all five cases after the change.
+- The five-case harness in section `Prototype fix and verification` reported `identical=true` for all five cases after the change.
 
 ### Draft issue
 

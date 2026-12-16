@@ -53,7 +53,7 @@ The legitimate scratch read should not have reached the reviewer.
 `.../src/read-only-bash-proof.ts`,
 `.../src/read-only-bash-word-proof.ts`,
 and `.../src/index.unit.test.ts` were all removed on 2026-10-17 by `a3955898f1`;
-the excerpts and line ranges below record their last state.
+the excerpts and line ranges in section `Lexical home and canonical directory identity were compared at different boundaries` record their last state.
 
 Before commit `b05363ad9`,
 `package/pi-plugin/auto-mode/src/temp-allowlist.ts:128-134` derived the candidate directly from lexical home:

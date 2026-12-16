@@ -351,7 +351,7 @@ Two structural gates stand between Fedora and a zig `0.17.x`:
   (Bodhi carries fc45,
   fc46,
   and eln builds).
-  The measured samples above all had their LLVM major already in Fedora 44 or its predecessor at push time,
+  The measured samples in section `How long the wait may take` all had their LLVM major already in Fedora 44 or its predecessor at push time,
   so the 16 to 83 day window is optimistic for this bump.
 - Self-hosting bootstrap.
   The Fedora `zig` spec's non-bootstrap build requires `BuildRequires: (zig >= 0.16 with zig < 0.17)`,

@@ -66,7 +66,7 @@ this changed an existing repository root into a different path identity.
 
 `package/git-policy/cli/src/trust/config-discovery.ts:142` then accepted that transformed root.
 `package/git-policy/cli/src/trust/config-discovery.ts:149` joined `cli-git.config.mjs` to it.
-At `ac70fa47c^` the two files this paragraph and the excerpt above name are
+At `ac70fa47c^` the two files this paragraph and the excerpt in section `Root cause` name are
 `packages/module/fs-path/src/root-discovery.ts` and `packages/git-policies/cli/src/trust/config-discovery.ts`;
 the line numbers match in both.
 `packages/module/fs-path/src/root-discovery.ts` became

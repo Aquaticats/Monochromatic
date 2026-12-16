@@ -44,7 +44,7 @@ This host fails 185.
 The mise task cannot be run as written in the main checkout either:
 its first step `cargo-shadow lean records target/verification` fails with status 127,
 because `cargo-shadow` is not on the checkout's `PATH` (`mise ls` prints nothing).
-Every run below is the task's second step,
+Every run in section `Symptom` is the task's second step,
 `node bin/test-native-container.ts`,
 or the image it builds,
 run the way the gate runs it.
@@ -135,7 +135,7 @@ The full list is `cause-A-non-utf8-name.txt`,
 in the investigation folder named at the end of this doc.
 
 Positive control:
-all 108 pass once the fixture root is a tmpfs (the workaround below).
+all 108 pass once the fixture root is a tmpfs (the workaround in section `Cause A: a name that is not UTF-8 is refused (108 tests)`).
 
 ### Cause A is answered by the controls themselves
 
@@ -208,7 +208,7 @@ which is on the dataset above,
 and met this cause on 2026-11-27.
 Its own answer and its red and green runs are recorded in
 `package/forbidden-strings/cli/doc/embedding-control-on-a-file-system-that-refuses-a-name-that-is-not-utf8.md`;
-this section keeps only the fact that the refusing layer is the same one described above.
+this section keeps only the fact that the refusing layer is the same one described in section `The scanner's package met the same cause (issue 6491)`.
 
 ### The inner half's Git holds no capability (issue 6459)
 
@@ -923,7 +923,7 @@ and only a denial the read maps to a failing test is a finding.
 ## Verification
 
 Versions:
-the image above (rustc 1.100.0,
+the image in section `Verification` (rustc 1.100.0,
 git 2.56.1,
 cargo-nextest 0.9.151),
 podman 6.2.0,
@@ -981,7 +981,7 @@ E 2,
 F 3,
 G 1 and H 2.
 The one name no list holds is `package_repair::pnpm_runs_in_the_new_worktree_only`,
-which the cause G passage above names:
+which the cause G passage in section `Verification` names:
 it failed in the full suite and passed in both filtered arms.
 It is also the only name of the 185 absent from the as-is arm's first run's 184 failures,
 and one of the two absent from its second run's 183 (the flood control is the other),
@@ -990,7 +990,7 @@ so it moves with the host's load as cause G says.
 The full suite ran once on `main`'s build,
 as the control:
 185 of 9,173 failed,
-listed above.
+listed in section `Verification`.
 The earlier session's LFS branch failed 187 of 9,189;
 comparing the two lists leaves four differences and
 every one of them is a test that failed in one run and passed in another of the same tree
@@ -1030,7 +1030,7 @@ the gate accepted only `--memory`,
 the two `runGateContainer` calls in `bin/test-native-container.ts`).
 So each is a change to the gate,
 not to the host,
-which is what the fix below does.
+which is what the fix in section `Verified workarounds that change no host setting` does.
 
 ### A tmpfs the container makes for itself
 
@@ -1524,7 +1524,7 @@ each in the gate's own containers
 
 - The first run,
   on a tmpfs at `/gate-fixtures`,
-  before the five controls above were fixed:
+  before the five controls in section `Measured after the changes` were fixed:
   `9173 tests run: 9166 passed (5 slow), 7 failed, 28 skipped` in 743 s.
   Its two failures besides those five are the standing pair below,
   and its Clippy step compiled clean from the mounted locked toolchain (the gate's refusal named only the test run).
@@ -1551,7 +1551,7 @@ each in the gate's own containers
   The gate's own refusal text went to the driver's stdout and survives only in that driver's session record,
   `run-1/feed.jsonl` of the same folder,
   which is not kept as evidence here;
-  the two logs above are what the claim rests on.
+  the two logs in section `Measured after the changes` are what the claim rests on.
 - The second run,
   on the root below `/work`,
   after the fixture-root,
@@ -1636,7 +1636,7 @@ each in the gate's own containers
   and the run that met it reported it.
 - The cloning arm of cause E was not exercised here:
   this host has no btrfs and no overlay mount,
-  so the runs above printed that the `ioctl` sweep did not run.
+  so the runs in section `What these changes do not cover` printed that the `ioctl` sweep did not run.
   The list control still requires every listed call on a cloning root,
   and `may_clone` is the product's own answer to which file systems those are;
   a btrfs host is where the sweep itself runs again,
@@ -2079,7 +2079,7 @@ and the same filter with another run's id listed nothing.
 A gate stopped by its own deadline says so in its refusal
 (`podman run was still running after ... ms, the bound it is given`);
 a status 137 with a memory kill names the kernel's own kill,
-as the section named above records;
+as the section named in section `How to tell` records;
 and a signal count with neither is a signal whose sender no record here names.
 
 ### The fix
@@ -4230,7 +4230,7 @@ That is a window for a command that writes its bytes and waits for a flush.
 A recovery's query flushes nothing,
 so it carries a window of its own:
 `RECOVERY_QUERY_BOUND_SECONDS` in `src/native/binary/binary_support_program_names_and_time_bound.rs`.
-Ten seconds is a hundred and sixty times the slowest of the twelve queries measured above.
+Ten seconds is a hundred and sixty times the slowest of the twelve queries measured in section `The window the query carries`.
 It is a sixth of the fixture's window.
 A query that hangs now fails in its own window.
 That sixth is what keeps the sweep's own end from looking like the bound's:

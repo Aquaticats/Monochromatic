@@ -77,7 +77,7 @@ but no filing is warranted anyway:
      Nothing to fix.
 6.  Prototyped minimal fix?
      Not applicable;
-     one-line annotation recorded above.
+     one-line annotation recorded in section `Upstream filing decision`.
 
 Decision:
 nothing to file.

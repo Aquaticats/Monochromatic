@@ -111,7 +111,7 @@ Loadability matrix (verified against HEAD):
 - Not loadable at all:
    `.mts`,
    `.ts`,
-   `.js` (per the citations above).
+   `.js` (per the citations in section `Verification`).
 
 ## Maintainer rationale
 

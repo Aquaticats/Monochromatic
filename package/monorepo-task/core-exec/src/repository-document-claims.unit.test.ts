@@ -98,6 +98,67 @@ function lineHoldsRelativePointer(line: string,): boolean {
 
 //endregion
 
+
+/**
+ Says whether one troubleshooting prose line points by document-relative position.
+
+ @param line - one Markdown line outside code fences
+
+ @returns true when the line uses an above/below style positional pointer
+
+ @example
+ ```ts
+ lineHoldsTroubleshootingPointer('quoted above.');
+ ```
+ */
+function lineHoldsTroubleshootingPointer(line: string,): boolean {
+  const words = line.toLowerCase().split(' ',).map(function clean(word,) {
+    return cleanProseWord(word,);
+  },);
+  const directVerbs = new Set([
+    'see', 'seen', 'listed', 'described', 'quoted', 'recorded', 'stated',
+    'mentioned', 'verified', 'shown', 'named',
+  ]);
+  const pointNouns = new Set([
+    'line', 'entry', 'paragraph', 'section', 'table', 'matrix', 'list',
+    'change', 'draft', 'mechanism', 'option', 'fallback', 'command', 'harness',
+    'error', 'rule',
+  ]);
+  const determinants = new Set([
+    'the', 'this', 'that', 'these', 'those', 'each', 'every', 'a', 'an',
+  ]);
+  for (let index = 0; index < words.length; index += 1) {
+    const word = words[index];
+    const next = words[index + 1] ?? '';
+    if ((word === 'above') || (word === 'below')) {
+      const before = words[index - 1] ?? '';
+      if (directVerbs.has(before))
+        return true;
+      if ((before === 'out') && (words[index - 2] === 'written'))
+        return true;
+      if ((words[index - 2] === 'build') && ('0123456789'.includes(before.slice(0, 1))))
+        return true;
+      for (let back = 1; back <= 1; back += 1) {
+        const candidate = words[index - back] ?? '';
+        if (!pointNouns.has(candidate))
+          continue;
+        for (let detBack = 1; detBack <= 2; detBack += 1) {
+          if (determinants.has(words[index - back - detBack] ?? ''))
+            return true;
+        }
+      }
+    }
+    if (((word === 'previous') || (word === 'next')) && (next === 'section'))
+      return true;
+    if (((word === 'earlier') || (word === 'later')) && (next === 'in') && (words[index + 2] === 'this')) {
+      const target = words[index + 3] ?? '';
+      if (((target === 'section') || (target === 'document')) || (target === 'file'))
+        return true;
+    }
+  }
+  return false;
+}
+
 //region Reading repository documents
 
 /**
@@ -504,6 +565,24 @@ await describe({
         const text = await repositoryText('doc/troubleshooting/pi-extensions-pi-tui-rename.md',);
         expect(text,).toContain('**Will they likely fix it?**',);
         expect(text,).toContain('**Have we prototyped a minimal fix compatible with their architecture?**',);
+      },
+    },),
+    it({
+      name: 'troubleshooting prose names headings instead of relative positions',
+      fn: async () => {
+        const files = await markdownFilesUnder('doc/troubleshooting',);
+        const violations = (await Promise.all(files.map(async function checkFile(file,) {
+          const text = await readFile(file, 'utf8',);
+          const lines = visibleMarkdownLines(text,);
+          const hit = lines.find(function pointer(line,) {
+            const trimmed = line.trim();
+            if (trimmed.startsWith('`',) && trimmed.endsWith('`',))
+              return false;
+            return lineHoldsTroubleshootingPointer(line,);
+          },);
+          return hit === undefined ? '' : relativePath(file,);
+        },),)).filter(function nonEmpty(path,) { return path !== ''; },);
+        expect(violations,).toEqual([],);
       },
     },),
     it({

@@ -269,7 +269,7 @@ measured on 2026-10-29 with `zstd -dc <log> | node <validator harness>` against 
     (a worse symptom than the original banner).
     "Session missing from the list" is not an obvious consequence of a framing change,
     so the chain is recorded here;
-    the frame-faithful rebuild in the workaround above restores it.
+    the frame-faithful rebuild in the workaround in section `What does not work` restores it.
 
 ## Adjacent false alarm (corrected on 2026-10-29)
 

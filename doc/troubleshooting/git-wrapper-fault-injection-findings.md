@@ -67,7 +67,7 @@ these outcomes were observed:
   but `EBADF`.
 - `stop_push` in `src/native/bounded_push.rs` sent `SIGTERM` and then `SIGKILL` to the `git push` process only.
   Its comment said Git's own signal handling ends the helpers;
-  the measurement below shows it does not.
+  the measurement in section `Root cause` shows it does not.
 
 ## Verification
 

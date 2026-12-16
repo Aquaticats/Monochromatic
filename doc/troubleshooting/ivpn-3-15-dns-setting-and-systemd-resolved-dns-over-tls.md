@@ -152,7 +152,7 @@ not the DoT mode
 Measured on 2026-12-14 between 20:00 and 20:07 (-05:00) on CachyOS with kernel `7.3.8-1-cachyos`,
 `systemd 262.2-1` (source tag `v262.2`) and `ivpn 3.15.15-1` (source tag `v3.15.15`),
 with IVPN connected in inverse split-tunnel mode and the Wi-Fi link configured by iwd.
-The source links above are pinned to the commits those tags name.
+The source links in section `Verification` are pinned to the commits those tags name.
 Session logs are under `~/temp/agent/cloudflare-dns-over-tls-setup-2026-12-14/keep/`,
 which expires;
 this section holds what they showed.
@@ -340,7 +340,7 @@ DNSOverTLS=yes
 Domains=~.
 ```
 
-The installed file carries a comment block above `[Resolve]` explaining each line and pointing here.
+The installed file carries a comment block in section `Strict global DoT plus plain Cloudflare servers in IVPN (applied)` `[Resolve]` explaining each line and pointing here.
 
 ```sh
 sudo install --mode=0644 --owner=root --group=root -D cloudflare-dns-over-tls.conf /etc/systemd/resolved.conf.d/cloudflare-dns-over-tls.conf

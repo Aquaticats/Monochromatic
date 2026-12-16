@@ -55,7 +55,7 @@ code --new-window /home/user/projects/Monochromatic
 # Window 1 receives focus; no new window appears.
 ```
 
-Verify the workaround below makes both windows appear independently
+Verify the workaround in section `Verification` makes both windows appear independently
 (both showing the same files;
 edits in one appear in the other immediately).
 

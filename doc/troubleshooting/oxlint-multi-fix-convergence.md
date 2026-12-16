@@ -88,14 +88,14 @@ and (3) `--fix` does not loop until stable.
 ESLint loops;
 oxlint does not.
 
-Versions pinned for the source citations below:
+Versions pinned for the source citations in section `Root cause`:
 
 - `oxlint@1.65.0` (npm) backed by upstream tag
   [`oxlint_v1.65.0`](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.65.0)
   at commit `25e5cbc76f887cf5c0c2bdfbef8d4a74fd1ce87d`
   (2026-05-15).
 - `@oxlint/plugins@1.58.0` (npm).
-- All Rust paths in the excerpts below are relative to the oxc repo root at that tag.
+- All Rust paths in the excerpts in section `Root cause` are relative to the oxc repo root at that tag.
 
 ### Step 1: a JS plugin's `fix(): Fix[]` is merged into one Rust `Fix`
 
@@ -303,7 +303,7 @@ Repeating the `oxlint --fix` invocation a second time clears it.
 ### Patterns that need two passes
 
 - `stylistic/no-mixed-operators` + `stylistic/chain-per-line` on the
-  same expression (the case above and any shape where the wrap encloses a chain that needs splitting).
+  same expression (the case in section `Patterns that need two passes` and any shape where the wrap encloses a chain that needs splitting).
 - More generally:
    any rule whose autofix returns `Fix[]` from a single
   diagnostic combined with any other rule whose fix point lands inside the bounding box of those fixes.
@@ -521,7 +521,7 @@ sound across severities unlike the exit code,
 which is zero whenever no errors remain even with a fixable warning pending),
 or the oracle's normalized output matches the previous pass (an unfixable remainder has stabilized),
 or it matches a non-adjacent earlier pass (an autofix oscillation,
-see below),
+see section `F. task-oxlint fix-until-stable wrapper (current state for the command path)`),
 or an oxlint run fails to execute,
 or a cap of eight passes is hit.
 

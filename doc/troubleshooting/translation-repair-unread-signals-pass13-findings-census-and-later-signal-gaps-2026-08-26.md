@@ -122,7 +122,7 @@ awaiting the build) carries the refine stage's heard ids out to the coverage spl
 which gains an answered-but-unslated state;
 the editor and translate seats still carry only a count out and say so.
 The general shape is the one this document keeps finding:
-a summary line derived from one record while the contradicting record sits three lines below it,
+a summary line derived from one record while the contradicting record sits three lines in section `A signal that was read and said the wrong thing, and one that did not exist (2026-08-26)` it,
 and nothing compares them.
 
 NOTHING WATCHED THE LINKS.

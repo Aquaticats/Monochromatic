@@ -154,7 +154,7 @@ patterns that fail.
 
 - The same payload sent twice within 1000 ms:
   the second exits 1 in 8 to 133 ms with `ExcessNotificationGeneration`,
-  quoted above.
+  quoted in section `Verification`.
 - Retrying the identical payload every 100 ms after a refusal:
   nine refusals,
   accepted on the tenth attempt 1 183 ms after the first accepted send,
@@ -248,7 +248,7 @@ follow the poster's account across projects.
 
 ## Citation check
 
-Every source link above was fetched and matched against the quoted lines.
+Every source link in section `Citation check` was fetched and matched against the quoted lines.
 `agent-browser` could not confirm them because it cannot reach the network from this host:
 both `https://invent.kde.org/...` and `https://github.com/...` failed
 with `client error (Connect): tcp connect error: Software caused connection abort (os error 103)`.

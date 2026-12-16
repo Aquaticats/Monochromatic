@@ -79,7 +79,7 @@ Three failure variants exist:
 
 Upstream source cited at tag `v259`,
 commit `9ca433482f2281d71718718705ca8cd3bf562ad6`.
-Every excerpt below was fetched from raw.githubusercontent.com at that commit and compared byte-for-byte;
+Every excerpt in section `Root cause` was fetched from raw.githubusercontent.com at that commit and compared byte-for-byte;
 see "Verification" for the method and "Earlier citation readings that were wrong" for the corrections.
 
 ### The client appends .service to the bare name
@@ -462,7 +462,7 @@ byte-for-byte pass
 
 - the `man/systemctl.xml:1916-1928` excerpt merged source lines 1924 and 1925 into one line ending in `and`,
   dropping the standalone `and`;
-  the excerpt above is the verbatim source.
+  the excerpt in section `Earlier citation readings that were wrong` is the verbatim source.
 - `src/systemctl/systemctl-show.c:2571-2589` was presented as one contiguous excerpt,
   but lines 2577-2581 were never quoted;
   this document cites the two quoted sub-ranges.
@@ -491,7 +491,7 @@ byte-for-byte pass
   `$HOME/temp/agent/repo-review-2026-10-31/sysd-repro.ts`.
   It starts the transient scope with `CPUQuota=37%` and `MemoryMax=128M`,
   waits for it,
-  runs every catalog below,
+  runs every catalog in section `Verification`,
   prints one JSON object,
   and stops the scope.
   Run it inside a sized scope:

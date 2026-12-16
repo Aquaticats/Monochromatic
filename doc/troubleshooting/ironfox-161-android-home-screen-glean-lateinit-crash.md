@@ -164,7 +164,7 @@ Device and build under test:
 
 Observed history on 2026-12-02:
 eight fatal crashes between `17:59:14` and `18:00:30`,
-all identical to the trace above,
+all identical to the trace in section `Verification`,
 then a clean process from `18:03:28`.
 Exit history older than the `17:36` boot is unavailable
 (`/proc/uptime` read 2309 s at `18:14`),
@@ -200,7 +200,7 @@ Patterns that reproduce the fatal crash:
   one attempt,
   one fatal crash (count 8 to 9).
   This is the positive control,
-  and it is what makes the null results below meaningful.
+  and it is what makes the null results in section `Verification` meaningful.
 
 Patterns that reproduce only the swallowed variant:
 
@@ -282,7 +282,7 @@ Two further workarounds are reported by others on the upstream issue and were no
   `run-as` needs a debuggable build,
   and the preference XML is unreadable to `shell`.
 - Blaming the Mozilla bug 1992617 race.
-  Recorded above as a disproved hypothesis;
+  Recorded in section `What does not work` as a disproved hypothesis;
   the failure is deterministic per call site in this build.
 - Confirming the GitHub blob links in `agent-browser`.
   `github.com` answered `HTTP 503`,

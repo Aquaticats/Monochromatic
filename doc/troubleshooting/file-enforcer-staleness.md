@@ -81,7 +81,7 @@ delete the TypeScript file-enforcer and file-enforcer.config.ts;
 pnpr names its own generator);
 no file in the working tree carries them now.
 The same commit deleted `file-enforcer.config.ts`,
-so its line citations below (the write call sites,
+so its line citations in section `Cause` (the write call sites,
 the `glob` and `lstat` reads) count from a file that is gone too;
 `file-enforcer.config.jsonc` is its replacement.
 

@@ -672,7 +672,7 @@ It is not a defect and was not searched in the tracker.
 
 ## Evidence and limits
 
-- Sources read in the registry copies named above;
+- Sources read in the registry copies named in section `Evidence and limits`;
   the clone of `slint-ui/slint` at tag `v1.18.1` is also the base of the prototype;
   master was read at `277e7676ced5d51262a54f9e1342b40f40badf33`.
 - The program,

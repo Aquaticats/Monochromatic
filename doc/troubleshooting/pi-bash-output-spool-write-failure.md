@@ -211,7 +211,7 @@ This confirms that the original workload and spill mechanism work when the resou
 
 Unpatched `0.80.6` works when output remains below the truncation threshold,
 when overflow persistence succeeds,
-and when the exact cli-git unit command runs below the `/tmp` quota.
+and when the exact cli-git unit command runs in section `Working and failing catalog` the `/tmp` quota.
 
 The removed prototype worked for three concurrent overflowing agent tools,
 three concurrent direct executors,

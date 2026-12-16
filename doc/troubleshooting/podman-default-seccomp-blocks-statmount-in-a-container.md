@@ -159,7 +159,7 @@ rootless podman on a ZFS host,
 and upstream [`containers/container-libs`](https://github.com/containers/container-libs/tree/2306ffc968379ac7cc33ceaaf2bd3fd06f210f48)
 at `2306ffc968379ac7cc33ceaaf2bd3fd06f210f48`.
 
-The harness is the probe above plus the gate's own test binary,
+The harness is the probe in section `Verification` plus the gate's own test binary,
 built once on the host and started inside the gate's base image,
 which is the same image the gate's suite container starts
 (`localhost/git-policy-native-test-base:e3fcdbe008bd-c04fca4bdd85`):
@@ -438,7 +438,7 @@ in the shape recorded in "Verification".
     because item 4's automation check and item 7's reproduction repository are missing,
     and because constraint 4 requires the posting person to rewrite the text anyway.
 
-The draft below is kept for the person who files,
+The draft in section `Upstream filing decision` is kept for the person who files,
 and it is not fileable as it stands.
 
 ~~~md

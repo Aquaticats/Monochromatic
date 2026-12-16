@@ -214,7 +214,7 @@ below) hides the dispatch entirely.
      documentation PRs are routinely accepted.
 5.  **Have we prototyped a minimal fix?**
     Yes;
-     the draft below proposes the exact text.
+     the draft in section `Why we would file this upstream (documentation only)` proposes the exact text.
 
 Decision:
 worth filing as a docs improvement (not a code change).

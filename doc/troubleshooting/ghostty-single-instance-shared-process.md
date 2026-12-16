@@ -343,7 +343,7 @@ Default policy is do not file.
      Not applicable;
      constraints 1 and 2 fail,
      so the auto-prototype trigger is not met.
-     The user-side fix (a valid `DBusActivatable=false` entry) is recorded above.
+     The user-side fix (a valid `DBusActivatable=false` entry) is recorded in section `Upstream filing decision`.
 
 Decision:
 do not file.

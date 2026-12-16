@@ -12,7 +12,7 @@ Resolution:
 the crash is on exit only and is accepted (or avoided with a one-line clean exit);
 Qt 6.12 does not fix it (the change there is a pure refactor),
 and the project does not want to own a Qt patch.
-Details below.
+Details in this record.
 
 Platform caveat (important):
 "accept the on-exit crash" holds only on Linux,
@@ -344,7 +344,7 @@ so the options are to accept the crash (Linux only) or force a clean exit.
    GTK4 has clean teardown (`rc 0`) on every platform with no such hazard,
    so the toolkit choice is GTK4.
   See `doc/handover/file-manager-toolkit-exploration.md`.
-   The clean-exit workaround above remains documented for anyone who must ship Qt with nested `reuseItems`.
+   The clean-exit workaround in section `Resolution: accept the on-exit crash, or exit clean without owning a Qt patch` remains documented for anyone who must ship Qt with nested `reuseItems`.
 
 Confirmed not reliable:
 
@@ -355,7 +355,7 @@ Confirmed not reliable:
    removes the crash but drops fast scroll to 32 to 35 fps.
 - Updating to Qt 6.12:
    pure refactor,
-   no behavior change (see above).
+   no behavior change (see section `Resolution: accept the on-exit crash, or exit clean without owning a Qt patch`).
 - Forking or backporting Qt:
    rejected because of the ongoing ownership.
 
@@ -420,7 +420,7 @@ This is recorded rather than filed,
 per the do-not-file-by-default policy.
 If that changes,
 the minimal reproductions (`min2img.qml`,
-`min2loader.qml`) plus the root-cause trace above are ready to attach to a new report,
+`min2loader.qml`) plus the root-cause trace in section `Upstream filing decision` are ready to attach to a new report,
 or as a comment on the closest existing issue if one proves to be the same bug.
 
 ## Related

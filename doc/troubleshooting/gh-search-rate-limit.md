@@ -419,7 +419,7 @@ The closest match is open:
      but it is the same gh pagination-versus-rate-limit defect.
      In the thread,
      maintainer `@BagToad` notes the confusing "hidden request consuming quota",
-     which for issue search is exactly the per-page GraphQL feature detection documented above.
+     which for issue search is exactly the per-page GraphQL feature detection documented in section `Check for an existing issue (done 2026-06-02)`.
 -   [cli/cli#3292](https://github.com/cli/cli/issues/3292) "Does the CLI honor
     response headers for throttling and ratelimits?
     " (open) is the broad rate-limit-handling feature discussion (`--paginate-delay`,
@@ -468,7 +468,7 @@ not a new issue.
 ### Additive comment posted to cli/cli#10426
 
 Posted 2026-06-02 as [cli/cli#10426 (comment)](https://github.com/cli/cli/issues/10426#issuecomment-4607753229).
-The text below is the as-posted record.
+The text in section `Additive comment posted to cli/cli#10426` is the as-posted record.
 
 ~~~md
 A related and arguably worse manifestation of this, on `gh search issues`
@@ -589,7 +589,7 @@ The advanced issue-search index retains stale ghost records of the formerly-enab
      every recent `repos/jdx/mise/issues` entry is a pull request,
      and there are zero non-PR issues.
 
-This ghost index is also the server-side trigger for the fan-out documented above:
+This ghost index is also the server-side trigger for the fan-out documented in section `The date qualifier works; the data is a frozen ghost index`:
 `gh search issues --repo jdx/mise` walks empty issue pages because the issues are disabled.
 
 ### What this means in practice

@@ -32,7 +32,7 @@ checkout.arg("checkout").arg(GHOSTTY_COMMIT).current_dir(&src_dir);
 
 A clone made with `--no-checkout` has no index file.
 `git status` reads a missing index as empty,
-so every committed file shows as a staged deletion (`D  a.txt` in the probe below),
+so every committed file shows as a staged deletion (`D  a.txt` in the probe in section `Root cause`),
 and the wrapper's dirty query (`git status --porcelain=v1 --untracked-files=no`,
 `package/git-policy/cli/src/native/command/rule_worktree_dirty.rs`) answered "uncommitted tracked changes".
 A form that only moves `HEAD` is rejected in any worktree while such changes exist (README,
@@ -122,14 +122,14 @@ configuration switch or detection of third-party directories was added.
   The environment-named form of that entry,
   `OUT_DIR`,
   is implemented;
-  see "Amendment" below.
+  see section `Amendment`.
 - Pre-fetching Ghostty as a tarball into `GHOSTTY_SOURCE_DIR`:
   Ghostty's `zig build` still fetches Zig packages from the network,
   and the commit would be a second copy of the constant in the pinned `build.rs`.
 
 ## Amendment 2026-11-10T17:10:28-05:00: the build step's own directory is an allowlisted tool cache
 
-The fix above covers the fresh clone,
+The fix in section `Amendment 2026-11-10T17:10:28-05:00: the build step's own directory is an allowlisted tool cache` covers the fresh clone,
 because that clone has no index file yet.
 It does not cover the same clone once it holds an index and looks dirty,
 which is the state a second build step,
@@ -184,7 +184,7 @@ Four rules were considered,
 with the shipped one first.
 
 1. An environment-named tool cache,
-   which is what the SPEC rule above already says:
+   which is what the SPEC rule in section `The rules this case could have taken, and what each would have done` already says:
    the invocation's own environment names the directory,
    and the repository inside it is exempt.
    It reads no path of this host,

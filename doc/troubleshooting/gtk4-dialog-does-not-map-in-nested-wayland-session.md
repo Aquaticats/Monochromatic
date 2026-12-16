@@ -107,7 +107,7 @@ So the first line already gives the setting,
 and the second line requires that setting to be a variant in turn.
 Against the nested portal's single layer that second
 call fails ([`glib/gvariant.c` at glib 2.90.2, line 4743](https://github.com/GNOME/glib/blob/ba72ed0b188741619bfc2ae0a022230981ab2cff/glib/gvariant.c#L4743)
-builds the `GLib-CRITICAL` quoted above),
+builds the `GLib-CRITICAL` quoted in section `Cause 1: the deprecated Settings Read carried one variant, not two`),
 `child2` is left unset,
 and libadwaita's next line reads it
 (`g_variant_type_equal (g_variant_get_type (child2), out_type)`);

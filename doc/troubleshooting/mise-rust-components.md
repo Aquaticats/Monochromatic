@@ -518,7 +518,7 @@ Kept for auditability only.
 Do not file:
 the maintainer already declined this exact fix on PR #9839 (constraint 4 above),
 so a new issue would re-raise a declined request and duplicate a closed PR.
-The prototype below remains valid as evidence the fix is feasible,
+The prototype in section `Draft (do not file: duplicate of declined PR #9839)` remains valid as evidence the fix is feasible,
 but feasibility is not the blocker.
 If a future maintainer reverses the "too hacky / not worth resolving" stance,
 re-run the duplicate check and re-evaluate constraint 4 against the then-current thread.

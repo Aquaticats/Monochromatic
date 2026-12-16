@@ -149,7 +149,7 @@ write it again,
 and read them again,
 repeated.
 Count the rounds where the four are equal.
-The probe above does that,
+The probe in section `Reproduction` does that,
 plus the control's own sequence,
 and takes about 20 s for 300 rounds.
 
@@ -181,7 +181,7 @@ each plant reverted after its run:
 - the call to `settle_the_modification_time` taken out of `stamped_pair`:
   4 of 4 runs of `worktree_copying::` failed,
   `495 passed; 1 failed` each,
-  the control above;
+  the control in section `The controls now`;
 - the stamp comparison in `entry_matches_stamped` replaced with `Ok(true)` for a stamped entry:
   3 of 3 runs of `worktree_copying::worktree_copy_compare::` failed,
   two tests each,
@@ -205,7 +205,7 @@ kept: Os { code: 2, kind: NotFound, message: "No such file or directory" }
 A run passes when a tick boundary falls between the listing and the control's write,
 which is what the runs that passed show and what the failing runs do not contradict;
 I did not instrument the span between the two,
-so how often a run lands on one side is a measurement of the runs above,
+so how often a run lands on one side is a measurement of the runs in section `The discarded prune removed a directory whose change time did not move (issue 6544)`,
 not of the span.
 
 ### What the pass assumed
@@ -357,7 +357,7 @@ and the few large ones
 47.9 ms and their kind) are samples whose reading thread was descheduled between the two writes,
 not the clock:
 the lag figures come from a fine-clock read bracketed around the coarse one,
-and the 37 samples above 5 ms all had a reading window of about 50 ms,
+and the 37 samples in section `What granularity the file system keeps, and what makes two of them equal` 5 ms all had a reading window of about 50 ms,
 so the largest lag over a window this thread did not spend descheduled is the 1.22 ms of the p99.99.
 
 So the granule is one step of about a millisecond,

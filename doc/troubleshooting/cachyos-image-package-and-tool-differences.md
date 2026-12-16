@@ -102,7 +102,7 @@ and a control asserts that sentence word for word.
 
 Which repair is right depends on who needs the variable.
 A control that runs the product's own socket or state path takes the container's runtime directory,
-which the section above makes;
+which section `The Git wrapper's companion read the same variable in its own controls` makes;
 a control of a function that takes a folder as an input passes a folder of its own.
 The shape to watch for is a control that passes on the host and fails only in the gate with "is not set":
 it is reading a variable the container never has.
@@ -339,7 +339,7 @@ Three things then bite an image that installs a toolchain with it:
   An image that puts the toolchain directory first on `PATH` is therefore still wrong for one kind of step:
   a step that spells `/usr/bin/cargo`,
   which the gate's Clippy container does.
-  The measurement below is on the base this package builds,
+  The measurement in section `An image takes its compiler from pacman's rustup and its shims answer that toolchain (2026-12-02T16:50:00-05:00)` is on the base this package builds,
   as uid 1000:
 
   ```text
@@ -360,4 +360,4 @@ as `package/git-policy/cli/native-test-base.Containerfile` holds it for issue 64
 
 A step that adds only the `PATH` line is not enough:
 the first build of this change did that,
-and the `RUSTUP_TOOLCHAIN` line came after the measurement above showed `/usr/bin/cargo` reaching a shim.
+and the `RUSTUP_TOOLCHAIN` line came after the measurement in section `An image takes its compiler from pacman's rustup and its shims answer that toolchain (2026-12-02T16:50:00-05:00)` showed `/usr/bin/cargo` reaching a shim.

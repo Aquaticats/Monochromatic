@@ -321,14 +321,14 @@ Searched in the source clone at `v3.4.2` (`c27924866484e631e1b7040b0d5d482e400d7
 `CONTRIBUTING.md`,
 `AGENTS.md` returns four hits,
 all about rebuilding Shelly itself or TUI worker output.
-`rg -i 'uname|kernel|linux-headers|dkms' -g '*.zig'` returns the restart report above,
+`rg -i 'uname|kernel|linux-headers|dkms' -g '*.zig'` returns the restart report in section `Nothing in the project's own record of itself names such a rebuild`,
 the build sandbox's capability list,
 and test fixtures.
 The configuration file the package ships (`/etc/shellybuild.conf`) has sections `[build]`,
 `[package]`,
 `[destinations]`,
 `[sandbox]` and no key about kernels or rebuilds.
-The tracker is walked in "Duplicate search and work in progress" below.
+The tracker is walked in section `Duplicate search and work in progress`.
 
 ## Out-of-scope list
 
@@ -348,13 +348,13 @@ kernel modules or this bug class
 `terminal-title-fork-parity-tests`,
 `typescript-project-references`).
 No exemption matches,
-so the decision below is made on the constraints alone.
+so the decision in section `Out-of-scope list` is made on the constraints alone.
 
 ## Sources, pinned
 
 Every claim about the helper's code in this record rests on the clone at the commit `c27924866484e631e1b7040b0d5d482e400d77b3`,
 which is the tag `v3.4.2` the installed package was built from.
-Each citation above points into one of these selections.
+Each citation in section `Sources, pinned` points into one of these selections.
 Every link was loaded in `agent-browser` on 2026-11-29,
 with one exception:
 the AUR's cgit answers the browser with Anubis's "Access Denied" page,
@@ -619,7 +619,7 @@ if [ "$built_for" != "$running" ]; then printf 'STALE: the object was built for 
   the running one,
   by definition;
   it can be handed another name for a probe,
-  which is how the refusal case below was measured.
+  which is how the refusal case in section `A check that tells a person the object is stale, run` was measured.
 
 ### A pacman hook that builds when the headers package changes, run
 
@@ -756,7 +756,7 @@ and kept it for the unit's whole build.
   and the daemon's restart as a wrinkle in its uptime.
 - Gives up:
   the firewall is loaded and running with the stale object for the whole time between
-  boot and the unit's restart (measured above:
+  boot and the unit's restart (measured in section `A boot-time unit that compares, rebuilds and restarts, run`:
   four samples over fifteen seconds with the stale hash),
   so traffic in that window is judged by the wrong offsets,
   which is the incident again for a few seconds;
@@ -850,7 +850,7 @@ says in its own words that the module "is dependent on the current kernel versio
 This means that when a new kernel is released,
 the ebpf module will need to be rebuilt",
 and a collaborator answered that CO-RE is the fix and that the project would move to Cilium's library.
-The searches and their results are in "Duplicate search and work in progress" below.
+The searches and their results are in section `Duplicate search and work in progress`.
 
 - How it works:
   `BPF_CORE_READ`-style field access,
@@ -999,7 +999,7 @@ and the answer each way gives:
   and the running kernel's tree is the one the transaction
   deletes (`doc/troubleshooting/kernel-upgrade-without-reboot-removes-running-kernel-modules.md`).
   A hook that does not name the new tree fails;
-  measured as the refusal above.
+  measured as the refusal in section `What does not work`.
 
 ## Duplicate search and work in progress
 
@@ -1216,7 +1216,7 @@ The decision this record supports:
 keep the diagnosis,
 run the check or the boot unit,
 and file nothing.
-The draft below is kept as the skill keeps a draft that must not be filed as-is.
+The draft in section `The six constraints` is kept as the skill keeps a draft that must not be filed as-is.
 
 ## Risk to the poster
 
@@ -1243,7 +1243,7 @@ and this record recommends none.
    read `manager.zig` (the update path),
    `vcs.zig`,
    `restarts.zig`,
-   and the tracker issues listed above,
+   and the tracker issues listed in section `Readiness check`,
    including the maintainer's reasons.
 3. Fit the target's intake:
    `bug_report.yml` read whole;
@@ -1270,7 +1270,7 @@ and this record recommends none.
    nothing is posted.
 6. The reproduction run exactly as written:
    the container script in the record was run as written,
-   and its output is quoted above.
+   and its output is quoted in section `Readiness check`.
    Not run on the owner's machine.
 7. A clean-machine reproduction repository:
    not created;

@@ -324,7 +324,7 @@ split by variant:
 
 ### Run `pnpr upgrade-storage` before the base move
 
-Measured end to end with the harness above:
+Measured end to end with the harness in section `Run pnpr upgrade-storage before the base move`:
 dry run previews,
 the run converts and writes the marker last,
 and a second run prints `The hosted store already has a current layout.json; nothing to do.`

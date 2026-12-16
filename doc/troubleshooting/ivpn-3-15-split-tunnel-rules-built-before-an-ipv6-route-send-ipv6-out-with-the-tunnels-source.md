@@ -414,10 +414,10 @@ The reading in the report that started this record
 the empty word shifts the parameters,
 `-o 1` is written,
 the `[ ${inverse_block} -eq 1 ]` test loses its left side,
-`update-routes` rewrites no rule) is confirmed line by line above.
+`update-routes` rewrites no rule) is confirmed line by line in section `What the earlier reading of this round got right, and where it stopped short`.
 
 What it stopped short of,
-and what the harness below measured:
+and what the harness in section `What the earlier reading of this round got right, and where it stopped short` measured:
 
 - **Quoting alone changes which branch runs,
   and the branch it lands in is a different one.**
@@ -442,7 +442,7 @@ and what the harness below measured:
   and between the delete and the recreate any packet that leaves is unmasqueraded,
   which is the same leak in miniature.
 - **The IPv6 policy rule needs the same repair**,
-  for the reason given above.
+  for the reason given in section `What the earlier reading of this round got right, and where it stopped short`.
 
 ### Two neighbouring defects this record does not fix
 
@@ -1063,7 +1063,7 @@ and exactly one rebuild.
 
 This is the smallest form that shows the cause from the script alone,
 with a printer in place of `ip6tables`.
-It is the reproduction in the issue draft below,
+It is the reproduction in the issue draft in section `The two-arm reproduction an upstream reader can run`,
 run exactly as written against the file at the tag:
 
 <!-- quote: small-reproduction-sh -->
@@ -1247,7 +1247,7 @@ Why `ivpn status` read `INITIALISED` with 0 bytes received on the tunnel link:
 the application firewall OpenSnitch dropped the tunnel's handshake packets to the client's local proxy,
 and the record whose subject is OpenSnitch dropping a WireGuard tunnel's handshake to a local proxy
 when it can name no program for it holds that diagnosis.
-It also explains the argument list above,
+It also explains the argument list in section `What is not established`,
 because a client that believes the VPN is not connected is the one whose daemon passes `-inverse_block`,
 which is the value that made the interface word `1` in this run.
 
@@ -1326,7 +1326,7 @@ one constraint at a time:
    with both host readings reproduced by the unchanged script.
 
 All six hold,
-so the draft below is drafted to be fileable.
+so the draft in section `Upstream filing decision` is drafted to be fileable.
 What still stands between this record and a filing is in "Readiness check",
 and each open item needs the owner rather than a further round.
 
@@ -1498,7 +1498,7 @@ The decision to file is the owner's.
 3. **Fit the target's intake.**
    Run:
    [`.github/ISSUE_TEMPLATE/1-bug-report.md`][src-bug-template] and [`.github/CONTRIBUTING.md`][src-contributing] read;
-   the draft below fills every section of the bug template in its order.
+   the draft in section `Readiness check, 2026-11-29` fills every section of the bug template in its order.
    Fields only the owner can answer:
    their OS name and version,
    and whether they want their name on it.
@@ -1521,7 +1521,7 @@ The decision to file is the owner's.
 6. **Run the draft's reproduction exactly as written.**
    Run,
    on 2026-11-29,
-   with the output above:
+   with the output in section `Readiness check, 2026-11-29`:
    the two-arm snippet,
    taken from the draft,
    against the file at the tag.
@@ -1678,7 +1678,7 @@ the owner declares completion.
 
 What was done and checked:
 
-- the source trace above,
+- the source trace in section `State of this record`,
   every claim against the file at `f8b82c6ae8b8a2adc7e6f674b0212bc824d15f54`;
 - a harness that needs no root and no network,
   whose unchanged-script output equals the two IPv6 chain readings the session took on the host;

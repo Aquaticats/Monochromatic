@@ -133,7 +133,7 @@ So `eslint/no-await-in-loop`,
 and any other made-up prefix still strip down to the bare rule name and equality-check successfully.
 
 Source citations against oxc commit `e182aee2599c275dc0bd93f52b4ddda70ff2c93b` (HEAD of `main` on 2026-05-17,
-the snapshot used for the prototype below):
+the snapshot used for the prototype in section `Root cause`):
 
 - `crates/oxc_linter/src/disable_directives.rs:281-340`:
    `contains()` method.
@@ -209,7 +209,7 @@ Canonical prefixes (matching `parse_rule_key` in `config/rules.rs`):
 ### Verified workaround
 
 When authoring a new disable comment,
-use the canonical prefix list above.
+use the canonical prefix list in section `Verified workaround`.
 When reviewing existing code,
 normalise non-canonical prefixes to the canonical form during the next touch of the file.
 
@@ -254,7 +254,7 @@ normalising opportunistically is the lower-risk path.
      but it does shift semantics for any disable comment that relies on a bogus prefix today.
 5.  **Have we prototyped a minimal fix?**
     Yes;
-     patch + tests below.
+     patch + tests in section `Why we file this upstream`.
 
 #### Prototype result
 
@@ -472,7 +472,7 @@ the disable-comment prefix sweep applies only to the non-canonical residue from 
 
 **Note:**
 The monorepo has since migrated from `.oxlintrc.json` to `oxlint.config.ts`.
-The bug report below is preserved as-is since it documents a real upstream issue.
+The bug report in section `Upstream bug: ignorePatterns resolved from CWD` is preserved as-is since it documents a real upstream issue.
 
 ---
 

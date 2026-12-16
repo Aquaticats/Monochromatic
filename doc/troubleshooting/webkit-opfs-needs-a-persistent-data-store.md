@@ -221,7 +221,7 @@ What fails,
 measured the same way:
 
 - `webkit.launch()` with `newContext()`:
-  `getDirectory` throws `UnknownError` with the message above,
+  `getDirectory` throws `UnknownError` with the message in section `Verification`,
   and so do `getFileHandle` and `createWritable` once a directory handle comes from anywhere else.
 - `firefox.launch()` with `newContext()`:
   `navigator.storage.persist()` never settled.

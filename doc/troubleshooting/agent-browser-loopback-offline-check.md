@@ -115,7 +115,7 @@ Registration order decides which route answers,
 and no pattern or later route exempts a URL an
 earlier abort already claims.
 
-Two more measured properties shaped the workaround below.
+Two more measured properties shaped the workaround in section `Root cause`.
 `network requests --clear` cannot report what it cleared,
 so it cannot hand a caller the control fixture's requests (see
 [`cli/src/native/actions.rs:12722-12726`][requests-clear]):
@@ -178,7 +178,7 @@ Failing catalog:
 
 The runnable harness is the guard this work produced,
 which reports a finding rather than a browser error for each of
-the four failing cases above:
+the four failing cases in section `Verification`:
 
 ```bash
 mise run //package/music-player/design:test:offline-pages:render

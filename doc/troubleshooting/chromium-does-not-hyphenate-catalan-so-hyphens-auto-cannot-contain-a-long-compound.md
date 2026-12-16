@@ -96,4 +96,4 @@ Whether Firefox ESR 140,
 the project's browser baseline,
 hyphenates Catalan was not measured:
 no Firefox is reachable from these probes.
-A run that has one should open the probe above and read the same three widths.
+A run that has one should open the probe in section `Limits` and read the same three widths.

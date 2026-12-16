@@ -46,7 +46,7 @@ Ink sends `\x1b[?25h` to restore visibility,
 and Ghostty's shell-integration `PS1` hook re-issues `\e[5 q` to restore the bar.
 
 A separate,
-related finding (covered below) is in Ghostty's terminfo,
+related finding (covered in section `Root cause`) is in Ghostty's terminfo,
 but it is independent of the Claude Code rendering choice.
 
 ## Verification
@@ -185,7 +185,7 @@ but the root cause is in Ghostty's terminfo definition.
      Ghostty's mission includes accurate terminfo.
 4.  **Will they likely fix it?**
     Yes (already accepted;
-     see "Upstream status" below).
+     see section `Upstream status`).
 5.  **Have we prototyped a minimal fix?**
     Yes.
      The minimal patch is the one-line value swap below,
@@ -237,7 +237,7 @@ but the root cause is in Ghostty's terminfo definition.
 
     The only inter-file difference is exactly the byte the patch changes;
      the existing Ghostty `stream_handler.zig:874-888` handler
-    already maps `\E[0 q` to "restore `default_cursor_style` from config" (cited in the Verification section above),
+    already maps `\E[0 q` to "restore `default_cursor_style` from config" (cited in the Verification section),
      so the cursor behaviour on real terminals follows from the terminfo emission without a separate runtime probe.
 
 Decision:

@@ -86,7 +86,7 @@ configs `tsdown.main.config.ts` (esm,
 
 - Preload config pointed at `dist/app` with both configs on default clean:
    running main then preload leaves only `preload.cjs`;
-  `dist/app/main.mjs` is gone (the symptom log above).
+  `dist/app/main.mjs` is gone (the symptom log in section `Verification`).
 - Preload config on its own `outDir: 'dist/preload'` with default clean (the shipped fix):
    `mise run //package/file-manager/variant-electron:build:js:preload` alone prints
   `Cleaning 1 files` scoped to `dist/preload` and `dist/app/main.mjs` survives;
@@ -145,7 +145,7 @@ no tsdown exemption exists.
      Nothing to fix.
 6.  Prototyped minimal fix?
      Not applicable;
-     the consumer-side arrangement recorded above removes the collision.
+     the consumer-side arrangement recorded in section `Upstream filing decision` removes the collision.
 
 Decision:
 nothing to file.

@@ -269,7 +269,7 @@ just the loader,
 since `@ifi/pi-plan` is the only currently-loaded `@ifi/*` extension and it talks to pi-tui exclusively through
 `requirePiTuiModule()`.
 See "Verified workarounds" #2 (loader patch) and the auto-prototype audit in
-"Why we file/do not file this upstream" below.
+section `Why we file/do not file this upstream`.
 
 ## Verification
 
@@ -344,7 +344,7 @@ The link target is relative on purpose:
 it stays valid even if `pi` moves the `@earendil-works` directory during a future extension reinstall,
 as long as the sibling layout is preserved.
 
-Verification (run alongside the failing-scenario harness above):
+Verification (run alongside the failing-scenario harness in section `#1 (recommended): symlink the new package under the old name`):
 
 ```bash
 VERIFY2=$(mktemp -d -t pi-tui-symlink-verify-XXXXXX)
@@ -453,7 +453,7 @@ Tradeoffs:
 - **Setting `BUN_INSTALL` to point at a directory containing `@mariozechner/pi-tui`.**
   The fallback-path builder respects the override,
    but the user does not have a `@mariozechner/pi-tui` global install to point it at,
-   and creating one regresses to the "install deprecated package" rejected option above.
+   and creating one regresses to the "install deprecated package" rejected option in section `What does not work`.
 - **Pinning `@earendil-works/pi-tui` to 0.74.1 in the workspace
   (matching the agent tree).**
   The pi binary is `0.75.4` and pulls the matching TUI peer-dep at 0.75.4 via the workspace pin;
@@ -534,7 +534,7 @@ Tradeoffs:
     commonly-installed `@ifi/*` extension (`pi-plan`).
 
 All five constraints hold.
-The draft below is fileable as-is.
+The draft in section `Why we file this upstream: 5-constraint audit` is fileable as-is.
 
 ## Draft upstream issue
 

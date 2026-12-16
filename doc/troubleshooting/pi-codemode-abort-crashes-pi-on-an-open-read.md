@@ -9,7 +9,7 @@ and the open-source tree at `earendil-works/pi`.
 No Pi session file,
 Claude session file,
 or feed was read;
-the stderr log above is the whole incident evidence.
+the stderr log in section `Pi 1.5.2: codemode ending mid-read crashes pi with an uncaught ReadStream AbortError` is the whole incident evidence.
 Upstream already carries the report and the fix (see "Upstream filing artifact"),
 so nothing is filed.
 This repository's Markdown linter did not run over this file:
@@ -302,7 +302,7 @@ and a `gh` spawn without an `'error'` listener (`session-share.ts`).
   `<store>/links/@earendil-works/pi-coding-agent/1.5.2/<content-hash>/node_modules/@earendil-works/pi-coding-agent`,
   with `@earendil-works/pi-codemode` 1.5.2 beside it.
   The store root here is `~/.local/share/pnpm/store/v11`,
-  expanded to `${HOME}` in the commands below.
+  expanded to `${HOME}` in the commands in section `Version under test`.
 - Release tag `v1.5.2`,
   published 2026-11-10T12:25:43Z,
   is commit `b4afdddf44e059c67ccf5097e5317d913521b470`;
@@ -312,7 +312,7 @@ and a `gh` spawn without an `'error'` listener (`session-share.ts`).
   `dist/bundle/chunks/chunk-VEJDBY3O.js` sha256 `effbbd5d6247983dc11c7ae5796eb24bda88f9ebf78c707d3f92ca73cbb8b51e`,
   `dist/bundle/chunks/execute-L2EEDV3L.js` sha256 `21decb679406682a3d810502dd154f77a0d8bcb3f6757aa603af87366396d8a5`.
 - Node v26.13.1,
-  `NODE_OPTIONS=--permission-audit` inherited by every run below,
+  `NODE_OPTIONS=--permission-audit` inherited by every run in section `Version under test`,
   as in the incident.
 - Harness scratch:
   `${HOME}/temp/agent/pi-read-crash-verification-2026-11-19.lpbjViuM`.
@@ -508,7 +508,7 @@ including `Execution.finish` reached through `handleDone` and a `read` recorded 
 ### Catalogs
 
 Clean,
-all measured above:
+all measured in section `Catalogs`:
 
 - stream aborted with an `'error'` listener:
   `ABORT_ERR`,
@@ -540,7 +540,7 @@ all measured above:
   exit 0.
 
 Failing,
-all measured above:
+all measured in section `Catalogs`:
 
 - stream aborted with no `'error'` listener:
   uncaught `ABORT_ERR`,
@@ -584,7 +584,7 @@ and the process survives.
 The copy lived at `${HOME}/temp/agent/pi-fix-prototype-2026-11-19.7JHaZc5o/`,
 disposable and never used as a workaround;
 it is deleted after the run,
-and the change above reproduces it.
+and the change in section `Pre/post against the upstream fix` reproduces it.
 
 ### The 1.5.0 arm
 
@@ -612,7 +612,7 @@ $ echo $?
 npm install @earendil-works/pi-coding-agent@1.5.0
 ```
 
-Measured above:
+Measured in section `Pin 1.5.0 until a release carries ef9361ab`:
 the incident's script ends with its ENOENT and exit 0.
 Tradeoffs:
 `1.5.0` has no streaming read,
@@ -716,11 +716,11 @@ and the model loses the structured tool result it would otherwise get.
   the file is minified,
   and the patch must be re-applied on every install.
   This repository's troubleshooting rules put local workarounds at our own boundary,
-  and the prototype above lives only in `~/temp/agent`.
+  and the prototype in section `What does not work` lives only in `~/temp/agent`.
 - **Reproducing the crash on `1.5.0`.**
   Not a defect to chase:
   `1.5.0` has no streaming read,
-  and the harness above exits 0 there.
+  and the harness in section `What does not work` exits 0 there.
 
 ## Upstream filing artifact
 
@@ -800,7 +800,7 @@ No exemption matches a Pi read-tool or codemode crash:
 `codex-harness.md` covers Codex rather than Pi,
 and `claude-code-upstream-bugs.md` covers the Anthropic CLI.
 Upstream tracking is therefore in scope,
-and the decision below rests on the duplicate and the merged fix,
+and the decision in section `.out-of-scope/ check` rests on the duplicate and the merged fix,
 not on an exemption.
 
 ### Duplicate search and work in progress
@@ -928,7 +928,7 @@ Run 2026-11-19 against 1.5.2 (installed artifacts) and `main` at `5a14e69c`.
 5.  Duplicate,
     work-in-progress,
     and trust searches:
-    re-run on 2026-11-19 with the queries named above;
+    re-run on 2026-11-19 with the queries named in section `Readiness check`;
     `.github/APPROVED_CONTRIBUTORS` read,
     and the fix commit `ef9361ab` confirmed present on `main`.
 6.  The reproduction as written:

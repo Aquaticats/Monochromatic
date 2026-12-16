@@ -237,7 +237,7 @@ fresh resolution would re-pin the bad version.
    so an already-installed `2.1.0` is never replaced.
 - `mise lock` (refresh):
    preserves the existing concrete `2.1.0` and refreshes only its checksums and URLs,
-   as the source above shows.
+   as the source in section `What does not work` shows.
 - `mise upgrade npm:socket`:
    `2.1.0` already outranks the `1.1.124` dist-tag by semver,
    so upgrade sees nothing newer and will not move (let alone downgrade) the pin.

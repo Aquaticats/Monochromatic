@@ -86,7 +86,7 @@ how the documented per-pack concurrency is intended to be used.
 
 ## Request shape
 
-Every observation below uses the same request template:
+Every observation in section `Request shape` uses the same request template:
 
 ```jsonc
 // POST /openai/v1/chat/completions
@@ -276,7 +276,7 @@ Listed so the report does not overclaim.
 
 ## What we can provide on request
 
-- Exact per-call dispatch and completion timestamps for every observation above.
+- Exact per-call dispatch and completion timestamps for every observation in section `What we can provide on request`.
 - Full request bodies (prompts are non-sensitive review instructions
   plus public memorial-site document pairs).
 - Raw per-level results of the controlled sweep as JSON.

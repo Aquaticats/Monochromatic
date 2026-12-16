@@ -62,7 +62,7 @@ The reproduction is a unit test over a fake procfs tree,
 so it needs no root and no live unit:
 `update_routing_tests::a_process_in_a_pi_unit_is_covered_by_the_mark_attached_to_its_own_cgroup`
 under `mise run //package/wg/cli-quicker-exempt:test:unit`.
-With the fix removed it prints the refusal quoted above as `Outcome::Skipped`;
+With the fix removed it prints the refusal quoted in section `Verification` as `Outcome::Skipped`;
 with the fix in place it prints `Outcome::Covered`.
 
 Two more tests pin the neighbours:

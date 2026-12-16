@@ -41,7 +41,7 @@ and the first reproduction attempt here did not have one:
 closes the pseudo-terminal at once,
 so the Git read an end of file,
 answered `Bye.` and the run was green.
-The runs below keep the pseudo-terminal's master open with a writer that never writes
+The runs in section `Symptom` keep the pseudo-terminal's master open with a writer that never writes
 (`sleep | script ...`),
 which is the shape a terminal at a keyboard has.
 

@@ -505,14 +505,14 @@ dig +short CNAME aws.aquati.cat
 ## Issue 6: removing the subdomain CAA stays safe because ACM follows CNAMEs
 
 Retracted on 2026-10-09.
-The mechanism below is wrong,
+The mechanism in section `Issue 6: removing the subdomain CAA stays safe because ACM follows CNAMEs` is wrong,
 and relying on it is what let a renewal run into expiry.
 RFC 8659 section 3 climbs the parents of the queried FQDN;
 only the single-node CAA query chases the alias.
 Section 7 states this replaced the RFC 6844 algorithm that climbed CNAME and DNAME chains.
 ACM's renewal refusal for `aws.aquati.cat` on 2026-10-09 is the measured confirmation.
 See [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md).
-The text below is kept as the record of what was believed.
+The text in section `Issue 6: removing the subdomain CAA stays safe because ACM follows CNAMEs` is kept as the record of what was believed.
 
 ### Concern
 
@@ -1685,7 +1685,7 @@ AWS does not provide a tracker that accepts UX feedback at a granularity finer t
 Post.
 If a Re:
 Post post would help future searchers find the diagnosis,
-the draft below is the content.
+the draft in section `Issue 3: CloudFront InvalidViewerCertificate error string omits key algorithm cause` is the content.
 Do not file as-is.
 
 ````md

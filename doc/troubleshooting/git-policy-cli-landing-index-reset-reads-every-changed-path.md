@@ -20,7 +20,7 @@ branch `fix/git-policy-cli-issue-6546-awkward-change-list-control-holds-under-lo
 debug build,
 2026-11-27 between 04:00 and 05:00 -05:00,
 one host under other sessions' builds,
-which is why every figure below carries the load average it was taken at.
+which is why every figure in section `What was measured` carries the load average it was taken at.
 
 The control is `service_landing_state::awkward_change_lists_land_as_native_git_commits_them`
 (`src/native/binary/binary_service_landing_state_tests.rs`).

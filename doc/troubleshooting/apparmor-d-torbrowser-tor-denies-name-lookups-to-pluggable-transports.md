@@ -85,7 +85,7 @@ getent hosts app.datapacket.com; echo "exit=$?"
 - Outside the profile:
   `<address>  <name>`,
   `exit=0`.
-- With the local workaround (next section),
+- With the local workaround (section `Verified workarounds`),
   after a full Tor Browser restart:
   `lyrebird` ran as `torbrowser-tor//lyrebird`,
   the owner reported Tor Browser connected,
@@ -250,7 +250,7 @@ the six constraints hold,
 the reproduction was re-run on the day on this host and on two clean runners,
 the patch was checked against the stock profile in the same workflow,
 and the duplicate,
-work-in-progress and trust-system searches are recorded above with their dates.
+work-in-progress and trust-system searches are recorded in section `Have we prototyped a minimal fix compatible with their architecture?` with their dates.
 The risk stays the poster's:
 the issue and the repository carry the owner's GitHub account,
 and a maintainer may still prefer the current strictness.

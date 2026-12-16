@@ -307,7 +307,7 @@ not a new issue.
      these are tail triggers of exactly that work.
 6.  **Prototyped a minimal fix?**
     Yes.
-     See "Auto-prototype" below.
+     See section `Auto-prototype`.
 
 `.out-of-scope/` checked:
 no exemption for resharp (`cargo-workspace.md` mentions resharp's Cargo settings only).

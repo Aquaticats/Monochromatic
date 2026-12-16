@@ -1,6 +1,6 @@
 # Package management aggregator: pnpm 9.x blocklist mechanism, 24 pre-emptive transitive bans, vlt 0.x semver-build-metadata manifest fetch failure, per-package override audits
 
-The vlt entry below is the only entry in this file that follows the
+The vlt entry is the only entry in this file that follows the
 troubleshooting-doc shape (it is a real external-tool bug).
 The remaining sections are workspace audit trails for dependency substitution decisions;
 they document the "why we substituted / removed / kept" rationale and explicitly do not file upstream because
@@ -29,7 +29,7 @@ That doc covers the two-home mechanism:
 The parent-scoped overrides documented in this file
 (`jspdf>canvg`,
 `@earendil-works/pi-ai>@google/genai`,
-the rest of the `pi-*` audit below) are surgical removals for specific dependents.
+the rest of the `pi-*` audit in `doc/troubleshooting/dependencies.md`) are surgical removals for specific dependents.
 They sit alongside the global mechanisms,
 not inside them,
 and stay in `pnpm-workspace.yaml`.
@@ -49,7 +49,7 @@ commit `0f61846fed` deleted the Stryker package on 2026-07-05,
 so `pnpm-lock.yaml` now has no `convert-source-map`,
 `@babel/core`,
 or `@stryker-mutator/*` entry.
-See its historical deep-dive under "Package Management Warnings" below.
+See its historical deep-dive under section `Package Management Warnings`.
 Two further throwing-stub substitutions were added on purpose after the 24:
 `js-yaml` was a deliberate in-graph substitution rather than a forward-looking canary:
 it was already in the graph via `stylelint > cosmiconfig`
@@ -59,7 +59,7 @@ and the policy strips the real package;
 `exa-js` replaced a deprecated search SDK
 (Exa AI search SDK deprecated in favor of linkup.so).
 Neither is one of the 24 pre-emptive bans;
-see the `js-yaml` deep-dive below.
+see the `js-yaml` deep-dive in section `Pre-emptive bans on poorly-maintained transitive utilities`.
 The policy is a forward-looking canary:
 if a future manifest declares one of these as a dependency,
 `pnpm install` emits a stderr `[blocked-dep]` line naming the consumer,
@@ -107,13 +107,13 @@ The 24 split into four groups:
   `caniuse-lite` (blocked except `browserslist` itself,
    which resolves `.browserslistrc` for file-enforcer and config-tsdown),
   `convert-source-map` (entered the graph via StrykerJS in 2026 and left it when Stryker was deleted;
-   see its deep-dive below),
+   see its deep-dive in section `convert-source-map (throwing stub; historical Stryker entry, no longer in the graph)`),
   `fast-json-stable-stringify`,
    `source-map-resolve`.
 
 Outside those four groups,
 the policy also carries the `js-yaml` substitution
-(see its deep-dive below) and the `exa-js` substitution
+(see its deep-dive in section `js-yaml (throwing stub; never loaded by cosmiconfig)`) and the `exa-js` substitution
 (Exa AI search SDK deprecated in favor of linkup.so).
 
 ### Conditions for revisiting
@@ -296,7 +296,7 @@ This is functionally unreachable through normal npm publishing workflows.
 ### Verification
 
 Originally reported at vlt 1.0.0-rc.
-24 (line numbers above match rc.
+24 (line numbers in section `Verification` match rc.
 24
 and have been annotated with the current rc.
 29 lines where they shifted).
@@ -465,8 +465,8 @@ Walked against the 5-constraint upstream-filing check.
 **Decision:
 file upstream.**
 All five constraints hold with verified evidence.
-The draft bug report is the in-line draft below;
-the verified diff and verification commands above can be carried into the upstream issue as-is.
+The draft bug report is the in-line draft in section `Why we would file this upstream (5 constraints)`;
+the verified diff and verification commands in section `Why we would file this upstream (5 constraints)` can be carried into the upstream issue as-is.
 Re-validate line numbers against the then-current vlt HEAD
 before filing if more than a few weeks have passed.
 
@@ -559,7 +559,7 @@ No upstream filing is recorded as of the latest verification on 2026-05-17,
 when the constraint-5 prototype was re-verified at vlt commit `8ece488d` (`v1.0.0-rc.29-1`);
 the patch was verified end-to-end on a fresh clone (pre-patch 404,
 post-patch exit 0).
-The in-line draft above carries the rc.
+The in-line draft in section `Status` carries the rc.
 29 line numbers.
 `BUG-REPORT.vlt-build-metadata.md` was folded into `doc/troubleshooting/vlt-jsr.md` by commit `0a16d0fed4` on 2026-05-24.
 
@@ -705,7 +705,7 @@ so pi-ai does not crash at module load when the package is absent:
 - The static `import "@google/genai"` lines live in `dist/providers/google.js:1`,
   `dist/providers/google-vertex.js:1`,
    and `dist/providers/google-shared.js:4`.
-  All three modules are reached only via the lazy chain above;
+  All three modules are reached only via the lazy chain in section `Why suppression is safe at the runtime layer`;
    no `.js` file outside that chain static-imports any of them.
 
 #### What stops working
@@ -810,7 +810,7 @@ and `pnpm audit --json` returns zero advisories.
 
 The overrides retained for pi-tui are `chalk` and `mime-types`,
 neither of which the dist statically imports.
-`koffi` is removed for the optional Windows-only fallback described above.
+`koffi` is removed for the optional Windows-only fallback described in section `Note on partial-json`.
 
 After this cleanup,
 `mise run //package/pi-plugin/{auto-mode,morph-compact}:test:unit` both pass.
@@ -1049,7 +1049,7 @@ and `pnpm view ms@2.1.3 deprecated` still printed an empty field on 2026-11-08.
 The upstream source is 3024 bytes across 162 lines,
 MIT-licensed,
 with zero runtime dependencies.
-The investigation below records why the blocklist mechanism was considered
+The investigation in section `ms (kept intentionally; no override)` records why the blocklist mechanism was considered
 and rejected,
 so future reviewers do not repeat the analysis.
 
@@ -1172,7 +1172,7 @@ The retired second consumer,
 was observed the same way:
 `logform/ms.js:4` imported `ms`,
 and `logform/ms.js:15` wrote `info.ms` as a template literal prepending `+` to `ms(this.diff)`.
-That observation stays here because the silent-stub argument below rests on
+That observation stays here because the silent-stub argument in section `API surface used` rests on
 the template-literal coercion pattern it documented.
 
 #### Why each blocklist action was rejected
@@ -1243,7 +1243,7 @@ If a shim is ever introduced,
 override `@types/ms` to `'-'` so the workspace shim's own `index.d.cts` owns the types.
 
 See `doc/dependency-blocklist.md` for the decision rule
-(throw / silent / remove / shim) and the `node-domexception` entry above
+(throw / silent / remove / shim) and the `node-domexception` entry in section `Conditions for revisiting`
 for the worked example of the API-compatible shim path.
 
 ### `proper-lockfile` (substituted via workspace shim)
@@ -1258,7 +1258,7 @@ The override `'proper-lockfile': 'link:package/pnpm-override/shim-proper-lockfil
 `pnpm-workspace.yaml` substitutes the abandoned upstream with a workspace shim
 whose `index.cjs` implements `lockSync(path, options)` and
 `lock(path, options)` via `node:fs.mkdirSync` on a sibling `.<basename>.lock` directory.
-The shim is decoupled from the silent stub's thenable trap (see below),
+The shim is decoupled from the silent stub's thenable trap (see section `proper-lockfile (substituted via workspace shim)`),
 so both the sync withLock and async withLockAsync paths in pi-coding-agent work unchanged.
 
 Note 2026-11-10:
@@ -1423,14 +1423,14 @@ commit `0f61846fed` on 2026-07-05 deleted that package and purged Stryker.
 `pnpm-lock.yaml` now has no `convert-source-map`,
 `@babel/core`,
 or `@stryker-mutator/*` entry,
-so the chain and `pnpm-lock.yaml:6129` pointer below describe that past graph;
+so the chain and `pnpm-lock.yaml:6129` pointer in section `convert-source-map (throwing stub; historical Stryker entry, no longer in the graph)` describe that past graph;
 the `.pnpmfile.policies.json` throwing entry remains.
 
 This is the one pre-emptive ban that had entered the resolved graph at that time.
 `@monochromatic-dev/dev-script-mutation-test` ran StrykerJS 9.6.1,
 which pulled `convert-source-map` transitively.
 The `action: 'throw'` policy substitutes it with `@monochromatic-dev/pnpm-override-stub-throwing`,
-so the canary in "Pre-emptive bans" above has fired for this one package.
+so the canary in section `Pre-emptive bans` has fired for this one package.
 Mutation testing is unaffected:
 Stryker never loads the package at runtime,
 so the throwing stub is never imported.
@@ -1501,7 +1501,7 @@ that the installed module is the throwing stub.
 Babel's `require("convert-source-map")` is a hard require with no `try/catch` guard,
 so `throw` (a loud,
 doc-pointing failure at the import site) is the right substitution
-per the decision rule in "Global blocklist (substitution vs removal)" above.
+per the decision rule in section `Global blocklist (substitution vs removal)`.
 It stays inert only because Stryker never exercises the transform pipeline that would trigger it.
 
 #### Why removal was not used
@@ -1597,7 +1597,7 @@ confirming the installed module is the throwing stub.
 cosmiconfig's `require('js-yaml')` is a hard require with no `try/catch` guard,
 so `throw` (a loud,
 doc-pointing failure at the import site) is the right substitution
-per the decision rule in "Global blocklist (substitution vs removal)" above.
+per the decision rule in section `Global blocklist (substitution vs removal)`.
 It stays inert because the YAML loader is never reached.
 
 #### Why removal was not used
@@ -1772,7 +1772,7 @@ it type-checks.
 
 - Red,
   from a worktree with no `node_modules` in any parent directory and before the shim,
-  one `document-structure` unit test file failed at load with the `ERR_MODULE_NOT_FOUND` above.
+  one `document-structure` unit test file failed at load with the `ERR_MODULE_NOT_FOUND` in section `Verification`.
 - pnpm honours `link:` in a `parent>child` selector override:
   `node_modules/.pnpm/micromark-extension-math@3.1.0/node_modules/katex` is a symlink to `package/pnpm-override/shim-katex`.
 - Green,
@@ -1829,6 +1829,6 @@ Each entry's documentation in this file is the workspace-internal audit trail ju
 The "Conditions for revisiting" subsections spell out the trigger that would re-open the entry,
 so a future reviewer can validate the decision without re-deriving the analysis.
 
-The `vlt` section above is the only entry in this file that gets a
+The `vlt` section is the only entry in this file that gets a
 separate "Why we would file this upstream" walk because vlt's bug is a genuine spec violation on their side,
 not a workspace policy choice.

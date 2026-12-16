@@ -96,7 +96,7 @@ github.com/microsoft/typescript-go/internal/api.checkerSetup.newTypeResponse(...
 
 Line numbers in the stack come from the installed build,
 TypeScript 7.0.2.
-The excerpts below come from a shallow clone of `microsoft/typescript-go` at commit `f209df30`,
+The excerpts in section `Root cause` come from a shallow clone of `microsoft/typescript-go` at commit `f209df30`,
 so the same code sits at different line numbers.
 
 The serializer decides a type is a tuple from that type's own object flags,

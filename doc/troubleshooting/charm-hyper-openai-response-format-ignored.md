@@ -96,7 +96,7 @@ and repository transport measurements are available boundary evidence.
   one per model,
   with no retry.
 Note (2026-12-15T17:49:48-05:00):
-both scratch files named above had expired by this date;
+both scratch files named in section `Verification` had expired by this date;
 the same script and summary digests are recorded in
 [`doc/audit/tech-candidate-i-kimi-verifier-model-and-route-vet-2026-08-31.md`](../audit/tech-candidate-i-kimi-verifier-model-and-route-vet-2026-08-31.md).
 

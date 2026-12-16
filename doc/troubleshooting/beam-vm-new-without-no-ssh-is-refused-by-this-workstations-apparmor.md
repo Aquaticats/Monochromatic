@@ -73,7 +73,7 @@ an SSH session or `beam vm scp` is available only on a host whose profile permit
 ## What does not work
 
 - `beam vm new` without `--no-ssh` on this workstation: refused by AppArmor before
-  the create, with the error above.
+  the create, with the error in section `What does not work`.
 - `beam vm scp` against a machine made with `--no-ssh`: fails with
   `Error: SSH was disabled for this VM`.
 - `ssh-keygen` below `~/.beam/ssh` from this run: not attempted past the refusal

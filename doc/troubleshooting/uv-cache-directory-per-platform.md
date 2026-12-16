@@ -137,7 +137,7 @@ fn cache_dir(&self) -> PathBuf {
 ```
 
 Two earlier readings were wrong,
-and the source above disproves both.
+and the source in section `Root cause` disproves both.
 
 - The doc comment on `legacy_user_cache_dir` says that function uses
   `/Users/user/Library/Application Support/uv` on macOS,
@@ -160,7 +160,7 @@ and the source at `astral-sh/uv` commit `d228b22887770685ad2c1110e4d07105c0e3026
 whose commit time is 2026-12-10T14:14:44-05:00.
 The macOS answer is read from that source.
 No macOS machine was available to run it here,
-and the Linux probes below cannot show the Apple strategy.
+and the Linux probes in section `Verification` cannot show the Apple strategy.
 The order in that commit stands at the same lines in the release under test
 (`crates/uv-cache/src/cli.rs` line 48,
 `crates/uv-dirs/src/lib.rs` line 53),

@@ -155,7 +155,7 @@ The upstream issue's minimal `StandardTableView` reproduction is the canonical r
 
 Works (row forwards the press;
 this prototype):
-with the `pointer-event` workaround below,
+with the `pointer-event` workaround in section `Verification`,
 a right `click_element` on a row makes `get_element_tree` contain `ContextMenuInternal`/`MenuFrame`/`MenuItemBase`,
 and a screenshot shows the menu at the clicked row with that row highlighted.
 Activating an item (the menu's own keyboard nav:
@@ -298,5 +298,5 @@ Decision:
 do not open a new issue (a duplicate exists),
 and post no comment (nothing we have advances `#12354`'s specific topic beyond what it already states).
 There is no fileable draft;
-the fix is the consumer-side workaround recorded above,
+the fix is the consumer-side workaround recorded in section `Upstream filing decision`,
 which solves the user-facing problem regardless of upstream movement.

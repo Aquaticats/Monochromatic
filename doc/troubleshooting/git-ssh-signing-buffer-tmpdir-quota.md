@@ -71,7 +71,7 @@ The message text in the symptom matches [`gpg-interface.c:1100`][git-signing-buf
 which places the failure in the write (`write_in_full`) and not in the creation of the file.
 The create step has its own message (`could not create temporary file`,
 line 1094),
-seen in the harness below.
+seen in the harness in section `Root cause`.
 
 Git's behavior here is correct:
 a full `/tmp` makes any write to it fail.
@@ -149,7 +149,7 @@ creating one was not attempted in this session.
 ### Patterns that fail
 
 - Any signed commit while `TMPDIR` (or `/tmp`) cannot take the write,
-  with either the create or the write message above.
+  with either the create or the write message in section `Patterns that fail`.
 
 Not run:
 a commit with `commit.gpgsign` off.

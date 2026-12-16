@@ -9,7 +9,7 @@ and Git 2.56.1 at `/usr/bin/git`.
 A process inside that profile reads `/proc/<pid>/stat` of any process of this account,
 and every `/proc/<pid>/cmdline` read is denied,
 the hook's own included.
-The probe below reproduces it,
+The probe in section `Status` reproduces it,
 and the reading this repository took instead is the first workaround.
 
 ## Symptom
@@ -198,7 +198,7 @@ and this subsection walks the six constraints because the audit trail is the poi
    Not reached,
    for the same reason.
 6. **Have we prototyped a minimal fix?**
-   The minimal fix is the one-line `local/git` rule above,
+   The minimal fix is the one-line `local/git` rule in section `Upstream filing decision`,
    and it is the host owner's to load,
    not a patch to another project.
 

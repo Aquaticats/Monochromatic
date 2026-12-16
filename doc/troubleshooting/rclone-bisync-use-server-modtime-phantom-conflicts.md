@@ -213,7 +213,7 @@ Tree under sync:
 
 ### The two clocks disagree on an unchanged object
 
-The two `rclone lsl` invocations above,
+The two `rclone lsl` invocations in section `The two clocks disagree on an unchanged object`,
 differing only in `--use-server-modtime`,
 against the same object.
 Read-only.
@@ -240,7 +240,7 @@ If a run logs no such line for such a file,
 this analysis is wrong and should be reopened.
 This doubles as the positive control:
 the phantom has to be observable on a file nobody edited,
-otherwise the mechanism above is not what is happening.
+otherwise the mechanism in section `Standing prediction, confirmed` is not what is happening.
 
 The next scheduled run logged six such lines,
 none of them a conflict.
@@ -248,7 +248,7 @@ Two were files nobody had opened or edited in that session,
 which is the positive control the prediction demanded:
 the phantom appears on untouched files,
 so it is a property of how the baseline is written and not a side effect of editing.
-The remaining four are the deletion case described above.
+The remaining four are the deletion case described in section `Standing prediction, confirmed`.
 
 The prediction stays in this document as written.
 It is cheap to re-run against any later log and is the fastest way to find out that something
@@ -296,7 +296,7 @@ That is a factor of roughly 380.
 The flag is not a micro-optimisation,
 and the sibling document's "took minutes" understates it.
 
-This settles the ranking below rather than merely informing it.
+This settles the ranking in section `The cost that motivated the flag` rather than merely informing it.
 The timer fires hourly,
 so a 19-minute listing would spend a third of every hour in a run that currently takes seconds,
 and `TimeoutStartSec=3000` leaves under 31 minutes of margin before a stalled run is reaped.
@@ -309,7 +309,7 @@ to correct a comparison that a single flag already resolves correctly.
 Ranked for an operator whose priority is never silently losing the newest version of a file they are actively editing.
 
 Option 1 is now deployed,
-chosen by the operator after the measurement above.
+chosen by the operator after the measurement in section `Candidate fixes`.
 Adding `--conflict-resolve` does **not** require a `--resync`,
 unlike a filter change;
 verified on a throwaway fixture by adding the flag mid-stream between two runs,
@@ -347,7 +347,7 @@ which completed normally with exit 0.
      baseline and comparison then use the same clock,
      and no false conflict is ever raised.
     Con:
-     reintroduces the per-object HEAD measured above,
+     reintroduces the per-object HEAD measured in section `Candidate fixes`,
      and the sibling document notes the phantom-key filter `- **‛**` became load-bearing
      precisely because `--use-server-modtime` removed the old HEAD-time self-heal;
      that interaction needs rechecking before changing it.
@@ -467,7 +467,7 @@ and needed before this candidate can be ranked first:
 A measuring pitfall met on the way:
 `rclone lsjson -R --fast-list --use-server-modtime` without `--no-mimetype` ran for over five minutes on this bucket
 and was stopped,
-while the `lsf` listing above takes seconds.
+while the `lsf` listing in section `Candidate 4 measured on this bucket at 2026-12-04T08:36:33-05:00` takes seconds.
 `rclone lsjson --help`:
 "If `--no-mimetype` is specified then MimeType will be blank.
 This can speed things up on remotes where reading the MimeType takes an extra" request.
@@ -561,7 +561,7 @@ and under both the loser survives as `.conflict1`.
 Logs:
 `~/temp/agent/rclone-bisync-conflict-copies-permanent-fix-2026-12-04/keep/throwaway-garage-logs/`,
 which expire with that folder;
-the results above are the durable record.
+the results in section `Candidate 4 proved on a throwaway Garage at 2026-12-04T08:45:35-05:00` are the durable record.
 
 ## Rolled out on this PC at 2026-12-04T09:00:41-05:00
 
@@ -729,15 +729,15 @@ and the code that writes the baseline is unchanged between v1.76.0,
 the latest release,
 and the default branch.
 
-The behaviour above was recorded on v1.75.0 (see Verification).
+The behaviour in section `What the upstream search found` was recorded on v1.75.0 (see Verification).
 The queries,
-line numbers and code below are against v1.76.0,
+line numbers and code in section `What the upstream search found` are against v1.76.0,
 which `rclone version` on this machine also reports now.
 `WriteResults` (`cmd/bisync/queue.go`) and the listing updates (`cmd/bisync/listing.go`) are
 the same in both releases apart from the sub-second `put` rule PR #10012 removed and unrelated refactors,
-so the line numbers below describe the behaviour that was recorded.
+so the line numbers in section `What the upstream search found` describe the behaviour that was recorded.
 
-Every query below was run once on 2026-11-25 against rclone's tracker,
+Every query in section `What the upstream search found` was run once on 2026-11-25 against rclone's tracker,
 its forum and its changelog.
 Counts are what each tool reported,
 and every hit named as relevant was opened and read.
@@ -771,7 +771,7 @@ both states unless noted:
    PR #8941 (a backend review checklist mentioning bisync).
 - `"use-server-modtime"` alone:
    33 hits;
-   the three above are the only ones that also mention bisync.
+   the three in section `GitHub: issues and pull requests` are the only ones that also mention bisync.
 - `bisync "time (newer)"`:
    5 hits,
    all log excerpts or unrelated reports:
@@ -809,7 +809,7 @@ both states unless noted:
    0 hits.
 - `bisync "server-modtime"`:
    7 hits,
-   the same three as above plus #10236,
+   the same three as in section `GitHub: issues and pull requests` plus #10236,
    #10163,
    #8886 and #7282,
    all backend proposals or feature threads where the flag's name appears in a comment,
@@ -1256,7 +1256,7 @@ the current code records what the destination was expected to contain.
 - Whether to file it at all,
   and where (an issue,
   or a discussion first).
-- Whether the wording above is the wording to send.
+- Whether the wording in section `Draft issue body` is the wording to send.
 - Whether the suggested fix is the one to propose,
   or whether the report should describe the defect and leave the shape of the fix open.
 - Whether the consequence list in the body (conflicts,

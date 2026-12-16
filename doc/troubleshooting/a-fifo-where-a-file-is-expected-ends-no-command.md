@@ -220,7 +220,7 @@ Reproductions and helpers:
 `${HOME}/temp/agent/pi-fifo-fixes/repro/`,
 copied from the audit's `${HOME}/temp/agent/sonnet-audits/never-stuck/reproductions/`,
 which ran against `a56d51b311`.
-Every run below was made on 2026-11-09 in a fixture of its own (`fx_new`),
+Every run in section `Verification` was made on 2026-11-09 in a fixture of its own (`fx_new`),
 under its own cgroup,
 with a `timeout`.
 

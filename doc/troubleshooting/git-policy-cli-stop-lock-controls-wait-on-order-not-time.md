@@ -27,7 +27,7 @@ test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 4810 filtered ou
 ```
 
 Five tests failed across those four runs,
-both of the controls above among them in every failing run.
+both of the controls in section `Symptom` among them in every failing run.
 
 There was no slow suite run and no watchdog:
 the runs ended in about 30 s and the failure was an assertion,
@@ -85,7 +85,7 @@ and its existence never proved the lock came first anyway.
 
 ## Reproduction
 
-The four runs above use the package's test binary directly,
+The four runs in section `Reproduction` use the package's test binary directly,
 so the whole `lock` module shares one process:
 
 ```sh

@@ -82,7 +82,7 @@ What changed in the runner:
   `--version`,
   the unit start,
   the socket and the first state line,
-  with the measurements above beside it.
+  with the measurements in section `The headless start stall is a cold page cache` beside it.
   The waits are long so that a cold start passes;
   a warm start ends them after about a second.
 - The runner asks the compositor for `--list-gpus` before the first session (it needs the answer to choose the render node),

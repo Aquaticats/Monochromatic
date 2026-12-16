@@ -14,7 +14,7 @@
 > `.out-of-scope/bun-install.md`;
 >  no GitHub tracking issue is open against
 > either.
->  The "Verified workaround" section below references a `mise run > fix:jsr` task that was deleted as part of the pnpm migration;
+>  The "Verified workaround" section references a `mise run > fix:jsr` task that was deleted as part of the pnpm migration;
 >  treat it as
 > historical reproduction guidance,
 >  not as a live workspace task.
@@ -69,7 +69,7 @@ curl -s -o /dev/null -w "%{http_code}\n" \
 
 - 502:
    the JSR bug is still present;
-   the workaround below is still needed.
+   the workaround in section `Verification` is still needed.
 - 200 or 304:
    the upstream fix has landed;
    clear the cache once more,

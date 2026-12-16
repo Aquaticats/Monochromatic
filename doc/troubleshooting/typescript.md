@@ -160,7 +160,7 @@ type predicate with conditional type body referencing the function's generic par
      Not a small change.
 3.  **Supporting this use case?**
     Conditional types in type predicates are not a documented first-class feature;
-     the recommendation is intersection types as shown above.
+     the recommendation is intersection types as shown in section `Why we do not file this upstream`.
 4.  **Will they fix it?**
     Unlikely.
      Multiple long-standing tracker entries on conditional-type-in-predicate produce no movement.
@@ -791,7 +791,7 @@ The proximate cause is a missing `ScriptKind` guard in the LSP's `compilerHost.G
 When a file with an unrecognized extension (like `.svg`) reaches the parser,
 the parser panics because `ScriptKind` is `Unknown`.
 
-All source references below are from commit `c0703e66` of `microsoft/typescript-go`.
+All source references in section `Root cause` are from commit `c0703e66` of `microsoft/typescript-go`.
 
 **Step 1:
 `diskFile.Kind()` returns `ScriptKindUnknown` for `.svg`.**
@@ -916,7 +916,7 @@ func NewInferredProject(
 When `AllowNonTsExtensions` is true,
 the guard at `filesparser.go:71` is skipped entirely,
 and the file proceeds to `loader.parseSourceFile(t)` at line 108,
-which calls `compilerHost.GetSourceFile` (step 2 above),
+which calls `compilerHost.GetSourceFile` (step 2 in section `Root cause`),
 which passes the `ScriptKindUnknown` to the parser (step 4).
 
 **The file scanning correctly filters by extension,
@@ -1087,13 +1087,13 @@ regardless of whether a tsgo client exists for the project root.
      The completions team accepted the same shape of fix.
 5.  **Minimal-fix prototype?**
     Yes;
-     the suggested patch below is the prototype,
+     the suggested patch in section `Why we would file this upstream (5 constraints)` is the prototype,
      with related-issue evidence that the fix shape is accepted upstream.
 
 **Decision:
 file upstream.**
 All five constraints hold.
-The draft below is ready;
+The draft in section `Why we would file this upstream (5 constraints)` is ready;
 re-validate against current microsoft/typescript-go HEAD before filing in case the path got fixed in the meantime.
 
 ### Draft upstream issue (do not file as-is; re-validate against current microsoft/typescript-go HEAD before filing)
@@ -1301,7 +1301,7 @@ and a caller that needs the built copy fresh runs the package's combined `buildA
 which runs `mise run build` and then `mise run lint:types`.
 The guard at `package/monorepo-task/core-exec/src/package-build-and-lint-types-declarations.unit.test.ts`
 holds every package task file to that,
-and the paragraphs below describe the `depends` those tables carried before that date;
+and the paragraphs in section `The ordering is declared where a package needs it` describe the `depends` those tables carried before that date;
 their `lint:oxlint`,
 `format:oxlint` and `test:unit` declarations are unchanged,
 and each package's guard test now reads the combined task's steps as well as the type check's `depends`.
@@ -1419,7 +1419,7 @@ and each carries a guard test that asks `mise tasks info --json` for those
 declarations and fails when one of them goes.
 The declaration is the pick the questions file carries with the owner's veto
 open against the root `mise.toml` sentence that bans `depends`,
-the same pick the three worked examples above took.
+the same pick the three worked examples in section `The ordering is declared where a package needs it` took.
 With the copy deleted every one of the eight failed `lint:types` with `TS2307`,
 with the copy the main checkout left (`2026-10-20` to `2026-11-05`,
 older than each package's last source commit) every one failed with `TS2305`,

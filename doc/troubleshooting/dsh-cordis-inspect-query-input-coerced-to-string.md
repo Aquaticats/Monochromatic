@@ -168,7 +168,7 @@ from the package `repository` field).
 Outcome:
 do not file;
 there is no channel.
-The kept artifact is the draft below,
+The kept artifact is the draft in section `Upstream filing decision`,
 marked do not file as-is:
 
 ~~~md

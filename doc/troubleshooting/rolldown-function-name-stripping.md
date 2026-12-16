@@ -59,7 +59,7 @@ Only the bundled artifact loses it.
 - Harness:
   `node probe.mjs` printing `o.to.name` for `const o = { to: function memoized() { return 1; } }` reports `memoized`;
  the bundled build of the same pattern reports `to`
- (visible in the bundle excerpt above and in the failing assertion).
+ (visible in the bundle excerpt in section `Verification` and in the failing assertion).
 - Works cleanly:
   function declarations referenced by name in source execution;
  named function expressions in unbundled runs;

@@ -270,7 +270,7 @@ Podman clients and the `agent-browser` daemon,
 and a runaway job then fails inside its own unit before it can starve the rest of the user.
 It does not bound Chrome,
 because Chrome relocates itself into its own `app-org.chromium.Chromium-<pid>.scope`
-(see the probe above),
+(see the probe in section `Put browser-heavy jobs in their own systemd unit with TasksMax (partial)`),
 so choose `TasksMax` to protect the rest of the host from the job's fan-out,
 not to cap the browsers.
 It also follows the repo rule to start long background runs in their own named unit with a memory cap.
@@ -293,7 +293,7 @@ and the problem is the multiplier.
   and reports `outcome_unknown` (`README.md:1247`).
 - Capping a whole session with `systemd-run --scope --property=TasksMax=<n>`:
   Chrome leaves the scope,
-  as measured above.
+  as measured in section `What does not work`.
 - Blaming the shared `claude-code-bash` cgroup:
   its `pids.max` is `max` and its `pids.events` `max` counter is `0`.
 

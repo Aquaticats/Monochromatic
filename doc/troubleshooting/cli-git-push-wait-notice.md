@@ -32,7 +32,7 @@ the last-pushed record,
 and `CLI_GIT_PUSH_LOCK_WAIT_SECONDS` no longer exist,
 and the `auto_push.rs`,
 `bounded_push.rs`,
-and `owner_lock.rs` line numbers below point into the deleted tree.
+and `owner_lock.rs` line numbers in section `Status since 2026-11-01` point into the deleted tree.
 The commit service is the only pusher now,
 and it settles pushes as work items coalesced per branch (`push_once`),
 so a commit no longer prints "waiting for process N to finish pushing".

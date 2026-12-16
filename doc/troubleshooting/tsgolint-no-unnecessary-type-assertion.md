@@ -258,7 +258,7 @@ do not file.
      PR #826 (commit `f8a6ae2`,
      first tagged in v0.17.3) extended it to await-wrapped calls.
 5.  **Have we prototyped a minimal fix?**
-    Verified upstream patch via approach 3 (see below).
+    Verified upstream patch via approach 3 (see section `Why we would have filed this upstream (audit trail; already fixed)`).
      No local PR needed;
      the change was already merged
     and released by the time the prototype step ran.

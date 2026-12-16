@@ -107,7 +107,7 @@ Versions under test:
 The failure output in "Symptom" is captured verbatim from the run described there,
 so the symptom is reproduced rather than reconstructed.
 
-The diagnostic and remediation commands below are recorded from `podman-ps(1)` and
+The diagnostic and remediation commands in section `Verification` are recorded from `podman-ps(1)` and
 `podman-image-prune(1)` for the installed version.
 They were **not** executed during the investigation,
 because three podman processes were concurrently active,

@@ -89,7 +89,7 @@ not a measurement:
 `journalctl(1)` says `--user` shows "messages from service of current user",
 and the current user in that container is 0,
 which is also the user its system manager runs as;
-what was measured is the log line above,
+what was measured is the log line in section `Root cause`,
 and nothing tells the two apart in it.
 
 **The answers that write.**
@@ -346,7 +346,7 @@ and this is a walk of the six constraints for the record:
    (host pages,
    `/usr/share/man/man7/systemd.journal-fields.7.gz`),
    so a record may carry none.
-   That a manager started by hand has no such unit of its own is a **reading** of the record quoted above,
+   That a manager started by hand has no such unit of its own is a **reading** of the record quoted in section `Upstream filing decision`,
    not a separate measurement;
    `--user-unit=` selecting on that field is the field working as defined.
 2. **Can upstream fix it?**

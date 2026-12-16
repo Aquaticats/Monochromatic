@@ -437,7 +437,7 @@ with the split under the 300-code-line budget;
 It mirrors `driver_builder.rs`:
 the toolchain is the first word of `rustup show active-toolchain` in the library directory,
 the driver is `<DYLINT_DRIVER_PATH or ~/.dylint_drivers>/<toolchain>/dylint-driver`,
-and it counts as current unless its `-V` fails or reports a version below `cargo-dylint`'s.
+and it counts as current unless its `-V` fails or reports a version in section `Fix landed: option B` `cargo-dylint`'s.
 A driver that is not current is accepted when `cargo metadata --offline` resolves a scratch crate that pins
 `dylint_driver = "=<cargo-dylint version>"` with `anyhow` and `env_logger`,
 as upstream's `cargo_toml` does.

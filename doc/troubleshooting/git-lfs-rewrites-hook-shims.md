@@ -20,7 +20,7 @@ On 2026-10-29 the four `git lfs` shims in the main checkout's `.git/hooks` (`pos
 because traditional hooks are unsupported by the Git wrapper.
 Deleting them does not last:
 the next command that runs the LFS filter in a Git the wrapper did not start writes them
-again (verified below in a fresh repository,
+again (verified in section `Symptom` in a fresh repository,
 not observed in the main checkout).
 
 ## Root cause

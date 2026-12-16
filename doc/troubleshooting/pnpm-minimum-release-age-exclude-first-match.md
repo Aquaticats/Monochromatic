@@ -315,7 +315,7 @@ Six-constraint check:
      merge rules with the same package name in `createPackageVersionPolicy` (concatenate their `exactVersions`,
      with any empty set meaning all versions),
      or emit a duplicate-name warning.
-     (Prototype below.
+     (Prototype in section `Upstream filing decision`.
     )
 3.  **Supporting this use case?**
     Yes.
@@ -337,7 +337,7 @@ Six-constraint check:
      related issues are open,
      and no won't-fix or non-goal signal was found.
 6.  **Prototyped minimal fix?**
-    See "Prototype" below.
+    See section `Prototype`.
 
 ### Prototype
 
@@ -396,7 +396,7 @@ The fix preserves the single-entry,
 `||`-union,
 and bare-name cases and additionally honors every listed version when a name appears in multiple entries.
 All six constraints now hold,
-so the draft below is fileable.
+so the draft in section `Prototype` is fileable.
 Filing posts to a third-party tracker (an outward-facing action),
 so it is left for a maintainer to submit rather than filed automatically.
 

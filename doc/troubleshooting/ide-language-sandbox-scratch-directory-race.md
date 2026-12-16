@@ -94,7 +94,7 @@ Fisher exact test,
 one-sided,
 p = 0.24):
 the race needs two processes inside a few milliseconds of each other.
-The deterministic evidence is the test below.
+The deterministic evidence is the test in section `Verification`.
 
 ## Can a real user hit it
 

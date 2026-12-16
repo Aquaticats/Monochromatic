@@ -10,7 +10,7 @@ so
 when the second output is shorter,
 the tail of the first run stays in the file.
 The log then shows a mix of two runs,
-for example a stale `FAILED` line below a fresh passing summary.
+for example a stale `FAILED` line in section `Symptom` a fresh passing summary.
 A subagent hit this twice,
 reading stale clippy and end-to-end results from a log that a shorter rerun had overwritten.
 

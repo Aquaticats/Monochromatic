@@ -139,7 +139,7 @@ each answering something the others cannot:
 
 1.  The real run's capture.
     `/home/user/temp/agent/daily-update-of-2026-11-30-journal.txt` holds the run's journal:
-    the block above,
+    the block in section `Verification`,
     the `TIGHT` line,
     both step failures and the service's exit.
     It is the only evidence of the crossing itself,
@@ -422,7 +422,7 @@ pnpm 12.23.0's rendering and error paths from its source at the commit above;
 deck.gl 9.4.2's peers and dependency list and luma.gl's upgrade guide from their own commits,
 each link opened in `agent-browser` and confirmed to hold the quoted words (GitHub's file view answered with its own outage page at the time,
 so each link is the same file at the same commit served raw);
-and the four probe steps above against real pnpm,
+and the four probe steps in section `Status` against real pnpm,
 offline.
 What was not:
 a network-free reproduction of the crossing itself,

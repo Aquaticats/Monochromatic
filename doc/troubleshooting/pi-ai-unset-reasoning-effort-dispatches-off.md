@@ -307,7 +307,7 @@ Pre-patch (commit `d5b3de2`):
 {"case":"deepseek/high","reasoning_effort":"high","thinking":{"type":"enabled"}}
 ~~~
 
-Post-patch (patch below applied,
+Post-patch (patch in section `Harness B: upstream dispatch probe` applied,
 `npx tsc -p tsconfig.build.json` in `packages/ai`):
 
 ~~~json
@@ -447,7 +447,7 @@ not a new issue.
     documents a map shape its own mapping never emits.
 2.  **Can upstream fix it?**
     Yes.
-    The one-hunk prototype above proves it.
+    The one-hunk prototype in section `Upstream filing decision` proves it.
 3.  **Are they supporting this use case?**
     Yes.
     `dsh-agent/lib/index.js:150` names "the selected model's provider/default behavior" as the intent for an
@@ -477,7 +477,7 @@ not a new issue.
 Constraint 4 does not hold,
 so the default policy applies:
 do not file now.
-Both drafts below are kept as an auditable record and may be posted once a
+Both drafts in section `Upstream filing decision` are kept as an auditable record and may be posted once a
 maintainer invitation exists (`lgtmi`/`lgtm` on pi,
 or a Discussions thread worth reviving).
 The user decision on 2026-10-25 was prototype and draft only.

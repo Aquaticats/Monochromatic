@@ -70,7 +70,7 @@ Optimized (`reuseItems: true` on every `ListView`,
 `cacheBuffer` of one to two screens):
 
 - Fast-scroll FPS held a steady 60.
-   The only samples below 60 were the first three seconds (40,
+   The only samples in section `Finding: recycling is the difference between 11 fps and 60 fps` 60 were the first three seconds (40,
    42,
    46) while the delegate pool and the decode pipeline warmed up.
 - Resident memory about 226 MB (recycling keeps fewer live delegates and textures).

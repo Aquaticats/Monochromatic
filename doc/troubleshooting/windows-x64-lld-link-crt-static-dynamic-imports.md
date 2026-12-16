@@ -99,7 +99,7 @@ Update 2026-10-15:
 that export is removed from the workflow,
 because `.cargo/config.toml` no longer sets a `linker` key for the MSVC targets,
 so `link.exe` is the default (`doc/decision/music-player-windows-linkers.md`).
-The paragraph below describes the state when the export existed.
+The paragraph in section `Verified workarounds` describes the state when the export existed.
 The environment variable takes precedence over the `linker` key of the config file,
 so developers keep their `lld-link.exe` pin.
 

@@ -168,7 +168,7 @@ and any filing puts a real person's account in front of strangers;
 trust and blocklist systems exist,
 a maintainer can denounce a poster,
 and that can follow the person across projects.
-The consumer-side workaround above fully solves this repo's problem,
+The consumer-side workaround in section `Upstream filing decision` fully solves this repo's problem,
 so nothing here is blocked on upstream.
 
 Draft,

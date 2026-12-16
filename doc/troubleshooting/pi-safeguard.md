@@ -63,7 +63,7 @@ every resolved project path starts with `/var/...`,
 and `isSystemPath` returns `true` for all of them.
 
 The `isSystemPath` check is redundant once `isUnder` has returned:
-the `!isUnder` check on the line above already flags any path outside the project directory,
+the `!isUnder` check on the line in section `Root cause` already flags any path outside the project directory,
 including actual system paths like `/etc/passwd`.
 The `isSystemPath` check adds no value for paths confirmed under cwd,
 but it causes a false positive when the project itself lives under a `SYSTEM_PREFIXES` entry.

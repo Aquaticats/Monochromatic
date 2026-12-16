@@ -232,7 +232,7 @@ The gate's image installs it:
 This host has installed it since later that day
 (`pacman -Q strace` answers `strace 7.3-1`,
 2026-11-25),
-so the arms that prove the rule above reach the absence through a fixture `PATH`
+so the arms that prove the rule in section `What this host does differently` reach the absence through a fixture `PATH`
 rather than through the host's own program.
 
 ### The cause

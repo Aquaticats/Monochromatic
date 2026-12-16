@@ -152,7 +152,7 @@ no `Surface.init`,
 no termio,
 no IO thread,
 and therefore no `fork`/`exec` of the `-e` command at all.
-That is consistent with every measurement above:
+That is consistent with every measurement in section `Root cause`:
 GTK and the GL context are up,
 which is why the DRM render node is open,
 and nothing downstream of the surface exists.
@@ -245,7 +245,7 @@ The reading is almost certainly `false` there,
 but nobody captured it.
 CLOSING THIS COSTS ONE HARNESS RUN:
 while the session is unlocked,
-run the block above and record the `GetActive` line beside the `RAN` marker.
+run the block in section `Verification` and record the `GetActive` line beside the `RAN` marker.
 Do that before treating the correlation as measured.
 
 STALLS,
@@ -382,5 +382,5 @@ read any matching thread in full;
 and only then decide between an additive comment,
 a new issue,
 and nothing.
-The consumer-side workarounds above stand regardless of upstream movement,
+The consumer-side workarounds in section `Upstream filing decision` stand regardless of upstream movement,
 which is why none of this blocks the work that found it.

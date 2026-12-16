@@ -25,7 +25,7 @@ The marketplace clone ships a clean 43-KB lockfile.
 
 We do not file the npm half upstream (see "Why we do not file the npm half upstream").
 The morph-compact half is not filed:
-a draft is kept below,
+a draft is kept in section `Upstream filing decision and draft`,
 not to be posted without revalidation.
 The consumer-side workaround is to disable the plugin until upstream lands the fix.
 
@@ -341,12 +341,12 @@ rm -rf ~/.claude/plugins/cache/morph/morph-compact/0.2.8
 
 Tradeoff:
 re-enables the bug;
-only useful in combination with the upstream-fix workaround below.
+only useful in combination with the upstream-fix workaround in section `Delete the corrupted cache before re-enabling`.
 
 ### Local hook override (transitional, brittle)
 
 If you must keep the plugin enabled before upstream lands the fix,
-edit the on-disk `hooks.json` and apply the patch in "Draft upstream issue" below directly:
+edit the on-disk `hooks.json` and apply the patch in section `Draft upstream issue` directly:
 
 ```bash
 $EDITOR ~/.claude/plugins/cache/morph/morph-compact/0.2.8/hooks/hooks.json
@@ -388,8 +388,8 @@ disable the plugin instead.
 
 Decision:
 not filed.
-The draft below is kept for the owner to decide whether to post it,
-after revalidating the constraints below and checking the tracker for a duplicate.
+The draft in section `Upstream filing decision and draft` is kept for the owner to decide whether to post it,
+after revalidating the constraints in section `Upstream filing decision and draft` and checking the tracker for a duplicate.
 Posting it would publish from the owner's GitHub account and ask the morph-compact maintainers
 to gate the `PreCompact` install;
 the owner decides whether to post.
@@ -417,7 +417,7 @@ Walking the five constraints against the morph-compact hook design:
 2.  **Can upstream fix it?**
     Yes;
      a 2-line edit to `hooks/hooks.json`.
-    See the patch in "Suggested fix" below.
+    See the patch in section `Suggested fix`.
      No code-level changes required.
 
 3.  **Are they supporting this use case?**
@@ -446,16 +446,16 @@ Walking the five constraints against the morph-compact hook design:
 5.  **Have we prototyped a minimal fix?**
     Yes.
      Cloned upstream HEAD `06f96f0` into a fresh `mktemp -d`,
-     applied the patch below,
+     applied the patch in section `Why this draft is worth filing upstream`,
     verified `session-start.js` runs without `node_modules` (cold:
     38 ms),
      verified `PreCompact` still installs on first run with no
     `node_modules` (1.36 s) and skips the install on subsequent runs
     (0.16 s).
-     The full diff is reproduced below.
+     The full diff is reproduced in section `Why this draft is worth filing upstream`.
 
-The five constraints above hold for the hook design.
-The draft below is not filed;
+The five constraints in section `Why this draft is worth filing upstream` hold for the hook design.
+The draft in section `Why this draft is worth filing upstream` is not filed;
 before posting it,
 complete the contribution-welcome check,
 revalidate constraints 3-4

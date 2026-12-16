@@ -182,7 +182,7 @@ Changing the closure's own return **annotation** while its body still completes 
 The rule asks the body,
 not the annotation.
 That asymmetry is deliberate,
-and it is the same one that makes the `void` case above unsound to trust.
+and it is the same one that makes the `void` case in section `What will not help` unsound to trust.
 
 ## Related
 

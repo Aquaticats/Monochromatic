@@ -276,7 +276,7 @@ println!("{}", dir.count());
    `cargo build ... 2>&1 | tail -30` exits with `tail`'s status,
    so the failed build reports exit 0 and the driver continues as if the binaries existed.
    This cost one wasted build cycle in the vet,
-   because the error text above scrolled past while the exit status said success.
+   because the error text in section `What does not work` scrolled past while the exit status said success.
    Reproduced on the same machine:
 
   ```bash

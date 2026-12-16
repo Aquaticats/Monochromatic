@@ -211,7 +211,7 @@ and the rest are walked for the record.
     fetched 2026-10-14) says "Trust lets mise load the parts of a
     config file that can run code or change your environment",
     and exempts only plain-version `[tools]` entries.
-    The behaviors above (refusal without trust,
+    The behaviors in section `Upstream filing decision` (refusal without trust,
     every command loading a trusted file) match that page;
     the evaluation of `[env]` templates by `config ls` and `bin-paths` was observed,
     not found stated on the pages read

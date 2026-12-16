@@ -82,7 +82,7 @@ remove the toolchain's self-placement into the clearnet updates slice) on 2026-1
 (refactor(git-policy-cli):
 move the config modules into a config folder).
 
-    and the Rust port did the same in `package/mpm-shadow/cli/src/toolchain/install_cargo.rs` until the structural fix below.
+    and the Rust port did the same in `package/mpm-shadow/cli/src/toolchain/install_cargo.rs` until the structural fix in section `Root cause`.
     `cargo binstall --help` (cargo-binstall 1.26.1,
     the locked version) states where that goes:
     "By default,

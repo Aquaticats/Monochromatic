@@ -141,7 +141,7 @@ They stay as defence for a future caller that builds a path from another source.
 
 The initialization arm at `package/codex-plugin/bash-limit/src/limits.rs:87` runs
 `systemctl --user start -- <name>.slice` when the parent cgroup is absent,
-and no test reached the spawn at line 103 before the one named below.
+and no test reached the spawn at line 103 before the one named in section `Starting an absent slice creates it instead of failing`.
 A probe on 2026-11-09 measured that command on systemd 262,
 because issue #1262 assumed an absent slice makes the command fail:
 
@@ -185,7 +185,7 @@ With the failed-start check removed from `limits.rs` the same test reports
 `Codex worker limits: No such file or directory (os error 2)` from control verification,
 which is what makes it a guard rather than a restatement.
 
-The two manual probes above created units in the shared user manager and stopped them again with `systemctl --user stop`,
+The two manual probes in section `Starting an absent slice creates it instead of failing` created units in the shared user manager and stopped them again with `systemctl --user stop`,
 leaving no `codex*` unit or cgroup behind.
 The successful-start path still mutates that shared manager,
 so covering it is left to the owner together with the choice of an injection point for the command.

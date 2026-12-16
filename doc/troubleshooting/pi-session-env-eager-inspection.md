@@ -196,7 +196,7 @@ not credentials.
   nothing breaks).
   Status:
   drafted from the documented `before_agent_start` contract but not yet installed or exercised in this workspace,
-  so unlike the entries above it is unverified.
+  so unlike the entries in section `Verified workarounds` it is unverified.
 
 There is no user-facing setting to disable the injection:
 `exposeSessionEnvironment: false` exists only on the extension-facing `createBashTool()` API

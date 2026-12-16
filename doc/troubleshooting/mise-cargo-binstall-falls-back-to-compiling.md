@@ -115,7 +115,7 @@ so its assets cannot be renamed either.
 The lock wait is `mise`'s per-tool install lock:
 a `mise exec` in a project that declares a missing tool tries to install it first,
 and a second one waits for the first.
-The control below shows `mise exec` returning in 0.8 s with auto-install off.
+The control in section `Root cause` shows `mise exec` returning in 0.8 s with auto-install off.
 
 ## Which binstall mise runs
 
@@ -162,7 +162,7 @@ exit 94,
 and every URL it probed was under `releases/download/0.1.0/` or `releases/download/v0.1.0/`.
 
 Working probe,
-the same tool pointed at the local manifest that carries the metadata from the next section
+the same tool pointed at the local manifest that carries the metadata from section `Verified workarounds`
 (the metadata is not on the registry for 0.1.0,
 so this reads the checked-out manifest and downloads the real release):
 

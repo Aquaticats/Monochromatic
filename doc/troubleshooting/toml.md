@@ -212,7 +212,7 @@ The spec text is interpretable both ways.
 ### Verification
 
 Feed the snippet above to each parser.
-Behaviours match the table above.
+Behaviours match the table in section `Verification`.
 The divergence is reproducible against current versions as of 2026-05.
 
 ### Verified workaround

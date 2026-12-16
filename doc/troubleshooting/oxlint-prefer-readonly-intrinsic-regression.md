@@ -271,7 +271,7 @@ exactly as this section predicted.
    `caught-value` reports two errors over 38 lines whose only calls are `Error.isError` and `String`;
    there is no code change that satisfies the rule there.
 - Blaming the `@oxlint/plugins` bump.
-   Measured above:
+   Measured in section `What does not work`:
    1.74.0 and 1.75.0 both report two.
 - Blaming TypeScript configuration drift.
    `tsconfig.json` and `package/config/typescript/` have not changed since

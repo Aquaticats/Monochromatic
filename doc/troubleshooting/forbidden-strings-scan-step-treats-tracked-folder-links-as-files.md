@@ -18,7 +18,7 @@ the measurements and what is open.
 Note 2026-12-06T15:30:00-05:00:
 `.github/workflows/forbidden-strings.yml` was deleted this day,
 when `.github/workflows/push-checks.yml` replaced the nine per-push workflows.
-The scan program named below is the same file and runs as the one step
+The scan program named in section `forbidden-strings 0.6.2 and the CI scan step: a tracked link to a folder reaches the scanner as a file, so every push to main failed from 2026-11-20` is the same file and runs as the one step
 `forbidden-strings` of that workflow's quick job,
 with the same environment:
 the secret,
@@ -222,7 +222,7 @@ cd "$probe" && git init -q --initial-branch=main .
 The `git init` matters:
 the scanner then uses repository-relative names,
 as it does on the runner.
-Each invocation below is `forbidden-strings --rules rules.txt -- <argument>` from `$probe`.
+Each invocation in section `The released scanner on each kind of positional argument` is `forbidden-strings --rules rules.txt -- <argument>` from `$probe`.
 
 A positional link to a folder
 (`user/uses/zzqnametoken-folder-link`):
@@ -387,7 +387,7 @@ and the "Scan changed files" step filters that one list for both arms:
 Why the disk test and not the mode alone:
 mode `120000` covers links to files as well,
 and a link to a file is content the scanner reads today
-(measured above).
+(measured in section `The cure`).
 Leaving every link out would stop inspecting those targets,
 which the requirement forbids.
 The mode alone cannot tell a link to a folder from a link to a file without resolving the target text against the tree,
@@ -1036,7 +1036,7 @@ The state after issue #6640 is in "Limits of what the steps inspect now".
   ("A secret-scanning gate must not pass silently on a file it could not inspect") is the reason the error exists.
 - Leaving every `120000` entry out,
   whatever it points at:
-  measured above,
+  measured in section `What does not work, and why`,
   a link to a file is content the scanner reads today.
   The test `changed_link_to_a_file_still_reads_its_target_content` fails under that rule,
   and so does the broken-link control.

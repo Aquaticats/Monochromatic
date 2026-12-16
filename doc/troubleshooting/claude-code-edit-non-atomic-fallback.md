@@ -388,7 +388,7 @@ but compounded the difficulty of pinning it on the day of the incident:
   and their tool results but does not include the `E()` log lines from `PRH`.
   Those go to `~/.claude/debug/` only.
 - The user's `~/.claude/debug/` directory contained no log files for the affected session,
-   consistent with the async-queue flush behavior described above.
+   consistent with the async-queue flush behavior described in section `Independent factors that made this particular incident harder to diagnose`.
 - A separate `<tool_use_error>File has been modified since read, either by the user or by a linter</tool_use_error>` had fired earlier in the same session,
   indicating that another process was concurrently writing `pnpm-workspace.yaml`.
   Without the `Failed to write file atomically` log line,
@@ -409,7 +409,7 @@ Walking the six constraints anyway:
      the fallback path uses `O_TRUNC` rather than the temp-and-rename pattern used by the primary path.
 2.  **Can upstream fix it?**
     Yes;
-     two concrete patches in the draft below (retry atomic on transient errors;
+     two concrete patches in the draft in section `Upstream filing decision` (retry atomic on transient errors;
      second atomic temp with different suffix).
 3.  **Are they supporting this use case?**
     Yes;
@@ -418,7 +418,7 @@ Walking the six constraints anyway:
      build tools) are the normal environment Claude Code is used in.
 4.  **Would the repo welcome our contribution?**
     Not evaluated;
-     the `.out-of-scope` exemption above forbids filing,
+     the `.out-of-scope` exemption in section `Upstream filing decision` forbids filing,
      and the upstream contribution policy was not read.
 5.  **Will they likely fix it?**
     Not evaluated;
@@ -431,7 +431,7 @@ Walking the six constraints anyway:
 Constraint 6 does not hold,
 and the exemption forbids an upstream report,
 so no recommendation to file is made.
-The draft below is kept as reference only and is not fileable as it stands.
+The draft in section `Upstream filing decision` is kept as reference only and is not fileable as it stands.
 
 Filing upstream would put the poster's account in front of strangers:
 maintainers can close or lock reports from unvouched users,
