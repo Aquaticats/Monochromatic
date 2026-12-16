@@ -145,6 +145,14 @@ impl Harness {
             .current_dir(self.repo.path())
             .env("XDG_RUNTIME_DIR", self.runtime.path())
             .env("HOME", self.home.path())
+            .env("XDG_CACHE_HOME", self.home.path().join(".cache"))
+            .env(
+                "DBUS_SESSION_BUS_ADDRESS",
+                format!(
+                    "unix:path={}",
+                    self.runtime.path().join("no-session-bus").display()
+                ),
+            )
             .env("FILE_ENFORCER_IDLE_SECONDS", "2")
             .stdin(Stdio::null());
         return command;
@@ -248,6 +256,43 @@ pub const CONFIG: &str = r#"{"rules": [{"kind": "concat", "id": "claude", "outpu
 /// Path of the repo config inside a harness.
 pub fn config_path(harness: &Harness) -> PathBuf {
     return harness.repo.path().join("file-enforcer.config.jsonc");
+}
+
+/// What:
+///  Finds the notification recorder binary the private-bus tests run commands under.
+/// Why:
+///  The recorder owns the private `dbus-daemon` and recording notification service,
+///  so a test never opens this machine's session bus or copies that setup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function notificationRecorder(repository: string): string
+/// ```
+pub fn notification_recorder(repository: &std::path::Path) -> PathBuf {
+    let name = "monochromatic-nested-wayland-session-notification-recorder";
+    let build_folders = ["release", "debug"];
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    for folder in build_folders {
+        candidates.push(
+            repository
+                .join("package/nested-wayland-session/cli/target")
+                .join(folder)
+                .join(name),
+        );
+    }
+    for candidate in &candidates {
+        if candidate.is_file() {
+            return candidate.clone();
+        }
+    }
+    panic!(
+        "the notification recorder is not built (looked for {}); build it with `mise run //package/nested-wayland-session/cli:build:debug`",
+        candidates
+            .iter()
+            .map(|path| return path.display().to_string())
+            .collect::<Vec<String>>()
+            .join(", ")
+    );
 }
 
 /// What:
