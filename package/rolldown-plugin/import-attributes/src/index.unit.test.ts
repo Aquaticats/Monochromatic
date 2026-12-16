@@ -144,7 +144,15 @@ const RESOLVE_OPTIONS: ResolveIdExtraOptions = {
   kind: 'import-statement',
   importerRawId: undefined,
   importerAttributes: {},
+  importerPhase: 'evaluation',
 };
+
+/** Own names on `Object.prototype` that a plain handler map would answer for. */
+const INHERITED_HANDLER_KEYS: readonly string[] = [
+  'constructor',
+  '__proto__',
+  'toString',
+];
 
 /**
  Resolves one specifier through the plugin's hook with the given context.
@@ -216,6 +224,7 @@ async function callLoad({
     {
       rawId: id,
       attributes: {},
+      phase: 'evaluation',
     },
   );
 }
@@ -334,6 +343,17 @@ await describe({
           id: `/project/schema.sql?${ATTR_QUERY_KEY}=unknown`,
         },),).toBeNull();
       },
+    },),
+    ...INHERITED_HANDLER_KEYS.map(function mapInheritedKey(key,) {
+      return it({
+        name: `leaves a marked ID whose type is the inherited object key ${key} to other loaders`,
+        fn: async () => {
+          expect(await callLoad({
+            plugin: importAttributesPlugin(),
+            id: `/project/schema.sql?${ATTR_QUERY_KEY}=${key}`,
+          },),).toBeNull();
+        },
+      },);
     },),
 
     //endregion load
