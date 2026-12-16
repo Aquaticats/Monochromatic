@@ -94,7 +94,7 @@ pub const RECURSE_SUBMODULES: u16 = 19;
 ///  writes the force flag Git reads for creation,
 ///  move/rename and deletion,
 ///  and an occurrence (including `--no-force`) keeps a branch creation out of the stranded-commit allowance.
-pub const FORCE: u16 = 21;
+pub(crate) const FORCE: u16 = 21;
 
 /// What:
 ///  `pub const NAME: &[OptionSpec] = &[...]` is a table baked into the program.
