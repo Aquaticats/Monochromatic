@@ -1,28 +1,41 @@
 /**
- Cross-process lock around the shared shadow log's read, deduplicate, append and
- trim section.
+ Cross-process lock around the shadow log's read, deduplicate, append and trim.
 
- The pi writer and the Claude Code `cccd` handler append to one file, and the
- trim both packages now run rewrites it, so an append and a trim that overlap
- would drop records. This lock is the same directory the Claude Code handler's
- `log-lock.ts` takes, `<log>.lock`, made with an atomic `mkdir`, so the two
- writers serialize with each other and with themselves.
+ Hook invocations overlap once a host runs them asynchronously,
+ so two same-event records can scan the log before either appends.
+ The lock serializes that section across processes;
+ when it cannot be taken in time the section does not run and the caller is told
+ by {@link ShadowLogLockUnavailableError}. No section runs unlocked, so an
+ append and a trim never race each other.
 
- When the lock cannot be taken in time the section does not run and the caller
- is told by {@link ShadowLogLockUnavailableError}. No section runs unlocked, so
- an append and a trim never race each other.
+ The lock is a directory beside the log holding the record of the process that
+ took it. A lock is taken over only when that recorded process is proven gone,
+ never because the lock looks old, and a removal moves the directory aside and
+ checks it is still the judged one before discarding it, so a live holder's
+ lock is never deleted by a peer's reclaim.
 
  @module
  */
 
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import {
-  mkdir,
-  rmdir,
-  stat,
-} from 'node:fs/promises';
 import { setTimeout as delay, } from 'node:timers/promises';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { lstat, } from 'node:fs/promises';
 
+import {
+  createSelfOwnerRecord,
+  PLATFORM_ABSENT,
+  sameOwnerRecord,
+  type LockOwnerRecord,
+} from './shadow-log-lock-owner.ts';
+import {
+  inspectLock,
+  takeOver,
+} from './shadow-log-lock-reclaim.ts';
+import {
+  readOwnerRecord,
+  takeDirectoryLock,
+} from './shadow-log-lock-records.ts';
+import { removeJudgedEntry, } from './shadow-log-lock-removal.ts';
 import { ShadowLogLockUnavailableError, } from './shadow-log-lock-unavailable-error.ts';
 
 /**
@@ -36,16 +49,15 @@ const loggerForLock = tagged({ tag: 'pi-cost-dismissal-log-lock', },);
 const LOCK_PATH_SUFFIX = '.lock' as const;
 
 /**
- Age past which a lock directory counts as abandoned by a killed process, so
- the next section may reclaim it.
+ Age past which a lock directory without an owner record counts as abandoned,
+ kept for directories an older writer left behind.
  */
 const LOCK_STALE_MS = 5_000;
 
 /**
  Longest total wait for the lock before the section is refused.
 
- Twice {@link LOCK_STALE_MS} so a waiting run outlives staleness and reclaims an
- abandoned lock instead of degrading.
+ Twice {@link LOCK_STALE_MS} so a waiting run outlives a legacy stale directory.
  */
 const LOCK_RETRY_BUDGET_MS = 10_000;
 
@@ -59,7 +71,7 @@ const LOCK_RETRY_INTERVAL_MS = 25;
  */
 type ShadowLogLockBounds = {
   /**
-   Age past which an existing lock directory counts as abandoned.
+   Age past which an ownerless lock directory counts as abandoned.
    */
   readonly staleMs: number;
 
@@ -69,13 +81,15 @@ type ShadowLogLockBounds = {
   readonly retryBudgetMs: number;
 
   /**
-   Pause between lock take attempts.
+   Pause between take attempts.
    */
   readonly retryIntervalMs: number;
 };
 
 /**
- Production lock bounds.
+ Production lock bounds: staleness {@link LOCK_STALE_MS},
+ budget {@link LOCK_RETRY_BUDGET_MS},
+ interval {@link LOCK_RETRY_INTERVAL_MS}.
  */
 const PRODUCTION_LOCK_BOUNDS: ShadowLogLockBounds = {
   staleMs: LOCK_STALE_MS,
@@ -93,149 +107,238 @@ type ShadowLogLockHandle = {
   readonly lockPath: string;
 
   /**
+   Record naming this holding.
+   */
+  readonly owner: LockOwnerRecord;
+
+  /**
    Releases the lock directory when the `await using` scope exits.
    */
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
 /**
- Reports whether the lock directory was left behind by a killed process.
+ Releases a held lock directory only when it still carries this holding's record.
 
- @param lockPath - Lock directory to inspect
+ @param lockPath - lock directory to release
 
- @returns whether the lock is older than {@link LOCK_STALE_MS}
-
- @example
- ```ts
- await isLockStale({ lockPath: '/state/shadow.jsonl.lock' });
- ```
- */
-async function isLockStale(
-  {
-    lockPath,
-    staleMs,
-  }: {
-    readonly lockPath: string;
-    readonly staleMs: number;
-  },
-): Promise<boolean> {
-  try {
-    /**
-     Lock directory metadata, whose mtime is the take time.
-     */
-    const lockStat = await stat(lockPath,);
-    return (Date.now() - lockStat.mtimeMs) > staleMs;
-  } catch (error) {
-    loggerForLock.debug(`lock vanished while inspected: ${String(error,)}`,);
-    return false;
-  }
-}
-
-/**
- Removes the lock directory, tolerating one a peer already reclaimed.
-
- @param lockPath - Lock directory to remove
+ @param owner - record this holding wrote
 
  @example
  ```ts
- await releaseLock({ lockPath: '/state/shadow.jsonl.lock' });
+ await releaseOwnLock({ lockPath, owner });
  ```
  */
-async function releaseLock(
+async function releaseOwnLock(
   {
     lockPath,
+    owner,
   }: {
     readonly lockPath: string;
+    readonly owner: LockOwnerRecord;
   },
 ): Promise<void> {
   try {
-    await rmdir(lockPath,);
+    /**
+     Metadata of the lock directory before conditional removal.
+     */
+    const lockStat = await lstat(lockPath,);
+    /**
+     Owner record the directory currently carries, or the absent sentinel.
+     */
+    const current = await readOwnerRecord(lockPath,);
+    if (!sameOwnerRecord({
+      left: current,
+      right: owner,
+    },)) {
+      loggerForLock.debug(`lock ${lockPath} no longer carries this holding's record`,);
+      return;
+    }
+    await removeJudgedEntry({
+      path: lockPath,
+      kind: 'lock',
+      expected: {
+        ino: lockStat.ino,
+        dev: lockStat.dev,
+        owner,
+      },
+    },);
   } catch (error) {
-    loggerForLock.warn(`lock directory did not release cleanly: ${String(error,)}`,);
+    loggerForLock.debug(`lock ${lockPath} was already gone: ${String(error,)}`,);
   }
 }
 
 /**
- Runs one take attempt: create the lock directory,
- or reclaim and report a retry when a stale lock blocks it.
+ Builds the disposable handle for a taken lock.
 
- @param lockPath - Lock directory to take
+ @param lockPath - lock directory this handle releases
 
- @returns whether this attempt now holds the lock
+ @param owner - record this holding wrote
+
+ @returns handle whose disposal releases only its own lock
 
  @example
  ```ts
- await tryTakeLock({ lockPath: '/state/shadow.jsonl.lock' });
+ await using lock = createLockHandle({ lockPath, owner });
+ ```
+ */
+function createLockHandle(
+  {
+    lockPath,
+    owner,
+  }: {
+    readonly lockPath: string;
+    readonly owner: LockOwnerRecord;
+  },
+): ShadowLogLockHandle {
+  return {
+    lockPath,
+    owner,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await releaseOwnLock({
+        lockPath,
+        owner,
+      },);
+    },
+  };
+}
+
+/**
+ Runs one take attempt: create the lock directory, or reclaim one whose holder is proven gone.
+
+ @param lockPath - lock directory to take
+
+ @param owner - record this attempt would write
+
+ @param staleMs - age bound for ownerless legacy directories
+
+ @returns the owner record when this attempt holds the lock, otherwise the absent sentinel
+
+ @example
+ ```ts
+ await tryTakeLock({ lockPath: '/state/shadow.jsonl.lock', owner, staleMs: 5_000 });
  ```
  */
 async function tryTakeLock(
   {
     lockPath,
+    owner,
     staleMs,
   }: {
     readonly lockPath: string;
+    readonly owner: LockOwnerRecord;
     readonly staleMs: number;
   },
-): Promise<boolean> {
-  try {
-    await mkdir(lockPath,);
-    return true;
-  } catch (error) {
-    loggerForLock.debug(`lock take failed: ${String(error,)}`,);
-    if (await isLockStale({
-      lockPath,
-      staleMs,
-    },)) {
-      loggerForLock.debug('reclaiming an abandoned log lock',);
-      await releaseLock({ lockPath, },);
-    }
-    return false;
+): Promise<LockOwnerRecord | typeof PLATFORM_ABSENT> {
+  if (await takeDirectoryLock({
+    lockPath,
+    owner,
+  },)) return owner;
+  /**
+   What is now found at the lock path.
+   */
+  const inspection = await inspectLock({
+    lockPath,
+    staleMs,
+  },);
+  if (inspection.shape === 'held') {
+    loggerForLock.debug(
+      `lock ${lockPath} is held${inspection.owner === undefined ? '' : ` by process ${String(inspection.owner
+        .pid,)}`}`,
+    );
+    return PLATFORM_ABSENT;
   }
+  if (inspection.shape !== 'gone') {
+    if (inspection.shape === 'unknown') loggerForLock.warn(`lock ${lockPath} cannot be judged: ${inspection.what}`,);
+    return PLATFORM_ABSENT;
+  }
+  loggerForLock.debug(`reclaiming lock ${lockPath} whose holder is proven gone`,);
+  if (!(await takeOver({
+    lockPath,
+    inspection,
+    owner,
+    staleMs,
+  },))) return PLATFORM_ABSENT;
+  return owner;
 }
 
 /**
- Runs the critical section with a taken lock held,
- releasing the lock when the section settles.
+ Reports whether a take sequence's retry budget still allows another attempt.
 
- @param lockPath - Lock directory the section holds
+ @param startedAt - when the first take started
 
- @param work - Critical section to run
+ @param budgetMs - longest total wait before the section is refused
+
+ @returns whether another attempt fits inside the budget
+
+ @example
+ ```ts
+ takeBudgetRemains({ startedAt: Date.now(), budgetMs: 10_000 });
+ ```
+ */
+function takeBudgetRemains(
+  {
+    startedAt,
+    budgetMs,
+  }: {
+    readonly startedAt: number;
+    readonly budgetMs: number;
+  },
+): boolean {
+  return (Date.now() - startedAt) < budgetMs;
+}
+
+/**
+ Runs the critical section with a held lock, releasing it when the section settles.
+
+ @param lockPath - lock directory the section holds
+
+ @param owner - record this holding wrote
+
+ @param work - critical section to run
 
  @returns whatever the critical section returns
 
  @example
  ```ts
- await runSectionUnderLock({ lockPath: '/state/shadow.jsonl.lock', work: append });
+ await runSectionUnderLock({ lockPath, owner, work: append });
  ```
  */
 async function runSectionUnderLock<TWorkResult,>(
   {
     lockPath,
+    owner,
     work,
   }: {
     readonly lockPath: string;
+    readonly owner: LockOwnerRecord;
     readonly work: () => Promise<TWorkResult> | TWorkResult;
   },
 ): Promise<TWorkResult> {
   /**
-   Held lock, released when this scope exits.
+   Held lock, disposed at scope exit.
    */
-  await using _held: ShadowLogLockHandle = {
+  await using lock = createLockHandle({
     lockPath,
-    async [Symbol.asyncDispose](): Promise<void> {
-      await releaseLock({ lockPath, },);
-    },
-  };
-  loggerForLock.debug(`shadow log section running under the lock ${lockPath}`,);
+    owner,
+  },);
+  loggerForLock.debug(`shadow log section running under the lock ${lock.lockPath}`,);
   return await work();
 }
 
 /**
- Runs one shadow log critical section under the log's cross-process lock.
+ Runs one shadow log critical section under the shadow log's cross-process lock.
 
- @param logPath - Shadow log whose section to serialize
+ The lock is a directory beside the log, taken with an atomic mkdir and carrying
+ the holder's record. Takes wait out a live holder and reclaim only a lock proven
+ abandoned; when the retry budget expires the section does not run and throws
+ {@link ShadowLogLockUnavailableError}, so no section ever runs unlocked.
 
- @param work - Critical section to serialize
+ @param logPath - shadow log whose section to serialize
+
+ @param work - critical section to serialize
+
+ @param bounds - timing bounds, for tests and disposable runs
 
  @returns whatever the critical section returns
 
@@ -256,7 +359,7 @@ async function withShadowLogLock<TWorkResult,>(
   },
 ): Promise<TWorkResult> {
   /**
-   Lock directory identity, derived from the log it protects.
+   Lock directory derived from the log it protects.
    */
   const lockPath = `${logPath}${LOCK_PATH_SUFFIX}`;
   /**
@@ -267,20 +370,31 @@ async function withShadowLogLock<TWorkResult,>(
    When the first take started, for the retry budget check.
    */
   const startedAt = Date.now();
-  while ((Date.now() - startedAt) < activeBounds.retryBudgetMs) {
-    /* oxlint-disable eslint/no-await-in-loop -- take attempt N+1 must wait for attempt N's stale check and pause. */
+  /**
+   Record this run writes into the lock it takes.
+   */
+  const owner = await createSelfOwnerRecord();
+  while (takeBudgetRemains({
+    startedAt,
+    budgetMs: activeBounds.retryBudgetMs,
+  },)) {
+    /* oxlint-disable eslint/no-await-in-loop -- take attempt N+1 must wait for attempt N's check and pause. */
     /**
-     Whether this attempt now holds the lock.
+     Record of the lock when this attempt holds it, otherwise the absent sentinel.
      */
-    const taken = await tryTakeLock({
+    const held = await tryTakeLock({
       lockPath,
+      owner,
       staleMs: activeBounds.staleMs,
     },);
     /* oxlint-enable eslint/no-await-in-loop */
-    if (taken) return runSectionUnderLock({
-      lockPath,
-      work,
-    },);
+    if (held !== PLATFORM_ABSENT) {
+      return runSectionUnderLock({
+        lockPath,
+        owner: held,
+        work,
+      },);
+    }
     // oxlint-disable-next-line eslint/no-await-in-loop -- retry attempt N+1 must wait for attempt N's backoff pause.
     await delay(activeBounds.retryIntervalMs,);
   }
