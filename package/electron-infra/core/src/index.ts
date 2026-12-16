@@ -42,6 +42,10 @@ export {
   type ElectronAppStageOptions,
   type StaticAssetMapping,
 } from './stage.js';
+export {
+  expectOkControlCommand,
+  sendControlCommand,
+} from './wayland-control.js';
 export { waitForSuccessfulExit, } from './wayland-process.js';
 export { type ExpectedObservedState, } from './wayland-state.js';
 export {
