@@ -256,13 +256,15 @@ export async function checkScopeCoverage({
 }
 
 /**
- Take a repeated option and its value out of a command line.
+ Take an option and its value out of a command line, rejecting a second occurrence.
 
  @param options - command-line arguments
  
  @param flag - the option, such as `--shard`
  
  @returns the value after the first occurrence, if any, and the arguments without that option and value
+ 
+ @throws CargoMutantsToolingError when the option is given more than once
  
  @example
  ```ts
@@ -289,6 +291,8 @@ function takeOption({
       present: false,
       rest: [...options],
     };
+  if (options.indexOf(flag, at + 2) !== (-1))
+    throw new CargoMutantsToolingError(`${flag} is given more than once; pass it once.`);
   /**
    Value after the option.
    */

@@ -53,6 +53,13 @@ await describe({
             });
           },
         }),
+        it({
+          name: 'rejects a second --shard, naming the flag, instead of leaving its value in the rest',
+          fn: async () => {
+            expect(failureOf(() => takeShard(['--shard', '1/3', '--core', '--shard', '2/3'])))
+              .toBe('--shard is given more than once; pass it once.');
+          },
+        }),
         ...[
           [['--shard', '3/3'], '3/3'],
           [['--shard', '4/3'], '4/3'],
@@ -97,6 +104,13 @@ await describe({
           fn: async () => {
             expect(failureOf(() => takeMutantRegex(['--re', '']))).toBe('--re needs a mutant-name regex.');
             expect(failureOf(() => takeMutantRegex(['--re']))).toBe('--re needs a mutant-name regex.');
+          },
+        }),
+        it({
+          name: 'rejects a second --re, naming the flag, instead of leaving its pattern in the rest',
+          fn: async () => {
+            expect(failureOf(() => takeMutantRegex(['--re', 'Foo::bar', '--core', '--re', 'Baz::qux'])))
+              .toBe('--re is given more than once; pass it once.');
           },
         }),
       ],
