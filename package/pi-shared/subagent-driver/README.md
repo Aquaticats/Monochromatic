@@ -5377,6 +5377,10 @@ each written as `--name=value`:
   so a cap that leaves no room for Pi's retry budget ends a run as `turn-cap`.
 - `--session`:
   a session file to resume.
+  Resume it under the name and branch of the run it comes from:
+  the session keeps its shell in the worktree it was started in,
+  so a run that resumes it under another name edits and commits in the old worktree and leaves its own empty
+  (met twice on 2026-12-15).
   It stays one argument,
   so a path holding spaces is safe.
 - `--retry-cap`:
