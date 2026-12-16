@@ -105,3 +105,11 @@ export { setupToolbarHandlers, } from './client/toolbar-handlers.ts';
  @internal
  */
 export { setSvgBackground, } from './client/background.ts';
+
+/**
+ Page rendering, exported so tests can cover the script-data JSON escaping that
+ embeds background markup inside the generated document.
+
+ @internal
+ */
+export { renderPage, } from './page.ts';
