@@ -19,7 +19,6 @@
 use super::commit::{
     git_text,
     remove_settled,
-    wrapped_commit,
 };
 use super::merge_at_once_index::{
     Held,
@@ -38,9 +37,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// How long a control waits for a paused merge to reach its marker.
-const MARKER_PATIENCE: Duration = Duration::from_secs(120);
 
 /// The commit where the merge writes no path the person has work in:
 /// another session's staged file,
