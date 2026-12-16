@@ -36,7 +36,7 @@ and the section below says what counts as nothing.
 
 ## Solution
 
-If the hook process meets its 45,000 ms runtime bound before its judgement finishes, it returns a `PreToolUse` refusal naming that bound and telling the caller to run the call again, so a call never runs unjudged (`DEFAULT_HOOK_DEADLINE_MS` in `package/claude-code-plugin/source/src/runtime/handler-runtime.ts`). Because this entry passes `deadlineAnswer`, the hook runtime also writes a claim about the run before the handler works, naming that bound (`package/claude-code-plugin/source/src/runtime/hook-run-claim.ts`), and the watcher `package/claude-cpu-cap/daemon` leaves the run alone until its bound is over plus one watcher interval; a run of it still standing past its bound is ended by the watcher with a line saying a call went through unjudged by it.
+If the hook process meets its 45,000 ms runtime bound before its judgement finishes, it returns a `PreToolUse` refusal naming that bound and telling the caller to run the call again, so a call never runs unjudged (`DEFAULT_HOOK_DEADLINE_MS` in `package/claude-code-plugin/source/src/runtime/handler-runtime.ts`). Because this entry passes `deadlineAnswer`, the hook runtime also writes a claim about the run in the background while the handler works, naming that bound (`package/claude-code-plugin/source/src/runtime/hook-run-claim.ts`), and the watcher `package/claude-cpu-cap/daemon` leaves the run alone until its bound is over plus one watcher interval; a run of it still standing past its bound is ended by the watcher with a line saying a call went through unjudged by it.
 
 The handler implements denial responses for six cases:
 

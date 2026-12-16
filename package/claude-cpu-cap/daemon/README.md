@@ -456,7 +456,8 @@ The runtime writes one claim file in the background while its handler works, at
 and under `~/.local/state/monochromatic/hook-run-claims/<pid>.json` only when that variable is unset or empty
 (or at `MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR` when overridden), holding `pid`, `startTicks` and `deadlineMs`,
 and removes it when the run ends.
-The watcher reads that file through `CPU_WATCH_HOOK_CLAIMS_DIR`, defaulting to the same runtime folder and the same home fallback.
+The watcher reads that file through `CPU_WATCH_HOOK_CLAIMS_DIR`, defaulting to the same runtime folder
+and the same home fallback.
 
 When the claim names the run the process table judged (same process id and start time),
 the watcher leaves the run alone while its process has lived less than the claimed bound plus one of the watcher's own

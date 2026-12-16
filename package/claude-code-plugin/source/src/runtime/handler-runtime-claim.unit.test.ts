@@ -257,7 +257,7 @@ function expectAnswerBeforeTimeout(run: ChildRun, expectedStdout: string,): void
 }
 
 await describe({
-  name: '',
+  name: 'hook runtime claim controls',
   children: [
     it({
       name: 'the deadline runs and answers while the claim writer never returns',
