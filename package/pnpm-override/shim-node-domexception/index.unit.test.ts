@@ -164,7 +164,7 @@ await describe({
             expect(error,).toBeInstanceOf(globalThis.DOMException,);
             expect(error.name,).toBe('BadThingsError',);
             expect(error.message,).toBe('bad message',);
-            expect(error.code,).toBe(0,);
+            expect(Reflect.get(error, 'code',),).toBe(0,);
             expect(ShimDOMException.INDEX_SIZE_ERR,).toBe(globalThis.DOMException.INDEX_SIZE_ERR,);
             expect(ShimDOMException.DOMSTRING_SIZE_ERR,).toBe(globalThis.DOMException.DOMSTRING_SIZE_ERR,);
           },
