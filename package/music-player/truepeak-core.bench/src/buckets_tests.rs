@@ -32,6 +32,15 @@ const HOT_PEAK: f32 = 1.0;
 /// The slot the bones profile points at.
 const HOT_SLOT: usize = 10;
 
+/// A bones profile whose slots cover one corpus bin each,
+///  so a slot index is also a bin index in these fixtures.
+fn bones_profile(slots: Vec<usize>) -> BonesProfile {
+    return BonesProfile {
+        slot_secs: BIN_SECONDS,
+        slots,
+    };
+}
+
 /// A flat long track of `FLAT_PEAK` under `path`.
 fn flat_track(path: &str) -> Track {
     return track(
@@ -71,8 +80,8 @@ fn each_long_track_pays_its_bucket_coverage_and_carries_its_margin() {
         .iter()
         .map(|&(path, bucket)| return (path.to_owned(), bucket))
         .collect();
-    let bones: HashMap<String, Vec<usize>> =
-        HashMap::from([("bones.flac".to_owned(), vec![HOT_SLOT])]);
+    let bones: HashMap<String, BonesProfile> =
+        HashMap::from([("bones.flac".to_owned(), bones_profile(vec![HOT_SLOT]))]);
     let short_secs = policy.short_scan_max_secs as u64;
     let mut tracks = vec![track(
         "short.flac",
@@ -137,7 +146,7 @@ fn a_bones_profile_seeds_the_hot_slot() {
     let bins = bins_with_one_hot(LONG_SECS as usize, QUIET_PEAK, HOT_SLOT, HOT_PEAK);
     let tracks = [track(path, LONG_SECS, HOT_PEAK, bins)];
     let buckets = HashMap::from([(path.to_owned(), Bucket::Flac)]);
-    let bones = HashMap::from([(path.to_owned(), vec![HOT_SLOT])]);
+    let bones = HashMap::from([(path.to_owned(), bones_profile(vec![HOT_SLOT]))]);
     let (decoded, rows) = evaluate_buckets(&tracks, &policy, &buckets, &bones);
     assert_eq!(rows.len(), 1);
     assert!(
@@ -190,7 +199,7 @@ const SECOND_TO_LAST_BIN: usize = LONG_SECS as usize - 2;
 fn a_hot_slot_past_the_last_bin_seeds_the_last_two_bins() {
     let bins = bins_with_one_hot(LONG_SECS as usize, QUIET_PEAK, SECOND_TO_LAST_BIN, HOT_PEAK);
     let track = track("past-the-end.flac", LONG_SECS, HOT_PEAK, bins);
-    let bones = vec![SLOT_PAST_THE_LAST_BIN];
+    let bones = bones_profile(vec![SLOT_PAST_THE_LAST_BIN]);
     let (peak, decoded) = hybrid_probe(&track, TWO_BIN_COVERAGE, 0.0, Some(&bones));
     assert_eq!(
         decoded,
@@ -201,4 +210,23 @@ fn a_hot_slot_past_the_last_bin_seeds_the_last_two_bins() {
         levels_match(peak_dbtp_or_silence(peak), peak_dbtp(f64::from(HOT_PEAK))),
         "the seed must measure bin {SECOND_TO_LAST_BIN} beside the last bin {LAST_BIN}, got peak {peak}",
     );
+}
+
+/// What:
+///  a profile row states its slot width and an older row without one takes a tenth of a second.
+#[test]
+fn a_profile_row_reads_its_slot_seconds_and_defaults_to_a_tenth() {
+    let stated: ProfileRow = serde_json::from_value(serde_json::json!({
+        "path": "a.flac",
+        "slotSecs": BIN_SECONDS,
+        "bytes": [1],
+    }))
+    .expect("read a row with a slot width");
+    assert_eq!(stated.slot_secs, BIN_SECONDS);
+    let old: ProfileRow = serde_json::from_value(serde_json::json!({
+        "path": "a.flac",
+        "bytes": [1],
+    }))
+    .expect("read a row without a slot width");
+    assert_eq!(old.slot_secs, DEFAULT_SLOT_SECONDS);
 }
