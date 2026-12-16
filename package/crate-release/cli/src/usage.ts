@@ -14,6 +14,7 @@ import {
   defaultUserAgent,
   defaultWorkflow,
   registryFileName,
+  releaseCommitOutput,
   releaseHosts,
   releaseWorkflow,
 } from './constants.ts';
@@ -102,6 +103,8 @@ Required:
 
 Options:
   --max-attempts <n>    most sends, the first included (default ${String(defaultPushAttempts)})
+  --commit-output <file> append the created commit's object name as ${releaseCommitOutput} to this workflow output
+                        file, so the release workflow can hand the checked commit to the publish job
   --root <dir>          checkout that holds the commit (default: the checkout that holds this package)
   --help                print this text
 `;

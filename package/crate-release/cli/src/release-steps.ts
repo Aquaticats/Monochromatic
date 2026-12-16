@@ -68,7 +68,7 @@ export function lockFileBeside(manifestPath: string): string {
  crate), so the lock refresh changes its lockfile only; naming the lockfile keeps that change in the commit, where a
  refreshed but uncommitted lockfile would stay stale on the branch.
 
- @param options - validated release options
+ @param options - validated release options, or a crate registry entry's path fields
 
  @returns repository-relative paths, each once, in commit order
 
@@ -77,7 +77,11 @@ export function lockFileBeside(manifestPath: string): string {
  commitPaths(options);
  ```
  */
-export function commitPaths(options: ReleaseOptions): readonly string[] {
+export function commitPaths(options: ReleaseOptions | {
+  readonly crateDirectory: string;
+  readonly pinFiles: readonly string[];
+  readonly lockDirectories: readonly string[];
+}): readonly string[] {
   /**
    Manifests whose version or pin moves, crate first.
    */
