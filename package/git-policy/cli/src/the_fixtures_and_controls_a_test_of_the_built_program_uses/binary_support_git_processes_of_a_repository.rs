@@ -360,18 +360,21 @@ pub fn git_processes_at_work_in(repository: &Path) -> Vec<GitProcessAtWork> {
         let Ok(pid) = name.parse::<i32>() else {
             continue;
         };
-        let Some((state, name)) = state_and_name_of(pid) else {
+        let Some((state, process_name)) = state_and_name_of(pid) else {
             continue;
         };
         if matches!(state, 'Z' | 'X') {
             continue;
         }
-        if name != "git" && !name.starts_with("git-") {
+        if process_name != "git" && !process_name.starts_with("git-") {
             continue;
         }
         let is_git: bool = match is_real_git(pid, git_binary.as_path()) {
             Some(known) => known,
-            None => name == "git" || (name.starts_with("git-") && name != "git-lfs"),
+            None => {
+                process_name == "git"
+                    || (process_name.starts_with("git-") && process_name != "git-lfs")
+            }
         };
         if !is_git || !works_in_repository(pid, canonical_repository.as_path()) {
             continue;
