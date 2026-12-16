@@ -16,7 +16,8 @@ const PANEL_Z_INDEX = 100;
 export const SIDE_DRAWER_PANEL_STYLES: string = `
   .panel {
     position: fixed;
-    inset: 0;
+    inset-block: 0;
+    inset-inline: 0;
     margin: 0;
     padding-block: 0;
     padding-inline: 0;

@@ -27,6 +27,7 @@
 import {
   cssCalc,
   cssCommaList,
+  cssCompounded,
   cssInt,
   cssPercent,
   cssRem,
@@ -108,7 +109,8 @@ export function css(): string {
       rule: 'site-search .search-icon',
       decls: {
         position: 'absolute',
-        inset: '0',
+        'inset-block': cssInt(0,),
+        'inset-inline': cssInt(0,),
         display: 'flex',
         'align-items': 'center',
         'justify-content': 'center',
@@ -186,7 +188,8 @@ export function css(): string {
       rule: 'site-search .search-results, site-search .search-status',
       decls: {
         position: 'absolute',
-        inset: `${cssRem(SEARCH_COLLAPSED,)} 0 auto auto`,
+        'inset-block': cssCompounded([cssRem(SEARCH_COLLAPSED,), 'auto',],),
+        'inset-inline': cssCompounded(['auto', cssInt(0,),],),
         'min-inline-size': cssRem(SEARCH_EXPANDED,),
         'margin-block': cssInt(0,),
         'padding-block': cssRem(GAP_SMALL,),
