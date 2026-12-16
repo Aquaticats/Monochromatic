@@ -9453,9 +9453,10 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   A call makes the machine when the listing holds no machine of the round's prefix,
   which is the first three characters of the machine's name,
   prepares it once,
-  checks that this worktree's commit is pushed and fetches that full commit from its anonymous public remote on the
-  machine (refusing an unpushed commit here with the command that pushes it, and falling back to pushing this worktree's
-  snapshot with one line when the remote does not answer),
+  checks that this worktree's commit is pushed,
+  fetches that full commit from its anonymous public remote on the machine,
+  refuses an unpushed commit here with the command that pushes it,
+  falls back to pushing this worktree's snapshot with one line when the remote does not answer,
   runs the action's own cargo line
   and ends with its exit status;
   a `check` call also compiles the fuzz sidecar beside this package
@@ -10208,9 +10209,10 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   which is the first three characters of the machine's name,
   refuses a second machine of that prefix,
   prepares it,
-  fetches this worktree's full commit from its anonymous public remote on the machine (refusing an unpushed commit
-  here with the command that pushes it, and falling back to pushing this worktree's tracked files with one line when
-  the remote does not answer),
+  checks that this worktree's commit is pushed,
+  fetches that full commit from its anonymous public remote on the machine,
+  refuses an unpushed commit here with the command that pushes it,
+  falls back to pushing this worktree's tracked files with one line when the remote does not answer,
   runs the gate's own steps there,
   starts the package's three TypeScript checks beside them,
   streams the machine's output

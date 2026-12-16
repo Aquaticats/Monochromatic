@@ -1880,10 +1880,10 @@ through the ZFS guest recipe's own `create`
 which refuses a name a listing holds,
 and removes a machine its own create could not finish).
 It then prepares the machine,
-checks that this worktree's commit is pushed and fetches that full commit from its anonymous public remote on the
-machine
-(a commit that is not pushed is refused here with the command that pushes it, before a machine is made;
-when the remote does not answer the call pushes this worktree's snapshot as before and prints one line saying so),
+checks that this worktree's commit is pushed,
+fetches that full commit from its anonymous public remote on the machine,
+refuses a commit that is not pushed here with the command that pushes it before a machine is made,
+pushes this worktree's snapshot as before with one line saying so when the remote does not answer,
 and runs the action's cargo line.
 The four cargo lines are the local tasks' own,
 word for word,
