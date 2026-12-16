@@ -81,6 +81,30 @@ function hexToRgb(hex: string,): {
 }
 
 /**
+ Restores the overlay markup when its using scope ends, on success and on
+ every failure path.
+
+ @param overlay - live SVG overlay element the page loop replaces
+
+ @param html - overlay markup saved before the export began
+
+ @returns disposable that puts the saved markup back
+ */
+function restoreOverlayHtml({
+  overlay,
+  html,
+}: {
+  readonly overlay: HTMLDivElement;
+  readonly html: string;
+},): Disposable {
+  return {
+    [Symbol.dispose](): void {
+      overlay.innerHTML = html;
+    },
+  };
+}
+
+/**
  Exports all pages as a multi-page PDF file.
  
  Pages are gathered with {@link snapshotAllPages}, each rendered with
@@ -123,6 +147,13 @@ export async function exportAsPdf(deps: ExportDeps,): Promise<void> {
    Save overlay HTML to restore after export
    */
   const savedOverlayHtml = overlay.innerHTML;
+  /**
+   Restores the live overlay when the function leaves, whether the export succeeds or throws.
+   */
+  using _restoreOverlayHtml = restoreOverlayHtml({
+    overlay,
+    html: savedOverlayHtml,
+  },);
 
   //region PDF document setup (all dimensions in points)
   /**
@@ -236,11 +267,6 @@ export async function exportAsPdf(deps: ExportDeps,): Promise<void> {
     //endregion Overlay text
   }
   //endregion Render each page
-
-  /**
-   Restore overlay to its original state
-   */
-  overlay.innerHTML = savedOverlayHtml;
 
   doc.save('doodle.pdf',);
 }

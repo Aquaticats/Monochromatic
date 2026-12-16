@@ -192,6 +192,14 @@ export const exportBtn: HTMLButtonElement = requireElement({
 },);
 
 /**
+ Export failure alert element
+ */
+export const exportError: HTMLDivElement = requireElement({
+  selector: '#export-error',
+  Ctor: HTMLDivElement,
+},);
+
+/**
  Export format dropdown
  */
 export const formatSelect: HTMLSelectElement = requireElement({

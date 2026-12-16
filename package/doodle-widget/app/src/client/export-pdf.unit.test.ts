@@ -60,7 +60,7 @@ const PAGE_WIDTH_PX = 816;
 /**
  Page height in CSS pixels used by the fake container and canvas context.
  */
-const PAGE_HEIGHT_PX = 1056;
+const PAGE_HEIGHT_PX = 1_056;
 
 /**
  Valid PNG bytes read from the package asset, so a control reaches its planted
@@ -78,6 +78,29 @@ const VALID_PNG_BYTES = new Uint8Array(
 );
 
 /**
+ Text entry with a non-numeric horizontal position, so the PDF text composition
+ step receives NaN and jsPDF's real doc.text rejects.
+ */
+const INVALID_TEXT_ENTRY = {
+  value: 'annotation',
+  style: {
+    insetInlineStart: 'not-a-percent',
+    insetBlockStart: '20%',
+  },
+  dataset: {
+    color: '#000000',
+    fontSize: '20',
+  },
+};
+
+/**
+ Error text thrown by jsPDF 4.2.1 `doc.text` for NaN coordinates, from the
+ installed producer at package/doodle-widget/app/node_modules/jspdf/dist/jspdf.node.js:4370
+ (browser build dist/jspdf.es.js:3812).
+ */
+const TEXT_STEP_FAILURE_MESSAGE = 'Invalid arguments passed to jsPDF.text';
+
+/**
  Prefix the widget shows before the caught export error's own text.
  */
 const EXPORT_ERROR_PREFIX = 'Export failed: ';
@@ -85,13 +108,7 @@ const EXPORT_ERROR_PREFIX = 'Export failed: ';
 /**
  One failure the test plants at the named export step.
  */
-type FailureAt =
-  | 'image-decode'
-  | 'convert-to-blob'
-  | 'array-buffer'
-  | 'add-image'
-  | 'text'
-  | 'save';
+type FailureAt = 'image-decode' | 'convert-to-blob' | 'array-buffer' | 'add-image' | 'text' | 'save' | 'none';
 
 /**
  Failure steps and the planted message each control must show to the person.
@@ -118,7 +135,7 @@ const PLANTED_FAILURES: readonly {
   },
   {
     failureAt: 'text',
-    message: 'planted text failure',
+    message: TEXT_STEP_FAILURE_MESSAGE,
   },
 ];
 
@@ -168,10 +185,25 @@ type FakeElement = {
 };
 
 /**
+ Text input stand-in returned by the fake text layer's querySelectorAll.
+ */
+type FakeTextInput = {
+  readonly value: string;
+  readonly style: {
+    readonly insetInlineStart: string;
+    readonly insetBlockStart: string;
+  };
+  readonly dataset: {
+    readonly color: string;
+    readonly fontSize: string;
+  };
+};
+
+/**
  Text layer stand-in exposing the querySelectorAll the exporters call.
  */
 type FakeTextLayer = {
-  querySelectorAll: (selector: string,) => unknown[];
+  querySelectorAll: (selector: string,) => readonly FakeTextInput[];
 };
 
 /**
@@ -251,30 +283,31 @@ function installGlobal({
  */
 function createFakeSvgNode(prototype: object,): FakeSvgNode {
   const attributes = new Map<string, string>();
-  const node = Object.assign(
-    Object.create(prototype,),
-    {
-      attributes,
-      setAttribute: function setAttribute(name: string, value: string,): void {
-        attributes.set(
-          name,
-          value,
-        );
-      },
-      getBoundingClientRect: function getBoundingClientRect() {
-        return {
-          left: 0,
-          top: 0,
-          width: PAGE_WIDTH_PX,
-          height: PAGE_HEIGHT_PX,
-        };
-      },
-      cloneNode: function cloneNode(_deep: boolean,): FakeSvgNode {
-        return createFakeSvgNode(prototype,);
-      },
+  const node: FakeSvgNode = {
+    attributes,
+    setAttribute: function setAttribute(name: string, value: string,): void {
+      attributes.set(
+        name,
+        value,
+      );
     },
+    getBoundingClientRect: function getBoundingClientRect() {
+      return {
+        left: 0,
+        top: 0,
+        width: PAGE_WIDTH_PX,
+        height: PAGE_HEIGHT_PX,
+      };
+    },
+    cloneNode: function cloneNode(_deep: boolean,): FakeSvgNode {
+      return createFakeSvgNode(prototype,);
+    },
+  };
+  Object.setPrototypeOf(
+    node,
+    prototype,
   );
-  return node as FakeSvgNode;
+  return node;
 }
 
 /**
@@ -347,14 +380,20 @@ function createFakeCanvasContext(): FakeCanvasContext {
 }
 
 /**
- Creates the text layer stand-in reading no text entries.
+ Creates the text layer stand-in exposing the given text entries.
+
+ @param options - entries the layer query returns
 
  @returns text layer stand-in
  */
-function createFakeTextLayer(): FakeTextLayer {
+function createFakeTextLayer({
+  entries,
+}: {
+  readonly entries: readonly FakeTextInput[];
+},): FakeTextLayer {
   return {
-    querySelectorAll: function querySelectorAll(_selector: string,): unknown[] {
-      return [];
+    querySelectorAll: function querySelectorAll(_selector: string,): readonly FakeTextInput[] {
+      return entries;
     },
   };
 }
@@ -369,9 +408,8 @@ function createFakeTextLayer(): FakeTextLayer {
 function installFakeBrowser({
   failureAt,
 }: {
-  readonly failureAt?: FailureAt;
+  readonly failureAt: FailureAt;
 },): Disposable {
-  const frames: Disposable[] = [];
   /**
    Image decode stand-in: rejects only for the image-decode failure step.
    */
@@ -429,36 +467,36 @@ function installFakeBrowser({
     };
   }
 
-  frames.push(installGlobal({
-    name: 'Image',
-    value: FakeImage,
-  },),);
-  frames.push(installGlobal({
-    name: 'XMLSerializer',
-    value: FakeXMLSerializer,
-  },),);
-  frames.push(installGlobal({
-    name: 'SVGSVGElement',
-    value: FakeSVGSVGElement,
-  },),);
-  frames.push(installGlobal({
-    name: 'OffscreenCanvas',
-    value: FakeOffscreenCanvas,
-  },),);
-  frames.push(installGlobal({
-    name: 'getComputedStyle',
-    value: function getComputedStyle() {
-      if (failureAt === 'text')
-        throw new Error('planted text failure',);
-      return { fontSize: '16px', };
-    },
-  },),);
-  frames.push(installGlobal({
-    name: 'document',
-    value: {
-      documentElement: {},
-    },
-  },),);
+  const frames: Disposable[] = [
+    installGlobal({
+      name: 'Image',
+      value: FakeImage,
+    },),
+    installGlobal({
+      name: 'XMLSerializer',
+      value: FakeXMLSerializer,
+    },),
+    installGlobal({
+      name: 'SVGSVGElement',
+      value: FakeSVGSVGElement,
+    },),
+    installGlobal({
+      name: 'OffscreenCanvas',
+      value: FakeOffscreenCanvas,
+    },),
+    installGlobal({
+      name: 'getComputedStyle',
+      value: function getComputedStyle() {
+        return { fontSize: '16px', };
+      },
+    },),
+    installGlobal({
+      name: 'document',
+      value: {
+        documentElement: {},
+      },
+    },),
+  ];
 
   return {
     [Symbol.dispose](): void {
@@ -478,7 +516,7 @@ function installFakeBrowser({
 function installAddImageStub({
   failureAt,
 }: {
-  readonly failureAt?: FailureAt;
+  readonly failureAt: FailureAt;
 },): Disposable {
   const api = jsPDF.API as unknown as { addImage?: unknown; };
   const original = api.addImage;
@@ -546,7 +584,7 @@ function captureUnhandledRejections(): Disposable & {
 async function runExportControl({
   failureAt,
 }: {
-  readonly failureAt?: FailureAt;
+  readonly failureAt: FailureAt;
 },): Promise<{
   readonly overlay: FakeElement;
   readonly exportError: FakeElement;
@@ -555,17 +593,17 @@ async function runExportControl({
 }> {
   const overlay = createFakeElement();
   const page = createFakeElement();
-  const textLayer = createFakeTextLayer();
+  const textLayer = createFakeTextLayer({
+    entries: failureAt === 'text'
+      ? [INVALID_TEXT_ENTRY,]
+      : [],
+  },);
   const exportError = createFakeElement();
   const formatSelect = createFakeElement();
   const exportBtn = createFakeElement();
   formatSelect.value = 'pdf';
-  using browser = installFakeBrowser({
-    ...(failureAt === undefined ? {} : { failureAt, }),
-  },);
-  using addImageStub = installAddImageStub({
-    ...(failureAt === undefined ? {} : { failureAt, }),
-  },);
+  using browser = installFakeBrowser({ failureAt, },);
+  using addImageStub = installAddImageStub({ failureAt, },);
   using rejections = captureUnhandledRejections();
   await using scratch = await mkdtempDisposable(join(scratchRoot(), 'doodle-widget-export-',),);
   const previousCwd = process.cwd();
@@ -574,8 +612,8 @@ async function runExportControl({
       join(scratch.path, 'doodle.pdf',),
       { recursive: true, },
     );
-    process.chdir(scratch.path,);
   }
+  process.chdir(scratch.path,);
   using restoreCwd = {
     [Symbol.dispose](): void {
       process.chdir(previousCwd,);
@@ -622,13 +660,18 @@ async function runExportControl({
     exportError: exportError as unknown as HTMLDivElement,
   },);
 
-  if (failureAt === undefined) {
+  if (failureAt === 'none') {
     exportError.hidden = false;
     exportError.textContent = 'Export failed: stale error';
   }
 
-  for (const listener of exportBtn.listeners.get('click',) ?? [])
-    await listener();
+  const clickListeners = exportBtn.listeners.get('click',)
+    ?? [];
+  await Promise.all(
+    clickListeners.map(async function callListener(listener,) {
+      await listener();
+    },),
+  );
   await settle();
 
   return {
@@ -642,7 +685,7 @@ async function runExportControl({
 //endregion Helpers
 
 await describe({
-  name: '',
+  name: 'PDF export failure cleanup',
   // The page state and fake globals are process-wide and each control replaces them.
   concurrency: 1,
   children: [
@@ -693,7 +736,7 @@ await describe({
           exportError,
           rejectionReasons,
           activeOverlayHtml,
-        } = await runExportControl({},);
+        } = await runExportControl({ failureAt: 'none', },);
         expect(overlay.innerHTML,).toBe(activeOverlayHtml,);
         expect(exportError.hidden,).toBe(true,);
         expect(exportError.textContent,).toBe('',);
