@@ -1053,8 +1053,8 @@ A package's verdict is clean only when the run exited zero and its last
 `Found <warnings> warnings and <errors> errors.` line reported zero of each;
 a missing summary fails,
 so a lost answer cannot look clean.
-A failed build fails an unlisted package without linting stale output
-and leaves a listed package out.
+A failed build fails the check without linting stale output,
+and the package is recorded red.
 The check's marker moved to `ci-push-checks-oxlint-packages-v3` with the per-package selection and its record state.
 
 Amended on 2026-12-16 by the round of the push lint check that lints what it changed and what was red:
