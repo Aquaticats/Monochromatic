@@ -36,11 +36,11 @@ use std::path::{
 /// Why:
 ///  Two:
 ///  the first attempt and one retry.
-///  The issue's fair pair measured a clone of ten worktrees at 177 s and the ignored-file copy at 268 s on 2026-12-15,
-///  so one more attempt costs no more than the clone it retries and saves the copy when it succeeds;
-///  a successful second snapshot also keeps the copied worktree out of every later snapshot
-///  (each copied tree carried about 308,351 ignored entries into the next snapshot,
-///  issue 6974).
+///  The incident of 2026-12-15 measured two adds finishing the clone route in 42 s each,
+///  while nine adds whose clone the proof refused took 268 s each and copied 308,351 ignored entries each
+///  (issue 6974).
+///  One retry costs a clone-sized wait of up to roughly 42 s per add to avoid a 268 s ignored-file copy,
+///  and a successful second snapshot also keeps the copied tree out of every later snapshot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

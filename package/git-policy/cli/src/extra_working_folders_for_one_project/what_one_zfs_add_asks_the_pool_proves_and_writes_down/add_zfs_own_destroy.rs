@@ -179,3 +179,8 @@ impl OpenedDevice {
         };
     }
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_zfs_own_destroy_tests.rs"]
+mod tests;
