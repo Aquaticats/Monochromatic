@@ -1020,7 +1020,8 @@ tracks.
 heap and view timings without asserting them,
 because no decision records a numeric budget and a shared host cannot decide one.
 `SearchServiceTest` likewise prints the D111 keystroke latency and write-lock times;
-its typing case holds the scan on a latch and types a fixed set of queries instead of measuring how many fit in the scan.
+its typing case holds the scan on a latch and types a fixed set of queries instead of measuring how many fit
+inside the scan.
 
 A scan never blocks the screen (D111).
 `LibraryScanner` hands each batch of found tracks to `LibraryIngest`,
