@@ -31,6 +31,12 @@ const STYLES = css(`
     outline: none;
     block-size: 100%;
   }
+  input:focus-visible {
+    outline-width: 0.125rem;
+    outline-style: solid;
+    outline-color: var(--fg);
+    outline-offset: -0.125rem;
+  }
   @apply --shadow-dom-globals;
   @media (min-width: 48rem) {
     :host {
@@ -134,6 +140,7 @@ class SearchBar extends HTMLElement {
       tag: 'input',
       attrs: {
         type: 'search',
+        'aria-label': 'Search titles and tags',
         placeholder: 'Search titles, tags, ...',
         value: query,
         autofocus: '',

@@ -47,6 +47,13 @@ export const searchStyles: string = `
   &:hover {
     background-color: var(--hover-bg);
   }
+
+  &:focus-visible {
+    outline-width: 0.125rem;
+    outline-style: solid;
+    outline-color: var(--fg);
+    outline-offset: 0.125rem;
+  }
 }
 
 @media (min-width: 48rem) {

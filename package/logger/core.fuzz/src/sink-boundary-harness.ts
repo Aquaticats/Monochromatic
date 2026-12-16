@@ -19,9 +19,11 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { join, } from 'node:path';
 import { setImmediate, } from 'node:timers/promises';
 
-import type {
-  Level,
-  LogRecord,
+import {
+  _compareLogKeys as compareLogKeys,
+  _parseLogKey as parseLogKey,
+  type Level,
+  type LogRecord,
 } from '@monochromatic-dev/logger-core';
 
 //region Run tracking
@@ -299,18 +301,10 @@ export async function readFileSinkLines({ dir, }: { readonly dir: string; },): P
 }
 
 /**
- Key prefix the sessionStorage sink writes batches under; the suffix is the
- batch index.
- */
-const SESSION_KEY_PREFIX = 'monochromatic.log.';
-
-/**
- Reads every batch the sessionStorage sink persisted, in batch order, and
- reparses their JSONL lines.
+ Reads every run-scoped batch the sessionStorage sink persisted, oldest run
+ and lowest index first, and reparses their JSONL lines.
 
  @returns Parsed record per line across all batches.
-
- @throws Error when a batch key has no value.
 
  @example
  ```ts
@@ -323,18 +317,24 @@ export function readSessionStorageLines(): readonly unknown[] {
    */
   const storage = globalThis.sessionStorage;
   /**
-   Batches keyed by their index, in storage iteration order.
+   Batches keyed by their parsed run identity.
    */
   const batches: {
-    readonly index: number;
-    readonly batch: string
+    readonly batch: string;
+    readonly parsed: NonNullable<ReturnType<typeof parseLogKey>['parsed']>;
   }[] = [];
   for (let slot = 0; slot < storage.length; slot += 1) {
     /**
      Key at this slot.
      */
     const key = storage.key(slot,);
-    if ((key === null) || (!key.startsWith(SESSION_KEY_PREFIX,)))
+    if (key === null)
+      continue;
+    /**
+     Run identity, absent for legacy flat or foreign keys.
+     */
+    const { parsed, } = parseLogKey(key,);
+    if (parsed === undefined)
       continue;
     /**
      Batch text under the key.
@@ -344,15 +344,18 @@ export function readSessionStorageLines(): readonly unknown[] {
       throw new Error(`sessionStorage key ${key} has no value`,);
     batches.push({
       batch,
-      index: Number(key.slice(SESSION_KEY_PREFIX.length,),),
+      parsed,
     },);
   }
   return batches
-    .toSorted(function byIndex(
+    .toSorted(function byOldestRun(
       left,
       right,
     ): number {
-      return left.index - right.index;
+      return compareLogKeys({
+        first: left.parsed,
+        second: right.parsed,
+      },);
     },)
     .flatMap(function parseBatch(entry,): readonly unknown[] {
       return parseJsonlLines({ text: `${entry.batch}\n`, },);

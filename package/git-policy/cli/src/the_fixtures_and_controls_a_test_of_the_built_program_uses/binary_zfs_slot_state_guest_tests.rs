@@ -48,9 +48,11 @@ use super::zfs_sweep_guest::{
     NONCE,
     ORIGIN_PREFIX,
     POOL_VARIABLE,
+    Run,
     SBIN_VARIABLE,
     clone_the_checkouts_snapshot,
     command_ok,
+    line_about,
     make_the_designs_layout,
     mount_request,
     prepare_the_store,
@@ -104,7 +106,24 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone
     USER_CACHE_PIN_PATH,
     UserCachePin,
 };
-use std::os::unix::fs::MetadataExt;
+use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    SLOT_IDENTITY_STORE_PATH,
+    SlotIdentityStore,
+    StoreRefusal,
+    publish_slot_identity_under_root_control,
+};
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
+    ReadinessRecord,
+    ReadyState,
+    SweepState,
+};
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use std::os::unix::process::ExitStatusExt;
+use std::os::unix::fs::{
+    MetadataExt,
+    PermissionsExt,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -114,11 +133,15 @@ use std::process::{
     Command,
     ExitStatus,
     Output,
+    Stdio,
 };
 use std::time::Duration;
 
 /// The variable the guest driver sets for these arms.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_SLOT_STATE_GUEST";
+
+/// How long a control waits for the handler's phase marker or its end.
+const PHASE_WAIT: Duration = Duration::from_secs(300);
 
 /// The slot this arm registers,
 /// clones and moves.
@@ -143,6 +166,30 @@ const NONCE_FOR_THE_FIRST_REMOVAL: &str = "1a2b3c4d5e6f708192a3b4c5d6e7f809";
 /// The nonce the second scene's snapshot,
 /// mount request and unmount request carry.
 const NONCE_FOR_THE_ALIASED_REMOVAL: &str = "2b3c4d5e6f708192a3b4c5d6e7f8091a";
+
+/// The nonce the replaced-folder scene carries.
+const NONCE_FOR_THE_REPLACED_FOLDER: &str = "3c4d5e6f708192a3b4c5d6e7f8091a2b";
+
+/// The nonce the killed-record-end scene carries.
+const NONCE_FOR_THE_KILLED_RECORD_END: &str = "4d5e6f708192a3b4c5d6e7f8091a2b3c";
+
+/// The nonce the replaced-after-end scene carries.
+const NONCE_FOR_THE_REPLACED_AFTER_END: &str = "5e6f708192a3b4c5d6e7f8091a2b3c4d";
+
+/// The nonce the replaced-after-end scene's second mount request carries.
+const NONCE_FOR_THE_REPLACED_AFTER_END_REMOUNT: &str = "6f708192a3b4c5d6e7f8091a2b3c4d5e";
+
+/// The slot whose name is used, removed and used again.
+const SLOT_USED_AGAIN: &str = "reused-name";
+
+/// The slot whose recorded folder is replaced while the handler pauses.
+const SLOT_WITH_REPLACED_FOLDER: &str = "replaced-folder";
+
+/// The slot whose removal is killed between unmount and the record's end.
+const SLOT_WITH_KILLED_RECORD_END: &str = "killed-record-end";
+
+/// The slot whose folder is replaced after an unmount ended its record.
+const SLOT_REPLACED_AFTER_END: &str = "replaced-after-end";
 
 /// Whether this run is inside the guest.
 fn in_the_guest() -> bool {
@@ -522,6 +569,19 @@ impl ASceneToMake<'_> {
     /// a record,
     /// the cache's pin or the unmount that did not happen.
     fn make(&self) -> AScene {
+        return self.build(true);
+    }
+
+    /// One mounted scene, with its record published and no unmount asked yet.
+    fn make_mounted(&self) -> AScene {
+        return self.build(false);
+    }
+
+    /// Build one scene, asking the handler for its unmount unless `unmount` is false.
+    fn build(
+        &self,
+        unmount: bool,
+    ) -> AScene {
         let common: PathBuf = self.checkout.join(".git");
         let slot: PathBuf = self
             .checkout
@@ -588,8 +648,28 @@ impl ASceneToMake<'_> {
         );
         publish_for_the_snapshot(&place, Phase::Filled, self.sbin, self.slot_name, self.nonce);
         self.publish_the_origin_inventory(&place);
+        if !unmount {
+            return AScene {
+                place,
+                clone,
+                clone_guid,
+                origin_snapshot: format!("{}@{ORIGIN_PREFIX}{}", self.checkout_dataset, self.nonce),
+                container: String::from(self.container),
+                checkout_dataset: String::from(self.checkout_dataset),
+                sbin: String::from(self.sbin),
+            };
+        }
         // The arm asks the handler for the unmount, under the same nonce: a receipt is matched on the dataset,
         //  the operation and the nonce, so one nonce may name both of a scene's requests.
+        let scene_store: SlotIdentityStore =
+            SlotIdentityStore::open_under_root_control(Path::new(SLOT_IDENTITY_STORE_PATH))
+                .expect("the store opens under root control");
+        let recorded_identity = scene_store
+            .slot(self.slot_name)
+            .expect("the scene's slot record stands before its unmount");
+        let parent_identity = scene_store
+            .parent()
+            .expect("the scene's parent record stands before its unmount");
         let intent: String = format!("v1:{}:unmount", self.nonce);
         zfs_ok(
             self.sbin,
@@ -612,6 +692,22 @@ impl ASceneToMake<'_> {
             "the scene's clone is unmounted before the removal runs: {}",
             unmounted.said
         );
+        // What: the slot record is published again for the unmounted folder after the served unmount ended it.
+        // Why:  these removal scenes are about a known unmounted clone whose record stands, as a record left by an
+        //  earlier release does; a served unmount now ends the record, so the fixture restores the record the
+        //  removal is meant to find.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // publishSlotIdentity(store, slot, recorded, parent);
+        // ```
+        publish_slot_identity_under_root_control(
+            Path::new(SLOT_IDENTITY_STORE_PATH),
+            self.slot_name,
+            &recorded_identity,
+            &parent_identity,
+        )
+        .expect("the removal scene's slot record stands again after its unmount");
         let readings: SlotReadings = readings_of(&place, self.slot_name, slot.as_path());
         let class: String = String::from(class_of(&classify_slot(&readings)));
         assert_eq!(
@@ -704,7 +800,7 @@ impl AScene {
             "{said}"
         );
         assert!(
-            said.contains("the removal's plan, its binding and both inventories are removed"),
+            said.contains("The removal's plan, binding and inventories are gone."),
             "{said}"
         );
         assert!(
@@ -813,7 +909,7 @@ struct ARemovalToRun<'a> {
 ///
 /// # Panics
 /// The sweeper that could not start.
-fn the_removal_beside_a_sweeper(removal: ARemovalToRun<'_>) -> Output {
+fn beside_a_sweeper(run: impl FnOnce() -> Output) -> Output {
     let sweeper_binary: PathBuf = super::support_installed_name::installed_name("sweep");
     let mut sweeper_command: Command = Command::new("sh");
     sweeper_command
@@ -827,12 +923,62 @@ fn the_removal_beside_a_sweeper(removal: ARemovalToRun<'_>) -> Output {
         .stderr(std::process::Stdio::null());
     let mut sweeper: Child =
         spawn_owned(&mut sweeper_command).expect("the sweeper starts under the installed name");
-    let answer: Output = wrapper_git(removal.checkout, removal.arguments);
+    let answer: Output = run();
     // The sweeper is this arm's own child, and it ends here whether the assertions pass or not; the reap after the
     //  kill waits within `A_SWEEPERS_END_CEILING`, so a child the kernel will not let go names that window.
     let _killed: std::io::Result<()> = sweeper.kill();
     let _waited: std::io::Result<ExitStatus> = wait_within(sweeper, A_SWEEPERS_END_CEILING);
     return answer;
+}
+
+fn the_removal_beside_a_sweeper(removal: ARemovalToRun<'_>) -> Output {
+    return beside_a_sweeper(|| return wrapper_git(removal.checkout, removal.arguments));
+}
+
+/// What:
+///  Publish this boot's handler readiness report for the fixture checkout.
+/// Why:
+///  The add route checks the handler's readiness before it writes a binding or asks for a clone,
+///  so the reuse control's wrapped `git worktree add` needs the report the boot unit writes.
+fn publish_the_readiness(
+    pool: &str,
+    checkout: &Path,
+) {
+    let file: ReadinessFile = ReadinessFile::live();
+    file.prepare().expect("the readiness directory");
+    let boot: String = std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
+        .expect("this boot's identifier")
+        .trim()
+        .to_string();
+    let record: ReadinessRecord = ReadinessRecord {
+        boot,
+        pool_name: String::from(pool),
+        pool_state: ReadyState::Ready,
+        checkout_path: checkout.display().to_string(),
+        checkout_state: ReadyState::Ready,
+        sweep_nonce: None,
+        sweep_state: SweepState::Never,
+        time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+    };
+    file.publish(&record).expect("the readiness report");
+}
+
+/// What:
+///  Wait until a path this arm's handler writes exists,
+///  bounded so a handler that never reaches its phase fails the arm instead of holding the guest.
+fn wait_for_a_file(
+    path: &Path,
+    ceiling: Duration,
+) {
+    let started = std::time::Instant::now();
+    while !path.exists() {
+        assert!(
+            started.elapsed() < ceiling,
+            "the handler never wrote {} within {ceiling:?}",
+            path.display()
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 /// What:
@@ -850,10 +996,60 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     let checkout: PathBuf = PathBuf::from(required(CHECKOUT_VARIABLE));
     let (checkout_dataset, container): (String, String) =
         make_the_designs_layout(sbin.as_str(), pool.as_str(), checkout.as_path());
+    // The design's own scoped delegation,
+    // granted to the account the guest test runs as so the add route's delegation check passes.
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "allow",
+            "-l",
+            "-u",
+            "0",
+            "snapshot",
+            checkout_dataset.as_str(),
+        ],
+    );
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "allow",
+            "-d",
+            "-u",
+            "0",
+            "clone,destroy,mount",
+            checkout_dataset.as_str(),
+        ],
+    );
+    zfs_ok(
+        sbin.as_str(),
+        &["allow", "-l", "-u", "0", "create,mount", container.as_str()],
+    );
+    zfs_ok(
+        sbin.as_str(),
+        &["allow", "-d", "-u", "0", "mount", container.as_str()],
+    );
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "allow",
+            "-d",
+            "-u",
+            "0",
+            "destroy,userprop",
+            container.as_str(),
+        ],
+    );
     let worktrees: PathBuf = checkout.join(".claude").join("worktrees");
     std::fs::create_dir_all(worktrees.as_path()).expect("the slot parent is made");
     // A real repository and real registrations: the move this arm refuses is Git's own, not a fixture's.
+    // The checkout ignores `.claude/` as this project's checkout does, so the add route's clean check does not read
+    // the worktrees folder and its registrations as untracked state.
+    std::fs::write(checkout.join(".gitignore"), b".claude/\n").expect("the ignore rule");
     command_ok("git", &["init", "--quiet", shown(checkout.as_path())]);
+    command_ok(
+        "git",
+        &["-C", shown(checkout.as_path()), "add", ".gitignore"],
+    );
     command_ok(
         "git",
         &[
@@ -1309,6 +1505,382 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     println!(
         "REMOVAL wrapper-through-a-shell-alias class=known-unmounted-clone status=removed clone=gone records=gone"
     );
+
+    // The slot record ends at a finished unmount root served, and only for the folder it recorded.
+    // A name used, removed and used again is a ZFS clone again.
+    publish_the_readiness(pool.as_str(), checkout.as_path());
+    let reused_slot: PathBuf = worktrees.join(SLOT_USED_AGAIN);
+    let first_add: Output = beside_a_sweeper(|| {
+        return wrapper_git(
+            checkout.as_path(),
+            &["worktree", "add", shown(reused_slot.as_path())],
+        );
+    });
+    assert!(
+        first_add.status.success(),
+        "the first add of `{SLOT_USED_AGAIN}` succeeds: {}",
+        said_of(&first_add)
+    );
+    assert!(
+        said_of(&first_add).contains("made the worktree as a ZFS clone"),
+        "the first add made a ZFS clone: {}",
+        said_of(&first_add)
+    );
+    let reused_clone: String = format!("{container}/{SLOT_USED_AGAIN}");
+    let reused_clone_stands: bool = zfs(
+        sbin.as_str(),
+        "zfs",
+        &["get", "-H", "-o", "value", "guid", reused_clone.as_str()],
+        None,
+    )
+    .0;
+    assert!(
+        reused_clone_stands,
+        "the first add created the clone dataset"
+    );
+    let reused_store: SlotIdentityStore =
+        SlotIdentityStore::open_under_root_control(Path::new(SLOT_IDENTITY_STORE_PATH))
+            .expect("the store opens under root control");
+    assert!(
+        reused_store.slot(SLOT_USED_AGAIN).is_ok(),
+        "the handler recorded the first clone's slot"
+    );
+    let reused_removal: Output = beside_a_sweeper(|| {
+        return wrapper_git(
+            checkout.as_path(),
+            &[
+                "worktree",
+                "remove",
+                "--force",
+                shown(reused_slot.as_path()),
+            ],
+        );
+    });
+    assert!(
+        reused_removal.status.success(),
+        "the removal of `{SLOT_USED_AGAIN}` succeeds: {}",
+        said_of(&reused_removal)
+    );
+    let reused_clone_after: bool = zfs(
+        sbin.as_str(),
+        "zfs",
+        &["get", "-H", "-o", "value", "guid", reused_clone.as_str()],
+        None,
+    )
+    .0;
+    assert!(
+        !reused_clone_after,
+        "the removal destroyed the clone dataset"
+    );
+    assert!(
+        matches!(
+            reused_store.slot(SLOT_USED_AGAIN),
+            Err(StoreRefusal::NoSlotRecord { .. })
+        ),
+        "the removal ended the slot's recorded identity"
+    );
+    let second_add: Output = beside_a_sweeper(|| {
+        return wrapper_git(
+            checkout.as_path(),
+            &["worktree", "add", shown(reused_slot.as_path())],
+        );
+    });
+    assert!(
+        second_add.status.success(),
+        "the second add of `{SLOT_USED_AGAIN}` succeeds: {}",
+        said_of(&second_add)
+    );
+    assert!(
+        said_of(&second_add).contains("made the worktree as a ZFS clone"),
+        "the second add under the used name is a ZFS clone again: {}",
+        said_of(&second_add)
+    );
+    let reused_clone_again: bool = zfs(
+        sbin.as_str(),
+        "zfs",
+        &["get", "-H", "-o", "value", "guid", reused_clone.as_str()],
+        None,
+    )
+    .0;
+    assert!(reused_clone_again, "the second add created a clone dataset");
+    assert!(
+        reused_store.slot(SLOT_USED_AGAIN).is_ok(),
+        "the handler recorded the second clone's slot"
+    );
+    println!("SLOT-STATE reused-name class=zfs-clone");
+
+    // A folder another account puts in the recorded one's place during the unmount is still refused,
+    // and the record stays whole.
+    let replaced: AScene = ASceneToMake {
+        checkout: checkout.as_path(),
+        pool: pool.as_str(),
+        sbin: sbin.as_str(),
+        checkout_dataset: checkout_dataset.as_str(),
+        container: container.as_str(),
+        slot_name: SLOT_WITH_REPLACED_FOLDER,
+        nonce: NONCE_FOR_THE_REPLACED_FOLDER,
+    }
+    .make_mounted();
+    let replaced_phase: PathBuf = PathBuf::from("/root/slot-record-phase-replaced");
+    let _removed_replaced_phase: std::io::Result<()> =
+        std::fs::remove_dir_all(replaced_phase.as_path());
+    std::fs::create_dir_all(replaced_phase.as_path()).expect("the replaced control's phase folder");
+    let replaced_intent: String = format!("v1:{}:unmount", NONCE_FOR_THE_REPLACED_FOLDER);
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "set",
+            format!("{DESIRED_STATE_PROPERTY}={replaced_intent}").as_str(),
+            replaced.clone.as_str(),
+        ],
+    );
+    let replaced_log: PathBuf = PathBuf::from("/root/slot-record-replaced-handler.log");
+    let replaced_log_file: std::fs::File =
+        std::fs::File::create(replaced_log.as_path()).expect("the handler log");
+    let replaced_log_error: std::fs::File = replaced_log_file
+        .try_clone()
+        .expect("the handler log clone");
+    let mut replaced_handler: Command =
+        Command::new(super::support_installed_name::installed_name("sweep"));
+    replaced_handler
+        .env(
+            PHASE_SIGNAL_VARIABLE,
+            format!(
+                "zfs-slot-record-before-end:pause:{}",
+                replaced_phase.display()
+            ),
+        )
+        .stdout(Stdio::from(replaced_log_file))
+        .stderr(Stdio::from(replaced_log_error));
+    let replaced_child: Child =
+        spawn_owned(&mut replaced_handler).expect("the replaced control's handler starts");
+    let reached: PathBuf = replaced_phase.join("zfs-slot-record-before-end.reached");
+    wait_for_a_file(reached.as_path(), PHASE_WAIT);
+    let slot_record_file: PathBuf =
+        Path::new(SLOT_IDENTITY_STORE_PATH).join(SLOT_WITH_REPLACED_FOLDER);
+    let record_before: Vec<u8> = std::fs::read(slot_record_file.as_path())
+        .expect("the replaced slot's record reads before the swap");
+    let old_slot: PathBuf = replaced.place.slot.with_file_name("replaced-folder-old");
+    std::fs::rename(replaced.place.slot.as_path(), old_slot.as_path())
+        .expect("the recorded folder moves aside");
+    std::fs::create_dir(replaced.place.slot.as_path())
+        .expect("the account's replacement folder is made");
+    std::fs::set_permissions(
+        replaced.place.slot.as_path(),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .expect("the replacement folder holds its mode");
+    std::fs::write(
+        replaced.place.slot.join(".git"),
+        replaced.place.pointer.as_slice(),
+    )
+    .expect("the replacement folder holds a pointer");
+    std::fs::write(
+        replaced_phase.join("zfs-slot-record-before-end.release"),
+        b"",
+    )
+    .expect("the paused handler is released");
+    let _replaced_ended: std::io::Result<ExitStatus> = wait_within(replaced_child, PHASE_WAIT);
+    let record_after: Vec<u8> =
+        std::fs::read(slot_record_file.as_path()).expect("the replaced slot's record still stands");
+    assert_eq!(
+        record_after, record_before,
+        "the record was kept whole for the recorded folder"
+    );
+    let mount_again: String = "5e6f708192a3b4c5d6e7f8091a2b3c4d".to_string();
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "set",
+            format!("{DESIRED_STATE_PROPERTY}=v1:{mount_again}:mount").as_str(),
+            replaced.clone.as_str(),
+        ],
+    );
+    let refused_attach: Run = sweep();
+    let refused_line: &str = line_about(refused_attach.said.as_str(), replaced.clone.as_str())
+        .unwrap_or_else(|| {
+            panic!(
+                "the sweep printed no line about the replaced scene: {}",
+                refused_attach.said
+            )
+        });
+    assert!(
+        refused_line.starts_with("refused ") && refused_line.contains("identity-compare"),
+        "a folder put in the recorded one's place is refused: {refused_line}"
+    );
+    assert!(
+        rows_naming(replaced.clone.as_str()).is_empty(),
+        "the refused attach left no mount at the replaced slot"
+    );
+    println!("SLOT-STATE replaced-folder refused record=kept");
+
+    // A removal killed between the unmount and the end of the record leaves a state the next command settles.
+    let killed: AScene = ASceneToMake {
+        checkout: checkout.as_path(),
+        pool: pool.as_str(),
+        sbin: sbin.as_str(),
+        checkout_dataset: checkout_dataset.as_str(),
+        container: container.as_str(),
+        slot_name: SLOT_WITH_KILLED_RECORD_END,
+        nonce: NONCE_FOR_THE_KILLED_RECORD_END,
+    }
+    .make_mounted();
+    let killed_phase: PathBuf = PathBuf::from("/root/slot-record-phase-kill");
+    let _removed_killed_phase: std::io::Result<()> =
+        std::fs::remove_dir_all(killed_phase.as_path());
+    std::fs::create_dir_all(killed_phase.as_path()).expect("the killed control's phase folder");
+    let killed_intent: String = format!("v1:{}:unmount", NONCE_FOR_THE_KILLED_RECORD_END);
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "set",
+            format!("{DESIRED_STATE_PROPERTY}={killed_intent}").as_str(),
+            killed.clone.as_str(),
+        ],
+    );
+    let mut killed_handler: Command =
+        Command::new(super::support_installed_name::installed_name("sweep"));
+    killed_handler.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("zfs-slot-record-before-end:kill:{}", killed_phase.display()),
+    );
+    let killed_answer: Output =
+        output_of_within_bound(&mut killed_handler, A_WRAPPER_ANSWER_CEILING)
+            .expect("the killed control's handler runs and answers within the ceiling");
+    assert_eq!(
+        killed_answer.status.signal(),
+        Some(libc::SIGKILL),
+        "the handler was killed between the unmount and the record's end"
+    );
+    assert!(
+        rows_naming(killed.clone.as_str()).is_empty(),
+        "the kill happened after the clone was unmounted"
+    );
+    let killed_store: SlotIdentityStore =
+        SlotIdentityStore::open_under_root_control(Path::new(SLOT_IDENTITY_STORE_PATH))
+            .expect("the store opens under root control");
+    assert!(
+        killed_store.slot(SLOT_WITH_KILLED_RECORD_END).is_ok(),
+        "the record stands when the handler is killed before its end"
+    );
+    let settled: Output = the_removal_beside_a_sweeper(ARemovalToRun {
+        checkout: checkout.as_path(),
+        arguments: &[
+            "worktree",
+            "remove",
+            "--force",
+            shown(killed.place.slot.as_path()),
+        ],
+    });
+    killed.assert_the_removal_destroyed(&settled);
+    assert!(
+        killed_store.slot(SLOT_WITH_KILLED_RECORD_END).is_ok(),
+        "the next command answered from the finished staged unmount and left the record it found"
+    );
+    println!("SLOT-STATE killed-record-end settled=removed record=stands");
+
+    // A folder the account puts in the recorded one's place after an unmount ended the record is mounted on:
+    // root has no record left to compare it against, the walk that follows no link and crosses no mount reaches it
+    // inside the account's own checkout, the first observation records it, and the mount stands there.
+    let after_end: AScene = ASceneToMake {
+        checkout: checkout.as_path(),
+        pool: pool.as_str(),
+        sbin: sbin.as_str(),
+        checkout_dataset: checkout_dataset.as_str(),
+        container: container.as_str(),
+        slot_name: SLOT_REPLACED_AFTER_END,
+        nonce: NONCE_FOR_THE_REPLACED_AFTER_END,
+    }
+    .make_mounted();
+    let after_end_intent: String = format!("v1:{}:unmount", NONCE_FOR_THE_REPLACED_AFTER_END);
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "set",
+            format!("{DESIRED_STATE_PROPERTY}={after_end_intent}").as_str(),
+            after_end.clone.as_str(),
+        ],
+    );
+    let after_end_unmounted: Run = sweep();
+    assert_eq!(
+        after_end_unmounted.status,
+        Some(0),
+        "the handler served the unmount that ends the record: {}",
+        after_end_unmounted.said
+    );
+    assert!(
+        rows_naming(after_end.clone.as_str()).is_empty(),
+        "the served unmount took the clone down before its record ended"
+    );
+    let after_end_store: SlotIdentityStore =
+        SlotIdentityStore::open_under_root_control(Path::new(SLOT_IDENTITY_STORE_PATH))
+            .expect("the store opens under root control");
+    assert!(
+        matches!(
+            after_end_store.slot(SLOT_REPLACED_AFTER_END),
+            Err(StoreRefusal::NoSlotRecord { .. })
+        ),
+        "the served unmount ended the slot record before the folder is replaced"
+    );
+    let after_end_old_slot: PathBuf = after_end
+        .place
+        .slot
+        .with_file_name("replaced-after-end-old");
+    std::fs::rename(after_end.place.slot.as_path(), after_end_old_slot.as_path())
+        .expect("the recorded folder moves aside after the record ended");
+    std::fs::create_dir(after_end.place.slot.as_path())
+        .expect("the account's replacement folder is made after the record ended");
+    std::fs::set_permissions(
+        after_end.place.slot.as_path(),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .expect("the replacement folder holds its mode");
+    std::fs::write(
+        after_end.place.slot.join(".git"),
+        after_end.place.pointer.as_slice(),
+    )
+    .expect("the replacement folder holds a pointer");
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "set",
+            format!("{DESIRED_STATE_PROPERTY}=v1:{NONCE_FOR_THE_REPLACED_AFTER_END_REMOUNT}:mount")
+                .as_str(),
+            after_end.clone.as_str(),
+        ],
+    );
+    let after_end_attached: Run = sweep();
+    assert_eq!(
+        after_end_attached.status,
+        Some(0),
+        "root records the replacement folder on first observation and mounts there: {}",
+        after_end_attached.said
+    );
+    let after_end_rows: Vec<String> = rows_naming(after_end.clone.as_str());
+    assert!(
+        !after_end_rows.is_empty(),
+        "the clone is mounted at the folder put in the record's place: {}",
+        after_end_attached.said
+    );
+    let after_end_mount_point: String = after_end_rows[0]
+        .split(' ')
+        .nth(4)
+        .expect("the mount row names its mount point")
+        .to_string();
+    assert_eq!(
+        after_end_mount_point,
+        after_end.place.slot.display().to_string(),
+        "the mount stands at the replacement folder"
+    );
+    assert!(
+        Path::new(after_end_mount_point.as_str()).starts_with(checkout.as_path()),
+        "the mount stands inside the account's own checkout: {after_end_mount_point}"
+    );
+    assert!(
+        after_end_store.slot(SLOT_REPLACED_AFTER_END).is_ok(),
+        "the first observation recorded the replacement folder"
+    );
+    println!("SLOT-STATE replaced-after-end class=mounted path=inside-checkout");
 
     // The fixture's own cleanup: the base dataset, the account's cache the scene pinned, and the repository.
     let _unmounted = zfs(

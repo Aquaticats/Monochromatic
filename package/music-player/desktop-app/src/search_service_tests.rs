@@ -397,11 +397,11 @@ fn streamed_batches_are_searchable_and_adopted_when_the_final_list_is_equal() {
     service.stream_flush();
     assert_eq!(service.track_count(), 300);
     let mut different: Vec<String> = library.clone();
-    // Position 139 is one of the sixteen evenly spaced positions that `adopt_streamed` compares at 300 tracks.
-    different[139] = "Elsewhere/other.flac".to_string();
+    // Position 1 lies between the sixteen evenly spaced positions the old sample compared at 300 tracks.
+    different[1] = "Elsewhere/other.flac".to_string();
     assert!(
         !service.adopt_streamed(&different),
-        "a list that differs at a sampled position is not adopted"
+        "a list that differs at an unsampled position is not adopted"
     );
     assert!(service.adopt_streamed(&library), "an equal list is adopted");
     let done: SearchAnswer = wait_for(&receiver, |answer| {

@@ -528,6 +528,116 @@ await describe({
     },),
 
     it({
+      name: 'refreshes when a fresh cache file is empty',
+      fn: async () => {
+        await using staged = await stageScript('fetch_tor_relays.ts',);
+        await writeRelayCache({
+          directory: staged.directory,
+          text: '',
+          ageMs: FRESH_CACHE_AGE_MS,
+        },);
+
+        /**
+         Run against a valid Onionoo response so an empty cache cannot short-circuit it.
+         */
+        const run = await staged.run({
+          importUrl: fetchStubImportUrl(
+            `async () => ({ json: async () => (${ONIONOO_RESPONSE_SOURCE}) })`,
+          ),
+        },);
+
+        expect(run.exitCode,).toBe(0,);
+        expect(JSON.parse(run.stdout,),).toEqual({ ips: EXPECTED_FRESH_CIDRS, },);
+        expect(
+          await readFile(
+            join(
+              staged.directory,
+              TOR_RELAY_CACHE_FILE_NAME,
+            ),
+            'utf8',
+          ),
+        ).toBe(EXPECTED_FRESH_CIDRS,);
+      },
+    },),
+
+    it({
+      name: 'does not treat an empty stale cache as a fallback',
+      fn: async () => {
+        await using staged = await stageScript('fetch_tor_relays.ts',);
+        await writeRelayCache({
+          directory: staged.directory,
+          text: '',
+          ageMs: STALE_CACHE_AGE_MS,
+        },);
+
+        /**
+         Run against a failing fetch so only a nonempty stale cache could answer.
+         */
+        const run = await staged.run({
+          importUrl: fetchStubImportUrl(REJECTING_FETCH_SOURCE,),
+        },);
+
+        expect(run.exitCode,).toBe(1,);
+        expect(run.stdout,).toBe('',);
+        expect(run.stderr,).toContain('fetch failed and no cached fallback available',);
+      },
+    },),
+
+    it({
+      name: 'treats an empty Onionoo relay list as a failed fetch and keeps the stale cache',
+      fn: async () => {
+        await using staged = await stageScript('fetch_tor_relays.ts',);
+        await writeRelayCache({
+          directory: staged.directory,
+          text: STALE_CACHE_CIDRS,
+          ageMs: STALE_CACHE_AGE_MS,
+        },);
+
+        /**
+         Run against a valid Onionoo response holding no relays.
+         */
+        const run = await staged.run({
+          importUrl: fetchStubImportUrl(
+            'async () => ({ json: async () => ({ relays: [] }) })',
+          ),
+        },);
+
+        expect(run.exitCode,).toBe(0,);
+        expect(JSON.parse(run.stdout,),).toEqual({ ips: STALE_CACHE_CIDRS, },);
+        expect(
+          await readFile(
+            join(
+              staged.directory,
+              TOR_RELAY_CACHE_FILE_NAME,
+            ),
+            'utf8',
+          ),
+        ).toBe(STALE_CACHE_CIDRS,);
+        expect(fallbackDiagnosticLines(run.stderr,),).toHaveLength(1,);
+      },
+    },),
+
+    it({
+      name: 'fails without output when Onionoo returns no relays and no cache exists',
+      fn: async () => {
+        await using staged = await stageScript('fetch_tor_relays.ts',);
+
+        /**
+         Run against a valid Onionoo response holding no relays and no stale cache.
+         */
+        const run = await staged.run({
+          importUrl: fetchStubImportUrl(
+            'async () => ({ json: async () => ({ relays: [] }) })',
+          ),
+        },);
+
+        expect(run.exitCode,).toBe(1,);
+        expect(run.stdout,).toBe('',);
+        expect(run.stderr,).toContain('fetch failed and no cached fallback available',);
+      },
+    },),
+
+    it({
       name: 'replays the stale cache when the fetch fails',
       fn: async () => {
         await using staged = await stageScript('fetch_tor_relays.ts',);

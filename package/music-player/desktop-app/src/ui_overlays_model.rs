@@ -73,7 +73,8 @@ fn secondary_labels(actions: &[&str]) -> Vec<String> {
 /// once the engine reports no folder open,
 /// or once the library has loaded and holds no tracks.
 /// Why:
-/// a library with no audio, a reading folder and no open folder are the first-run cases on desktop;
+/// a library with no audio,
+/// a reading folder and no open folder are the first-run cases on desktop;
 /// the pane replaces the track area until the opened folder's audio has loaded,
 /// and a folder being read shows the reading copy over whatever list is still loaded.
 ///
@@ -181,7 +182,7 @@ pub struct FeedbackRow {
     /// Message text.
     pub text: String,
     /// 0 for an error,
-    /// 1 for an Undo message.
+    /// 1 for the Undo and notice pill.
     pub kind: i32,
     /// Action button label,
     /// or empty.
@@ -201,7 +202,7 @@ pub fn feedback_rows(queue: &FeedbackQueue) -> Vec<FeedbackRow> {
             text: message.text().to_string(),
             kind: match message.kind() {
                 FeedbackKind::Error => 0,
-                FeedbackKind::Undo => 1,
+                FeedbackKind::Undo | FeedbackKind::Notice => 1,
             },
             action_label: message.action_label().unwrap_or("").to_string(),
         });

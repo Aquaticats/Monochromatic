@@ -644,9 +644,24 @@ with one harmless command for each case:
 
 So the registration decides what happens without a verdict,
 and the watcher does not.
-The registration is unchanged:
-whether a command without a verdict is refused is the owner's to decide,
-and no answer is recorded here yet.
+The registration is unchanged.
+
+#### A command without a verdict keeps running (recorded 2026-12-16T15:39:56-05:00)
+
+Asked whether Claude Code should refuse a command when the guardrail gives no answer at all,
+the owner picked "Keep running it",
+against the recommendation to refuse it.
+The option's text,
+quoted:
+"nothing changes; the command runs and Claude Code shows a warning that the hook gave no usable answer."
+What it gives up,
+as the question said:
+when the computer is overloaded or the plugin is broken,
+commands run without being judged,
+and the warning may go unnoticed.
+What it keeps:
+a guardrail that is broken for good never stops a session.
+So `"onFailure"` stays out of the registration of `package/claude-code-plugin/guardrail`.
 
 ### A check after each push compares each plugin bundle with its source
 
@@ -660,3 +675,45 @@ an outdated build is noticed after the push,
 and somebody still has to rebuild.
 `file-enforcer` does not own these files,
 and the Git wrapper refuses no commit for them.
+
+## Two answers on generated files and on line breaks (recorded 2026-12-16T15:52:03-05:00)
+
+Both were asked together on 2026-12-16,
+with the options tried in copies of the repository.
+The pages are `doc/planning/how-generated-files-are-applied-by-themselves.md`
+and `doc/planning/whether-a-commit-inserts-missing-line-breaks.md`.
+
+### Generated files are brought up to date at session start for now
+
+Asked how generated files are brought up to date by themselves (issue 6266),
+the owner wrote:
+
+> At session start for now.
+> file-enforcer should have a watch mode - we'll enable it and run it as a service at login once we are more confident in it.
+
+The option "At session start" had this text,
+quoted:
+"the start hook of Claude Code and Pi runs file-enforcer once for the folder the session opens in."
+What it gives up,
+as the question said:
+a session that runs for days never gets a later change,
+and the first answer can still read the old copy,
+because the hook does not hold the start up.
+The watch mode the owner names exists (`file-enforcer watch`),
+and nothing starts it.
+Two things the trial saw stand before the service at login:
+a source that was half saved emptied the copies for a moment,
+and a merge conflict copied its markers into them.
+
+### The program that runs the agents inserts missing line breaks
+
+Asked whether a commit inserts missing line breaks in Markdown by itself (issue 6267),
+the owner picked "When an agent ends",
+against the recommendation that the commit does it.
+The option's text,
+quoted:
+"the program that runs our agents repairs the Markdown an agent changed and adds one more commit to its branch."
+What it gives up:
+commits of the owner and of a coordinating session are not covered,
+and the check after a push still finds what they miss.
+The Git wrapper changes no text of a commit for this.

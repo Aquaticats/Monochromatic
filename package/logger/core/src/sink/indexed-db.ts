@@ -174,8 +174,9 @@ export function createIndexedDbSink(): Sink {
 
   /**
    Verifies IndexedDB is available and round-trips a probe value, keeping
-   the opened connection for subsequent writes. The logger calls this once
-   and owns the resulting availability.
+   the opened connection for subsequent writes and closing it again when
+   either the probe transaction or the read-back check fails. The logger
+   calls this once and owns the resulting availability.
    
    @returns Whether IndexedDB logging is available.
    */
@@ -184,39 +185,48 @@ export function createIndexedDbSink(): Sink {
       if ((typeof globalThis.indexedDB) === 'undefined')
         return false;
       /**
-       Connection kept for the sink's lifetime once the probe passes.
+       Opened connection kept for the sink's lifetime once the probe passes,
+       and closed on every path that returns false after opening.
        */
       const database = await openLogDatabase();
-      /**
-       Probe transaction: add, read back, and remove one sentinel value.
-       */
-      const transaction = database.transaction(
-        BATCH_STORE,
-        'readwrite',
-      );
-      /**
-       Batch store within the probe transaction.
-       */
-      const store = transaction.objectStore(BATCH_STORE,);
-      /**
-       Timestamp-based probe value so concurrent verifications never read each other's writes.
-       */
-      const probeValue = `probe-${Date.now()}`;
-      /**
-       Key the store assigned to the probe, used to read it back and remove it.
-       */
-      const probeKey = await awaitRequest(store.add(probeValue,),);
-      /**
-       Probe value read back; equality proves the backend round-trips writes.
-       */
-      const readBack = await awaitRequest(store.get(probeKey,) as IDBRequest<unknown>,);
-      store.delete(probeKey,);
-      await awaitTransaction(transaction,);
+      try {
+        /**
+         Probe transaction: add, read back, and remove one sentinel value.
+         */
+        const transaction = database.transaction(
+          BATCH_STORE,
+          'readwrite',
+        );
+        /**
+         Batch store within the probe transaction.
+         */
+        const store = transaction.objectStore(BATCH_STORE,);
+        /**
+         Timestamp-based probe value so concurrent verifications never read each other's writes.
+         */
+        const probeValue = `probe-${Date.now()}`;
+        /**
+         Key the store assigned to the probe, used to read it back and remove it.
+         */
+        const probeKey = await awaitRequest(store.add(probeValue,),);
+        /**
+         Probe value read back; equality proves the backend round-trips writes.
+         */
+        const readBack = await awaitRequest(store.get(probeKey,) as IDBRequest<unknown>,);
+        store.delete(probeKey,);
+        await awaitTransaction(transaction,);
 
-      if (readBack !== probeValue)
-        return false;
-      state.database = database;
-      return true;
+        if (readBack !== probeValue) {
+          database.close();
+          return false;
+        }
+        state.database = database;
+        return true;
+      }
+      catch (error: unknown) {
+        database.close();
+        throw error;
+      }
     }
     catch (error: unknown) {
       if ('indexedDB' in globalThis)

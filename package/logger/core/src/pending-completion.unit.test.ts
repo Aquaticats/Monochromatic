@@ -90,6 +90,48 @@ await describe({
         expect(state.delivered,).toBe(2,);
       },
     },),
+    it({
+      name: 'reports one rejection when an abandoned shared operation is re-added and rejects',
+      timeout: 2_000,
+      fn: async ({ sinon, },) => {
+        const warnings = sinon.stub(console, 'warn',);
+        const operation = Promise.withResolvers<void>();
+        const { logger, initPromise, } = createLogger({
+          flushDeadlineMs: 100,
+          sinks: [{
+            verify: async function verify(): Promise<boolean> {
+              return true;
+            },
+            write: function write(): Promise<void> {
+              return operation.promise;
+            },
+          },],
+        },);
+        await initPromise;
+        /**
+         Operation shared by both observations must settle before the test ends.
+         */
+        await using cleanup = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            operation.resolve();
+            await logger.flush();
+          },
+        };
+        logger.info('abandoned observation',);
+        await logger.flush();
+        logger.info('re-admitted observation of the same operation',);
+        const flushing = logger.flush();
+        operation.reject(new Error('shared backend failure',),);
+        await flushing;
+
+        expect(warnings.getCalls().flatMap(function argumentsOf(call,): unknown[] {
+          return call.args;
+        },).filter(function sharedFailure(value,) {
+          return ((typeof value) === 'string')
+            && value.includes('sink write promise rejected while being tracked',);
+        },),).toHaveLength(1,);
+      },
+    },),
   ],
 },);
 

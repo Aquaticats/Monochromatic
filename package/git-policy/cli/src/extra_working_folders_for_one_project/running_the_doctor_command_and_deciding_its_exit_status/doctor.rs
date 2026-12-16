@@ -122,6 +122,7 @@ pub fn doctor_action(
         filesystem: &no_filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
+        worktree_place: &no_worktree_place_section,
     };
     return match run_on_runtime(read_for_doctor(context, cwd)) {
         Ok(Ok(read)) => read.report(None, sections),
@@ -165,6 +166,9 @@ pub struct CheckoutViewpoint<'a> {
     /// The repository's common Git directory,
     /// where the route's staging claims stand beside the copy journal.
     pub(crate) common_dir: &'a Path,
+    /// The repository's worktree place,
+    ///  when its settings list `worktree-place` and do not turn it off.
+    pub(crate) worktree_place: Option<&'a str>,
 }
 
 /// What:
@@ -196,6 +200,9 @@ pub(crate) struct TheDoctorsSections<'a> {
     /// The owed index records the selected Git directory holds,
     /// which this report names and leaves as they are.
     pub owed_index_records: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
+    /// The registered worktrees outside the repository's place,
+    /// which this report names and never moves.
+    pub worktree_place: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
 }
 
 /// What:
@@ -277,6 +284,22 @@ pub(crate) fn no_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
 /// const noOwedIndexRecordsSection = (_viewpoint: CheckoutViewpoint) => '';
 /// ```
 pub(crate) fn no_owed_index_records_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
+/// What:
+///  A worktree-place section that is always empty,
+///  for every caller that judges the report without reading registered worktrees.
+/// Why:
+///   A control compares exact output,
+///  and its fixtures hold no registered worktree outside a place,
+///  so the caller names this function where it wants none of those lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noWorktreePlaceSection = (_viewpoint: CheckoutViewpoint) => '';
+/// ```
+pub(crate) fn no_worktree_place_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
     return String::new();
 }
 
@@ -428,6 +451,7 @@ pub async fn doctor_action_with_section(
         filesystem: filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
+        worktree_place: &no_worktree_place_section,
     };
     return match read_for_doctor(context, cwd).await {
         Ok(read) => read.report(home, sections),
@@ -568,6 +592,7 @@ impl DoctorRead {
             home,
             git_dir: location.git_directory.as_path(),
             common_dir: location.common_directory.as_path(),
+            worktree_place: findings.worktree_place.as_deref(),
         };
         // What:     the notes about the configuration, the fsmonitor line, and the owed index records this Git directory holds.
         // Why:      The records are read where they are and nothing of them is changed: a record whose index is not this
@@ -585,8 +610,9 @@ impl DoctorRead {
         // What:     the filesystem section, then the route's section, in the order a person reads them.
         // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
         let section: String = format!(
-            "{}{}{}",
+            "{}{}{}{}",
             (sections.filesystem)(&viewpoint),
+            (sections.worktree_place)(&viewpoint),
             (sections.route)(&viewpoint),
             doctor_origin_report(location.common_directory.as_path())
         );

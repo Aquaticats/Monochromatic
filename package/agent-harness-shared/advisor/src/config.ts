@@ -5,6 +5,7 @@
  */
 
 import { readFile, } from 'node:fs/promises';
+import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import * as v from 'valibot';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
@@ -146,7 +147,7 @@ export function getConfigPaths(
     ?? process
       .env
       .HOME
-    ?? '~';
+    ?? homedir();
   return {
     globalPath: join(
       home,

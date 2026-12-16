@@ -124,6 +124,14 @@
 //!   in its own file so the registry of shipped policies stays readable.
 //! - `policy_name_description.rs`:
 //!   the name-description check.
+//! - `worktree_place_destination.rs`:
+//!   the destination of a `git worktree add` or `git worktree move`,
+//!   and the repository's worktree place.
+//! - `policy_worktree_place_messages.rs`:
+//!   the sentences of the worktree-place refusal.
+//! - `policy_worktree_place.rs`:
+//!   the optional worktree-place policy:
+//!   every worktree of the repository lives under the place its settings name.
 //!
 //! In TS you’d write (pseudocode):
 //! ```ts
@@ -282,3 +290,16 @@ pub mod rule_name_description_worktree_add;
 
 /// Which branch and worktree names one command creates.
 pub mod rule_name_description;
+
+/// The destination of a `git worktree add` or `git worktree move`,
+/// and the repository's worktree place.
+#[cfg(unix)]
+pub(crate) mod worktree_place_destination;
+
+/// The sentences of the worktree-place refusal.
+#[cfg(unix)]
+pub(crate) mod policy_worktree_place_messages;
+
+/// The optional worktree-place policy:
+///  every worktree of the repository lives under the place its settings name.
+pub(crate) mod policy_worktree_place;

@@ -4,12 +4,23 @@
  @module
  */
 
+import { execFileSync, } from 'node:child_process';
+import { mkdtempDisposable, writeFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+import { pathToFileURL, } from 'node:url';
+
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  detectSource,
   isRemoteInput,
   parseRemoteUrl,
 } from './source.ts';
@@ -32,6 +43,131 @@ await describe({
         expect(isRemoteInput({ input: '.', })).toBe(false);
         expect(isRemoteInput({ input: '/home/user/repo', })).toBe(false);
         expect(isRemoteInput({ input: './relative/path', })).toBe(false);
+      },
+    }),
+  ],
+});
+
+await describe({
+  name: detectSource.name,
+  children: [
+    it({
+      name: 'routes a shallow local repo with no origin to remote estimation from its path',
+      fn: async ({ expect, }) => {
+        await using fixture = await mkdtempDisposable(join(
+          scratchRoot(),
+          'gcs-source-shallow-',
+        ),);
+        const origin = join(
+          fixture.path,
+          'origin',
+        );
+        const env = fixtureGitEnvironment();
+        execFileSync(
+          standingGitProgram,
+          ['init', '-q', origin,],
+          { env, },
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', origin, 'config', 'user.email', 't@t.t',],
+          { env, },
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', origin, 'config', 'user.name', 't',],
+          { env, },
+        );
+        await writeFile(
+          join(origin, 'file.txt',),
+          'content',
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', origin, 'add', 'file.txt',],
+          { env, },
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', origin, 'commit', '-q', '-m', 'first', 'file.txt',],
+          { env, },
+        );
+        const shallow = join(
+          fixture.path,
+          'shallow',
+        );
+        execFileSync(
+          standingGitProgram,
+          ['clone', '-q', '--depth', '1', `file://${origin}`, shallow,],
+          { env, },
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', shallow, 'remote', 'remove', 'origin',],
+          { env, },
+        );
+
+        const source = await detectSource({
+          cwd: fixture.path,
+          input: shallow,
+        },);
+
+        expect(source.kind,).toBe('remote',);
+        if (source.kind === 'remote')
+          expect(source.url,).toBe(pathToFileURL(shallow,).href,);
+      },
+    }),
+
+    it({
+      name: 'keeps a complete local repo measuring locally',
+      fn: async ({ expect, }) => {
+        await using fixture = await mkdtempDisposable(join(
+          scratchRoot(),
+          'gcs-source-complete-',
+        ),);
+        const repo = join(
+          fixture.path,
+          'repo',
+        );
+        const env = fixtureGitEnvironment();
+        execFileSync(
+          standingGitProgram,
+          ['init', '-q', repo,],
+          { env, },
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', repo, 'config', 'user.email', 't@t.t',],
+          { env, },
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', repo, 'config', 'user.name', 't',],
+          { env, },
+        );
+        await writeFile(
+          join(repo, 'file.txt',),
+          'content',
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', repo, 'add', 'file.txt',],
+          { env, },
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', repo, 'commit', '-q', '-m', 'first', 'file.txt',],
+          { env, },
+        );
+
+        const source = await detectSource({
+          cwd: fixture.path,
+          input: repo,
+        },);
+
+        expect(source.kind,).toBe('local',);
+        if (source.kind === 'local')
+          expect(source.path,).toBe(repo,);
       },
     }),
   ],

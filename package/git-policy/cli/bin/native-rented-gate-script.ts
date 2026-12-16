@@ -43,6 +43,8 @@ import {
   RENTED_CRATE_DIR,
   RENTED_REPOSITORY_DIR,
 } from './native-rented-machine-command.ts';
+import { commitCheckoutLinesOf, } from './native-rented-commit-checkout.ts';
+import type { RentedFetchedCommit, } from './native-rented-commit-source.ts';
 
 //region The account the machine's own work belongs to
 
@@ -328,6 +330,47 @@ function checksStartLinesOf({
 //region The two scripts
 
 /**
+ The lines a gate's script runs to lay the tree down, either by unpacking the pushed archive or by checking out the
+ exact commit from its anonymous remote as the machine's account.
+
+ @param fetchedCommit - the commit and anonymous remote URL, absent when the archive is unpacked
+
+ @returns the lines that put the tree in place
+
+ @example
+ ```ts
+ gateTreeLinesOf({ fetchedCommit: { commit, remoteUrl } });
+ ```
+ */
+export function gateTreeLinesOf({
+  archivePath,
+  fetchedCommit,
+}: {
+  readonly archivePath: string;
+  readonly fetchedCommit?: RentedFetchedCommit;
+},): readonly string[] {
+  if (fetchedCommit !== undefined) {
+    return commitCheckoutLinesOf({
+      repositoryDir: RENTED_REPOSITORY_DIR,
+      remoteUrl: fetchedCommit.remoteUrl,
+      commit: fetchedCommit.commit,
+      gitPrefix: `${ACCOUNT_WORDS.join(' ',)} `,
+      beforeInitLines: [`chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_REPOSITORY_DIR}`,],
+    },);
+  }
+  return [
+    // The tree is replaced whole, so a file the round deleted is gone from the machine too, and the path is written out
+    // rather than held in a variable, as the rule for a deletion asks.
+    `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
+    `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
+    // The tree is the account's before anything is unpacked into it, and the extraction is the account's own: a tree
+    // root unpacked is a tree the account's checks and builds cannot write to.
+    `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_REPOSITORY_DIR}`,
+    lineAsTheAccount({ line: `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`, }),
+  ];
+}
+
+/**
  The script a rented machine runs for a whole gate.
 
  @param archivePath - the pushed snapshot inside the machine's shared folder
@@ -344,9 +387,11 @@ function checksStartLinesOf({
 export function gateScriptOf({
   archivePath,
   checksDeadlineSeconds,
+  fetchedCommit,
 }: {
   readonly archivePath: string;
   readonly checksDeadlineSeconds: number;
+  readonly fetchedCommit?: RentedFetchedCommit;
 },): string {
   return [
     'set -eu',
@@ -373,14 +418,10 @@ export function gateScriptOf({
     // reports this run and never the last one's tail.
     `: > ${RENTED_GATE_LOG}`,
     markLineOf({ mark: 'unpack-start', },),
-    // The tree is replaced whole, so a file the round deleted is gone from the machine too, and the path is written out
-    // rather than held in a variable, as the rule for a deletion asks.
-    `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
-    `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
-    // The tree is the account's before anything is unpacked into it, and the extraction is the account's own: a tree
-    // root unpacked is a tree the account's checks and builds cannot write to.
-    `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_REPOSITORY_DIR}`,
-    lineAsTheAccount({ line: `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`, }),
+    ...gateTreeLinesOf({
+      archivePath,
+      ...(fetchedCommit === undefined ? {} : { fetchedCommit, }),
+    },),
     markLineOf({ mark: 'unpack-end', },),
     markLineOf({ mark: 'install-start', },),
     `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
@@ -451,9 +492,11 @@ export function gateScriptOf({
 export function checksScriptOf({
   archivePath,
   checksDeadlineSeconds,
+  fetchedCommit,
 }: {
   readonly archivePath: string;
   readonly checksDeadlineSeconds: number;
+  readonly fetchedCommit?: RentedFetchedCommit;
 },): string {
   return [
     'set -eu',
@@ -464,14 +507,10 @@ export function checksScriptOf({
     `: > ${RENTED_GATE_TIMELINE}`,
     `: > ${RENTED_GATE_CHECKS_LOG}`,
     markLineOf({ mark: 'unpack-start', },),
-    // The tree is replaced whole, as the gate's own script replaces it, and the path is written out rather than held in a
-    // variable, as the rule for a deletion asks.
-    `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
-    `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
-    // The tree is the account's before anything is unpacked into it, as the gate's own script leaves it: a tree root
-    // unpacked is a tree the account's checks cannot write to.
-    `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_REPOSITORY_DIR}`,
-    lineAsTheAccount({ line: `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`, }),
+    ...gateTreeLinesOf({
+      archivePath,
+      ...(fetchedCommit === undefined ? {} : { fetchedCommit, }),
+    },),
     markLineOf({ mark: 'unpack-end', },),
     `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
     // The install is the account's, as it is in the gate's own script: root installing the workspace's dependencies with

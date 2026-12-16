@@ -465,8 +465,11 @@ fn unsupported_quantifiers_carry_their_own_message() {
     // ```ts
     // // Same step as the Rust statement below, written with ordinary TS objects/functions.
     // ```
-    syntax_msg("a*", "{0,n}");
-    syntax_msg("a+", "{1,n}");
+    syntax_msg("a*", "{0,m}");
+    syntax_msg("a+", "{1,m}");
+    // The advice names a bounded form the parser accepts when m is filled in.
+    ok("ab{0,2}");
+    ok("a{1,2}");
     syntax_err("*");
     syntax_err("+");
     syntax_err("(?:*)");

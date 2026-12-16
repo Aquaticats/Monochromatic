@@ -1,8 +1,13 @@
+import { execFile, } from 'node:child_process';
 import {
   mkdtempDisposable,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
+import { promisify, } from 'node:util';
+import { deflateRawSync, } from 'node:zlib';
 
 import {
   describe,
@@ -20,6 +25,7 @@ import {
   figmaExportFixturePath,
 } from '@monochromatic-dev/figma-kiwi/ts/fixture.figma-export.ts';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
+import { ZipWriter, } from '@monochromatic-dev/zip-writer-core/ts';
 import {
   convertFigmaToPenpot,
   figmaColorToHex,
@@ -31,6 +37,41 @@ import {
  UUID Penpot reserves for each page's implicit root frame.
  */
 const ZERO_UUID = '00000000-0000-0000-0000-000000000000';
+
+/**
+ Byte length of the 16-byte canvas.fig header.
+ */
+const CANVAS_HEADER_SIZE = 16;
+
+/**
+ Format version of the minimal canvas.fig fixture; any version is accepted.
+ */
+const CANVAS_FORMAT_VERSION = 101;
+
+/**
+ Minimal empty Kiwi schema bytes: a definition count of zero.
+ */
+const EMPTY_SCHEMA_BYTES = new Uint8Array([0,],);
+
+/**
+ `execFile` with a promise result, typed through Node's own adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Runs a program without a shell and waits for it to end.
+ */
+const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
+
+/**
+ Path of the CLI script the convert tests spawn.
+ */
+const CONVERT_SCRIPT = fileURLToPath(new URL('convert.ts', import.meta.url,),);
+
+/**
+ Package folder used as the CLI working directory.
+ */
+const PACKAGE_FOLDER = fileURLToPath(new URL('..', import.meta.url,),);
 
 /**
  Figma file value the shipped converter accepts.
@@ -85,6 +126,49 @@ function makeFigmaFile(
     images: new Map(),
   };
 }
+
+/**
+ Build a minimal Figma export archive the convert CLI can parse.
+ 
+ The archive carries an empty Kiwi schema, no document frame, and a file name,
+ which is enough for the converter's fallback page and the CLI's write step.
+ 
+ @returns complete `.fig` archive bytes
+ */
+function buildMinimalFigmaExport(): Uint8Array {
+  /**
+   Header naming the fig file type and version 101.
+   */
+  const header = new Uint8Array(CANVAS_HEADER_SIZE,);
+  header.set(new TextEncoder().encode('fig-kiwi',), 0,);
+  new DataView(header.buffer,).setUint32(8, CANVAS_FORMAT_VERSION, true,);
+  /**
+   ZIP writer accumulating the two entries parseFigmaFile requires.
+   */
+  const zip = new ZipWriter({ modifiedAt: new Date(0,), },);
+  zip.add(
+    'canvas.fig',
+    new Uint8Array([
+      ...header,
+      ...deflateRawSync(EMPTY_SCHEMA_BYTES,),
+    ],),
+  );
+  zip.add(
+    'meta.json',
+    JSON.stringify({ file_name: 'Minimal Export', },),
+  );
+  return zip.build();
+}
+
+/**
+ Input file name and the output name the convert CLI must derive from it.
+ */
+const CONVERT_DEFAULT_OUTPUT_CASES = [
+  { inputFileName: 'design.fig', expectedOutputFileName: 'design.penpot', },
+  { inputFileName: 'design.FIG', expectedOutputFileName: 'design.penpot', },
+  { inputFileName: 'design.fig.bak', expectedOutputFileName: 'design.fig.bak.penpot', },
+  { inputFileName: 'design', expectedOutputFileName: 'design.penpot', },
+] as const;
 
 /** Build a minimal FigmaFile for testing without real file I/O. */
 function buildTestFigmaFile(fileType: FigmaFile['fileType'] = 'fig',): FigmaFile {
@@ -324,6 +408,115 @@ function buildTextFillFixture(): FigmaFile {
   return makeFigmaFile({
     nodeChanges,
     fileName: 'Text Fill Fixture',
+  },);
+}
+
+/**
+ First SVG path every geometry fixture carries.
+ */
+const FIRST_FILL_PATH = 'M0 0L10 0L10 10Z';
+
+/**
+ Second SVG path every multi-entry geometry fixture carries.
+ */
+const SECOND_FILL_PATH = 'M2 2L4 2L4 4Z';
+
+/**
+ First stroke SVG path the stroke-geometry fixture carries.
+ */
+const FIRST_STROKE_PATH = 'M0 0L5 5';
+
+/**
+ Second stroke SVG path the stroke-geometry fixture carries.
+ */
+const SECOND_STROKE_PATH = 'M5 5L10 0';
+
+/**
+ Build a FigmaFile whose vector, boolean and line shapes carry geometry entries.
+ 
+ It covers multi-entry fill and stroke geometry, entries without usable path
+ text between valid ones, and shapes with no geometry at all.
+ */
+function buildGeometryFixture(): FigmaFile {
+  const nodeChanges: Record<string, unknown>[] = [
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 0, },
+      type: 'NodeType.DOCUMENT',
+      name: 'Document',
+      phase: 'NodePhase.CREATED',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 1, },
+      type: 'NodeType.CANVAS',
+      name: 'Page 1',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 0, }, position: '!', },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 2, },
+      type: 'NodeType.VECTOR',
+      name: 'Two Fill Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      fillGeometry: [
+        { path: FIRST_FILL_PATH, windingRule: 'NONZERO', },
+        { path: SECOND_FILL_PATH, windingRule: 'EVENODD', },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 3, },
+      type: 'NodeType.BOOLEAN_OPERATION',
+      name: 'Boolean Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      fillGeometry: [
+        { path: FIRST_FILL_PATH, },
+        { path: SECOND_FILL_PATH, },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 4, },
+      type: 'NodeType.LINE',
+      name: 'Two Stroke Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '~', },
+      strokeGeometry: [
+        { path: FIRST_STROKE_PATH, },
+        { path: SECOND_STROKE_PATH, },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 5, },
+      type: 'NodeType.VECTOR',
+      name: 'Mixed Geometry Entries',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      fillGeometry: [
+        { path: FIRST_FILL_PATH, },
+        { windingRule: 'NONZERO', },
+        { path: '', },
+        { path: SECOND_FILL_PATH, },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 6, },
+      type: 'NodeType.VECTOR',
+      name: 'No Geometry Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      fillGeometry: [],
+    },
+  ];
+  return makeFigmaFile({
+    nodeChanges,
+    fileName: 'Geometry Fixture',
   },);
 }
 
@@ -571,6 +764,24 @@ await describe({
             expect(figmaColorToHex({ r: 0.5, g: 0.5, b: 0.5, a: 1, },),).toBe('#808080',);
           },
         },),
+        it({
+          name: 'clamps a channel above 1 to FF',
+          fn: async () => {
+            expect(figmaColorToHex({ r: 1.004, g: 0, b: 0, a: 1, },),).toBe('#FF0000',);
+          },
+        },),
+        it({
+          name: 'clamps a channel below 0 to 00',
+          fn: async () => {
+            expect(figmaColorToHex({ r: 0, g: -0.004, b: 0, a: 1, },),).toBe('#000000',);
+          },
+        },),
+        it({
+          name: 'clamps every channel independently',
+          fn: async () => {
+            expect(figmaColorToHex({ r: 1.004, g: -0.004, b: 0.5, a: 1, },),).toBe('#FF0080',);
+          },
+        },),
       ],
     },),
     // endregion
@@ -684,6 +895,74 @@ await describe({
             const content = JSON.stringify(nonNullishOrThrow(text.content,),);
             expect(content,).toContain('#FF00FF',);
             expect(content,).not.toContain('#000000',);
+          },
+        },),
+      ],
+    },),
+    // endregion
+
+    // region path geometry
+    describe({
+      name: 'path geometry',
+      children: [
+        it({
+          name: 'joins every fill geometry path of a vector',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Two Fill Paths'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_FILL_PATH} ${SECOND_FILL_PATH}`,);
+          },
+        },),
+        it({
+          name: 'joins every fill geometry path of a boolean shape',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Boolean Paths'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_FILL_PATH} ${SECOND_FILL_PATH}`,);
+          },
+        },),
+        it({
+          name: 'joins every stroke geometry path when no fill geometry exists',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Two Stroke Paths'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_STROKE_PATH} ${SECOND_STROKE_PATH}`,);
+          },
+        },),
+        it({
+          name: 'skips geometry entries without a usable path string',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Mixed Geometry Entries'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_FILL_PATH} ${SECOND_FILL_PATH}`,);
+          },
+        },),
+        it({
+          name: 'leaves content absent when no geometry path exists',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'No Geometry Paths'
+              ),
+            );
+            expect(shape.content,).toBeUndefined();
           },
         },),
       ],
@@ -902,6 +1181,49 @@ await describe({
           },
         },),
       ],
+    },),
+    // endregion
+
+    // region convert CLI
+    describe({
+      name: 'convert CLI',
+      children: CONVERT_DEFAULT_OUTPUT_CASES.map(function mapCase(
+        { inputFileName, expectedOutputFileName, },
+      ) {
+        return it({
+          name: `keeps ${inputFileName} and writes ${expectedOutputFileName}`,
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(
+              scratchRoot(),
+              'figma-to-penpot-convert-cli-',
+            ),);
+            /**
+             Original export bytes the CLI must leave untouched.
+             */
+            const archive = buildMinimalFigmaExport();
+            /**
+             Input export path, carrying the extension case under test.
+             */
+            const inputPath = join(directory.path, inputFileName,);
+            await writeFile(inputPath, archive,);
+            await execFileAsync(
+              process.execPath,
+              [CONVERT_SCRIPT, inputPath,],
+              {
+                cwd: PACKAGE_FOLDER,
+                encoding: 'utf8',
+                timeout: 60_000,
+              },
+            );
+            expect([...await readFile(inputPath,),],).toEqual([...archive,],);
+            /**
+             Converted archive the CLI wrote beside the input.
+             */
+            const written = await readFile(join(directory.path, expectedOutputFileName,),);
+            expect([...written.subarray(0, 2,),],).toEqual([0x50, 0x4B,],);
+          },
+        },);
+      },),
     },),
     // endregion
 

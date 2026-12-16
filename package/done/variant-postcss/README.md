@@ -85,7 +85,7 @@ Single h3 server process handling both page routes (HTML) and API routes (JSON).
 3. **Server**:
     h3 `H3` route registration plus h3 static serving for built client assets from `dist/client/`
 4. **Database**:
-    SQLite (@tursodatabase/database) with FTS5 full-text search,
+    SQLite (@tursodatabase/database) with Turso's native FTS index,
     initialized via side-effect import at startup
 5. **Client**:
     Vanilla TypeScript with custom elements;

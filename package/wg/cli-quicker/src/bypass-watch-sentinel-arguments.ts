@@ -4,6 +4,8 @@
  @module
  */
 
+import { fileURLToPath, } from 'node:url';
+
 import type { SudoEnvironment, } from './notification-user.ts';
 import { SERVICE_TRAMPOLINE, } from './bypass-watch-sentinel-service.ts';
 import type { WatcherProcessIdentity, } from './tunnel-bypass-watcher-sidecar.ts';
@@ -20,10 +22,10 @@ const SENTINEL_FILENAME = import.meta.url
 /**
  Absolute sentinel entry path.
  */
-const SENTINEL_PATH = new URL(
+const SENTINEL_PATH = fileURLToPath(new URL(
   SENTINEL_FILENAME,
   import.meta.url,
-).pathname;
+),);
 
 /**
  How the sentinel was started.

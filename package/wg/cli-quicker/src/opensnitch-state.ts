@@ -42,6 +42,33 @@ const MAX_UDP_PORT = 65_535;
 export const OPENSNITCH_STATE_ABSENT: unique symbol = Symbol('OpenSnitch lifecycle state absent',);
 
 /**
+ File operations of the state-file replacement,
+ replaceable in tests.
+ */
+export type OpenSnitchStateFileOperations = {
+  /**
+   Renames a temporary state file onto its final path.
+   */
+  readonly rename: (
+    from: string,
+    to: string,
+  ) => Promise<void>;
+
+  /**
+   Removes a temporary state file.
+   */
+  readonly unlink: (path: string) => Promise<void>;
+};
+
+/**
+ Default state-file replacement operations.
+ */
+const DEFAULT_STATE_FILE_OPERATIONS: OpenSnitchStateFileOperations = {
+  rename,
+  unlink,
+};
+
+/**
  OpenSnitch resources owned by one interface lifecycle.
  */
 export type OpenSnitchState = {
@@ -281,6 +308,9 @@ export async function readOpenSnitchState(
  
  @param state - Exact config path and potential owned ports.
  
+ @param operations - File replacement operations,
+ replaceable in tests.
+ 
  @throws {@link OpenSnitchConfigError} when private state cannot be persisted.
  
  @example
@@ -295,9 +325,11 @@ export async function writeOpenSnitchState(
   {
     interfaceName,
     state,
+    operations = DEFAULT_STATE_FILE_OPERATIONS,
   }: {
     readonly interfaceName: string;
     readonly state: OpenSnitchState;
+    readonly operations?: OpenSnitchStateFileOperations;
   },
 ): Promise<void> {
   /**
@@ -350,20 +382,28 @@ export async function writeOpenSnitchState(
         mode: 0o600,
       },
     );
-    await rename(
+    await operations.rename(
       temporaryPath,
       path,
     );
   }
   catch (error) {
     try {
-      await unlink(temporaryPath,);
+      await operations.unlink(temporaryPath,);
     }
     catch (cleanupError) {
       if (!(isErrnoException(cleanupError,) && (cleanupError.code === 'ENOENT')))
         throw new OpenSnitchConfigError(
-          `Cannot remove temporary wg-quicker OpenSnitch lifecycle state: ${temporaryPath}`,
-          { cause: cleanupError, },
+          `Cannot persist wg-quicker OpenSnitch lifecycle state: ${path} (${String(error,)}); cannot remove temporary state: ${temporaryPath} (${String(cleanupError,)})`,
+          {
+            cause: new AggregateError(
+              [
+                error,
+                cleanupError,
+              ],
+              `persisting and cleaning up wg-quicker OpenSnitch lifecycle state: ${path}`,
+            ),
+          },
         );
     }
     throw new OpenSnitchConfigError(

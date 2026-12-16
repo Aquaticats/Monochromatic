@@ -70,6 +70,12 @@ export const SEARCH_BAR_STYLES: string = [
       'outline-style': 'none',
       'block-size': cssPercent(FULL_PERCENT,),
     },
+    children: [
+      css({
+        rule: '&:focus-visible',
+        decls: focusOutline({ offset: cssRem(FOCUS_OFFSET,), },),
+      },),
+    ],
   },),
   ...shadowDomGlobals(),
   css({

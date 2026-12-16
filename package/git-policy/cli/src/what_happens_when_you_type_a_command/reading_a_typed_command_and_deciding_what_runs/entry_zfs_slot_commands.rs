@@ -33,7 +33,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 };
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::start_directory;
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::copy_start_directory;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::copy_start_directory;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::holds_a_record;
 use crate::the_link_between_a_worktree_and_its_git_registration::repairing_the_links_of_a_zfs_clone::link_report_lines;
 use crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::live_link_report::{

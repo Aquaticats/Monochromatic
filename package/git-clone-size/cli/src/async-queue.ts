@@ -1,12 +1,33 @@
+import {
+  logger,
+  tagged,
+} from '@monochromatic-dev/logger-core/ts';
+
 /**
- Tags a task's resolved value with its pool index, without `.then`, so the
- merge loop can identify which task settled.
+ One task's settlement, tagged with its pool index so the merge loop can remove
+ it from the pending map whether it resolved or rejected.
+ */
+type LabeledSettlement<T,> =
+  | {
+    readonly index: number;
+    readonly ok: true;
+    readonly value: T
+  }
+    | {
+      readonly index: number;
+      readonly ok: false;
+      readonly error: unknown
+    };
+
+/**
+ Tags a task's settlement with its pool index, without `.then`, so the merge
+ loop can identify which task settled and handle both outcomes.
  
  @param index - position of the task in the pool
  
  @param task - the task promise
  
- @returns the resolved value paired with its index
+ @returns the resolved value or rejection reason paired with its index
  
  @example
  ```ts
@@ -21,14 +42,21 @@ async function labeled<T,>(
     readonly index: number;
     readonly task: Promise<T>
   },
-): Promise<{
-  readonly index: number;
-  readonly value: T
-}> {
-  return {
-    index,
-    value: await task,
-  };
+): Promise<LabeledSettlement<T>> {
+  try {
+    return {
+      index,
+      ok: true,
+      value: await task,
+    };
+  }
+  catch (error: unknown) {
+    return {
+      error,
+      index,
+      ok: false,
+    };
+  }
 }
 
 /**
@@ -36,9 +64,14 @@ async function labeled<T,>(
  first), so the consumer can react to each signal the instant it lands instead
  of blocking on the slowest probe.
  
+ Each task that rejects is logged and skipped; the remaining tasks still settle
+ and yield in order, so one failed task never rejects the merge or discards its
+ siblings. A consumer that stops iterating early leaves the remaining tasks
+ observed, with their rejections handled, and yields nothing further.
+ 
  @param tasks - task promises to merge
  
- @returns async generator of resolved values in settle order
+ @returns async generator of resolved values in settle order, skipping rejections
  
  @example
  ```ts
@@ -51,12 +84,16 @@ export async function* mergeAsArrived<T,>(
   { tasks, }: { readonly tasks: readonly Promise<T>[]; },
 ): AsyncGenerator<T> {
   /**
+   Tagged logger naming the merge.
+   */
+  const rl = tagged({
+    tag: mergeAsArrived.name,
+    l: logger,
+  },);
+  /**
    Outstanding labeled tasks keyed by index; entries are removed as they settle.
    */
-  const pending = new Map<number, Promise<{
-    readonly index: number;
-    readonly value: T
-  }>>();
+  const pending = new Map<number, Promise<LabeledSettlement<T>>>();
   for (const [index, task,] of tasks.entries()) {
     pending.set(
       index,
@@ -74,6 +111,10 @@ export async function* mergeAsArrived<T,>(
     const settled = await Promise.race(pending.values(),);
     /* oxlint-enable eslint/no-await-in-loop */
     pending.delete(settled.index,);
+    if (!settled.ok) {
+      rl.debug(`task rejected (${String(settled.error,)}); skipping`,);
+      continue;
+    }
     yield settled.value;
   }
 }

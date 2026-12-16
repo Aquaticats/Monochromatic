@@ -19,11 +19,13 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { DEFAULT_LOG_MAX_AGE_DAYS, } from '@monochromatic-dev/logger-core/ts/sink/file-retention-policy.ts';
 import { randomUUID, } from 'node:crypto';
 import {
   mkdir,
   open,
   rename,
+  stat,
   unlink,
   writeFile,
 } from 'node:fs/promises';
@@ -33,31 +35,51 @@ import {
   type ShadowLogLockBounds,
   withShadowLogLock,
 } from './log-lock.ts';
-import {
-  isTheSameLog,
-  type KeptWindow,
-  readLogIdentity as readLogIdentityAtPath,
-  type ShadowLogIdentityReader,
-} from './shadow-log-identity.ts';
-import {
-  MEASURED_HITS_ONLY_BYTES_PER_DAY,
-  SHADOW_LOG_KEPT_BYTES,
-  SHADOW_LOG_KEPT_DAYS,
-  SHADOW_LOG_MAX_BYTES,
-} from './shadow-log-trim-limits.ts';
-
-export { readLogIdentity, } from './shadow-log-identity.ts';
-export {
-  MEASURED_HITS_ONLY_BYTES_PER_DAY,
-  SHADOW_LOG_KEPT_BYTES,
-  SHADOW_LOG_KEPT_DAYS,
-  SHADOW_LOG_MAX_BYTES,
-} from './shadow-log-trim-limits.ts';
 
 /**
  Module logger for shadow-log trims.
  */
 const loggerForTrim = tagged({ tag: 'cost-dismissal-log-trim', },);
+
+/**
+ Bytes one day of hits-only records took in the log the growth was measured on.
+
+ Measured on 2026-12-07 by one pass over the set-aside log
+ (`~/.local/state/monochromatic/cost-dismissal/shadow.jsonl.set-aside-2026-12-02T22-00-because-its-whole-read-took-846-mib-per-hook`),
+ which holds 1,597,436 records written between 2026-11-17T18:15:57.487Z and
+ 2026-12-03T02:58:18.752Z, a span of 15.362746 days:
+ 5,417 of those records carry a hit and take 1,485,513 bytes,
+ 274.2 bytes each, 212 the smallest and 917 the largest, which is
+ 96,695.8 bytes a day, ceiled here so the bound leans towards keeping history.
+ The other 1,592,019 records carry no hit, so hits only would have written
+ 0.47 percent of the log's 318,906,348 bytes.
+ */
+const MEASURED_HITS_ONLY_BYTES_PER_DAY: number = 96_696;
+
+/**
+ Whole days of hit records a trim leaves in place.
+
+ The same two weeks of history the shared logger keeps its own log trees for,
+ `DEFAULT_LOG_MAX_AGE_DAYS` of
+ `package/logger/core/src/sink/file-retention-policy.ts`,
+ so one retention rule covers every log this project writes.
+ */
+const SHADOW_LOG_KEPT_DAYS: number = DEFAULT_LOG_MAX_AGE_DAYS;
+
+/**
+ Bytes of the newest whole records a trim keeps: {@link SHADOW_LOG_KEPT_DAYS}
+ days of hit records at {@link MEASURED_HITS_ONLY_BYTES_PER_DAY}.
+ */
+const SHADOW_LOG_KEPT_BYTES: number = MEASURED_HITS_ONLY_BYTES_PER_DAY * SHADOW_LOG_KEPT_DAYS;
+
+/**
+ Bytes past which the log is trimmed.
+
+ One day of grown records above {@link SHADOW_LOG_KEPT_BYTES}, so a trim leaves
+ room for a day's hits before the next one: at the measured rate the log holds
+ 14 to 15 days of records and is rewritten once a day.
+ */
+const SHADOW_LOG_MAX_BYTES: number = MEASURED_HITS_ONLY_BYTES_PER_DAY * (SHADOW_LOG_KEPT_DAYS + 1);
 
 /**
  Suffix of the temporary file one trim writes before it renames it over the log,
@@ -84,6 +106,129 @@ type ShadowLogTrim = {
    */
   readonly trimmed: boolean;
 };
+
+/**
+ One window of the log's tail, with the offsets it was cut from and the file it
+ was read from.
+ */
+type KeptWindow = {
+  /**
+   Window text, oldest record first.
+   */
+  readonly text: string;
+
+  /**
+   Byte size of the log the window was cut from.
+   */
+  readonly size: number;
+
+  /**
+   Offset of the window's first byte, zero only when it began at the file's first byte.
+   */
+  readonly start: number;
+
+  /**
+   Device of the file the window was read from.
+   */
+  readonly device: number;
+
+  /**
+   Inode of the file the window was read from.
+   */
+  readonly inode: number;
+};
+
+/**
+ What the path of the log holds, as a trim takes it just before its rename.
+ */
+type ShadowLogIdentity = {
+  /**
+   Byte size of the file standing at the path.
+   */
+  readonly size: number;
+
+  /**
+   Device the file lives on.
+   */
+  readonly device: number;
+
+  /**
+   Inode number of the file.
+   */
+  readonly inode: number;
+};
+
+/**
+ Reads the file standing at the log's path.
+
+ The trim asks through this function so a caller can answer for the path itself,
+ and so a test can report what it left there.
+ */
+type ShadowLogIdentityReader = (
+  options: { readonly logPath: string },
+) => Promise<ShadowLogIdentity>;
+
+/**
+ Answers the size and identity of the file standing at the log's path.
+
+ @param logPath - Path whose file to inspect
+
+ @returns size and identity of the file at the path
+
+ @example
+ ```ts
+ await readLogIdentity({ logPath: '/state/shadow.jsonl' });
+ ```
+ */
+async function readLogIdentity(
+  {
+    logPath,
+  }: {
+    readonly logPath: string;
+  },
+): Promise<ShadowLogIdentity> {
+  /**
+   Metadata of the file standing at the path now.
+   */
+  const fileStat = await stat(logPath,);
+  return {
+    size: fileStat.size,
+    device: fileStat.dev,
+    inode: fileStat.ino,
+  };
+}
+
+/**
+ Returns whether the path holds the file the window was read from, at the size it was read.
+
+ Size alone is not enough: another trim of the same log replaces the file without
+ appending to it, and its kept records can add up to the same byte count.
+
+ @param window - Window a trim read, with the file it came from
+
+ @param identityNow - What the path held just before the rename
+
+ @returns whether the log is the one the window was read from
+
+ @example
+ ```ts
+ isTheSameLog({ window, identityNow: await readLogIdentity({ logPath }), });
+ ```
+ */
+function isTheSameLog(
+  {
+    window,
+    identityNow,
+  }: {
+    readonly window: KeptWindow;
+    readonly identityNow: ShadowLogIdentity;
+  },
+): boolean {
+  return (identityNow.size === window.size)
+    && (identityNow.device === window.device)
+    && (identityNow.inode === window.inode);
+}
+
 
 /**
  Reads the log's last {@link SHADOW_LOG_KEPT_BYTES} bytes.
@@ -279,7 +424,7 @@ async function readTrimWindow(
 async function trimOpenedLog(
   {
     logPath,
-    readCurrentIdentity = readLogIdentityAtPath,
+    readCurrentIdentity = readLogIdentity,
   }: {
     readonly logPath: string;
     readonly readCurrentIdentity?: ShadowLogIdentityReader;
@@ -388,7 +533,7 @@ async function trimOpenedLog(
 async function trimShadowLogUnderLock(
   {
     logPath,
-    readCurrentIdentity = readLogIdentityAtPath,
+    readCurrentIdentity = readLogIdentity,
   }: {
     readonly logPath: string;
     readonly readCurrentIdentity?: ShadowLogIdentityReader;
@@ -430,7 +575,7 @@ async function trimShadowLogUnderLock(
 async function trimShadowLog(
   {
     logPath,
-    readCurrentIdentity = readLogIdentityAtPath,
+    readCurrentIdentity = readLogIdentity,
     bounds,
   }: {
     readonly logPath: string;
@@ -466,10 +611,15 @@ async function trimShadowLog(
 export type {
   ShadowLogIdentity,
   ShadowLogIdentityReader,
-} from './shadow-log-identity.ts';
-export type { ShadowLogTrim, };
+  ShadowLogTrim,
+};
 
 export {
+  MEASURED_HITS_ONLY_BYTES_PER_DAY,
+  readLogIdentity,
+  SHADOW_LOG_KEPT_BYTES,
+  SHADOW_LOG_KEPT_DAYS,
+  SHADOW_LOG_MAX_BYTES,
   trimShadowLog,
   trimShadowLogUnderLock,
 };

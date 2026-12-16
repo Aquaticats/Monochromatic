@@ -35,6 +35,7 @@ use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wr
     BRANCH_WORKTREE_ESCAPE_HATCH,
     WORKTREE_COPY_ESCAPE_HATCH,
     WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
+    WORKTREE_PLACE_ESCAPE_HATCH,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalLayout,
@@ -156,6 +157,10 @@ pub const CONTROL_SPELLINGS: &[ControlSpelling] = &[
     ControlSpelling {
         flag: "--no-enforce-name-description",
         meaning: ControlMeaning::Escape(PolicyId::NameDescription),
+    },
+    ControlSpelling {
+        flag: WORKTREE_PLACE_ESCAPE_HATCH,
+        meaning: ControlMeaning::Escape(PolicyId::WorktreePlace),
     },
     ControlSpelling {
         flag: "--no-enforce-add-explicit",

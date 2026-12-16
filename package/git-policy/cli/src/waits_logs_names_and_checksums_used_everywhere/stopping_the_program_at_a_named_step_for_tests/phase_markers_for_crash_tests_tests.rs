@@ -32,10 +32,14 @@ fn phases_are_named_in_transaction_order() {
             "service-staged",
             "service-changed-paths-read",
             "service-tree-read",
+            "shadow-handed",
+            "shadow-built",
             "service-build-start",
+            "shadow-readable",
             "service-prepared",
             "service-sent-back",
             "kept-references-listed",
+            "zfs-slot-record-before-end",
         ]
     );
     for retired in [

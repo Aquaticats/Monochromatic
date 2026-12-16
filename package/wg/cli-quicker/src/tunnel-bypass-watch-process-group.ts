@@ -6,6 +6,8 @@
 //! so `SIGTERM` and `SIGKILL` to the group reach the monitor as well,
 //! and a leader that died alone leaves the monitor in that group.
 
+import { fileURLToPath, } from 'node:url';
+
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import {
@@ -32,10 +34,10 @@ const WATCHER_FILENAME: string = import.meta.url
 /**
  Absolute watcher entry path.
  */
-export const WATCHER_PATH: string = new URL(
+export const WATCHER_PATH: string = fileURLToPath(new URL(
   WATCHER_FILENAME,
   import.meta.url,
-).pathname;
+),);
 
 /**
  Shutdown retry count, at the delay below.

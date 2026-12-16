@@ -95,11 +95,16 @@ ASN resolution comes from `@monochromatic-dev/wg-core-allowedips` through a stat
 Fresh `cache_AS<number>.txt` snapshots avoid network access.
 Snapshot entries are validated before use,
 and refreshes replace snapshots atomically.
+A snapshot holding an invalid entry is ignored with a warning naming its path and refreshed,
+so a corrupt snapshot does not keep an ASN failing.
 The cache directory is `$WG_ALLOWEDIPS_CACHE_DIRECTORY`,
 then `$XDG_CACHE_HOME/wg-allowedips/asn`,
 then `~/.cache/wg-allowedips/asn`.
 An absent or expired snapshot refreshes from IPinfo using `IPINFO_TOKEN`.
 A failed refresh uses a valid stale snapshot when available and fails when no valid snapshot exists.
+A failed snapshot write does not discard the networks the live fetch already returned.
+Input entries resolve with bounded concurrency,
+so a large input does not start one lookup per entry at once.
 No runtime workspace-package lookup is required.
 
 IP address data is powered by [IPinfo][ipinfo] and used under CC-BY-SA-4.0.

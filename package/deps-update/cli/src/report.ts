@@ -12,7 +12,29 @@ import {
 //region Types
 
 /**
- One version the age gate would block, with the facts needed to decide.
+ Registry publish instant of a pick, or why it could not be read.
+ */
+export type PublishTimeOfPick =
+  | {
+    readonly publishedAt: Date;
+  }
+    | {
+      readonly publishTimeFailure: string;
+    };
+
+/**
+ Direct dependents of a pick, or why they could not be read.
+ */
+export type DependentsOfPick =
+  | {
+    readonly dependents: readonly string[];
+  }
+    | {
+      readonly dependentsFailure: string;
+    };
+
+/**
+ One version the age gate would block, with the facts needed to decide and the reason any lookup failed.
  */
 export type ImmaturePick = {
   /**
@@ -23,15 +45,7 @@ export type ImmaturePick = {
    Exact version pnpm picked.
    */
   readonly version: string;
-  /**
-   Registry publish instant.
-   */
-  readonly publishedAt: Date;
-  /**
-   `name@version` of packages that depend on this pick directly.
-   */
-  readonly dependents: readonly string[];
-};
+} & PublishTimeOfPick & DependentsOfPick;
 
 //endregion Types
 
@@ -104,46 +118,62 @@ export function formatImmatureReport({
    */
   const blocks = picks.map(function formatPick(pick,): string {
     /**
-     Maturity line; omitted detail when the age is not configured.
+     Published instant, or why it is unknown.
+     */
+    const published = 'publishTimeFailure' in pick
+      ? `unknown (${pick.publishTimeFailure})`
+      : pick.publishedAt
+        .toISOString();
+    /**
+     Maturity line; omitted detail when the age or publish time is unknown.
      */
     const maturity = minutes === NO_MINIMUM_RELEASE_AGE
       ? '  passes the age gate: unknown (minimumReleaseAge unset)'
-      : `  passes the age gate: ${matureAt({
-        publishedAt: pick.publishedAt,
-        minutes,
-      },)
-        .toISOString()}`;
+      : 'publishTimeFailure' in pick
+        ? '  passes the age gate: unknown (publish time unknown)'
+        : `  passes the age gate: ${matureAt({
+          publishedAt: pick.publishedAt,
+          minutes,
+        },)
+          .toISOString()}`;
     /**
-     Dependents line; a pick with none is a direct workspace dependency.
+     Dependents line; unknown explains the failed lookup, and a pick with none is a direct workspace dependency.
      */
-    const pulledBy = pick.dependents
-      .length
-      === 0
-      ? '  pulled in by: a workspace package directly'
-      : `  pulled in by: ${pick.dependents
-        .join(', ',)}`;
+    const pulledBy = 'dependentsFailure' in pick
+      ? `  pulled in by: unknown (${pick.dependentsFailure})`
+      : pick.dependents
+        .length
+        === 0
+        ? '  pulled in by: a workspace package directly'
+        : `  pulled in by: ${pick.dependents
+          .join(', ',)}`;
     return [
       `${pick.name}@${pick.version}`,
-      `  published: ${pick.publishedAt
-        .toISOString()}`,
+      `  published: ${published}`,
       maturity,
       pulledBy,
     ].join('\n',);
   },);
   /**
-   Latest maturity instant across picks; rerunning after it succeeds.
+   Maturity instants of picks whose publish time was read; unknown ones offer no false retry date.
    */
-  const retryAfter = minutes === NO_MINIMUM_RELEASE_AGE
-    ? undefined
-    : new Date(
-      Math.max(...picks.map(function pickMaturity(pick,): number {
-        return matureAt({
+  const maturityTimes = minutes === NO_MINIMUM_RELEASE_AGE
+    ? []
+    : picks.flatMap(function maturityOf(pick,): readonly number[] {
+      return 'publishTimeFailure' in pick
+        ? []
+        : [matureAt({
           publishedAt: pick.publishedAt,
           minutes,
         },)
-          .getTime();
-      },),),
-    );
+          .getTime()];
+    },);
+  /**
+   Latest maturity instant across picks; rerunning after it succeeds only when every publish time was read.
+   */
+  const retryAfter = maturityTimes.length === picks.length
+    ? new Date(Math.max(...maturityTimes,),)
+    : undefined;
   return [
     `pnpm update refused ${String(picks.length,)} version(s) younger than minimumReleaseAge:`,
     '',

@@ -69,6 +69,11 @@ type ProcessEntry = {
  - `pids`: process IDs handed to successive launches; counts up from 1000 when exhausted.
  - `runningPolls`: status reads answered "not exited" before a launched command's result is released.
  - `statusFailures`: standard-error texts for status reads that fail, consumed one per read before any succeeds.
+ - `execExitCode`: a number making every launched command report that status instead of the one the
+   program exited with, keeping the program's output; a scripted status, not a capture of any program's.
+ - `execExitCodes`: a list of numbers, one per launched command in launch order, each making that
+   command report its number instead of the status the program exited with; `execExitCode` answers for
+   a launch the list does not reach. A scripted status, not a capture of any program's.
  - `launchFailure`: standard-error text making every launch fail.
  - `loseLaunchedEntry`: when true a launch reports a process ID but the agent keeps no entry for it.
  - `domstate`: an object whose `failure` text makes the state query fail. The state a
@@ -596,6 +601,32 @@ async function guestExec({
     arg,
     path: String(request.path,),
   },);
+  /**
+   Scripted status for this launch, when the scenario names one: the element of
+   `execExitCodes` at this launch's index, then `execExitCode`, then undefined
+   for the status the program exited with.
+   */
+  const listedExitCode = elementAt({
+    index: state.launches,
+    value: scenario.execExitCodes,
+  },);
+  /**
+   Exit status this launch's scenario names: its element of `execExitCodes` when
+   it holds one, else `execExitCode`, else undefined for the program's own status.
+   */
+  const scriptedExitCode = (((typeof listedExitCode) === 'number')
+    ? listedExitCode
+    : (((typeof scenario.execExitCode) === 'number') ? scenario.execExitCode : undefined));
+  /**
+   Outcome the agent reports: the launched command's own, or the scripted
+   status that stands in for one a case names.
+   */
+  const reported = (scriptedExitCode === undefined)
+    ? outcome
+    : {
+      ...outcome,
+      exitcode: scriptedExitCode,
+    };
   await writeState({
     ...state,
     launches: state.launches + 1,
@@ -604,7 +635,7 @@ async function guestExec({
       : [
         ...state.processes,
         {
-          ...outcome,
+          ...reported,
           pid,
           runningPolls: numberOr({
             fallback: 0,

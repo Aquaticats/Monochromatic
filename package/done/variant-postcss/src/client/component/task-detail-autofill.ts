@@ -165,6 +165,9 @@ export function createAutofillController(callbacks: AutofillCallbacks,): Autofil
          */
         const result = (await response.json()) as AutofillResult;
         /* oxlint-enable typescript/no-unsafe-type-assertion */
+        if (state.abort
+          !== controller)
+          return;
         state.autofilled
           .clear();
         /**
@@ -218,12 +221,19 @@ export function createAutofillController(callbacks: AutofillCallbacks,): Autofil
       }
     }
     catch (error: unknown) {
+      if (state.abort
+        !== controller)
+        return;
       if (!((error instanceof DOMException) && (error.name
         === 'AbortError'))) {
         l.error(`autofill request failed: ${caughtValueText(error,)}`,);
       }
     }
 
+    if (state.abort
+      !== controller)
+      return;
+    state.abort = NO_ABORT;
     state.loading = false;
     callbacks.updateDisplay();
   }
@@ -242,6 +252,8 @@ export function createAutofillController(callbacks: AutofillCallbacks,): Autofil
       state.abort
         .abort();
       state.abort = NO_ABORT;
+      state.loading = false;
+      callbacks.updateDisplay();
     }
     if (title.trim()
       .length
@@ -257,9 +269,21 @@ export function createAutofillController(callbacks: AutofillCallbacks,): Autofil
   }
 
   /**
-   Clears the autofilled-field tracking set.
+   Clears the autofilled-field tracking set and cancels any pending request.
    */
   function clearAutofilled(): void {
+    if (state.timer
+      !== NO_TIMER) {
+      clearTimeout(state.timer,);
+      state.timer = NO_TIMER;
+    }
+    if (state.abort
+      !== NO_ABORT) {
+      state.abort
+        .abort();
+      state.abort = NO_ABORT;
+    }
+    state.loading = false;
     state.autofilled
       .clear();
   }

@@ -389,6 +389,12 @@ mod builtin;
 #[path = "binary_name_description_tests.rs"]
 mod name_description;
 
+/// The optional worktree-place policy:
+///  an add or move outside the repository's place is refused and makes nothing,
+///  and the policy runs only where a repository lists it.
+#[path = "binary_worktree_place_tests.rs"]
+mod worktree_place;
+
 /// The command a Git alias really runs,
 ///  compared with the command real Git runs for the same configuration.
 #[path = "binary_alias_expansion_tests.rs"]
@@ -1231,6 +1237,11 @@ mod shadow_pool;
 /// and the refusal named in the commit's own timing record.
 #[path = "binary_shadow_pool_refusal_tests.rs"]
 mod shadow_pool_refusal;
+
+/// What a commit does when the finished shadow it was handed goes between its hand-out and its last write:
+/// the commit builds once more in another tree and lands.
+#[path = "binary_shadow_drawn_tests.rs"]
+mod shadow_drawn;
 
 /// The ends of the waits on the commit path:
 /// a commit withdrawn at its bound never lands,

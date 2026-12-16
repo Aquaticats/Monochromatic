@@ -152,6 +152,9 @@ export function createAutofillController(callbacks: AutofillCallbacks,): Autofil
           signal: controller.signal,
         },
       },);
+      if (state.abort
+        !== controller)
+        return;
 
       state.autofilled
         .clear();
@@ -205,12 +208,19 @@ export function createAutofillController(callbacks: AutofillCallbacks,): Autofil
       callbacks.setState(update,);
     }
     catch (error: unknown) {
+      if (state.abort
+        !== controller)
+        return;
       if (!((error instanceof DOMException) && (error.name
         === 'AbortError'))) {
         l.error(`autofill request failed: ${caughtValueText(error,)}`,);
       }
     }
 
+    if (state.abort
+      !== controller)
+      return;
+    state.abort = NO_ABORT;
     state.loading = false;
     callbacks.updateDisplay();
   }
@@ -229,6 +239,8 @@ export function createAutofillController(callbacks: AutofillCallbacks,): Autofil
       state.abort
         .abort();
       state.abort = NO_ABORT;
+      state.loading = false;
+      callbacks.updateDisplay();
     }
     if (title.trim()
       .length

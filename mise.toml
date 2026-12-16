@@ -1223,14 +1223,15 @@ run = [{ tasks = ["watch:build", "watch:test"] }]
 #region Linting Tasks
 
 # Step 1 fans out (via the JS cross-package fanout, not the native glob) to every
-# package's own `lint`, whose intra-package fanout already runs that package's
-# lint:oxlint, lint:types, lint:detekt, lint:clippy, lint:tofu. Step 2 runs only
+# package's own `lint`. Packages extending the shared template run every direct
+# `lint:*` child; packages overriding `lint` with one check add the separate
+# Kotlin KDoc scan as a dependency so `mise run lint` reaches it. Step 2 runs only
 # the repo-wide linters that have NO per-package task: dprint,
 # monochromatic-lint for Rust, Markdown and MDX, and lint:skills for SKILL.md
 # frontmatter, beside lint:forced-removal-record-amendments for the two rules two forces changed of
-# the accepted forced-removal record. lint:detekt is deliberately
-# absent from step 2: every package carrying it also has a `lint` reached by
-# step 1, so listing it here too would invoke each package's lint:detekt twice.
+# the accepted forced-removal record. lint:detekt stays absent from step 2: every
+# package carrying it has a `lint` reached by step 1 that depends on its scan, so
+# listing it here too would invoke each package's lint:detekt twice.
 [tasks."lint"]
 description = "Lint"
 shell = "node --input-type=module-typescript -e"
@@ -1631,9 +1632,9 @@ if (problems.length > 0 || AMENDED.length === 0) {
 
 [tasks."lint:detekt"]
 description = "Enforce KDoc on Kotlin via the custom detekt rule set (kotlin-linter), fanned out per package"
-# Standalone convenience task (documented in package READMEs), NOT part of the `lint`
-# aggregate: `mise run lint` already reaches every package's lint:detekt through step 1.
-# Fans out (via the JS cross-package fanout) to each package's own `lint:detekt`, which
+# Part of the `lint` aggregate through each package's `lint` depends, and still a
+# standalone convenience task (documented in package READMEs). Fans out via the JS
+# cross-package fanout to each package's own `lint:detekt`, which
 # scans only that package's Kotlin source root. detekt-cli is not gitignore-aware, so
 # a single scan over package/ would walk ~200k node_modules/build files to find ~50
 # .kt; per-package scans keep the input tiny.

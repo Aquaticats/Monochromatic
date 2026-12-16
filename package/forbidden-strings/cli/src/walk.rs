@@ -72,6 +72,12 @@ use anyhow::{
 // ```ts
 // // No equivalent. Imagine SharedArrayBuffer + a worker-pool lock.
 // ```
+/// Imports the native path types the walk and index entries keep.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Imports the shared collection types the walker visitors push into.
 use std::sync::{
     Arc,
     Mutex,
@@ -88,7 +94,7 @@ fn is_not_version_control_directory(entry: &DirEntry) -> bool {
 /// each pushing the files it sees onto one shared list.
 struct FileCollector {
     /// The list every visitor pushes onto.
-    files: Arc<Mutex<Vec<String>>>,
+    files: Arc<Mutex<Vec<PathBuf>>>,
 }
 
 /// Lets the walker ask the collector for a visitor per worker thread.
@@ -104,12 +110,13 @@ impl<'scope> ParallelVisitorBuilder<'scope> for FileCollector {
 /// The visitor of one worker thread.
 struct FileVisitor {
     /// The list every visitor pushes onto.
-    files: Arc<Mutex<Vec<String>>>,
+    files: Arc<Mutex<Vec<PathBuf>>>,
 }
 
 /// Lets the walker hand each entry its thread walks to this visitor.
 impl ParallelVisitor for FileVisitor {
-    /// Records the entry when it is a regular file with a UTF-8 path,
+    /// Records the entry when it is a regular file,
+    /// keeping the operating system's path bytes,
     /// and always lets the walk continue;
     /// an entry that errored (for example permission denied on a subtree) is skipped silently.
     fn visit(
@@ -126,12 +133,10 @@ impl ParallelVisitor for FileVisitor {
         if !is_file {
             return WalkState::Continue;
         }
-        if let Some(text) = found.path().to_str() {
-            self.files
-                .lock()
-                .expect("walk-results mutex poisoned by a panicking walker thread")
-                .push(text.to_string());
-        }
+        self.files
+            .lock()
+            .expect("walk-results mutex poisoned by a panicking walker thread")
+            .push(found.path().to_path_buf());
         return WalkState::Continue;
     }
 }
@@ -145,7 +150,7 @@ fn walk_poisoned<Poison: std::fmt::Display>(poison: Poison) -> anyhow::Error {
 pub(crate) struct WorkingTreeListing {
     /// Every path to scan,
     ///  as the walker spells them and as this module joins the index's own.
-    pub(crate) files: Vec<String>,
+    pub(crate) files: Vec<PathBuf>,
     /// Why the tracked-file union is missing or incomplete,
     ///  so a scan that cannot cover force-added files says so instead of quietly reporting less.
     pub(crate) union_gap: Option<UnionGap>,
@@ -175,14 +180,29 @@ pub(crate) struct UnionGap {
 ///  (`./x` from the walker of root `.` against `./x` built by the join).
 ///  Neither side carries `..`,
 ///  which is why nothing here collapses one.
-fn listing_key(path: &str) -> Vec<u8> {
-    let mut without_dots: std::path::PathBuf = std::path::PathBuf::new();
-    for part in std::path::Path::new(path).components() {
+fn listing_key(path: &Path) -> Vec<u8> {
+    let mut without_dots: PathBuf = PathBuf::new();
+    for part in path.components() {
         if part != std::path::Component::CurDir {
             without_dots.push(part.as_os_str());
         }
     }
     return crate::path_name_bytes::normalized_path(&without_dots);
+}
+
+/// Turns one index entry's path bytes into a native path,
+///  preserving bytes a Unix path can carry that text cannot.
+#[cfg(unix)]
+fn index_entry_path(below: &[u8]) -> Option<PathBuf> {
+    /// Imports the Unix extension that builds an `OsStr` from raw bytes.
+    use std::os::unix::ffi::OsStrExt;
+    return Some(PathBuf::from(std::ffi::OsStr::from_bytes(below)));
+}
+
+/// Turns one index entry's path bytes into a native path on platforms whose paths are text.
+#[cfg(not(unix))]
+fn index_entry_path(below: &[u8]) -> Option<PathBuf> {
+    return std::str::from_utf8(below).ok().map(PathBuf::from);
 }
 
 /// What state the index at `index_path` is in,
@@ -242,7 +262,7 @@ pub fn list_files(root: impl AsRef<std::path::Path>) -> Result<WorkingTreeListin
     // ```ts
     // const files = makeSharedArray<string>();
     // ```
-    let shared_files: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let shared_files: Arc<Mutex<Vec<PathBuf>>> = Arc::new(Mutex::new(Vec::new()));
 
     // What:     `WalkBuilder::new(root).hidden(false).ignore(false)
     //           .filter_entry(...).build_parallel()` configures and
@@ -471,21 +491,14 @@ pub fn list_files(root: impl AsRef<std::path::Path>) -> Result<WorkingTreeListin
                     let Some(below) = tree.below_walk_root(path_bytes) else {
                         continue;
                     };
-                    // What:     `std::str::from_utf8(below)` validates that
-                    //           the path is UTF-8. Non-UTF-8 paths are silently
-                    //           skipped to match the walker's existing
-                    //           semantics (the walker uses `Path::to_str()`,
-                    //           which also requires UTF-8).
-                    // Why:      Every downstream consumer expects `&str`; a
-                    //           single non-UTF-8 path would force `OsString`
-                    //           plumbing across the binary for vanishingly rare
-                    //           cases.
-                    let Ok(relative) = std::str::from_utf8(below) else {
+                    // What: keep the entry's native path bytes instead of dropping
+                    //       a name that is not valid UTF-8.
+                    // Why:  a tracked file under such a name must enter the scan set
+                    //       and its pathname findings like any other tracked file.
+                    let Some(relative) = index_entry_path(below) else {
                         continue;
                     };
-                    let Some(listed) = root_path.join(relative).to_str().map(str::to_string) else {
-                        continue;
-                    };
+                    let listed: PathBuf = root_path.join(relative);
                     if seen.insert(listing_key(&listed)) {
                         files.push(listed);
                     }

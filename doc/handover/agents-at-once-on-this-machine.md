@@ -492,13 +492,23 @@ one line a minute in `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026
   26 ms was the longest of the first seven the probe took,
   one a minute from 10:10:59,
   with 23 to 28 agents at work.
+- The drive probe ran its two hours,
+  from 10:10:59 to 12:11:10,
+  with 7 to 28 agents at work:
+  121 readings on two datasets,
+  a synced write took 2.8 ms in the middle,
+  22 ms at the 95th percentile and 136 ms at the longest.
+  Its bound is 5,000 ms twice in a row,
+  so the drive is not what limits the agents at this level.
 - What took the memory was no agent.
   Since issue 6991 an agent with its builds holds 300 to 850 MiB,
   26 of them about 10 GiB.
   One agent ran a virtual machine on this computer,
   which the tests of the code that runs as root need,
   and that one holds 7.3 GiB.
-- So the level is 24 since 10:17.
+- So the level was 24 from 10:17 and is 20 since 10:35,
+  when a compiler run of one agent took another 7 GiB beside that machine
+  and the cache target stood at its floor again.
   It leaves room for one such machine,
   and 28 comes back when none stands.
   The step to 40 waits for builds and guests that run elsewhere,
@@ -1739,3 +1749,31 @@ taken by the coordinating session from the same file.
   The single stalls of the evening before,
   with no cleanup running,
   are not explained by any of this.
+
+### What held starts and merges up, and what changed (recorded 2026-12-16T16:05:59-05:00)
+
+Nine agents were at work at 16:04 with nineteen briefs waiting,
+and neither memory nor the drive was short:
+ZFS wanted a file cache of 20 GiB again.
+The shortage of 15:48 came from a script of the coordinating session that held 20 GiB,
+not from the agents.
+
+What held things up was the order of work in the main checkout.
+Four starts at once took 95 s and more,
+and a merge waited for the whole of it.
+While a merge was going on or waited,
+no agent started.
+
+Only the part of a start up to its snapshot needs a checkout that stands still (issue 6974).
+Comparing,
+setting folders aside and the checkout of files come after it.
+So starts,
+merges and commits of the coordinating session take one lock now:
+a start holds it until its snapshot exists,
+a merge for the merge and the install,
+and the push waits outside of it.
+The first four starts after the change began while a merge waited for the lock.
+
+A run that waits for merges waits only for the branches it needs:
+the test run before a wrapper release follows the four branches that touch the wrapper,
+not all that are ready.

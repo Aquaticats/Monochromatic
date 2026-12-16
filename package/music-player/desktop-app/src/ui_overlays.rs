@@ -118,7 +118,8 @@ fn now_ms() -> i64 {
 
 /// What:
 /// `add_message` shows one message for the time its text and `hold` call for,
-/// and returns its id.
+/// and returns its id,
+/// or logs the refusal and returns None when the queue rejects its text.
 /// Why:
 /// every feedback path goes through this,
 /// so ids and timestamps stay consistent;
@@ -132,13 +133,26 @@ fn add_message(
 ) -> Option<String> {
     let mut state = overlays().borrow_mut();
     state.next_id += 1;
-    let prefix = if kind == FeedbackKind::Undo {
-        "undo"
-    } else {
-        "error"
+    let prefix = match kind {
+        FeedbackKind::Undo => "undo",
+        FeedbackKind::Notice => "notice",
+        FeedbackKind::Error => "error",
     };
     let id = format!("{prefix}-{}", state.next_id);
-    let message = FeedbackMessage::new(&id, text, kind, action_label).ok()?;
+    let message = match FeedbackMessage::new(&id, text, kind, action_label) {
+        Ok(message) => message,
+        Err(error) => {
+            // The text is not logged: it can name a file. The id, kind and length explain the refusal.
+            tracing::warn!(
+                id = %id,
+                ?kind,
+                text_length = text.len(),
+                %error,
+                "feedback message rejected"
+            );
+            return None;
+        }
+    };
     let duration_ms = visible_time_ms(text, hold);
     state.queue = match state.queue.show_for(message, now_ms(), duration_ms) {
         Ok(queue) => queue,
@@ -219,7 +233,7 @@ pub(crate) fn show_trash_notice(
     window: &AppWindow,
     text: &str,
 ) {
-    add_message(FeedbackKind::Undo, text, Hold::Brief, None, None);
+    add_message(FeedbackKind::Notice, text, Hold::Brief, None, None);
     project(window);
 }
 
@@ -233,7 +247,7 @@ pub(crate) fn show_notice(
     window: &AppWindow,
     text: &str,
 ) {
-    add_message(FeedbackKind::Undo, text, Hold::Brief, None, None);
+    add_message(FeedbackKind::Notice, text, Hold::Brief, None, None);
     project(window);
 }
 
@@ -247,7 +261,7 @@ pub(crate) fn show_long_notice(
     window: &AppWindow,
     text: &str,
 ) {
-    add_message(FeedbackKind::Undo, text, Hold::Long, None, None);
+    add_message(FeedbackKind::Notice, text, Hold::Long, None, None);
     project(window);
 }
 
@@ -359,14 +373,30 @@ pub(crate) fn project(window: &AppWindow) {
 }
 
 /// What:
+/// `remember_pill_in_use` forwards the window's pill hold report to the overlay state.
+/// Why:
+/// the pill's timer stops while the pointer is on it and restarts when the pointer leaves;
+/// the callback captures no state,
+/// so it is a named function instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rememberPillInUse = (id: string, inUse: boolean) => setPillInUse(id, inUse);
+/// ```
+fn remember_pill_in_use(
+    id: slint::SharedString,
+    in_use: bool,
+) {
+    set_pill_in_use(id.as_str(), in_use);
+}
+
+/// What:
 /// `wire_pill_hold` registers the overlay's report that the user is on the pill.
 /// Why:
 /// the report stops and restarts the pill's visible time,
 /// and it is wired on its own so a window test can register it without an engine.
 pub(crate) fn wire_pill_hold(app: &AppWindow) {
-    app.on_feedback_pill_in_use(move |id, in_use| {
-        set_pill_in_use(id.as_str(), in_use);
-    });
+    app.on_feedback_pill_in_use(remember_pill_in_use);
 }
 
 /// What:
@@ -449,3 +479,11 @@ fn start_expiry_timer(app: &AppWindow) {
     );
     EXPIRY_TIMER.set(Some(timer));
 }
+
+/// Unit tests of `ui_overlays`,
+/// in the sidecar file `ui_overlays_tests.rs`.
+/// Role of the module:
+/// window binding for the feedback messages and the first-run pane.
+#[cfg(test)]
+#[path = "ui_overlays_tests.rs"]
+mod tests;

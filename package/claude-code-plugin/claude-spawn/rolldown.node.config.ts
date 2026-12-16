@@ -1,17 +1,24 @@
 import {
-  nodeConfig,
-  type NodeFlavorConfig,
+  perEntryNodeConfig,
+  type NodeFlavorConfigs,
 } from '@monochromatic-dev/config-rolldown/.node.ts';
 
 /**
- Node build for this Claude Code plugin.
+ Build config for claude-spawn: the hook entry (`index.ts`) and the CLI entry
+ (`cli.ts`) are built as separate self-contained bundles.
  
- Overrides the shared output directory because committed plugin bundles live
- in the tracked `bundle/node/` directory, not gitignored `dist/`: Claude
- Code's marketplace install copies the package as-is with no build step, so
- the bundle must be committed at the path `plugin.json` hooks reference. See
+ The hook and the CLI must each run alone, because Claude Code's marketplace
+ install copies the package as-is with no build step and no node_modules.
+ Both outputs live in the tracked `bundle/node/` directory the hook manifest
+ and SessionStart symlink target reference, not gitignored `dist/`; see
  `doc/decision/gitignore-negations.md`.
  */
-const config: NodeFlavorConfig = nodeConfig({ outputDir: 'bundle/node', },);
+const config: NodeFlavorConfigs = perEntryNodeConfig({
+  entries: [
+    './src/index.ts',
+    './src/cli.ts',
+  ],
+  outputDir: 'bundle/node',
+},);
 
 export default config;

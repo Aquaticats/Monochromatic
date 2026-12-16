@@ -77,6 +77,18 @@ static BUILD_START_REACHED: AtomicU64 = AtomicU64::new(0);
 /// Counts how often this process reached `ServiceSentBack`.
 static SENT_BACK_REACHED: AtomicU64 = AtomicU64::new(0);
 
+/// Counts how often this process reached `ShadowHanded`,
+/// which numbers the marker files of a commit prepared again.
+static SHADOW_HANDED_REACHED: AtomicU64 = AtomicU64::new(0);
+
+/// Counts how often this process reached `ShadowBuilt`,
+/// which numbers the marker files of a commit that builds again.
+static SHADOW_BUILT_REACHED: AtomicU64 = AtomicU64::new(0);
+
+/// Counts how often this process reached `ShadowReadable`,
+/// which numbers the marker files of a commit that builds again.
+static SHADOW_READABLE_REACHED: AtomicU64 = AtomicU64::new(0);
+
 /// What:
 ///  Whether an event says the content to check was removed:
 /// an engine failure that the content is unavailable,
@@ -356,6 +368,9 @@ pub fn reach_service_phase(phase: Phase) -> Result<(), PhaseMarkerError> {
         Phase::ServiceTreeRead => &TREE_READ_REACHED,
         Phase::ServiceBuildStart => &BUILD_START_REACHED,
         Phase::ServiceSentBack => &SENT_BACK_REACHED,
+        Phase::ShadowHanded => &SHADOW_HANDED_REACHED,
+        Phase::ShadowBuilt => &SHADOW_BUILT_REACHED,
+        Phase::ShadowReadable => &SHADOW_READABLE_REACHED,
         Phase::MergeCarried
         | Phase::MergeClearIndex
         | Phase::MergeClearFile
@@ -367,7 +382,8 @@ pub fn reach_service_phase(phase: Phase) -> Result<(), PhaseMarkerError> {
         | Phase::MergeCarriedBack
         | Phase::ServicePrepared
         | Phase::KeptReferencesListed
-        | Phase::PushRecordWritten => &PREPARED_REACHED,
+        | Phase::PushRecordWritten
+        | Phase::ZfsSlotRecordBeforeEnd => &PREPARED_REACHED,
     };
     let number: u64 = counter.fetch_add(1, Ordering::SeqCst) + 1;
     return reach_transaction_phase(phase, Some(number));

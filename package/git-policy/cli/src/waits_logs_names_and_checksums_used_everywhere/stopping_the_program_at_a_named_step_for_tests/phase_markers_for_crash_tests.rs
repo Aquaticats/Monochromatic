@@ -102,6 +102,22 @@ pub enum Phase {
     /// The person's own work is merged with the merge and written back to the index and the worktree,
     /// and the record of the merge is still on disk.
     MergeCarriedBack,
+    /// A commit was handed a finished shadow, its own question of that tree named nothing to refuse,
+    /// and it has not yet written into it.
+    /// Why:
+    ///   A tree that goes between the question and the first write decides whether the commit lands in it or in a tree
+    ///  of its own, and nothing else in a commit can be held at that instant (`shadow_create.rs`,
+    ///  `take_or_create_shadow`).
+    ShadowHanded,
+    /// A commit's shadow is built, with the ref store of this attempt written into it, and Git has not yet run in it;
+    /// repeatable,
+    /// numbered by occurrence (a commit that builds again reaches it again).
+    /// Why:
+    ///   A tree that goes while Git builds in it is the one loss only a second build answers
+    ///  (`service_native.rs`,
+    ///  `build_with_git`),
+    ///  and no other instant of a commit lets a control place that loss.
+    ShadowBuilt,
     /// A commit headed for the service has staged its content in a private index and has not yet read it back for the
     ///  policies;
     /// repeatable,
@@ -135,6 +151,15 @@ pub enum Phase {
     /// repeatable,
     /// numbered by occurrence.
     ServicePrepared,
+    /// A commit kept its commit in the shadow and has not yet read it back;
+    /// repeatable,
+    /// numbered by occurrence (a commit that builds again reaches it again).
+    /// Why:
+    ///   A tree that goes here takes the ref that names the commit Git made,
+    ///  so the read-back can only answer with its failure (`service_native.rs`,
+    ///  `build_with_git`),
+    ///  and no other instant of a commit lets a control place that loss.
+    ShadowReadable,
     /// A pass over the kept references has listed them and removed none yet;
     /// repeatable,
     /// numbered by occurrence.
@@ -157,6 +182,14 @@ pub enum Phase {
     ///   which is the one instant a control of the programs a moved branch's push needs has to stand in
     ///   (`push_record_waiting_for_its_programs.rs`).
     PushRecordWritten,
+    /// The clone-mount handler finished unmounting a clone,
+    /// and has not yet seen whether the slot folder is the one its record names or ended that record;
+    /// repeatable,
+    /// numbered by occurrence.
+    /// Why:
+    ///  A control needs the state between the unmount and the end of the record,
+    ///  where a kill leaves a record the next command settles and a folder replaced by the account must still be refused.
+    ZfsSlotRecordBeforeEnd,
 }
 
 /// Every phase in the order a command reaches them,
@@ -175,10 +208,14 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::ServiceStaged,
     Phase::ServiceChangedPathsRead,
     Phase::ServiceTreeRead,
+    Phase::ShadowHanded,
+    Phase::ShadowBuilt,
     Phase::ServiceBuildStart,
+    Phase::ShadowReadable,
     Phase::ServicePrepared,
     Phase::ServiceSentBack,
     Phase::KeptReferencesListed,
+    Phase::ZfsSlotRecordBeforeEnd,
 ];
 
 /// Phase names in the order a command reaches them.
@@ -204,6 +241,9 @@ impl Phase {
             Phase::MergeCarriedBack => return "merge-carried-back",
             Phase::MergeApplied => return "merge-applied",
             Phase::ServiceStaged => return "service-staged",
+            Phase::ShadowHanded => return "shadow-handed",
+            Phase::ShadowBuilt => return "shadow-built",
+            Phase::ShadowReadable => return "shadow-readable",
             Phase::ServiceChangedPathsRead => return "service-changed-paths-read",
             Phase::ServiceTreeRead => return "service-tree-read",
             Phase::ServiceBuildStart => return "service-build-start",
@@ -211,6 +251,7 @@ impl Phase {
             Phase::ServiceSentBack => return "service-sent-back",
             Phase::PushRecordWritten => return "push-record-written",
             Phase::KeptReferencesListed => return "kept-references-listed",
+            Phase::ZfsSlotRecordBeforeEnd => return "zfs-slot-record-before-end",
         }
     }
 }

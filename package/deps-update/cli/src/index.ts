@@ -21,6 +21,8 @@ import { diagnoseImmaturePicks, } from './diagnose.ts';
 import { runPnpm, } from './pnpm.ts';
 import { formatImmatureReport, } from './report.ts';
 import {
+  describeUpdateFailure,
+  type FailedUpdateOutcome,
   runUpdate,
   STRICT_REQUIRES_SAVE_CODE,
 } from './update.ts';
@@ -57,17 +59,17 @@ export class ImmaturePicksError extends Error {
  */
 export class PnpmUpdateError extends Error {
   /**
-   Builds the error with pnpm's exit code; pnpm's own output was already shown.
+   Builds the error from the failed update outcome, naming how pnpm ended and what to do.
 
-   @param exit - exit code, or a description when a signal ended pnpm
+   @param failure - failed update outcome with pnpm's exit status, signal or spawn error
 
    @example
    ```ts
-   throw new PnpmUpdateError('1');
+   throw new PnpmUpdateError({ ok: false, failure: 'exited', exitCode: 1, stderr: '' });
    ```
    */
-  constructor(exit: string,) {
-    super(`pnpm update --recursive --no-save failed (exit ${exit}); see pnpm's output above.`,);
+  constructor(failure: FailedUpdateOutcome,) {
+    super(describeUpdateFailure(failure,),);
     this.name = 'PnpmUpdateError';
   }
 }
@@ -93,7 +95,7 @@ const outcome = await runUpdate({
 if (!outcome.ok) {
   if (!outcome.stderr
     .includes(STRICT_REQUIRES_SAVE_CODE,))
-    throw new PnpmUpdateError(outcome.exitCode === undefined ? 'by signal' : String(outcome.exitCode,),);
+    throw new PnpmUpdateError(outcome,);
   l.info(`${STRICT_REQUIRES_SAVE_CODE}: diagnosing which versions are too new`,);
   /**
    Blocked picks and configured age.

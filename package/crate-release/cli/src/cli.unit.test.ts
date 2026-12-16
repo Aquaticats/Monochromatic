@@ -535,6 +535,30 @@ await describe({
           },
         }),
         it({
+          name: 'reports a missing crate manifest as a refusal naming it and exits 2',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            const child = runRelease({ fixture, extra: ['0.4.9-alpha.1', '0.4.9-alpha.2', 'n'] });
+            expect(child.status).toBe(usageExitCode);
+            expect(child.stderr).toContain('package/demo/cli/Cargo.toml');
+            expect(child.stderr).not.toContain('    at ');
+          },
+        }),
+        it({
+          name: 'reports a missing pin manifest as a refusal naming it and exits 2',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            await fixture.write({
+              path: 'package/demo/cli/Cargo.toml',
+              text: '[package]\nname = "demo-cli"\nversion = "0.4.9"\n',
+            });
+            const child = runRelease({ fixture, extra: ['0.4.9', '0.4.10', 'n'] });
+            expect(child.status).toBe(usageExitCode);
+            expect(child.stderr).toContain('package/demo/cli.fuzz/Cargo.toml');
+            expect(child.stderr).not.toContain('    at ');
+          },
+        }),
+        it({
           name: 'prints the usage and exits 2 when run without arguments',
           fn: async () => {
             await using fixture = await createStubFixture();
@@ -1157,6 +1181,22 @@ await describe({
             expect(child.status).toBe(failureExitCode);
             expect(child.stdout).toContain('cargo-publish.yml run 77: completed with success');
             expect(child.stdout).toContain('crates.io 0.4.10: not found');
+          },
+        }),
+        it({
+          name: 'exits 1 and says crates.io could not be checked when curl fails',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            await fixture.script({
+              key: 'gh.run-list',
+              stdout: JSON.stringify([{ databaseId: 77, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]),
+            });
+            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedReleaseRunPassed) });
+            await fixture.script({ key: 'curl', status: 7 });
+            const child = runWait({ fixture, extra: ['abcdef0', '0.4.10'] });
+            expect(child.status).toBe(failureExitCode);
+            expect(child.stdout).toContain('crates.io 0.4.10: could not be checked: curl exited with status 7');
+            expect(child.stdout).not.toContain('not on crates.io');
           },
         }),
         it({

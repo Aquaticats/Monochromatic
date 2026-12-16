@@ -5,12 +5,15 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
+import { existsSync, } from 'node:fs';
+import { spawnSync, } from 'node:child_process';
 import { setTimeout as sleep, } from 'node:timers/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   dirname,
   join,
 } from 'node:path';
+import { fileURLToPath, } from 'node:url';
 
 import {
   describe,
@@ -22,6 +25,12 @@ import {
   memoryPathOf,
   readRememberedActivityWord,
 } from '../dist/final/node/statusline.mjs';
+
+/**
+ Built command under test, resolved against this file so the child run invokes
+ the artifact a Claude Code session runs.
+ */
+const STATUSLINE_COMMAND = fileURLToPath(new URL('../dist/final/node/statusline.mjs', import.meta.url,),);
 
 /**
  Upper bound on the wait for the remembered read's start signal.
@@ -368,6 +377,55 @@ await describe({
           'remembered started',
           'fresh finished',
         ],);
+      },
+    },),
+    it({
+      name: 'writes no memory into the working directory when HOME is unset',
+      fn: async function testNoHomeWrites(): Promise<void> {
+        await using home = await makeHome();
+        /**
+         Transcript path holding a gerund, outside any memory directory.
+         */
+        const transcriptPath = await writeTranscript({
+          home: home.path,
+          sessionId: 'session-a',
+          text: 'Now compiling',
+        },);
+        /**
+         Child environment with no HOME to derive a memory directory from.
+         */
+        const environment: NodeJS.ProcessEnv = {
+          ...process.env,
+          MONOCHROMATIC_VERBOSE: 'false',
+        };
+        delete environment.HOME;
+
+        const result = spawnSync(
+          process.execPath,
+          [STATUSLINE_COMMAND,],
+          {
+            cwd: home.path,
+            encoding: 'utf8',
+            env: environment,
+            input: JSON.stringify({
+              transcript_path: transcriptPath,
+              model: {
+                display_name: 'Sonnet 4.6 (200K context)',
+              },
+            },),
+          },
+        );
+
+        expect(result.status,).toBe(0,);
+        /**
+         Directory a relative memory path would have created in the working directory.
+         */
+        const stateDirectory = join(
+          home.path,
+          '.claude',
+        );
+        expect(result.stdout,).toContain('Compiling',);
+        expect(existsSync(stateDirectory,),).toBe(false,);
       },
     },),
   ],

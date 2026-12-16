@@ -170,9 +170,11 @@ async function runOneTest(options: {
  Runs selected tests in order, stopping at the first failure.
  
  First failure wins because a failing test already proves the mutant
- detected; remaining tests add wall time without information.
+ detected; remaining tests add wall time without information. One timeout
+ budget covers every selected file, so a mutant cannot spend it once per
+ file.
  
- @param options - Working directory, test files, and per-run timeout.
+ @param options - Working directory, test files, and total timeout budget.
  
  @returns Aggregate outcome across the executed prefix of tests.
  
@@ -194,13 +196,25 @@ export async function runTests(options: {
   /* oxlint-disable no-await-in-loop */
   for (const test of options.tests) {
     /**
+     Time left in the mutant's single test budget before starting this file.
+     */
+    const remainingMs = options.timeoutMs - (performance.now() - startedAt);
+
+    if (remainingMs <= 0)
+      return {
+        kind: 'timeout',
+        durationMs: performance.now() - startedAt,
+        detail: `timeout budget ${String(options.timeoutMs,)}ms exhausted before ${test}`,
+      };
+
+    /**
      Outcome for this test file; sequential by design, since running
      later files after a failure adds wall time without information.
      */
     const outcome = await runOneTest({
       cwd: options.cwd,
       test,
-      timeoutMs: options.timeoutMs,
+      timeoutMs: remainingMs,
     },);
 
     if (outcome.kind !== 'passed')

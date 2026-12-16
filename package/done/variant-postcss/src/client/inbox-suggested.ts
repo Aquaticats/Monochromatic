@@ -44,6 +44,17 @@ export function buildSuggestedSection(
   },
 ): HTMLElement {
   /**
+   Toggle switch that owns the autodetect state and keyboard activation.
+   */
+  const autodetectSwitch = h({
+    tag: 'toggle-switch',
+    attrs: {
+      on: '',
+      'aria-label': 'autodetect',
+    },
+  },);
+
+  /**
    Collapsible section heading for suggested tasks.
    */
   const suggestedSection = h({
@@ -88,18 +99,22 @@ export function buildSuggestedSection(
                 class: 'location-options',
                 children: [
                   h({
-                    tag: 'button',
+                    tag: 'div',
                     class: 'autodetect-toggle',
                     children: [
                       h({
                         tag: 'span',
                         text: 'autodetect',
                       },),
-                      h({
-                        tag: 'toggle-switch',
-                        attrs: { on: '', },
-                      },),
+                      autodetectSwitch,
                     ],
+                    on: {
+                      click: function handleAutodetectRowClick(event,): void {
+                        if (event.target === autodetectSwitch)
+                          return;
+                        autodetectSwitch.click();
+                      },
+                    },
                   },),
                 ],
               },),

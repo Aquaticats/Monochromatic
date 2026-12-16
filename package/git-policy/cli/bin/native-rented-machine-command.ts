@@ -28,6 +28,8 @@
  Unapproved and non-final: the owner declares completion.
  */
 import { shellQuote, } from './mvm-guest-command-line.ts';
+import { commitCheckoutLinesOf, } from './native-rented-commit-checkout.ts';
+import type { RentedFetchedCommit, } from './native-rented-commit-source.ts';
 import {
   RENTED_ACCOUNT_HOME,
   RENTED_BTRFS_ROOT,
@@ -500,10 +502,12 @@ export function treeStepsLinesOf({
   machineRoot,
   archivePath,
   action,
+  fetchedCommit,
 }: {
   readonly machineRoot: string;
   readonly archivePath: string;
   readonly action: RentedAction;
+  readonly fetchedCommit?: RentedFetchedCommit;
 },): readonly string[] {
   /**
    The tree's folder on the machine this call drives.
@@ -522,15 +526,24 @@ export function treeStepsLinesOf({
    */
   const thisUnpackManifest = manifests.thisUnpack;
   return [
-    // The path is written out rather than held in a variable, as the rule for a deletion asks (`AGENTS.md` rule
-    // `RLW`).
-    `rm --recursive --force ${repositoryDir}`,
-    `mkdir --parents ${repositoryDir}`,
-    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${repositoryDir}`,
+    ...((fetchedCommit === undefined)
+      ? [
+        // The path is written out rather than held in a variable, as the rule for a deletion asks (`AGENTS.md` rule
+        // `RLW`).
+        `rm --recursive --force ${repositoryDir}`,
+        `mkdir --parents ${repositoryDir}`,
+        `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${repositoryDir}`,
+      ]
+      : commitCheckoutLinesOf({
+        repositoryDir,
+        remoteUrl: fetchedCommit.remoteUrl,
+        commit: fetchedCommit.commit,
+      },)),
     `cd ${repositoryDir}`,
     // One line per file: the checksum `sha256sum` writes, its two spaces, and the path below the tree's folder. The
-    // names go in NUL-separated so a name holding a space or a quote is still one name (`AGENTS.md` rule `STB`).
-    `find . -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > ${thisUnpackManifest}`,
+    // names go in NUL-separated so a name holding a space or a quote is still one name (`AGENTS.md` rule `STB`). The
+    // machine's own `.git` folder is pruned: it is no source Cargo compiles, and hashing it would slow every call.
+    `find . -path ./.git -prune -o -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > ${thisUnpackManifest}`,
     // A name sha256sum escapes (a backslash or a newline) would shift every column of its line, so a tree holding one is
     // refused here rather than compared wrongly or failed later at its own `touch` (`AGENTS.md` rule `STB`).
     `if grep --quiet '^\\\\' ${thisUnpackManifest}; then`,
@@ -550,7 +563,7 @@ export function treeStepsLinesOf({
     `else`,
     // A machine that holds a build folder but no manifest from an earlier call cannot tell a changed file from an
     // unchanged one, so every file is given this unpack's time: that compiles more than it must, and never less.
-    `  find . -type f -exec touch -- {} +`,
+    `  find . -path ./.git -prune -o -type f -exec touch -- {} +`,
     `  printf '%s\\n' ${shellQuote(NO_EARLIER_TREE_SAID,)}`,
     `fi`,
   ];
@@ -616,10 +629,12 @@ export function actionScriptOf({
   words,
   archivePath,
   action,
+  fetchedCommit,
 }: {
   readonly words: readonly string[];
   readonly archivePath: string;
   readonly action: RentedAction;
+  readonly fetchedCommit?: RentedFetchedCommit;
 },): string {
   return [
     'set -eu',
@@ -653,6 +668,7 @@ export function actionScriptOf({
       machineRoot: RENTED_MACHINE_ROOT,
       archivePath,
       action,
+      ...(fetchedCommit === undefined ? {} : { fetchedCommit, }),
     },),
     `cd ${RENTED_CRATE_DIR}`,
     'cargo fetch --locked',

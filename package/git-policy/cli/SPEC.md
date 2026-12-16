@@ -143,6 +143,9 @@ and the opt-out of each:
   `mono/catalog-specifiers` and `security/forbidden-strings`:
   `--no-enforce-<policy id>`,
   for example `--no-enforce-security/forbidden-strings`.
+- `worktree-place`:
+  `--no-enforce-worktree-place`,
+  written directly after `add` or `move`.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -310,8 +313,8 @@ The optional policies (`markdown/autofix`,
 `mono/forbidden-root-context`,
 `mono/dependent-version-bump`,
 `mono/catalog-specifiers`,
-`security/forbidden-strings` and
-`name-description`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
+`security/forbidden-strings`,
+`name-description` and `worktree-place`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
@@ -875,6 +878,12 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   `doctor` writes no lock and removes no registration,
   and these lines leave its exit status unchanged.
   A directory that does not exist holds no hooks.
+- Registered worktrees outside the repository's `worktree-place` place are named in a section of its own on standard error,
+  one line for each,
+  with the place and the move and remove commands,
+  only when the repository lists `worktree-place` and does not set it to `off`.
+  Nothing is moved and no registration is changed,
+  and the section leaves the exit status unchanged.
 - It says on stderr whether Git's own fsmonitor is off (see "Git's own fsmonitor" in `README.md`).
   It reads one listing,
   `git config --list --show-origin --show-scope -z`,
@@ -9661,7 +9670,15 @@ in a fixed order,
 and the refusal reports every field that differs and both recorded and found values.
 A changed identity is never permission to adopt the replacement:
 nothing in this route refreshes a slot identity because a new inode,
-a new mode or a new ACL appeared.
+a new mode or a new ACL appeared;
+any unmount root serves ends it after the unmount,
+whether a removal or the account asked for it,
+and only for the folder it recorded.
+The compare that refuses a folder put in place of the recorded one holds while the record stands,
+from the first observation that publishes it to the unmount that ends it;
+after the record ended,
+a replacement folder is recorded on first observation and root mounts there inside the checkout,
+because the walk follows no link and crosses no mount.
 Nothing re-reads the mode or the ACLs between that compare and `move_mount`,
 so a change made inside that window is not seen:
 the compare catches a substitution made before it,
@@ -9837,6 +9854,18 @@ never read through.
 A missing store folder refuses and names the setup run that makes it;
 a missing `.parent` refuses because there is nothing to compare the parent against;
 and a missing slot record asks for the sweep that first verifies that clone.
+Any unmount root serves ends a slot's record after it has unmounted the clone,
+whether a removal or the account asked for it,
+only once the live slot folder is the one the record names:
+the record is unlinked relative to the held store folder and the folder flushed,
+a flush that fails after the entry is gone says the entry is removed and only the flush failed,
+a folder that differs keeps the record standing,
+and an absent record is the same end state a retry asks for.
+The end happens after the answer to the request and still under the slot's claim,
+so a slow drive cannot make the waiting command give up on an unmount that is done.
+A removal killed between the unmount and the end of the record leaves the record standing,
+and that one name gets an ordinary checkout until a later removal that root serves ends it;
+a removal run again after such a kill answers from the finished staged unmount and ends no record.
 The adoption and `doctor` list the folder,
 and a listing refuses an entry that is neither `.parent`,
 nor a slot's name,
@@ -20167,6 +20196,59 @@ and a name no command creates,
 such as the wrapper's own `.cli-git-worktree-copy-<token>` stage folder,
 is never seen.
 
+### The worktree-place policy
+
+`worktree-place` refuses,
+at `pre-forward`,
+a `git worktree add` or `git worktree move` whose destination is outside the place the repository's settings name,
+and a destination the wrapper cannot read is refused with the reason
+(`src/running_every_check_in_order/the_built_in_policies/policy_worktree_place.rs`,
+`src/running_every_check_in_order/the_built_in_policies/worktree_place_destination.rs`).
+It is off unless a repository lists it.
+Its option is `place`,
+a folder relative to the main checkout's top level and inside the repository,
+defaulting to `.claude/worktrees`;
+an empty value,
+an absolute path,
+a drive letter,
+a backslash,
+a NUL or a `.` or `..` component is a configuration failure naming `policies.worktree-place.place`,
+and so is an unknown option key.
+
+The policy runs before Git does,
+so it covers every `git worktree add` through the wrapper,
+whatever the add's option form,
+with or without `--no-worktree-copy`,
+from a main or linked worktree,
+and a destination reached through a symbolic link is judged as the folder Git would record.
+The Btrfs snapshot and ZFS clone routes are asked after this policy,
+so both are covered by the same destination check.
+A `git worktree move` is judged by its destination.
+The place is read from the settings file of the worktree where the command runs,
+and a relative destination is resolved against the directory after any `-C`.
+A destination that is a symbolic link,
+has a `..` in a part that does not exist yet,
+or is named through a global option or add form this wrapper cannot read is refused as `destination-unreadable` rather than let through.
+A destination outside the place is refused as `outside-the-place`.
+
+The refusal is a JSONL finding at `pre-forward` with exit status 1,
+and its message names the refused destination,
+the place and the setting that holds it,
+what did not happen,
+the command as it would be accepted,
+`--no-enforce-worktree-place`,
+and `/usr/bin/git`.
+A repository that does not list the policy refuses nothing.
+The policy does not reach `/usr/bin/git`,
+an add behind a `!` shell alias the wrapper cannot follow,
+an add from a bare repository or inside a Git directory,
+or `git worktree repair`.
+Existing worktrees outside the place are left alone,
+and `git monochromatic-git-policy-cli doctor` names each of them in a section of its own,
+never changing its exit status and never moving anything.
+An executable that predates the policy refuses a configuration that lists it,
+as for any unknown policy ID.
+
 ## Whole-sequence fixing
 
 A pass begins with one exact candidate state.
@@ -21120,6 +21202,12 @@ each with its reason in the code and here:
   so the unfinished rest of a line and the write that finishes it are one critical section of one non-blocking write;
   the waiter waits for one system call,
   never for the journal.
+- The `flock` on a tree's own directory (`tree_held_by_a_live_process.rs`):
+  a living holder keeps a shared claim on the one tree it builds in and a sweep takes it exclusively
+  before removing that tree and keeps it through the removal,
+  so a wall-clock step cannot make a live tree read as abandoned and no holder can begin in a tree that is going.
+  It covers one tree and no other state, is never waited for beyond fifty milliseconds,
+  and the kernel releases it when its holder ends.
 - The mutex on the stock of drawn shadows (`service_shadow_draw.rs`):
   the draw's own thread records a tree and every connection's answer takes one,
   so two threads reach the list,
@@ -23379,11 +23467,15 @@ and how long anyone waits:
 - One decision answers which entry may go,
   for the sweep of a scratch place and for every other collection
   (`may_go`,
-  `service_scratch_abandonment.rs`):
+  `a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`):
   a commit tree at `SCRATCH_TREE_ABANDONED_AFTER`,
   unless a request this service holds still names it,
   and every other entry of a scratch place at the age its caller gives,
   which is `SCRATCH_STALE_AFTER` (a day) for the sweep.
+  Every sweep then takes the tree's claim before removing it,
+  so a commit that made or claimed its tree is spared even when the clock's age says otherwise
+  (`remove_as_a_sweep`,
+  `claim_a_made_tree`).
 - At most `SCRATCH_TREES_REMOVED_PER_COMMAND` (eight) entries go per sweep,
   oldest first,
   so a backlog another command left delays this one by that many removals and never by the backlog's length,
@@ -23448,27 +23540,12 @@ a frozen cgroup,
 or a machine that is not running it,
 stops renewing its tree,
 so the tree's age keeps growing while its command still lives.
-Once the tree is older than `SCRATCH_TREE_ABANDONED_AFTER`,
-the sweep of another command removes it,
-and the stopped command resumes without the private index it was writing:
-its next Git child fails,
-and the commit reports that failure.
-No rule distinguishes a stopped command from a killed one,
-because the only fact that would (a process that still exists) is exactly the fact that cannot be acted on:
-the tree of a killed client whose request is queued belongs to a process that is gone,
-and the landing that read it may still be running.
-The window is therefore the whole of a stop longer than two hours,
-and not only the moment between creating the tree and writing anything into it.
-The wrapper accepts losing that tree.
-What keeps every other live command's tree is the renewal,
-which needs no marker file and no reader of `/proc`.
-The renewal is a modification time and no clock is quoted against it,
-so a wall clock that steps forward by more than one renewal span,
-as time synchronisation does after a suspend and a resume,
-puts a live tree past that age before its next renewal,
-and a sweep that runs in that window removes it too.
-A kernel-held claim is what would close that window and a modification time cannot,
-and what it costs when it is not closed is the making of the commit again.
+The claim such a command keeps on its tree is held by the kernel for as long as the process exists,
+so a sweep that asks whether the tree is held answers that a live process holds it and leaves it alone.
+A command killed at any instruction loses its claim when its process ends,
+and its tree goes once its age passes `SCRATCH_TREE_ABANDONED_AFTER` and no request still names it.
+A wall clock that steps forward by more than one renewal span no longer takes a live tree,
+because the sweep asks the claim before it removes anything (`tree_held_by_a_live_process.rs`).
 
 A queued request loses more than its private index in the same window,
 and the sequence needs a **service** stopped,
@@ -23829,33 +23906,53 @@ so every question a claim asks is asked of the tree that is handed out.
   it takes the pool's member or makes its creation,
   within the bounds it has today,
   and says nothing.
-- A commit that is handed a tree runs `refusal` on it,
+- A commit that is handed a tree claims it before it runs `refusal` on it,
   which is the same check a claim runs and is all reads,
   then writes the ref store into it as it does into a claimed member.
+  A tree the service already offered is held by the service's claim until the connection the answer came on closes,
+  and the commit's shared claim overlaps it,
+  so a tree changes hands without an instant in which nobody holds it
+  (`shadow_drawn.rs`,
+  `HandedShadow::hold`;
+  `service_server_connection_handling.rs`,
+  `THE_CLIENTS_CLAIM_IS_WAITED_FOR`).
   A commit that concludes something is never handed one:
   it carries the state a conclusion leaves,
   which the landing that concludes compares at the path its own scratch tree holds.
   A tree this invocation refuses is released in the background and the commit takes the other routes.
-- The tree is renewed every `SCRATCH_REFRESH_EVERY` while the command that holds it lives,
-  exactly as the commit's own scratch tree is,
-  and the first of those renewals is made the moment the command takes the tree,
-  so no lock is written and none can be left held:
-  a client killed at any instruction stops renewing,
-  and the sweep removes the tree once it has not been renewed for `SCRATCH_TREE_ABANDONED_AFTER`.
-  A tree is therefore somebody's from the instant it is taken and never a renewal span later,
-  which is what a tree that arrived already old needs:
-  the service records the boot and elapsed time when drawing the tree.
-  The command repeats the mark as it takes the tree and renews it while held
-  (`shadow_drawn.rs`,
-  `shadow_drawn_renewal_reading.rs`,
-  `ScratchRenewal::start_marking`).
-  The mark covers the offer between those events without a separate renewing thread in the service.
-  `sweep_drawn` runs beside every wrapped command,
+- A living holder keeps a shared `flock` on the tree's own directory,
+  and a sweep takes that claim exclusively before it removes a tree and keeps it through the removal
+  (`tree_held_by_a_live_process.rs`,
+  `remove_as_a_sweep`).
+  A tree a live command holds is therefore never swept for its age,
+  even after a wall clock steps forward by more than a renewal span,
+  and a tree whose claim is taken by a sweep is given up by the commit instead of built in.
+  The service's stock renews each tree while it waits,
+  with the clock reading beside it,
+  and keeps its claim on a handed tree until the landing that names it or `A_DRAWN_TREE_IS_KEPT_FOR` lets it go
+  (`service_shadow_draw.rs`,
+  `note_ready`,
+  `hand_out`,
+  `let_go_of`).
+  A cancelling sweep runs beside every wrapped command,
   beside the service's own draw,
   and for a removed worktree,
-  which takes the trees of its own folder that nothing renewed and leaves a fresh one:
-  a tree a live commit holds is fresh,
-  and its Git is reading it while the removal runs.
+  which takes the trees of its own folder that neither a claim nor a recent renewal keeps.
+- A commit that loses its shadow builds once more in a new tree and lands,
+  when the tree is gone or only partly there before Git starts,
+  while Git builds,
+  or after Git succeeded and before the commit is read back
+  (`service_native.rs`,
+  `build_with_git`;
+  `shadow_create_for_one_commit.rs`,
+  `the_shadow_holds_what_a_build_needs`).
+  The question before the first build and after a failure asks whether the tree still holds every entry a build
+  was given,
+  down to the loose ref and a reftable's table list,
+  and a tree that lost any is one a second attempt builds in another tree
+  (`the_path_the_next_attempt_may_use`).
+  One more build and no more,
+  and its record names the build part `shadow went`.
 - The request that lands a commit names the drawn tree it was built in,
   in its `shadow` field,
   and the service removes that tree with the scratch tree once that landing is over.
