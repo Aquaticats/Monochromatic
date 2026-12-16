@@ -102,9 +102,63 @@ const DEFAULT_REPEAT_RATE = 25;
 const DEFAULT_REPEAT_DELAY_MS = 200;
 
 /**
- Smallest step of the seek bar's arrow keys, in seconds.
+ Step of the seek bar's arrow keys, in seconds. Copied from the producer, `package/music-player/desktop-app/ui/deck.slint`
+ (`seek-stop`, `extra-key`: Left and Right move 5 s), which the app's own window test asserts as `"the slider's own
+ arrows, 5 seconds"` at `package/music-player/desktop-app/src/ui_keys_window_tests.rs:225`.
  */
-const BAR_STEP_S = 1;
+export const BAR_STEP_S = 5;
+
+/**
+ Tells whether a position is at least one arrow step forward of a base position.
+ 
+ @param from - position before the Right press, in seconds
+ 
+ @param to - position after the Right press, in seconds
+ 
+ @returns whether the seek bar moved forward by at least BAR_STEP_S
+ 
+ @example
+ ```ts
+ seekBarMovedForward({ from: 0, to: 5, },); // true
+ ```
+ */
+export function seekBarMovedForward(
+  {
+    from,
+    to,
+  }: {
+    readonly from: number;
+    readonly to: number;
+  },
+): boolean {
+  return to >= (from + BAR_STEP_S);
+}
+
+/**
+ Tells whether a position is at least one arrow step back of a base position.
+ 
+ @param from - position before the Left press, in seconds
+ 
+ @param to - position after the Left press, in seconds
+ 
+ @returns whether the seek bar moved back by at least BAR_STEP_S
+ 
+ @example
+ ```ts
+ seekBarMovedBack({ from: 5, to: 0, },); // true
+ ```
+ */
+export function seekBarMovedBack(
+  {
+    from,
+    to,
+  }: {
+    readonly from: number;
+    readonly to: number;
+  },
+): boolean {
+  return to <= (from - BAR_STEP_S);
+}
 
 /**
  The four seek chords, with the distance each moves, in seconds.
@@ -410,8 +464,10 @@ export async function checkSeeking(
         session,
         act: tapKey('right',),
         until: function movedForward(state: UiState,): boolean {
-          return state.position > (base
-            + BAR_STEP_S);
+          return seekBarMovedForward({
+            from: base,
+            to: state.position,
+          },);
         },
         what: 'a step forward',
       },);
@@ -423,8 +479,10 @@ export async function checkSeeking(
         session,
         act: tapKey('left',),
         until: function movedBack(state: UiState,): boolean {
-          return state.position < (right.position
-            - BAR_STEP_S);
+          return seekBarMovedBack({
+            from: right.position,
+            to: state.position,
+          },);
         },
         what: 'a step back',
       },);
