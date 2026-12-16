@@ -229,6 +229,37 @@ await describe({
   name: 'generated page stylesheet',
   children: [
     it({
+      name: 'keeps the base output box at overflow-wrap normal so strategy columns do not break at fallback points',
+      fn: async () => {
+        /**
+        Complete built page text read from the package build output.
+        */
+        const html = await readFile(
+          BUILT_PAGE,
+          'utf8',
+        );
+        /**
+        Generated stylesheet embedded in the built page.
+        */
+        const css = generatedStylesheetText(html,);
+
+        expect(
+          generatedDeclarationValue(
+            css,
+            '.output-box',
+            'overflow-wrap',
+          ),
+        ).toBe('normal',);
+        expect(
+          generatedDeclarationValue(
+            css,
+            '.output-box.plain',
+            'overflow-wrap',
+          ),
+        ).toBe('normal',);
+      },
+    },),
+    it({
       name: 'keeps column notes at or above WCAG AA contrast against the page background',
       fn: async () => {
         /**
