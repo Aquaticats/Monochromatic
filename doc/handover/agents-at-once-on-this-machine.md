@@ -451,8 +451,22 @@ one line a minute in `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026
 - The probe of this package (`hold-the-write-and-sync-probe`) runs for two hours,
   with a first reading of 1.8 ms on both datasets.
 - A unit starts the next waiting brief while fewer than 28 agents run,
-  at least 8 GiB of memory is available,
+  ZFS has at least 1 GiB of memory beyond the 8 GiB it is told to leave free
+  (`memory_available_bytes` in `/proc/spl/kstat/zfs/arcstats`),
   and no merge or other start is going on.
+  Until 22:54 it went by `MemAvailable`,
+  which read 12 GiB while ZFS had a shortage of 1.4 GiB.
+- What the shortage costs,
+  read at 22:53 with 20 agents:
+  the file cache of ZFS stood at its floor of 1.9 GiB,
+  and about 9,400 file records a second were read from the drive.
+  A `git worktree add` took 56 s at 22:50:32 and 17 and 19 s ten minutes before,
+  slower in each step that reads many files.
+  So on this machine memory bounds the number of agents before the drive does.
+- An agent costs about 530 MB,
+  and 297 MB of it are processes that wait for it (issue 6991).
+  Starts since 22:55 leave out the largest of them,
+  a `mise run` of 124 MB.
 - 28 is no doubling of 20.
   With 19 agents and the wrapper's whole test suite going,
   46 to 50 of 61 GiB of memory were in use,
