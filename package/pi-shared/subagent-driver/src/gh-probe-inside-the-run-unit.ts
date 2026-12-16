@@ -238,34 +238,47 @@ const ghLogin = await attemptOf({
 },);
 
 /**
+ Writes one file into the checkout from inside this unit, and reports what the write answered.
+
+ @returns the status and what the operating system said
+
+ @example
+ ```ts
+ const attempt = await writeIntoCheckout();
+ ```
+ */
+async function writeIntoCheckout(): Promise<Attempt> {
+  try {
+    await writeFile(
+      join(
+        checkout,
+        'written-by-the-gh-probe.txt',
+      ),
+      'written\n',
+    );
+    return {
+      status: 0,
+      output: 'written\n',
+    };
+  }
+  catch (error) {
+    return {
+      status: 1,
+      output: `${textOf(readField({
+        failure: error,
+        name: 'code',
+      },),)} ${textOf(readField({
+        failure: error,
+        name: 'message',
+      },),)}`.trim(),
+    };
+  }
+}
+
+/**
  What writing into the checkout from inside this unit answered, which must be the operating system's own refusal.
  */
-let checkoutWrite: Attempt;
-try {
-  await writeFile(
-    join(
-      checkout,
-      'written-by-the-gh-probe.txt',
-    ),
-    'written\n',
-  );
-  checkoutWrite = {
-    status: 0,
-    output: 'written\n',
-  };
-}
-catch (error) {
-  checkoutWrite = {
-    status: 1,
-    output: `${textOf(readField({
-      failure: error,
-      name: 'code',
-    },),)} ${textOf(readField({
-      failure: error,
-      name: 'message',
-    },),)}`.trim(),
-  };
-}
+const checkoutWrite = await writeIntoCheckout();
 
 await writeFile(
   join(

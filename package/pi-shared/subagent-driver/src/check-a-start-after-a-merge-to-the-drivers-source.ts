@@ -11,8 +11,10 @@
  (`doc/handover/cli-git-rust-implementation.md`, "The merge owner").
 
  Nothing here starts a unit of this machine and nothing reads or writes this machine's real runs folder: the stand-in `systemd-run` runs
- the unit's own command in this process's tree, the stand-in `systemctl` names no unit, and every path a start is given lies under the
- command's own scratch folder under `${HOME}/temp/agent`. No session bus is named for anything this command starts.
+ the unit's own command in this process's tree inside a private user and mount namespace of its own, the stand-in `systemctl` names no
+ unit, and every path a start is given lies under the command's own scratch folder under `${HOME}/temp/agent`. The account's session
+ bus address is handed to the stand-in Pi alone, because its `gh` asks the keyring for its login; the rest of the check reaches no
+ session bus.
 
  @module
  */
@@ -467,25 +469,26 @@ if (started.verdict
     process.stderr
       .write(`${CHECK_FOLDER_NAME}: no gh login in the run it started\n`,);
     process.exitCode = 1;
-    process.exit(0,);
-  }
-  lines.push(`gh login: ${ghLogin.evidence}`,);
-  if (keepTheFolder) {
-    lines.push(`the scratch folder ${checkFolder} is kept: ${KEEP_OPTION} was given`,);
   }
   else {
-    await rm(
-      checkFolder,
-      {
-        recursive: true,
-        force: true,
-      },
-    );
-    lines.push(`the scratch folder ${checkFolder} was removed`,);
+    lines.push(`gh login: ${ghLogin.evidence}`,);
+    if (keepTheFolder) {
+      lines.push(`the scratch folder ${checkFolder} is kept: ${KEEP_OPTION} was given`,);
+    }
+    else {
+      await rm(
+        checkFolder,
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+      lines.push(`the scratch folder ${checkFolder} was removed`,);
+    }
+    process.stdout
+      .write(`${lines.join('\n',)}\n`,);
+    process.exitCode = 0;
   }
-  process.stdout
-    .write(`${lines.join('\n',)}\n`,);
-  process.exitCode = 0;
 }
 else {
   lines.push(

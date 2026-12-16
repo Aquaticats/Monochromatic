@@ -1,5 +1,5 @@
 /**
- What the stand-in Pi of the check after a merge to this package's source is: the two behaviours the check's shell program gives it, the
+ What the stand-in Pi of the check after a merge to this package's source is: the behaviours the check's shell program gives it, the
  name it reads that behaviour from, and the command name and description a Pi whose masking extension is loaded answers with.
 
  The program itself is `a-stand-in-pi-that-takes-a-turn.ts`, which is started by the driver as its Pi and never imported: everything a

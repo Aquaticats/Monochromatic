@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
  The stand-in Pi the check after a merge to this package's source starts the driver against: it answers the three questions a start
- asks, takes the prompt as Pi does, and reports the masking of this machine's secret values as armed.
+ asks, takes the prompt as Pi does, and reports the masking of this machine's secret values as armed. In its `a-turn-and-a-gh-login`
+ behaviour it also asks `gh issue view` for one issue inside a private user and mount namespace of the kind a run's unit has, and
+ writes what the command answered beside its session file (`./gh-login-of-a-run.ts`).
 
  The check writes a shell program beside it, named `pi` on the run's `PATH`, which answers `--help` as Pi does and starts this file with
  `--mode rpc` and the rest of Pi's words. That shell program names this start's behaviour, which is
- `what-the-stand-in-pi-of-a-check-answers.ts`'s own words: `a-turn` takes the prompt and ends the run, and `nothing` reads every message
- and answers none, as a Pi whose session never finishes loading does.
+ `what-the-stand-in-pi-of-a-check-answers.ts`'s own words: `a-turn` takes the prompt and ends the run, `a-turn-and-a-gh-login` takes it
+ and also asks `gh issue view` for one issue, and `nothing` reads every message and answers none, as a Pi whose session never finishes
+ loading does.
 
  Nothing here is a claim about Pi: the record shapes it writes are the ones this package's own unit tests hand the driver
  (`stand-in-pi-records-fixture.ts`), so the check reports what the driver does with an answer of that shape. It writes no value from its
