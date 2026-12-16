@@ -383,6 +383,10 @@ fn refresh_from_pty_events(
     //           container name so the borrow keeps the plain `engine` name.
     // Why:      Feeding PTY bytes mutates Ghostty state and render state.
     let mut engine = engine_cell.borrow_mut();
+    // What:     `let was_at_bottom = engine.is_at_bottom()?` records whether the
+    //           viewport followed the bottom before this tick's PTY output.
+    // Why:      Only a bottom-following viewport should be moved to the new bottom.
+    let was_at_bottom = engine.is_at_bottom()?;
     // What:     `let mut saw_output = false` tracks whether any bytes arrived.
     // Why:      EOF or error events update status but do not require a snapshot.
     let mut saw_output = false;
@@ -418,14 +422,27 @@ fn refresh_from_pty_events(
         }
         return Ok(());
     }
-    // What:     `let bottom_scroll_px = ...` computes the pixel offset for the active
-    //           bottom viewport with Slint's current measured cell height.
-    // Why:      New terminal output should keep the prompt visible.
-    let bottom_scroll_px = engine.scrollback_rows()? as f32 * app.get_effective_cell_height();
-    // What:     `engine.set_pixel_scroll(bottom_scroll_px)?` syncs Ghostty's whole-row
-    //           viewport to the bottom row.
+    // What:     `let pixel_scroll = if was_at_bottom { ... } else { ... }` computes
+    //           the offset to render: the new bottom for a bottom-following view or
+    //           Slint's current offset for a user reading history.
+    // Why:      New terminal output should follow the prompt only when the user was
+    //           already at the prompt.
+    let pixel_scroll = if was_at_bottom {
+        // What:     `engine.bottom_pixel_scroll()?` computes the pixel offset for the
+        //           active bottom viewport with the engine's stored cell height.
+        // Why:      New terminal output should keep the prompt visible, and the
+        //           engine divides pixel scrolls by that same stored height.
+        engine.bottom_pixel_scroll()?
+    } else {
+        // What:     `0.0 - app.get_scroll_y()` converts Slint's Flickable content-y
+        //           into the positive pixel offset used by the engine.
+        // Why:      Keeping the current offset leaves the read rows in place.
+        0.0 - app.get_scroll_y()
+    };
+    // What:     `engine.set_pixel_scroll(pixel_scroll)?` syncs Ghostty's whole-row
+    //           viewport to the chosen offset.
     // Why:      Slint and Ghostty must agree before rendering the snapshot.
-    let mapping = engine.set_pixel_scroll(bottom_scroll_px)?;
+    let mapping = engine.set_pixel_scroll(pixel_scroll)?;
     // What:     `engine.snapshot(mapping)?` extracts visible cells after all PTY output.
     // Why:      One snapshot per timer tick keeps output bursts efficient.
     let snapshot = engine.snapshot(mapping)?;
@@ -435,9 +452,13 @@ fn refresh_from_pty_events(
     // What:     `apply_snapshot(app, snapshot)` updates all render properties.
     // Why:      Slint redraws from the owned cell model.
     apply_snapshot(app, snapshot);
-    // What:     `app.set_scroll_y(0.0 - bottom_scroll_px)` moves Slint's Flickable to bottom.
-    // Why:      The prompt should stay visible as the shell produces output.
-    app.set_scroll_y(0.0 - bottom_scroll_px);
+    // What:     `if was_at_bottom { app.set_scroll_y(0.0 - pixel_scroll); }` moves
+    //           Slint's Flickable to bottom only for a bottom-following view.
+    // Why:      The prompt should stay visible as the shell produces output, while
+    //           a reader's history offset stays where it is.
+    if was_at_bottom {
+        app.set_scroll_y(0.0 - pixel_scroll);
+    }
     // What:     `if let Some(message) = reader_message { ... }` applies lifecycle status
     //           after rendering, if one arrived in the same tick.
     // Why:      Shell-exit text should not be overwritten by `apply_snapshot`.
@@ -459,10 +480,11 @@ fn write_terminal_key(
     key_text: SharedString,
     control: bool,
     alt: bool,
+    shift: bool,
 ) -> Result<()> {
     // What:     `encode_terminal_key(...)` returns bytes or `None` for ignored keys.
     // Why:      Modifier-only and unknown non-printable events should not hit the shell.
-    if let Some(bytes) = encode_terminal_key(key_text.as_str(), control, alt) {
+    if let Some(bytes) = encode_terminal_key(key_text.as_str(), control, alt, shift) {
         // What:     `pty.borrow_mut().write_bytes(bytes.as_slice())?` mutably borrows the
         //           PTY writer and writes the encoded bytes.
         // Why:      The shell receives keyboard input through the PTY master.
@@ -565,8 +587,8 @@ fn main() -> Result<()> {
     });
 
     let key_pty = Rc::clone(&shared_pty);
-    app.on_terminal_key(move |key_text, control, alt| {
-        if let Err(error) = write_terminal_key(&key_pty, key_text, control, alt) {
+    app.on_terminal_key(move |key_text, control, alt, shift| {
+        if let Err(error) = write_terminal_key(&key_pty, key_text, control, alt, shift) {
             log_callback_error("terminal input write failed", error);
         }
     });
@@ -590,3 +612,11 @@ fn main() -> Result<()> {
     output_timer.stop();
     return Ok(());
 }
+
+/// What:
+///      `#[cfg(test)] #[path = "main_tests.rs"] mod tests;` declares the test-only sibling module for this binary.
+/// Why:
+///       The Slint wiring test lives beside `main.rs` and compiles only under tests.
+#[cfg(test)]
+#[path = "main_tests.rs"]
+mod tests;
