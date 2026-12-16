@@ -1141,6 +1141,13 @@ await describe({
           sandbox,
         },);
         /**
+         Folder this host would keep under the missing machine's name.
+         */
+        const folder = join(
+          sandbox.vms,
+          'missing',
+        );
+        /**
          What this destroy printed.
          */
         const result = await runBeamCli({
@@ -1153,6 +1160,7 @@ await describe({
         },);
         expect(result.exitCode,).not.toBe(0,);
         expect(result.stderr,).toContain('no mvm-managed Beam machine named missing',);
+        expect(result.stderr,).toContain(folder,);
       },
     },),
     it({
