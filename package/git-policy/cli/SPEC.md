@@ -17299,13 +17299,21 @@ which is why the removal needs no repair afterwards.
 
 #### Where it runs, and what it costs
 
-The pass runs once in the wrapper's own process before the command reaches Git
+The full pass runs once in the wrapper's own process before a command that must take a lock reaches Git
 (`entry.rs`,
 `meet_the_locks_of_the_working_directory`),
-so every command that reaches Git meets a clear repository,
+so every command that must take a lock meets a clear repository,
 and the commit service runs it before its landing waits for the index
 (`service_land_take_index_lock.rs`),
 so a commit is not withdrawn over a lock the service can prove dead.
+A command that takes only Git's optional index lock has its own lighter pass
+(`meet_the_optional_locks_of_the_working_directory`,
+`clear_abandoned_locks_of_the_optional_index_lock`):
+it remembers the repository and writes this process's record,
+looks only for its worktree's `index.lock`,
+and judges that one lock through the same proof and record window only when it stands.
+It walks no reference, linked worktree or other folder of the Git directory,
+so its cost does not grow with what the repository holds.
 The walk reads directory entries by their own file type.
 It skips object storage,
 logs,
@@ -17354,7 +17362,13 @@ which is 40,000 reads of its 200 files,
 and the pass reads it once.
 Those reads are cheap while the folder is in the page cache,
 which is why the ratio stays at one at these sizes.
-The invocations the pass skips are the answers that take no lock of the repository,
+`wrapper_invocation::locks_an_answer_may_take` is the one question the start asks:
+it reads the words the way Git's own global options leave them,
+asks the namespace's grammar whether they are its help question,
+and answers `None`,
+`OptionalIndexOnly` or `Required`.
+`None` skips both passes.
+Its invocations are the answers that take no lock of the repository,
 listed with the evidence for each word in `doc/which-forwarded-commands-take-no-lock.md`:
 Git's own global queries,
 which Git answers before it reads a repository,
@@ -17370,21 +17384,30 @@ and the walk cost it 1,158.2 ms of a 1,163.3 ms answer on 2026-11-29 while the s
 5.1 ms
 (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
 "A start refused because the wrapper answered slowly").
-`wrapper_invocation::the_answer_takes_no_lock` is the one question the start asks:
-it reads the words the way Git's own global options leave them,
-asks the namespace's grammar whether they are its help question,
-and compares the subcommand against the words that take no lock,
-so no spelling of a command that writes or meets a lock is skipped.
-For `status` the pass is skipped with a global `--no-optional-locks` option
-or a single `GIT_OPTIONAL_LOCKS` value the wrapper recognizes as false under Git's boolean rules.
+Ordinary `status` with optional locks enabled is `OptionalIndexOnly`:
+Git's `cmd_status` refreshes its in-memory index and asks for `index.lock` only when `use_optional_locks()` is true,
+and goes on without refreshing the index on disk when it cannot take that lock.
+Its start writes its own record,
+so a status killed while holding its optional index lock leaves a lock a later command can prove abandoned,
+and judges only its worktree's `index.lock` when it stands.
+When no index lock stands it reads no record and lists no directory;
+when one stands it reads one bounded record window and sweeps it through the same proof as the full pass.
+It never walks references, linked worktrees or the record folder for all of them.
+`Required` keeps the full walk,
+so no spelling of a command that writes or meets a lock is skipped,
+and an abandoned lock is still found and cleared by the command it would stop.
+For `status` a global `--no-optional-locks` option
+or a single `GIT_OPTIONAL_LOCKS` value the wrapper recognizes as false under Git's boolean rules answers `None`.
 An absent,
 unrecognized or repeated setting leaves the decision to the option.
 The wrapper reads the option names separately from their values.
 With no environment setting,
-`git -C --no-optional-locks -C .. status` still runs the pass because the first directory is named like the option.
+`git -C --no-optional-locks -C .. status` still answers `OptionalIndexOnly` because the first directory is named like the option.
 A path after `status --` cannot disable it either.
-Ordinary `status` can refresh the index on disk and keeps the pass.
-A mandatory index write such as `git --no-optional-locks add` keeps it too.
+Ordinary status still takes its optional index lock when it can,
+and clears only its own `index.lock` when its holder is proven gone;
+a lock of another name waits for the command that must take it.
+A mandatory index write such as `git --no-optional-locks add` keeps the full pass.
 A command that removed a lock prints one line naming the file,
 the number its PID file held,
 and what the record proved,

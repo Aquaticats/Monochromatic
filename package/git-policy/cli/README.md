@@ -2303,8 +2303,12 @@ git --no-optional-locks status --short
 
 If the caller can set only the child process environment,
 set `GIT_OPTIONAL_LOCKS=0` for that child.
-Both forms let Git report the working tree without taking the optional index lock.
-The wrapper can then skip looking for abandoned locks.
+Both forms let Git report the working tree without taking the optional index lock,
+and the wrapper then skips both the full lock walk and its own record write and index-lock lookup.
+An ordinary `git status` no longer walks the Git directory for abandoned locks either:
+it writes its own record and judges only its worktree's `index.lock` when that lock stands,
+then lets Git take its optional lock or skip refreshing the index when the lock is held.
+Other abandoned locks wait for a command that must take a lock.
 For a [lost ZFS mount event](#which-zfs-events-run-a-sweep),
 use an ordinary status call in the original checkout.
 A background poll with the global option can skip the retry.
