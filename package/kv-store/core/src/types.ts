@@ -298,7 +298,7 @@ export type SyncStoreConfig = BaseStoreConfig & {
 export type Store = BaseStoreFields<StorageBackend> & {
   /**
    Persist a value by key.
-   When key is empty, derives one from the content hash.
+   An empty key is stored under `''` like any other key, so `get` and `delete` address it the same way.
    
    @param key - storage key
    @param value - data to persist

@@ -499,13 +499,15 @@ State the supported runtime matrix in the public contract.
 
 ### Hazard 8: empty keys collide (sync) or leave an orphan (async)
 
-The async store derives a key from the value hash when the key is empty (`src/create-store.ts:151`);
-the sync store writes the literal empty key (`src/create-sync-store.ts:153`),
-so every empty-key sync `set` collides on one file.
-The async path is no better against a persistent backend:
-verified that `set('', { v: 1 })` writes one content-addressed file but `get('')` returns ABSENT,
-because the store hashes the empty key on `set` but not on `get`,
-so the write is unreadable and leaks an orphan file.
+Before the 2026-12-15 fix,
+the async store derived a key from the value hash when the key was empty
+(`src/create-store.ts:151` at the time);
+the sync store wrote the literal empty key (`src/create-sync-store.ts:153`),
+so every empty-key sync `set` collided on one file.
+The async path was no better against a persistent backend:
+verified that `set('', { v: 1 })` wrote one content-addressed file but `get('')` returned ABSENT,
+because the store hashed the empty key on `set` but not on `get`,
+so the write was unreadable and leaked an orphan file.
 memoize requires a `keyFn`,
 so keys are non-empty in that path;
 the hazard is for direct store callers.
@@ -544,6 +546,19 @@ in the question tool batch recorded at 2026-11-10T08:10:46-05:00 for issues 1408
 "Reject empty keys (Recommended)".
 The change that applies it is on branch `fix/kv-store-core-rejects-empty-keys`,
 whose copy of this section records it in place of this note.
+
+#### Empty keys are ordinary keys on main (2026-12-15T19:20:36-05:00)
+
+The 2026-12-15 fix for issue 1408 on main chose the fourth way the ranking omitted:
+both variants store the caller's key verbatim,
+so `set('', value)`,
+`get('')`,
+and `delete('')` address the same entry in every backend.
+The brief required an empty-key round trip rather than rejection,
+and the sync store already behaved this way.
+The async store's content-hash derivation is removed,
+so an entry written by an older async store under its content-hash key is not found by `get('')`
+and remains only under that hashed key.
 
 ### Hazard 9: a flat per-key directory degrades at large keyspaces
 

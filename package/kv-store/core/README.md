@@ -80,8 +80,9 @@ await store.delete('user-1');
 await store.clear();
 ```
 
-Passing an empty key to the async `set` derives a stable key from the SHA-256 hash of the serialized value,
-so content-addressed writes still address something deterministic.
+The empty key is an ordinary key in both variants:
+`set('', value)`, `get('')`, and `delete('')` all address the entry stored under `''`,
+so an empty-key write round-trips and its removal reaches every backend.
 
 ## Sync store
 

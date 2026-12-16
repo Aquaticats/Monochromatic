@@ -12,7 +12,6 @@ import {
 } from './backends-async.ts';
 import { ABSENT, } from './constants.ts';
 import { resolveConsensus, } from './consensus.ts';
-import { hashString, } from './hash.ts';
 import { healBackends, } from './heal.ts';
 import {
   createLruKeySet,
@@ -154,16 +153,11 @@ export async function createStore(config: StoreConfig = {},): Promise<Store> {
         serializer,
         lossyForCircular,
       },);
-      /**
-       Effective storage key: the caller's key when non-empty, else a hash of the serialized value so empty keys still address something stable.
-       */
-      const resolvedKey = key.length
-        === 0 ? await hashString(serialized,) : key;
 
       await Promise.all(
         backends.map(async function persistToBackend(backend,) {
           await backend.set(
-            resolvedKey,
+            key,
             serialized,
           );
         },),
@@ -171,7 +165,7 @@ export async function createStore(config: StoreConfig = {},): Promise<Store> {
 
       await evictLruEntry({
         lru,
-        key: resolvedKey,
+        key,
         backends,
         logger: defaultLogger,
       },);
