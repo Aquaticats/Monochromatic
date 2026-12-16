@@ -276,6 +276,7 @@ export {
   type CommitAuthorDate,
   dropSkippedCommits,
   getPostDates,
+  ghApiFirstCommitDate,
   splitCommitAuthorDate,
 } from './lib/git-dates.ts';
 

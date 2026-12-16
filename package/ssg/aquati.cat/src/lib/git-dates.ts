@@ -570,7 +570,7 @@ async function getRepoRelativePath(filePath: string,): Promise<string> {
  Fetches the oldest commit author date for a file via the GitHub REST API.
  
  Pages through `GET /repos/{owner}/{repo}/commits?path=<path>` with
- `--paginate`; the response is ordered newest-first, so the last entry
+ `--paginate --slurp`; the response is ordered newest-first, so the last entry
  is the oldest commit that touched the path.
  
  @param slug - GitHub `owner/repo` identifier
@@ -588,7 +588,7 @@ async function getRepoRelativePath(filePath: string,): Promise<string> {
  });
  ```
  */
-async function ghApiFirstCommitDate(
+export async function ghApiFirstCommitDate(
   {
     slug,
     repoRelPath,
@@ -605,15 +605,15 @@ async function ghApiFirstCommitDate(
     args: [
       'api',
       '--paginate',
+      '--slurp',
       `repos/${slug}/commits?path=${encodeURIComponent(repoRelPath,)}&per_page=100`,
     ],
   },);
 
-  /* `--paginate` concatenates JSON arrays with no separator between pages.
-   * Parse by splitting on `][` and re-bracketing; single-page output parses
-   * directly as JSON. */
+  /* `--slurp` wraps every page's JSON array in one outer array, so the text is
+   * valid JSON even when a commit message or signature holds `][`. */
   /**
-   Trimmed JSON payload returned from `gh api --paginate`.
+   Trimmed JSON payload returned from `gh api --paginate --slurp`.
    */
   const raw = stdout.trim();
   if (raw.length
@@ -628,28 +628,13 @@ async function ghApiFirstCommitDate(
 
   /* oxlint-disable no-unsafe-type-assertion -- `gh api` JSON output is untyped; GhCommit mirrors the documented GitHub REST commits response and is read structurally below via `last?.commit.author.date`. */
   /**
+   Pages returned by `gh api --paginate --slurp`, each an array of commit objects.
+   */
+  const pages = JSON.parse(raw,) as GhCommit[][];
+  /**
    Flat list of commits across all returned pages.
    */
-  const commits: GhCommit[] = raw.includes('][',)
-    ? raw
-      .split('][',)
-      .flatMap(function parseChunk(
-        chunk,
-        i,
-        arr: readonly string[],
-      ) {
-        /**
-         Opening bracket re-inserted on every chunk except the first to rebuild the JSON array boundary.
-         */
-        const prefix = i === 0 ? '' : '[';
-        /**
-         Closing bracket re-inserted on every chunk except the last to rebuild the JSON array boundary.
-         */
-        const suffix = i === (arr.length
-          - 1) ? '' : ']';
-        return JSON.parse(`${prefix}${chunk}${suffix}`,) as GhCommit[];
-      },)
-    : (JSON.parse(raw,) as GhCommit[]);
+  const commits: GhCommit[] = pages.flat();
   /* oxlint-enable no-unsafe-type-assertion */
 
   /**
