@@ -531,7 +531,8 @@ fn a_rename_summary_event_adds_no_change() {
 }
 
 /// What:
-///  A conflict marker block needs its opening, separator and closing lines in order,
+///  A conflict marker block needs its opening,
+///  separator and closing lines in order,
 /// with CRLF and diff3 base lines accepted and prose near markers rejected.
 /// Why:
 ///  The marker check decides when a source waits instead of copying markers.
