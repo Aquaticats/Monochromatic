@@ -304,12 +304,13 @@ All 31 package tasks and `try` exited 0 except `lint:parse`,
 whose exit 1 is
 that missing-path report.
 
-The same shape exists beyond those bodies and is still open on this branch,
+The same shape exists beyond those bodies,
 tracked as [issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328):
-60 further package tasks declare a `usage` spec and run an inline `node -e` body without the shared parser or the
+60 further package tasks declared a `usage` spec and ran an inline `node -e` body without the shared parser or the
 marker,
-so the pasted words still land in their TypeScript.
-Five were probed with `-- --help` under the same stub:
+so the pasted words still landed in their TypeScript,
+and every inline `node -e` task with no `usage` spec received every forwarded word the same way.
+Five of the 60 were probed with `-- --help` under the same stub:
 `upstream-fork/pify:test:mutation`,
 `ide/app:test` and `upstream-fork/conf.fuzz:fuzz` fail on the pasted words (`SyntaxError` twice,
 `ReferenceError` once),
@@ -318,6 +319,71 @@ while `config/tofu:test:hosts-resolver:network` and
 which is the worse variant because that work happens before the paste fails.
 The count comes from `mise tasks --all --hidden --json`,
 filtered to package tasks whose `usage` is non-empty and whose `shell` is the node eval shell.
+
+### Follow-up round on issue 6328, recorded 2026-12-16T03:50:00-05:00
+
+Unapproved and non-final:
+a Pi run wrote this note;
+the owner has not accepted the change.
+
+Measured on the tree of that round with `mise tasks --all --hidden --json`:
+1,793 inline node-eval tasks in 226 task files,
+of which 233 ended with the marker before the round and 1,560 did not
+(63 with a `usage` spec and no parser,
+1,497 with no `usage` spec).
+After it all 1,793 end with the marker.
+
+- The root `mise.toml` mends every task whose body is a root template body or a shared `vars` body:
+  the 3 dispatcher templates (`lint:types`,
+  `lint:oxlint`,
+  `format:oxlint`),
+  the 9 root own-body tasks,
+  the 9 lines `run = "{{vars.fanout}}"`,
+  the 5 lines `run = "{{vars.fanout_packages}}"`,
+  and the one `run` array entry that is `{{vars.fanout_packages}}`.
+  Those 15 single-line lines carry the marker themselves rather than the vars,
+  because mise renders a var with only the vars declared above it and the marker is declared below them.
+- 70 package task files gained the marker at the end of 237 own bodies,
+  and two single-line bodies in `package/music-player/design/mise.toml` gained it on their `run` lines.
+- The 63 package tasks that declare a `usage` spec and read no shared parser gained a recovery:
+  - the 10 whose spec takes `var=#true` words interpolate `vars.parse_usage_args` and read
+    `parseUsageArgs(usageArgWords())` instead of splitting the shell-escaped `usage_args` on a space;
+  - the 53 whose spec names its arguments interpolate the new shared `vars.print_help_for_forwarded_words`,
+    because their `usage_<name>` variables exist only when mise's parser ran,
+    and the words arrive only when it did not.
+`deepmerge-ts.fuzz:recall:types` also reads its `usage_args` through the parser now.
+
+Probe of 14 tasks through real mise with `-- --help`,
+under a preloaded `node:child_process` stub that records calls instead of making them:
+before,
+13 exited 1 and the one mended control (`upstream-fork/pify:test:unit`) exited 0;
+after,
+the same 13 exited 0 and the one `{{vars.fanout}}` task met the stub's empty answer to `mise tasks --json`
+(`SyntaxError: Unexpected end of JSON input`),
+not a pasted word.
+With the stub answering that call from the real task list,
+a second probe of 8 word shapes left all 8 at exit 0,
+the `{{vars.fanout}}` tasks included.
+The two `:test:mutation` tasks hand `--help` to the mutation-test CLI as one argument,
+as do 6 more forwarded words including a space,
+a quote,
+a backslash,
+a semicolon and `$(...)`;
+the 5 named-usage tasks record `mise run <task> --help` and print the task help;
+the template and own-body tasks run their body with the word past the marker comment.
+The durable checks are in `package/monorepo-task/core-exec/src/root-task-shared-shapes.unit.test.ts`:
+three structural checks over every task file (marker ending,
+named-usage guard,
+no `process.env.usage_args` read) and one real-mise run of the help guard.
+The record of that round's runs is not committed;
+each check failed when its mend was taken away and passed when it was put back.
+
+Open at that moment:
+`doc/decision/mise-task-node-invocations.md` still carries its 2026-11-20 correction saying these package tasks
+are affected,
+which only a session allowed to edit `doc/decision/` may amend;
+and a task that reads no arguments now ignores forwarded words silently,
+which is the shape the shared parser already gave `check:bundle-imports`.
 
 ## Verified workarounds
 
@@ -400,6 +466,44 @@ No body calls the recovery before its own first step,
 so a task that acts first refuses after that work.
 These six were confirmed by reading their bodies,
 not by a data-flow proof over every parser body.
+
+### Print the task help for the words that bypassed the parser, on a spec that names its arguments
+
+`vars.print_help_for_forwarded_words` is this repository's recovery for a task whose `usage` spec names its
+arguments (`flag "--runs <n>"`,
+`arg "<host>"`) rather than taking `var=#true` words.
+mise sets those `usage_<name>` variables only while its usage parser runs,
+and it appends the words only when it did not,
+so a word past the marker means the parser was bypassed:
+the entry reads `forwardedArgumentWords()`,
+and when it is not empty it prints this task's own help with `mise run <MISE_TASK_NAME> --help` and exits 0 without
+running the body.
+
+```ts
+// [vars].print_help_for_forwarded_words, abridged; mise.toml in this repository
+const forwardedHelpWords = forwardedArgumentWords()
+if (forwardedHelpWords !== '') {
+  const taskName = process.env.MISE_TASK_NAME ?? ''
+  if (taskName === '') { throw new Error('cannot print this task help for the forwarded words' + forwardedHelpWords + ': mise did not set MISE_TASK_NAME') }
+  console.error(taskName + ' was given' + forwardedHelpWords + ' after --, which bypasses the usage parser that sets this task usage_<name> variables; printing this task help instead of running with the defaults')
+  process.getBuiltinModule('node:child_process').execFileSync('mise', ['run', taskName, '--help'], { stdio: 'inherit' })
+  process.exit(0)
+}
+```
+
+Tradeoffs:
+the words do not become the named variables they would have been had the parser run,
+so a caller cannot combine a help word with a real value;
+the task runs no work at all on a help word,
+which is right for `-- --help` and leaves no way to forward an argument named `-h` to a task whose spec names
+its arguments;
+a spec that takes `var=#true` words does not use this guard,
+because those words legitimately reach the wrapped program and `parseUsageArgs(usageArgWords())` recovers them;
+and the guard costs one `mise run` child on a help word.
+The 53 package tasks that had this shape interpolate it,
+and `root-task-shared-shapes.unit.test.ts` holds each such task to it,
+or to reading `forwardedArgumentWords` itself,
+and runs the guard once through real mise.
 
 ### Make the task a file task
 
@@ -555,5 +659,6 @@ in which case the report would need the reproduction and a maintainer-side patch
 - `doc/troubleshooting/mise-usage-args-inline-node.md` covers the related older symptom,
   a body that reads no arguments at all,
   and now shows this doc's marker shape as its fix.
-- [Issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracks the package tasks
-  that still paste forwarded words into their inline bodies.
+- [Issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracked the package tasks
+  that pasted forwarded words into their inline bodies;
+  this branch gave every inline node-eval body the marker and a recovery to the 63 tasks with a `usage` spec.

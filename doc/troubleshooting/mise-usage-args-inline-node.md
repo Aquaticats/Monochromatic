@@ -198,8 +198,11 @@ The marker,
 its recovery and the words it refuses together with the words it keeps are recorded in
 [mise inline task arguments](mise-inline-task-arguments-land-in-the-script.md).
 
-A task body that reads no shared parser still pastes forwarded words into its TypeScript;
-[issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracks those package tasks.
+A task body that read no shared parser pasted forwarded words into its TypeScript;
+the follow-up round on [issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328)
+ended every inline node-eval body with the marker and gave the 63 tasks that declare a `usage` spec a recovery,
+recorded in [mise inline task arguments](mise-inline-task-arguments-land-in-the-script.md)
+under "Follow-up round on issue 6328".
 
 This preserves spaces,
 quotes,
@@ -227,8 +230,9 @@ the words must reach the executable rather than the task body.
 
 - [mise inline task arguments](mise-inline-task-arguments-land-in-the-script.md) explains why
   mise appends post-`--` words to the inline script and records the marker shape this doc's Fix section uses.
-- [Issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracks the package
-  tasks that read no shared parser and still receive the pasted words.
+- [Issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracked the package
+  tasks that read no shared parser,
+  which now end at the marker and recover their words.
 
 ## Upstream filing decision
 
@@ -238,7 +242,8 @@ the second was an unsupported invocation of a task that declared no arguments
 and the auto-mode tasks now declare `usage_args`,
 and the third is a repository task and runner contract recorded here,
 not a mise defect.
-[Issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracks
-the package tasks that still need the shared parser.
+[Issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracked
+the package tasks that needed the shared parser,
+now mended.
 No `.out-of-scope/` exemption or upstream tracker search was needed
 because no upstream defect is asserted.
