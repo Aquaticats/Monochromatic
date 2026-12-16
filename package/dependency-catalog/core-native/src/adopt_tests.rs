@@ -290,6 +290,58 @@ fn checks_selected_literals_against_the_named_entry() {
     assert_eq!(git_named.len(), 1);
 }
 
+/// A selected literal whose package rename differs from the named entry is refused.
+#[test]
+fn rejects_selected_literals_whose_package_rename_differs() {
+    let selection: [&str; 2] = ["[package.metadata.rust-catalog.catalogs]", "w = \"legacy\""];
+    let named_entry: [&str; 4] = [
+        "[catalog]",
+        "",
+        "[catalogs.legacy]",
+        "w = { version = \"0.58\", package = \"real-w\" }",
+    ];
+    let named_has_rename: Vec<String> = problems(
+        &named_entry,
+        &[krate(
+            "package/cli/a",
+            &[selection[0], selection[1], "[dependencies]", "w = \"0.58\""],
+        )],
+    );
+    assert_eq!(
+        named_has_rename,
+        vec!["dependencies.w: literal does not match the selected entry in [catalogs.legacy]"]
+    );
+    let literal_has_rename: Vec<String> = problems(
+        &["[catalog]", "", "[catalogs.legacy]", "w = \"0.58\""],
+        &[krate(
+            "package/cli/a",
+            &[
+                selection[0],
+                selection[1],
+                "[dependencies]",
+                "w = { version = \"0.58\", package = \"real-w\" }",
+            ],
+        )],
+    );
+    assert_eq!(
+        literal_has_rename,
+        vec!["dependencies.w: literal does not match the selected entry in [catalogs.legacy]"]
+    );
+    let output: SyncOutput = run_ok(
+        &named_entry,
+        &[krate(
+            "package/cli/a",
+            &[
+                selection[0],
+                selection[1],
+                "[dependencies]",
+                "w = { version = \"0.58\", package = \"real-w\" }",
+            ],
+        )],
+    );
+    assert!(output.manifests[0].expected.contains("w = { workspace = true }"));
+}
+
 /// A caret literal inside the named range is accepted and rewritten.
 #[test]
 fn accepts_selected_literals_inside_the_named_range() {
