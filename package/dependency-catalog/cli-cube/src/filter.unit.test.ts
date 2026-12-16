@@ -15,7 +15,6 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import type { PackageProbe, } from './probe.ts';
 import {
   computeVisibleIndices,
   DERIVED_BOOL_UNKNOWN,
@@ -23,10 +22,11 @@ import {
   DIM_UNKNOWN,
   type DimMapping,
   extractDim,
+  type PackageProbe,
   type RangeState,
   searchMatches,
   type ToggleState,
-} from './script/filter.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Default dim mapping mirroring the plan's recommended channel binding.

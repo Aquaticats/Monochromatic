@@ -49,6 +49,7 @@ import {
   type ScatterDatum,
 } from './deck-scatter-helpers.ts';
 import {
+  beginTextureCacheGeneration,
   makeProbeTexture,
   type MeshShape,
   type Rgba,
@@ -198,10 +199,18 @@ function buildProbeLayer(
     mesh,
     texture,
     opacity: isVisible ? OPACITY_VISIBLE : OPACITY_FILTERED,
-    getPosition: function getPosition() {
+    getPosition: function getPosition(): readonly [
+      number,
+      number,
+      number,
+    ] {
       return pos;
     },
-    getScale: function getScale() {
+    getScale: function getScale(): readonly [
+      number,
+      number,
+      number,
+    ] {
       return [
         radius,
         radius,
@@ -248,6 +257,14 @@ export function buildLeafScatterLayer(
     readonly visibleIndices: ReadonlySet<number>;
   },
 ): readonly Layer[] {
+  /**
+   Colour dimension currently driving every probe's fill colour.
+   */
+  const { color: colorDim, } = state.dimMapping;
+  beginTextureCacheGeneration({
+    colorDim,
+    colorBounds: bounds.color,
+  },);
   /**
    Leaf-only partition; non-leaf and unknown probes are handled by sibling factories.
    */
@@ -310,6 +327,14 @@ export function buildNonLeafScatterLayer(
   },
 ): readonly Layer[] {
   /**
+   Colour dimension currently driving every probe's fill colour.
+   */
+  const { color: colorDim, } = state.dimMapping;
+  beginTextureCacheGeneration({
+    colorDim,
+    colorBounds: bounds.color,
+  },);
+  /**
    Non-leaf partition; leaves and unknown probes are handled by sibling factories.
    */
   const { nonLeaf, } = partitionProbes({
@@ -370,6 +395,14 @@ export function buildUnknownClusterLayer(
     readonly visibleIndices: ReadonlySet<number>;
   },
 ): readonly Layer[] {
+  /**
+   Colour dimension currently driving every probe's fill colour.
+   */
+  const { color: colorDim, } = state.dimMapping;
+  beginTextureCacheGeneration({
+    colorDim,
+    colorBounds: bounds.color,
+  },);
   /**
    Unknown-bucket partition; leaves and non-leaves are handled by sibling factories.
    */

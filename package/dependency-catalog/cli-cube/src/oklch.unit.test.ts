@@ -20,7 +20,7 @@ import {
   oklchLerpToSrgb,
   oklchToSrgb,
   RGB_MAX,
-} from './oklch.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /** Numeric tolerance for "close to expected" comparisons (8-bit RGB units). */
 const RGB_TOLERANCE = 8;

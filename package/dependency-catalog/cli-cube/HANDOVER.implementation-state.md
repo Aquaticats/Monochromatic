@@ -491,11 +491,12 @@ Done:
    JSON file per (name,
    version) at `~/.cache/monochromatic/deps-cube/<name>/<version>.json`;
    per-field `{ value, fetchedAt }`;
-   atomic tmp+rename writes.
+   writes serialised per path within the process and atomic tmp+rename.
 - ~~Task 5 (probe)~~:
    `src/probe.ts` (orchestrator) + `src/probe-fields.ts` (per-field probes + helpers) + `src/probe-transitive.ts`
    (depth-bounded dep walk).
-   Failed entries return a stub via `failedProbe` with `unknownReason: 'private-or-404'`.
+   Failed entries return a stub via `failedProbe` with `unknownReason: 'fetch-failed'`
+   and no fabricated version, leaf flag or measured numeric fields.
 - ~~Task 6 (filter + state)~~:
    `src/script/filter.ts` exports `computeVisibleIndices`,
    `extractDim`,
@@ -851,8 +852,8 @@ Done (continued):
      red↔green ramp);
      `probeRadius` (in `[3, 30]`px,
      minimum for null/zero size dim);
-     `probeIsFilled` (false for leaves,
-     true for non-leaves under the default shape mapping,
+     `probeIsFilled` (true for leaves,
+     false for non-leaves under the default shape mapping,
      hollow for unknown shape dim).
   - **oklch**:
      covers OKLCH conversion,
@@ -1124,14 +1125,16 @@ The blocking errors caught across sessions were:
    currently ranks by `daysSinceLastCommitOrNull` descending (oldest first).
    Subject to refinement once the audit-target scoring is formalised;
    could be a weighted score across staleness + small size + non-TS + low downloads.
-- **Probes with all-zero continuous fields**:
-   `failedProbe` returns zeroes (logSourceBytes=0,
-   etc.).
-   Combined with `Math.max(value, 1)` in `extractDim`,
-   these render at `log10(1) = 0` on every spatial axis.
-   They'll cluster at the origin if the unknown-cluster routing fails to catch them;
-   cross-check by setting `unknownReason: 'private-or-404'` on all failed probes (already done) and ensure
-   `partitionProbes` routes them to the unknown bucket via the `probe.unknownReason !== null` check.
+- **Failed probes**:
+   `failedProbe` leaves resolvedVersion,
+   isLeaf,
+   weeklyDownloads,
+   installSizeBytes,
+   packageAgeDays,
+   runtimeDepCount and transitiveDepCount absent and sets
+   `unknownReason: 'fetch-failed'`,
+   so the verdict names the failure and the tooltip shows no measured zeros;
+   `partitionProbes` routes probes with any `unknownReason` to the unknown bucket.
 - **Linguist `bytes(TypeScript) / sum(bytes)` is whole-repo**:
    monorepo-housed packages (`repository.directory` set) intentionally return `null` for `tsRatioOrNull` and
    `sourceBytesOrNull`:

@@ -18,18 +18,18 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import type { PackageProbe, } from './probe.ts';
-import { extractDim, } from './script/filter.ts';
 import {
   type AppState,
   decodeState,
   defaultState,
   encodeState,
+  extractDim,
+  type PackageProbe,
   readStateFromHash,
   STATE_INVALID,
   TOGGLE_KEYS,
   writeStateToHash,
-} from './script/state.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Three probes spanning the data range so extent computations have
