@@ -1,4 +1,5 @@
 import { stat, } from 'node:fs/promises';
+import { pathToFileURL, } from 'node:url';
 
 import {
   logger,
@@ -415,8 +416,10 @@ async function isGitRepo({ path, }: { readonly path: string; },): Promise<boolea
  Classifies the input into a {@link Source}. A remote URL parses directly. A
  local path that is a complete repo measures exactly; a shallow or partial
  local repo falls through to its `origin` URL, since an incomplete store is
- not a valid full-clone reference. A non-repo, non-URL string is treated as a
- remote URL attempt rather than refused.
+ not a valid full-clone reference. A shallow or partial local repo with no
+ origin is probed as a remote at its own `file://` URL rather than measured
+ exactly. A non-repo, non-URL string is treated as a remote URL attempt
+ rather than refused.
  
  @param input - positional argument, or undefined to default to `cwd`
  
@@ -475,7 +478,10 @@ export async function detectSource(
       rl.debug(`local repo is shallow/partial; using origin ${origin}`,);
       return parseRemoteUrl({ url: origin, },);
     }
-    rl.debug('local repo is shallow/partial with no origin; measuring incomplete store',);
+    rl.debug(`local repo is shallow/partial with no origin; estimating from ${candidate} as a remote`,);
+    return parseRemoteUrl({
+      url: pathToFileURL(candidate,).href,
+    },);
   }
 
   rl.debug(`complete local repo: ${candidate}`,);

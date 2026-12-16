@@ -11,7 +11,8 @@ Useful before destructive edits to a path you do not want to lose.
 2. Logs `Backing up <path>` to stdout.
 3. Computes a timestamp from `new Date().toISOString()` with colons stripped
    (e.g. `2026-05-14T061711.030Z`).
-4. Creates `./bak/<timestamp>/` relative to the current working directory.
+4. Creates `./bak/<timestamp>/` relative to the current working directory,
+   creating `./bak/` too when it is missing.
 5. Recursively copies the source into `./bak/<timestamp>/<basename>`,
    preserving file mtimes and atimes and rejecting a copy whose destination already exists.
 
@@ -44,10 +45,6 @@ No environment variables are read.
 
 ## Quirks
 
-- `./bak/` is **not** auto-created.
-   The internal `mkdir('bak/<timestamp>')` call runs without `recursive: true`,
-   so a missing `./bak/` parent fails with `ENOENT: no such file or directory, mkdir 'bak/...'`.
-  Run `mkdir bak` once in the working directory on first use.
 - An existing destination is rejected,
   not replaced.
   The copy runs `fs.cp` with `force: false` and `errorOnExist: true`,

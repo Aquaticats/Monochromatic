@@ -44,6 +44,8 @@ ending with the tightest fused estimate (`done: true`).
 Diagnostics go to stderr,
 so stdout stays valid
 for `jq` and other parsers.
+A consumer that closes the pipe early (for example `head`) ends the stream
+without an EPIPE crash.
 
 Each size carries both a raw byte count and a human string,
 so a line is both machine- and human-readable:
@@ -133,6 +135,9 @@ The tool states its metric and scope in every line so numerator and denominator 
   and linked worktrees are handled without summing the alternate store.
    Above a size threshold it falls back to the cheap `count-objects` size-pack proxy.
   Never mutates the repo (no `gc`/`repack` on the user's store).
+  A shallow or partial local repo uses its `origin` remote when it has one,
+  or is probed as a remote at its own `file://` URL when it has none,
+  rather than being reported as an exact complete clone.
 - Shallow probe (remote):
    a depth-1 bare clone yields the compressed tip size.
 - Deepen extrapolation:

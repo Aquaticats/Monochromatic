@@ -105,7 +105,7 @@ await describe({
   children: [
     it({
       name: 'rejects with CloneSizeError when the consumer stdout emits an error',
-      fn: async ({ expect, }) => {
+      fn: async () => {
         const child = spawnSync(
           process.execPath,
           [

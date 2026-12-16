@@ -20,7 +20,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { isMeasured, } from './measure.ts';
 import { dirSize, } from './objects-size.ts';
 
 /**
@@ -39,7 +38,7 @@ await describe({
   children: [
     it({
       name: 'skips a file that cannot be statted mid-walk instead of rejecting the whole measurement',
-      fn: async ({ expect, }) => {
+      fn: async () => {
         await using fixture = await mkdtempDisposable(join(
           scratchRoot(),
           'gcs-objects-size-stat-',
@@ -68,14 +67,14 @@ await describe({
 
         const bytes = await dirSize({ path: objects, },);
 
-        expect(isMeasured(bytes,),).toBe(true,);
+        expect(bytes,).toBeTypeOf('number',);
         expect(bytes,).toBe(0,);
       },
     }),
 
     it({
       name: 'still sums every regular file when each can be statted',
-      fn: async ({ expect, }) => {
+      fn: async () => {
         await using fixture = await mkdtempDisposable(join(
           scratchRoot(),
           'gcs-objects-size-readable-',
@@ -93,7 +92,7 @@ await describe({
 
         const bytes = await dirSize({ path: objects, },);
 
-        expect(isMeasured(bytes,),).toBe(true,);
+        expect(bytes,).toBeTypeOf('number',);
         expect(bytes,).toBe(Buffer.byteLength(content,),);
       },
     }),
