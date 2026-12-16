@@ -2725,6 +2725,70 @@ A worktree something of the run still works in is kept too:
 a removal would take the folder of a build or a reproduction the run left working,
 and a wake would have nothing to return to.
 
+### The Markdown line breaks a run left
+
+The owner chose that the program that runs the agents repairs the Markdown an agent changed
+and adds one more commit to its branch
+(`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
+"The program that runs the agents inserts missing line breaks").
+The launcher does that step after its unit has ended,
+outside the unit whose checkout the operating system holds read-only
+("The unit is started with the checkout read-only" above),
+and before it weighs the worktree for removal
+(`src/fixing-the-line-breaks-of-a-runs-markdown.ts`,
+issue 6267).
+
+What the step does:
+
+- A run without a worktree of its own,
+  `--branch=none`,
+  is left alone:
+  it has no branch of its own to commit to.
+  A run whose unit did not end `idle` or on its stop file is left alone too,
+  and one line says which ending kept it out.
+- It finds the Markdown files the branch changed among its own commits,
+  against the merge base of `--base` and `HEAD`,
+  so a base branch that moved while the run worked adds nothing.
+  Only `.md` and `.mdx` files are Markdown here.
+- A file holding uncommitted changes,
+  staged,
+  unstaged or untracked,
+  is left out and named,
+  and no path outside the fixed files is ever staged or committed.
+- It runs the checkout's installed linter from the worktree,
+  `.cache/toolchain-bin/monochromatic-lint --fix -- <paths>`,
+  bounded at 120 s.
+  A status of 0 or 1 is a fixer that ran;
+  a missing linter or any other status puts every file back with the bytes it held before
+  and reports the failure in one line.
+- For each file the fixer changed,
+  it compares the words before and after,
+  with every run of whitespace standing for one space.
+  A file whose words differ,
+  or whose text after the fixer is not UTF-8,
+  is put back with the bytes it held before and named in the line.
+- The files whose bytes changed while their words stood the same are committed together as one commit on the branch,
+  with the subject `style(*): insert the missing Markdown line breaks of a run`
+  and a body saying `pi-shared-subagent-driver` wrote it when the run ended.
+  A failed commit puts the files back and names a lock on the index when that is what stopped it.
+
+Every failure of the step leaves the run ending as it would have without the step:
+its status and its worktree are unchanged,
+and the run's summary gains one line under `markdownLineBreaks`,
+which the launcher also prints.
+The summary is rewritten whole under a temporary name and renamed into place,
+so a reader sees either the driver's record or the record with that line.
+A markdown file that cannot be read before the fixer runs is named there too,
+and nothing is changed.
+A run folder whose summary is absent gets none:
+a run that wrote no summary is not made to look finished.
+
+The commit sits on the run's branch before the worktree is weighed,
+so a clean worktree the commit cleaned is still removed as it was before,
+and a later start that continues the run finds its branch with the commit on it.
+`src/fixing-the-line-breaks-of-a-runs-markdown.unit.test.ts` holds the controls,
+whose linter is a stand-in written in the test file.
+
 ### Continuing a run whose unit was killed
 
 A run folder outlives the run that wrote it,
@@ -5908,6 +5972,10 @@ before it makes anything
   (the section "A start that ended without a run"),
   and `retries` and `rateLimitErrors` count what the driver retried and what the run met of the failures the
   coordinator measures apart.
+  `markdownLineBreaks` is the one line the launcher's Markdown step reported after the unit ended,
+  written into the summary by replacing it whole and atomically;
+  it is absent for a run without a worktree of its own and for a run whose branch changed no Markdown
+  (the section "The Markdown line breaks a run left").
 - `start-ended-without-a-run.txt`:
   the line a start that ended without a run leaves,
   which is the same line the driver prints and the launcher prints,
