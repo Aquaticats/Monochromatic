@@ -202,6 +202,11 @@ jobs:
       check-unit-toml-edit-core-record: ${{ steps.plan.outputs.check-unit-toml-edit-core-record }}
       check-unit-toml-edit-core-fail: ${{ steps.plan.outputs.check-unit-toml-edit-core-fail }}
       check-unit-toml-edit-core-reason: ${{ steps.plan.outputs.check-unit-toml-edit-core-reason }}
+      check-plugin-bundles-runs: ${{ steps.plan.outputs.check-plugin-bundles-runs }}
+      check-plugin-bundles-since: ${{ steps.plan.outputs.check-plugin-bundles-since }}
+      check-plugin-bundles-record: ${{ steps.plan.outputs.check-plugin-bundles-record }}
+      check-plugin-bundles-fail: ${{ steps.plan.outputs.check-plugin-bundles-fail }}
+      check-plugin-bundles-reason: ${{ steps.plan.outputs.check-plugin-bundles-reason }}
       catalog-specifiers-outcome: ${{ steps.catalog-specifiers.outcome }}
       committed-file-drift-outcome: ${{ steps.committed-file-drift.outcome }}
       forbidden-strings-outcome: ${{ steps.forbidden-strings.outcome }}
@@ -211,6 +216,7 @@ jobs:
       pnpr-config-drift-outcome: ${{ steps.pnpr-config-drift.outcome }}
       toolchain-lock-drift-outcome: ${{ steps.toolchain-lock-drift.outcome }}
       unit-container-limit-core-outcome: ${{ steps.unit-container-limit-core.outcome }}
+      plugin-bundles-outcome: ${{ steps.plugin-bundles.outcome }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -323,6 +329,16 @@ jobs:
       - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-record == 'on-success' && steps.pnpr-config-drift.outcome == 'success' }}
         run: echo The pnpr server configuration passed at this commit
+      - name: Check every committed plugin bundle against its source
+        id: plugin-bundles
+        if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-runs == 'true' }}
+        continue-on-error: true
+        env:
+          SINCE: ${{ steps.plan.outputs.check-plugin-bundles-since }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-plugin-bundles-changed.ts
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-record == 'on-success' && steps.plugin-bundles.outcome == 'success' }}
+        run: echo Every committed plugin bundle matches its source at this commit
       - name: Run the container-limit ledger test, which reads every tracked file
         id: unit-container-limit-core
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-runs == 'true' }}

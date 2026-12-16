@@ -140,6 +140,8 @@ and `mise run //package/claude-code-plugin/bash-output-filter:check:bundle` is w
 it runs this package's own build and fails,
 naming each file with the digest the commit holds and the digest the build writes,
 when a committed file under `bundle/node` differs from what that build writes.
+The `plugin-bundles` push check also builds every committed plugin bundle and compares it with its commit
+(`package/monorepo-task/core-exec/README.md`, "The committed plugin bundle check").
 
 ## Blocking timeout
 
