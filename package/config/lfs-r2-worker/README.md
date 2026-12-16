@@ -325,8 +325,9 @@ with the inventory of copies and the design decisions
 read and write scopes,
 CI through GitHub OIDC),
 is in `doc/troubleshooting/lfs-credential-in-url.md`.
-The per-machine credentials are built here and not deployed;
-that record's status says which step of the change-over is whose.
+The per-machine credentials have been live since 2026-11-29T17:17:57-05:00,
+and the shared secret is removed:
+that record's "The per-machine Worker went live on 2026-11-29" shows each check.
 
 ## CI note
 
