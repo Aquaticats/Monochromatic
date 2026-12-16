@@ -326,7 +326,7 @@ async function exercise(): Promise<void> {
     throw new Error('coverage driver stream skips diverged; driver inputs are stale',);
 
   await swallowAsync(async function failingStream(): Promise<void> {
-    for await (const value of pMapIterable({
+    for await (const _value of pMapIterable({
       iterable: [
         1,
         2,
@@ -336,8 +336,9 @@ async function exercise(): Promise<void> {
         concurrency: 2,
         backpressure: 2,
       },
-    }))
-      void value;
+    })) {
+      // Drain: the failing mapper rejects the stream, which the swallow helper records.
+    }
   },);
 
   /**
@@ -346,7 +347,7 @@ async function exercise(): Promise<void> {
   const breakCloseState: CloseState = {
     closes: 0,
   };
-  for await (const value of pMapIterable({
+  for await (const _value of pMapIterable({
     iterable: closeCounting({
       closeState: breakCloseState,
     },),
@@ -356,7 +357,6 @@ async function exercise(): Promise<void> {
       backpressure: 1,
     },
   })) {
-    void value;
     break;
   }
   // The close runs detached, exactly like upstream `p-map`; give it a turn
