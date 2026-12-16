@@ -40,6 +40,14 @@ use super::merge_carries_edits_kill::{
     edited,
     paused_at,
 };
+use super::merge_at_once_index::{
+    Held,
+    MARKER_PATIENCE,
+    finish_merge,
+    hold_the_merge_at,
+    installing_mark,
+    spawn_to_logs,
+};
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
@@ -47,18 +55,33 @@ use crate::support_observation::{
     observe,
 };
 use crate::support_running_a_command_and_reading_the_answer::git;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+    TransactionOwner,
+    parse_transaction_owner,
+};
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Output;
+use std::process::{
+    Child,
+    Command,
+    Output,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The line another session commits to the very path this merge carries.
 const LANDED_LINE: &str = "another session's committed line";
 
 /// The line the agent branch appends to the same path,
-/// which the second merge lands while the first one carries.
+/// which the second merge lands once it has waited for the first merge's carry.
 const AGENT_LINE: &str = "another agent's committed line";
+
+/// How often a control looks for a line in a log.
+const LOG_POLL: Duration = Duration::from_millis(20);
 
 /// What:
 ///  The promises a merge that met a commit landing under it keeps,
@@ -101,6 +124,32 @@ fn assert_the_later_commit_stands(
     );
     assert_eq!(records(repo), "", "{label}: no merge record is left");
     assert_eq!(side_refs(fixture, repo), "", "{label}: no side ref is left");
+}
+
+/// Wait until `log` holds `line`,
+/// failing at `MARKER_PATIENCE`,
+/// or as soon as `child` ends without saying it.
+fn wait_until_log_says(
+    log: &Path,
+    line: &str,
+    child: &mut Child,
+    what: &str,
+) {
+    let began: Instant = Instant::now();
+    loop {
+        let said: String = std::fs::read_to_string(log).unwrap_or_default();
+        if said.contains(line) {
+            return;
+        }
+        if let Some(status) = child.try_wait().expect("the command's status") {
+            panic!("{what} ({line:?}) was not said; the command ended {status:?}: {said}");
+        }
+        assert!(
+            began.elapsed() < MARKER_PATIENCE,
+            "{what} ({line:?}) was not said within {MARKER_PATIENCE:?}: {said}"
+        );
+        std::thread::sleep(LOG_POLL);
+    }
 }
 
 /// A commit another session lands on this very branch while the merge is between its own update and its carry:
@@ -173,11 +222,23 @@ fn an_edit_survives_a_commit_that_lands_while_the_carry_runs() {
     remove_settled(&fixture);
 }
 
-/// The interleaving the audit reported:
-/// a second wrapped merge lands on the branch while the first merge carries,
-/// both commands exit 0,
+/// The interleaving the audit reported,
+/// in the order the install mark gives it now:
+/// a second wrapped merge starts while the first merge is paused in its carry,
+/// says that it waits and which process it waits for,
+/// the first is let go and exits 0,
+/// the second then lands and exits 0,
 /// the second agent's commit and line survive,
 /// and the person's earlier unsaved line is merged onto that new head rather than dropped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = holdTheMergeAt('merge-applied'); const second = spawn(['merge','--no-edit','agent']);
+/// await waitForTheLine(second.stderr, `still waiting for the merge that is installing its result in this worktree (process ${holderPid},`);
+/// expect(held.release()).toBe(0); expect(await second).toExit(0);
+/// expect(bothMergesAreIn(HEAD)).toBe(true); expect(read('a.txt')).toContain(AGENT_LINE + PERSON_LINE + FEATURE_THIRD);
+/// expect(indexTree()).toEqual(headTree()); expect(noMarkAndNoRecord()).toBe(true);
+/// ```
 #[test]
 fn an_edit_survives_a_second_merge_that_lands_while_the_carry_runs() {
     let fixture: Fixture = fixture("carry-live-second-merge");
@@ -201,30 +262,62 @@ fn an_edit_survives_a_second_merge_that_lands_while_the_carry_runs() {
         format!("{}{PERSON_LINE}\n", on_main_a()),
     )
     .expect("the person's unsaved line");
-    let paused: Paused = paused_at(&fixture, repo.as_path(), "merge-applied");
-    let second: Observed = observe(
-        &mut wrapped_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "agent"]),
-        b"",
+    let held: Held = hold_the_merge_at(&fixture, repo.as_path(), "merge-applied");
+    let mark: PathBuf = installing_mark(repo.as_path());
+    let mark_bytes: Vec<u8> =
+        std::fs::read(mark.as_path()).expect("the first merge's install mark");
+    let owner: TransactionOwner =
+        parse_transaction_owner(mark_bytes.as_slice()).expect("the install mark names its owner");
+    let waiting_for: String = format!(
+        "still waiting for the merge that is installing its result in this worktree (process {},",
+        owner.owner_pid
     );
+    let second_err: PathBuf = fixture.root.join("second.stderr.log");
+    let second_out: PathBuf = fixture.root.join("second.stdout.log");
+    let mut second_command: Command =
+        wrapped_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "agent"]);
+    let mut second_child: Child = spawn_to_logs(
+        &mut second_command,
+        second_out.as_path(),
+        second_err.as_path(),
+    );
+    wait_until_log_says(
+        second_err.as_path(),
+        waiting_for.as_str(),
+        &mut second_child,
+        "the second merge's wait line",
+    );
+    let waited: String =
+        std::fs::read_to_string(second_err.as_path()).expect("the second merge's log");
+    assert!(
+        waited.contains(waiting_for.as_str()),
+        "the second merge says it waits and for whom: {waited}"
+    );
+    let first_code: Option<i32> = held.release();
+    let first_words: String =
+        std::fs::read_to_string(fixture.root.join("held.stderr")).unwrap_or_default();
     assert_eq!(
-        second.code,
+        first_code,
         Some(0),
-        "the second merge lands while the first carries: {}",
-        said(&second)
+        "the first merge exits 0: {first_words}"
     );
+    let second_words: String = finish_merge(second_child, second_err.as_path(), "the second merge");
     let landed: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
-    let output: Output = paused.released("merge-applied");
-    let words: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert_eq!(
-        output.status.code(),
-        Some(0),
-        "the first merge exits 0: {words}"
-    );
     assert_the_later_commit_stands(
         &fixture,
         repo.as_path(),
         landed.as_str(),
-        "a second merge landing during the carry",
+        "a second merge waiting for the carry",
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["rev-list", "--merges", "--count", "HEAD"]
+        )
+        .trim(),
+        "2",
+        "HEAD holds both merges: {second_words}"
     );
     let after: String = text_at(repo.as_path(), "a.txt").expect("a.txt is there");
     assert!(
@@ -244,11 +337,30 @@ fn an_edit_survives_a_second_merge_that_lands_while_the_carry_runs() {
         head.contains(AGENT_LINE),
         "the new head holds the second agent's line: {head:?}"
     );
+    assert!(
+        head.contains(FEATURE_THIRD),
+        "the new head holds the first merge's line: {head:?}"
+    );
+    assert!(
+        !head.contains(PERSON_LINE),
+        "the person's line is not in the branch: {head:?}"
+    );
+    let index_tree: String = git_text(&fixture, repo.as_path(), &["write-tree"])
+        .trim()
+        .to_owned();
+    let head_tree: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD^{tree}"])
+        .trim()
+        .to_owned();
+    assert_eq!(
+        index_tree, head_tree,
+        "the index and HEAD agree on everything else: {second_words}"
+    );
     assert_eq!(
         status(&fixture, repo.as_path()),
         " M a.txt\n",
-        "the person's line is still unsaved: {words}"
+        "the person's line is still unsaved: {second_words}"
     );
+    assert!(!mark.exists(), "no install mark is left after both merges");
     remove_settled(&fixture);
 }
 
