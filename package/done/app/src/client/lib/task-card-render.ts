@@ -12,23 +12,6 @@ import {
   type TaskCardOptions,
 } from './task-card-helpers.ts';
 import { TASK_CARD_STYLES, } from './task-card-styles.ts';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import {
-  logger,
-  tagged,
-} from '@monochromatic-dev/logger-core/ts';
-
-//region Logging
-
-/**
- Logger for this module: a toggle that failed leaves the card in its previous state.
- */
-const l = tagged({
-  tag: 'done-task-card-render',
-  l: logger,
-},);
-
-//endregion Logging
 
 /**
  Renders the card content (checkbox, title button, chips) into the shadow root.
@@ -98,20 +81,9 @@ export function renderTaskCardContent(
           on: {
             click: function handleCheckboxClick(event,): void {
               event.stopPropagation();
-              /**
-               Completion handler supplied by the list, when present.
-               */
-              const { onToggleComplete, } = options;
-              if (onToggleComplete !== undefined) {
-                void (async function onCheckboxClickAsync(): Promise<void> {
-                  try {
-                    await onToggleComplete(task.id,);
-                  }
-                  catch (error: unknown) {
-                    l.error(`toggle complete failed: ${caughtValueText(error,)}`,);
-                  }
-                })();
-              }
+              if (options.onToggleComplete
+                !== undefined)
+                void options.onToggleComplete(task.id,);
             },
           },
         },),
