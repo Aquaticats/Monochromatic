@@ -452,3 +452,9 @@ export * from './index-of-the-write-and-sync-probe.ts';
  line budget a file is allowed.
  */
 export * from './index-of-the-check-after-a-merge.ts';
+
+/**
+ The library surface of the step that inserts the missing Markdown line breaks of a run once its unit has ended. Kept in a file of its
+ own for the same reason.
+ */
+export * from './index-of-the-markdown-line-breaks-of-a-run.ts';
