@@ -644,6 +644,16 @@ function buildTransformFixture(): FigmaFile {
       },
       size: { x: SCALED_FRAME_SIZE.width, y: SCALED_FRAME_SIZE.height, },
     },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 4, },
+      type: 'NodeType.FRAME',
+      name: 'Zero Matrix Frame',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '~', },
+      transform: { m00: 0, m01: 0, m02: 0, m10: 0, m11: 0, m12: 0, },
+      size: { x: ROTATED_FRAME_SIZE.width, y: ROTATED_FRAME_SIZE.height, },
+    },
   ];
   return makeFigmaFile({
     nodeChanges,
@@ -1525,6 +1535,24 @@ await describe({
             ],);
             expect(shape.selrect.width,).toBe(expectedWidth,);
             expect(shape.selrect.height,).toBe(expectedHeight,);
+          },
+        },),
+        it({
+          name: 'keeps a zero-scale Figma matrix finite with an identity inverse',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildTransformFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate => candidate.name === 'Zero Matrix Frame',),
+            );
+            expect(shape.width,).toBe(0,);
+            expect(shape.height,).toBe(0,);
+            expect(shape.rotation,).toBe(0,);
+            expect(shape.transform,).toEqual({ a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, },);
+            expect(shape.transformInverse,).toEqual({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, },);
+            for (const point of shape.points) {
+              expect(Number.isFinite(point.x,),).toBe(true,);
+              expect(Number.isFinite(point.y,),).toBe(true,);
+            }
           },
         },),
         it({
