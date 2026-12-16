@@ -547,8 +547,10 @@ acceptable only because memoize never passes empty keys.
 
 #### Empty keys are rejected (2026-11-10T11:21:15-05:00)
 
-The owner chose the first-ranked option:
+The owner answered on 2026-11-10,
+in the question tool batch recorded at 2026-11-10T08:10:46-05:00 for issues 1408 and 1412:
 "Reject empty keys (Recommended)".
+That answer chose the first-ranked option.
 
 Both variants now refuse an empty key in `set`,
 `get`,
