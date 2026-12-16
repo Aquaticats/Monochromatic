@@ -479,3 +479,56 @@ And fix the slowdowns."
 - The slowdowns are those of making worktrees,
   which the session had reported just before:
   issue 6974 and what it names.
+
+## The LFS Worker, `inset`, and the template editor's font
+
+Three questions waited in `doc/handover/questions-for-the-owner.md`.
+The owner answered them through the question tool on 2026-12-15,
+recorded 2026-12-15T20:14:12-05:00.
+
+### The live LFS Worker takes the upload check now: "Deploy now (Recommended)"
+
+The check of issue 1265 was on `main` and the live Worker did not have it.
+The session deployed it at 2026-12-15T20:12:02-05:00.
+Before the deploy the Worker took 64 wrong bytes under a name that is not their checksum and stored them.
+After it the same request is refused with `400 Digest mismatch` and nothing is stored,
+the right bytes of a stored object are taken as before,
+and a write without a credential is refused with `401`.
+The object the first check stored was deleted with its row in the index.
+
+### CSS does not use `inset`
+
+Asked whether checked CSS may use `inset` (issue 2249),
+where the session had recommended allowing it,
+the owner answered:
+"Ban it.
+The reason:
+-block and -inline is more predictable than setting all 4.
+We frequently need -block and -inline to be different anyway.
+If they need to be the same,
+then stating it twice makes it more intentional."
+
+So styles write `inset-block` and `inset-inline`,
+and the CSS skill,
+the type that bans `inset` and the four places that use it follow.
+The answer names `inset` alone:
+no other shorthand is decided by it.
+
+### The template editor has no monospace font
+
+Asked which font draws the code in the music player's template editor (issue 5205),
+the owner asked back:
+"Should we really use monospace font for the template editor?"
+The session answered no and asked again,
+and the owner chose "Inter,
+no monospace (Recommended)".
+
+So the template field,
+the help line and the insert column take the app's own font on the desktop,
+and the Android editor takes its normal text font.
+The editor holds one template that wraps and has no columns to keep straight,
+what is typed looks like the row it makes,
+and nothing more has to be shipped.
+The monospace face came from the plan of the editor's study,
+which the owner accepted as a whole on 2026-10-06;
+no record shows the font chosen by itself.
