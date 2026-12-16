@@ -33,7 +33,12 @@
   },
   "publishConfig": {
     "access": "public",
-    "provenance": true
+    "provenance": true,
+    "exports": {
+      ".": {
+        "types": "./src/index.ts"
+      }
+    }
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/ownership-marker/foreign-borrowed"
 }

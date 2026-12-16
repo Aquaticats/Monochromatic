@@ -134,6 +134,14 @@ which the server uses.
   the schema default and the `harper-ls.excludePatterns` key are fixed in the rule,
   carried over from the retired TypeScript policy.
 
+## The `publish-exports` kind
+
+`publish-exports` is built into the engine and keeps every published `package/*/*/package.json`'s
+`publishConfig.exports` equal to its `exports` map without the `./ts` and `./ts/*` subpaths,
+which `doc/decision/npm-publishing.md` promises is the publish-time surface.
+A private package and a manifest without a `./ts` export are left untouched,
+and a `publishConfig` that is not an object is a `manifest-shape` finding that changes nothing.
+
 ## The `json-keys` kind
 
 `json-keys` is built into the engine rather than linked from another crate,

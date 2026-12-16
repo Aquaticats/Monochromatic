@@ -71,7 +71,7 @@ use crate::view_glob::expand_glob;
 /// ```ts
 /// const MANIFEST_BYTES_MAX = 64 * 1024;
 /// ```
-const MANIFEST_BYTES_MAX: u64 = 64 * 1024;
+pub(crate) const MANIFEST_BYTES_MAX: u64 = 64 * 1024;
 
 /// What:
 ///  The UTF-8 byte-order mark,
@@ -85,7 +85,7 @@ const MANIFEST_BYTES_MAX: u64 = 64 * 1024;
 /// ```ts
 /// const BYTE_ORDER_MARK = '\uFEFF';
 /// ```
-const BYTE_ORDER_MARK: &str = "\u{feff}";
+pub(crate) const BYTE_ORDER_MARK: &str = "\u{feff}";
 
 /// What:
 ///  A planned `json-keys` rule.
@@ -181,7 +181,7 @@ fn not_an_object(
 /// ```ts
 /// function notJsonc(manifest: string, error: string): Diagnostic
 /// ```
-fn not_jsonc(
+pub(crate) fn not_jsonc(
     manifest: &str,
     error: &str,
 ) -> Diagnostic {

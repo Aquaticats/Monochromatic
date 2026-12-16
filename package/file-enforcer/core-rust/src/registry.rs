@@ -25,6 +25,8 @@ use crate::diagnostic::Diagnostic;
 use crate::kind_concat::ConcatRule;
 /// Imports `JsonKeysRule` from `crate::kind_json_keys`.
 use crate::kind_json_keys::JsonKeysRule;
+/// Imports `PublishExportsRule` from `crate::kind_publish_exports`.
+use crate::kind_publish_exports::PublishExportsRule;
 /// Imports `MirrorRule` from `crate::kind_mirror`.
 use crate::kind_mirror::MirrorRule;
 /// Imports `MisePathListRule` from `crate::kind_mise_path_list`.
@@ -53,7 +55,7 @@ use std::collections::BTreeMap;
 /// What:
 ///  Builds the rule kinds this crate implements itself.
 /// Why:
-///  One builder covers the seven built-in kinds by matching the decoded variant.
+///  One builder covers the eight built-in kinds by matching the decoded variant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,7 +67,7 @@ pub struct BuiltinBuilder;
 ///   How the built-in kinds are built:
 /// one match over the config variants.
 /// Why:
-///   The seven kinds this crate implements need no external crate,
+///   The eight kinds this crate implements need no external crate,
 /// so one builder serves them all.
 ///
 /// In TS you'd write (pseudocode):
@@ -149,6 +151,15 @@ impl RuleBuilder for BuiltinBuilder {
                     manifests: manifests.clone(),
                     only_dirs: only_dirs.clone(),
                     edits: edits.clone(),
+                }));
+            }
+            RuleConfig::PublishExports {
+                id,
+                manifests,
+            } => {
+                return Ok(Box::new(PublishExportsRule {
+                    id: id.clone(),
+                    manifests: manifests.clone(),
                 }));
             }
             RuleConfig::TomlKeys {
@@ -344,7 +355,7 @@ pub struct RuleRegistry {
 /// ```
 impl RuleRegistry {
     /// What:
-    ///  The registry with the seven built-in kinds and placeholders for `rust-catalog`,
+    ///  The registry with the eight built-in kinds and placeholders for `rust-catalog`,
     /// `browserslist` and `jetbrains-harper`.
     /// Why:
     ///  This is what the command line uses until the other libraries are linked.
@@ -364,6 +375,7 @@ impl RuleRegistry {
             "mirror",
             "toml-keys",
             "json-keys",
+            "publish-exports",
             "mise-path-list",
             "split-lines",
         ] {

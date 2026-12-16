@@ -127,6 +127,12 @@
     "json-keys onlyDirs null": {
       "rules": [{ "kind": "json-keys", "id": "j", "manifests": [], "onlyDirs": null, "edits": [] }],
     },
+    "publish-exports minimal": {
+      "rules": [{ "kind": "publish-exports", "id": "p", "manifests": [] }],
+    },
+    "publish-exports full": {
+      "rules": [{ "kind": "publish-exports", "id": "p", "manifests": ["package/*/*/package.json"] }],
+    },
     "mise-path-list minimal": {
       "rules": [{ "kind": "mise-path-list", "id": "b", "output": "o.toml", "directories": ["a/*/.bin"] }],
     },
@@ -289,6 +295,9 @@
     "json-keys blocks are not a field": {
       "rules": [{ "kind": "json-keys", "id": "j", "manifests": [], "edits": [], "blocks": [] }],
     },
+    "publish-exports manifests missing": { "rules": [{ "kind": "publish-exports", "id": "p" }] },
+    "publish-exports manifests not strings": { "rules": [{ "kind": "publish-exports", "id": "p", "manifests": [1] }] },
+    "publish-exports unknown key": { "rules": [{ "kind": "publish-exports", "id": "p", "manifests": [], "onlyDirs": [] }] },
     "mise-path-list directories missing": { "rules": [{ "kind": "mise-path-list", "id": "b", "output": "o" }] },
     "split-lines maxBytes missing": {
       "rules": [{ "kind": "split-lines", "id": "s", "source": "AGENTS.md", "directory": ".agents/rules", "prefix": "p-", "suffix": ".md" }],

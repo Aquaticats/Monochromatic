@@ -49,7 +49,13 @@
   "description": "Oxlint JS plugin requiring test files to import their own package's built artifact instead of its source.",
   "publishConfig": {
     "access": "public",
-    "provenance": true
+    "provenance": true,
+    "exports": {
+      ".": {
+        "types": "./dist/final/node/index.d.mts",
+        "default": "./dist/final/node/index.mjs"
+      }
+    }
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/oxlint-plugin/test-import"
 }
