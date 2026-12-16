@@ -3,8 +3,7 @@
 //!  the process number a scan task path names,
 //!  the program and start time read from a fixture `/proc`,
 //!  a process that has ended,
-//!  a program name that tries to rewrite the line,
-//!  and the sentence a known program's holder gets today.
+//!  and a program name that tries to rewrite the line.
 //! Why:
 //!  A person acts on the holder line,
 //!  so the program, the process number and the start time must be named,
@@ -186,31 +185,5 @@ fn a_scan_task_path_reads_the_process_it_names() {
         the_process_words_for_a_scan_task(Path::new("/proc/4242/task/4243"), proc.as_path());
     assert!(words.contains("process 4242"), "{words}");
     assert!(words.contains("(catatonit)"), "{words}");
-    remove_tree(proc.as_path());
-}
-
-/// What:
-///  This build writes no extra sentence for a known holder program,
-///  and nowhere in the holder words is one added today.
-/// Why:
-///  Another run adds the sentence for Podman's idle process through one empty place,
-///  so today a holder line ends after the process's own facts.
-#[test]
-fn a_known_program_line_gets_no_extra_sentence_today() {
-    let sentence: Option<String> =
-        super::super::a_sentence_for_a_known_holder::a_sentence_for_a_known_holder(
-            Some("catatonit"),
-            4242,
-        );
-    assert!(
-        sentence.is_none(),
-        "this round writes no holder sentence: {sentence:?}"
-    );
-    let proc: PathBuf = a_proc_tree("holder-words-no-sentence", "catatonit");
-    let words: String = the_process_words_for_a_process_number(4242, proc.as_path());
-    assert!(
-        words.contains("has run since") && words.matches(". ").count() == 0,
-        "{words}"
-    );
     remove_tree(proc.as_path());
 }
