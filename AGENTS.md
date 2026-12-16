@@ -332,11 +332,12 @@ a decided change that fits a few sentences is noted in its plan by hand and buil
 never given a planning round or a page of its own.
 
 LXO:
-Use local resources first.
-Once 75% or more of any local resource is in use,
-whatever it is,
-prefer external resources for new work.
-Work that cannot run locally also goes there.
+Use local resources first,
+to save money.
+Once 75% or more of any one is in use,
+or when work cannot run locally,
+prefer external ones:
+work never waits for room.
 
 BG1:
 Spend tokens,
