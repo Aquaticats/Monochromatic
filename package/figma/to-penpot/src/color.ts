@@ -37,10 +37,20 @@ const CHANNEL_HEX_WIDTH = 2;
  ```
  */
 function channelByte(value: unknown,): number {
-  return Math.round(numberOr({
+  /**
+   Rounded channel byte before clamping to the 0-255 hex range.
+   */
+  const scaled = Math.round(numberOr({
     value,
     fallback: 0,
   },) * CHANNEL_MAX,);
+  return Math.min(
+    CHANNEL_MAX,
+    Math.max(
+      0,
+      scaled,
+    ),
+  );
 }
 
 /**

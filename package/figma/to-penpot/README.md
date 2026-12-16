@@ -58,6 +58,12 @@ const zipBuffer = await figmaToPenpot({
 node package/figma/to-penpot/src/convert.ts input.fig [output.penpot]
 ```
 
+Without an output argument the archive is written beside the input with a `.penpot` extension:
+a trailing `fig`,
+`deck` or `jam` extension (any case) is replaced,
+and any other name gains `.penpot`,
+so the input export is never overwritten.
+
 ## Type mapping
 
 <table>
@@ -205,3 +211,5 @@ The structural verification above provides confidence the format is correct.
 - Plugin data,
    design tokens,
    and color/typography libraries are not converted
+- Compound geometry paths are joined into one Penpot path string,
+   so each Figma geometry entry's winding rule is not carried
