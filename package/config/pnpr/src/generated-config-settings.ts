@@ -126,7 +126,7 @@ export const PNPR_GITHUB_WORKFLOW_REF: string = `${PNPR_GITHUB_IDENTITY.reposito
   + `/${PNPR_GITHUB_IDENTITY.workflowPath}@${PNPR_GITHUB_IDENTITY.ref}`;
 
 /**
- Reviewed exclusions for packages that cannot build or publish on GitHub-hosted runners, keyed by package name.
+ Reviewed exclusions for packages that should not publish to pnpr, keyed by package name.
  Each value is the accepted reason, rendered as a comment in the generated config.
 
  @example
@@ -145,6 +145,9 @@ export const PNPR_EXCLUDED_PACKAGES: Readonly<Record<string, string>> = {
   // No consumer wants this app: its one importable surface is the `./main/*` export nothing imports.
   '@monochromatic-dev/file-manager-variant-electron':
     'desktop Electron app whose only importable surface is its `./main/*` export, which no workspace package and no published package imports',
+  // No consumer imports the theme; its exports exist only so its own unit tests read the built bundle.
+  '@monochromatic-dev/intellij-plugin-islands-black':
+    'JetBrains theme plugin installed as a JAR; no workspace package imports it, and its manifest entry points exist only so its own unit tests read the built bundle',
 };
 
 //endregion Fixed facts of the generated pnpr server config

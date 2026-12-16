@@ -83,6 +83,9 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
 
 The list doubles as pnpr's OIDC trust list,
 because pnpr accepts only exact package names for workload publishing.
+The reviewed exclusions include `@monochromatic-dev/intellij-plugin-islands-black`,
+a JetBrains theme JAR that no workspace package imports and whose manifest entry points exist only
+so its own unit tests read the built bundle.
 This package has no entry points,
 so it never publishes itself.
 
@@ -97,7 +100,14 @@ or the workflow.
 
 1.   reads the trusted names from `config.yaml`,
 2.   reads each package's published versions anonymously,
-3.   builds (`task-run //<dir>:build` when the package's `task.ts` declares `build`;
+3.   probes each missing package name in the running registry before any build:
+      a malformed publish body with a workload credential answers HTTP 400 for a name the loaded
+      `config.yaml` trusts and HTTP 403 for one it does not,
+      so a refused name is reported before the first build,
+      the other missing versions publish first,
+      and the refused name is retried until the redeploy window closes without building or packing
+      it (a dry run has no credential and skips the probe),
+4.   builds (`task-run //<dir>:build` when the package's `task.ts` declares `build`;
       the CI has no mise,
       and `mise.toml` is read as TOML to decide that,
       so a package that declares `build` only in `mise.toml` fails with a diagnostic
@@ -115,7 +125,7 @@ or the workflow.
       or `bin` target,
       or whose packed manifest still exports the `./ts` source subpaths,
       fails before upload,
-4.   publishes each tarball with a fresh OIDC workload token,
+5.   publishes each tarball with a fresh OIDC workload token,
       moving `latest` only forward (older versions get `backfill`).
 
 A failed package fails the run and blocks its dependents.
@@ -139,7 +149,8 @@ Locally,
 `PNPR_REGISTRY_ORIGIN`,
 `PNPR_PUBLISH_TOKEN`,
 and `PNPR_PUBLISH_ONLY` point the same script at a test registry;
-`mise run //package/config/pnpr:publish:dry-run` builds and packs without publishing.
+`mise run //package/config/pnpr:publish:dry-run` builds and packs without publishing or probing
+trust.
 
 The workflow's `rebuild_check` input runs that same build-and-pack path against an empty disposable registry.
 Its `verify_image` input tests a digest-pinned image with real GitHub workload credentials
@@ -156,6 +167,12 @@ Coolify watches `config.yaml`,
 `Containerfile`,
 and `compose.yaml` under `package/config/pnpr/`.
 Changes to those files on `main` trigger deployment.
+If `pnpr-publish` answers a package name that `config.yaml` lists with HTTP 403 `E403`,
+the running registry still holds an earlier `config.yaml` or its deployment failed:
+[the redeploy runbook](../../../doc/runbook/redeploy-pnpr-registry-after-config-change.md)
+checks the deployment and republishes the missing version,
+and [the diagnosis](../../../doc/troubleshooting/pnpr-config-change-not-redeployed.md)
+records why.
 
 The alpha.17 upgrade keeps the existing `/npm/~monochromatic-dev/` consumer URL.
 It changes the generated registration field from `max_users` to `maxUsers`
