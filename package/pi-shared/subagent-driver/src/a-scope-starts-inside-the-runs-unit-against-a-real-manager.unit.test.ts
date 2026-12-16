@@ -36,11 +36,11 @@ import {
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import {
-  type CommandOutput,
   fileSystemOfARun,
   makeTheFoldersAToolMakesIn,
   unitCommandOf,
 } from '../dist/final/node/index.mjs';
+import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -70,66 +70,6 @@ const THE_MANAGERS_RUNTIME_DIRECTORY = process.env.XDG_RUNTIME_DIR;
  The account home the launcher hands a run's unit, handed to this test's unit as the launcher does; no fixture Git command is given it.
  */
 const THE_ACCOUNT_HOME = process.env.HOME ?? '';
-
-/**
- The Git runner this test hands the package: the standing Git with the shared fixture environment, answering every failure as a
- command that ended, so no throwaway repository reaches this account's commit service.
-
- @param request - the git words and the folder to run in
-
- @returns what git answered
- */
-async function fixtureGit({
-  words,
-  folder,
-}: {
-  readonly words: readonly string[];
-  readonly folder: string;
-}): Promise<CommandOutput> {
-  try {
-    /**
-     What the command printed.
-     */
-    const done = await execFileAsync(
-      standingGitProgram,
-      [...words,],
-      {
-        cwd: folder,
-        env: {
-          ...fixtureGitEnvironment(),
-          ...GIT_ENVIRONMENT,
-        },
-        encoding: 'utf8',
-        timeout: 60_000,
-        killSignal: 'SIGKILL',
-      },
-    );
-    return {
-      status: 0,
-      stdout: done.stdout,
-      stderr: done.stderr,
-    };
-  }
-  catch (caught) {
-    /**
-     What the failed command carried, read field by field.
-     */
-    const failure = caught as {
-      readonly code?: unknown;
-      readonly stdout?: unknown;
-      readonly stderr?: unknown;
-      readonly message?: unknown;
-    };
-    return {
-      status: ((typeof failure.code) === 'number') ? failure.code : (-1),
-      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
-      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
-      ...((typeof failure.code) === 'number'
-        ? {}
-        : { problem: ((typeof failure.message) === 'string') ? failure.message : String(caught,), }),
-    };
-  }
-}
 
 /**
  How this test asks git a question, which is how the package asks it.

@@ -33,13 +33,13 @@ import {
 import {
   ENTRIES_A_RUN_NEVER_WRITES,
   GitFolderAboveTheCheckoutError,
-  type CommandOutput,
   fileSystemOfARun,
   fileSystemPropertiesOf,
   foldersAToolMakesIn,
   gitFoldersOf,
   makeTheFoldersAToolMakesIn,
 } from '../dist/final/node/index.mjs';
+import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -58,69 +58,6 @@ const GIT_ENVIRONMENT: Readonly<Record<string, string>> = {
   GIT_ASKPASS: '',
   GIT_TERMINAL_PROMPT: '0',
 };
-
-/**
- The Git runner this test hands the package: the standing Git with the shared fixture environment, answering every failure as a
- command that ended, so no throwaway repository reaches this account's commit service.
-
- @param request - the git words, the folder to run in, and any variables asked on top of the fixture's
-
- @returns what git answered
- */
-async function fixtureGit({
-  words,
-  folder,
-  environment = {},
-}: {
-  readonly words: readonly string[];
-  readonly folder: string;
-  readonly environment?: Readonly<Record<string, string>>;
-}): Promise<CommandOutput> {
-  try {
-    /**
-     What the command printed.
-     */
-    const done = await execFileAsync(
-      standingGitProgram,
-      [...words,],
-      {
-        cwd: folder,
-        env: {
-          ...fixtureGitEnvironment(),
-          ...GIT_ENVIRONMENT,
-          ...environment,
-        },
-        encoding: 'utf8',
-        timeout: 60_000,
-        killSignal: 'SIGKILL',
-      },
-    );
-    return {
-      status: 0,
-      stdout: done.stdout,
-      stderr: done.stderr,
-    };
-  }
-  catch (caught) {
-    /**
-     What the failed command carried, read field by field.
-     */
-    const failure = caught as {
-      readonly code?: unknown;
-      readonly stdout?: unknown;
-      readonly stderr?: unknown;
-      readonly message?: unknown;
-    };
-    return {
-      status: ((typeof failure.code) === 'number') ? failure.code : (-1),
-      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
-      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
-      ...((typeof failure.code) === 'number'
-        ? {}
-        : { problem: ((typeof failure.message) === 'string') ? failure.message : String(caught,), }),
-    };
-  }
-}
 
 /**
  How this test asks git a question: the standing Git with the shared fixture environment, from the folder asked about.
