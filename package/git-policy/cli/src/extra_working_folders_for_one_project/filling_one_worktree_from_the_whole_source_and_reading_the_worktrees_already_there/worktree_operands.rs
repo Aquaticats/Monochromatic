@@ -8,7 +8,7 @@
 //!  A refusal that read only some of Git's own option spellings would let the rest reach the slot,
 //!  and Git's parser already answers which words are the operands:
 //!  a word that starts with `-` and has more than that character is an option,
-//!  `--` ends the options and is no operand itself,
+//!  `--` and `--end-of-options` end the options and are no operand themselves,
 //!  a word of one `-` is an operand,
 //!  and everything else is an operand in the order the person typed it
 //!  (`parse_long_opt` and `parse_options_step` in Git 2.56.1's `parse-options.c`;
@@ -41,7 +41,8 @@ pub fn operands_after_options(tokens: &[OsString]) -> Vec<&OsString> {
     let mut options_end: bool = false;
     for token in tokens {
         let bytes: &[u8] = token.as_encoded_bytes();
-        if !options_end && bytes == b"--" {
+        // Both separators Git ends its options with leave the words after them as operands.
+        if !options_end && (bytes == b"--" || bytes == b"--end-of-options") {
             options_end = true;
             continue;
         }

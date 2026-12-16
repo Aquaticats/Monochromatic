@@ -5,13 +5,15 @@
 //!  the refusal is made without starting Git,
 //!  and both the spelling with a force and the ordinary spelling do what they did before.
 //! Why:
-//!  Git 2.56.1 accepts `--no-force` as a reset of the force count,
-//!  so the wrapper's plan reads no removal for it,
-//!  and the command would reach real Git,
+//!  The seam is the fallback for a typed unforced removal whose facts carry no plan,
+//!  and it must refuse a worktree registered inside the one named before any Git runs,
+//!  so a spelling the planner does not read cannot reach real Git,
 //!  whose own removal takes the nested worktree's tracked edit and its own record with the outer one
 //!  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
 //!  "How far the protection of a worktree being removed reaches",
 //!  and the owner's amendment of 2026-12-07).
+//!  `--no-force` itself is planned as the plain spelling is now,
+//!  so it reaches the planned route and not this seam.
 //!  Every arm reads the disk after the run,
 //!  so a removal that happened fails here.
 //!
@@ -340,19 +342,21 @@ fn the_sentence_of_a_worktree_inside(made: &AnOuterHoldingARegisteredOne) -> Str
 }
 
 /// What:
-///  A `--no-force` removal of an outer worktree holding a registered one is refused,
+///  An unplanned unforced removal of an outer worktree holding a registered one is refused at the seam,
 ///  in the words the planned route prints,
 ///  and both worktrees and the nested tracked edit stay.
 /// Why:
-///  Git 2.56.1 reads `--no-force` as a reset of the force count,
-///  so the plan reads no removal for it,
-///  and the command would reach real Git,
+///  The facts here carry no plan,
+///  which is the state of a spelling the planner does not read;
+///  the seam is what keeps such a command from reaching real Git,
 ///  whose own removal took the nested worktree with the outer one
 ///  (measured,
 ///  2026-12-07:
 ///  exit 0,
 ///  the nested tracked file gone,
 ///  its registration `prunable`).
+///  The `--no-force` words here still name a reset of the force count,
+///  and the real entry for that spelling is the planned route's own no-force arm.
 #[test]
 fn a_no_force_removal_of_an_outer_worktree_holding_a_registered_one_is_refused() {
     let made: AnOuterHoldingARegisteredOne =
@@ -433,9 +437,8 @@ fn a_removal_that_carries_a_force_is_real_gits() {
 ///  the planned route refuses it in the same words,
 ///  and both worktrees stay.
 /// Why:
-///  This round adds a question to the spellings the plan does not read,
-///  and the planned form already asked it,
-///  so its answer must not move.
+///  The planned form already asked the question,
+///  so the words it prints must not move while the other spellings are brought to it.
 #[test]
 fn the_ordinary_spelling_answers_as_it_did() {
     let made: AnOuterHoldingARegisteredOne =

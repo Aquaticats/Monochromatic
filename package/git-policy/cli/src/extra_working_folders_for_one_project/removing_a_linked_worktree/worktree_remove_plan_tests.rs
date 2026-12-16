@@ -8,8 +8,18 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-/// The accepted forms name exactly one existing directory and at most one `-f`/`--force`;
-/// every other option and every other count is declined.
+/// What:
+///  The accepted unforced forms name exactly one existing directory,
+///  whatever force spellings Git counts as zero stands among the words.
+/// Why:
+///  Git reads `--no-force` and `--no-f` as a reset of the force count,
+///  so the plan must serve them as the plain spelling is served,
+///  and every question before the destroy then runs for both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parseRemovePlan(['worktree', 'remove', '--no-force', 'wt'])).toEqual(parseRemovePlan(['worktree', 'remove', 'wt']));
+/// ```
 #[test]
 fn the_plan_names_one_directory_and_no_option() {
     let root: PathBuf = fixture("remove-plan");
@@ -19,6 +29,12 @@ fn the_plan_names_one_directory_and_no_option() {
         vec!["worktree", "remove", "wt"],
         vec!["worktree", "remove", "--", "wt"],
         vec!["worktree", "remove", "./wt/"],
+        vec!["worktree", "remove", "--no-force", "wt"],
+        vec!["worktree", "remove", "--no-force", "--", "wt"],
+        vec!["worktree", "remove", "--no-f", "wt"],
+        vec!["worktree", "remove", "--no", "wt"],
+        vec!["worktree", "remove", "--force", "--no-force", "wt"],
+        vec!["worktree", "remove", "--end-of-options", "wt"],
     ] {
         let plan = parse_remove_plan(
             os_arguments(values.as_slice()).as_slice(),
@@ -36,10 +52,33 @@ fn the_plan_names_one_directory_and_no_option() {
             "{values:?}"
         );
     }
+    for (values, operand) in [
+        (vec!["worktree", "remove", "wt", "--no-force"], "wt"),
+        (vec!["worktree", "remove", "wt", "-f", "--no-force"], "wt"),
+    ] {
+        let plan = parse_remove_plan(
+            os_arguments(values.as_slice()).as_slice(),
+            0,
+            root.as_path(),
+            None,
+        );
+        assert_eq!(
+            plan,
+            Some(RemovePlan {
+                target: canonical.clone(),
+                operand: OsString::from(operand),
+                force: false
+            }),
+            "{values:?}"
+        );
+    }
     for values in [
         vec!["worktree", "remove"],
         vec!["worktree", "remove", "wt", "extra"],
         vec!["worktree", "remove", "absent"],
+        vec!["worktree", "remove", "-q", "wt"],
+        vec!["worktree", "remove", "-fq", "wt"],
+        vec!["worktree", "remove", "--quiet", "wt"],
         vec!["worktree", "add", "wt"],
         vec!["worktree", "prune"],
     ] {
@@ -58,14 +97,49 @@ fn the_plan_names_one_directory_and_no_option() {
 }
 
 /// What:
+///  A `--no-force` removal is planned as the plain spelling is.
+/// Why:
+///  The plan is what selects the route that asks every question before it destroys;
+///  a reset of the force count must not send the command past those questions to Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parseRemovePlan(['worktree', 'remove', '--no-force', 'wt'])).toEqual(parseRemovePlan(['worktree', 'remove', 'wt']));
+/// ```
+#[test]
+fn a_no_force_removal_is_planned_as_the_plain_one_is() {
+    let root: PathBuf = fixture("remove-plan-no-force-same-as-plain");
+    std::fs::create_dir(root.join("wt")).expect("directory");
+    let plain = parse_remove_plan(
+        os_arguments(&["worktree", "remove", "wt"]).as_slice(),
+        0,
+        root.as_path(),
+        None,
+    );
+    let no_force = parse_remove_plan(
+        os_arguments(&["worktree", "remove", "--no-force", "wt"]).as_slice(),
+        0,
+        root.as_path(),
+        None,
+    );
+    assert!(plain.is_some(), "the plain removal is planned");
+    assert_eq!(
+        no_force, plain,
+        "the --no-force spelling gets the plain plan and so every question it asks"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A forced removal names the same directory and is a plan,
 ///  so the wrapper destroys the worktree's subvolume instead of leaving Git to unlink every entry of it.
 /// Why:
-///   Git deletes a dirty worktree only with `-f`/`--force` (`remove_worktree`,
+///   Git deletes a dirty worktree only with one force (`remove_worktree`,
 ///  `if (!force) check_clean_worktree(...)`),
-///  so before this the forced removal,
-/// which the wrapper's own reports tell a person to run,
-///  always left every entry of the tree to real Git to unlink.
+///  and the plan reads every force spelling Git counts as one,
+///  so `--no-force --force` and a prefix of `force` reach the same route as `--force`.
+///  A second force stays Git's own,
+///  because Git is what removes a locked worktree with two.
 /// How much a worktree of that shape holds was not measured here;
 /// the page `doc/planning/cli-git-worktree-removal-cost-and-disk-time.md` is where it is measured.
 #[test]
@@ -78,6 +152,9 @@ fn a_forced_removal_names_the_directory_and_the_force() {
         vec!["worktree", "remove", "--force", "wt"],
         vec!["worktree", "remove", "--force", "--", "wt"],
         vec!["worktree", "remove", "-f", "--", "wt"],
+        vec!["worktree", "remove", "--no-force", "--force", "wt"],
+        vec!["worktree", "remove", "--forc", "wt"],
+        vec!["worktree", "remove", "--f", "wt"],
     ] {
         let plan = parse_remove_plan(
             os_arguments(values.as_slice()).as_slice(),
@@ -95,12 +172,19 @@ fn a_forced_removal_names_the_directory_and_the_force() {
             "{values:?}"
         );
     }
-    // A second force is Git's: it is what removes a locked worktree, and a spelling the wrapper does not read is not one
-    // force.
+    // A second force is Git's: it is what removes a locked worktree, and the plan serves at most one force.
     for values in [
         vec!["worktree", "remove", "-f", "-f", "wt"],
         vec!["worktree", "remove", "-ff", "wt"],
-        vec!["worktree", "remove", "--forc", "wt"],
+        vec!["worktree", "remove", "--force", "--force", "wt"],
+        vec![
+            "worktree",
+            "remove",
+            "--no-force",
+            "--force",
+            "--force",
+            "wt",
+        ],
         vec!["worktree", "remove", "-fq", "wt"],
         vec!["worktree", "remove", "-f"],
     ] {
@@ -458,7 +542,9 @@ fn every_spelling_of_git_s_force_counts_the_way_git_counts_it() {
         (&["-ff", "one"], 2),
         (&["--force", "--force", "one"], 2),
         (&["--no-force", "one"], 0),
+        (&["--no-force", "--force", "one"], 1),
         (&["--force", "--no-force", "one"], 0),
+        (&["--no-force", "--force", "--force", "one"], 2),
         (&["-f", "-f", "--no-f", "one"], 0),
         (&["-f", "--", "-f"], 1),
         // Git reads `--end-of-options` as the end of its options and passes nothing on
