@@ -1702,7 +1702,7 @@ fn a_flush_that_fails_after_the_unlink_says_the_entry_is_gone() {
         store(root.as_path(), 66305, &[("one", 901)]);
     let store: SlotIdentityStore =
         SlotIdentityStore::open(folder.as_path()).expect("the fixture store opens");
-    FAIL_THE_REMOVED_RECORD_SYNC.with(|answer| answer.replace(Some(libc::EIO)));
+    FAIL_THE_REMOVED_RECORD_SYNC.with(|answer| return answer.replace(Some(libc::EIO)));
     let refused: StoreRefusal = store
         .remove_slot_record("one", &identity(901))
         .expect_err("a flush that fails is reported");

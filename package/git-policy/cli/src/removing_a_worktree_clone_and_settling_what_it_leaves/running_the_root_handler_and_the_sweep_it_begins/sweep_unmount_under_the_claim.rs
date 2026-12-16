@@ -211,9 +211,26 @@ fn answer_unmount_under_the_claim(
             );
         }
     };
-    let recorded: CloneFolderIdentity = match store.slot(verified.slot.as_str()) {
-        Ok(recorded) => recorded,
-        Err(refusal) => {
+    let (recorded_before_recovery, missing): (Option<CloneFolderIdentity>, Option<StoreRefusal>) =
+        match store.slot(verified.slot.as_str()) {
+            Ok(recorded) => (Some(recorded), None),
+            Err(
+                refusal @ StoreRefusal::NoSlotRecord {
+                    ..
+                },
+            ) => (None, Some(refusal)),
+            Err(refusal) => {
+                return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                    context,
+                    verified,
+                    request,
+                    "slot-identity",
+                    refusal.message(),
+                );
+            }
+        };
+    let before_the_staged_finish = |step: &str, said: String| -> CloneOutcome {
+        if let Some(refusal) = missing.as_ref() {
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
                 context,
                 verified,
@@ -222,14 +239,18 @@ fn answer_unmount_under_the_claim(
                 refusal.message(),
             );
         }
+        return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+            context,
+            verified,
+            request,
+            step,
+            said,
+        );
     };
     let owner_uid = match std::fs::metadata(context.checkout) {
         Ok(facts) => facts.uid(),
         Err(error) => {
-            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
-                context,
-                verified,
-                request,
+            return before_the_staged_finish(
                 "account-home",
                 format!("the checkout's owner could not be read: {error}"),
             );
@@ -238,37 +259,19 @@ fn answer_unmount_under_the_claim(
     let home = match passwd_home_of(owner_uid) {
         Ok(home) => home,
         Err(refusal) => {
-            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
-                context,
-                verified,
-                request,
-                "account-home",
-                refusal.message(),
-            );
+            return before_the_staged_finish("account-home", refusal.message());
         }
     };
     let cache = match open_cache(home.as_path()) {
         Ok(cache) => cache,
         Err(refusal) => {
-            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
-                context,
-                verified,
-                request,
-                "user-cache",
-                refusal.message(),
-            );
+            return before_the_staged_finish("user-cache", refusal.message());
         }
     };
     let pin: UserCachePin = match read_pin(Path::new(USER_CACHE_PIN_PATH)) {
         Ok(pin) => pin,
         Err(refusal) => {
-            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
-                context,
-                verified,
-                request,
-                "user-cache-pin",
-                refusal.message(),
-            );
+            return before_the_staged_finish("user-cache-pin", refusal.message());
         }
     };
     let canonical_slot = context
@@ -319,6 +322,22 @@ fn answer_unmount_under_the_claim(
             );
         }
     }
+    let recorded: CloneFolderIdentity = match recorded_before_recovery {
+        Some(recorded) => recorded,
+        None => {
+            let said: String = missing
+                .as_ref()
+                .map(|refusal| return refusal.message())
+                .unwrap_or_default();
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
+                "slot-identity",
+                said,
+            );
+        }
+    };
     let fresh = match look_again_at_the_slot(&LookAgainAtSlotRequest {
         checkout: context.checkout,
         slot: verified.slot.as_str(),
