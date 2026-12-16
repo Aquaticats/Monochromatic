@@ -201,6 +201,23 @@ export {
 } from './component/site-search.ts';
 
 /**
+ Search execution for the widget, for its failure and stale-response controls.
+
+ @internal
+ */
+export {
+  createSearchExecutor,
+  type DebouncedPagefindResponse,
+  type LoadedPagefindApi,
+  type PagefindResult,
+  type PagefindResultData,
+  type PagefindSearchApi,
+  type PagefindSearchResponse,
+  type SearchExecutor,
+  type SearchExecutorDependencies,
+} from './client/search-execution.ts';
+
+/**
  Clean-URL rewrite the search dropdown applies to Pagefind result links.
 
  @internal
