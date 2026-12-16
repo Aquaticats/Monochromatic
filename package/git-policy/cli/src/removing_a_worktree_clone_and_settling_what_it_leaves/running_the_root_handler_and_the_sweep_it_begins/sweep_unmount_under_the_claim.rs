@@ -48,6 +48,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_checks::ExpectedMount;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn::unmount_the_clone;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_answers::UnmountOutcome;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_request::UnmountRequest;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::{
     open_cache,
@@ -263,6 +264,16 @@ fn answer_unmount_under_the_claim(
             return before_the_staged_finish("user-cache-pin", refusal.message());
         }
     };
+    // What: the force word the clone's own force property carries, read under the slot's claim this arm already holds.
+    // Why:  the word is what turns the same request into a forced one, and the read of it is made under the claim so no
+    //       other sweep can change the clone's property between it and the turn.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const force: RequestNonce | undefined = theForceWordACloneCarries(properties, verified.datasetName);
+    // ```
+    let force: Option<RequestNonce> =
+        the_force_word_a_clone_carries(Some(properties), verified.dataset_name.as_str());
     let canonical_slot = context
         .checkout
         .join(".claude/worktrees")
@@ -285,6 +296,24 @@ fn answer_unmount_under_the_claim(
         crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
             mount_id,
         } => {
+            let preflight: ThePreflightTheUnmountTurnMakes<'static> =
+                ThePreflightTheUnmountTurnMakes::live();
+            let at: TheSlotTheBindIsAbout<'_> = TheSlotTheBindIsAbout {
+                slot_path: canonical_slot.as_path(),
+                dataset: verified.dataset,
+                dataset_name: verified.dataset_name.as_str(),
+                nonce: &request.nonce,
+                forced: force.as_ref() == Some(&request.nonce),
+                mount_id,
+            };
+            if let Some(refusal) = preflight.before_the_first_mount_call(&at) {
+                return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
+                    context,
+                    verified,
+                    request,
+                    refusal,
+                );
+            }
             end_the_slot_record_after_unmount(context, verified, &store);
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
                 context,
@@ -357,16 +386,6 @@ fn answer_unmount_under_the_claim(
         reader: context.reader,
     };
     let walk = LiveSlotWalk;
-    // What: the force word the clone's own force property carries, read under the slot's claim this arm already holds.
-    // Why:  the word is what turns the same request into a forced one, and the read of it is made under the claim so no
-    //       other sweep can change the clone's property between it and the turn.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const force: RequestNonce | undefined = theForceWordACloneCarries(properties, verified.datasetName);
-    // ```
-    let force: Option<RequestNonce> =
-        the_force_word_a_clone_carries(Some(properties), verified.dataset_name.as_str());
     // What: the read every removal makes over every holder namespace before the turn's first mount call.
     // Why:  the owner answered on 2026-12-07 that root scans at every removal, so the arm is handed whether or not the
     //       clone carries this request's force word, and the read decides what the count makes of the holders it saw.
