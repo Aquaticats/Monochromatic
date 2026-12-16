@@ -302,11 +302,16 @@ export {
 } from './lib/frontmatter.ts';
 
 /**
- Markup wrapper the JSX runtime returns.
+ Markup wrapper the JSX runtime returns, and the errors it throws for children
+ it cannot render.
 
  @internal
  */
-export type { SafeHtml, } from './lib/jsx-to-html.ts';
+export {
+  type SafeHtml,
+  UnsupportedJsxChildError,
+  VoidElementChildrenError,
+} from './lib/jsx-to-html.ts';
 
 /**
  Build cache lookup and entry construction.

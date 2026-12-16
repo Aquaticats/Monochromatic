@@ -35,6 +35,58 @@ import {
  */
 export type SafeHtml = { readonly html: string; };
 
+/**
+ Raised when a JSX child has a type with no HTML rendering.
+ 
+ An object, symbol, function, or bigint child used to render as the empty
+ string, dropping content from the page without a trace.
+ */
+export class UnsupportedJsxChildError extends Error {
+  /**
+   JavaScript type name of the child that could not be rendered.
+   */
+  readonly childType: string;
+
+  /**
+   Builds the error naming the child type a content author has to replace.
+   
+   @param childType - `typeof` result for the unrenderable child
+   */
+  constructor(childType: string,) {
+    super(
+      `A JSX child of type "${childType}" has no HTML rendering. Convert it to a string before passing it as a child, or return string or SafeHtml from the component that produces it.`,
+    );
+    this.name = 'UnsupportedJsxChildError';
+    this.childType = childType;
+  }
+}
+
+/**
+ Raised when a void HTML element receives children that would be discarded.
+ 
+ A void element cannot hold content, so silently dropping the children hid a
+ content mistake until the page lacked the text.
+ */
+export class VoidElementChildrenError extends Error {
+  /**
+   Name of the void element that received children.
+   */
+  readonly element: string;
+
+  /**
+   Builds the error naming the void element and where the content belongs.
+   
+   @param element - void element tag name, such as `br`
+   */
+  constructor(element: string,) {
+    super(
+      `Void HTML element <${element}> cannot have children; move the content outside <${element}> or remove it.`,
+    );
+    this.name = 'VoidElementChildrenError';
+    this.element = element;
+  }
+}
+
 //endregion Types
 
 //region Internals
@@ -89,6 +141,8 @@ function isDangerousHtml(value: unknown,): value is { readonly __html: string; }
  @param child - value from `props.children`
  
  @returns HTML string
+ 
+ @throws UnsupportedJsxChildError when the child has no HTML rendering
  */
 function renderChild(child: unknown,): string {
   if ((child === null) || (child === undefined)
@@ -107,7 +161,7 @@ function renderChild(child: unknown,): string {
       },)
       .join('',);
   }
-  return '';
+  throw new UnsupportedJsxChildError(typeof child,);
 }
 
 /**
@@ -197,6 +251,10 @@ type JsxFactory = (
  
  @returns rendered HTML wrapped in {@link SafeHtml}
  
+ @throws VoidElementChildrenError when a void element receives children
+ 
+ @throws UnsupportedJsxChildError when a child has no HTML rendering
+ 
  @example
  ```ts
  jsxImpl({ type: 'p', props: { className: 'intro', children: 'Hello' } });
@@ -220,8 +278,11 @@ function jsxImpl(
    */
   const attrs = renderAttrs(props,);
 
-  if (VOID_ELEMENTS.has(type,))
+  if (VOID_ELEMENTS.has(type,)) {
+    if ((props.children !== undefined) && (props.children !== null))
+      throw new VoidElementChildrenError(type,);
     return { html: `<${type}${attrs}>`, };
+  }
 
   /**
    Element body chosen between raw HTML escape hatch and rendered children.
