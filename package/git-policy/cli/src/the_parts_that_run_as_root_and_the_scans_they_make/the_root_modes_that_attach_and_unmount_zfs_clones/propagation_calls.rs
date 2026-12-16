@@ -49,6 +49,11 @@ use std::path::Path;
 /// which `AT_EMPTY_PATH` tells the kernel to read as the descriptor itself.
 const NO_PATH: [libc::c_char; 1] = [0];
 
+/// The propagation flag the step sets on the checkout's own mount:
+/// `MS_SHARED`, so a mount made under the checkout reaches the namespaces that follow it,
+/// and an unmount here reaches their copies.
+pub(crate) const THE_PROPAGATION_FLAG: u64 = libc::MS_SHARED;
+
 /// What:
 ///  Why one call of the step could not be made.
 /// Why:
@@ -220,7 +225,7 @@ impl PropagationCalls for TheKernelsCalls {
         let attributes: libc::mount_attr = libc::mount_attr {
             attr_set: 0,
             attr_clr: 0,
-            propagation: libc::MS_SHARED,
+            propagation: THE_PROPAGATION_FLAG,
             userns_fd: 0,
         };
         // SAFETY: the descriptor is the caller's and open, the path is the empty string `AT_EMPTY_PATH` makes the call
