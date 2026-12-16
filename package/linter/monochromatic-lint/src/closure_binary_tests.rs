@@ -359,8 +359,27 @@ fn a_cold_cache_is_a_warning_finding_and_exit_zero() {
         run(&fixture, &stub, &["--max-warnings", "1", "my pkg"]).status,
         0
     );
+    assert!(
+        output
+            .stderr
+            .contains("monochromatic-lint: rust/avoidable-closure could not run: "),
+        "{}",
+        output.stderr
+    );
+    assert!(
+        output.stderr.contains("cargo fetch --locked"),
+        "{}",
+        output.stderr
+    );
     let silent: Run = run(&fixture, &stub, &["--silent", "my pkg"]);
     assert_eq!((silent.status, silent.stdout.as_str()), (0, ""));
+    assert!(
+        silent
+            .stderr
+            .contains("monochromatic-lint: rust/avoidable-closure could not run: "),
+        "{}",
+        silent.stderr
+    );
 }
 
 /// A dependency probe that fails without naming a crate the cache lacks is a check that could not be made:
@@ -519,6 +538,95 @@ fn a_machine_without_cargo_dylint_skips_everything() {
             .starts_with("rust/avoidable-closure skipped my pkg:"),
         "{}",
         output.stdout
+    );
+    assert!(
+        output
+            .stderr
+            .contains("monochromatic-lint: rust/avoidable-closure could not run: "),
+        "{}",
+        output.stderr
+    );
+    assert!(
+        output.stderr.contains("cargo-dylint is not installed"),
+        "{}",
+        output.stderr
+    );
+    assert!(
+        output.stderr.contains("mise run chromapm:install"),
+        "{}",
+        output.stderr
+    );
+}
+
+/// A machine gap prints its closing line once for every package it skipped.
+#[test]
+fn a_machine_gap_repeats_its_closing_line_once_for_every_package_skipped() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write("other pkg/Cargo.toml", "[package]\n");
+    fixture.write("other pkg/src/lib.rs", "fn b() {}\n");
+    let stub = scenario(&[
+        ("dylint-version.status", "101"),
+        (
+            "dylint-version.stderr",
+            "error: no such command: `dylint`\n",
+        ),
+    ]);
+    let output: Run = run(&fixture, &stub, &["my pkg", "other pkg"]);
+    assert_eq!(output.status, 0, "{}", output.stderr);
+    assert_eq!(records(&output.stdout).len(), 2, "{}", output.stdout);
+    assert_eq!(
+        output
+            .stderr
+            .matches("monochromatic-lint: rust/avoidable-closure could not run: ")
+            .count(),
+        1,
+        "{}",
+        output.stderr
+    );
+}
+
+/// A machine with no cargo-dylint still lints the other rules and says at the end what it left out.
+#[test]
+fn a_machine_without_cargo_dylint_still_lints_and_names_the_omission() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        "monochromatic-lint.config.jsonc",
+        r#"[
+          { "files": ["**/*.rs"], "rules": { "rust/avoidable-closure": { "severity": "warn", "library": "lib" } } },
+          { "files": ["**/*.md"], "rules": { "markdown/single-h1": { "severity": "error" } } }
+        ]"#,
+    );
+    fixture.write("doc/a.md", "# One\n\n# Two.\n");
+    let stub = scenario(&[
+        ("dylint-version.status", "101"),
+        (
+            "dylint-version.stderr",
+            "error: no such command: `dylint`\n",
+        ),
+    ]);
+    let output: Run = run(&fixture, &stub, &["my pkg", "doc/a.md"]);
+    assert_eq!(output.status, 1, "{}", output.stderr);
+    assert!(
+        output.stdout.contains("markdown/single-h1"),
+        "{}",
+        output.stdout
+    );
+    assert!(
+        output.stdout.contains("rust/avoidable-closure"),
+        "{}",
+        output.stdout
+    );
+    assert!(
+        output
+            .stderr
+            .contains("monochromatic-lint: rust/avoidable-closure could not run: "),
+        "{}",
+        output.stderr
+    );
+    assert!(
+        output.stderr.contains("mise run chromapm:install"),
+        "{}",
+        output.stderr
     );
 }
 
@@ -710,6 +818,115 @@ fn a_missing_driver_is_a_warning_finding_with_a_status_of_its_own() {
     assert_eq!(
         (silent.status, silent.stdout.as_str()),
         (i32::from(DRIVER_GAP_STATUS), "")
+    );
+    assert!(
+        output
+            .stderr
+            .contains("monochromatic-lint: rust/avoidable-closure could not run: "),
+        "{}",
+        output.stderr
+    );
+    assert!(
+        output.stderr.contains("Dylint driver for toolchain"),
+        "{}",
+        output.stderr
+    );
+    assert!(
+        quiet
+            .stderr
+            .contains("monochromatic-lint: rust/avoidable-closure could not run: "),
+        "{}",
+        quiet.stderr
+    );
+    assert!(
+        silent
+            .stderr
+            .contains("monochromatic-lint: rust/avoidable-closure could not run: "),
+        "{}",
+        silent.stderr
+    );
+}
+
+/// The compiler error of a Dylint library that did not build on a new compiler.
+/// Copied from `doc/troubleshooting/dylint-linting-6-6-0-does-not-compile-on-nightly-2026-12-15.md`,
+/// passage "Symptom",
+/// which records the run of 2026-12-15.
+const LIBRARY_COMPILE_ERROR: &str = "error: unexpected end of macro invocation\n   --> /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.6.0/src/lib.rs:322:69\n    |\n322 |         $crate::declare_lint!($(#[$attr])* $vis $NAME, $Level, $desc);\n    |                                                                     ^ missing tokens in macro arguments\n    |\nnote: while trying to match `,`\n   --> /home/user/.rustup/toolchains/nightly-2026-12-15-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_lint_defs/src/lib.rs:822:74\n    |\n822 |     ($(#[$attr:meta])* $vis: vis $NAME: ident, $Level: ident, $desc: expr,\n    |                                                                          ^\n\nerror: could not compile `monochromatic-lint-closure` (lib) due to 1 previous error\n";
+
+/// A rule whose library cannot be built fails the run and says so at the end,
+/// naming the rule,
+/// the plain cause and the remedy.
+#[test]
+fn a_library_that_cannot_be_built_names_the_rule_at_the_end_and_is_no_pass() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[
+        ("dylint-version.stdout", "cargo-dylint 6.3.0\n"),
+        ("dylint.status", "101"),
+        ("dylint.stderr", LIBRARY_COMPILE_ERROR),
+    ]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        Some("dylint-driver 6.3.0\n"),
+        None,
+        &["--debug", "my pkg"],
+    );
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    assert_eq!(found[0]["code"], PROCESSING_FAILURE);
+    assert_eq!(found[0]["filename"], "my pkg/Cargo.toml");
+    let last: &str = output.stderr.lines().last().expect("a closing line");
+    assert!(
+        last.starts_with("monochromatic-lint: rust/avoidable-closure could not run: "),
+        "{}",
+        output.stderr
+    );
+    assert!(
+        output.stderr.contains("could not be built"),
+        "{}",
+        output.stderr
+    );
+    assert!(
+        output.stderr.contains("core/processing-failure"),
+        "{}",
+        output.stderr
+    );
+    assert!(
+        output.stderr.contains("rerun the linter"),
+        "{}",
+        output.stderr
+    );
+}
+
+/// The control:
+/// the same machine with a library that builds reports its finding and no omission line.
+#[test]
+fn a_library_that_builds_reports_its_finding_without_an_omission_line() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[
+        ("dylint-version.stdout", "cargo-dylint 6.3.0\n"),
+        (
+            "dylint.stdout",
+            record("avoidable_closure", "src/lib.rs", 23).as_str(),
+        ),
+    ]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        Some("dylint-driver 6.3.0\n"),
+        None,
+        &["my pkg"],
+    );
+    assert_eq!(output.status, 0, "{}", output.stderr);
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    assert_eq!(found[0]["code"], CLOSURE_RULE);
+    assert_eq!(found[0]["severity"], "warn");
+    assert_eq!(
+        output.stderr, "",
+        "a library that built and ran leaves no omission line: {}",
+        output.stderr
     );
 }
 

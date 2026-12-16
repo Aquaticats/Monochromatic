@@ -522,7 +522,7 @@ export async function lintChangedFiles({
   },);
   if (files.length === 0) {
     say('No changed static files',);
-    // Every run names the two families and what each absorbed, and a range that starts no linter absorbed nothing.
+    // Every run names the exemptions and what each absorbed, and a range that starts no linter absorbed nothing.
     return saidStatusOf({
       judgement: judgementOf({
         linterStatus: 0,
@@ -627,13 +627,13 @@ async function lintedProgram(request: {
 }
 
 /**
- Decides what the linter's run means, and names the two families even when its output cannot be read.
+ Decides what the linter's run means, and names the exemptions even when its output cannot be read.
 
  @param outcome - what the linter left
 
  @returns what the check decided
 
- @throws {@link LintOutputError} When the linter's output cannot be read as findings, after the families are named
+ @throws {@link LintOutputError} When the linter's output cannot be read as findings, after the exemptions are named
 
  @example
  ```ts
