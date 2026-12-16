@@ -905,6 +905,26 @@ await describe({
             teardown(fixtures,);
           },
         },),
+        it({
+          name: 'rejects a sh: strategy that exits zero with empty stdout',
+          fn: async () => {
+            const fixtures = setup();
+            const { cliPath, outDir, markerPath, } = fixtures;
+
+            touch({ path: join(outDir, 'a.js',), },);
+
+            const stderr = await stderrOfFailure(
+              `node ${cliPath} --source-time-strategy "sh:true" -s "sh:echo 2208988800" -o "${outDir}/**" -- ${
+                writeMarkerCmd(markerPath,)
+              }`,
+            );
+
+            expect(stderr,).toContain('returned unparseable output',);
+            expect(existsSync(markerPath,),).toBe(false,);
+
+            teardown(fixtures,);
+          },
+        },),
       ],
     },),
     describe({
