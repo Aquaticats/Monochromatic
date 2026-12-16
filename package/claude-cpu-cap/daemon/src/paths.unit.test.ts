@@ -21,7 +21,25 @@ await describe({
           name: 'returns the override as a number or the fallback when unset',
           fn: async function overrides() {
             expect(limitFromEnv({ env: { CPU_WATCH_LIMIT_LAG: '100', }, name: 'LAG', fallback: 250, },),).toBe(100,);
+            expect(limitFromEnv({ env: { CPU_WATCH_LIMIT_LAG: '0', }, name: 'LAG', fallback: 250, },),).toBe(0,);
             expect(limitFromEnv({ env: {}, name: 'LAG', fallback: 250, },),).toBe(250,);
+          },
+        },),
+        it({
+          name: 'rejects an empty or non-numeric override, naming the variable and its value',
+          fn: async function rejectsInvalid() {
+            for (const [raw, named,] of [['25O', '25O',], ['', '',], ['   ', '   ',], ['Infinity', 'Infinity',],] as const) {
+              let caught: unknown;
+              try {
+                limitFromEnv({ env: { CPU_WATCH_LIMIT_LAG: raw, }, name: 'LAG', fallback: 250, },);
+              } catch (error) {
+                caught = error;
+              }
+              expect(caught,).toBeInstanceOf(Error,);
+              const message = (caught as Error).message;
+              expect(message,).toContain('CPU_WATCH_LIMIT_LAG',);
+              expect(message,).toContain(JSON.stringify(named,),);
+            }
           },
         },),
       ],
