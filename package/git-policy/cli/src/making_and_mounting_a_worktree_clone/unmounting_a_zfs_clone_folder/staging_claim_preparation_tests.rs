@@ -337,7 +337,7 @@ fn a_claim_whose_attempt_is_still_at_work_is_not_taken() {
         "the refusal says what the person can do: {refused}"
     );
     assert_eq!(
-        places.read().map(|claim| return claim.attempt_ended),
+        places.read().map(|held| return held.attempt_ended),
         Some(false),
         "the active claim is left as it stood"
     );

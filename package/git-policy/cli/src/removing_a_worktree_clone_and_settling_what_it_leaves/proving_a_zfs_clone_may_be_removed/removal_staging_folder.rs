@@ -157,6 +157,23 @@ impl LiveRemovalStagingFolder {
     }
 }
 
+impl Default for LiveRemovalStagingFolder {
+    /// What:
+    ///  The default live staging folder seam,
+    ///  which makes no attempt until a removal asks for its folder.
+    /// Why:
+    ///  The constructor takes no value and creates nothing,
+    ///  so the type has one obvious default a caller may name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// new LiveRemovalStagingFolder();
+    /// ```
+    fn default() -> LiveRemovalStagingFolder {
+        return LiveRemovalStagingFolder::new();
+    }
+}
+
 impl RemovalStagingFolder for LiveRemovalStagingFolder {
     fn make_the_folder(
         &self,
