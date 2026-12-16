@@ -31,6 +31,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
@@ -190,6 +191,71 @@ pub(super) fn both_folders_are_present(repo: &Path) {
             );
         }
     }
+}
+
+/// A merge held at one phase,
+/// with its standard error in a file.
+pub(super) struct Held {
+    pub(super) child: Option<Child>,
+    pub(super) markers: PathBuf,
+    pub(super) phase: String,
+}
+
+impl Held {
+    /// Release the merge and wait for it.
+    pub(super) fn release(mut self) -> Option<i32> {
+        std::fs::write(self.markers.join(format!("{}.release", self.phase)), b"")
+            .expect("the release");
+        let child: Child = self.child.take().expect("the held merge");
+        return wait_within(child, MARKER_PATIENCE)
+            .expect("the held merge ends")
+            .code();
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.child.take() {
+            let _ended = child.kill();
+            let _waited = wait_within(child, MARKER_PATIENCE);
+        }
+    }
+}
+
+/// Hold a merge of `feature` at `phase` and answer once it is there.
+pub(super) fn hold_the_merge_at(
+    fixture: &Fixture,
+    repo: &Path,
+    phase: &str,
+) -> Held {
+    let markers: PathBuf = fixture.root.join(format!("markers-{phase}"));
+    std::fs::create_dir_all(markers.as_path()).expect("the marker directory");
+    let said: PathBuf = fixture.root.join("held.stderr");
+    let mut command: Command = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
+    command
+        .env(
+            PHASE_SIGNAL_VARIABLE,
+            format!("{phase}:pause:{}", markers.display()),
+        )
+        .stdout(Stdio::null())
+        .stderr(Stdio::from(
+            std::fs::File::create(said.as_path()).expect("the merge's log"),
+        ));
+    let child: Child = spawn_owned(&mut command).expect("the merge starts");
+    let began: Instant = Instant::now();
+    while !markers.join(format!("{phase}.reached")).exists() {
+        assert!(
+            began.elapsed() < MARKER_PATIENCE,
+            "the merge never reached {phase}: {}",
+            std::fs::read_to_string(said.as_path()).unwrap_or_default()
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    return Held {
+        child: Some(child),
+        markers,
+        phase: String::from(phase),
+    };
 }
 
 /// The worktree's install mark,
