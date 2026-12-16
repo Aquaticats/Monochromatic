@@ -315,6 +315,81 @@ async function quitApp(session: Session,): Promise<void> {
 }
 
 /**
+ Checks with the setting off: a click on row A selects it paused, a second click plays it, and a click on row B selects
+ row B paused and stops row A.
+
+ @param session - the first launch with the setting turned off
+
+ @returns the observed row indexes and what the last click left
+
+ @throws CheckFailureError when a click does not select, pause or stop as it should
+
+ @example
+ ```ts
+ await offClickSelectsAndStopsPlaying(session,);
+ ```
+ */
+export async function offClickSelectsAndStopsPlaying(session: Session,): Promise<string> {
+  /**
+   The state before the click on row A, so the click must move the selection.
+   */
+  const beforeA = await session.last();
+
+  /**
+   The state after the click on row A with the setting off.
+   */
+  const selectedA = await press({
+    session,
+    act: clickAt(ROW_A,),
+    until: function rowASelectedPaused(state: UiState,): boolean {
+      return (state.current_index !== NO_INDEX)
+        && (state.current_index !== beforeA.current_index)
+        && (!state.playing);
+    },
+    what: 'a click on row A selecting it paused',
+  },);
+
+  /**
+   The library index of row A, observed from the click's state.
+   */
+  const rowA = selectedA.current_index;
+  await press({
+    session,
+    act: clickAt(ROW_A,),
+    until: function rowAPlays(state: UiState,): boolean {
+      return (state.current_index === rowA) && state.playing;
+    },
+    what: 'a click on the selected row A playing it',
+  },);
+
+  /**
+   The state after the click on row B.
+   */
+  const selectedB = await press({
+    session,
+    act: clickAt(ROW_B,),
+    until: function rowBSelectedPaused(state: UiState,): boolean {
+      return (state.current_index !== rowA)
+        && (state.current_index !== NO_INDEX)
+        && (!state.playing);
+    },
+    what: 'a click on row B selecting it paused and stopping row A',
+  },);
+
+  /**
+   The library index of row B, observed from the click's state.
+   */
+  const rowB = selectedB.current_index;
+  await session.shot('auto-play-off-row-b-selected',);
+  await wait(STAYS_PAUSED_MS,);
+  expect({
+    condition: (!(await session.last()).playing) && ((await session.last()).current_index === rowB),
+    message: 'row B started playing by itself with the setting off',
+  },);
+  return `row A ${rowA} played; the click on row B ${rowB} left it paused with the setting off`;
+}
+
+/**
  Records the checks of the first launch: the setting is on at first and a click plays at once, the switch in Settings
  turns it off, and a click then only selects; the app quits at the end.
 
@@ -340,13 +415,6 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
   await keepTrackFromMovingOn(session,);
   recorder.setGroup('auto-play',);
 
-  /**
-   Library indexes of rows A and B, set by the first check.
-   */
-  const rows = {
-    a: NO_INDEX,
-    b: NO_INDEX,
-  };
   await recorder.check({
     id: 'auto-play/on-click-selects-and-plays',
     title: 'with no saved setting Auto-play on select is on, and a click on another row selects it and starts it at once; '
@@ -365,7 +433,7 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
         until: aSelectedRowPlays,
         what: 'a click on row A selecting it and playing it at once',
       },);
-      rows.a = playingA.current_index;
+      const rowA = playingA.current_index;
       await session.shot('auto-play-on-row-a-playing',);
       /**
        The state after the click on row B with the setting on.
@@ -374,13 +442,13 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
         session,
         act: clickAt(ROW_B,),
         until: function rowBPlaysAtOnce(state: UiState,): boolean {
-          return (state.current_index !== rows.a)
+          return (state.current_index !== rowA)
             && (state.current_index !== NO_INDEX)
             && state.playing;
         },
         what: 'a click on row B selecting it and playing it at once',
       },);
-      rows.b = playingB.current_index;
+      const rowB = playingB.current_index;
       /**
        The state after the click on the playing row B.
        */
@@ -388,11 +456,11 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
         session,
         act: clickAt(ROW_B,),
         until: function rowBPaused(state: UiState,): boolean {
-          return (state.current_index === rows.b) && (!state.playing);
+          return (state.current_index === rowB) && (!state.playing);
         },
         what: 'a click on the playing row B pausing it',
       },);
-      return `row A ${rows.a} played at once, row B ${rows.b} played at once (${playingB.playing}) `
+      return `row A ${rowA} played at once, row B ${rowB} played at once (${playingB.playing}) `
         + `and the next click paused it (${!pausedB.playing})`;
     },
   },);
@@ -454,44 +522,7 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
     id: 'auto-play/off-click-selects-paused',
     title: 'with the setting off, a click on another row selects it paused and stops the playing row (D124, D129)',
     body: async function offClickSelects(): Promise<string> {
-      // Row B is selected and paused from the first check; with the setting off a click on row A only selects it, and a
-      // second click on the selected row plays it.
-      await press({
-        session,
-        act: clickAt(ROW_A,),
-        until: function rowASelectedPaused(state: UiState,): boolean {
-          return (state.current_index === rows.a) && (!state.playing);
-        },
-        what: 'a click on row A selecting it paused',
-      },);
-      await press({
-        session,
-        act: clickAt(ROW_A,),
-        until: function rowAPlays(state: UiState,): boolean {
-          return (state.current_index === rows.a) && state.playing;
-        },
-        what: 'a click on the selected row A playing it',
-      },);
-
-      // Row B is another row while row A plays: with the setting off the click selects it and stops row A.
-      /**
-       The state after the click on row B.
-       */
-      const selectedB = await press({
-        session,
-        act: clickAt(ROW_B,),
-        until: function rowBSelectedPaused(state: UiState,): boolean {
-          return (state.current_index === rows.b) && (!state.playing);
-        },
-        what: 'a click on row B selecting it paused and stopping row A',
-      },);
-      await session.shot('auto-play-off-row-b-selected',);
-      await wait(STAYS_PAUSED_MS,);
-      expect({
-        condition: (!(await session.last()).playing) && ((await session.last()).current_index === rows.b),
-        message: 'row B started playing by itself with the setting off',
-      },);
-      return `row A ${rows.a} played; the click on row B ${selectedB.current_index} left it paused with the setting off`;
+      return await offClickSelectsAndStopsPlaying(session,);
     },
   },);
   await quitApp(session,);
