@@ -323,7 +323,8 @@ export type ColumnStats = Readonly<{
  
  @param names - columns to summarize
 
- @returns the number of rows in range and one entry per column that exists in the header
+ @returns the number of rows in range and one entry per requested column that exists in the header and holds at least one
+ finite value in range
 
  @example
  ```ts
@@ -396,6 +397,7 @@ export function columnStats({
       ): number {
         return a - b;
       },);
+    if (values.length === 0) return [];
     return [{
       name,
       median: values[Math.floor(values.length / 2,)] ?? 0,
