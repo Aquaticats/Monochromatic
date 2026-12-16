@@ -433,6 +433,9 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
         until: aSelectedRowPlays,
         what: 'a click on row A selecting it and playing it at once',
       },);
+      /**
+       The library index of row A.
+       */
       const rowA = playingA.current_index;
       await session.shot('auto-play-on-row-a-playing',);
       /**
@@ -448,6 +451,9 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
         },
         what: 'a click on row B selecting it and playing it at once',
       },);
+      /**
+       The library index of row B.
+       */
       const rowB = playingB.current_index;
       /**
        The state after the click on the playing row B.

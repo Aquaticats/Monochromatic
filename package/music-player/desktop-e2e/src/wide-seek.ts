@@ -18,7 +18,6 @@ import {
   chordKeys,
   holdKey,
   isPaused,
-  positionNear,
   releaseKey,
   tapKey,
 } from './actions.ts';
@@ -28,7 +27,10 @@ import {
   press,
   tabTo,
 } from './press.ts';
-import type { Recorder, } from './recorder.ts';
+import {
+  checkSeekSteps,
+  SEEK_TOLERANCE_S,
+} from './seek-chord-checks.ts';
 import type { Session, } from './session.ts';
 import type { UiState, } from './ui-state.ts';
 
@@ -41,11 +43,6 @@ const RESTART_BELOW_S = 1.5;
  Position above which a long seek counts as having moved forward, in seconds.
  */
 const FAR_FORWARD_S = 50;
-
-/**
- Distance from the expected position that still counts as the seek landing, in seconds.
- */
-const SEEK_TOLERANCE_S = 1.5;
 
 /**
  Least gain that proves a held chord kept seeking, in seconds.
@@ -107,45 +104,6 @@ export const DEFAULT_REPEAT_DELAY_MS = 200;
  */
 const BAR_STEP_S = 1;
 
-/**
- The four seek chords, with the distance each moves, in seconds.
- */
-export const SEEK_STEPS = [
-  {
-    id: 'seek/alt-right',
-    title: 'Alt+Right seeks +10 s',
-    mods: ['alt',],
-    key: 'right',
-    delta: 10,
-  },
-  {
-    id: 'seek/alt-shift-right',
-    title: 'Alt+Shift+Right seeks +60 s',
-    mods: [
-      'alt',
-      'shift',
-    ],
-    key: 'right',
-    delta: 60,
-  },
-  {
-    id: 'seek/alt-left',
-    title: 'Alt+Left seeks -10 s',
-    mods: ['alt',],
-    key: 'left',
-    delta: -10,
-  },
-  {
-    id: 'seek/alt-shift-left',
-    title: 'Alt+Shift+Left seeks -60 s',
-    mods: [
-      'alt',
-      'shift',
-    ],
-    key: 'left',
-    delta: -60,
-  },
-] as const;
 
 /**
  Condition: the position is back at the start of the track.
@@ -179,60 +137,6 @@ function isFarForward(state: UiState,): boolean {
   return state.position > FAR_FORWARD_S;
 }
 
-/**
- Runs the four seek chord checks from the position each one observes before pressing, so a failed seek does not leave a
- phantom target for the next one.
-
- @param recorder - the run's recorder
-
- @param session - the wide session, paused on a track
-
- @example
- ```ts
- await checkSeekSteps({ recorder, session, },);
- ```
- */
-export async function checkSeekSteps(
-  {
-    recorder,
-    session,
-  }: {
-    readonly recorder: Pick<Recorder, 'check'>;
-    readonly session: Session;
-  },
-): Promise<void> {
-  for (const step of SEEK_STEPS)
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each seek starts where the previous one landed
-    await recorder.check({
-      id: step.id,
-      title: step.title,
-      body: async function seekLands(): Promise<string> {
-        /**
-         The position this seek should land on, derived from the position the app reports now.
-         */
-        const expected = (await session.last()).position + step.delta;
-
-        /**
-         The state once the seek landed.
-         */
-        const state = await press({
-          session,
-          act: chordKeys({
-            mods: step.mods,
-            key: step.key,
-          },),
-          until: positionNear({
-            expected,
-            tolerance: SEEK_TOLERANCE_S,
-          },),
-          what: `position near ${expected
-            .toFixed(1,)} s`,
-        },);
-        return `position ${state.position
-          .toFixed(2,)} s`;
-      },
-    },);
-}
 
 /**
  Checks that a held Alt+Right follows the repeat rate and delay the compositor announces, and does not repeat when
@@ -264,50 +168,53 @@ export async function holdRepeatFollowsAnnouncedRate(session: Session,): Promise
    Position before the first hold.
    */
   const first = (await session.last()).position;
+  /**
+   Restores the default repeat rate when the check ends, even by a thrown failure.
+   */
+  await using _repeatRateRestored = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await session.ok(`repeat-info ${DEFAULT_REPEAT_RATE} ${DEFAULT_REPEAT_DELAY_MS}`,);
+    },
+  };
   await session.ok(`repeat-info ${SLOW_REPEAT_RATE} ${SLOW_REPEAT_DELAY_MS}`,);
-  try {
-    await session.ok(`key alt+right hold ${COUNTED_HOLD_MS}`,);
-    await wait(AFTER_HOLD_MS,);
+  await session.ok(`key alt+right hold ${COUNTED_HOLD_MS}`,);
+  await wait(AFTER_HOLD_MS,);
 
-    /**
-     Seconds gained with a repeat of 5 a second after 400 ms: the press itself and five repeats.
-     */
-    const repeated = (await session.last()).position - first;
-    await press({
-      session,
-      act: chordKeys({
-        mods: ['ctrl',],
-        key: 'home',
-      },),
-      until: isAtStart,
-      what: 'the start again',
-    },);
+  /**
+   Seconds gained with a repeat of 5 a second after 400 ms: the press itself and five repeats.
+   */
+  const repeated = (await session.last()).position - first;
+  await press({
+    session,
+    act: chordKeys({
+      mods: ['ctrl',],
+      key: 'home',
+    },),
+    until: isAtStart,
+    what: 'the start again',
+  },);
 
-    /**
-     Position before the second hold.
-     */
-    const second = (await session.last()).position;
-    await session.ok('repeat-info 0 400',);
-    await session.ok(`key alt+right hold ${COUNTED_HOLD_MS}`,);
-    await wait(AFTER_HOLD_MS,);
+  /**
+   Position before the second hold.
+   */
+  const second = (await session.last()).position;
+  await session.ok('repeat-info 0 400',);
+  await session.ok(`key alt+right hold ${COUNTED_HOLD_MS}`,);
+  await wait(AFTER_HOLD_MS,);
 
-    /**
-     Seconds gained with repeat off: the press alone.
-     */
-    const single = (await session.last()).position - second;
-    expect({
-      condition: (repeated >= COUNTED_MIN_GAIN_S) && (repeated <= COUNTED_MAX_GAIN_S),
-      message: `${repeated.toFixed(1,)} s gained at 5 repeats a second after 400 ms; expected about 60 s`,
-    },);
-    expect({
-      condition: Math.abs(single - SEEK_PRESS_S,) < SEEK_TOLERANCE_S,
-      message: `${single.toFixed(1,)} s gained with repeat off; expected one press, ${SEEK_PRESS_S} s`,
-    },);
-    return `${repeated.toFixed(1,)} s with repeat 5 a second after 400 ms, ${single.toFixed(1,)} s with repeat off`;
-  }
-  finally {
-    await session.ok(`repeat-info ${DEFAULT_REPEAT_RATE} ${DEFAULT_REPEAT_DELAY_MS}`,);
-  }
+  /**
+   Seconds gained with repeat off: the press alone.
+   */
+  const single = (await session.last()).position - second;
+  expect({
+    condition: (repeated >= COUNTED_MIN_GAIN_S) && (repeated <= COUNTED_MAX_GAIN_S),
+    message: `${repeated.toFixed(1,)} s gained at 5 repeats a second after 400 ms; expected about 60 s`,
+  },);
+  expect({
+    condition: Math.abs(single - SEEK_PRESS_S,) < SEEK_TOLERANCE_S,
+    message: `${single.toFixed(1,)} s gained with repeat off; expected one press, ${SEEK_PRESS_S} s`,
+  },);
+  return `${repeated.toFixed(1,)} s with repeat 5 a second after 400 ms, ${single.toFixed(1,)} s with repeat off`;
 }
 
 /**
@@ -384,7 +291,10 @@ export async function checkSeeking(
     },
   },);
 
-  await checkSeekSteps({ recorder, session, },);
+  await checkSeekSteps({
+    recorder,
+    session,
+  },);
   await recorder.check({
     id: 'seek/alt-right-held',
     title: 'a held Alt+Right keeps seeking (key repeat)',

@@ -72,17 +72,44 @@ const OPEN_PILL_RING_AREA: Box = {
 };
 
 /**
+ Height of the unfolded folder header above the picker, in pixels (`ui/app_window.slint`, `UnfoldedFoldersHeader`
+ height and the picker's `y`).
+ */
+const UNFOLDED_HEADER_HEIGHT_PX = 56;
+
+/**
+ Height of the first group heading row above the first folder name, in pixels (`ui/folders.slint`).
+ */
+const FIRST_FOLDER_HEADING_HEIGHT_PX = 38;
+
+/**
+ Height of one folder name row, in pixels (`ui/folders.slint`).
+ */
+const FOLDER_NAME_ROW_HEIGHT_PX = 48;
+
+/**
+ How far the focus ring reaches outside its element, in pixels: the 2 px near ring and the 1 px outer ring
+ (`ui/focus.slint`).
+ */
+const FOCUS_RING_REACH_PX = 3;
+
+/**
+ Width of the area searched around the first folder name row, in pixels, wide enough for the name rows the checks show.
+ */
+const FOLDER_LIST_FIRST_ROW_RING_AREA_WIDTH_PX = 240;
+
+/**
  Where the focus ring of the first folder name row is, in pixels of the wide window.
 
- Producers: `ui/folders.slint` places the picker under the 56 px header, starts the names 12 px right of the 48 px rail,
+ Producers: `ui/folders.slint` places the picker under the unfolded header, starts the names 12 px right of the 48 px rail,
  gives the first heading row 38 px and every name row 48 px; `ui/focus.slint` gives the ring a 3 px reach around the row.
  The ring starts on the current folder, which is the first folder at launch, so this is the first name row.
  */
 const FOLDER_LIST_FIRST_ROW_RING_AREA: Box = {
   x: 48,
-  y: 56 + 38 - 3,
-  width: 240,
-  height: 48 + 6,
+  y: (UNFOLDED_HEADER_HEIGHT_PX + FIRST_FOLDER_HEADING_HEIGHT_PX) - FOCUS_RING_REACH_PX,
+  width: FOLDER_LIST_FIRST_ROW_RING_AREA_WIDTH_PX,
+  height: FOLDER_NAME_ROW_HEIGHT_PX + (2 * FOCUS_RING_REACH_PX),
 };
 
 /**

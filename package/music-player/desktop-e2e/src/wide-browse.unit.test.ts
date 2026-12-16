@@ -13,7 +13,7 @@ import {
 import { CheckFailureError, } from './errors.ts';
 import type { Session, } from './session.ts';
 import type { UiState, } from './ui-state.ts';
-import { pageKeysMoveFolderRing, } from './wide-browse.ts';
+import { pageKeysMoveFolderRing, } from './folder-ring-page-keys.ts';
 
 /**
  A state of the stand-in app, with the folder ring in place.

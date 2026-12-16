@@ -15,10 +15,12 @@ import type { Session, } from './session.ts';
 import type { UiState, } from './ui-state.ts';
 import {
   checkSeekSteps,
+  SEEK_STEPS,
+} from './seek-chord-checks.ts';
+import {
   DEFAULT_REPEAT_DELAY_MS,
   DEFAULT_REPEAT_RATE,
   holdRepeatFollowsAnnouncedRate,
-  SEEK_STEPS,
 } from './wide-seek.ts';
 
 /**

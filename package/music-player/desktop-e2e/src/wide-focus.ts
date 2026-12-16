@@ -74,7 +74,13 @@ export function ringMoveDetail(
     readonly second: Image;
   },
 ): string {
+  /**
+   One description per ring area, after requiring each area to have changed.
+   */
   const details = areas.map(function compareArea(area,): string {
+    /**
+     How the two screenshots differ inside this area.
+     */
     const delta = diffBoxWithin({
       a: first,
       b: second,
