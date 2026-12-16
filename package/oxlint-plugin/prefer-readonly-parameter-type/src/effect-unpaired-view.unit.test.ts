@@ -300,7 +300,7 @@ function exerciseMember({
     return true;
   }
   catch (error: unknown) {
-    void error;
+    expect(error,).toBeDefined();
     return false;
   }
 }

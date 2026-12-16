@@ -11,14 +11,13 @@ import type {
 import { isStringLiteral, } from 'typescript/ast/is';
 import type { Project, } from 'typescript/sync';
 
-import { isDeclarationFileName, } from './declaration-file-name.ts';
 import type { EffectProjectFingerprint, } from './effect-project-fingerprint.ts';
 import {
   analyzerDigest,
   contentDigest,
 } from './effect-summary-cache-identity.ts';
+import { isOwnedSource, } from './owned-source-classification.ts';
 import { configuredProjectConfigFileName, } from './semantic-file-name.ts';
-import { isWorkspaceSourceFileName, } from './workspace-source-path.ts';
 import {
   recordSharedClosure,
   recordSharedEligible,
@@ -100,49 +99,6 @@ type ModuleTargets =
 
 //endregion Key and resolver shapes
 
-//region Owned source
-// Whether the effect analysis treats a program file as owned source it can
-// inspect.
-
-/**
- Tests whether the effect analysis treats a program file as owned source it can inspect.
- 
- This is the classification `indexedSourceFileMap` and the owned-callable resolution apply,
- not the raw library flag: a workspace package reached through a symlink in
- `node_modules` is classified as external while its source stays inspectable,
- so a package's own project and a project importing it must agree on it.
- 
- @param fileName - Program file path.
- 
- @param isFromExternalLibrary - Program metadata flag for the file.
- 
- @param analysisRoot - External implementation root included despite library classification.
- 
- @returns whether the analysis indexes the file.
- 
- @example
- ```ts
- const owned = isOwnedSource({ fileName, isFromExternalLibrary: false });
- ```
- */
-function isOwnedSource({
-  fileName,
-  isFromExternalLibrary,
-  analysisRoot,
-}: {
-  readonly fileName: string;
-  readonly isFromExternalLibrary: boolean;
-  readonly analysisRoot?: string;
-},): boolean {
-  if (isDeclarationFileName(fileName,))
-    return false;
-  return (!isFromExternalLibrary)
-    || isWorkspaceSourceFileName(fileName,)
-    || ((analysisRoot !== undefined) && fileName
-      .startsWith(analysisRoot,));
-}
-
-//endregion Owned source
 
 //region Module references
 // The specifier text a diagnostic shows, and the program paths the references of
