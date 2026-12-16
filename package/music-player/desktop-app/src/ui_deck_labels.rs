@@ -252,7 +252,7 @@ fn measure_text(
     // ```
     let width = SHUFFLE_LAYOUT_CONTEXT.with(|layout_context| {
         // What:
-        // `layout_context` is the mutable borrow of this thread's parley layout context.
+        // `layout_context_guard` is the mutable borrow of this thread's parley layout context.
         // Why:
         // `ranged_builder` needs mutable scratch space to build the layout.
         //
@@ -260,7 +260,7 @@ fn measure_text(
         // ```ts
         // const layoutContext = threadLocalLayoutContext.borrowMut();
         // ```
-        let mut layout_context = layout_context.borrow_mut();
+        let mut layout_context_guard = layout_context.borrow_mut();
         // What:
         // `builder` is parley's ranged builder for one line of `text` at scale 1 and without coordinate quantization.
         // Why:
@@ -271,7 +271,7 @@ fn measure_text(
         // ```ts
         // const builder = layoutContext.rangedBuilder(fontContext.inner, text, 1, false);
         // ```
-        let mut builder = layout_context.ranged_builder(&mut font_context.inner, text, 1.0, false);
+        let mut builder = layout_context_guard.ranged_builder(&mut font_context.inner, text, 1.0, false);
         // What:
         // `families` holds the requested label family followed by Slint's two fallback generic families.
         // Why:
@@ -634,25 +634,29 @@ fn fit_shuffle_label_with(
             continue;
         }
         // What:
-        // `max_tail` is the largest tail cluster count left when at least one cluster is omitted between head and tail.
+        // `max_tail` is the exclusive upper bound of tail cluster counts when at least one cluster is omitted between head and tail.
         // Why:
-        // the pair search stops at `cluster_count - head_index - 1` so head and tail never overlap and at least one cluster is cut.
+        // the pair search iterates fewer than `cluster_count - head_index` tail clusters,
+        // so head and tail never overlap and at least one cluster is cut.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const maxTail = clusterCount - headIndex - 1;
+        // const maxTail = clusterCount - headIndex;
         // ```
         let max_tail = cluster_count - head_index;
         // What:
-        // each `tail_count` from zero up to `max_tail` tries one tail size against this head size.
+        // each `(tail_count, tail_width)` pair up to `max_tail` tries one tail size against this head size.
         // Why:
         // every cluster-aligned pair is considered before the best balance is chosen.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (let tailCount = 0; tailCount < maxTail; tailCount += 1) { ... }
+        // for (const [tailCount, tailWidth] of tailWidths.entries()) {
+        //   if (tailCount >= maxTail) break;
+        //   ...
+        // }
         // ```
-        for tail_count in 0..max_tail {
+        for (tail_count, &tail_width) in tail_widths.iter().enumerate().take(max_tail) {
             // What:
             // `tail_width` is the drawn width of this tail candidate.
             // Why:
@@ -660,9 +664,8 @@ fn fit_shuffle_label_with(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const tailWidth = tailWidths[tailCount];
+            // // tailWidth comes from the loop entry of tailWidths.
             // ```
-            let tail_width = tail_widths[tail_count];
             // What:
             // a candidate whose drawn label exceeds the label width is skipped.
             // Why:
