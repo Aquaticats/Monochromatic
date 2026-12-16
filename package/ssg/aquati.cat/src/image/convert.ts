@@ -103,9 +103,10 @@ export async function convertToAvif(
     readonly outputPath: string;
   },
 ): Promise<void> {
-  await sharp(inputPath, {
-    animated: true,
-  },)
+  await sharp(
+    inputPath,
+    { animated: true, },
+  )
     .avif({
       quality: AVIF_QUALITY,
       effort: AVIF_EFFORT,
