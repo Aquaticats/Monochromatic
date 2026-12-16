@@ -1112,6 +1112,23 @@ impl Fixture {
             .join("monochromatic-git-policy-cli")
             .join("worktree-clones");
         let _cleared: std::io::Result<()> = std::fs::remove_dir_all(records.as_path());
+        let claims: PathBuf = self
+            .common()
+            .join("monochromatic-git-policy-cli-worktree-copy");
+        let _claims: std::io::Result<()> = std::fs::remove_dir_all(claims.as_path());
+        let store_slot: PathBuf = Path::new(SLOT_IDENTITY_STORE_PATH).join(name);
+        let _slot: std::io::Result<()> = std::fs::remove_file(store_slot.as_path());
+        if let Ok(entries) = std::fs::read_dir("/root/.cache") {
+            for entry in entries.flatten() {
+                if entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("monochromatic-git-policy-cli-staging-")
+                {
+                    let _gone: std::io::Result<()> = std::fs::remove_dir_all(entry.path());
+                }
+            }
+        }
     }
 
     /// What:
