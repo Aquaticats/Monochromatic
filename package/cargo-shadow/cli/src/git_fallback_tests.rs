@@ -1814,3 +1814,80 @@ fn a_declined_base_choice_names_the_file_and_the_setting_in_the_log() {
         "the reason does not name the file and the setting together: {heard}"
     );
 }
+
+/// What:
+/// A stand-in for a `git` that writes to its standard error for three seconds before it answers `cat-file --batch-check`,
+/// and not a capture of any program:
+/// the first object name is made up because only the shape of a commit line matters here.
+/// Why:
+/// The base picker must wait for a call that keeps showing work past its quiet window,
+/// and a stand-in that answers at once cannot show the difference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_STAND_IN_GIT_THAT_WORKS_LATE_THEN_ANSWERS_THE_BASE = '#!/bin/sh\nif [ "$1" = cat-file ]; then\n  i=0\n  while [ "$i" -lt 30 ]; do\n    printf x >&2\n    sleep 0.1\n    i=$((i+1))\n  done\n  printf "1111111111111111111111111111111111111111 commit 1\\nmissing\\nmissing\\nmissing\\n"\n  exit 0\nfi\nexit 1\n';
+/// ```
+const A_STAND_IN_GIT_THAT_WORKS_LATE_THEN_ANSWERS_THE_BASE: &str = "#!/bin/sh\nif [ \"$1\" = cat-file ]; then\n  i=0\n  while [ \"$i\" -lt 30 ]; do\n    printf x >&2\n    sleep 0.1\n    i=$((i+1))\n  done\n  printf '1111111111111111111111111111111111111111 commit 1\\nmissing\\nmissing\\nmissing\\n'\n  exit 0\nfi\nexit 1\n";
+
+/// What:
+/// The quiet window this control gives the base picker's Git:
+/// two seconds.
+/// Why:
+/// The stand-in keeps working for three seconds, so a fixed bound of two seconds stops it and a quiet window waits,
+/// and two seconds leaves the scope start of a loaded host room to settle.
+const THE_QUIET_WINDOW_BEFORE_A_LATE_BASE_ANSWER: Duration = Duration::from_secs(2);
+
+/// Issue 6555:
+/// the base picker's `git cat-file --batch-check` that shows work must be waited for past its quiet window,
+/// and not stopped by a wall clock.
+/// The stand-in writes for three seconds and answers the four batch lines;
+/// the reader must return the commit and not an error.
+#[test]
+fn a_base_read_that_keeps_working_is_waited_for_past_its_quiet_window() {
+    let fixture = fixture("topic");
+    // What: `include_with` makes the native reader decline, so the base picker asks Git.
+    // Why: the stand-in is the Git that must answer late.
+    include_with(&fixture, "");
+    let directory = scratch();
+    let mut environment: NativeEnvironment = controlled(&fixture);
+    environment.git.program = script(
+        directory.path(),
+        "working-late-git",
+        "if [ \"$1\" = cat-file ]; then\n  i=0\n  while [ \"$i\" -lt 30 ]; do\n    printf x >&2\n    sleep 0.1\n    i=$((i+1))\n  done\n  printf '1111111111111111111111111111111111111111 commit 1\\nmissing\\nmissing\\nmissing\\n'\n  exit 0\nfi\nexit 1",
+    );
+    environment.git.bound = THE_QUIET_WINDOW_BEFORE_A_LATE_BASE_ANSWER;
+    let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
+    assert_eq!(
+        base.commit,
+        Ok("1111111111111111111111111111111111111111".to_string()),
+        "a base read that kept showing work was not waited for past its quiet window: {base:?}"
+    );
+}
+
+/// Issue 6555:
+/// a stop of a Git call says what it waited for and for how long.
+/// The stand-in replaces itself with `sleep 5`, which shows no sign of work,
+/// and the message of the stop must name the quiet window, the time it ran and the state it was last seen in.
+#[test]
+fn a_git_call_that_shows_no_sign_of_work_says_what_it_waited_for_and_for_how_long() {
+    let fixture = fixture("topic");
+    include_with(&fixture, "");
+    let mut environment: NativeEnvironment = controlled(&fixture);
+    let directory = scratch();
+    environment.git.program = script(directory.path(), "sleeping-git", "exec sleep 5");
+    environment.git.bound = Duration::from_millis(300);
+    let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
+    let message: String = base.commit.expect_err("a stopped git has no answer");
+    assert!(
+        message.contains("showed no sign of work for"),
+        "the stop does not say what it waited for: {message}"
+    );
+    assert!(
+        message.contains("did not finish within"),
+        "the stop does not keep the old bound words: {message}"
+    );
+    assert!(
+        message.contains("state S"),
+        "the stop does not say what state the call was last seen in: {message}"
+    );
+}
