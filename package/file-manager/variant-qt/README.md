@@ -58,7 +58,9 @@ so `rust/require-rustdoc` exempts its `use` imports and trait-impl methods).
 - `src/cxxqt_object_tests.rs`:
    tests for the Rust-owned state the bridge exposes.
 - `src/main_tests.rs` and `src/qt_log_tests.rs`:
-   startup, log-filter, dropped-line and fatal-message tests.
+   startup,
+   log-filter,
+   dropped-line and fatal-message tests.
 - `src/qt_log.rs` and `src/qt_log.cpp`:
    the Qt-to-tracing logging bridge,
    installing a `qInstallMessageHandler` shim that forwards Qt messages to the off-thread tracing sink;
