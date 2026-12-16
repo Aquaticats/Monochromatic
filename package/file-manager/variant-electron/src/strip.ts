@@ -211,6 +211,30 @@ function withLiveParent(
 }
 
 /**
+ Pops the next pane from a non-empty layout work stack, throwing when the stack
+ is empty because the loop guard only enters while panes remain.
+ 
+ @param stack - Mutable pre-order work stack.
+ 
+ @returns Popped pane.
+ 
+ @throws Error when the stack is empty.
+ 
+ @example
+ ```ts
+ popPane([firstPane]);
+ ```
+ */
+function popPane(stack: Pane[]): Pane {
+  const pane = stack.pop();
+
+  if (pane === undefined)
+    throw new Error('Layout walk popped an empty work stack.',);
+
+  return pane;
+}
+
+/**
  Recomputes every pane's `row` with a tidy tree layout (iterative pre-order
  walk): a node's row is the next free leaf-row when the walk enters it, so it
  aligns with its first child, leaves consume rows in order, and a subtree
@@ -220,6 +244,8 @@ function withLiveParent(
  @param panes - Live panes before row assignment.
  
  @returns Panes with recomputed rows.
+ 
+ @throws Error when the walk cannot assign a row to a live pane.
  
  @example
  ```ts
@@ -247,10 +273,7 @@ function relayout({ panes, }: { readonly panes: readonly Pane[]; },): readonly P
     /**
      Pane entered by this pre-order step.
      */
-    const pane = stack.pop();
-
-    if (pane === undefined)
-      break;
+    const pane = popPane(stack,);
 
     rows.set(
       pane.id,
@@ -272,10 +295,15 @@ function relayout({ panes, }: { readonly panes: readonly Pane[]; },): readonly P
   }
 
   return panes.map(function withAssignedRow(pane,): Pane {
+    const row = rows.get(pane.id,);
+
+    if (row === undefined)
+      throw new Error(`Layout walk left pane ${pane.id} without a row.`,);
+
     return withLiveParent({
       pane,
       panes,
-      row: rows.get(pane.id,) ?? 0,
+      row,
     },);
   },);
 }
