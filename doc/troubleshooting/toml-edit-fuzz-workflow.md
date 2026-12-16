@@ -17,7 +17,7 @@ Correcting that bootstrap exposed a separate stale coverage baseline.
 
 ## Symptom: pnpm tries to install itself
 
-GitHub Actions run [32284667273](https://github.com/Aquaticat/Monochromatic/actions/runs/32284667273)
+GitHub Actions run [32284667273](https://github.com/Aquaticats/Monochromatic/actions/runs/32284667273)
 failed in `Install only the tools this workflow needs`.
 The exact mise diagnostic was:
 
@@ -62,7 +62,7 @@ which uses the registry's primary backend,
 instead of explicitly requesting `npm:pnpm`.
 The maintainer also explains that mise treats those backend forms as representations of one logical tool.
 
-Run [32285631499](https://github.com/Aquaticat/Monochromatic/actions/runs/32285631499)
+Run [32285631499](https://github.com/Aquaticats/Monochromatic/actions/runs/32285631499)
 proved the bootstrap repair at the GitHub boundary:
 installation,
 bundle build,
@@ -118,7 +118,7 @@ mise run //package/toml-edit/core.fuzz:fuzz:coverage --write
 `package/toml-edit/core/coverage-baseline.json` is not in the working tree and no commit in this repository carries it.
 
 A subsequent check-mode invocation passed locally.
-GitHub Actions run [32286257673](https://github.com/Aquaticat/Monochromatic/actions/runs/32286257673)
+GitHub Actions run [32286257673](https://github.com/Aquaticats/Monochromatic/actions/runs/32286257673)
 then passed every workflow step:
 
 - core pnpm tool installation and dependency installation;

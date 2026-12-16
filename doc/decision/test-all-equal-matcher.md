@@ -118,3 +118,8 @@ Flavor and placement alternatives:
    scoped lint disables document why).
 
 [issue]: https://github.com/Aquaticat/Monochromatic/issues/251
+
+Note 2026-12-15T21:19:05-05:00:
+the repository remote is `https://github.com/Aquaticats/Monochromatic`,
+so the issue is <https://github.com/Aquaticats/Monochromatic/issues/251>;
+the org in the link above is missing its final `s`.

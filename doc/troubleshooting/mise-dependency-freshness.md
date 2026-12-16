@@ -1,8 +1,14 @@
 # mise 2026.9.12 runs tasks on stale `node_modules` without `[deps]`; task `sources` miss installs
 
+Note 2026-12-15T21:24:00-05:00:
+`mise.no-env.toml` was deleted in `7bbe5719d5` and became the hand-written `mise.toml`,
+with the static environment moved to `.config/mise/conf.d/20-env.toml`.
+Every `mise.no-env.toml` citation below keeps the text of its time and its line numbers no longer resolve;
+edit `mise.toml` directly today.
+
 ## Status
 
-Investigated 2026-09-25 for [issue #570](https://github.com/Aquaticat/Monochromatic/issues/570)
+Investigated 2026-09-25 for [issue #570](https://github.com/Aquaticats/Monochromatic/issues/570)
 against installed mise `2026.9.12 linux-x64 (2026-09-20)`,
 source tag `v2026.9.12` (commit `1698dd8`).
 Every source citation in this document is at that tag.

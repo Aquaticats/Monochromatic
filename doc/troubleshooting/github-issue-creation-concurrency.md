@@ -216,7 +216,7 @@ The deciding GitHub behavior is an explicit provider instruction,
 and exercising the rejected schedule would mutate external state without proving that GitHub permits it.
 The `p-limit` scheduler and cancellation boundaries were verified from source and type declarations.
 
-A read-only probe of `GET /repos/Aquaticat/Monochromatic/issues` with `state=all`,
+A read-only probe of `GET /repos/Aquaticats/Monochromatic/issues` with `state=all`,
 `sort=created`,
 `direction=desc`,
 and `per_page=5` returned descending integer numbers and included a pull request entry.

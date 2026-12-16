@@ -2,7 +2,7 @@
 
 Scope note (issue 610):
 this records the diagnosis behind
-[`Aquaticat/Monochromatic#610`](https://github.com/Aquaticat/Monochromatic/issues/610),
+[`Aquaticats/Monochromatic#610`](https://github.com/Aquaticats/Monochromatic/issues/610),
 where `@monochromatic-dev/test-harness-core`'s failing `toEqual` printed
 `expected [ …(31) ] to deeply equal []` and hid the compared values.
 The consumer-side fix choice for that issue is a separate decision;

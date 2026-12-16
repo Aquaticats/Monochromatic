@@ -829,8 +829,8 @@ those are test-fixture issues to fix separately.
 #### Symptom
 
 On 2026-08-12,
-Dependabot alerts [#77](https://github.com/Aquaticat/Monochromatic/security/dependabot/77) and
-[#78](https://github.com/Aquaticat/Monochromatic/security/dependabot/78) reported `image-size@0.7.5` for
+Dependabot alerts [#77](https://github.com/Aquaticats/Monochromatic/security/dependabot/77) and
+[#78](https://github.com/Aquaticats/Monochromatic/security/dependabot/78) reported `image-size@0.7.5` for
 GHSA-5p2g-fcmc-qvqq / CVE-2025-71329 and GHSA-w3rx-r6r6-pgpr / CVE-2025-71330.
 Both advisories cover every published `image-size` version through `2.0.2`,
 and both list no patched version.

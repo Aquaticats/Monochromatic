@@ -175,6 +175,13 @@ independent of the Lean reference.
 only the reversed order is wrong.
 That correctness bug and this stream crash are distinct defects that happen to coincide on `\z\A.*`.
 
+Note added 2026-12-15T21:19:30-05:00:
+the correctness bug above was later reclassified as BUG-26
+(`bug-26-end-then-begin-anchor-reduced-to-empty-language.md`),
+a compile-time empty-language reduction where `is_match` and `find_all` agree;
+the README records that reclassification,
+so it is not a BUG-3 trigger.
+
 ## Affected configurations
 
 Every configuration the oracle sweeps,

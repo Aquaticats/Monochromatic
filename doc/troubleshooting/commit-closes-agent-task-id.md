@@ -1,7 +1,7 @@
 # Commit messages that close the wrong issue
 
 Ten commits on `translation-repair-rebased` carry a `Closes #N` trailer where `N` is an agent task-list ID,
-not a `Aquaticat/Monochromatic` issue number.
+not a `Aquaticats/Monochromatic` issue number.
 The two numbering spaces overlap in the range these commits used,
 so every one of those trailers names a real repository issue about unrelated work.
 

@@ -8,7 +8,7 @@ Nothing in the exit status,
 the stream,
 or `--format json` output tells a caller that no file was linted.
 
-Found while investigating [issue #570](https://github.com/Aquaticat/Monochromatic/issues/570)
+Found while investigating [issue #570](https://github.com/Aquaticats/Monochromatic/issues/570)
 (`doc/handover/config-oxlint-stale-plugin-bundle-issue-570.md`),
 where a stale `config-oxlint` sidecar kept a bare import of an uninstalled package
 and every lint run failed this way while looking like an ordinary failing lint.

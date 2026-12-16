@@ -586,4 +586,4 @@ provider configuration,
 or existing user session was changed.
 Unrelated concurrent working-tree changes were left untouched.
 
-[issue]: https://github.com/Aquaticat/Monochromatic/issues/581
+[issue]: https://github.com/Aquaticats/Monochromatic/issues/581

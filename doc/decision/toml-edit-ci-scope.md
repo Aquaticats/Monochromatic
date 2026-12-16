@@ -164,3 +164,9 @@ Do not restore an error-to-empty-list fallback as a rollback strategy.
 [schema]: https://github.com/octokit/webhooks/blob/main/payload-schemas/api.github.com/merge_group/checks_requested.schema.json
 [hosted-run]: https://github.com/Aquaticat/Monochromatic/actions/runs/34421626248
 [final-run]: https://github.com/Aquaticat/Monochromatic/actions/runs/34422039208
+
+Note 2026-12-15T21:19:05-05:00:
+the repository remote is `https://github.com/Aquaticats/Monochromatic`,
+so the run links above use the pre-rename owner and read as
+<https://github.com/Aquaticats/Monochromatic/actions/runs/34421626248> and
+<https://github.com/Aquaticats/Monochromatic/actions/runs/34422039208>.

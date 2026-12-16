@@ -47,6 +47,11 @@ or context-menu/long-press handler markers.
 The broader menu search located the Android transport-overflow incumbent.
 These are scoped source findings,
 not a universal platform-capability claim.
+Note 2026-12-15T21:24:06-05:00:
+`MainActivity.kt` holds 1981 lines and has no line 3578;
+`app.slint` is a 20-line re-export shim and has no line 1961.
+The Android track row is in `TrackListPane.kt` and the desktop selected-page row is in `tracks.slint` (`TrackListRow`),
+not in those files.
 
 The repository has a separate file-manager row-menu study in `doc/planning/file-manager.md`,
 under its row context-menu spike result.

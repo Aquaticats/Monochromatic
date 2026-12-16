@@ -1,6 +1,6 @@
 # cli-git logger sink verify timeout
 
-Issue [#573](https://github.com/Aquaticat/Monochromatic/issues/573) was closed at the owner's request
+Issue [#573](https://github.com/Aquaticats/Monochromatic/issues/573) was closed at the owner's request
 with the comment "can't reproduce".
 The investigation identified the Node default sink and validated a timeout detector,
 but did not reproduce the reported delay without fault injection.

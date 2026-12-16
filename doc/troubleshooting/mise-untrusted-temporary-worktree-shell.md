@@ -1,5 +1,10 @@
 # mise rejects a trusted repository config copied into a new temporary worktree path
 
+Note 2026-12-15T21:37:36-05:00:
+`doc/troubleshooting/mise-detached-worktree-trust.md` names this record's trusted-directory and `MISE_TRUSTED_CONFIG_PATHS` remedies,
+the sibling `doc/troubleshooting/mise-disposable-worktree-trust.md` remedy,
+and its own with their tradeoffs and filing decision.
+
 ## Symptom
 
 A background command started with a fresh Git worktree as its current directory failed before pnpm ran:

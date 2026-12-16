@@ -43,6 +43,9 @@ and the evidence matters for what this decision changes:
   and `mise.lock` records 0.6.1 under that backend,
   so `mise` already installs the prebuilt archive through `cargo-binstall`
   (see [the binstall fallback record](../troubleshooting/mise-cargo-binstall-falls-back-to-compiling.md)).
+  Note 2026-12-15T21:22:06-05:00:
+  `mise.lock` was deleted in `4cb480344f` (2026-10-26);
+  tool pins now live in `chromapm.lock.json` (`doc/decision/chromapm-adoption.md`).
 - The forbidden-strings flow the request pointed to as the model has no `[package.metadata.binstall]` at all,
   and no `forbidden-strings-binstall*.md` decision exists.
   The record of that gap is the last section of the troubleshooting document above,
@@ -209,6 +212,9 @@ The recommendation is to keep `"cargo:monochromatic-nested-wayland-session"`.
   so it needs a probe with `mise ls-remote`),
   version resolution moves from crates.io to GitHub releases,
   and the existing `minimum_release_age_excludes` entry and `mise.lock` entry change backend.
+  Note 2026-12-15T21:22:06-05:00:
+  `mise.lock` was deleted in `4cb480344f` (2026-10-26);
+  tool pins now live in `chromapm.lock.json` (`doc/decision/chromapm-adoption.md`).
 - It can only be tested against a release that carries a checksums file,
   which no existing release does.
   Revisit after the first release made by this pipeline,

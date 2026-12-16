@@ -79,7 +79,7 @@ The real repository configuration remained unchanged during this control.
 
 ## Symptom
 
-[Issue #302](https://github.com/Aquaticat/Monochromatic/issues/302)
+[Issue #302](https://github.com/Aquaticats/Monochromatic/issues/302)
 reports a repository task returning success after its build fails.
 The issue cites repository revision `4d1d66a0e2440f4402ea1eb454db6e49aacfbc48`.
 This investigation reproduced the behavior using task definitions from `bd08f5df7b1088cef50fd667d781e5f353aefd7f`.

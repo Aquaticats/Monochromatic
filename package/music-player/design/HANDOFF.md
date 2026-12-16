@@ -432,6 +432,14 @@ D88 has since ruled that out.
 `open-questions.md` and `candidates.md` carry dated notes.
 Correcting that study needs fresh captures and a rebuild.
 
+Note 2026-12-15T21:24:06-05:00:
+this rebuild landed on 2026-10-05:
+prototype `61e2cf7764f627d40a77bdf6039143e229ad36ea` changed that paragraph,
+commit `085f372863` published the rebuilt study,
+and `questions/first-run-access.html` now says `True-peak analysis is automatic and not optional (D84)`.
+The paragraph above is superseded by "Done after those answers" and by
+`doc/planning/music-player-first-run-access.md` under "Rebuild after D84 (2026-10-05)".
+
 The next design item is D81's template editor (`open-questions.md` 11e):
 its fields,
 grammar,

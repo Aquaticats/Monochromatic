@@ -149,21 +149,21 @@ The package's current performance entry point is `//package/git-policy/cli:nativ
 Retrieve the trigger and recent-run evidence with:
 
 ```sh
-gh api repos/Aquaticat/Monochromatic/branches/main/protection
-gh api repos/Aquaticat/Monochromatic/rulesets --paginate
+gh api repos/Aquaticats/Monochromatic/branches/main/protection
+gh api repos/Aquaticats/Monochromatic/rulesets --paginate
 gh run list \
-  --repo Aquaticat/Monochromatic \
+  --repo Aquaticats/Monochromatic \
   --workflow cli-git-performance.yml \
   --limit 500 \
   --json databaseId,event,headSha,createdAt,updatedAt,conclusion
 gh run view 30440155739 \
-  --repo Aquaticat/Monochromatic \
+  --repo Aquaticats/Monochromatic \
   --log-failed
 gh workflow run cli-git-performance.yml \
-  --repo Aquaticat/Monochromatic \
+  --repo Aquaticats/Monochromatic \
   --ref main
 gh run watch 30442283425 \
-  --repo Aquaticat/Monochromatic \
+  --repo Aquaticats/Monochromatic \
   --exit-status
 ```
 
@@ -344,5 +344,5 @@ Monochromatic configured an unfiltered push trigger and retained a stale package
 Commit `3ab61f0d3bfddbf017127617591d8b8c7abd4910` corrected both at the repository boundary.
 ~~~
 
-[corrected-run]: https://github.com/Aquaticat/Monochromatic/actions/runs/30442283425
-[failed-run]: https://github.com/Aquaticat/Monochromatic/actions/runs/30440155739
+[corrected-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/30442283425
+[failed-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/30440155739

@@ -196,8 +196,7 @@ FIXED 2026-08-26 in `acfc7ad22`:
 `reportEntry` answers `agreed-weighed`,
 `agreed-unweighed` or `disagreed`,
 and the closing line reads
-`N of M pages carry every wording their artifact promised; K of those at the length it implies, U UNWEIGHED because
-the artifact predates the stored archive text`.
+`N of M pages carry every wording their artifact promised; K of those at the length it implies, U UNWEIGHED because the artifact predates the stored archive text`.
 Verified at the boundary:
 over the 2026-08-17 runs directory,
 which has no published tree,

@@ -20,7 +20,7 @@ The measured numbers and the quoted code stay as the record of that commit.
 
 ## Symptom
 
-[Issue #130](https://github.com/Aquaticat/Monochromatic/issues/130) proposed changing function-entry
+[Issue #130](https://github.com/Aquaticats/Monochromatic/issues/130) proposed changing function-entry
 `trace` calls to `debug` because it expected an advantage even with the console sink disabled;
 the issue specifically mentioned caller-side string formatting.
 The former version of this file separately claimed that every trace call captures a stack

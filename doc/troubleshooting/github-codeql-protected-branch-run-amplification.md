@@ -86,11 +86,11 @@ The REST branch API confirms that both the default branch and the working branch
 A complete branch listing returned 25 protected branches and no unprotected branches:
 
 ```console
-$ gh api repos/Aquaticat/Monochromatic/branches/translation-repair-rebased \
+$ gh api repos/Aquaticats/Monochromatic/branches/translation-repair-rebased \
   --jq '{name,protected}'
 {"name":"translation-repair-rebased","protected":true}
 
-$ gh api repos/Aquaticat/Monochromatic/branches/main \
+$ gh api repos/Aquaticats/Monochromatic/branches/main \
   --jq '{name,protected}'
 {"name":"main","protected":true}
 ```
@@ -112,7 +112,7 @@ Default setup ... will be scanned using ...:
 The live configuration confirms that this repository uses default setup:
 
 ```console
-$ gh api repos/Aquaticat/Monochromatic/code-scanning/default-setup
+$ gh api repos/Aquaticats/Monochromatic/code-scanning/default-setup
 {
   "state": "configured",
   "languages": [
@@ -201,10 +201,10 @@ gh api graphql --raw-field query='query {
   }
 }'
 
-gh api repos/Aquaticat/Monochromatic/branches/translation-repair-rebased \
+gh api repos/Aquaticats/Monochromatic/branches/translation-repair-rebased \
   --jq '{name,protected}'
 
-gh api repos/Aquaticat/Monochromatic/code-scanning/default-setup
+gh api repos/Aquaticats/Monochromatic/code-scanning/default-setup
 
 gh run view 32279201781 \
   --json workflowName,createdAt,updatedAt,conclusion,jobs,url
@@ -310,7 +310,7 @@ Two manual final-newline dispatches exercised the shared validation concurrency 
 Run `32285688509` ended as `cancelled` after run `32285692427` entered the same workflow-and-ref group;
 the superseding run completed successfully with every step green.
 
-Disposable draft pull request [#450](https://github.com/Aquaticat/Monochromatic/pull/450)
+Disposable draft pull request [#450](https://github.com/Aquaticats/Monochromatic/pull/450)
 exercised the pull-request path and same-ref supersession:
 
 - CodeQL run `32288000285` started all three language jobs for the first revision;
@@ -325,7 +325,7 @@ exercised the pull-request path and same-ref supersession:
 The probe PR was closed without merging,
 and its local worktree and local and remote branches were deleted.
 The first natural scheduled run,
-[32330328949](https://github.com/Aquaticat/Monochromatic/actions/runs/32330328949),
+[32330328949](https://github.com/Aquaticats/Monochromatic/actions/runs/32330328949),
 completed successfully on 2026-08-20.
 GitHub created it at `04:01:16 UTC`,
 44 minutes and 16 seconds after the configured `03:17 UTC` trigger.

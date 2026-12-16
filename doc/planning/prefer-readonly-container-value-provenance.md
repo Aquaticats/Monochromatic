@@ -224,9 +224,8 @@ The bound name must be a plain identifier,
 because a destructuring pattern binds what a container holds rather than the container itself.
 The declaration must be `const`,
 which is the guard that makes the record safe to consult at a call site instead of only at the declaration:
-`let stack = [root,]; stack = config.rows;
-stack.pop();` holds a container this callable built when it is declared and one the caller owns by the time
-the member runs,
+`let stack = [root,]; stack = config.rows; stack.pop();`
+holds a container this callable built when it is declared and one the caller owns by the time the member runs,
 and a `const` cannot move like that.
 The initializer must be an array or object literal written here,
 or an identifier already recorded,

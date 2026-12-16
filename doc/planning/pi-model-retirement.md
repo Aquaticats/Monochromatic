@@ -596,9 +596,8 @@ so they are recorded as adopted defaults rather than settled decisions.
     the configuration path is not,
     and needs the next session start.
 3.  Per-model headers are dropped on the configuration path.
-    `extensionModelFromDefinition` returns `{ ...definition, api, provider, baseUrl,
-    headers: undefined }` for all three model types
-    (`dist/core/provider-composer.js:119-136`).
+    `extensionModelFromDefinition` returns `{ ...definition, api, provider, baseUrl, headers: undefined }`
+    for all three model types (`dist/core/provider-composer.js:119-136`).
     Measured exposure in the bundled catalog:
     `github-copilot` 34 models and `nvidia` 19,
     neither in the live set.

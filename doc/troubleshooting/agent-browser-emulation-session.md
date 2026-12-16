@@ -24,7 +24,7 @@ forwards media overrides through its active CDP session:
 let session_id = self.active_session_id()?;
 ```
 
-The call at `cli/src/native/browser.rs:1854` uses:
+The call at `cli/src/native/browser.rs:1853` uses:
 
 ```rust
 // Upstream cli/src/native/browser.rs

@@ -1392,7 +1392,7 @@ Sources:
 - [`proc_pid_syscall(5)`](https://man7.org/linux/man-pages/man5/proc_pid_syscall.5.html)
 - [`perf-sched(1)`](https://www.man7.org/linux/man-pages/man1/perf-sched.1.html)
 -
-[Upstream `perf-record(1)` source documentation](https://github.com/torvalds/linux/blob/master/tools/perf/Documentation/perf-record.txt)
+[Upstream `perf-record(1)` source documentation](https://github.com/torvalds/linux/blob/d74658b96e25068f71203c4be3d2c2c827f8b10c/tools/perf/Documentation/perf-record.txt)
 - [bpftrace one-line tutorial](https://bpftrace.org/tutorial-one-liners)
 - [Btrfs qgroup performance and simple-quota documentation](https://btrfs.readthedocs.io/en/stable/btrfs-quota.html)
 - [Btrfs `drop_subtree_threshold` documentation](https://btrfs.readthedocs.io/en/stable/ch-sysfs.html#uuid-qgroups)
@@ -1402,7 +1402,7 @@ Sources:
 [`systemd.timer` persistent calendar semantics](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html)
 - [Linux Kyber scheduler documentation](https://docs.kernel.org/5.17/block/kyber-iosched.html)
 - [Linux cgroup v2 I/O controller documentation](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html#io)
-- [Linux buffered-writeback throttling source](https://github.com/torvalds/linux/blob/master/block/blk-wbt.c)
+- [Linux buffered-writeback throttling source](https://github.com/torvalds/linux/blob/d74658b96e25068f71203c4be3d2c2c827f8b10c/block/blk-wbt.c)
 
 ## What does not work
 

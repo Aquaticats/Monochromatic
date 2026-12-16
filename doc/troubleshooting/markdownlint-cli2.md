@@ -1,5 +1,11 @@
 # markdownlint-cli2 0.22.1: wrapper args can OOM, and config globs can hang on symlinked workspaces
 
+Note 2026-12-15T21:24:00-05:00:
+`mise.no-env.toml` was deleted in `7bbe5719d5` and became the hand-written `mise.toml`,
+with the static environment moved to `.config/mise/conf.d/20-env.toml`.
+Every `mise.no-env.toml` citation below keeps the text of its time and its line numbers no longer resolve;
+edit `mise.toml` directly today.
+
 Note 2026-11-09T16:53:20-05:00:
 `package/cli/markdown-lint` is not in the tree;
 its files were deleted over several commits,

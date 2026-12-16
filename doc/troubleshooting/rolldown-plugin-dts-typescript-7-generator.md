@@ -498,7 +498,7 @@ Two related closed issues exist:
 Neither needs a new comment for this incident.
 Release 0.27.4 already contains the generator-selection mechanism needed by this repository.
 A local maintenance issue tracks eventual removal of the compatibility pin:
-[#359](https://github.com/Aquaticat/Monochromatic/issues/359).
+[#359](https://github.com/Aquaticats/Monochromatic/issues/359).
 
 1.  **Upstream responsibility** Yes for 0.27.2.
     Its new default selected tsgo before reading inherited `isolatedDeclarations`,
@@ -543,7 +543,7 @@ No new upstream issue or comment is warranted:
 upstream already released the required option,
 and the related issue threads do not need another reproduction after the released fix passed the real consumer.
 
-The local tracking issue is [#359](https://github.com/Aquaticat/Monochromatic/issues/359).
+The local tracking issue is [#359](https://github.com/Aquaticats/Monochromatic/issues/359).
 It records the separate maintenance action:
 remove the exact override after tsdown raises its dependency floor or a fresh dependency graph independently resolves a
 compatible release without it.

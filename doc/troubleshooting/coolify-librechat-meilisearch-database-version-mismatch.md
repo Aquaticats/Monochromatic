@@ -244,6 +244,6 @@ There is nothing additive to file or comment upstream.
 - [Meilisearch updating guide](https://www.meilisearch.com/docs/resources/migration/updating)
 - [Meilisearch configuration reference](https://www.meilisearch.com/docs/resources/self_hosting/configuration/reference)
 - [LibreChat Meilisearch reset synchronization](https://www.librechat.ai/docs/configuration/meilisearch#reset-synchronization)
-- [LibreChat current deployment Compose](https://github.com/danny-avila/LibreChat/blob/main/deploy-compose.yml)
+- [LibreChat current deployment Compose](https://github.com/danny-avila/LibreChat/blob/b3701195f68d16235f869d5ad83e0fd2b5adffb7/deploy-compose.yml)
 - [Coolify Docker Compose Service configuration](https://next.coolify.io/docs/services/configuration/docker-compose)
 - [Coolify storage mount backups](https://next.coolify.io/docs/core/persistent-storage/storage-mounts/backups)

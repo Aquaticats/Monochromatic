@@ -37,6 +37,11 @@ This proved implicit touch expansion was active even though the source layout wa
 
 ## Fix
 
+Note 2026-12-15T21:22:47-05:00:
+this fix recorded commit `a880bf3417cf107027e208ef59f41d0b49d7fcb0` (2026-08-13);
+commit `1635237e73` (2026-10-12) removed the page-tab control and its `chromiumTab` helpers from the Android source,
+and no `.kt` file under `package/music-player` carries them now.
+
 Reserve Android's target inside each custom tab's layout and make the visible face itself at least `48dp` tall.
 Transparent target padding does not satisfy a visible-size requirement.
 Scale Chromium's source contour ratios from its `35dp` source height onto the

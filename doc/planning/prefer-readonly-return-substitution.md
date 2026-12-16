@@ -5058,8 +5058,8 @@ which this document keeps offered on purpose as the policy control.
 
 So the bar needs one more clause,
 implicit until this caught me out:
-**the escape must come from something the annotated callable does,
-not from something the caller hands it.**
+**the escape must come from something the annotated callable does,**
+**not from something the caller hands it.**
 A driver that supplies the escaping behaviour proves nothing about the callable it is driving.
 
 Three of the four pass-two candidates were real.
@@ -5827,8 +5827,8 @@ The parameter was withheld before and is withheld now;
 only the words changed.
 
 So the clause to add:
-**receiver-opacity may lose a finding to argument-opacity for the same parameter at the same anchor,
-and a sweep must pair them before reading the movement as a regression.**
+**receiver-opacity may lose a finding to argument-opacity for the same parameter at the same anchor,**
+**and a sweep must pair them before reading the movement as a regression.**
 Net counts cannot show this,
 which is why the comparison has to be read per finding.
 
@@ -6894,8 +6894,8 @@ This is the null sweep's explanation confirmed a second time,
 and now with a nonzero delta rather than with zero,
 which is the stronger form of the same evidence.
 The instrument note stands and gains a direction:
-**a sweep measures what a fix does to the already-withheld majority,
-and says almost nothing about the offered minority either way.**
+**a sweep measures what a fix does to the already-withheld majority,**
+**and says almost nothing about the offered minority either way.**
 
 The sound consequence for the criterion.
 The clause "offers falling is expected,
@@ -7130,8 +7130,7 @@ and that callee calls `fileURLToPath`.
 A direct call,
 not a closure.
 
-The candidate-list fix only bites when a defaulted callable is invoked **inside a closure handed to an
-uninspectable callee**.
+The candidate-list fix only bites when a defaulted callable is invoked **inside a closure handed to an uninspectable callee**.
 Neither delta shows that combination occurs here.
 A defaulted callable formal existing in the workspace is not evidence that one is invoked inside a retained closure.
 

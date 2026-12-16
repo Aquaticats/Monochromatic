@@ -453,4 +453,4 @@ Reproduction inputs and subsequent measurement scope are recorded in
 [`cli-git-rust-rewrite.md`](../planning/cli-git-rust-rewrite.md).
 
 [node-24]: https://nodejs.org/en/blog/release/v24.0.0
-[runtime-contract-ci]: https://github.com/Aquaticat/Monochromatic/actions/runs/33219232827
+[runtime-contract-ci]: https://github.com/Aquaticats/Monochromatic/actions/runs/33219232827

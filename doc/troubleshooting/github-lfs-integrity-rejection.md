@@ -798,8 +798,8 @@ Read-only checks used the same Git `2.56.0` and repository-owned wrapper:
 ```sh
 # Repository root: inspect the actual required policy and original local signature.
 git verify-commit 6973251c83
-gh api repos/Aquaticat/Monochromatic/branches/main/protection
-gh api repos/Aquaticat/Monochromatic/commits/6973251c8342005567353fad9e1c7b3cb4ebdb51 --jq '{sha: .sha, verification: .commit.verification.verified, reason: .commit.verification.reason}'
+gh api repos/Aquaticats/Monochromatic/branches/main/protection
+gh api repos/Aquaticats/Monochromatic/commits/6973251c8342005567353fad9e1c7b3cb4ebdb51 --jq '{sha: .sha, verification: .commit.verification.verified, reason: .commit.verification.reason}'
 ```
 
 Local signature verification succeeded.

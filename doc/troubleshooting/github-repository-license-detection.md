@@ -2,7 +2,7 @@
 
 ## Symptom
 
-The `Aquaticat/Monochromatic` entry on the GitHub repositories tab shows its TypeScript language and star count,
+The `Aquaticats/Monochromatic` entry on the GitHub repositories tab shows its TypeScript language and star count,
 but no license.
 The REST repository response reports `"license": null`,
 and the repository-license endpoint returns:
@@ -119,8 +119,8 @@ the existing README already identifies LGPL-3.0-or-later as the code license.
 The pre-fix repository reproduces the symptom:
 
 ```bash
-gh api repos/Aquaticat/Monochromatic --jq .license
-gh api repos/Aquaticat/Monochromatic/license
+gh api repos/Aquaticats/Monochromatic --jq .license
+gh api repos/Aquaticats/Monochromatic/license
 ```
 
 ```text

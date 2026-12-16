@@ -1,5 +1,11 @@
 # Node 26.5.0 `node --eval` and Node 26.12.0 `--check --input-type=module-typescript` treat module input as CommonJS
 
+Note 2026-12-15T21:24:00-05:00:
+`mise.no-env.toml` was deleted in `7bbe5719d5` and became the hand-written `mise.toml`,
+with the static environment moved to `.config/mise/conf.d/20-env.toml`.
+Every `mise.no-env.toml` citation below keeps the text of its time and its line numbers no longer resolve;
+edit `mise.toml` directly today.
+
 ## Symptom
 
 Every mise task whose shell was `node -e` and whose body used top-level `await` failed in one terminal

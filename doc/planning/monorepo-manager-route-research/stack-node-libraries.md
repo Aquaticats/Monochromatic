@@ -1,5 +1,11 @@
 # Node library options for the from-scratch monorepo manager
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 Outcome on 2026-09-16:
 the Node design here is out.
 The user killed the TypeScript route because Node single executables are too big;

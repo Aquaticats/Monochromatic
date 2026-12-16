@@ -765,4 +765,4 @@ No upstream attribution or fix is proposed.
 The [Android IME guide](https://developer.android.com/develop/ui/views/touch-and-input/creating-input-method)
 explains the supported input-method extension point used for the probe.
 
-[emulator-container-launcher]: https://github.com/google/android-emulator-container-scripts/blob/master/emu/templates/launch-emulator.sh
+[emulator-container-launcher]: https://github.com/google/android-emulator-container-scripts/blob/0aa7b0dc0556a8fa1827bf5c8a2f2a04e5301fb6/emu/templates/launch-emulator.sh

@@ -232,6 +232,9 @@ both on the owner's role-drop authorization:
     The pass launches with launch-time overrides
     (`TRANSLATION_REPAIR_STRAGGLER_GRACE_MS=60000`,
     `TRANSLATION_REPAIR_SLICE_OVERLAP=4`) on the owner's fast-iteration principle (`FIT` in `AGENTS.md`);
+    Note 2026-12-15T21:22:33-05:00:
+    `AGENTS.md` defines no rule `FIT` and no note records a rename;
+    the sentence records the owner's fast-iteration principle.
     the built-in constants and
     `doc/decision/translation-repair-straggler-grace.md` are unchanged until a decision moves them.
 

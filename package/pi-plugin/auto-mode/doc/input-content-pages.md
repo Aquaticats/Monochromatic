@@ -1,5 +1,12 @@
 # Shared input content pages
 
+Note 2026-12-15T21:20:30-05:00:
+this document describes the native implementation retired on 2026-10-19 (`build-lifecycle.md`);
+the package has no `native/` directory,
+`src/index.ts` is an export-free placeholder,
+and `mise.toml` defines no `test:native:*` task.
+The historical source paths live in the pre-rebuild worktree named in the README.
+
 The input ledger preserves original occurrences and complete immutable text.
 Sharing text alone does not share the arrays that describe each snapshot.
 The configured replay heap reaches those arrays through the manager's constructed-input reader,

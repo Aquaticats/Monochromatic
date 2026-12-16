@@ -55,9 +55,9 @@ commit `797e8a9bca276c1c9f9f738d2a20f484fa4eea9d`
 (matching `cargo --version` output `cargo 1.98.0 (797e8a9bc 2026-08-05)` in the image).
 While merging an inherited dependency,
 `inner_dependency_inherit_with`
-(`src/cargo/util/toml/mod.rs:1182`) compares the member's `default-features` with the workspace entry's
+([`src/cargo/util/toml/mod.rs:1182`][cargo-toml-1182]) compares the member's `default-features` with the workspace entry's
 and calls `deprecated_ws_default_features` when the member turns defaults off but the workspace does not
-(`src/cargo/util/toml/mod.rs:1221` to `:1227`):
+([`src/cargo/util/toml/mod.rs:1221-1227`][cargo-toml-1221]):
 
 ```rust
         (Some(false), Some(true)) => {
@@ -69,7 +69,7 @@ and calls `deprecated_ws_default_features` when the member turns defaults off bu
             deprecated_ws_default_features(name, None, edition, warnings)?;
 ```
 
-`deprecated_ws_default_features` (`src/cargo/util/toml/mod.rs:1247`) bails for Edition 2024
+`deprecated_ws_default_features` ([`src/cargo/util/toml/mod.rs:1247`][cargo-toml-1247]) bails for Edition 2024
 and only warns for older editions:
 
 ```rust
@@ -91,7 +91,8 @@ This is the documented Edition 2024 rule
 allow overriding inherited default-features in 2024",
 merged 2026-08-07,
 after the 1.98 branch point) implements RFC 3945.
-At cargo `06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c` the merge lives in `src/workspace/parser/mod.rs:1240` to `:1265`:
+At cargo `06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c` the merge lives in
+[`src/workspace/parser/mod.rs:1240-1265`][cargo-parser-1240]:
 
 ```rust
     // RFC 3945: Allow workspace members to override the workspace dependency's
@@ -103,7 +104,7 @@ At cargo `06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c` the merge lives in `src/work
 
 Older editions still ignore the member key with a warning that reads
 "overriding workspace `default-features` to false requires Rust 1.99+ and the 2024 edition"
-(`src/workspace/parser/mod.rs:1292` to `:1297`).
+([`src/workspace/parser/mod.rs:1292-1297`][cargo-parser-1292]).
 The [Cargo workspaces reference][workspaces] states the same:
 "`default-features` declared on a package dependency overrides the value set here in Edition 2024 packages
 (requires Rust 1.99+)."
@@ -231,3 +232,8 @@ there is no gap for a new issue or comment to fill.
 [cargo-17126]: https://github.com/rust-lang/cargo/pull/17126
 [edition-guide]: https://doc.rust-lang.org/edition-guide/rust-2024/cargo-inherited-default-features.html
 [workspaces]: https://doc.rust-lang.org/cargo/reference/workspaces.html
+[cargo-toml-1182]: https://github.com/rust-lang/cargo/blob/797e8a9bca276c1c9f9f738d2a20f484fa4eea9d/src/cargo/util/toml/mod.rs#L1182
+[cargo-toml-1221]: https://github.com/rust-lang/cargo/blob/797e8a9bca276c1c9f9f738d2a20f484fa4eea9d/src/cargo/util/toml/mod.rs#L1221-L1227
+[cargo-toml-1247]: https://github.com/rust-lang/cargo/blob/797e8a9bca276c1c9f9f738d2a20f484fa4eea9d/src/cargo/util/toml/mod.rs#L1247
+[cargo-parser-1240]: https://github.com/rust-lang/cargo/blob/06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c/src/workspace/parser/mod.rs#L1240-L1265
+[cargo-parser-1292]: https://github.com/rust-lang/cargo/blob/06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c/src/workspace/parser/mod.rs#L1292-L1297
